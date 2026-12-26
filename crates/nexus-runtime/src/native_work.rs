@@ -412,6 +412,8 @@ impl NativeWork {
                 }),
                 dp_max_epsilon: *dp_max_epsilon,
                 dp_ledger_dir: None,
+                max_seq: None,
+                receipt: None,
             }),
             _ => None,
         }

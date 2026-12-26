@@ -912,4 +912,6 @@ from the author must say, and whether outside contributors to Kairos limit it.
   again: the reader, the import with its choices, the secret and path search, the waiting list and the tests.
   Differences from the plan: the card sits in the IDE / ADE tab and shows every text that the import would add or change; rules of a folder
   arrive as suggestions; the budget of the two read tools is a small routine of its own, because FQK-16 is not built;
-  an outside agent's thread title also stays out of prompts. Nothing was sent to the author.
+  an outside agent's thread title also stays out of prompts. The thread that works on the fork then compared the 53 new
+  or changed files of this part with Kairos too, partly by eye and partly by script, and found nothing that was taken
+  over. The tests of this part also passed on a Windows PC. Nothing was sent to the author.

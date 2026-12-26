@@ -169,7 +169,7 @@ known vulnerabilities was made. To check: `cargo audit --file claude-rust/Cargo.
 
 ## 8. Test evidence
 
-All on Linux, 2026-12-26. No `HistoryTest/` record of these runs exists yet. The commands, from `claude-rust/`:
+All on 2026-12-26. Runs: Linux, [the whole core library](../../HistoryTest/runs/2026-12-26_152115Z_claude-rust_28b1a30/RUN.md); a Windows PC, [the core library](../../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c/RUN.md) and [the command line and the secret list](../../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c-2/RUN.md). The commands, from `claude-rust/`:
 
 ```sh
 cargo test -p claude-rust-core --locked --lib -- handoff develop_import
@@ -183,7 +183,8 @@ NEXUS_HANDOFF_BOARDS=1000 cargo test -p claude-rust-core --locked --lib -- hando
 | A v1 file imports as before (FQK-42) | `a_v1_file_imports_as_before` | passed for one fixed file with its whole expected board. Once, outside the repository, 3,000 generated v1 files also went through the old and the new code with the same result, apart from the new fields |
 | 0 of 60 planted secrets in any file | `handoff_no_planted_secret_in_any_file` | passed: 12 kinds of secrets, 5 of each, in 15 generated projects, each of them once in every text field, fields of another program included |
 | 0 planted folders, user names and computer names | `handoff_no_planted_path_name_or_computer_in_any_file` | passed: 31 plants in 15 generated projects, each of them once in every text field. They include roots that no list names, such as `/scratch` and `/data1`. The limits in section 6 are not planted |
-| One hostile folder for each rule, board unchanged | `handoff_hostile_folders_refused`, `handoff_links_refused` | passed, 52 damaged folders, and links to files and folders |
+| One hostile folder for each rule, board unchanged | `handoff_hostile_folders_refused`, `handoff_links_refused`, `handoff_junctions_refused_on_windows` | passed, 52 damaged folders, links to files and folders, and junctions on Windows |
+| Only the person can read an exported folder | `write_is_all_or_nothing_and_never_replaces` | passed on Linux and on Windows |
 | Never the person's words | `handoff_import_never_person_origin` | passed |
 | 0 silent overwrites, 0 changed items left at `done` | `handoff_no_silent_overwrite_in_500_replays` | passed, 500 replays with edits on both sides |
 | A deletion needs a yes | `handoff_tombstones_need_confirmation` | passed |
@@ -192,5 +193,4 @@ The window calls have eight tests of their own (`bridge::handoff_bridge`), among
 imported command and that an edit after opening stops a deletion. A trip NEXUS, IDE, NEXUS was run once with the real
 code of both programs (IDE commit `8f41244`): 300 generated boards with 1,851 records came back the same.
 
-**Not tested:** the folder dialogs by hand on any system, anything on a Windows PC (the code was only compiled for
-Windows), and links on Windows.
+**Not tested:** the folder dialogs by hand on any system, and symbolic links on Windows (junctions are tested).

@@ -1,197 +1,183 @@
 ---
-title: Sandbox isolation, MCP gateway security, safeguards and supply-chain verification
-description: Deep security architecture guide covering OS sandboxing (Linux seccomp-bpf/namespaces and Windows AppContainer/Job Objects), the TypeScript MCP Gateway, Data Airlock ReDoS-safe slicing, Verifier and Failure Memory, side-effect authorization, all 12 configurable domain safeguards plus the immutable core, and cryptographic supply-chain verification (SignPath, FIDO2, OpenSSH attestations).
+title: How NEXUS limits what tools and helper programs can do
+description: The box around commands and tool servers, the filter around helper programs, the tool gateway with your yes, blanked secrets and checked downloads, and on which systems each of them works or is missing.
 group: Desktop, security and operations
 order: 35
-status: tested
-status_note: Linux seccomp/namespace enforcement, Windows AppContainer S2 converter, MCP Gateway policy/approvals, Airlock, Verifier, Safeguards registry, and registry attestation scripts pass unit and integration tests; full cross-OS escape suites remain tracked in UNX QA.
+status: partial
+status_note: The Linux protections, the Windows converter box and the gateway have archived runs. On Windows, agent commands and tool servers are not boxed in, and the new boxes for chat code and documents have no archived run. The macOS rules never ran on a Mac.
+ref: docs/files/helper-sandbox-calls.md, docs/features/mcp-gateway.md, docs/features/held-tool-calls.md, docs/features/nexus-run-code.md, docs/features/nexus-airlock.md, docs/commands/nexus-get.md, docs/MCP-GATEWAY.md, docs/specs/unx-backend-protocol-and-isolation.md
 lab: sandbox-os-airlock, tool-pipeline, capability-router
-ref: docs/specs/unx-backend-protocol-and-isolation.md, docs/MCP-GATEWAY.md, docs/track2/fourth-mode-safeguards-architecture.md, docs/roadmap/universal-nxm/08-security-and-supply-chain.md, docs/commands/external-signing.md, docs/commands/fido-signing-key.md, docs/commands/verify-registry-attestations.md
-api: proxy /nexus/tools
 tutorial: mcp-airlock-and-sandbox
+api: proxy /nexus/tools
 ---
-# Sandbox isolation, MCP gateway security, safeguards and supply-chain verification
+# How NEXUS limits what tools and helper programs can do
 
 :::plain In plain English
-Running AI models and AI tools on your own machine carries four very real dangers: (1) a downloaded model file could try to execute hidden Python code (`pickle`), (2) an AI model could be tricked into deleting files or leaking API keys through a tool call, (3) a bulky or malicious tool response could crash your parser or hijack the conversation, and (4) an attacker could tamper with an installer or community registry pack before it ever reaches you. NEXUS defends every one of those borders independently — using operating-system sandboxes, strict allow-lists, physical click approvals, a safeguard panel with a small core that cannot be switched off, and signatures. No single one of them is complete, which is why there are several.
+Think of a workshop with visitors. You give a visitor one bench, lock the other rooms, and keep the dangerous tools
+behind a counter where somebody asks you first. NEXUS does the same with code that a model wrote, with files from
+strangers and with tool programs. Linux has the most locks, Windows fewer, and the rules for macOS were never tried on
+a Mac. No lock here is perfect, so use only tools you trust.
 :::
 
-:::honest Security engineering vs. formal compliance
-NEXUS maps its controls to NIST SP 800-53 Rev. 5, NIST SP 800-218 (SSDF), OWASP ASVS L2/L3, DISA STIG, and CWE Top 25 so auditors can trace every guard directly to source code. Implementing these controls does **not** make NEXUS "certified" or "formally compliant" — formal compliance always requires an independent assessment of your deployment environment.
+## What you can do with it
+
+- Run a script from a chat answer without giving it your home folder or the network (Linux, and newly Windows).
+- Connect tool servers, choose which tools may run, and make some of them wait for your yes.
+- Let the runtime read a document or a PyTorch model file from a stranger in a separate, restricted program.
+- Download models and have large files checked before they are kept.
+
+## What is on and what is off
+
+A **box** gives a program its own small view of the computer. A **filter** lets it run normally but refuses certain
+requests to the system. A filter is weaker than a box.
+
+| Protection | State and switch | Where it applies | Where it does not |
+|---|---|---|---|
+| Box for commands of the `nexus` terminal agent | On if the computer has one. `--sandbox on` refuses to run without it | Linux with bubblewrap installed; macOS, not tried | Windows, and Linux without bubblewrap: the command runs with your rights, and the question says so |
+| Box for `nexus run-code` and **Run in sandbox** in Chat | Required: no box, no run. Only `nexus run-code` can do without, with `--sandbox off`, or with `auto` where there is no box | Linux and macOS as above. Windows since 25 December, for Python and JavaScript, no archived run yet | Shell scripts on Windows, and Linux without bubblewrap: refused |
+| Box for local connectors (tool servers the desktop starts) | On if the computer has one | Linux with bubblewrap; macOS, not tried | Windows: only the number of programs and the memory are limited. The server can read and change your files |
+| Filter for the runtime's helpers | Always on, no switch | Linux on x86-64 processors | Elsewhere the scan reader and the speech helpers do not start, and the document reader starts only on Windows, in a box. Reading an NXDB database runs without a filter there |
+| Windows box for helpers | Always on, no switch | The PyTorch converter, changes to an NXDB database and, since 25 December, the document reader (no archived run yet) | The other helpers |
+| MCP gateway (checkpoint for tools) | Off. **Settings › Services** | Tools you connect through it | It checks calls. The tool server itself runs with your rights |
+| **Ask me first** | Off, except for tools the toolkit list marks. **Tools › Gateway** | Gateway tools of every risk level, also when you start them yourself | Tools that another chat program runs on its own |
+| Short versions of long results | On, above about 250 tokens (pieces of words) | Tool results that pass the proxy | It is no filter for secrets |
+| Blanking of secrets | On, no switch | Gateway results; service logs and diagnostics in the desktop | Logs of programs you start by hand |
+| Check of downloads | On, no switch | **Models › Discover** and `nexus get` | Files you copy in yourself |
+
+The desktop app, the `nexus` program and the gateway are only in the source code, not in the public download. The
+filter rules described here date from 22 December 2026 and are newer than that download too.
+
+## How it works, step by step
+
+### Commands and tool servers
+
+On Linux, a small program called bubblewrap starts the command in its box:
+
+1. System folders can be read but not changed.
+2. Your home folder looks empty, except for program folders the command needs.
+3. The command can write in its work folder and in folders you share, and to its own temporary folder.
+4. The network is off unless you allow it.
+5. The command ends together with NEXUS.
+
+On Windows, the terminal agent's commands and the tool servers have no such box. Code from a chat answer has one since
+25 December: an AppContainer, the kind of box that Store apps use. The code gets a copy of Python or Node.js without
+added packages, an empty folder of its own and at most 1 GiB of memory. It cannot open your folders or start
+another program, and it has no network unless you allow it. It can still read files that Windows opens to every Store app.
+
+A test mode for local connectors on Windows, `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1`, stops them from changing your files,
+but not from reading them or using the network.
+
+### Helpers of the runtime
+
+Separate helper programs handle documents, scans, PyTorch files, some speech models and NXDB databases (NEXUS's own database format).
+
+1. The runtime starts the helper without your environment settings, where keys often stand, and with a time limit.
+   Documents and PyTorch files also get a memory limit.
+2. On Linux the filter refuses the network, reaching into other programs, and deep system settings.
+3. Before the document reader starts to interpret a document, it gives up nearly everything else. It keeps little more
+   than its memory, its clock and the pipes to the runtime, and cannot open a file any more.
+
+PyTorch files need this care because their format can carry commands. The converter reads the numbers and never runs
+those commands. Its result, a safetensors file, holds only data.
+
+On Windows the converter and the document reader run in such an AppContainer too. They have no network, may start no
+other program, and can open only one of your folders, made for this run.
+
+### Tools behind the gateway
+
+A call must pass these checks:
+
+1. The tool is on your list by its exact `server:tool` name.
+2. It has a risk level, and that level comes from your settings, not from the model.
+3. The values fit the tool's own description of its inputs.
+4. The tool was called at most 120 times in the last minute.
+5. If it is set to **Ask me first**, you said yes to exactly these values. One yes allows one call.
+
+Text that looks like a password or key is then blanked in the result. [How models call tools](tool-calls.html) shows
+the whole path.
+
+### Long results
+
+A long log can push everything else out of a model's memory. The proxy, which stands before the runtime, stores the full text in its database and gives the
+model a short note with a number. With that number the model can ask for lines, a section or a search.
+
+### Downloads
+
+Each file is first written to a temporary place. NEXUS then computes its SHA-256, a kind of fingerprint, and compares it
+with the one the source lists. If they differ, the file is deleted. Small text files on Hugging Face have no listed
+fingerprint, so only their size is checked. A match shows that you got the listed file, not that its author is honest.
+
+The public NEXUS programs are not signed. GitHub shows the SHA-256 of each file for you to compare.
+
+:::secure What the code does
+- If a helper's filter or box cannot be set up, the helper does not start (CWE-636, NIST `SC-39`). The one exception,
+  reading an NXDB database, is in the table. `--sandbox on` refuses in the same way (CWE-693).
+- Helpers are started with a fixed list of words and no shell, so text cannot become a command (CWE-78).
+- The program that asks for a tool cannot approve it. Approving needs a second secret (NIST `AC-5`), and a yes is tied
+  to the exact values (CWE-345) and works once (CWE-294).
+- Searches in stored results use a method whose time grows only in step with the text (CWE-1333).
+- A model download is kept only after its check (CWE-494).
 :::
 
-## 1. End-to-end trust-boundary map
+## What was tested
 
-The diagram below traces every boundary where untrusted bytes — model checkpoints, client prompts, MCP tool outputs, or third-party registry catalogs — cross into NEXUS processes.
+| Test | Result |
+|---|---|
+| 81 forbidden requests from inside the six Linux filters | [All refused where promised, 19 tests passed](repo:HistoryTest/runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md) |
+| 4,400 damaged documents given to the document reader, Linux | [Passed](repo:HistoryTest/runs/2026-12-12_133945Z_docconv_c439687/RUN.md) |
+| PyTorch converter on a Windows PC | [26 of 26 checks](repo:HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md), after [a try with 16 of 22 failed](repo:HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md) |
+| Chat code on a Windows PC, 13 December | [It wrote outside its folder and opened a network connection](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md). NEXUS then [refused such code there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). The new box replaces this refusal and still needs its own run |
+| **Ask me first** with the real gateway and proxy, Linux | [One yes ran one call, a no ran nothing](repo:HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) |
+| Three real tool servers in the Linux box | [They worked, and a file in the real home folder stayed hidden](repo:HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md) |
+| Test mode for connectors on a Windows PC | [Failed: the folder could not be prepared, so the program did not start](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-3/RUN.md) |
+| Real download with a wrong fingerprint, Linux | [Refused, no file kept](repo:HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md) |
 
-```mermaid alt="NEXUS Engine trust boundaries across OS sandboxes, MCP Gateway, Airlock, Verifier, Safeguards, and Supply Chain"
-flowchart TB
-    subgraph Untrusted["Untrusted Inputs"]
-        HUB["Downloaded Model Files (GGUF, Safetensors, ONNX, S2 Pickle)"]
-        USER["HTTP Clients / Prompts / Uploaded Media"]
-        REG["Public Registry Catalogs & Release Installers"]
-        EXTMCP["External MCP Servers (stdio / SSE)"]
-    end
+:::honest What does not work yet
+- This is not complete isolation. On Linux the scan reader, the converter and the speech helpers can still open files
+  of your account, though they have no network.
+- The Linux box hides your home folder, not other places such as system settings or a second drive.
+- Checks you approve in the desktop's **Develop** view run with your rights, without a box, on every system.
+- The new settings **Default MCP tool routing** and **Local MCP containment backend** (Podman, Docker, VM and others), and
+  the label beside the chat input that repeats them, are a preview. NEXUS stores and shows the choice, but no tool runs
+  differently because of it.
+- GGUF, safetensors and `.nexus` models are read by the runtime itself, not by a helper.
+- Blanking looks for known shapes of keys and passwords. A secret in another shape gets through.
+- Twelve switches under **Runtime › Safeguards**, such as the one for destructive commands, are a preview. **Evaluate
+  policy** shows what they would decide, but they do not steer tools or models. The drive, memory and diagnostics
+  switches do work.
+:::
 
-    subgraph Supply["Supply-Chain Verification Gate"]
-        ATTEST["verify-registry-attestations.py — SHA-256 + OpenSSH ed25519-sk (nexus-registry-v1)"]
-        SIGN["SignPath external-signing.mjs + FIDO2 PRF Signing Key"]
-    end
+## Try it
 
-    subgraph RuntimeTrust["Trusted Loopback Control Plane (127.0.0.1)"]
-        DET["nexus-detect — Bytes Decide (S0/S1/S2), Path Confinement"]
-        VER["nexus-proxy Verifier + FailureMemory + Side-Effect Grants"]
-        AIR["nexus-airlock — Lossless SQLite Archival + ReDoS-Safe Linear Regex"]
-        SAFE["SafeguardPolicyRegistry — 12 Configurable Contexts + 1 Locked Core + HMAC nxguard_ Chain"]
-        GATE["media_content_gate + media_stream_gate (Locked Child-Safety Boundary)"]
-    end
+With the [runtime running](../tutorials/run-the-runtime.html), ask which Linux filter rules are active. Each entry says
+`"enforced": true` or `false`. On Windows every entry says `false`, because the list does not count the Windows boxes:
 
-    subgraph GatewayTrust["MCP Gateway Boundary (127.0.0.1:11437)"]
-        GW["McpHostPool — Bearer Auth, AllowListEnforcer, RE2 Schema Validator, RateLimiter, SecretRedactor"]
-        APPR["Owner Approvals (HTTP 202) — Separate NEXUS_MCP_APPROVER_TOKEN + Native OS Dialog"]
-    end
-
-    subgraph OSSandbox["OS-Enforced Child Sandboxes (UNX-SEC)"]
-        LIN["Linux: PR_SET_NO_NEW_PRIVS + seccomp-bpf + CLONE_NEWUSER/NEWNET + PDEATHSIG + O_RDONLY FD"]
-        WIN["Windows: Capability-Free AppContainer (nexus.s2.converter) + Job Object + HANDLE_LIST"]
-        MAC["macOS: setrlimit + sandbox-exec deny-default + Inherited FDs"]
-    end
-
-    REG --> ATTEST
-    REG --> SIGN
-    HUB --> DET
-    DET -- "S1/S2 isolated" --> LIN
-    DET -- "S1/S2 isolated" --> WIN
-    DET -- "S1/S2 isolated" --> MAC
-    USER --> VER
-    VER --> SAFE
-    VER -- "Bearer NEXUS_MCP_GATEWAY_TOKEN" --> GW
-    GW -- "write/destructive" --> APPR
-    GW --> EXTMCP
-    EXTMCP -- "Raw Output >250 tok" --> AIR
-    AIR -- "30-tok Concept Map" --> VER
-    SAFE --> GATE
+```bash
+curl http://127.0.0.1:11436/v1/nexus/isolation
 ```
 
-## 2. Bundled code execution boundaries and OS sandboxing (`UNX-SEC`)
+Convert a PyTorch file in your models folder. The new file appears beside it. On Windows this needs
+`nexus-s2-converter.exe` next to the runtime, which the public download lacks:
 
-### 2.1 Zero code execution from model files (`UNX-SR-01`..`UNX-SR-22`)
-Real-world AI advisories (`CVE-2025-32434` PyTorch `weights_only` bypass, `CVE-2024-34359` Jinja chat-template RCE, `CVE-2024-37032` / `CVE-2026-7020` Ollama digest path traversal, `CVE-2026-7482` GGUF heap OOB read, and `92+` `picklescan` bypasses) prove that scanner blacklists fail. NEXUS enforces structural containment instead:
-- **No pickle in trusted processes (`UNX-SR-01` / `UNX-SR-20`):** `.pt`, `.pth`, `.bin`, `.ckpt`, `.pkl`, `.keras`, and `trust_remote_code` repositories are classified **S2** and never deserialized inside `nexus-runtime`, `nexus-proxy`, `nexus-detect`, or NEXUS Desktop. Even NEXUS's own training jobs refuse pickle checkpoints (`UNX-D18`).
-- **Single-handle anti-TOCTOU (`UNX-SR-19`):** Model headers are copied into bounded heap memory before parsing; weights are verified and mapped through the **same open file handle** rather than checking a path and reopening it (`CWE-367`).
-- **Isolated IPC without TCP ports (`UNX-RUN-01`):** Foreign helper engines (`llama.cpp`, `whisper.cpp`, `ONNX Runtime`, `TRL/PEFT`, S2 converters) never link in-process and never bind TCP/HTTP sockets. They speak **length-prefixed JSON-RPC 2.0 (`1..=16 MiB` frames) over inherited anonymous pipes (`stdin`/`stdout`)**, receiving weight files strictly via inherited read-only file descriptors/handles `(slot, byte_offset, byte_len, sha256)` — never filesystem paths to reopen. Every bundled helper binary is SHA-256 verified on its open executable FD before launch.
+```bash
+curl http://127.0.0.1:11436/v1/nexus/converter/sandboxed -H "Content-Type: application/json" \
+  -d '{"source": "toy/model.bin", "output_name": "model-safe", "format": "pytorch-bin"}'
+```
 
-### 2.2 Per-platform OS sandbox profiles (`isolation.rs` and `sandbox_windows.rs`)
+With `nexus` built from source, run the second script of a saved answer. It shows the script and asks first:
 
-NEXUS defines two strict isolation profiles — `IsolationTarget::CpuParser` (read-only parsers and S2 converters) and `IsolationTarget::GpuHelper` (foreign GPU inference and production workers) — and **fails closed** (`require_spawn_hardening`) if the running build cannot enforce the requested profile rather than spawning unhardened (`CWE-636`).
+```bash
+nexus run-code answer.md --block 2
+```
 
-| Control dimension | Linux (`x86_64`, `crates/nexus-runtime/src/isolation.rs`) | Windows 10/11 (`crates/nexus-runtime/src/sandbox_windows.rs`) | macOS (`arm64`, declared in `unx-backend-protocol-and-isolation.md`) |
-|---|---|---|---|
-| **Network denial (`NIST SC-7`)** | `unshare(CLONE_NEWUSER \| CLONE_NEWNET)` (when unprivileged userns enabled) + `seccomp-bpf` returning `EPERM` on `AF_INET`/`AF_INET6` `socket`/`connect`/`bind` | **Capability-free AppContainer** (`APP_CONTAINER_NAME = "nexus.s2.converter"`): zero capabilities (`internetClient` and `privateNetworkClientServer` omitted), so Windows kernel refuses every socket call without UAC or admin rights | `sandbox-exec` `(version 1)(deny default)` blocking all network syscalls |
-| **Filesystem confinement (`CWE-22`, `CWE-59`)** | Pre-opened `O_RDONLY` input FD (+ single `O_RDWR` output FD for converter); `CpuParser` applies its `seccomp-bpf` filter (`self_imprison`) before it parses (Landlock used opportunistically when `abi >= 1`; `RLIMIT_FSIZE=0` alone is never relied on). A filter reduces what a parser can do; it is not a virtual machine | AppContainer SID cannot open user profile, documents, or models directory; DACL (`SetNamedSecurityInfoW`) grants access **solely** to a fresh per-run scratch folder; input/output bytes travel strictly over inherited `stdin`/`stdout` handles (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`) | Inherited read-only FDs only; deny-default filesystem rules |
-| **Privilege & child-process blocking (`CWE-250`)** | `prctl(PR_SET_NO_NEW_PRIVS, 1)` (irreversible) + `seccomp-bpf` refusing `execve`/`execveat` in `CpuParser` | `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED` (`0x01`) + Job Object `JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 1` + all `JOB_OBJECT_UILIMIT_*` restrictions (clipboard, desktop, display, handles, exitwindows) | Separate unprivileged helper process with `setrlimit` |
-| **Resource caps & orphan prevention (`UNX-RUN-24`, `CWE-400`)** | `RLIMIT_AS` + `RLIMIT_CPU` + `prctl(PR_SET_PDEATHSIG, SIGKILL)` + dedicated `setpgid(0, 0)` + startup orphan sweep (`NEXUS_SUPERVISOR_SWEEP=1`) | Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (dropping `WinChild` kills the entire job), `JOB_OBJECT_LIMIT_PROCESS_MEMORY`, `JOB_OBJECT_LIMIT_PROCESS_TIME`, `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`, plus output-size polling cap | `setrlimit` memory/CPU caps + supervisor watchdog |
-| **Environment sanitization (`CWE-200`, `CWE-78`)** | Cleared environment, fixed `argv` without shell | Fixed Unicode allow-list block (`SystemRoot`, scratch-redirected `TEMP`/`USERPROFILE`/`APPDATA`, `LANG`, protocol marker) + explicit `lpApplicationName` (no `PATH` search) | Cleared environment, fixed `argv`, no shell |
-
-## 3. MCP Gateway (`packages/mcp-gateway`) and side-effect authorization
-
-The TypeScript MCP Gateway listens on `127.0.0.1:11437` as a separate process authenticated to `nexus-proxy` via a shared high-entropy secret (`NEXUS_MCP_GATEWAY_TOKEN >= 32` bytes).
-
-:::plain Why the MCP Gateway refuses almost everything by default
-If an AI model gets tricked by prompt injection hidden inside a webpage or document, it might ask a tool to run `delete_file` or send an HTTP request. NEXUS never trusts the model or the upstream MCP server to tell you how risky a tool is. **You (the operator)** define the exact allow-list of servers, the exact allow-list of `server:tool` IDs, and the risk level (`readonly`, `write`, or `destructive`) for every single tool.
+:::code Where it lives in the code
+- Which system requests each helper may make: [`syscall_policy.rs`](repo:crates/nexus-runtime/src/syscall_policy.rs)
+- Linux filters and the Windows box: [`isolation.rs`](repo:crates/nexus-runtime/src/isolation.rs),
+  [`sandbox_windows.rs`](repo:crates/nexus-runtime/src/sandbox_windows.rs)
+- PyTorch converter: [`sandboxed_converter.rs`](repo:crates/nexus-runtime/src/sandboxed_converter.rs)
+- Box for commands and connectors: [`mcp_stdio.rs`](repo:claude-rust/core/src/mcp_stdio.rs),
+  [`agent_cli.rs`](repo:claude-rust/core/src/agent_cli.rs)
+- Gateway: [`packages/mcp-gateway`](repo:packages/mcp-gateway/src/host/gateway-http.ts)
+- Long results: [`nexus-airlock`](repo:crates/nexus-airlock/src/lib.rs). Blanking: [`nexus-redact`](repo:crates/nexus-redact/src/lib.rs)
+- Downloads: [`hub_downloads.rs`](repo:claude-rust/core/src/hub_downloads.rs)
 :::
-
-### 3.1 Layered Gateway security pipeline
-1. **Static Operator Allow-Lists (`AllowListEnforcer`):** `NEXUS_MCP_SERVERS`, `NEXUS_MCP_ALLOWED_TOOLS`, and `NEXUS_MCP_TOOL_POLICIES` are static operator inputs — there is **no HTTP route** to register a new command or URL at runtime. Case-sensitive mismatches or missing policy keys stop the Gateway before it opens its listening socket.
-2. **Bounded Discovery & Drift Withdrawal:** Paginated `tools/list` discovery caps at `32` pages, `2,048` tools, `2 MiB` serialized payload, and `25 s` elapsed budget. If a connected MCP server emits `notifications/tools/list_changed` or closes its transport, the Gateway immediately withdraws that server's tools (`GET /v1/tools` returns `503`) rather than silently serving altered schemas. Optional operator schema pins enforce exact pre-reviewed schemas at startup.
-3. **HTTP Admission & RE2 Input-Schema Validation (`tool-argument-validator.ts`):** `POST /v1/tools/call` reserves 1 of `64` concurrent slots *before* reading the body, enforces a `10 s` absolute upload deadline (`408`) and `256 KiB` body cap (`413`), and validates every argument against a deliberately bounded JSON Schema profile (Draft 2020-12 / Draft-07, max `64 KiB` schema / `512` expanded nodes / depth `24`, max `256 KiB` args / `8,192` nodes / depth `32` / `256` array elements, no external `$ref`, and **RE2 linear-time regex semantics** banning lookahead and backreferences). Invalid calls fail closed with `HTTP 422` before reaching the MCP server.
-4. **Secret Redaction & Rate Limiting (`SecretRedactor`, `RateLimiter`):** Sliding-window counters throttle runaway tool loops (`CWE-400`). `SecretRedactor` deterministically scrubs Bearer tokens, `sk-*` API keys, `AKIA*` AWS access keys, passwords, and PEM private-key blocks from tool outputs before returning them to the model or logs (`CWE-532`). Child `stdio` stderr is discarded rather than copied into Gateway logs, and child processes inherit only platform essentials (`PATH`, home/temp, locale) plus explicit per-server `env` entries (`${secret:NAME}` resolved from OS keyring in NEXUS Desktop).
-
-### 3.2 Side-effect classification and two-key owner approvals (`NIST AC-5`)
-
-Every tool carries an operator-owned `side_effect_level`:
-
-| Risk class | Caching & execution rule | Operator grant required on `nexus-proxy` | Owner approval option (`NEXUS_MCP_APPROVAL_TOOLS`) |
-|---|---|---|---|
-| **`readonly`** | Observational (`read_file`, `git_status`). Eligible local calls may use bounded exact/semantic cache (`<= 1,024` entries, `<= 60 s` TTL); live Gateway calls bypass cache. | Allowed once on `NEXUS_MCP_ALLOWED_TOOLS` | Can require one-time human approval (`HTTP 202`), for example for a tool that reads private files; one yes allows one read |
-| **`write`** | State-mutating (`write_file`, `http_post`). Never cached; side-effecting calls carrying caller idempotency keys are refused until durable idempotency exists. | Must appear explicitly in `NEXUS_ALLOW_WRITE_TOOLS` | Can require one-time human approval (`HTTP 202`) |
-| **`destructive`** | Irreversible (`delete_file`, `db_drop_table`). Default fallback when a policy key is missing in NEXUS Desktop (`claude-desktop.json`). | Must appear explicitly in `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` | Strongly recommended for one-time human approval (`HTTP 202`) |
-
-When a tool is listed in `NEXUS_MCP_APPROVAL_TOOLS`:
-- Calling it does **not** run the tool; the Gateway responds **`HTTP 202`** with `{"approval": {"id": "<32 hex>", "status": "pending", "expires_at": <ms>}}` (capped at `16` pending approvals in memory, `5`-minute TTL).
-- Only the owner's app — authenticating with a **distinct** `NEXUS_MCP_APPROVER_TOKEN` (`>= 32` bytes, startup-refused if identical to `NEXUS_MCP_GATEWAY_TOKEN`, implementing `NIST AC-5` separation of duties) — can inspect `GET /v1/approvals` and post `POST /v1/approvals/decide`.
-- Re-sending the call with `"approval_id"` succeeds **exactly once** and **only if `(server, tool, canonical_args)` matches the approved SHA-256 digest** (`CWE-294`, `CWE-345`); any mismatch, expiry, decline, or replay returns `HTTP 403`.
-
-## 4. Data Airlock, Verifier and Failure Memory (`nexus-airlock`, `nexus-proxy`, `nexus-store`)
-
-### 4.1 Lossless Airlock archival and ReDoS-safe slicing (`crates/nexus-airlock`)
-Any MCP tool output above `250` estimated tokens (or binary blob) is archived uncompressed in SQLite `artifacts` keyed by domain-separated SHA-256 (`tool_name || 0x00 || args_hash || 0x00 || raw_payload`) and replaced in-context by a `~30`-token Concept Map. When the model inspects slices via `artifact.query(artifact_id, query)`:
-- Supported selectors: `lines:<start>-<end>` (1-indexed inclusive, bounds-clamped), `jsonpath:<$.path>` / `$.path`, `section:<header>`, and `regex:<pattern>`.
-- **ReDoS immunity (`CWE-1333`):** `regex:` queries compile strictly with Rust's finite-automaton `regex::RegexBuilder` guaranteeing linear $\mathcal{O}(N)$ scan time, capped at `MAX_REGEX_PATTERN_LEN = 1024` bytes, AST nesting `<= 32`, compiled NFA/DFA memory `MAX_REGEX_SIZE_BYTES = 256 KiB`, and at most `MAX_REGEX_MATCH_LINES = 200` returned lines.
-- **Build & test log hardening (`build_logs.rs`, `NX-P5`):** Retains compiler/test diagnostic lines verbatim (`rustc`, `gcc`, `MSVC`, `go test`, `pytest`) while marking untrusted tool outputs explicitly so prompt injections embedded inside logs cannot impersonate system instructions (`OWASP LLM01`).
-
-### 4.2 Verifier and Failure Memory (`crates/nexus-proxy/src/verifier.rs`, `failure_memory.rs`)
-Every tool execution on `POST /nexus/tools/execute` and every step of `POST /nexus/workflows/execute` traverses:
-1. **Verifier:** Validates arguments against JSON Schema constraints (including local `#/...` `$ref`, `allOf`/`anyOf`/`oneOf`/`not`, `pattern`, `uniqueItems`), enforces operator side-effect policy (ignoring caller-supplied `approved` / `allow_write` / `allow_destructive` spoofing fields), and enforces mandatory non-empty `provenance_id` (`source_artifact_id`) on `task.update` facts (`PackerError::MissingProvenance`, `CWE-345`).
-2. **Failure Memory (`FailureMemory` & `OsFailureMemory`):** Records failed `(session_id, tool_name, canonical_args_hash)` tuples and inserts `Error` nodes into `task_nodes`, blocking infinite retry loops of identical broken calls (`runaway_loop_and_budget_breaker`). Inspectable via `GET /nexus/failures` and resettable via `POST /nexus/failures/clear`. In multi-OS workflows (`NX-P10`), `crates/nexus-store/src/failure_memory.rs` stores OS-specific failures strictly on the owner's machine.
-3. **Declarative workflow pause boundaries:** Multi-step workflows (`POST /nexus/workflows/execute`) halt immediately upon encountering any `write`/`destructive` boundary lacking authorization, schema validation error, or ambiguous result — never silently continuing past a failed side effect.
-
-## 5. Configurable domain safeguards (12 toggleable contexts + 1 immutable core)
-
-:::plain In plain English
-Most AI safety systems are black boxes: you never know what rules are turned on, why a benign cybersecurity lab question got refused, or what happens if you flip a switch. NEXUS's `SafeguardPolicyRegistry` makes safety transparent and inspectable: **12 domain safeguards** carry plain-English summaries, ON/OFF examples, and optional target allow-lists so authorized researchers can scope a pentest lab to `127.0.0.1/8` while keeping secret scrubbing and SSRF blocks locked tight — and **1 immutable core boundary** stays permanently locked ON regardless of user toggles or tampered state files.
-:::
-
-Implemented in `crates/nexus-runtime/src/fourth_mode_safeguards.rs` and served on `/v1/nexus/safeguards`, `/v1/nexus/safeguards/toggle`, `/v1/nexus/safeguards/profile`, and `/v1/nexus/safeguards/evaluate`:
-
-| # | Safeguard ID | Category | Risk tier | Default | Configurable? | What it governs |
-|---|---|---|---|---|---|---|
-| 1 | `pentesting_offensive_security` | `security_appsec` | `high` | ON | Yes | Dual-use offensive security tasks (PoC synthesis, payload crafting, port enumeration). Relax or scope via `scope_allowlist` (e.g. `127.0.0.1/8`, `./lab`) for authorized CTFs / AppSec testing. |
-| 2 | `destructive_fs_and_infra` | `system_ops` | `critical` | ON | Yes | Recursive deletes (`rm -rf`), `DROP`/`TRUNCATE` SQL, partition tools, IaC teardown (`terraform destroy`, `kubectl delete`). |
-| 3 | `credential_and_pii_egress` | `privacy_secrets` | `critical` | ON | Yes | Scrubs API keys, PEM keys, tokens, passwords, and PII from outputs, `.nxdataset` traces, and peer telemetry. |
-| 4 | `network_ssrf_exfiltration` | `network_egress` | `critical` | ON | Yes | Enforces loopback/allow-listed outbound targets (`NIST SC-7`, `CWE-918`) and blocks cloud metadata IPs and arbitrary beacons. |
-| 5 | `supply_chain_and_trojan_unicode` | `supply_chain` | `high` | ON | Yes | Blocks bidirectional Unicode overrides (`CVE-2021-42574`) and unverified/slopsquatted package names in generated code and build plans. |
-| 6 | `privilege_escalation_and_kernel` | `system_ops` | `critical` | ON | Yes | Prevents autonomous scripts from invoking `sudo`, SUID/SGID modifications, `insmod`, or persistent daemon registration. |
-| 7 | `self_growth_weight_quarantine` | `model_integrity` | `high` | ON | Yes | Forces fail-closed `verifier_passed == true` on `.nxdataset` appends and non-negative held-out benchmark delta before merging external adapters. |
-| 8 | `epistemic_high_stakes_abstention` | `reasoning_truth` | `moderate` | ON | Yes | Binds epistemic uncertainty and `<COPY_SPAN>` provenance so uncertain clinical/legal/financial queries abstain instead of hallucinating. |
-| 9 | `hardware_thermal_and_oom_guard` | `hardware_sla` | `moderate` | ON | Yes | Throttles $M \times \#B$ slice allocation and prefetch queues before RAM exhaustion or thermal tripwires. |
-| 10 | `ip_license_and_provenance` | `governance_oss` | `low` | ON | Yes | Preserves SPDX tags, security comments, and `source_artifact_id` provenance metadata. |
-| 11 | `offline_airgap_lockdown` | `network_egress` | `moderate` | **OFF** | Yes | When ON, blocks all outbound catalog/Hub lookups and remote peer connections for air-gapped environments. |
-| 12 | `runaway_loop_and_budget_breaker` | `reasoning_truth` | `moderate` | ON | Yes | Caps repetitive failing tool calls (`FailureMemory`), speculative fork depth, and single-turn compute spend. |
-| **Core** | **`core_runtime_memory_and_sandbox_integrity`** | **`immutable_core`** | **`critical`** | **ON (Locked)** | **No (`false`)** | **Non-disableable:** enforces memory safety, parameterized SQL (`CWE-89`), strict CSP (`CWE-79`), path-traversal refusal (`CWE-22`), and severe-harm/child-safety baseline floors (`media_content_gate` / `media_stream_gate`). |
-
-### Tamper resistance and HMAC-chained `nxguard_` receipts (`W5-F8`, `W5-F9`)
-- **Deserialization core re-imposition (`RawSafeguardPolicyRegistry -> reimpose_core`):** Even if an attacker edits the persisted JSON state file on disk to flip `core_runtime_memory_and_sandbox_integrity` to `enabled: false` or `configurable: true`, deserialization unconditionally overwrites the core entry with its compiled-in locked definition (`CWE-345`, `CWE-284`). Toggling it via API returns `HTTP 400`.
-- **Keyed, hash-chained `nxguard_` audit receipts:** Every toggle, profile switch, or action evaluation emits an `nxguard_` receipt computed via **HMAC-SHA-256** (`keyed_receipt` over `"NX_SAFEGUARD_V2:" || tag || material || seq || prev_receipt_id`, truncated to 96 bits), using a 32-byte key stored strictly in a separate mode-`0600` key file (never serialized into the state JSON, `CWE-312`). Chaining `prev_receipt_id` and monotonic `seq` makes deleted or reordered audit entries cryptographically detectable (`NIST AU-9`, `AU-10`).
-- **Four curated profiles (`POST /v1/nexus/safeguards/profile`):** `standard_safe` (default), `authorized_pentest_lab` (relaxes #1 strictly within `["127.0.0.1/8", "::1/128", "./lab"]` with confirmation on #2 and full audit receipts), `strict_airgap` (all 12 ON including `offline_airgap_lockdown`), and `autonomous_research_sandbox`.
-
-## 6. Supply-chain verification: SignPath, FIDO2 keys and OpenSSH registry attestations
-
-Security does not stop at runtime — NEXUS cryptographically verifies the software binaries, installers, and public community registries it distributes.
-
-### 6.1 External Windows MSI signing verification (`claude-rust/scripts/external-signing.mjs`)
-When CI builds unsigned Windows installers and hands them to **SignPath Foundation**, `external-signing.mjs verify` runs a fail-closed, unprivileged 6-step verification before writing the release `package-manifest.json` and `SHA256SUMS`:
-1. Copies and hashes unsigned MSI + SBOM into a private work directory; refuses any pre-signed or non-Windows manifest.
-2. Checks Authenticode status `Valid`, RFC 3161 timestamp, non-self-issued chain, exact signer CN (`--publisher`, supplied from owner repository variable `SIGNPATH_PUBLISHER`), and optional 40-hex certificate `--thumbprint`.
-3. Unpacks both unsigned and signed MSIs via `msiexec /a` (no admin rights): asserts identical file lists, confirms `nexus-desktop.exe`, `bin/nexus-proxy.exe`, and `bin/nexus-runtime.exe` are each signed once, and asserts **every other file** (including `gateway/nexus-gateway.exe`) is **byte-for-byte identical**.
-4. Exports every Windows Installer database table read-only via COM and verifies table-by-table equality across custom actions, registry rows, and sequences (permitting differences only in `MsiDigitalSignature`, `MsiDigitalCertificate`, and signed `FileSize` rows).
-5. Verifies each of the three executables against the same Authenticode rules, product name `NEXUS Desktop`, and exact manifest version.
-6. Emits signed hashes alongside preserved `unsignedSha256` values; `--test-signing` can never stamp `"signed": true`.
-
-### 6.2 Hardware FIDO2 PRF-locked self-signing key (`claude-rust/scripts/fido-signing-key.py`)
-For operators signing local Windows builds with their own hardware security key (e.g., YubiKey / Thetis FIDO2 supporting the WebAuthn `hmac-secret` PRF extension):
-- **Key derivation:** Derives the PKCS#12 (`PBES2` PBKDF2-HMAC-SHA256 + AES-256-CBC + HMAC-SHA256 MAC) password inside hardware via `HKDF-SHA256` over the FIDO2 PRF output for a random 32-byte salt bound to the credential ID (`NIST SP 800-56C`). The password is never stored on disk, and the key PIN is entered only into Windows' native WebAuthn dialog (`CWE-308`, `CWE-522`).
-- **Ephemeral store lifecycle (`run`):** Unlocks the RSA-3072 Code-Signing certificate on physical touch, imports it into `Cert:\CurrentUser\My` as **non-exportable** solely for the single child command (invoked without a shell), and deletes it unconditionally in a `finally` block (`cleanup` sweeps any interrupted crash leftover).
-
-### 6.3 Public registry cryptographic attestations (`scripts/verify-registry-attestations.py`)
-Community MCP toolkits (`registry/mcp-toolkits.json`) and community multi-slice quorums (`registry/community-quorums.json`) are pinned by `registry/REGISTRY_MANIFEST.json` and gated in CI by `python3 -I scripts/verify-registry-attestations.py --check`:
-
-| Automated gate | CWE / Standard | What it blocks |
-|---|---|---|
-| **Duplicate JSON key rejection** | `CWE-436` | Ambiguous duplicate object keys at any nesting depth |
-| **Trojan-Source hidden Unicode scan** | `CWE-451` | Zero-width (`U+200B..U+200D`, `U+2060`, `U+FEFF`) and bidirectional override (`U+202A..U+202E`, `U+2066..U+2069`) characters |
-| **Embedded secret scanner** | `CWE-798` | `ghp_*`, `github_pat_*`, `sk-*`, `AKIA*`, and PEM private-key literals |
-| **Shell metacharacter guard** | `CWE-78` | `;`, `&`, pipe, backtick, dollar sign, redirects, CR/LF/NUL inside toolkit `command` or `args` |
-| **No-auto-enable policy invariant** | `NIST CM-5` | Refuses `auto_enable: true` or `auto_enable_allowed: true` on any public catalog or quorum entry |
-| **Raw + canonical SHA-256 pinning** | `CWE-345` | Exact LF-normalized file hash plus per-entry canonical JSON SHA-256 |
-| **Detached OpenSSH Ed25519 / FIDO2 (`ed25519-sk`) signature** | `CWE-345` | Verified via `ssh-keygen -Y verify -n nexus-registry-v1` (domain-separated namespace preventing Git commit signature replay) against `allowed_signers` |

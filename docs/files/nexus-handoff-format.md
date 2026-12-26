@@ -132,7 +132,7 @@ name an item that comes later. Each link names its own kind of record: `it_` in 
 | `id`, `projectId` | id | | |
 | `name` | text | 1 to 200, one line | |
 | `argv` | list of texts | 1 to 64 words of up to 4,096 | the command, word by word, never a shell line |
-| `workdir` | text | relative, no `..` | folder inside the project; empty: the project folder |
+| `workdir` | text | relative, up to 1,024, parts with `/` between them; no `:` and no empty part, `.` or `..` | folder inside the project; empty: the project folder. NEXUS refuses a folder whose name usually holds keys, such as `.git`, `.ssh`, `.aws`, `.env`, `credentials`, or a name that ends in `.pem` or `.key` |
 | `timeoutSecs` | number | 1 to 3,600 | missing: 600 |
 | `source` | text | `person`, `model`, `github-actions`, `imported` | a claim of the file; missing: `imported` |
 | `rev`, `createdAt`, `updatedAt` | number | | as for items |

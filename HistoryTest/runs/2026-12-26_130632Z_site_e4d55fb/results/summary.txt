@@ -1,0 +1,11 @@
+id: 2026-12-26_130632Z_site_e4d55fb
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 61
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 235.0
+commit: e4d55fb4f067cbabc20f7994fd88872d53ed5f72
+machine: cloud

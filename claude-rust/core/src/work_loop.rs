@@ -1697,7 +1697,8 @@ mod tests {
 
     #[test]
     fn candidates_keep_the_first_passing_answer_and_roll_back_failures() {
-        let root = std::env::temp_dir().join(format!("nexus-acc1-{}", std::process::id()));
+        // `run` gives the loop the real path of the folder; on Windows that form differs from the usual one.
+        let root = std::env::temp_dir().canonicalize().unwrap().join(format!("nexus-acc1-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("a.txt"), "orig").unwrap();

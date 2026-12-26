@@ -138,4 +138,4 @@ linked or shipped. The live check of the advisories is recorded in the [security
   arguments, its environment and its folder with the rules, on Linux and on Windows.
 - `claude-ui`: `tests/ide-chooser.test.ts`, `tests/share-project.test.ts`, and the page in `tests/ui-smoke.mjs` (a real
   browser with accessibility checks).
-- The runs are in [`HistoryTest/`](../../HistoryTest/README.md); the changelog entry of 2026-12-26 links them.
+- Windows PC, 2026-12-26: [24 of 24 tests and the real start](../../HistoryTest/runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md). Linux: [the whole core library](../../HistoryTest/runs/2026-12-26_152115Z_claude-rust_28b1a30/RUN.md).
