@@ -8,6 +8,8 @@
 - Five runs of the PC test pass of 2026-12-22 are archived. They close PRC-19b, PRC-27b, PRC-62b and SHP-PC-N1.
 - Roadmap rows [PRC-75 to PRC-77](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): signals of a sandboxed helper, speech and voice
   helpers with a real program, and a suggestion in the first-run setup.
+- [List of engine modules that nothing uses yet](qa/unused-modules-2026-12-26.md), with row PRC-78: several rows say
+  "built" because of a module that no program, route or page calls.
 
 ### Changed
 - `release.yml`: Linux programs are built on Ubuntu 24.04. Only the publishing job may write, actions are pinned to commits,

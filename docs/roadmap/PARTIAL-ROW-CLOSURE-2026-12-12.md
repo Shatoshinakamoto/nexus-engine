@@ -492,7 +492,7 @@ Delivered: hot-expert RAM copies are DRV-5 and cold experts NNS-9. Source: `docs
 
 Delivered: unsigned installers with bundled services, fuses, SBOM and the release workflow are built; NSIS and MSI recorded on the PC. Source: `docs/architecture/claude-desktop-redesign-plan.md:948`.
 
-- [ ] PRC-65 (OWNER) CI build part: GitHub Actions is ignored by owner decision 2026-12-07; optional local CI on the PC during the PC pass
+- [ ] PRC-65 (BUILD) CI build part: GitHub Actions run again since December 2026 (the decision of 2026-12-07 to ignore them is replaced: run them locally first, push in batches). `claude-desktop.yml` was repaired on 2026-12-26 and its Linux job was run in the cloud; open: its first run on GitHub with the Windows and macOS jobs
 - [ ] PRC-66 (OWNER) signing certificates (see N4)
 
 ## redesign phase 9
@@ -555,3 +555,10 @@ Found while the sandboxes were made stricter and the release files were repaired
   spoken answer come out right, and no call that they need is refused.
 - [ ] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
   the person confirms. Never start a program from that folder without the confirmation.
+
+## Modules that nothing calls (added 2026-12-26)
+
+- [ ] PRC-78 (BUILD) connect the 53 engine modules that no program, route or page uses, or mark them as research in their
+  header and roadmap row: [list](../qa/unused-modules-2026-12-26.md). Their rows (RTM-13, RTM-15, RCR-9, MDC-3, MDC-15, ALR-3,
+  NTI-111, NTI-144, ABLT-03, ABLT-05 and others) say "built", but a person cannot use them. Do them with the rows they
+  belong to. Done when the list is empty or every module left says that it is research.

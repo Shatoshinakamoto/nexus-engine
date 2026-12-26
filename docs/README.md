@@ -430,6 +430,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 ---
 - [`qa/livecodebench-method.md`](qa/livecodebench-method.md) - LiveCodeBench method: NEXUS's main test method for every model and format (owner rule 2026-12-12), problem sets, grading sandbox, LCB rows.
 - [`qa/pc-pass-desktop-p2p-release.md`](qa/pc-pass-desktop-p2p-release.md) - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.
+- [`qa/unused-modules-2026-12-26.md`](qa/unused-modules-2026-12-26.md) - Engine modules that no program, route or page uses yet, with the ids of their roadmap rows (PRC-78).
 - [`qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md) - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.
 - [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
 - [`commands/fetch-models.md`](commands/fetch-models.md) - pinned downloader for the real-run test models.
