@@ -87,13 +87,13 @@ belong to other programs or are not for people. The groups a person would miss a
 | UIX-25 | Get the models that Studio needs from inside Studio, with size and licence | nexus-engine | No script is named on the screen | [ ] |
 | UIX-26 | A list of routes and where a person reaches each, checked by a test | nexus-engine | A new route without a screen needs a reason | [ ] |
 | UIX-27 | Walk through every screen with keyboard only and a screen reader (goes on from `UIX-06`) | nexus-engine, nexus-p2p-network | Findings fixed or listed | [ ] |
-| UIX-30 | The rules of section 1 in the P2P-AI desktop app and the gateway's admin page | nexus-p2p-network | Its own version of the `UIX-12` test passes | [ ] |
-| UIX-31 | The same in the IDE: missions, agent workspace, orchestrator, repository memory | nexus-p2p-ide | The same | [ ] |
-| UIX-32 | The same in 9router: profile, keys, connections, proxy pools | 9router-nexus | The same | [ ] |
-| UIX-33 | The same in OmniRoute: keys, connections, combos, limits, first setup | OmniRoute-Nexus | The same, sent to its release branch | [ ] |
-| UIX-34 | The same in the private master's web app: chat, routing studio, boards, schedules | nexus-p2p-private | The same | [ ] |
-| UIX-35 | The same in ARTEX: tools, models, agent editor, tasks | ARTEX | The same; no code is shared, because its licence is AGPL-3.0 | [ ] |
-| UIX-36 | The same in the arena engine's page | arena-nexus-engine | The same | [ ] |
+| UIX-30 | The rules of section 1 in the P2P-AI desktop app and the gateway's admin page | nexus-p2p-network | Its own version of the `UIX-12` test passes | [ ] desktop app and web page built 2026-12-26, draft PR 818; the gateway's admin page is open |
+| UIX-31 | The same in the IDE: missions, agent workspace, orchestrator, repository memory | nexus-p2p-ide | The same | [ ] built 2026-12-26, draft PR 68 |
+| UIX-32 | The same in 9router: profile, keys, connections, proxy pools | 9router-nexus | The same | [ ] built 2026-12-26, draft PR 11 |
+| UIX-33 | The same in OmniRoute: keys, connections, combos, limits, first setup | OmniRoute-Nexus | The same, sent to its release branch | [ ] built 2026-12-26, draft PR 2 |
+| UIX-34 | The same in the private master's web app: chat, routing studio, boards, schedules | nexus-p2p-private | The same | [ ] built 2026-12-26, draft PR 43 |
+| UIX-35 | The same in ARTEX: tools, models, agent editor, tasks | ARTEX | The same; no code is shared, because its licence is AGPL-3.0 | [ ] built 2026-12-26, draft PR 2: settings, models, tools, agents, tasks |
+| UIX-36 | The same in the arena engine's page | arena-nexus-engine | The same | [ ] built 2026-12-26, draft PR 12 |
 | UIX-37 | The same in TandemForge: rooms, P2P node, workspaces, gateways, missions | tandemforge | Needs the owner's yes first: its rules allow changes only on `ui/modern-workbench` | [ ] |
 
 ## 5. Picture, workspace, role and conversion rows (checked against main `fcc34471`)

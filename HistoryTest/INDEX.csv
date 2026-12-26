@@ -2826,3 +2826,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_141425Z_e2e_909f86b,2026-12-26T14:14:25Z,e2e,909f86b,,cloud container,pass,,,,End-to-end tiers 1 and 2
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
 2026-12-26_151123Z_runtime_909f86b,2026-12-26T15:11:23Z,runtime,909f86b,,cloud container,pass,102,0,3,"Runtime tests that need free disk, run again"
+2026-12-26_153453Z_claude-rust_a53affe,2026-12-26T15:34:53Z,claude-rust,a53affe,,cloud container,pass,51,0,0,Desktop job after the merge
+2026-12-26_153731Z_claude-ui_a53affe,2026-12-26T15:37:31Z,claude-ui,a53affe,,cloud container,invalid,,,,"INVALID (The output folder of the test script was missing, so no browser check ran. Repeated as 2026-12-26_155509Z_claude-ui_a53affe, which passed.): Browser test after the merge"
+2026-12-26_155232Z_e2e_a53affe,2026-12-26T15:52:32Z,e2e,a53affe,,cloud container,pass,,,,End-to-end tiers after the merge
+2026-12-26_155509Z_claude-ui_a53affe,2026-12-26T15:55:09Z,claude-ui,a53affe,,cloud container,pass,,,,NEXUS Desktop browser test on the merged tree
