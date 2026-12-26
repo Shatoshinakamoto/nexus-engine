@@ -40,10 +40,11 @@ with 15.7 GiB (limit 11.7 GiB). With the copy, the server was killed for lack of
 `NEXUS_LOWBIT_NATIVE=0` goes back to the copy for every file; `1` keeps the ten low-bit types in place in every file. The
 IQ1-IQ3 formats also load as a copy, through the decoders already checked against ggml.
 
-**BML-3.** For models larger than half the RAM, `forward_chain` runs token by token (batched prefill of a 671B model
-from disk was measured slower). A speculative verify window of k tokens then reads every routed expert k times. With
-`NEXUS_BATCHED_VERIFY=1`, chains of 2 to 8 tokens take the batched pass instead, which groups items by expert and reads
-each distinct expert once.
+**BML-3.** For models larger than half the RAM, `forward_chain` takes a pass for all tokens only when the chain is long
+enough to pay off, for example from 18 tokens for DeepSeek-V2-Lite ([how prompts are read](prompt-blocks.md)). Shorter
+chains run token by token, so a speculative verify window of k tokens reads every routed expert k times. With
+`NEXUS_BATCHED_VERIFY=1`, chains of 2 to 8 tokens take the batched pass too, which groups items by expert and reads each
+distinct expert once.
 
 ## 2. How it works
 

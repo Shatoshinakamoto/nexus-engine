@@ -373,9 +373,10 @@ unchanged by this feature.
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
   caller's token callback; read `applied_at()` for the exact point.
-- Expert-major MoE batching was measured in RAM. On a model mapped from disk and far larger than RAM (671B on
-  96 GB), batched prefill was slower than token by token in the native-runtime thread's run; set
-  `NEXUS_BATCHED_FORWARD=0` for such models until the profile is understood.
+- Expert-major MoE batching of a model read from the disk pays off only when the prompt is long enough. A prompt of 18
+  tokens on the 671B model (96 GB of RAM) was slower in one pass than token by token, because 18 tokens share few
+  experts. Since 2026-12-26 the runtime chooses by the length of the prompt ([how prompts are read](prompt-blocks.md),
+  `BML-13`), so no switch is needed; `NEXUS_BATCHED_FORWARD=0` still goes back to one token at a time.
 - DeepSeek MLA models, SSM / hybrid models and GPU offload still run multi-item tiles item by item (no shared weight
   read). Dense, MoE, Gemma, Phi and Granite models batch (RCR-3).
 - With the Neuro-Synaptic gate on, batched prefill runs the FFN token by token (each token picks its own kept

@@ -40,6 +40,8 @@ outputs are identical to the previous build (checked on real models, see section
 | `LAT-A3` | RoPE (sin, cos) table per position kept in a 4-entry per-thread cache, so q and k of every layer reuse it | `nexus-ternary-kernels/src/ops.rs` `rope_apply` | none (exact) |
 | `LAT-A8` | Spin-pool atomics on separate 128-byte cache lines (spinners no longer lose their line on every task claim) | `spin_pool.rs` | none (layout only) |
 | `LAT-A9` | Batched-prefill RAM decision and `NEXUS_EXPERT_PREFETCH` read once instead of per token / per layer | `engine.rs` | none |
+| `BML-13` | The experts of a prompt block use every core again (from `LAT-5` until 2026-12-26 they ran on one, see section 6), and the length of a prompt decides how many tokens go through the model in one pass ([how prompts are read](prompt-blocks.md)) | `matvec_pool.rs` `run_claimed`, `prompt_blocks.rs` | `NEXUS_BATCHED_FORWARD=0`, `NEXUS_PREFILL_SUBCHUNK` |
+| `BML-14` | DeepSeek MLA attention for all tokens of a block in one step per layer, with vector instructions and the key and value weights left packed; bit-identical. DeepSeek-V2-Lite, cloud, 4 vCPU: first token after 949 tokens 116.7 to 71.7 s, writing after them 4.02 to 4.86 tok/s; with the `int16` kernels 53.7 to 34.7 s and 4.63 to 7.13 tok/s | `latent_attention.rs`, `nexus-ternary-kernels` `ordered_product.rs` | `NEXUS_MLA_BLOCK=0` |
 | `LAT-A12` | Two row shards per matvec thread, so the pool balances uneven cores | `engine.rs` `matvec_sharded`, `lib.rs` | `NEXUS_MATVEC_SHARDS_PER_THREAD` (default 2; 1 = old split) |
 | `LAT-B7`, `LAT-P2` | `TCP_NODELAY` on the runtime, proxy and router9 listeners | `server.rs`, `nexus-proxy`, `nexus-router9` | none (same bytes) |
 
@@ -140,7 +142,11 @@ fallback pool (already in `Cargo.lock` through candle).
 * Only one caller at a time uses the spin pool; concurrent requests on the server fall back to the rayon pool, as
   before this change (not slower than before, but not faster either).
 * The exact attention kernel is x86_64 AVX2 only; ARM uses the old loop (NEON path is a backlog item).
-* DeepSeek MLA attention (`mla_attend_token`) is not yet split by head (`LAT-9` in the plan).
+* `LAT-5` had a fault that nobody saw for 20 days: a matvec with a single shard went to the `rayon` pool, and that pool was
+  built by its first caller. In a mixture-of-experts model this was an expert thread that asked for one thread, so the
+  pool had one worker and all expert work of a prompt block waited behind it. DeepSeek-V2-Lite read 289 tokens in 53 s
+  instead of 26 s, slower than one token at a time (44 s). Fixed on 2026-12-26 (`BML-13`); the test
+  `bml13_pool_under_serial_guard` starts the pool the same way.
 * Verified on the cloud box (Linux, 4 vCPU) and, for `LAT-1`..`LAT-6`, on the owner's Windows PC (12-core Ryzen, `LAT-12`: 1.35x to 3.7x, identical tokens). `LAT-21`/`LAT-22` are cloud-verified; a PC run is next.
 * `LAT-21` sends more, smaller jobs to the pool; with a busy pool they run on the calling thread (never slower than before this change).
 * Verified on the cloud box (Linux, 4 vCPU) and on the owner's Windows PC (Ryzen 9 5900X, `LAT-12`, 2026-12-06):

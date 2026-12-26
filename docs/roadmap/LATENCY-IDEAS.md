@@ -21,7 +21,7 @@ listed only; running them needs the owner's yes (GPU safety rules).
 
 | Id | Idea | Where | Exact | Impact | Effort | Status |
 |---|---|---|---|---|---|---|
-| LAT-A1 | Skip the LM head on prompt tokens whose logits are thrown away (token-by-token path: hybrids, models over RAM/2, `NEXUS_BATCHED_FORWARD=0`) | engine.rs `forward_chain`, `forward_batch` fallback | yes | H P | S | **done**: token-path prefill 1.18x SmolLM2 135M, 1.37x Qwen2.5 0.5B (PC, 512-token prompt) |
+| LAT-A1 | Skip the LM head on prompt tokens whose logits are thrown away (token-by-token path: hybrids, short prompts of models over RAM/2, `NEXUS_BATCHED_FORWARD=0`) | engine.rs `forward_chain`, `forward_batch` fallback | yes | H P | S | **done**: token-path prefill 1.18x SmolLM2 135M, 1.37x Qwen2.5 0.5B (PC, 512-token prompt) |
 | LAT-A2 | Compute logits only at the end of the whole prompt, not at the end of every 64-token sub-chunk | engine.rs `GenSession::prefill` | yes | M P | S | **done**: within noise on the batched path (one LM head per 64 tokens is small there) |
 | LAT-A3 | Cache the RoPE sin/cos table per position instead of f64 `powf` + `sin_cos` per layer, for q and k | ops.rs `rope_apply` | yes | M D | S | **done**: bit-identity test; the gain is below run-to-run noise on these two models |
 | LAT-A4 | MLA `kv_b_proj`: work on Q8 rows directly instead of dequantising 67 MB per layer per token on the 671B | engine.rs MLA cache miss path | yes | H D (671B) | M | todo |
@@ -29,13 +29,13 @@ listed only; running them needs the owner's yes (GPU safety rules).
 | LAT-A6 | Batched prefill for hybrid layers (ShortConv, Gated DeltaNet, Mamba-2): batch projections, run the recurrence per item in order | engine.rs `batched_forward_supported` | yes | H P (LFM2, Qwen3.5, Granite-H) | M-L | todo |
 | LAT-A7 | Gated DeltaNet: fuse the four state sweeps into two; split heads over the pool; same for Mamba-2 heads | gated_delta.rs, ssm.rs | yes | M-H D | S-M | todo |
 | LAT-A8 | Spin pool: put the spun-on and the contended atomics on separate cache lines | spin_pool.rs `Shared` | yes | M D | S | **done**: pool dispatch 1.75 -> 0.95 µs (PC, two runs) |
-| LAT-A9 | Read `NEXUS_EXPERT_PREFETCH` / `NEXUS_BATCHED_FORWARD` and the model size once, not per layer / per token | engine.rs `prefetch_on`, `batched_prefill_fits_ram` | yes | L-M D | S | **done** (matters on large MoE manifests; not measurable on small models) |
+| LAT-A9 | Read `NEXUS_EXPERT_PREFETCH` / `NEXUS_BATCHED_FORWARD` and the model size once, not per layer / per token | engine.rs `prefetch_on`, `pass_rule` | yes | L-M D | S | **done** (matters on large MoE manifests; not measurable on small models) |
 | LAT-A10 | Sampler: keep scratch buffers; exp over the vocabulary on the pool with the f64 sum kept serial | sampler.rs | yes | M D sampled | S-M | todo |
 | LAT-A11 | MoE: resolve expert tensor names once at load (no `format!` + map lookups per expert per token) | engine.rs MoE loop | yes | M D MoE | S-M | todo |
 | LAT-A12 | Plan 2-4 shards per thread, aligned to 16 rows, so the spin pool can balance uneven cores | engine.rs matvec sharding, sharding.rs | yes | M D | S | **done**, default 2 (`NEXUS_MATVEC_SHARDS_PER_THREAD`): Qwen 0.5B long decode 43.3 -> 49.2 tok/s, sampled 48.4 -> 54.0; SmolLM2 within noise; 16-row alignment not done |
 | LAT-A13 | Gemma 2 soft-cap / Granite logit scale inside the LM-head row shards instead of one serial vocabulary pass | engine.rs `logits_from_hidden` | yes | M D (Gemma 2) | S-M | todo |
 | LAT-A14 | GGUF direct load: transcode K-quants in parallel row blocks, not one tensor at a time through a full f32 copy | nexus-ollama compiler.rs | yes | H L | M | todo |
-| LAT-A15 | Prefill sub-chunk 128 instead of 64 (the batch limit is already 128) | engine.rs `PREFILL_SUBCHUNK` | yes | M P | S | **measured, not adopted**: 1.00x SmolLM2, 0.98x Qwen (1,536-token prompt) |
+| LAT-A15 | Prefill sub-chunk 128 instead of 64 (the batch limit is already 128) | `prompt_blocks.rs` `SHORT_PASS` | yes | M P | S | **measured, not adopted** for models without experts: 1.00x SmolLM2, 0.98x Qwen (1,536-token prompt). Since 2026-12-26 (`BML-13`) models with experts, and all models larger than half the memory, take up to 512 tokens per pass ([how prompts are read](../features/prompt-blocks.md)) |
 | LAT-A16 | Compressed KV (f16/int8): read pages in the attention kernel instead of rebuilding f32 copies every layer | engine.rs `page_views` | yes | H D long ctx (with `LAT-13`) | M | todo |
 | LAT-A17 | Reuse page-pointer lists across tokens (4 Vecs per attention layer per token today) | engine.rs `page_views` | yes | L-M D long ctx | S | todo |
 | LAT-A18 | Larger KV pages (64-256 tokens) | engine.rs `KV_PAGE_TOKENS`, kv_store.rs | yes | M D long ctx | S-M | todo (coarser prefix reuse) |

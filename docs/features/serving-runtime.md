@@ -189,7 +189,7 @@ budget).
 | `NEXUS_BATCH_MAX_RUNNING` | 8 | requests advanced per tick (1..=128) |
 | `NEXUS_BATCH_MAX_QUEUED` | 128 | waiting requests before new ones are refused (1..=1024) |
 | `NEXUS_BATCH_KV_TOKENS` | 65536 | total KV budget in tokens, rounded to 16-token pages (64..=4194304) |
-| `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096) |
+| `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096). A model larger than half the memory reads at least one whole pass per tick, up to 512 tokens, because every pass may read its weights from the disk again ([how prompts are read](prompt-blocks.md)) |
 | `NEXUS_BATCH_PREFILL_BUDGET` | 0 (off) | AR-18, opt-in: prompt tokens prefilled per tick across ALL requests, first come first served (0..=65536; 0 = only the per-request chunk). Measured with 4 long prompts arriving while one answer streams (Qwen2.5-0.5B, 4 vCPU), budget 32: the streaming answer took 41 s instead of 71 s, its longest stall fell from 51 s to 15 s, and the 4 prompts finished one after another (19/37/53/68 s, mean 44 s) instead of all at 67 s ([before](../../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md)). Outputs unchanged (test `global_prefill_budget_keeps_outputs`). Security: bounds work per tick (CWE-400). |
 
 | `NEXUS_BATCH_ADMIT` | shortest | R9 (2026-12-07): which waiting request gets the next free slot. `shortest` (default): the shortest prompt, except that a preempted request, or one passed over 8 times, goes first in queue order (no starvation). `fifo`: arrival order (the old behaviour). Measured with 2 running slots, 4 long prompts then 8 short ones (Qwen2.5-0.5B, 4 vCPU): short requests finished in 11.3-11.5 s on average instead of 73-78 s (p95 20-21 s instead of 75-79 s); long requests and total time unchanged ([A/B](../../HistoryTest/runs/2026-12-07_080500Z_runtime-admission_6d02d02/RUN.md); confirmed on the default build: 14.6 s against 89.4 s, [run](../../HistoryTest/runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md)). |
@@ -299,12 +299,15 @@ decoding requests).
 the batch while it is hot in cache, using the same per-row kernels as the single-vector path, so every output is
 bit-identical to `forward_token`. Threads split disjoint row ranges as in section 1. Items of the same sequence appear
 in position order and share its KV cache: the Q/K/V of all items are computed first, then each item appends its key and
-attends over the prefix (`attn_post_qkv`, the same code the single-token path uses). Models that are not dense attention
-(MoE, SSM) or use the GPU path fall back to one `forward_token` per item. `GenSession::step` is split into
+attends over the prefix (`attn_post_qkv`, the same code the single-token path uses). Mixture-of-experts models group the
+items by expert, so each chosen expert is read once ([how prompts are read](prompt-blocks.md)). Models with recurrent layers
+other than Gated DeltaNet (Mamba, short convolutions), or with tensors on a GPU, fall back to one `forward_token` per
+item. `GenSession::step` is split into
 `begin_step` / `complete_step` so the scheduler can run many sessions' steps in one `forward_batch`.
 
 ### How it is secure
-Batch size is capped (`MAX_BATCH_ITEMS` = 128, CWE-400); token ids, positions and state indices are validated before any
+Batch size is capped (`MAX_BATCH_ITEMS` = 128, and `MAX_PROMPT_BLOCK` = 512 for the prompt of one sequence, CWE-400); token
+ids, positions and state indices are validated before any
 work (CWE-20, CWE-125, ASVS V5.1); results equal the serial path bit for bit, so batching cannot change an answer or
 leak one request's data into another (each item only touches its own state; tested). `NEXUS_BATCHED_FORWARD=0` switches
 it off.

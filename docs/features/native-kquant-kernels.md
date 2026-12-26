@@ -43,6 +43,9 @@ copy in both cases.
 - `nexus-runtime`: the new dtypes run in the serial, row-sharded and batched matvec paths (batched: Q4_K and Q6_K decode each block once for up to 8 items since 2026-12-13, BSL-7,
   bit-identical to one item at a time; Q5_K and BF16 still run one item at a time), the shard planner (`RowEncoding::Blocks`), and embedding lookup. The NNS activation gate has
   no block-masked kernel for them and runs the plain matvec.
+- Two opt-in families of faster kernels since 2026-12-26 (`BML-13`), both also for Q5_K: `NEXUS_PANEL_KERNELS=1` keeps every
+  bit and is about twice as fast for a prompt block, `NEXUS_CPU_KERNELS=int16` rounds the inputs to 16 bits and is up to four
+  times as fast. How they work, their accuracy and their numbers: [CPU kernel modes](cpu-kernel-modes.md).
 
 ## 3. How it is secure
 
@@ -70,8 +73,9 @@ None new. Ports of ggml reference code (MIT, credited in the file header).
 
 ## 6. Limitations and known risks
 
-- Decode is 0.92x of the Q8_0 path on the compute-bound cloud box; prefill is slower (no multi-input kernel for these
-  types yet, and the first pass reads the file from disk).
+- Decode is 0.92x of the Q8_0 path on the compute-bound cloud box. Reading a prompt is slower than from the copy too, and the
+  first pass reads the file from the disk. The `BML-13` kernels above are the answer to both, and are opt-in until the
+  owner's PC has measured them (`BML-PC-5`).
 - This switch does not cover Q3_K, Q2_K and the IQ types. Their kernels came later with a switch of their own
   (`NEXUS_LOWBIT_NATIVE`, `BML-1`, [native low-bit kernels](native-lowbit-kernels.md)); IQ4_NL has no kernel and is
   transcoded.

@@ -1,4 +1,4 @@
-# CPU kernel modes (`RTM-5`, `RTM-6`, `RTM-7`)
+# CPU kernel modes (`RTM-5`, `RTM-6`, `RTM-7`, `BML-13`)
 
 ## 1. Overview
 
@@ -6,7 +6,9 @@ On a CPU the native runtime spends almost all of a decode step in two matrix-vec
 every K-quant, which the engine transcodes to Q8_0) and F16. The measured decode rate was about 21 % of what the
 machine's memory bandwidth allows ([runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md)), so the kernels,
 not memory, were the limit. This feature adds faster kernels chosen by one environment variable,
-`NEXUS_CPU_KERNELS`, and a batched Q8_0 kernel that decodes each weight block once for up to 8 prompt items.
+`NEXUS_CPU_KERNELS`, and a batched Q8_0 kernel that decodes each weight block once for up to 8 prompt items. Since
+2026-12-26 there are also kernels that lay the inputs out for the processor before they meet the weights (`BML-13`): the
+mode `int16`, and the switch `NEXUS_PANEL_KERNELS` for the same idea with unchanged bits.
 
 | Mode | Default | Output vs `classic` | What it does |
 |---|---|---|---|
@@ -14,10 +16,12 @@ not memory, were the limit. This feature adds faster kernels chosen by one envir
 | `exact` | **yes** | **bit-identical** | same arithmetic order; F16C hardware half-to-float for scales and F16 weights |
 | `fast` | no | tiny f32 rounding differences | fused multiply-add, one horizontal sum per row instead of one per block |
 | `int8` | no | activations quantised to int8 (llama.cpp style) | `maddubs`/`madd` integer dot products |
+| `int16` | no | products off by about 0.003 % (0.006 % at most in the lab) | whole-number arithmetic on inputs rounded to 16 bits, for Q4_K, Q5_K, Q6_K and Q8_0 weights; F16 weights as in `exact` |
 
 The code lives in one file, `crates/nexus-ternary-kernels/src/fast_kernels.rs`. Removing it means deleting that file,
 the `pub mod fast_kernels;` line in `lib.rs`, the two hook blocks in `ops.rs` and the `RTM-6` block in
-`crates/nexus-runtime/src/engine.rs` (`matvec_tensor_batch`).
+`crates/nexus-runtime/src/engine.rs` (`matvec_tensor_batch`). The `BML-13` kernels are in `panel.rs` and `panel_int16.rs`
+beside it; the headers of these files say how to remove them.
 
 ## 2. How it works
 
@@ -55,13 +59,43 @@ flowchart LR
   multi kernel loads and decodes each weight block once and applies it to up to 8 vectors. Each item's result is
   bit-identical to the single-vector kernel of the same mode (unit-tested).
 
+* **Panels (`BML-13`).** The tokens of a prompt block all meet the same weight matrix. The kernels above decode a weight
+  block once for up to 8 inputs, but read the inputs from eight different places. The panel kernels first copy the inputs
+  into one block of memory in which the eight columns that meet a group of weights lie next to each other for all inputs,
+  and work on a matrix in parts small enough for the first-level cache. The copy costs about as much as 5 to 15 rows of
+  the product, so only matrices with at least 32 rows use it.
+  * `NEXUS_PANEL_KERNELS=1` does this with the multiplications and additions of `exact` in the same order, so every
+    answer keeps its bits. It serves K-quants for any number of inputs, and Q8_0 for 2 to 6 inputs (for one input, and for
+    7 or 8, the kernel above is as fast or faster).
+  * `NEXUS_CPU_KERNELS=int16` keeps the weights as whole numbers and rounds the inputs to 16 bits. In every 256 columns
+    the step is the power of two that makes the largest value fit, so a value is off by at most 1/32,768 of the largest
+    one. One instruction (`vpmaddwd`) then does 16 multiplications and 8 additions, where a float instruction does 8
+    multiplications. A result does not depend on the number of inputs, on the threads or on batching.
+
+### Which kernel runs
+
+K-quants reach these kernels only when they stay in place ([native K-quant kernels](native-kquant-kernels.md)); a copied
+model is Q8_0.
+
+| Weights | default | `NEXUS_PANEL_KERNELS=1` | `NEXUS_CPU_KERNELS=int16` |
+|---|---|---|---|
+| Q8_0 | `exact` | panel for 2 to 6 inputs, same bits | whole numbers |
+| Q4_K, Q5_K, Q6_K in place | K-quant kernels | panel, same bits | whole numbers |
+| F16, BF16 and all other types | their own kernel | unchanged | unchanged |
+
+`NEXUS_KQUANT_PORTABLE=1` switches both panel families off for K-quants. When both switches are set, `int16` wins.
+`GET /api/ps` counts the products that used a panel (`nexus_serving.panel_matvecs`).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
 |---|---|---|
 | Out-of-bounds read or write in `unsafe` SIMD code from a malformed model (wrong tensor size) | Every entry point checks `data.len() == rows * blocks * 34` (Q8_0) or `rows * cols * 2` (F16), `x.len() == cols`, `out.len() == rows`, `cols % 32 == 0`; on any mismatch it returns `None` and the safe classic path reports the error | CWE-125, CWE-787, ASVS V5.1 |
 | Illegal instruction on older CPUs | Runtime feature detection (`is_x86_feature_detected!`) for AVX2, FMA and F16C before any `#[target_feature]` call | CWE-758 |
-| Silent change of model answers | Default `exact` is bit-identical (unit tests compare every non-NaN half value and random matrices; the real run checks greedy tokens on 6 models and fails if they differ); `fast` and `int8` are opt-in | NIST SSDF PW.8 |
+| Silent change of model answers | Default `exact` is bit-identical (unit tests compare every non-NaN half value and random matrices; the real run checks greedy tokens on 6 models and fails if they differ); `fast`, `int8` and `int16` are opt-in. The panel kernels have the same bits as `exact` (tested) and are opt-in too | NIST SSDF PW.8 |
+| A sum of whole numbers that leaves 32 bits (`int16`) | The number of products per sum is bounded for every weight type, and tested with the largest codes and inputs a file can hold | CWE-190 |
+| A broken number that looks harmless (`int16`) | An input with an infinite value or NaN gives NaN, as a float product does | CWE-754 |
+| A processor that calculates wrongly | The self-test at every model mount runs the Q8_0 and F16 kernels of the chosen mode, `int16` included; after a failure no vector kernel is used any more, the panels included. It has no vectors for the K-quant kernels | NIST SI-6, NIST SI-7 |
 | Memory or thread exhaustion from `auto` calibration | `calibrate_exact_hsum` clamps the buffer to 8-256 MiB (64 used) and threads to 1-64; it runs once per process | CWE-400, CWE-770 |
 | Resource exhaustion through the variables | `NEXUS_CPU_KERNELS` is matched against an allow-list and `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`; no allocation depends on it | CWE-20 |
 | Cross-thread data races in scratch buffers | Scratch buffers are `thread_local!`, never shared | CWE-362 |
@@ -75,6 +109,13 @@ nexus-runtime run --model model.gguf --prompt "Hello"
 # Opt in to the faster modes.
 NEXUS_CPU_KERNELS=fast nexus-runtime run --model model.gguf --prompt "Hello"
 NEXUS_CPU_KERNELS=int8 nexus-runtime run --model model.gguf --prompt "Hello"
+NEXUS_CPU_KERNELS=int16 nexus-runtime run --model model.gguf --prompt "Hello"
+
+# Same answers as the default, with the inputs laid out for the processor (long prompts, K-quants in place).
+NEXUS_PANEL_KERNELS=1 NEXUS_KQUANT_NATIVE=1 nexus-runtime run --model model-Q4_K_M.gguf --prompt "Hello"
+
+# How far does a mode move the scores of a model? (see docs/commands/switch-fidelity.md)
+cargo run --release -p nexus-runtime --example switch_fidelity
 
 # Go back to the old kernels.
 NEXUS_CPU_KERNELS=classic nexus-runtime run --model model.gguf --prompt "Hello"
@@ -87,7 +128,7 @@ NEXUS_EXACT_TRANSPOSED_HSUM=auto nexus-runtime run --model model.gguf --prompt "
 NEXUS_EXACT_TRANSPOSED_HSUM=0 nexus-runtime run --model model.gguf --prompt "Hello"
 python3 -I tests/real/runtime/exact_hsum_ab.py --models /path/to/models --runtime target/release/nexus-runtime --out ab.json
 
-# Compare all four on your models (prints tok/s, token equality, width curve).
+# Compare all modes on your models (prints tok/s, token equality, width curve).
 python3 tests/real/runtime/cpu_kernels_real.py --models /path/to/models
 ```
 
@@ -104,6 +145,9 @@ toolchain.
 * `fast` gave the same greedy tokens on all 6 test models over 64 tokens, but that is not a guarantee; long
   sampled outputs can drift. It stays opt-in until a perplexity check on more models (`RTM-D2`).
 * `int8` changed greedy tokens on 4 of 6 models. Use it only where speed matters more than exact answers.
+* `int16` moved the scores of Qwen3-0.6B and DeepSeek-V2-Lite far less than `int8` ([numbers](#8-test-evidence)), but its
+  answers are not the bits of `exact`. It stays opt-in until the owner's PC and LiveCodeBench confirm it (`BML-PC-5`).
+* The panel kernels and `int16` need AVX2, FMA and F16C. AVX-512 and AMX versions are not written.
 * Q4_0 still uses the classic kernel.
 * Measured on the 4-vCPU cloud VM only; the owner's PC run is still to do.
 
@@ -111,9 +155,10 @@ toolchain.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `[nexus-kernels] unknown NEXUS_CPU_KERNELS value` on stderr | typo | use `classic`, `exact`, `fast` or `int8` |
+| `[nexus-kernels] unknown NEXUS_CPU_KERNELS value` on stderr | typo | use `classic`, `exact`, `fast`, `int8` or `int16` |
+| `panel_matvecs` stays 0 with `NEXUS_PANEL_KERNELS=1` | no K-quant in place, single tokens of a Q8_0 model, or a processor without AVX2 | set `NEXUS_KQUANT_NATIVE=1` for a K-quant file, or use `int16` |
 | No speedup | CPU lacks AVX2/FMA/F16C, so `classic` runs | check `grep -o 'avx2\|fma\|f16c' /proc/cpuinfo` |
-| Answers differ from an older build | `fast` or `int8` set in the environment | unset it or set `exact` |
+| Answers differ from an older build | `fast`, `int8` or `int16` set in the environment | unset it or set `exact` |
 
 ## 8. Test evidence
 
@@ -140,5 +185,33 @@ toolchain.
   adds 6-17 %, and batched passes gain most (8 tokens 85 vs 135 ms, 32 tokens 155 vs 227 ms). `int8` changed tokens
   on 2 of 3 models and was slower than `classic` on SmolLM2 Q8_0. The `auto` pick was unstable (1, 0, rows in
   three runs within 6 %), which led to the 15 % tie guard.
+* `BML-13` kernels, one core, 2,048 columns, billions of multiplications per second (default / panel / `int16`),
+  [RUN_MEASURE](../../HistoryTest/runs/RUN_MEASURE/RUN.md):
+
+  | Weights | 1 input | 8 inputs |
+  |---|---|---|
+  | Q4_K | 9.4 / 10.9 / 25.6 | 11.5 / 24.8 / 40.1 |
+  | Q5_K | 8.7 / 10.2 / 18.7 | 12.9 / 23.0 / 37.1 |
+  | Q6_K | 9.1 / 10.5 / 16.5 | 16.4 / 22.5 / 38.8 |
+  | Q8_0 | 12.3 / 9.3 (not used) / 23.1 | 20.7 / 21.9 / 45.1 |
+
+* `BML-13` on real models, cloud, 4 vCPU (same run):
+
+  | Model, prompt | default | panel | `int16` | `fast` | `int8` |
+  |---|---|---|---|---|---|
+  | DeepSeek-V2-Lite Q4_K_M in place, 289 tokens: first token | 27.1 to 27.5 s | 15.8 to 16.7 s | 10.7 to 10.9 s | | |
+  | DeepSeek-V2-Lite, writing after 949 tokens | 4.9 tok/s | | 7.1 tok/s | | |
+  | Qwen3-0.6B Q8_0, 1,019 tokens: first token | 14.7 to 15.1 s | 14.6 to 15.2 s | 8.7 to 9.6 s | 11.3 to 11.8 s | 15.1 to 15.5 s |
+  | Qwen3-0.6B Q8_0, writing | 26.0 to 27.0 tok/s | 25.8 to 26.7 tok/s | 26.0 to 27.5 tok/s | 20.5 to 21.0 tok/s | 18.5 to 20.0 tok/s |
+
+* Closeness to `exact`, measured with [`switch_fidelity`](../commands/switch-fidelity.md) (same run). KL is the distance
+  between the next-token distributions, 0 = the same:
+
+  | Model, places compared | `int16` mean KL, same top token | `fast` mean KL | `int8` mean KL, same top token |
+  |---|---|---|---|
+  | Qwen3-0.6B Q8_0, 768 | 0.0000006, 767 of 768 | 0.000000000003 | 0.0019 to 0.0023, 746 of 768 |
+  | DeepSeek-V2-Lite Q4_K_M, 256 | 0.00005, 255 of 256 | | |
+
+* `BML-13` tests: [RUN_TESTS](../../HistoryTest/runs/RUN_TESTS/RUN.md).
 * Unit and regression tests: see the runtime test-suite run linked from the plan's progress log.
 * Earlier lab measurement: [2026-12-05_143156Z_kernels-q8lab_66f341b](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md).
