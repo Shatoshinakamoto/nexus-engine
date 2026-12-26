@@ -1,0 +1,11 @@
+id: 2026-12-22_162617Z_runtime-lowbit-pc_089cf17
+verdict: pass
+verdict_reason: Native is faster than default in every round and uses about a third of the memory; its first token is still later.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 089cf17af19530a1ff790d2e6f2f084be595c7ef
+machine: pc

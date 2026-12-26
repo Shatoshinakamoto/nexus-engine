@@ -3,7 +3,9 @@
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | `ci.yml` | push to `main`, PR to `main`, manual (a branch without a PR gets no automatic run) | Rust build + unit tests, TypeScript build + tests, E2E suite validation, 4-tier E2E matrix |
-| `release.yml` | tag `v*`, manual | Builds Linux/macOS/Windows binaries and publishes a GitHub release |
+| `release.yml` | tag `v*`, manual | Builds the terminal programs for Linux (glibc 2.39 or newer), macOS and Windows and publishes a GitHub release; see `docs/configuration/release-workflow.md` |
+| `claude-desktop.yml` | tag `desktop-v*`, manual | Builds the installers of NEXUS Desktop and keeps them as artifacts; see `docs/configuration/claude-desktop-workflow.md` |
+| `workflow-v1-smoke-once.yml` | manual | The tests of the three workflow-v1 crates alone; see `docs/configuration/workflow-v1-smoke-workflow.md` |
 | `rust-pin-age.yml` | every Friday, manual, PR to `main` that changes the pin, a container file or the check | Read-only: turns red when the pinned Rust release is more than 14 days behind the newest stable one, or when a container file builds with another release; see `docs/configuration/rust-pin-age-workflow.md` |
 | `site-live.yml` | push to `main` that changed `site/`, manual | Moves the branch `site-live` forward so Vercel publishes the site; see `docs/configuration/site-live-workflow.md` |
 
@@ -12,7 +14,7 @@
 - **Actions** must be enabled for the repository.
 - For branch protection on `main`, require the `rust`, `js`, `e2e-validate`,
   and `E2E tier 1..4` checks before merging.
-- `release.yml` needs `contents: write` (already declared) and the default
+- `release.yml` needs `contents: write` in its `publish` job (already declared) and the default
   `GITHUB_TOKEN`; no extra secrets are required.
 
 ## Artifacts

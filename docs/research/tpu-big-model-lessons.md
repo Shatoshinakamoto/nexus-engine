@@ -164,7 +164,8 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 
 ### BML-PC-1 result
 
-Reported by the PC test pass on 2026-12-22 (Ryzen 5900X, Windows 11, engine `089cf17a`, quiet, two rounds). Every output
+Reported by the PC test pass on 2026-12-22 (Ryzen 5900X, Windows 11, engine `089cf17a`, quiet, two rounds), run
+[`162617Z`](../../HistoryTest/runs/2026-12-22_162617Z_runtime-lowbit-pc_089cf17/RUN.md). Every output
 is byte for byte the output of the first run at `9cc0d4cb8`.
 
 | | Decode, copy | Decode, in place | Peak memory, copy / in place |
