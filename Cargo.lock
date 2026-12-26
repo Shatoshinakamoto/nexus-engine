@@ -5492,6 +5492,7 @@ dependencies = [
  "clap",
  "futures-util",
  "getrandom 0.2.17",
+ "nexus-p2p-profile",
  "nexus-tls",
  "reqwest",
  "serde",
