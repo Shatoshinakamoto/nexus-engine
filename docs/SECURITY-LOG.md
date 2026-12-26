@@ -6,7 +6,7 @@
 - **What changed:** An update is not installed while a chat reply, a download or a job of the runtime is going; this is checked before the question and again after the answer. The daily look for an update asks at most once in 24 hours and needs two switches that are off by default. The new list of stored files hands the window PNG, GIF, WAV and plain text only, by record id.
 - **Why it is secure now:** an update cannot cut off a job half-way, and a runtime that does not answer counts as busy (NIST SP 800-53 SC-24). Nothing is contacted without the person's setting (AC-21). A record id has one exact shape in the window, the shell and the runtime, and a reply that calls itself a web page never reaches the window.
 - **Residual risk:** work that starts during the package's download is not seen.
-- **Verification:** `an_update_waits_for_running_work`, `a_stored_file_comes_as_checked_kind_and_base64`, `claude-ui/tests/update-watch.test.ts`, `media-assets.test.ts`; @@RUN@@.
+- **Verification:** `an_update_waits_for_running_work`, `a_stored_file_comes_as_checked_kind_and_base64`, `claude-ui/tests/update-watch.test.ts`, `media-assets.test.ts`; [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md).
 
 ## 2026-12-26 — Media models follow the accepted-licence list, and licences with added limits are no longer read as MIT or Apache (LTX-E26, LTX-E34)
 - **Type:** patch
@@ -16,7 +16,7 @@
 - **What changed:** (1) The licence gate was asked for chat models only. Every media loader now asks it before a weight is read, also for the text model inside a picture model and for each adapter. (2) A text that quotes MIT or Apache and adds a revenue limit, a user limit or forbidden uses is never read as the plain licence. The LTX-2.x licence had been read as Apache-2.0 and Kimi K2's as MIT. (3) Two LTX licences are known by name, and revenue and user limits are shown before a person accepts.
 - **Why it is secure now:** one gate for every kind of model, refusal before use, and a refused load is a security event with the licence ids. What cannot be read for certain is `unknown`, which an operator with a list does not accept by default (fail closed). The detector was run before and after on 3,371 licence files found on the build machine: only the LTX and Kimi K2 texts are read differently.
 - **Residual risk:** the safety models of the content gate are not checked, on purpose, because refusing one would weaken a safety check. Programs a person set up as a worker outside the runtime are not covered. Detection reads what a folder says about itself; a false statement there is believed. This is a technical check, not legal advice. P2P-AI's own list does not have the two new ids yet and refuses them as unknown.
-- **Verification:** @@RUN@@
+- **Verification:** [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md)
 
 ## 2026-12-26 — Media recipes and the assistant's media queue: opt-in, behind the management token, bounded (LTX-D1, E6, E7, E12, E14, E15)
 - **Type:** hardening (new opt-in features with their controls, one silent fault made loud, two engines added to the idle release)
@@ -26,7 +26,7 @@
 - **What changed:** with `NEXUS_MEDIA_STUDIO=1` three routes exist: list recipes, fill one in, and queue and read jobs for the assistant. A recipe is data; a recipe file of the user is parsed strictly and a faulty one is refused with its reason. The queue numbers jobs per turn, returns the first job when the same call comes twice, refuses the same key with other content, and limits jobs per turn. A refused picture may drop idle engines, and idle chat models with a second switch. An adapter with layers this engine cannot apply is refused. NEXUS Desktop's Studio shows the recipes and their results, and `nexus://studio/<recipe>` links open one.
 - **Why it is secure now:** off by default (404), management token on every route, no path, address or command in a recipe, and every job runs through the existing picture route with its prompt check, picture classifier, consent rule and licence gate; none of them can be switched off by a recipe or a tool call. Memory steps run once per request, and only what nobody uses is dropped, under its own lock. A link can name a recipe and nothing else, checked as a whole in the shell and in the window, and starts nothing. A result becomes a `data:` address only as PNG, GIF or WAV with the right first bytes, and the runtime gives it out only with the digest of its record.
 - **Residual risk:** a queued job costs minutes of processor time, so the token is worth protecting. With `NEXUS_MEDIA_PLAN_FREE_MODELS=1` a picture request can make the next chat wait for its model.
-- **Verification:** @@RUN@@
+- **Verification:** [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md)
 
 ## 2026-12-26 — A new picture model reads third-party weight files: exact tensors only, bounded requests (LTX-E31, LTX-E33)
 - **Type:** hardening (new opt-in feature with its controls; no vulnerability was reported or found)

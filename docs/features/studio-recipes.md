@@ -105,4 +105,4 @@ window code in a browser against the real runtime with SD-Turbo and Sana-Sprint.
 the page; "Large picture" asked first because memory was tight, the runtime dropped the idle SD-Turbo engine and the
 1,024-pixel picture was there after 70 s. No console errors, and no findings of the axe accessibility rules (WCAG 2.1 A and
 AA) on the gallery, the form and the result. The shell around the window was a stand-in; the installed app and Windows
-were not part of it. Run: @@RUN@@.
+were not part of it. Run: [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md).

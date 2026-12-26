@@ -90,4 +90,4 @@ No new packages. Small copies use the browser's own picture decoder and canvas.
 the parity test. Click-through on 2026-12-26: the real window code in a browser against the real runtime with ten stored
 pictures. All ten had a small picture, one was opened, handed to a recipe and to Chat; on return nothing was fetched twice. No
 console errors, and no findings of the axe accessibility rules (WCAG 2.1 A and AA). The shell around the window was a
-stand-in; the installed app and Windows were not part of it. Run: @@RUN@@.
+stand-in; the installed app and Windows were not part of it. Run: [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md).

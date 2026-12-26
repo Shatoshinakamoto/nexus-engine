@@ -172,6 +172,7 @@ runs.
 | 2026-12-26 18:23:24 | desktop | `64beeaf` | pass | [NEXUS Desktop: where to train a LoRA adapter (LTS-8)](runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md) |
 | 2026-12-26 18:13:28 | lora-service | `64beeaf` | pass | [nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand](runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) |
 | 2026-12-26 18:08:08 | distil | `64beeaf` | pass | [Distillation and LoRA records with the gateway's demand](runs/2026-12-26_180808Z_distil_64beeaf/RUN.md) |
+| 2026-12-26 17:45:00 | runtime-ltx-studio | `465aee1` | pass | [LTX batch 2: media recipes, the assistant's queue, Studio's gallery and stored files, room before a refusal, licence lis](runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md) |
 | 2026-12-26 17:43:33 | lora-service | `d615c74` | invalid | [INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a](runs/2026-12-26_174333Z_lora-service_d615c74/RUN.md) |
 | 2026-12-26 17:43:18 | distil | `d615c74` | pass | [Distillation and LoRA records: one release for the command and the desktop](runs/2026-12-26_174318Z_distil_d615c74/RUN.md) |
 | 2026-12-26 17:22:44 | lora-service | `e98924c` | pass | [nexus-runtime: lessons inside the server, second provider, compared adapters](runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) |

@@ -118,4 +118,4 @@ No new crates or packages. The Python test uses `jsonschema` when it is installe
 ## 8. Test evidence
 
 `crates/nexus-runtime/src/media_recipes.rs` (unit tests), `crates/nexus-runtime/tests/ltx_media_studio.rs` (the real
-routes) and `tests/test_ltx_media_recipes.py` (schema, pinned commits, licence ids). Run: @@RUN@@.
+routes) and `tests/test_ltx_media_recipes.py` (schema, pinned commits, licence ids). Run: [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md).

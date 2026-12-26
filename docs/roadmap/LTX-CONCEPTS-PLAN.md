@@ -639,7 +639,7 @@ the intervals are bootstrap 95 % intervals of the mean difference.
 * **Limits.** One picture model, one chat model, one seed, one score. CLIP measures how well a picture fits the words, not how
   pretty it is. The code was taken out before the pull request; prompts, answers, scores and scripts are in the run.
 
-**Evidence.** `HistoryTest/runs/@@RUN@@`.
+**Evidence.** `HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1`.
 
 ## 7. PC checks
 

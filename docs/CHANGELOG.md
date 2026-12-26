@@ -48,7 +48,7 @@
 - **Words from a chat model behind a short picture prompt** (LTX-E13) were built, measured and taken out again: pictures matched
   the request less, not more ([numbers](roadmap/LTX-CONCEPTS-PLAN.md)).
 
-Run: `@@RUN@@`. Security log: [2026-12-26](SECURITY-LOG.md).
+Run: [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md). Security log: [2026-12-26](SECURITY-LOG.md).
 
 ## 2026-12-26 - Sana-Sprint, a native picture model for 1,024 pixels; faster loading of models that are copied to 8 bits; Gemma and Llama 2 folders are read with the right word list (LTX-E31 and LTX-E33, opt-in)
 

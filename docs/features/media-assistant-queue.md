@@ -132,4 +132,4 @@ Real run, 2026-12-26: `nexus --media` with Qwen 2.5 Coder 1.5B (`q8_0`) as the c
 one 4-core machine. Seven requests, one that names a recipe and six in free words ("Paint me a lighthouse in a storm.",
 "I want an image of a blue car in the rain", ...), each ended in the right job in four steps. The hints were worded with
 the first four requests; the last three were written afterwards. With earlier wordings the model gave up after two steps
-on some of the first four. Run: @@RUN@@.
+on some of the first four. Run: [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md).
