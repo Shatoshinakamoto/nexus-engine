@@ -440,16 +440,16 @@ fn check_confidence(
     }
 }
 
-/// Longest upstream error body read to find a store refusal (NXDB-PC-26; CWE-400).
+/// Longest upstream error body read to find a refusal (NXDB-PC-26, RRB-039; CWE-400).
 const MAX_REFUSAL_BODY: usize = 8 * 1024;
 
 /// NXDB-PC-26: when the NEXUS runtime refused a chat because of its NXDB store or category database (unknown name,
 /// feature off, ...), returns the plain refusal such as `the NXDB store was refused: not_found`, so the person sees
-/// why instead of a generic upstream 502. Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
+/// why instead of a generic upstream 502. The same for a prompt longer than the model's context (RRB-039). Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
 ///
 /// Security: the upstream body is untrusted; only a fixed prefix plus an allow-listed code (`[a-z_]{1,48}`) is ever
 /// passed on, never upstream text (CWE-20, CWE-117, CWE-209); bounded read (CWE-400).
-pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option<String> {
+pub(crate) async fn runtime_refusal(mut resp: reqwest::Response) -> Option<String> {
     if !resp.status().is_client_error() {
         return None;
     }
@@ -461,7 +461,40 @@ pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option
             break;
         }
     }
-    store_refusal(&body)
+    store_refusal(&body).or_else(|| length_refusal(&body))
+}
+
+/// RRB-039: the plain refusal when the runtime says that a prompt is longer than the model's context
+/// (`prompt length (N tokens) exceeds model max_seq_len (M)`). Without it the person saw a 502 without a reason and could
+/// not know that a larger model or a shorter chat helps.
+///
+/// Security: only the two numbers are used, each at most 9 digits, never upstream text (CWE-20, CWE-117, CWE-209).
+fn length_refusal(body: &[u8]) -> Option<String> {
+    let v: Value = serde_json::from_slice(body).ok()?;
+    // The OpenAI shape has an object under "error", the Ollama shape a text.
+    let error = v.get("error")?;
+    let msg = error
+        .as_str()
+        .or_else(|| error.get("message").and_then(Value::as_str))?;
+    let number_after = |mark: &str| -> Option<u32> {
+        let digits: String = msg
+            .split_once(mark)?
+            .1
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        (1..=9)
+            .contains(&digits.len())
+            .then(|| digits.parse().ok())?
+    };
+    let (sent, room) = (
+        number_after("prompt length (")?,
+        number_after("exceeds model max_seq_len (")?,
+    );
+    Some(format!(
+        "the chat is too long for this model: {sent} tokens, with what NEXUS adds, and the model holds {room}. \
+         Start a new chat, shorten the message, or choose a model with a longer context"
+    ))
 }
 
 /// The plain refusal for the runtime's code in an error body (`"message": "... nxdb: <code>"` or `"... catdb: <code>"`).
@@ -1245,7 +1278,7 @@ pub async fn api_chat_handler(
             // NXDB-PC-26: the runtime's store refusal is the person's to fix; say so instead of a 502.
             // (Also without the field: an automatic store; the code is allow-listed either way.)
             if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
-                if let Some(why) = runtime_store_refusal(client_resp).await {
+                if let Some(why) = runtime_refusal(client_resp).await {
                     return Err(ProxyError::BadRequest(why));
                 }
             }
@@ -1499,9 +1532,15 @@ pub async fn openai_chat_completions_handler(
                 })?;
 
         if !client_resp.status().is_success() {
+            let code = client_resp.status().as_u16();
+            // RRB-039: what the person can change is said to them; everything else stays a plain 502.
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                if let Some(why) = runtime_refusal(client_resp).await {
+                    return Err(ProxyError::BadRequest(why));
+                }
+            }
             return Err(ProxyError::Upstream(format!(
-                "Upstream OpenAI chat endpoint returned HTTP {}",
-                client_resp.status().as_u16()
+                "Upstream OpenAI chat endpoint returned HTTP {code}"
             )));
         }
 
@@ -1811,9 +1850,15 @@ pub async fn api_generate_handler(
                 })?;
 
         if !client_resp.status().is_success() {
+            let code = client_resp.status().as_u16();
+            // RRB-039: as in the chat handler.
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                if let Some(why) = runtime_refusal(client_resp).await {
+                    return Err(ProxyError::BadRequest(why));
+                }
+            }
             return Err(ProxyError::Upstream(format!(
-                "Upstream Ollama /api/generate returned HTTP {}",
-                client_resp.status().as_u16()
+                "Upstream Ollama /api/generate returned HTTP {code}"
             )));
         }
 
@@ -2470,6 +2515,32 @@ mod tests {
         assert_eq!(store_refusal(b"not json"), None);
     }
 
+    /// RRB-039: a prompt that is too long is explained in both error shapes; other texts and odd numbers never pass.
+    #[test]
+    fn length_refusal_passes_only_two_numbers() {
+        let openai = br#"{"error":{"type":"invalid_request_error","message":"invalid input: prompt length (361 tokens) exceeds model max_seq_len (128)"}}"#;
+        let text = length_refusal(openai).unwrap();
+        assert!(
+            text.contains("361 tokens") && text.contains("holds 128"),
+            "{text}"
+        );
+        let ollama = br#"{"error":"invalid input: prompt length (9 tokens) exceeds model max_seq_len (8)\r\nInjected: 1"}"#;
+        let text = length_refusal(ollama).unwrap();
+        assert!(
+            text.contains("holds 8.") && !text.contains("Injected"),
+            "{text}"
+        );
+        for other in [
+            &br#"{"error":"prompt length (x tokens) exceeds model max_seq_len (8)"}"#[..],
+            br#"{"error":"prompt length (1234567890 tokens) exceeds model max_seq_len (8)"}"#,
+            br#"{"error":{"message":"model not found"}}"#,
+            br#"{"error":7}"#,
+            b"not json",
+        ] {
+            assert_eq!(length_refusal(other), None);
+        }
+    }
+
     /// NXDB-PC-20, catdb on `/api/chat` (2026-12-22): both context fields take a store name only and are refused for a
     /// model that Ollama serves.
     #[test]
@@ -2730,6 +2801,48 @@ mod tests {
         let body: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(body["data"][0]["id"], "native-qwen");
         assert_eq!(body["data"][0]["owned_by"], "nexus-runtime");
+        rt.abort();
+    }
+
+    /// RRB-039 through the three handlers: a 400 with the reason, not a 502.
+    #[tokio::test]
+    async fn a_chat_too_long_for_the_model_is_a_400_with_the_reason() {
+        let refuse = || async {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": {"message":
+                    "invalid input: prompt length (361 tokens) exceeds model max_seq_len (128)"}})),
+            )
+        };
+        let app = Router::new()
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-tiny"}]})) }),
+            )
+            .route("/api/chat", post(refuse))
+            .route("/api/generate", post(refuse))
+            .route("/v1/chat/completions", post(refuse));
+        let (url, rt) = serve_app(app).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = "http://127.0.0.1:9".to_string();
+        st.config.runtime_url = Some(url);
+        let chat = json!({"model": "native-tiny", "stream": false,
+            "messages": [{"role": "user", "content": "hello"}]});
+        let answers = [
+            api_chat_handler(State(st.clone()), Json(chat.clone())).await,
+            openai_chat_completions_handler(State(st.clone()), Json(chat)).await,
+            api_generate_handler(
+                State(st),
+                Json(json!({"model": "native-tiny", "prompt": "hello", "stream": false})),
+            )
+            .await,
+        ];
+        for (i, answer) in answers.into_iter().enumerate() {
+            match answer {
+                Err(ProxyError::BadRequest(m)) => assert!(m.contains("holds 128"), "{i}: {m}"),
+                other => panic!("{i}: {:?}", other.map(|r| r.status())),
+            }
+        }
         rt.abort();
     }
 

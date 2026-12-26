@@ -544,7 +544,10 @@ Delivered: gateway approvals, management token, AppContainer / S2 sandboxes and 
 Found while the sandboxes were made stricter and the release files were repaired on 2026-12-22. Source for the first two:
 [helper sandboxes](../files/helper-sandbox-calls.md), "Known limits".
 
-- [ ] PRC-75 (BUILD) keep signals inside the sandbox. A helper in `ReadOnly`, `StoreWriter`, `GpuHelper` or
+- [x] PRC-75 (BUILD) keep signals inside the sandbox. Done 2026-12-26: every helper on Linux x86_64 gets a Landlock rule for
+  signals before it starts; `sandbox_refusals` shows `kill`, `tkill` and `tgkill` to the runtime refused and the end of an
+  own child allowed, and `GET /v1/nexus/isolation` has `signals_stay_inside`. No helper of the project signals anything
+  outside itself. The row was: a helper in `ReadOnly`, `StoreWriter`, `GpuHelper` or
   `ConverterStart` that was taken over can still stop other programs of the same person. Landlock can refuse that: with
   `LANDLOCK_SCOPE_SIGNAL` a process may signal only processes of its own or a nested domain (from Landlock ABI 6 on,
   [kernel documentation](https://docs.kernel.org/userspace-api/landlock.html), read 2026-12-26). There are no exceptions by

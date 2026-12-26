@@ -483,7 +483,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/runtime/config` | v1 nexus runtime config get |
 | `POST` | `/v1/nexus/runtime/config/reset` | v1 nexus runtime config reset |
 | `POST` | `/v1/nexus/format/verify` | v1 nexus format verify |
-| `GET` | `/v1/nexus/isolation` | the two isolation profiles, and in `helpers` what each helper program gets on this computer (`confined`, `not-confined` or `refused`) |
+| `GET` | `/v1/nexus/isolation` | the two isolation profiles, and in `helpers` what each helper program gets on this computer (`confined`, `not-confined` or `refused`); `signals_stay_inside` says whether a helper can signal only what it started (Linux 6.12 and later) |
 | `GET` | `/v1/nexus/api/surface` | v1 nexus api surface |
 | `POST` | `/v1/nexus/hub/lookup` | v1 nexus hub lookup |
 | `GET` | `/v1/nexus/taxonomy` | v1 nexus taxonomy |

@@ -795,6 +795,53 @@ pub(crate) mod linux {
         Ok(ruleset)
     }
 
+    /// The Landlock ABI from which a ruleset can keep signals inside (Linux 6.12).
+    pub const LANDLOCK_ABI_WITH_SIGNAL_SCOPE: i64 = 6;
+    /// `LANDLOCK_SCOPE_SIGNAL`: signals reach only processes of the same Landlock domain or of one nested in it.
+    const LANDLOCK_SCOPE_SIGNAL: u64 = 2;
+
+    /// Keeps the signals of THIS process, and of every program that it starts, inside its own group of processes. It can
+    /// still end its own children. Files, network and abstract sockets are not touched: a voice program may need them.
+    /// Returns whether the kernel can do it; without Landlock ABI 6 nothing happens and the answer is `false`.
+    ///
+    /// Runs between `fork` and `execve`: system calls only, no allocation (CWE-364). `PR_SET_NO_NEW_PRIVS` must be set.
+    /// Call it before the limit on open files, because it opens a descriptor for a moment.
+    ///
+    /// # Errors
+    /// The kernel's error when it knows the rule but did not take it. SECURITY: the caller must not go on then (fail
+    /// closed, CWE-636).
+    pub fn keep_signals_inside() -> std::io::Result<bool> {
+        use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+        if landlock_abi() < LANDLOCK_ABI_WITH_SIGNAL_SCOPE {
+            return Ok(false);
+        }
+        let attr = RulesetAttr {
+            handled_access_fs: 0,
+            handled_access_net: 0,
+            scoped: LANDLOCK_SCOPE_SIGNAL,
+        };
+        // SAFETY: attr is a live struct of exactly the size passed.
+        let fd = unsafe {
+            syscall(
+                SYS_LANDLOCK_CREATE_RULESET,
+                &attr as *const RulesetAttr,
+                std::mem::size_of::<RulesetAttr>(),
+                0u32,
+            )
+        };
+        if fd < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        // SAFETY: the kernel just returned this descriptor to us; it is closed when `ruleset` is dropped.
+        let ruleset = unsafe { OwnedFd::from_raw_fd(fd as i32) };
+        // SECURITY: a helper that was taken over cannot stop the person's other programs (CWE-284, NIST SC-39, AC-6).
+        // SAFETY: a plain call with an open descriptor.
+        if unsafe { syscall(SYS_LANDLOCK_RESTRICT_SELF, ruleset.as_raw_fd(), 0u32) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(true)
+    }
+
     /// Installs the target's full filter in THIS process, all threads included.
     /// Aborts on failure (fail closed). Requires `PR_SET_NO_NEW_PRIVS` (set here).
     pub fn install_seccomp(target: crate::isolation::IsolationTarget) {
@@ -882,6 +929,29 @@ pub fn landlock_abi() -> u32 {
     }
 }
 
+/// Whether every helper's signals stay inside its sandbox on this computer (PRC-75): Linux x86_64 with Landlock ABI 6
+/// (Linux 6.12) or later. `false` means that a helper which was taken over could still stop other programs of the person,
+/// except for the document parser and the converter, whose own filters refuse every signal to others.
+pub fn signals_stay_inside() -> bool {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        linux::landlock_abi() >= linux::LANDLOCK_ABI_WITH_SIGNAL_SCOPE
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        false
+    }
+}
+
+/// The converter's own start path uses the same signal rule; see `keep_signals_inside` in this file.
+///
+/// # Errors
+/// The kernel's error; the spawn must fail then.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(crate) fn keep_signals_inside() -> std::io::Result<bool> {
+    linux::keep_signals_inside()
+}
+
 /// NXDB-52: the jail of the `nxdb` helper when it WRITES a store: it may read and execute only under `read_roots`
 /// (system library folders and the helper's own folder) and the store, and may create, change, rename or remove
 /// files only inside `store` (Landlock path-beneath rules, built here in the parent); plus no-new-privs,
@@ -929,8 +999,8 @@ impl PreExecPlan {
 }
 
 /// The hardening applied in the parent's `pre_exec` (before `execve`):
-/// no-new-privs, die-with-parent, the target's rlimits, the best-effort
-/// namespace isolation and the plan's seccomp filter (it allows `execve`).
+/// no-new-privs, die-with-parent, signals kept inside (from Linux 6.12 on), the
+/// target's rlimits, the best-effort namespace isolation and the plan's seccomp filter (it allows `execve`).
 /// The CPU parser installs its full filter itself via [`self_imprison`]
 /// after exec.
 ///
@@ -954,6 +1024,9 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
             if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
                 return Err(std::io::Error::last_os_error());
             }
+            // SECURITY: signals stay inside from here on (PRC-75). The store writer's own ruleset below says the same.
+            // Older kernels do not know the rule; `GET /v1/nexus/isolation` says so there (`signals_stay_inside`).
+            keep_signals_inside()?;
             // SECURITY: target limits first, then the caller's extra (lower) limits (CWE-400, CWE-770).
             for (res, cur, max) in crate::isolation::rlimits(plan.target)
                 .iter()

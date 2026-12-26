@@ -1,3 +1,18 @@
+## 2026-12-26 — A helper program cannot stop other programs of the person (Linux 6.12 and later)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-284, CWE-693; NIST SP 800-53 AC-6, SC-39
+- **Severity:** own assessment: low. It needs a helper that was already taken over by a hostile file, and the effect is that
+  programs end. No CVE, so no EPSS; KEV no.
+- **Affected:** `crates/nexus-runtime/src/{isolation.rs,sandboxed_converter.rs,unx_routes.rs}`: store reader, OCR, speech and voice
+  helpers, supervised services, learned programs, and the converter until it installs its own filter
+- **What changed:** these helpers may send signals, because some of them end programs that they started. So each could also
+  stop the runtime or any other program of the person. They now start inside a Landlock domain that keeps signals inside.
+- **Why it is secure now:** the kernel refuses a signal to a process outside the domain, and a program cannot leave its domain.
+  If the kernel knows the rule and does not take it, the helper is not started (CWE-636).
+- **Residual risk:** kernels before Linux 6.12 do not have the rule. There the helpers run as before and
+  `signals_stay_inside` is `false`. Priorities of other programs can still be lowered.
+- **Verification:** `cargo test -p nexus-runtime --test sandbox_refusals`: 10 passed on Linux 6.18 (Landlock version 7).
+
 ## 2026-12-26 — Windows helpers: a new identity for each run
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-732, CWE-362, CWE-377; NIST SP 800-53 AC-6, SC-4, SC-39

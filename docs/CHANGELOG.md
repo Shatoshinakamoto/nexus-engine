@@ -10,6 +10,8 @@
 - Row [PRC-79](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): run the changed Windows helpers on a PC.
 
 ### Changed
+- Linux 6.12 and later: a helper program can signal only itself and what it started (PRC-75).
+  `GET /v1/nexus/isolation` has the new field `signals_stay_inside`, `false` on older kernels.
 - Workflows › Missions: the card "Sandboxed runs" is now "Read-only runs", because that is what the proxy does. A run counts
   as read-only only when the proxy confirms it; otherwise the card and the run say so and the mission does not pass.
 - The proxy's note for such a run says "read-only run policy" instead of "sandbox policy". The field `sandboxed` is unchanged.
@@ -21,6 +23,8 @@
 ### Fixed
 - NEXUS Desktop lost changes in Workflows: a mission that ended wrote back the workflows, missions and switch as they were at
   its start. A run that ended before the saved data was read could replace all of it.
+- A chat that is too long for the model gets a 400 that says how many tokens it has, how many the model holds and what to do,
+  on `/api/chat`, `/api/generate` and `/v1/chat/completions` of the proxy. It was a 502 without a reason (`RRB-039`).
 - A GGUF file without `general.file_type` shows the encoding of its tensors instead of `unknown` (`RRB-057`).
 - `POST /nexus/offline` refuses unknown fields with 422 (`RRB-037`). A misspelt field was ignored and looked saved.
 

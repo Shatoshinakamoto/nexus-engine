@@ -664,6 +664,8 @@ pub async fn handle_v1_nexus_isolation() -> Response {
             crate::isolation::linux_enforced(),
             crate::isolation::landlock_abi() > 0,
         ),
+        // PRC-75: false on a kernel before Linux 6.12, where a helper that was taken over could stop other programs.
+        "signals_stay_inside": crate::isolation::signals_stay_inside(),
         // Every sandbox answers "no such call" from this number on: nobody has looked at those calls yet.
         "first_unreviewed_syscall": crate::syscall_policy::FIRST_UNREVIEWED,
         "targets": {

@@ -177,9 +177,13 @@ needs an assessment.
 
 ## Known limits
 
-- **Signals and priorities.** `ReadOnly`, `StoreWriter`, `GpuHelper` and `ConverterStart` leave `STEERING` open. A
-  helper that was taken over could stop other programs of the same person. It cannot read or change them. From Linux
-  6.12 on, Landlock (its version 6) can keep signals inside a sandbox; that would be the next step.
+- **Signals on older kernels.** `ReadOnly`, `StoreWriter`, `GpuHelper` and `ConverterStart` leave `STEERING` open, because
+  a helper must be able to end a program that it started. Since 2026-12-26 Landlock keeps the signals inside: a helper can
+  signal only itself and the programs it started, and a signal to another program answers `EPERM`. This needs Linux 6.12
+  (Landlock version 6, [kernel documentation](https://docs.kernel.org/userspace-api/landlock.html)). On an older kernel a
+  helper that was taken over could still stop other programs of the same person. `GET /v1/nexus/isolation` says which it is:
+  `signals_stay_inside` is `true` or `false`.
+- **Priorities.** Those four can still ask for and lower the priority of other programs of the same person.
 - **Reading files.** `ReadOnly`, `GpuHelper` and the converter can read the files that the person can read. They have
   no network to send them to. The store writer is held to its folders by Landlock.
 - **What a path names.** A filter sees numbers, not paths. Where the path matters, a second layer is needed (Landlock),

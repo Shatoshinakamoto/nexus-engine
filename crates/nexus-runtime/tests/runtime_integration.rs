@@ -2505,6 +2505,11 @@ async fn isolation_route_reports_profiles() {
         }
     }
     assert_eq!(body["first_unreviewed_syscall"], 463);
+    // PRC-75: says whether this kernel keeps the signals of a helper inside its sandbox.
+    assert_eq!(
+        body["signals_stay_inside"],
+        nexus_runtime::isolation::signals_stay_inside()
+    );
     // The answer says for each helper what it really gets here, not only what the two profiles declare.
     let helpers = body["helpers"].as_array().unwrap();
     let state = |name: &str| {

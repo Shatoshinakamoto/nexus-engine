@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140221.
+      field: only 3 item(s) are marked independently verified, not 140222.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -741,7 +741,7 @@ docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | tota
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
 docs/roadmap/OMASHEET-CONCEPTS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=0 | needs review=30 | independently verified=0 | not independently verified=30
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=15 | needs review=4 | independently verified=0 | not independently verified=19
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=107 | source-claimed complete=60 | needs review=47 | independently verified=0 | not independently verified=107
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=107 | source-claimed complete=61 | needs review=46 | independently verified=0 | not independently verified=107
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=21 | source-claimed complete=20 | needs review=1 | independently verified=0 | not independently verified=21
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
@@ -3858,7 +3858,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=122684 | source-claimed complete=122523 | needs review=161 | independently verified=0 | not independently verified=122684 =====
+===== Other linked document checkboxes | total=122684 | source-claimed complete=122524 | needs review=160 | independently verified=0 | not independently verified=122684 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -4547,16 +4547,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:528 | source-unchecked | independently-verified=no | section=redesign U2
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:540 | PRC-74 (OWNER) principal-scoped multi-user authorization (AUD-NEX-05): the design is single-user today; owner decides whether multi-user is wanted
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:540 | source-unchecked | independently-verified=no | section=remediation item 10
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:547 | PRC-75 (BUILD) keep signals inside the sandbox. A helper in `ReadOnly`, `StoreWriter`, `GpuHelper` or
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:547 | source-unchecked | independently-verified=no | section=Helper sandboxes and first-run setup (added 2026-12-26)
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:553 | PRC-76 (PC) run the speech and voice helpers in the `GpuHelper` sandbox with a real program. Only test programs have
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:553 | source-unchecked | independently-verified=no | section=Helper sandboxes and first-run setup (added 2026-12-26)
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:556 | PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:547 | PRC-75 (BUILD) keep signals inside the sandbox. Done 2026-12-26: every helper on Linux x86_64 gets a Landlock rule for
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:547 | source-checked | independently-verified=no | section=Helper sandboxes and first-run setup (added 2026-12-26)
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:556 | PRC-76 (PC) run the speech and voice helpers in the `GpuHelper` sandbox with a real program. Only test programs have
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:556 | source-unchecked | independently-verified=no | section=Helper sandboxes and first-run setup (added 2026-12-26)
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:561 | PRC-78 (BUILD) connect the 53 engine modules that no program, route or page uses, or mark them as research in their
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:561 | source-unchecked | independently-verified=no | section=Modules that nothing calls (added 2026-12-26)
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:565 | PRC-79 (PC) Windows: the helper programs with a new AppContainer for each run. Type-checked and linted for Windows
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:565 | source-unchecked | independently-verified=no | section=Modules that nothing calls (added 2026-12-26)
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:559 | PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:559 | source-unchecked | independently-verified=no | section=Helper sandboxes and first-run setup (added 2026-12-26)
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:564 | PRC-78 (BUILD) connect the 53 engine modules that no program, route or page uses, or mark them as research in their
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:564 | source-unchecked | independently-verified=no | section=Modules that nothing calls (added 2026-12-26)
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:568 | PRC-79 (PC) Windows: the helper programs with a new AppContainer for each run. Type-checked and linted for Windows
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:568 | source-unchecked | independently-verified=no | section=Modules that nothing calls (added 2026-12-26)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | RCR-1 layer-range forward, slice plan, tiles, equivalence tests on four layer families.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:102 | RCR-2: write `cube_sched.rs` (ring + work-stealing) as a pure scheduler with unit tests, like `batch.rs`.
