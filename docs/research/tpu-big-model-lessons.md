@@ -133,6 +133,9 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 - `BML-3` **built, opt-in** (`NEXUS_BATCHED_VERIFY=1`): short verify windows of models larger than RAM/2 take the
   batched pass; bit-identical, 16 -> 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.
   Longer chains of such models take it by themselves since `BML-13`.
+  Wall time, cloud under a 6 GiB limit (DeepSeek-V2-Lite): with 4 drafts a round, 0.80 tok/s with the switch against
+  0.73 to 0.78 without it, and 0.82 with no drafting at all, so it stays opt-in
+  ([run](../../HistoryTest/runs/2026-12-26_225943Z_runtime-bml_583d058/RUN.md)).
 - `BML-6` **built, opt-in** (`NEXUS_KV_DTYPE=int8c` or `f16`, now also for MLA models): int8 latents with one scale per
   token and 64 values, centred on the first page. The latent row was being stored twice, so the default `f32` cache also
   halves, with the same results. Per token and layer (512 + 64): 4,608 -> 2,304 bytes (`f32`) -> 612 (`int8c`).

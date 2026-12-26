@@ -1,0 +1,6 @@
+plain          ttft   21.2 s  total   77.8 s  0.82 tok/s  gen 64 spec {}  text c94a3a
+draft          ttft   17.8 s  total   97.4 s  0.66 tok/s  gen 64 spec {"rounds": 8, "proposed": 79, "accepted": 50, "rolled_back": 29}  text c94a3a
+draft+grouped  ttft   17.8 s  total  101.2 s  0.63 tok/s  gen 64 spec {"rounds": 8, "proposed": 79, "accepted": 50, "rolled_back": 29}  text c94a3a
+draft+grouped  ttft   19.7 s  total  101.5 s  0.63 tok/s  gen 64 spec {"rounds": 8, "proposed": 79, "accepted": 50, "rolled_back": 29}  text c94a3a
+draft          ttft   15.9 s  total   95.6 s  0.67 tok/s  gen 64 spec {"rounds": 8, "proposed": 79, "accepted": 50, "rolled_back": 29}  text c94a3a
+plain          ttft   19.8 s  total   76.9 s  0.83 tok/s  gen 64 spec {}  text c94a3a
