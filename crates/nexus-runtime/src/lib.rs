@@ -347,8 +347,11 @@ pub mod json_constraint;
 // BML-14: the attention step of DeepSeek-type models for whole prompt blocks (same bits). Its header says how to
 // remove it.
 mod latent_attention;
+pub mod lessons;
+pub mod lora_compare;
 pub mod lora_job;
 pub mod lora_native;
+pub mod lora_orders;
 pub mod lora_overlay;
 pub mod lora_provider;
 pub mod lora_requester;
