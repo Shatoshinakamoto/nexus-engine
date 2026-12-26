@@ -40,13 +40,19 @@ fn a_worktree_lives_and_ends_without_losing_work() {
     }
     r.commit("ignore", &[(".gitignore", "out/\n.env\n")]);
     let t = w.create("Builder One!", None, None, Some(A)).unwrap();
-    assert_eq!((t.branch.as_str(), t.state), ("agent/builder-one", State::Ready));
+    assert_eq!(
+        (t.branch.as_str(), t.state),
+        ("agent/builder-one", State::Ready)
+    );
     assert!(t.folder.join("a.txt").is_file() && !t.folder.starts_with(&r.dir));
     assert_eq!(w.folder_of(A).unwrap(), t.folder);
     // Opened from inside the worktree it is the same store.
     let inner = AgentWorktrees::open(&w.develop_dir, &t.folder).unwrap();
     assert_eq!(inner.list().len(), 1);
-    assert_eq!(folders_of(&w.develop_dir, &[r.dir.to_string_lossy().into()], A), [t.folder.to_string_lossy()]);
+    assert_eq!(
+        folders_of(&w.develop_dir, &[r.dir.to_string_lossy().into()], A),
+        [t.folder.to_string_lossy()]
+    );
 
     assert!(w.report(&t.id).unwrap().is_clean());
     let own = at(&t.folder);
@@ -59,23 +65,37 @@ fn a_worktree_lives_and_ends_without_losing_work() {
     let rep = w.report(&t.id).unwrap();
     assert_eq!(rep.uncommitted.names, ["a.txt", "new.txt"]);
     assert_eq!(rep.ignored.names, [".env", "out/"]);
-    assert!(rep.only_here.count == 1 && rep.only_here.names[0].ends_with("work"), "{rep:?}");
+    assert!(
+        rep.only_here.count == 1 && rep.only_here.names[0].ends_with("work"),
+        "{rep:?}"
+    );
     assert_eq!(rep.detached.count, 0);
 
     // Work that came after the report stops the removal, and so does an agent that holds a path there.
     std::fs::write(t.folder.join("new.txt"), "more\n").unwrap();
-    assert!(w.remove(&t.id, &rep.token, true).unwrap_err().contains("changed"));
+    assert!(w
+        .remove(&t.id, &rep.token, true)
+        .unwrap_err()
+        .contains("changed"));
     let locks = PathLocks::open(&w.develop_dir, &t.folder).unwrap();
-    let ask = ClaimReq { paths: vec!["a.txt".into()], ..Default::default() };
+    let ask = ClaimReq {
+        paths: vec!["a.txt".into()],
+        ..Default::default()
+    };
     locks.claim(&Who::Agent(A.into()), &ask).unwrap();
     let rep = w.report(&t.id).unwrap();
-    assert!(w.remove(&t.id, &rep.token, true).unwrap_err().contains("agent is working"));
+    assert!(w
+        .remove(&t.id, &rep.token, true)
+        .unwrap_err()
+        .contains("agent is working"));
     locks.release(&Who::Agent(A.into()), None, &[]).unwrap();
     assert!(t.folder.join("new.txt").is_file());
 
     assert!(!w.remove(&t.id, &rep.token, false).unwrap());
     assert!(!t.folder.exists() && w.list().is_empty());
-    assert!(r.git(&["log", "--format=%s", "agent/builder-one"]).starts_with("work"));
+    assert!(r
+        .git(&["log", "--format=%s", "agent/builder-one"])
+        .starts_with("work"));
     assert!(!ran.exists(), "a hook ran");
 }
 
@@ -87,7 +107,10 @@ fn commits_on_no_branch_and_deleted_branches_are_counted() {
     own.git(&["checkout", "-q", "--detach"]);
     own.commit("adrift", &[("c.txt", "c\n")]);
     let rep = w.report(&t.id).unwrap();
-    assert!(rep.detached.count == 1 && rep.only_here.count == 0, "{rep:?}");
+    assert!(
+        rep.detached.count == 1 && rep.only_here.count == 0,
+        "{rep:?}"
+    );
     own.git(&["checkout", "-q", "topic/x"]);
     let rep = w.report(&t.id).unwrap();
     assert!(w.remove(&t.id, &rep.token, true).unwrap());
@@ -107,18 +130,37 @@ fn hostile_names_records_and_folders_are_refused() {
         ("a", None, None, Some("run_00000000000000aa")),
         ("a", None, None, Some("th_../../x")),
     ] {
-        assert!(w.create(name, branch, from, thread).is_err(), "{name} {branch:?} {from:?} {thread:?}");
+        assert!(
+            w.create(name, branch, from, thread).is_err(),
+            "{name} {branch:?} {from:?} {thread:?}"
+        );
     }
     assert!(w.list().is_empty() && r.git(&["worktree", "list"]).lines().count() == 1);
-    for id in ["", "..", "../x-00000000", "x", "x-0000000g", "X-00000000", "-00000000"] {
-        assert!(w.get(id).is_err() && w.report(id).is_err() && w.remove(id, "", true).is_err(), "{id}");
+    for id in [
+        "",
+        "..",
+        "../x-00000000",
+        "x",
+        "x-0000000g",
+        "X-00000000",
+        "-00000000",
+    ] {
+        assert!(
+            w.get(id).is_err() && w.report(id).is_err() && w.remove(id, "", true).is_err(),
+            "{id}"
+        );
     }
 
     // A record that names another branch as an option, or a copy under another id, does not exist for NEXUS.
     let t = w.create("one", None, None, None).unwrap();
     let text = std::fs::read_to_string(w.file(&t.id)).unwrap();
     std::fs::write(w.file("two-00000000"), &text).unwrap();
-    std::fs::write(w.file("bad-00000000"), text.replace(&t.id, "bad-00000000").replace("agent/one", "--force")).unwrap();
+    std::fs::write(
+        w.file("bad-00000000"),
+        text.replace(&t.id, "bad-00000000")
+            .replace("agent/one", "--force"),
+    )
+    .unwrap();
     assert_eq!(w.list().len(), 1);
 
     // The folder was swapped for a link to somebody's files.
@@ -143,13 +185,17 @@ fn hostile_names_records_and_folders_are_refused() {
     std::fs::create_dir_all(t.folder.join("rest")).unwrap();
     std::fs::write(t.folder.join("rest/file"), "x").unwrap();
     let old = w.report(&t.id).unwrap();
-    assert_eq!((old.worktree.state, old.uncommitted.names.clone()), (State::Leftover, vec!["rest/file".to_string()]));
+    assert_eq!(
+        (old.worktree.state, old.uncommitted.names.clone()),
+        (State::Leftover, vec!["rest/file".to_string()])
+    );
     assert!(w.remove(&t.id, &rep.token, false).is_err());
     w.remove(&t.id, &old.token, false).unwrap();
     assert!(!t.folder.exists() && w.list().is_empty());
     let u = w.create("gone", None, None, None).unwrap();
     std::fs::remove_dir_all(&u.folder).unwrap();
-    w.remove(&u.id, &w.report(&u.id).unwrap().token, true).unwrap();
+    w.remove(&u.id, &w.report(&u.id).unwrap().token, true)
+        .unwrap();
     assert_eq!(r.git(&["worktree", "list"]).lines().count(), 1);
 }
 
@@ -157,7 +203,10 @@ fn hostile_names_records_and_folders_are_refused() {
 fn a_thread_owns_one_and_the_limit_holds() {
     let (_r, w) = setup("wt-cap");
     w.create("a", None, None, Some(A)).unwrap();
-    assert!(w.create("b", None, None, Some(A)).unwrap_err().contains("already"));
+    assert!(w
+        .create("b", None, None, Some(A))
+        .unwrap_err()
+        .contains("already"));
     // Records alone count, so that the test does not make 32 checkouts.
     let one = std::fs::read_to_string(w.file(&w.list()[0].id)).unwrap();
     let id = w.list()[0].id.clone();
@@ -170,7 +219,12 @@ fn a_thread_owns_one_and_the_limit_holds() {
 
 #[test]
 fn names_become_safe_folders() {
-    for (name, want) in [("Builder One!", "builder-one"), ("../..", "agent"), ("été ü", "t"), ("a--b", "a-b")] {
+    for (name, want) in [
+        ("Builder One!", "builder-one"),
+        ("../..", "agent"),
+        ("été ü", "t"),
+        ("a--b", "a-b"),
+    ] {
         assert_eq!(slug(name), want);
     }
     assert!(slug(&"x".repeat(99)).len() == 32);

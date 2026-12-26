@@ -187,7 +187,12 @@ impl Bridge {
         let id = text(p, "id");
         let before = field(p, "before").and_then(Value::as_u64);
         // The sessions are beside the board's folder; one of another folder is refused (CWE-639).
-        let runs = Runs::new(self.deps.develop_dir.parent().unwrap_or(&self.deps.develop_dir));
+        let runs = Runs::new(
+            self.deps
+                .develop_dir
+                .parent()
+                .unwrap_or(&self.deps.develop_dir),
+        );
         let said_words = text(p, "words") == CONFIRM_WORDS;
         const NO_WORDS: &str = "Type the words \"rewind files\" first. Nothing was changed.";
         match action {
@@ -361,8 +366,12 @@ impl Bridge {
                 Ok(json!(c))
             })
             .await?;
-        self.trees_audit("checkpointTake", r["value"]["id"].as_str().unwrap_or(""), &r)
-            .await;
+        self.trees_audit(
+            "checkpointTake",
+            r["value"]["id"].as_str().unwrap_or(""),
+            &r,
+        )
+        .await;
         Ok(r)
     }
 
@@ -523,7 +532,8 @@ impl Bridge {
         };
         if r["ok"] == true {
             // The folder is gone, so it is no longer an attached one.
-            let gone = |w: &Workspace| crate::git_run::plain_path(&w.root) == std::path::Path::new(&at);
+            let gone =
+                |w: &Workspace| crate::git_run::plain_path(&w.root) == std::path::Path::new(&at);
             for w in self.workspaces.list().iter().filter(|w| gone(w)) {
                 self.workspaces.remove(&w.id);
             }

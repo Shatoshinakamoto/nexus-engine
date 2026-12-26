@@ -112,7 +112,8 @@ fn is_holder(s: &str) -> bool {
 /// A function or type name, also `Type::name` and `a.b`.
 fn is_symbol(s: &str) -> bool {
     (1..=120).contains(&s.chars().count())
-        && s.chars().all(|c| c.is_alphanumeric() || "_.:$#~-<>".contains(c))
+        && s.chars()
+            .all(|c| c.is_alphanumeric() || "_.:$#~-<>".contains(c))
 }
 
 fn key_of(holder: &str, tree: &str) -> String {
@@ -159,7 +160,9 @@ impl Overlaps {
     fn full(&self, paths: &[String]) -> R<Vec<String>> {
         paths
             .iter()
-            .map(|p| lock_path(&format!("{}/{}", self.below, lock_path(p)?).trim_start_matches('/')))
+            .map(|p| {
+                lock_path(&format!("{}/{}", self.below, lock_path(p)?).trim_start_matches('/'))
+            })
             .collect()
     }
 
@@ -186,7 +189,8 @@ impl Overlaps {
             return None;
         }
         // A time in the future (a changed clock) ends it too, so nothing stays for ever.
-        a.plans.retain(|p| (0.0..KEEP_MS).contains(&(now - p.at + 60_000.0)));
+        a.plans
+            .retain(|p| (0.0..KEEP_MS).contains(&(now - p.at + 60_000.0)));
         a.key = key.to_string();
         Some(a)
     }
@@ -215,7 +219,11 @@ impl Overlaps {
         let failed = |_| "The plans could not be saved.".to_string();
         ensure_private_dir(&self.develop_dir).map_err(failed)?;
         ensure_private_dir(&self.develop_dir.join("overlap-plans")).map_err(failed)?;
-        let _one = exclusive_lock(&self.dir, "plans.lock", "Another program is changing the plans. Try again.")?;
+        let _one = exclusive_lock(
+            &self.dir,
+            "plans.lock",
+            "Another program is changing the plans. Try again.",
+        )?;
         let now = now_ms();
         let key = key_of(holder, &self.tree);
         let mut a = self.read(&key, now).unwrap_or(Announcer {
@@ -241,7 +249,12 @@ impl Overlaps {
 
     /// Deletes files whose plans have all ended. Damaged ones too: they count for nobody.
     fn tidy(&self, now: f64) {
-        for e in std::fs::read_dir(&self.dir).into_iter().flatten().flatten().take(4096) {
+        for e in std::fs::read_dir(&self.dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .take(4096)
+        {
             let name = e.file_name();
             if let Some(k) = name.to_str().and_then(|n| n.strip_suffix(".json")) {
                 if self.read(k, now).is_none_or(|a| a.plans.is_empty()) {
@@ -264,10 +277,17 @@ impl Overlaps {
         self.change(holder, |plans, at| {
             for path in &paths {
                 plans.retain(|p| (&p.path, &p.symbol) != (path, &symbol));
-                plans.push(Plan { path: path.clone(), symbol: symbol.clone(), at });
+                plans.push(Plan {
+                    path: path.clone(),
+                    symbol: symbol.clone(),
+                    at,
+                });
             }
             if plans.len() > MAX_PLANS {
-                return Err("Too many plans. Announce a folder instead of many files, or withdraw some.".into());
+                return Err(
+                    "Too many plans. Announce a folder instead of many files, or withdraw some."
+                        .into(),
+                );
             }
             Ok(())
         })?;
@@ -288,10 +308,19 @@ impl Overlaps {
     /// Drops an announcer by its key, for the person: one that is gone and did not withdraw.
     pub fn clear(&self, key: &str) -> R<()> {
         // SECURITY: a closed format before it becomes part of a path (CWE-22).
-        if key.len() != 32 || !key.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) || !self.file(key).exists() {
+        if key.len() != 32
+            || !key
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            || !self.file(key).exists()
+        {
             return Err("There is no such announcer (see: nexus-develop overlap report).".into());
         }
-        let _one = exclusive_lock(&self.dir, "plans.lock", "Another program is changing the plans. Try again.")?;
+        let _one = exclusive_lock(
+            &self.dir,
+            "plans.lock",
+            "Another program is changing the plans. Try again.",
+        )?;
         remove_file_force(&self.file(key)).map_err(|_| "The plans could not be deleted.".into())
     }
 
@@ -320,22 +349,37 @@ impl Overlaps {
                 }
             }
         }
-        Ok(Report { announcers: all, hits, more })
+        Ok(Report {
+            announcers: all,
+            hits,
+            more,
+        })
     }
 
     /// The staged files of this checkout that somebody in another checkout plans to change. Plans for this checkout are
     /// left out: whoever announced them most likely made these very changes.
     pub fn staged(&self) -> R<Vec<Hit>> {
-        let raw = self
-            .repo
-            .git()
-            .bytes(&["diff", "--cached", "--name-only", "--no-renames", "--no-ext-diff", "-z"], None)?;
+        let raw = self.repo.git().bytes(
+            &[
+                "diff",
+                "--cached",
+                "--name-only",
+                "--no-renames",
+                "--no-ext-diff",
+                "-z",
+            ],
+            None,
+        )?;
         let all = self.all(now_ms());
         let mut out = Vec::new();
         for f in raw.split(|b| *b == 0).filter(|f| !f.is_empty()) {
             let path = String::from_utf8_lossy(f).into_owned();
             for a in all.iter().filter(|a| a.tree != self.tree) {
-                for q in a.plans.iter().filter(|q| overlaps(&path, &q.path, FOLD_CASE)) {
+                for q in a
+                    .plans
+                    .iter()
+                    .filter(|q| overlaps(&path, &q.path, FOLD_CASE))
+                {
                     if out.len() == MAX_HITS {
                         return Ok(out);
                     }
@@ -374,9 +418,19 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let d = std::fs::canonicalize(d).unwrap();
         let r = TestRepo::new(d.join("repo"));
-        r.git(&["worktree", "add", "-q", "-b", "two", &d.join("two").to_string_lossy()]);
+        r.git(&[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "two",
+            &d.join("two").to_string_lossy(),
+        ]);
         let dev = d.join("develop");
-        let (a, b) = (Overlaps::open(&dev, &r.dir).unwrap(), Overlaps::open(&dev, &d.join("two")).unwrap());
+        let (a, b) = (
+            Overlaps::open(&dev, &r.dir).unwrap(),
+            Overlaps::open(&dev, &d.join("two")).unwrap(),
+        );
         (r, a, b)
     }
 
@@ -384,12 +438,20 @@ mod tests {
     fn plans_of_two_checkouts_meet_by_path_and_by_symbol() {
         let (_r, a, b) = two("ov-meet");
         assert!(a.announce(A, &p(&["src/foo"]), None).unwrap().is_empty());
-        let hits = b.announce(B, &p(&["src/foo/a.rs", "src/foobar"]), None).unwrap();
+        let hits = b
+            .announce(B, &p(&["src/foo/a.rs", "src/foobar"]), None)
+            .unwrap();
         assert_eq!(hits.len(), 1, "{hits:?}");
-        assert_eq!((hits[0].other.as_str(), hits[0].other_path.as_str()), (A, "src/foo"));
+        assert_eq!(
+            (hits[0].other.as_str(), hits[0].other_path.as_str()),
+            (A, "src/foo")
+        );
         a.announce(A, &p(&["x.rs"]), Some("Parser::next")).unwrap();
         let hits = b.announce(B, &p(&["y.rs"]), Some("Parser::next")).unwrap();
-        assert!(hits.len() == 1 && hits[0].symbol == "Parser::next", "{hits:?}");
+        assert!(
+            hits.len() == 1 && hits[0].symbol == "Parser::next",
+            "{hits:?}"
+        );
         // From a folder inside the checkout, paths are relative to that folder.
         std::fs::create_dir_all(Path::new(b.tree()).join("lib")).unwrap();
         let sub = Overlaps::open(&b.develop_dir, &Path::new(b.tree()).join("lib")).unwrap();
@@ -416,7 +478,10 @@ mod tests {
         assert!(a.staged().unwrap().is_empty(), "made here");
         b.announce(B, &p(&["."]), None).unwrap();
         let s = a.staged().unwrap();
-        assert!(s.len() == 1 && s[0].path == "a.txt" && s[0].other == B, "{s:?}");
+        assert!(
+            s.len() == 1 && s[0].path == "a.txt" && s[0].other == B,
+            "{s:?}"
+        );
         r.git(&["commit", "-q", "-m", "still possible"]);
         assert!(a.staged().unwrap().is_empty());
     }
@@ -455,7 +520,10 @@ mod tests {
         }
         let many: Vec<String> = (0..MAX_PLANS).map(|i| format!("f{i}")).collect();
         a.announce(A, &many, None).unwrap();
-        assert!(a.announce(A, &p(&["one-more"]), None).unwrap_err().contains("Too many"));
+        assert!(a
+            .announce(A, &p(&["one-more"]), None)
+            .unwrap_err()
+            .contains("Too many"));
         b.announce(B, &p(&["."]), None).unwrap();
         let r = a.report().unwrap();
         assert!(r.hits.len() == MAX_HITS && r.more);

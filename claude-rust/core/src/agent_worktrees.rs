@@ -128,7 +128,9 @@ pub fn is_worktree_id(s: &str) -> bool {
         && slug.bytes().all(|b| ok(b) || b == b'-')
         && !slug.starts_with('-')
         && hex.len() == 8
-        && hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && hex
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn is_thread(s: &str) -> bool {
@@ -150,7 +152,11 @@ fn slug(name: &str) -> String {
     }
     let out = out.trim_matches('-');
     // Names Windows keeps for devices only matter alone; the random part follows, so none of them can appear.
-    if out.is_empty() { "agent".into() } else { out.into() }
+    if out.is_empty() {
+        "agent".into()
+    } else {
+        out.into()
+    }
 }
 
 impl AgentWorktrees {
@@ -280,7 +286,13 @@ impl AgentWorktrees {
     /// folder this was opened with. `thread`: the Develop thread that owns it; one for each thread and repository.
     ///
     /// Changes that are in no commit are not carried over.
-    pub fn create(&self, agent: &str, branch: Option<&str>, from: Option<&str>, thread: Option<&str>) -> R<Worktree> {
+    pub fn create(
+        &self,
+        agent: &str,
+        branch: Option<&str>,
+        from: Option<&str>,
+        thread: Option<&str>,
+    ) -> R<Worktree> {
         let agent = clean_max(agent, 80);
         if agent.trim().is_empty() {
             return Err("Give the worktree a name, for example the agent's.".into());
@@ -306,7 +318,9 @@ impl AgentWorktrees {
             .ok_or("There is no such commit to start from.")?;
         let g = self.git();
         if g.commit_of(&format!("refs/heads/{branch}"))?.is_some() {
-            return Err(format!("The branch {branch} exists already. Choose another name or --branch."));
+            return Err(format!(
+                "The branch {branch} exists already. Choose another name or --branch."
+            ));
         }
         let r = Record {
             v: 1,
@@ -322,12 +336,21 @@ impl AgentWorktrees {
         ensure_private_dir(&self.develop_dir.join("agent-worktrees")).map_err(made)?;
         {
             // The record is written first, under a lock, so that the limits hold for several programs (CWE-362).
-            let _one = exclusive_lock(&self.dir, "worktrees.lock", "Another program is making a worktree. Try again.")?;
+            let _one = exclusive_lock(
+                &self.dir,
+                "worktrees.lock",
+                "Another program is making a worktree. Try again.",
+            )?;
             let all = self.list();
             if all.len() >= MAX_WORKTREES {
-                return Err(format!("This repository has {MAX_WORKTREES} agent worktrees. Finish one first."));
+                return Err(format!(
+                    "This repository has {MAX_WORKTREES} agent worktrees. Finish one first."
+                ));
             }
-            if let Some(w) = all.iter().find(|w| !w.thread.is_empty() && w.thread == r.thread) {
+            if let Some(w) = all
+                .iter()
+                .find(|w| !w.thread.is_empty() && w.thread == r.thread)
+            {
                 return Err(format!("That thread owns the worktree {} already.", w.id));
             }
             let text = serde_json::to_string_pretty(&r).unwrap_or_default();
@@ -335,7 +358,19 @@ impl AgentWorktrees {
         }
         let folder = plain_path(&self.dir.join(&r.id));
         let at = folder.to_string_lossy().into_owned();
-        let done = g.bytes(&["worktree", "add", "--quiet", "--no-track", "-b", &branch, &at, &base], None);
+        let done = g.bytes(
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "--no-track",
+                "-b",
+                &branch,
+                &at,
+                &base,
+            ],
+            None,
+        );
         if done.is_ok() && self.checkout(&folder).is_some() {
             return Ok(self.see(r));
         }
@@ -344,7 +379,10 @@ impl AgentWorktrees {
         let _ = std::fs::remove_dir_all(&folder);
         let _ = g.run(&["worktree", "remove", "--force", &at], None);
         if done.is_ok() {
-            let _ = g.run(&["update-ref", "-d", &format!("refs/heads/{branch}"), &base], None);
+            let _ = g.run(
+                &["update-ref", "-d", &format!("refs/heads/{branch}"), &base],
+                None,
+            );
         }
         let _ = remove_file_force(&self.file(&r.id));
         Err("git could not make the worktree. Is another program using the same branch name, or is the disk full?".into())
@@ -411,14 +449,23 @@ impl AgentWorktrees {
     /// `abc1234567 subject` of the commits that `tips` reach and no branch, remote branch or tag does; `but` leaves out
     /// one branch from "no branch".
     fn commits(&self, tips: &[&str], but: Option<&str>) -> R<Vec<String>> {
-        let mut args = vec!["log", "--format=%h %s", "-z", "--max-count=10000", "--no-show-signature"];
+        let mut args = vec![
+            "log",
+            "--format=%h %s",
+            "-z",
+            "--max-count=10000",
+            "--no-show-signature",
+        ];
         args.extend(tips);
         args.push("--not");
         let ex = but.map(|b| format!("--exclude={b}"));
         args.extend(ex.as_deref());
         args.extend(["--branches", "--remotes", "--tags"]);
         let raw = self.git().bytes(&args, None)?;
-        Ok(names(&raw).into_iter().map(|s| clean_max(&s, 120)).collect())
+        Ok(names(&raw)
+            .into_iter()
+            .map(|s| clean_max(&s, 120))
+            .collect())
     }
 
     /// Removes the worktree. `token` is from the [`Report`] the person said yes to. Returns true when the branch was
@@ -432,7 +479,9 @@ impl AgentWorktrees {
         };
         let r = self.report(id)?;
         if r.token != token {
-            return Err("Something changed there since you looked. Read the new report first.".into());
+            return Err(
+                "Something changed there since you looked. Read the new report first.".into(),
+            );
         }
         let g = self.git();
         let at = w.folder.to_string_lossy().into_owned();
@@ -441,26 +490,37 @@ impl AgentWorktrees {
             let aside = plain_path(&self.dir.join(format!("{}.leaving", w.id)));
             let busy = "A file in that worktree is open in another program. Close it and try again; nothing was changed.";
             std::fs::rename(&w.folder, &aside).map_err(|_| busy)?;
-            std::fs::rename(&aside, &w.folder)
-                .map_err(|_| format!("The folder could not be moved back. It is now at {}.", aside.display()))?;
+            std::fs::rename(&aside, &w.folder).map_err(|_| {
+                format!(
+                    "The folder could not be moved back. It is now at {}.",
+                    aside.display()
+                )
+            })?;
         }
         if w.state == State::Leftover {
-            std::fs::remove_dir_all(&w.folder).map_err(|_| "Some files could not be deleted. Close programs that use them and try again.")?;
+            std::fs::remove_dir_all(&w.folder).map_err(|_| {
+                "Some files could not be deleted. Close programs that use them and try again."
+            })?;
         }
         let (code, _) = g.run(&["worktree", "remove", "--force", &at], None)?;
         if w.folder.exists() {
             return Err(if code == 0 {
                 "The folder is still there. Close programs that use it and finish it again.".into()
             } else {
-                "git could not remove the worktree. It may be locked (git worktree lock).".to_string()
+                "git could not remove the worktree. It may be locked (git worktree lock)."
+                    .to_string()
             });
         }
         let mut gone = false;
         if delete_branch {
             // Only as the report saw it; git itself refuses a branch that is checked out somewhere else.
-            gone = g.run(&["branch", "--quiet", "-D", "--", &w.branch], None)?.0 == 0;
+            gone = g
+                .run(&["branch", "--quiet", "-D", "--", &w.branch], None)?
+                .0
+                == 0;
         }
-        remove_file_force(&self.file(&w.id)).map_err(|_| "The worktree is gone, but its record could not be deleted.")?;
+        remove_file_force(&self.file(&w.id))
+            .map_err(|_| "The worktree is gone, but its record could not be deleted.")?;
         Ok(gone)
     }
 
@@ -518,7 +578,10 @@ fn names(raw: &[u8]) -> Vec<String> {
 fn all_files(dir: &Path) -> R<Vec<String>> {
     let (mut out, mut open) = (Vec::new(), vec![dir.to_path_buf()]);
     while let Some(d) = open.pop() {
-        for e in std::fs::read_dir(&d).map_err(|_| "That folder could not be read.")?.flatten() {
+        for e in std::fs::read_dir(&d)
+            .map_err(|_| "That folder could not be read.")?
+            .flatten()
+        {
             if e.file_type().is_ok_and(|t| t.is_dir()) {
                 open.push(e.path());
             } else if let Ok(rel) = e.path().strip_prefix(dir) {

@@ -230,8 +230,9 @@ fn names_z(out: &[u8]) -> R<Vec<String>> {
     out.split(|b| *b == 0)
         .filter(|n| !n.is_empty())
         .map(|n| {
-            String::from_utf8(n.to_vec())
-                .map_err(|_| "A file name here is not UTF-8, so NEXUS cannot save this folder.".into())
+            String::from_utf8(n.to_vec()).map_err(|_| {
+                "A file name here is not UTF-8, so NEXUS cannot save this folder.".into()
+            })
         })
         .collect()
 }
@@ -330,9 +331,7 @@ impl Checkpoints {
             "sequencer",
         ];
         if OPEN.iter().any(|f| exists(&self.repo.git_dir.join(f))) {
-            return Err(
-                "Finish or abort the merge, rebase, cherry-pick or revert first.".into(),
-            );
+            return Err("Finish or abort the merge, rebase, cherry-pick or revert first.".into());
         }
         if exists(&self.repo.git_dir.join("index.lock")) {
             return Err("Another git program is working here. Try again in a moment.".into());
@@ -346,16 +345,23 @@ impl Checkpoints {
             .and_then(|()| ensure_private_dir(&dir))
             .map_err(|_| "The checkpoint folder could not be made.".to_string())?;
         // SECURITY: an unpredictable name in an owner-only folder (CWE-377).
-        Ok(TempIndex(
-            dir.join(format!("index-{}", random_hex(8).map_err(str::to_string)?)),
-        ))
+        Ok(TempIndex(dir.join(format!(
+            "index-{}",
+            random_hex(8).map_err(str::to_string)?
+        ))))
     }
 
     /// The person's own list of ignored files, which crate::git_run switches off: here it keeps files out.
     fn person_excludes(&self) -> Option<String> {
         let mut cmd = std::process::Command::new("git");
-        cmd.args(["config", "--global", "--type=path", "--get", "core.excludesFile"])
-            .current_dir(&self.repo.root);
+        cmd.args([
+            "config",
+            "--global",
+            "--type=path",
+            "--get",
+            "core.excludesFile",
+        ])
+        .current_dir(&self.repo.root);
         let named = run_capped(
             &mut cmd,
             &Limits {
@@ -391,7 +397,8 @@ impl Checkpoints {
         if let Some(p) = self.person_excludes() {
             g = g.setting(format!("core.excludesFile={p}"));
         }
-        let mut v = names_z(&g.bytes(&["ls-files", "--others", "--exclude-standard", "-z"], None)?)?;
+        let mut v =
+            names_z(&g.bytes(&["ls-files", "--others", "--exclude-standard", "-z"], None)?)?;
         v.retain(|n| !n.ends_with('/'));
         Ok(v)
     }
@@ -458,7 +465,14 @@ impl Checkpoints {
         }
         if !changed.is_empty() {
             g.bytes(
-                &["update-index", "--add", "--remove", "--replace", "-z", "--stdin"],
+                &[
+                    "update-index",
+                    "--add",
+                    "--remove",
+                    "--replace",
+                    "-z",
+                    "--stdin",
+                ],
                 Some(&list_z(changed.iter())),
             )
             .map_err(|_| "Some files here could not be read, so no checkpoint was made.")?;
@@ -506,7 +520,9 @@ impl Checkpoints {
         let g = self.git();
         if or_same {
             if let Some(c) = self.list(Some(&branch))?.into_iter().next() {
-                if c.head == head && g.text(&["rev-parse", &format!("{}^{{tree}}", c.commit)])? == taken.tree {
+                if c.head == head
+                    && g.text(&["rev-parse", &format!("{}^{{tree}}", c.commit)])? == taken.tree
+                {
                     return Ok(c);
                 }
             }
@@ -568,7 +584,9 @@ impl Checkpoints {
             let c = all.remove(i);
             if !safe.contains(&c.id.as_str()) {
                 let name = format!("{PREFIX}{}/{}", branch_key(branch), c.id);
-                let _ = self.git().run(&["update-ref", "-d", &name, &c.commit], None);
+                let _ = self
+                    .git()
+                    .run(&["update-ref", "-d", &name, &c.commit], None);
             }
         }
     }
@@ -593,7 +611,11 @@ impl Checkpoints {
                 };
                 let id = name.rsplit('/').next().unwrap_or("");
                 // SECURITY: a planted ref must have the whole shape, else it does not exist for us (CWE-20, CWE-345).
-                if !is_checkpoint_id(id) || !is_oid(commit) || !is_oid(parent) || !body.starts_with(MAGIC) {
+                if !is_checkpoint_id(id)
+                    || !is_oid(commit)
+                    || !is_oid(parent)
+                    || !body.starts_with(MAGIC)
+                {
                     continue;
                 }
                 let field = |k: &str| {
@@ -635,7 +657,16 @@ impl Checkpoints {
 
     fn compare(&self, old: &str, new: &str) -> R<Vec<Change>> {
         let raw = self.git().bytes(
-            &["diff-tree", "-r", "-z", "--raw", "--no-renames", "--no-abbrev", old, new],
+            &[
+                "diff-tree",
+                "-r",
+                "-z",
+                "--raw",
+                "--no-renames",
+                "--no-abbrev",
+                old,
+                new,
+            ],
             None,
         )?;
         let mut out = Vec::new();
@@ -762,7 +793,11 @@ impl Checkpoints {
         let what = if c.label.is_empty() { &c.id } else { &c.label };
         // A likely secret goes into the saved state only when the person included it before: without a copy, writing
         // it over could not be undone.
-        let saved = self.make(&format!("before restore of {what}"), &c.included.names, false)?;
+        let saved = self.make(
+            &format!("before restore of {what}"),
+            &c.included.names,
+            false,
+        )?;
         self.prune(&c.branch, &[&saved.id, &c.id]);
         let g = self.git();
         let changes = self.compare(&saved.commit, &c.commit)?;
@@ -795,8 +830,9 @@ impl Checkpoints {
                 left.insert(p.clone());
                 continue;
             }
-            remove_file_force(&self.repo.root.join(p))
-                .map_err(|_| failed("A file could not be removed; it may be open in another program."))?;
+            remove_file_force(&self.repo.root.join(p)).map_err(|_| {
+                failed("A file could not be removed; it may be open in another program.")
+            })?;
             removed += 1;
         }
         let mut ok = Vec::new();
@@ -822,7 +858,9 @@ impl Checkpoints {
                         Some(&list_z(ok.iter())),
                     )
                 })
-                .map_err(|_| failed("Some files could not be written; one may be open in another program."))?;
+                .map_err(|_| {
+                    failed("Some files could not be written; one may be open in another program.")
+                })?;
         }
         Ok(Restored {
             moved: saved.head != c.head,
@@ -865,7 +903,12 @@ fn drop_empty_dirs(at: &Path) {
     if !std::fs::symlink_metadata(at).is_ok_and(|m| m.is_dir()) {
         return;
     }
-    for e in std::fs::read_dir(at).into_iter().flatten().flatten().take(1000) {
+    for e in std::fs::read_dir(at)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .take(1000)
+    {
         drop_empty_dirs(&e.path());
     }
     let _ = std::fs::remove_dir(at);
@@ -881,7 +924,11 @@ pub struct TurnGuard {
 impl TurnGuard {
     /// Does nothing unless the person switched automatic checkpoints on for the repository of `folder`. `say` gets one
     /// line when a checkpoint that was wanted could not be made.
-    pub fn start(develop_dir: Option<&Path>, folder: &Path, say: &mut dyn FnMut(String)) -> TurnGuard {
+    pub fn start(
+        develop_dir: Option<&Path>,
+        folder: &Path,
+        say: &mut dyn FnMut(String),
+    ) -> TurnGuard {
         let cp = develop_dir
             .and_then(|d| Checkpoints::open(d, folder).ok())
             .filter(Checkpoints::auto)
@@ -889,13 +936,15 @@ impl TurnGuard {
                 limit: Some(AUTO_LIMIT),
                 ..c
             });
-        let start = cp.as_ref().and_then(|c| match c.create_or_same(TURN_START) {
-            Ok(x) => Some(x),
-            Err(e) => {
-                say(format!("no checkpoint before this turn: {e}"));
-                None
-            }
-        });
+        let start = cp
+            .as_ref()
+            .and_then(|c| match c.create_or_same(TURN_START) {
+                Ok(x) => Some(x),
+                Err(e) => {
+                    say(format!("no checkpoint before this turn: {e}"));
+                    None
+                }
+            });
         TurnGuard { cp, start }
     }
 

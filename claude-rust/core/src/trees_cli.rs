@@ -137,7 +137,8 @@ fn confirm(yes: bool, word: &str, err: &mut dyn Write) -> Result<(), Stop> {
     let stdin = std::io::stdin();
     if !stdin.is_terminal() {
         return Err(Stop::Refused(
-            "this needs your answer in a terminal, or --yes in a script; nothing was changed".into(),
+            "this needs your answer in a terminal, or --yes in a script; nothing was changed"
+                .into(),
         ));
     }
     let _ = write!(err, "Type \"{word}\" to go on: ");
@@ -180,13 +181,26 @@ fn checkpoint_line(c: &Checkpoint) -> String {
         c.id,
         when(c.created_ms),
         c.branch,
-        if c.label.is_empty() { "(no label)" } else { &c.label },
-        if c.by == "ide" { "  (from the IDE)" } else { "" }
+        if c.label.is_empty() {
+            "(no label)"
+        } else {
+            &c.label
+        },
+        if c.by == "ide" {
+            "  (from the IDE)"
+        } else {
+            ""
+        }
     )
 }
 
 /// `nexus checkpoint ...` as the person. `develop_dir` is `<data>/develop`.
-pub fn checkpoint_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+pub fn checkpoint_run(
+    more: &[&str],
+    develop_dir: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     if wants_help(more) {
         let _ = write!(out, "{CHECKPOINT_USAGE}");
         return 0;
@@ -195,7 +209,12 @@ pub fn checkpoint_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, er
     finish("nexus checkpoint", CHECKPOINT_USAGE, r, err)
 }
 
-fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
+fn checkpoint(
+    more: &[&str],
+    develop_dir: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<(), Stop> {
     let Some((sub, more)) = more.split_first() else {
         return Err(Stop::Usage("say what to do".into()));
     };
@@ -226,9 +245,17 @@ fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut 
                 .list((!a.has("--all")).then_some(branch.as_str()))
                 .map_err(Stop::Refused)?;
             if a.has("--json") {
-                say(out, &pretty(json!({ "root": cp.root(), "branch": branch, "auto": cp.auto(), "checkpoints": l })));
+                say(
+                    out,
+                    &pretty(
+                        json!({ "root": cp.root(), "branch": branch, "auto": cp.auto(), "checkpoints": l }),
+                    ),
+                );
             } else if l.is_empty() {
-                say(out, &format!("No checkpoints of {branch} yet. Take one: nexus checkpoint take"));
+                say(
+                    out,
+                    &format!("No checkpoints of {branch} yet. Take one: nexus checkpoint take"),
+                );
             } else {
                 for c in &l {
                     say(out, &checkpoint_line(c));
@@ -237,11 +264,16 @@ fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut 
         }
         "take" => {
             let label = a.rest.first().map_or("", String::as_str);
-            let c = cp.create(label, &a.all("--include")).map_err(Stop::Refused)?;
+            let c = cp
+                .create(label, &a.all("--include"))
+                .map_err(Stop::Refused)?;
             say(out, &checkpoint_line(&c));
-            for l in [names("left out, the name looks like a secret", &c.skipped), names("included", &c.included)]
-                .into_iter()
-                .flatten()
+            for l in [
+                names("left out, the name looks like a secret", &c.skipped),
+                names("included", &c.included),
+            ]
+            .into_iter()
+            .flatten()
             {
                 say(out, &l);
             }
@@ -250,12 +282,21 @@ fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut 
             let c = cp.get(id()?).map_err(Stop::Refused)?;
             let files = cp.changed(&c).map_err(Stop::Refused)?;
             if a.has("--json") {
-                let list: Vec<_> = files.iter().map(|(k, p)| json!({ "change": k.to_string(), "path": p })).collect();
+                let list: Vec<_> = files
+                    .iter()
+                    .map(|(k, p)| json!({ "change": k.to_string(), "path": p }))
+                    .collect();
                 say(out, &pretty(json!({ "checkpoint": c, "files": list })));
             } else {
                 say(out, &checkpoint_line(&c));
                 say(out, &format!("on commit {}", c.head));
-                for l in [names("left out", &c.skipped), names("included", &c.included)].into_iter().flatten() {
+                for l in [
+                    names("left out", &c.skipped),
+                    names("included", &c.included),
+                ]
+                .into_iter()
+                .flatten()
+                {
                     say(out, &l);
                 }
                 for (k, p) in &files {
@@ -283,17 +324,26 @@ fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut 
             );
             confirm(a.has("--yes"), "restore", err)?;
             let r = cp.restore(&c.id).map_err(Stop::Refused)?;
-            say(out, &format!("{} file(s) written, {} removed", r.written, r.removed));
+            say(
+                out,
+                &format!("{} file(s) written, {} removed", r.written, r.removed),
+            );
             if let Some(l) = names("left as they are now", &r.left) {
                 say(out, &l);
             }
-            say(out, &format!("the state before: nexus checkpoint restore {}", r.saved));
+            say(
+                out,
+                &format!("the state before: nexus checkpoint restore {}", r.saved),
+            );
         }
         _ => match a.rest.first().map(String::as_str) {
             None => say(out, if cp.auto() { "on" } else { "off" }),
             Some(x @ ("on" | "off")) => {
                 cp.set_auto(x == "on").map_err(Stop::Refused)?;
-                say(out, &format!("checkpoints around agent turns are {x} for this repository"));
+                say(
+                    out,
+                    &format!("checkpoints around agent turns are {x} for this repository"),
+                );
             }
             Some(_) => return Err(Stop::Usage("auto takes on or off".into())),
         },
@@ -313,7 +363,12 @@ fn worktree_line(w: &Worktree) -> String {
     } else {
         format!("  owned by {}", w.thread)
     };
-    format!("{}  {}  {}{owner}{state}", w.id, w.branch, w.folder.display())
+    format!(
+        "{}  {}  {}{owner}{state}",
+        w.id,
+        w.branch,
+        w.folder.display()
+    )
 }
 
 /// The report as lines for a person.
@@ -323,7 +378,10 @@ fn report_lines(r: &Report) -> Vec<String> {
     v.extend(names("ignored by git, would be deleted", &r.ignored));
     v.extend(names("commits on no branch, would be lost", &r.detached));
     v.extend(names(
-        &format!("commits only on {}, kept with the branch", r.worktree.branch),
+        &format!(
+            "commits only on {}, kept with the branch",
+            r.worktree.branch
+        ),
         &r.only_here,
     ));
     if r.is_clean() {
@@ -333,7 +391,12 @@ fn report_lines(r: &Report) -> Vec<String> {
 }
 
 /// `nexus worktree ...` as the person. `develop_dir` is `<data>/develop`.
-pub fn worktree_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+pub fn worktree_run(
+    more: &[&str],
+    develop_dir: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     if wants_help(more) {
         let _ = write!(out, "{WORKTREE_USAGE}");
         return 0;
@@ -342,7 +405,12 @@ pub fn worktree_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err:
     finish("nexus worktree", WORKTREE_USAGE, r, err)
 }
 
-fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
+fn worktree(
+    more: &[&str],
+    develop_dir: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<(), Stop> {
     let Some((sub, more)) = more.split_first() else {
         return Err(Stop::Usage("say what to do".into()));
     };
@@ -363,17 +431,31 @@ fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dy
     match *sub {
         "new" => {
             let w = wt
-                .create(id, a.value("--branch"), a.value("--from"), a.value("--thread"))
+                .create(
+                    id,
+                    a.value("--branch"),
+                    a.value("--from"),
+                    a.value("--thread"),
+                )
                 .map_err(Stop::Refused)?;
             say(out, &worktree_line(&w));
-            say(out, &format!("let an agent work there: nexus --worktree {} ... \"TASK\"", w.id));
+            say(
+                out,
+                &format!(
+                    "let an agent work there: nexus --worktree {} ... \"TASK\"",
+                    w.id
+                ),
+            );
         }
         "list" => {
             let l = wt.list();
             if a.has("--json") {
                 say(out, &pretty(json!({ "worktrees": l })));
             } else if l.is_empty() {
-                say(out, "No agent worktrees of this repository. Make one: nexus worktree new NAME");
+                say(
+                    out,
+                    "No agent worktrees of this repository. Make one: nexus worktree new NAME",
+                );
             }
             if !a.has("--json") {
                 for w in &l {
@@ -391,9 +473,21 @@ fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dy
                 say(out, &l);
             }
             if r.only_here.count > 0 {
-                say(out, &format!("to merge it, in your checkout: git merge {}", r.worktree.branch));
+                say(
+                    out,
+                    &format!(
+                        "to merge it, in your checkout: git merge {}",
+                        r.worktree.branch
+                    ),
+                );
             }
-            say(out, &format!("to remove the folder: nexus worktree remove {}", r.worktree.id));
+            say(
+                out,
+                &format!(
+                    "to remove the folder: nexus worktree remove {}",
+                    r.worktree.id
+                ),
+            );
         }
         _ => {
             let r = wt.report(id).map_err(Stop::Refused)?;
@@ -402,7 +496,11 @@ fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dy
             }
             let drop = a.has("--delete-branch");
             if drop && r.only_here.count > 0 {
-                let _ = writeln!(err, "The branch goes too, so its {} commit(s) would be lost.", r.only_here.count);
+                let _ = writeln!(
+                    err,
+                    "The branch goes too, so its {} commit(s) would be lost.",
+                    r.only_here.count
+                );
             }
             // SECURITY: a script says yes to a report it has read, not to whatever is there now (CWE-367).
             if a.has("--yes") && a.value("--token") != Some(r.token.as_str()) {
@@ -412,11 +510,16 @@ fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dy
             }
             confirm(a.has("--yes"), "remove", err)?;
             let gone = wt.remove(id, &r.token, drop).map_err(Stop::Refused)?;
-            say(out, &match (drop, gone) {
-                (_, true) => format!("removed, with the branch {}", r.worktree.branch),
-                (false, _) => format!("removed; the branch {} is still there", r.worktree.branch),
-                _ => format!("removed; git kept the branch {}", r.worktree.branch),
-            });
+            say(
+                out,
+                &match (drop, gone) {
+                    (_, true) => format!("removed, with the branch {}", r.worktree.branch),
+                    (false, _) => {
+                        format!("removed; the branch {} is still there", r.worktree.branch)
+                    }
+                    _ => format!("removed; git kept the branch {}", r.worktree.branch),
+                },
+            );
         }
     }
     Ok(())
@@ -441,7 +544,12 @@ fn hit_line(h: &Hit) -> String {
     } else {
         format!(", symbol {}", h.symbol)
     };
-    format!("{first}: {} plans {}{same} in {}", who(&h.other), at_path(&h.other_path), h.other_tree)
+    format!(
+        "{first}: {} plans {}{same} in {}",
+        who(&h.other),
+        at_path(&h.other_path),
+        h.other_tree
+    )
 }
 
 fn at_path(p: &str) -> &str {
@@ -453,12 +561,24 @@ fn at_path(p: &str) -> &str {
 }
 
 /// `nexus sessions prompts|rewind|fork ...` as the person. `data_dir` is the NEXUS data folder.
-pub fn sessions_run(sub: &str, more: &[&str], data_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+pub fn sessions_run(
+    sub: &str,
+    more: &[&str],
+    data_dir: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     let r = sessions(sub, more, &Runs::new(data_dir), out, err);
     finish("nexus sessions", SESSIONS_USAGE, r, err)
 }
 
-fn sessions(sub: &str, more: &[&str], runs: &Runs, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
+fn sessions(
+    sub: &str,
+    more: &[&str],
+    runs: &Runs,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<(), Stop> {
     let (valued, flags): (&[&str], &[&str]) = match sub {
         "prompts" => (&[], &["--json"]),
         "rewind" => (&["--before"], &["--files", "--yes", "--undo"]),
@@ -491,8 +611,15 @@ fn sessions(sub: &str, more: &[&str], runs: &Runs, out: &mut dyn Write, err: &mu
                     t if t.is_empty() => "(went on without a new prompt)".into(),
                     t => t,
                 };
-                let files = if p.checkpoint.is_empty() { "" } else { "  files too" };
-                say(out, &format!("{:>4}  {}{files}  {text}", p.n, when(p.at as f64 * 1000.0)));
+                let files = if p.checkpoint.is_empty() {
+                    ""
+                } else {
+                    "  files too"
+                };
+                say(
+                    out,
+                    &format!("{:>4}  {}{files}  {text}", p.n, when(p.at as f64 * 1000.0)),
+                );
             }
         }
         "rewind" if a.has("--undo") => {
@@ -501,7 +628,10 @@ fn sessions(sub: &str, more: &[&str], runs: &Runs, out: &mut dyn Write, err: &mu
                 return Err(Stop::Usage("--undo goes alone".into()));
             }
             runs.undo(id).map_err(Stop::Refused)?;
-            say(out, "the session is as it was before the rewind; files were not changed");
+            say(
+                out,
+                "the session is as it was before the rewind; files were not changed",
+            );
         }
         "rewind" => {
             person_only()?;
@@ -514,16 +644,34 @@ fn sessions(sub: &str, more: &[&str], runs: &Runs, out: &mut dyn Write, err: &mu
                 confirm(a.has("--yes"), CONFIRM_WORDS, err)?;
             }
             let r = runs.rewind(id, before, files).map_err(Stop::Refused)?;
-            say(out, &format!("the session is back to just before prompt {}", r.n));
+            say(
+                out,
+                &format!("the session is back to just before prompt {}", r.n),
+            );
             if let Some(f) = &r.restored {
-                say(out, &format!("{} file(s) written, {} removed", f.written, f.removed));
+                say(
+                    out,
+                    &format!("{} file(s) written, {} removed", f.written, f.removed),
+                );
                 if let Some(l) = names("left as they are now", &f.left) {
                     say(out, &l);
                 }
-                say(out, &format!("the files before: nexus checkpoint restore {}", f.saved));
+                say(
+                    out,
+                    &format!("the files before: nexus checkpoint restore {}", f.saved),
+                );
             }
-            say(out, &format!("take it back: nexus sessions rewind {id} --undo"));
-            say(out, &format!("go on: nexus --resume {id} \"NEW PROMPT\"\nthe prompt was:\n{}", r.prompt));
+            say(
+                out,
+                &format!("take it back: nexus sessions rewind {id} --undo"),
+            );
+            say(
+                out,
+                &format!(
+                    "go on: nexus --resume {id} \"NEW PROMPT\"\nthe prompt was:\n{}",
+                    r.prompt
+                ),
+            );
         }
         _ => match (a.value("--agent"), a.value("--excerpt")) {
             (None, None) => say(out, &runs.draft(id, before).map_err(Stop::Refused)?),
@@ -535,9 +683,19 @@ fn sessions(sub: &str, more: &[&str], runs: &Runs, out: &mut dyn Write, err: &mu
                 let text = read_excerpt(from).map_err(Stop::Refused)?;
                 let f = runs.fork(id, agent, &text).map_err(Stop::Refused)?;
                 say(out, &worktree_line(&f.worktree));
-                say(out, &format!("nothing runs yet; go on there: nexus --resume {} \"PROMPT\"", f.session));
+                say(
+                    out,
+                    &format!(
+                        "nothing runs yet; go on there: nexus --resume {} \"PROMPT\"",
+                        f.session
+                    ),
+                );
             }
-            _ => return Err(Stop::Usage("a fork takes --agent and --excerpt together".into())),
+            _ => {
+                return Err(Stop::Usage(
+                    "a fork takes --agent and --excerpt together".into(),
+                ))
+            }
         },
     }
     Ok(())
@@ -555,13 +713,21 @@ fn read_excerpt(from: &str) -> Result<String, String> {
     };
     read.map_err(|_| "the excerpt could not be read".to_string())?;
     if b.len() > MAX_EXCERPT {
-        return Err(format!("the excerpt is longer than {} KiB", MAX_EXCERPT / 1024));
+        return Err(format!(
+            "the excerpt is longer than {} KiB",
+            MAX_EXCERPT / 1024
+        ));
     }
     String::from_utf8(b).map_err(|_| "the excerpt is not UTF-8 text".into())
 }
 
 /// `nexus-develop overlap ...` as the person. `develop_dir` is `<data>/develop`.
-pub fn overlap_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+pub fn overlap_run(
+    more: &[&str],
+    develop_dir: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     if wants_help(more) {
         let _ = write!(out, "{OVERLAP_USAGE}");
         return 0;
@@ -597,7 +763,9 @@ fn overlap(more: &[&str], develop_dir: &Path, out: &mut dyn Write) -> Result<(),
     let pretty = |v: Value| serde_json::to_string_pretty(&v).unwrap_or_default();
     match *sub {
         "announce" => {
-            let hits = o.announce(PERSON, &a.rest, a.value("--symbol")).map_err(Stop::Refused)?;
+            let hits = o
+                .announce(PERSON, &a.rest, a.value("--symbol"))
+                .map_err(Stop::Refused)?;
             print(out, &hits, "announced; nobody else plans the same");
         }
         "withdraw" => {
@@ -613,7 +781,11 @@ fn overlap(more: &[&str], develop_dir: &Path, out: &mut dyn Write) -> Result<(),
             if a.has("--json") {
                 say(out, &pretty(json!({ "hits": hits })));
             } else {
-                print(out, &hits, "nobody in another checkout plans to change the staged files");
+                print(
+                    out,
+                    &hits,
+                    "nobody in another checkout plans to change the staged files",
+                );
             }
         }
         _ => {
@@ -625,13 +797,21 @@ fn overlap(more: &[&str], develop_dir: &Path, out: &mut dyn Write) -> Result<(),
             for x in &r.announcers {
                 say(out, &format!("{}  {}  {}", x.key, who(&x.holder), x.tree));
                 for p in &x.plans {
-                    let s = if p.symbol.is_empty() { String::new() } else { format!("  {}", p.symbol) };
+                    let s = if p.symbol.is_empty() {
+                        String::new()
+                    } else {
+                        format!("  {}", p.symbol)
+                    };
                     say(out, &format!("    {}{s}", at_path(&p.path)));
                 }
             }
             say(out, "");
             // From the store every pair comes twice; for a person once is enough.
-            let once: Vec<Hit> = r.hits.into_iter().filter(|h| (&h.holder, &h.tree) < (&h.other, &h.other_tree)).collect();
+            let once: Vec<Hit> = r
+                .hits
+                .into_iter()
+                .filter(|h| (&h.holder, &h.tree) < (&h.other, &h.other_tree))
+                .collect();
             print(out, &once, "no plans meet");
         }
     }
@@ -683,13 +863,20 @@ fn short(folder: &str) -> String {
 /// One `overlap` call as `thread`; `folders` are those of the thread's own project.
 ///
 /// Security: `thread` is the id the program was started with; nothing in `args` can change who acts (CWE-639).
-pub fn overlap_call(develop_dir: &Path, folders: &[String], thread: &str, args: &Value) -> Result<Value, String> {
+pub fn overlap_call(
+    develop_dir: &Path,
+    folders: &[String],
+    thread: &str,
+    args: &Value,
+) -> Result<Value, String> {
     let o = Overlaps::open(develop_dir, Path::new(thread_folder(folders, args)?))?;
     let paths: Vec<String> = match args.get("paths") {
         None | Some(Value::Null) => vec![],
-        Some(Value::Array(a)) if a.len() <= MAX_PLANS && a.iter().all(Value::is_string) => {
-            a.iter().filter_map(Value::as_str).map(str::to_string).collect()
-        }
+        Some(Value::Array(a)) if a.len() <= MAX_PLANS && a.iter().all(Value::is_string) => a
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect(),
         Some(_) => return Err(format!("paths is a list of at most {MAX_PLANS} texts.")),
     };
     let symbol = match args.get("symbol") {
@@ -698,7 +885,9 @@ pub fn overlap_call(develop_dir: &Path, folders: &[String], thread: &str, args: 
         Some(_) => return Err("symbol must be text.".into()),
     };
     match args.get("op").and_then(Value::as_str) {
-        Some("announce") => Ok(json!({ "ok": true, "overlaps": hits_for_model(&o.announce(thread, &paths, symbol)?) })),
+        Some("announce") => Ok(
+            json!({ "ok": true, "overlaps": hits_for_model(&o.announce(thread, &paths, symbol)?) }),
+        ),
         Some("withdraw") => o.withdraw(thread, &paths).map(|()| json!({ "ok": true })),
         Some("staged") => Ok(json!({ "ok": true, "overlaps": hits_for_model(&o.staged()?) })),
         Some("report") => {
@@ -706,10 +895,14 @@ pub fn overlap_call(develop_dir: &Path, folders: &[String], thread: &str, args: 
             let all: Vec<Value> = r
                 .announcers
                 .iter()
-                .map(|a| json!({ "holder": a.holder, "checkout": short(&a.tree), "plans": a.plans }))
+                .map(
+                    |a| json!({ "holder": a.holder, "checkout": short(&a.tree), "plans": a.plans }),
+                )
                 .collect();
             let mine: Vec<Hit> = r.hits.into_iter().filter(|h| h.holder == thread).collect();
-            Ok(json!({ "ok": true, "announcers": all, "overlaps": hits_for_model(&mine), "more": r.more }))
+            Ok(
+                json!({ "ok": true, "announcers": all, "overlaps": hits_for_model(&mine), "more": r.more }),
+            )
         }
         _ => Err("op must be announce, report, staged or withdraw.".into()),
     }

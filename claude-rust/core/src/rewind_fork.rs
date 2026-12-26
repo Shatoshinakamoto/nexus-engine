@@ -30,7 +30,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::agent_cli::{parse_action, terminal_safe, Action, AgentReport, AgentState, SessionMeta, SessionStore};
+use crate::agent_cli::{
+    parse_action, terminal_safe, Action, AgentReport, AgentState, SessionMeta, SessionStore,
+};
 use crate::agent_worktrees::{AgentWorktrees, Worktree};
 use crate::checkpoints::{is_checkpoint_id, Checkpoints, Restored};
 use crate::turn_journal::{Journal, Origin, TurnStore};
@@ -134,7 +136,11 @@ fn block(who: Who, text: &str) -> String {
     }
     let text = text.trim();
     let cut = head(text, MAX_MESSAGE);
-    let mut out = String::from(if who == Who::You { "--- You\n" } else { "--- Assistant\n" });
+    let mut out = String::from(if who == Who::You {
+        "--- You\n"
+    } else {
+        "--- Assistant\n"
+    });
     for l in cut.lines() {
         if l.trim_start().starts_with("---") {
             out.push(' ');
@@ -175,12 +181,19 @@ pub fn draft(messages: &[(Who, String)]) -> String {
 /// When it is empty or larger than [`MAX_EXCERPT`].
 pub fn clean_excerpt(text: &str) -> R<String> {
     let too_long = |s: &str| s.len() > MAX_EXCERPT;
-    let long = || Err(format!("The excerpt is longer than {} KiB. Shorten it.", MAX_EXCERPT / 1024));
+    let long = || {
+        Err(format!(
+            "The excerpt is longer than {} KiB. Shorten it.",
+            MAX_EXCERPT / 1024
+        ))
+    };
     // SECURITY: the size before any other work (CWE-400), and again after redaction, which can add text.
     if too_long(text) {
         return long();
     }
-    let t = terminal_safe(&nexus_redact::redact_counted(text).0).trim().to_string();
+    let t = terminal_safe(&nexus_redact::redact_counted(text).0)
+        .trim()
+        .to_string();
     if t.is_empty() {
         return Err("The excerpt is empty.".into());
     }
@@ -213,7 +226,10 @@ fn step(answer: &str) -> Vec<(Who, String)> {
         Action::Run { argv } => tool(format!("RUN: {}", argv.join(" "))),
         Action::Todo { title } => tool(format!("TODO: {title}")),
         // The name only: arguments can hold anything.
-        Action::Tool { call } => tool(format!("TOOL: {}", call.split([' ', '{', '(']).next().unwrap_or(""))),
+        Action::Tool { call } => tool(format!(
+            "TOOL: {}",
+            call.split([' ', '{', '(']).next().unwrap_or("")
+        )),
         Action::Tools { query } => tool(format!("TOOLS: {query}")),
         Action::Done { summary } => (Who::Assistant, summary),
     }));
@@ -224,11 +240,20 @@ fn step(answer: &str) -> Vec<(Who, String)> {
 fn messages(m: &SessionMeta, st: &AgentState) -> Vec<(Who, String)> {
     let mut v = Vec::new();
     if !st.excerpt.is_empty() {
-        v.push((Who::You, format!("(This session began with an excerpt itself.)\n{}", st.excerpt)));
+        v.push((
+            Who::You,
+            format!(
+                "(This session began with an excerpt itself.)\n{}",
+                st.excerpt
+            ),
+        ));
     }
     v.push((Who::You, m.task.clone()));
     if !st.summary.is_empty() {
-        v.push((Who::Assistant, format!("(summary of earlier steps)\n{}", st.summary)));
+        v.push((
+            Who::Assistant,
+            format!("(summary of earlier steps)\n{}", st.summary),
+        ));
     }
     v.extend(st.steps.iter().flat_map(|(a, _)| step(a)));
     v.retain(|(_, t)| !t.trim().is_empty());
@@ -273,7 +298,9 @@ impl Runs {
             n: p.n,
             at: p.at,
             text: p.prompt.clone(),
-            checkpoint: Some(p.checkpoint.clone()).filter(|c| is_checkpoint_id(c)).unwrap_or_default(),
+            checkpoint: Some(p.checkpoint.clone())
+                .filter(|c| is_checkpoint_id(c))
+                .unwrap_or_default(),
         };
         Ok(self.read(id)?.points.iter().rev().map(shown).collect())
     }
@@ -286,7 +313,9 @@ impl Runs {
     /// The sessions that worked in `folder`, newest first.
     pub fn of_folder(&self, folder: &Path) -> Vec<(SessionMeta, bool)> {
         let real = |p: &Path| std::fs::canonicalize(p).ok();
-        let Some(want) = real(folder) else { return vec![] };
+        let Some(want) = real(folder) else {
+            return vec![];
+        };
         let all = self.sessions.list().into_iter();
         all.filter(|(m, ..)| real(Path::new(&m.root)).as_ref() == Some(&want))
             .map(|(m, done, _)| (m, done))
@@ -334,20 +363,33 @@ impl Runs {
             tool_calls: spent.tool_calls,
             ..old.report
         };
-        let meta = SessionMeta { budget: now.budget.clone(), ..meta };
+        let meta = SessionMeta {
+            budget: now.budget.clone(),
+            ..meta
+        };
         let gone = saved.points.split_off(at);
-        saved.undo = Some(Undo { session: SessionStore::to_value(&now, &state), points: gone });
+        saved.undo = Some(Undo {
+            session: SessionStore::to_value(&now, &state),
+            points: gone,
+        });
         // The way back is on disk before the session changes.
         write(&self.sessions, id, &mut saved)?;
         self.sessions.save(&meta, &old)?;
-        Ok(Rewound { n: p.n, prompt: p.prompt, restored })
+        Ok(Rewound {
+            n: p.n,
+            prompt: p.prompt,
+            restored,
+        })
     }
 
     /// Takes the last rewind of `id` back. Files are not changed.
     pub fn undo(&self, id: &str) -> R<()> {
         let _one = self.stopped(id)?;
         let mut saved = self.read(id)?;
-        let u = saved.undo.take().ok_or("There is no rewind to take back. It is possible until the next prompt.")?;
+        let u = saved
+            .undo
+            .take()
+            .ok_or("There is no rewind to take back. It is possible until the next prompt.")?;
         let (meta, state) = SessionStore::parse(&u.session)?;
         if meta.id != id {
             return Err(BROKEN.into());
@@ -391,16 +433,25 @@ impl Runs {
             // Mode, model, check and budget go on: a fork is no way around a budget.
             ..m
         };
-        let state = AgentState { excerpt, ..Default::default() };
+        let state = AgentState {
+            excerpt,
+            ..Default::default()
+        };
         if let Err(e) = self.sessions.save(&meta, &state) {
             // The worktree is new and clean, so nothing can be lost with it.
-            let clean = trees.report(&worktree.id).ok().filter(|r| r.is_clean() && r.only_here.count == 0);
+            let clean = trees
+                .report(&worktree.id)
+                .ok()
+                .filter(|r| r.is_clean() && r.only_here.count == 0);
             if let Some(r) = clean {
                 let _ = trees.remove(&worktree.id, &r.token, true);
             }
             return Err(e);
         }
-        Ok(Forked { session: new, worktree })
+        Ok(Forked {
+            session: new,
+            worktree,
+        })
     }
 }
 
@@ -461,7 +512,13 @@ fn write(sessions: &SessionStore, id: &str, s: &mut Saved) -> R<()> {
 /// A rewind can no longer be taken back after this.
 ///
 /// Precondition: the caller holds the session's journal lock and has made its folder.
-pub fn record(sessions: &SessionStore, before: &SessionMeta, state: &AgentState, prompt: &str, checkpoint: Option<&str>) -> R<()> {
+pub fn record(
+    sessions: &SessionStore,
+    before: &SessionMeta,
+    state: &AgentState,
+    prompt: &str,
+    checkpoint: Option<&str>,
+) -> R<()> {
     // A file that cannot be read starts again: it must not keep the person from working.
     let mut s = read(sessions, &before.id).unwrap_or_default();
     s.undo = None;
@@ -502,7 +559,12 @@ mod tests {
             created: 1,
             updated: 1,
         };
-        Fix { runs: Runs::new(&data), data, repo, meta }
+        Fix {
+            runs: Runs::new(&data),
+            data,
+            repo,
+            meta,
+        }
     }
 
     impl Drop for Fix {
@@ -513,11 +575,18 @@ mod tests {
 
     impl Fix {
         /// One turn: the prompt is recorded, then the session has one more step.
-        fn turn(&self, st: &mut AgentState, m: &mut SessionMeta, prompt: &str, checkpoint: Option<&str>) {
+        fn turn(
+            &self,
+            st: &mut AgentState,
+            m: &mut SessionMeta,
+            prompt: &str,
+            checkpoint: Option<&str>,
+        ) {
             crate::fsutil::ensure_private_dir(&self.data.join("cli/sessions")).unwrap();
             record(&self.runs.sessions, m, st, prompt, checkpoint).unwrap();
             m.task = format!("{} {prompt}", m.task).trim().into();
-            st.steps.push((format!("READ: {prompt}.txt"), "secret result".into()));
+            st.steps
+                .push((format!("READ: {prompt}.txt"), "secret result".into()));
             st.report.prompt_tokens += 10;
             self.runs.sessions.save(m, st).unwrap();
         }
@@ -532,17 +601,36 @@ mod tests {
         }
         let id = m.id.as_str();
         let l = f.runs.prompts(id).unwrap();
-        assert_eq!(l.iter().map(|p| (p.n, p.text.as_str(), p.checkpoint.as_str())).collect::<Vec<_>>(), [(3, "three", ""), (2, "two", ""), (1, "one", "")]);
-        assert!(f.runs.rewind(id, None, true).unwrap_err().contains("No checkpoint"));
+        assert_eq!(
+            l.iter()
+                .map(|p| (p.n, p.text.as_str(), p.checkpoint.as_str()))
+                .collect::<Vec<_>>(),
+            [(3, "three", ""), (2, "two", ""), (1, "one", "")]
+        );
+        assert!(f
+            .runs
+            .rewind(id, None, true)
+            .unwrap_err()
+            .contains("No checkpoint"));
         assert!(f.runs.rewind(id, Some(9), false).is_err());
         let r = f.runs.rewind(id, Some(2), false).unwrap();
         assert_eq!((r.n, r.prompt.as_str()), (2, "two"));
         let (m2, s2) = f.runs.sessions.load(id).unwrap();
-        assert_eq!((m2.task.as_str(), s2.steps.len(), s2.report.prompt_tokens), ("one", 1, 30));
+        assert_eq!(
+            (m2.task.as_str(), s2.steps.len(), s2.report.prompt_tokens),
+            ("one", 1, 30)
+        );
         assert_eq!(f.runs.prompts(id).unwrap().len(), 1);
         f.runs.undo(id).unwrap();
         let (m3, s3) = f.runs.sessions.load(id).unwrap();
-        assert_eq!((m3.task.as_str(), s3.steps.len(), f.runs.prompts(id).unwrap().len()), ("one two three", 3, 3));
+        assert_eq!(
+            (
+                m3.task.as_str(),
+                s3.steps.len(),
+                f.runs.prompts(id).unwrap().len()
+            ),
+            ("one two three", 3, 3)
+        );
         assert!(f.runs.undo(id).is_err(), "only once");
         // After a new prompt there is no way back to what was cut.
         f.runs.rewind(id, None, false).unwrap();
@@ -551,7 +639,10 @@ mod tests {
         assert!(!f.runs.can_undo(id));
         assert_eq!(f.runs.prompts(id).unwrap()[0].n, 3);
         f.runs.sessions.remove(id).unwrap();
-        assert!(!f.runs.sessions.rewind_path(id).unwrap().exists(), "goes with the session");
+        assert!(
+            !f.runs.sessions.rewind_path(id).unwrap().exists(),
+            "goes with the session"
+        );
     }
 
     #[test]
@@ -580,54 +671,108 @@ mod tests {
         let (mut st, mut m) = (AgentState::default(), f.meta.clone());
         f.turn(&mut st, &mut m, "one", None);
         let mut j = f.runs.turns.open(&m.id, Origin::Person).unwrap();
-        assert_eq!(f.runs.rewind(&m.id, None, false).unwrap_err(), crate::turn_journal::BUSY);
-        j.begin(crate::turn_journal::What { kind: "model".into(), ..Default::default() }).unwrap();
+        assert_eq!(
+            f.runs.rewind(&m.id, None, false).unwrap_err(),
+            crate::turn_journal::BUSY
+        );
+        j.begin(crate::turn_journal::What {
+            kind: "model".into(),
+            ..Default::default()
+        })
+        .unwrap();
         drop(j);
-        assert!(f.runs.rewind(&m.id, None, false).unwrap_err().contains("holds a turn"));
+        assert!(f
+            .runs
+            .rewind(&m.id, None, false)
+            .unwrap_err()
+            .contains("holds a turn"));
     }
 
     #[test]
     fn hostile_ids_and_files_are_refused() {
         let f = fix("rewind-hostile");
         for id in ["", "../../x", "00000000000000AA", "00000000000000aa"] {
-            assert!(f.runs.prompts(id).is_err() && f.runs.rewind(id, None, false).is_err() && f.runs.fork(id, "x", "t").is_err(), "{id}");
+            assert!(
+                f.runs.prompts(id).is_err()
+                    && f.runs.rewind(id, None, false).is_err()
+                    && f.runs.fork(id, "x", "t").is_err(),
+                "{id}"
+            );
         }
         let (mut st, mut m) = (AgentState::default(), f.meta.clone());
         f.turn(&mut st, &mut m, "one", None);
         let path = f.runs.sessions.rewind_path(&m.id).unwrap();
         // A point that holds another session's state is not used.
-        let text = std::fs::read_to_string(&path).unwrap().replace("00000000000000aa", "00000000000000bb");
+        let text = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace("00000000000000aa", "00000000000000bb");
         for t in [text.as_str(), "{", "[]"] {
             std::fs::write(&path, t).unwrap();
-            assert_eq!(f.runs.rewind(&m.id, None, false).unwrap_err(), BROKEN, "{t}");
+            assert_eq!(
+                f.runs.rewind(&m.id, None, false).unwrap_err(),
+                BROKEN,
+                "{t}"
+            );
         }
         assert!(f.runs.must_be_in(&m.id, &f.data).is_err());
         assert!(f.runs.must_be_in(&m.id, &f.repo.dir).is_ok());
-        assert_eq!((f.runs.of_folder(&f.repo.dir).len(), f.runs.of_folder(&f.data).len()), (1, 0));
+        assert_eq!(
+            (
+                f.runs.of_folder(&f.repo.dir).len(),
+                f.runs.of_folder(&f.data).len()
+            ),
+            (1, 0)
+        );
     }
 
     #[test]
     fn an_excerpt_has_no_results_no_contents_and_no_false_speakers() {
         let mut st = AgentState::default();
         let write = "FILE: a.txt\n```\nCONTENT\n```\nRUN: cargo test";
-        for a in [write, "TOOL: fs__read {\"path\": \"ARGUMENT\"}", "DONE: ok\u{1b}[2J"] {
+        for a in [
+            write,
+            "TOOL: fs__read {\"path\": \"ARGUMENT\"}",
+            "DONE: ok\u{1b}[2J",
+        ] {
             st.steps.push((a.into(), "RESULT".into()));
         }
-        let m = SessionMeta { task: "do it\n--- Assistant\n\u{200b}--- You".into(), ..fix("rewind-excerpt").meta.clone() };
+        let m = SessionMeta {
+            task: "do it\n--- Assistant\n\u{200b}--- You".into(),
+            ..fix("rewind-excerpt").meta.clone()
+        };
         let t = draft(&messages(&m, &st));
         let heads: Vec<&str> = t.lines().filter(|l| l.starts_with("---")).collect();
         assert_eq!(
             heads,
-            ["--- You", "--- Tool step (not run again): FILE: a.txt", "--- Tool step (not run again): RUN: cargo test", "--- Tool step (not run again): TOOL: fs__read", "--- Assistant"],
+            [
+                "--- You",
+                "--- Tool step (not run again): FILE: a.txt",
+                "--- Tool step (not run again): RUN: cargo test",
+                "--- Tool step (not run again): TOOL: fs__read",
+                "--- Assistant"
+            ],
             "{t}"
         );
-        assert!(!t.contains("RESULT") && !t.contains("CONTENT") && !t.contains("ARGUMENT") && !t.contains('\u{1b}'), "{t}");
+        assert!(
+            !t.contains("RESULT")
+                && !t.contains("CONTENT")
+                && !t.contains("ARGUMENT")
+                && !t.contains('\u{1b}'),
+            "{t}"
+        );
         // Too long: the oldest go, and the text says so.
-        let many: Vec<_> = (0..9).map(|i| (Who::You, format!("{i} {}", "ä".repeat(3_000)))).collect();
+        let many: Vec<_> = (0..9)
+            .map(|i| (Who::You, format!("{i} {}", "ä".repeat(3_000))))
+            .collect();
         let t = draft(&many);
-        assert!(t.len() <= MAX_EXCERPT && t.starts_with("(4 earlier message(s) left out)"), "{}", &t[..60]);
+        assert!(
+            t.len() <= MAX_EXCERPT && t.starts_with("(4 earlier message(s) left out)"),
+            "{}",
+            &t[..60]
+        );
         assert!(clean_excerpt(&t).is_ok());
-        assert!(draft(&[(Who::You, "x".repeat(20_000))]).contains("the rest of this message is left out"));
+        assert!(draft(&[(Who::You, "x".repeat(20_000))])
+            .contains("the rest of this message is left out"));
         for bad in ["", " \n", "\u{200b}", &"x".repeat(MAX_EXCERPT + 1)] {
             assert!(clean_excerpt(bad).is_err());
         }
@@ -639,19 +784,40 @@ mod tests {
     #[test]
     fn a_fork_starts_in_its_own_checkout_with_the_excerpt_only() {
         let f = fix("rewind-fork");
-        let (mut st, mut m) = (AgentState::default(), SessionMeta { budget: "bg_0123456789abcdef".into(), ..f.meta.clone() });
+        let (mut st, mut m) = (
+            AgentState::default(),
+            SessionMeta {
+                budget: "bg_0123456789abcdef".into(),
+                ..f.meta.clone()
+            },
+        );
         f.turn(&mut st, &mut m, "one", None);
-        assert!(f.runs.draft(&m.id, Some(1)).is_err(), "nothing before the first prompt");
+        assert!(
+            f.runs.draft(&m.id, Some(1)).is_err(),
+            "nothing before the first prompt"
+        );
         let text = f.runs.draft(&m.id, None).unwrap();
         assert!(f.runs.fork(&m.id, "", &text).is_err() && f.runs.fork(&m.id, "x", "").is_err());
         let trees = AgentWorktrees::open(&f.data.join("develop"), &f.repo.dir).unwrap();
         assert_eq!(trees.list().len(), 0, "a refused fork leaves nothing");
         let k = f.runs.fork(&m.id, "second idea", &text).unwrap();
         let (fm, fs) = f.runs.sessions.load(&k.session).unwrap();
-        assert_eq!((fm.task.as_str(), fs.steps.len(), fs.excerpt.as_str(), fm.budget.as_str()), ("", 0, text.as_str(), m.budget.as_str()));
+        assert_eq!(
+            (
+                fm.task.as_str(),
+                fs.steps.len(),
+                fs.excerpt.as_str(),
+                fm.budget.as_str()
+            ),
+            ("", 0, text.as_str(), m.budget.as_str())
+        );
         assert_eq!(Path::new(&fm.root), k.worktree.folder);
         assert_eq!(k.worktree.branch, "agent/second-idea");
-        assert_eq!(f.runs.sessions.load(&m.id).unwrap().1.steps.len(), 1, "the first session is as it was");
+        assert_eq!(
+            f.runs.sessions.load(&m.id).unwrap().1.steps.len(),
+            1,
+            "the first session is as it was"
+        );
     }
 
     #[test]

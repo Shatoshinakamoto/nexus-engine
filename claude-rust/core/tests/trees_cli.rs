@@ -154,9 +154,16 @@ fn checkpoints_by_hand_and_around_an_agent_turn() {
 
     // Nobody typed the word: nothing changes.
     let (c, _, err) = f.nexus(&["checkpoint", "restore", &id]);
-    assert_eq!((c, f.read("a.txt").as_str()), (Some(1), "changed\n"), "{err}");
+    assert_eq!(
+        (c, f.read("a.txt").as_str()),
+        (Some(1), "changed\n"),
+        "{err}"
+    );
     f.ok(&["checkpoint", "restore", &id, "--yes"]);
-    assert_eq!((f.read("a.txt"), f.read(".env")), ("one\n".into(), "A=1\n".into()));
+    assert_eq!(
+        (f.read("a.txt"), f.read(".env")),
+        ("one\n".into(), "A=1\n".into())
+    );
 
     // Hostile and wrong input.
     for bad in [
@@ -179,7 +186,12 @@ fn checkpoints_by_hand_and_around_an_agent_turn() {
 
     // Around a turn: only after the person switched it on.
     let url = model(&[WRITE, DONE]);
-    let count = || f.json(&["checkpoint", "list", "--json"])["checkpoints"].as_array().unwrap().len();
+    let count = || {
+        f.json(&["checkpoint", "list", "--json"])["checkpoints"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
     let before = count();
     let (c, _, err) = f.run_agent(&url, &[], "change a.txt");
     assert_eq!((c, f.read("a.txt").as_str()), (Some(0), "two\n"), "{err}");
@@ -190,8 +202,17 @@ fn checkpoints_by_hand_and_around_an_agent_turn() {
     f.run_agent(&url, &[], "change a.txt again");
     let l = f.json(&["checkpoint", "list", "--json"]);
     let label = |i: usize| l["checkpoints"][i]["label"].as_str().unwrap().to_string();
-    assert_eq!((label(0), label(1)), ("agent turn end".into(), "agent turn start".into()), "{l}");
-    f.ok(&["checkpoint", "restore", l["checkpoints"][1]["id"].as_str().unwrap(), "--yes"]);
+    assert_eq!(
+        (label(0), label(1)),
+        ("agent turn end".into(), "agent turn start".into()),
+        "{l}"
+    );
+    f.ok(&[
+        "checkpoint",
+        "restore",
+        l["checkpoints"][1]["id"].as_str().unwrap(),
+        "--yes",
+    ]);
     assert_eq!(f.read("a.txt"), "three\n");
 }
 
@@ -215,7 +236,11 @@ fn processes_that_take_checkpoints_at_once_lose_none() {
         .collect();
     labels.sort_unstable();
     assert_eq!(labels, ["n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7"]);
-    assert_eq!(f.git(&["status", "--porcelain"]), "M a.txt", "the person's index is untouched");
+    assert_eq!(
+        f.git(&["status", "--porcelain"]),
+        "M a.txt",
+        "the person's index is untouched"
+    );
 }
 
 const THREAD: &str = "th_00000000000000aa";
@@ -225,15 +250,24 @@ fn an_agent_works_in_its_own_checkout_and_finishing_needs_a_yes() {
     let f = Fix::new("worktree");
     let said = f.ok(&["worktree", "new", "builder", "--thread", THREAD]);
     let w = f.json(&["worktree", "list", "--json"])["worktrees"][0].clone();
-    let (id, folder) = (w["id"].as_str().unwrap(), PathBuf::from(w["folder"].as_str().unwrap()));
-    assert!(said.contains(id) && w["branch"] == "agent/builder", "{said} {w}");
+    let (id, folder) = (
+        w["id"].as_str().unwrap(),
+        PathBuf::from(w["folder"].as_str().unwrap()),
+    );
+    assert!(
+        said.contains(id) && w["branch"] == "agent/builder",
+        "{said} {w}"
+    );
 
     // The run changes the file there, by worktree id or by the thread that owns it, and leaves the checkout alone.
     let url = model(&[WRITE, DONE]);
     let (c, _, err) = f.run_agent(&url, &["--worktree", id], "change a.txt");
     assert_eq!(c, Some(0), "{err}");
     let there = std::fs::read_to_string(folder.join("a.txt")).unwrap();
-    assert_eq!((there.as_str(), f.read("a.txt").as_str()), ("two\n", "one\n"));
+    assert_eq!(
+        (there.as_str(), f.read("a.txt").as_str()),
+        ("two\n", "one\n")
+    );
     let (c, _, err) = f.run_agent(&url, &["--worktree", "th_00000000000000bb"], "change a.txt");
     assert!(c == Some(2) && err.contains("owns no worktree"), "{err}");
 
@@ -245,7 +279,14 @@ fn an_agent_works_in_its_own_checkout_and_finishing_needs_a_yes() {
         &["worktree", "remove", id][..],
         &["worktree", "remove", id, "--yes"],
         &["worktree", "remove", id, "--yes", "--token", "0"],
-        &["worktree", "remove", "../../repo", "--yes", "--token", token],
+        &[
+            "worktree",
+            "remove",
+            "../../repo",
+            "--yes",
+            "--token",
+            token,
+        ],
     ] {
         assert_eq!(f.nexus(args).0, Some(1), "{args:?}");
     }
@@ -259,7 +300,11 @@ fn an_agent_works_in_its_own_checkout_and_finishing_needs_a_yes() {
     assert!(!o.status.success() && folder.join("a.txt").is_file());
     f.ok(&["worktree", "remove", id, "--yes", "--token", token]);
     assert!(!folder.exists());
-    assert_eq!(f.git(&["branch", "--list", "agent/*"]), "agent/builder", "the branch stays");
+    assert_eq!(
+        f.git(&["branch", "--list", "agent/*"]),
+        "agent/builder",
+        "the branch stays"
+    );
 }
 
 #[test]
@@ -267,14 +312,33 @@ fn processes_that_make_worktrees_at_once_keep_the_rules() {
     let f = Fix::new("worktree-race");
     // One thread asks six times under different names: it gets one.
     let all: Vec<Child> = (0..6)
-        .map(|i| f.spawn(NEXUS, &["worktree", "new", &format!("n{i}"), "--thread", THREAD]))
+        .map(|i| {
+            f.spawn(
+                NEXUS,
+                &["worktree", "new", &format!("n{i}"), "--thread", THREAD],
+            )
+        })
         .collect();
-    let won = all.into_iter().map(|c| finish(c).0).filter(|c| *c == Some(0)).count();
+    let won = all
+        .into_iter()
+        .map(|c| finish(c).0)
+        .filter(|c| *c == Some(0))
+        .count();
     // The same name six times without an owner: git lets one have the branch, and nothing of the others stays.
-    let all: Vec<Child> = (0..6).map(|_| f.spawn(NEXUS, &["worktree", "new", "same"])).collect();
-    let same = all.into_iter().map(|c| finish(c).0).filter(|c| *c == Some(0)).count();
+    let all: Vec<Child> = (0..6)
+        .map(|_| f.spawn(NEXUS, &["worktree", "new", "same"]))
+        .collect();
+    let same = all
+        .into_iter()
+        .map(|c| finish(c).0)
+        .filter(|c| *c == Some(0))
+        .count();
     let l = f.json(&["worktree", "list", "--json"]);
-    assert_eq!((won, same, l["worktrees"].as_array().unwrap().len()), (1, 1, 2), "{l}");
+    assert_eq!(
+        (won, same, l["worktrees"].as_array().unwrap().len()),
+        (1, 1, 2),
+        "{l}"
+    );
     assert_eq!(f.git(&["worktree", "list"]).lines().count(), 3);
     for w in l["worktrees"].as_array().unwrap() {
         assert_eq!(w["state"], "ready", "{w}");
@@ -291,34 +355,64 @@ fn overlap_reports_show_agents_in_other_checkouts_and_lose_no_plan() {
     };
     // Eight processes announce at once for the same person.
     let all: Vec<Child> = (0..8)
-        .map(|i| f.spawn(DEVELOP, &["overlap", "announce", &format!("src/f{i}.rs"), "--symbol", "Parser::next"]))
+        .map(|i| {
+            f.spawn(
+                DEVELOP,
+                &[
+                    "overlap",
+                    "announce",
+                    &format!("src/f{i}.rs"),
+                    "--symbol",
+                    "Parser::next",
+                ],
+            )
+        })
         .collect();
     for c in all {
         let (code, _, err) = finish(c);
         assert_eq!(code, Some(0), "{err}");
     }
     let r: Value = serde_json::from_str(&develop(&["overlap", "report", "--json"])).unwrap();
-    assert_eq!(r["announcers"][0]["plans"].as_array().unwrap().len(), 8, "{r}");
+    assert_eq!(
+        r["announcers"][0]["plans"].as_array().unwrap().len(),
+        8,
+        "{r}"
+    );
 
     // A run in another worktree announces what it changes by itself; the staged check here names it.
     f.ok(&["worktree", "new", "builder"]);
-    let id = f.json(&["worktree", "list", "--json"])["worktrees"][0]["id"].as_str().unwrap().to_string();
+    let id = f.json(&["worktree", "list", "--json"])["worktrees"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
     let url = model(&[WRITE, DONE]);
     let (c, _, err) = f.run_agent(&url, &["--worktree", &id], "change a.txt");
     assert_eq!(c, Some(0), "{err}");
     f.write("a.txt", "mine\n");
     f.git(&["add", "a.txt"]);
     let said = develop(&["overlap", "staged"]);
-    assert!(said.contains("a.txt is staged: a nexus run plans a.txt"), "{said}");
+    assert!(
+        said.contains("a.txt is staged: a nexus run plans a.txt"),
+        "{said}"
+    );
     assert!(develop(&["overlap", "announce", "a.txt"]).contains("a nexus run"));
     f.git(&["commit", "-q", "-m", "a hint stops nothing"]);
 
     develop(&["overlap", "withdraw"]);
     let r: Value = serde_json::from_str(&develop(&["overlap", "report", "--json"])).unwrap();
     assert_eq!(r["announcers"].as_array().unwrap().len(), 1);
-    develop(&["overlap", "clear", r["announcers"][0]["key"].as_str().unwrap()]);
+    develop(&[
+        "overlap",
+        "clear",
+        r["announcers"][0]["key"].as_str().unwrap(),
+    ]);
     assert!(develop(&["overlap", "report"]).contains("no plans meet"));
-    for bad in [&["overlap", "announce", "../x"][..], &["overlap", "clear", "../../x"], &["overlap", "announce"], &["overlap"]] {
+    for bad in [
+        &["overlap", "announce", "../x"][..],
+        &["overlap", "clear", "../../x"],
+        &["overlap", "announce"],
+        &["overlap"],
+    ] {
         assert_ne!(finish(f.spawn(DEVELOP, bad)).0, Some(0), "{bad:?}");
     }
 }
@@ -336,24 +430,50 @@ fn a_stopped_session_goes_back_with_its_files_and_forks_into_a_worktree() {
     let (c, _, err) = f.nexus(&["--resume", id, "and now more"]);
     assert_eq!(c, Some(0), "{err}");
     let l = f.json(&["sessions", "prompts", id, "--json"]);
-    let said: Vec<_> = l["prompts"].as_array().unwrap().iter().map(|p| (p["text"].clone(), p["checkpoint"] != "")).collect();
-    assert_eq!(said, [(json!("and now more"), true), (json!("change a.txt"), true)]);
+    let said: Vec<_> = l["prompts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["text"].clone(), p["checkpoint"] != ""))
+        .collect();
+    assert_eq!(
+        said,
+        [(json!("and now more"), true), (json!("change a.txt"), true)]
+    );
 
     // The draft, then the fork with the text that the person read. Only DONE and names are in it.
     let draft = f.ok(&["sessions", "fork", id]);
-    assert!(draft.contains("change a.txt") && draft.contains("--- Tool step (not run again): FILE: a.txt"), "{draft}");
+    assert!(
+        draft.contains("change a.txt")
+            && draft.contains("--- Tool step (not run again): FILE: a.txt"),
+        "{draft}"
+    );
     let file = f.root.join("excerpt.txt");
     std::fs::write(&file, &draft).unwrap();
     let file = file.to_str().unwrap();
-    assert_eq!(f.nexus(&["sessions", "fork", id, "--agent", "idea"]).0, Some(2), "no fork without a reviewed excerpt");
-    assert!(f.ok(&["sessions", "fork", id, "--agent", "idea", "--excerpt", file]).contains("agent/idea"));
+    assert_eq!(
+        f.nexus(&["sessions", "fork", id, "--agent", "idea"]).0,
+        Some(2),
+        "no fork without a reviewed excerpt"
+    );
+    assert!(f
+        .ok(&["sessions", "fork", id, "--agent", "idea", "--excerpt", file])
+        .contains("agent/idea"));
     let w = f.json(&["worktree", "list", "--json"])["worktrees"][0].clone();
     let there = PathBuf::from(w["folder"].as_str().unwrap());
-    assert_eq!(std::fs::read_to_string(there.join("a.txt")).unwrap(), "one\n", "no tool step ran again");
+    assert_eq!(
+        std::fs::read_to_string(there.join("a.txt")).unwrap(),
+        "one\n",
+        "no tool step ran again"
+    );
 
     // Files need the typed words or --yes, and never an agent.
     assert_eq!(f.nexus(&["sessions", "rewind", id, "--files"]).0, Some(1));
-    for args in [&["sessions", "rewind", id][..], &["sessions", "rewind", id, "--files", "--yes"], &["sessions", "rewind", id, "--undo"]] {
+    for args in [
+        &["sessions", "rewind", id][..],
+        &["sessions", "rewind", id, "--files", "--yes"],
+        &["sessions", "rewind", id, "--undo"],
+    ] {
         let o = Command::new(NEXUS)
             .args(args)
             .arg(format!("--nexus-data-dir={}", f.data.display()))
@@ -364,14 +484,29 @@ fn a_stopped_session_goes_back_with_its_files_and_forks_into_a_worktree() {
         assert_eq!(o.status.code(), Some(1), "{args:?}");
     }
     assert_eq!(f.read("a.txt"), "two\n");
-    let said = f.ok(&["sessions", "rewind", id, "--before", "1", "--files", "--yes"]);
-    assert!(said.contains("change a.txt") && f.read("a.txt") == "one\n", "{said}");
+    let said = f.ok(&[
+        "sessions", "rewind", id, "--before", "1", "--files", "--yes",
+    ]);
+    assert!(
+        said.contains("change a.txt") && f.read("a.txt") == "one\n",
+        "{said}"
+    );
     // It has no task now, so it needs one.
     assert_eq!(f.nexus(&["--resume", id]).0, Some(2));
     f.ok(&["sessions", "rewind", id, "--undo"]);
     assert_eq!(f.read("a.txt"), "one\n", "undo leaves files alone");
-    assert_eq!(f.json(&["sessions", "prompts", id, "--json"])["prompts"].as_array().unwrap().len(), 2);
-    for args in [&["sessions", "rewind", "../../x"][..], &["sessions", "prompts", "0000000000000000"], &["sessions", "rewind", id, "--before", "9"]] {
+    assert_eq!(
+        f.json(&["sessions", "prompts", id, "--json"])["prompts"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    for args in [
+        &["sessions", "rewind", "../../x"][..],
+        &["sessions", "prompts", "0000000000000000"],
+        &["sessions", "rewind", id, "--before", "9"],
+    ] {
         assert_eq!(f.nexus(args).0, Some(1), "{args:?}");
     }
 }
@@ -379,7 +514,9 @@ fn a_stopped_session_goes_back_with_its_files_and_forks_into_a_worktree() {
 #[test]
 fn rewinds_at_once_take_back_one_prompt_each() {
     let f = Fix::new("rewind-race");
-    let url = model(&["DONE: 1", "DONE: 2", "DONE: 3", "DONE: 4", "DONE: 5", "DONE: 6"]);
+    let url = model(&[
+        "DONE: 1", "DONE: 2", "DONE: 3", "DONE: 4", "DONE: 5", "DONE: 6",
+    ]);
     let (c, out, err) = f.run_agent(&url, &[], "p1");
     assert_eq!(c, Some(0), "{err}");
     let run: Value = serde_json::from_str(out.lines().last().unwrap()).unwrap();
@@ -387,7 +524,9 @@ fn rewinds_at_once_take_back_one_prompt_each() {
     for i in 2..=6 {
         assert_eq!(f.nexus(&["--resume", id, &format!("p{i}")]).0, Some(0));
     }
-    let all: Vec<Child> = (0..4).map(|_| f.spawn(NEXUS, &["sessions", "rewind", id])).collect();
+    let all: Vec<Child> = (0..4)
+        .map(|_| f.spawn(NEXUS, &["sessions", "rewind", id]))
+        .collect();
     let mut done = 0;
     for c in all {
         let (code, _, err) = finish(c);
@@ -396,5 +535,8 @@ fn rewinds_at_once_take_back_one_prompt_each() {
         done += usize::from(code == Some(0));
     }
     let l = f.json(&["sessions", "prompts", id, "--json"])["prompts"].clone();
-    assert!(done > 0 && l.as_array().unwrap().len() == 6 - done, "{done} {l}");
+    assert!(
+        done > 0 && l.as_array().unwrap().len() == 6 - done,
+        "{done} {l}"
+    );
 }
