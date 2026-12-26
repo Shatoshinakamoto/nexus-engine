@@ -1509,12 +1509,11 @@ pub async fn handle_v1_nexus_documents_ingest(
                 return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
             }
         };
-        let result = state.documents.write().await.ingest_recognized(
-            &req.name,
-            &page_bytes,
-            &page.text,
-            &engine,
-        );
+        let result =
+            match index_read_page(&state, &req.name, &page_bytes, &page.text, &engine).await {
+                Ok(r) => r,
+                Err(e) => return e.into_response(),
+            };
         return match result {
             Ok(outcome) => embed_after(
                 &state,
@@ -1613,6 +1612,28 @@ pub async fn handle_v1_nexus_documents_ingest(
         }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
+}
+
+/// Checks the text that the OCR model read from a page and puts it into the document index.
+///
+/// Returns the answer of the index (its `Err` is a refusal code). The outer `Err` is the refusal of the content check;
+/// nothing is stored then.
+///
+/// SECURITY: a model wrote this text, so it passes the same check as the answer of `POST /v1/nexus/ocr` (CWE-693).
+/// Without it, the snippets of a search would return what that route refuses.
+async fn index_read_page(
+    state: &RuntimeAppState,
+    name: &str,
+    page_bytes: &[u8],
+    text: &str,
+    engine: &str,
+) -> Result<Result<crate::documents::ExtractionOutcome, String>, crate::server::ApiError> {
+    crate::server::gate_chat_text(state, text, crate::media_content_gate::Stage::Output).await?;
+    Ok(state
+        .documents
+        .write()
+        .await
+        .ingest_recognized(name, page_bytes, text, engine))
 }
 
 /// `UNX-RUN-14` automatic attach: after an ingest or a remember, queue the embedding job when a model was named and
@@ -2305,6 +2326,40 @@ mod bml11_dialect_keepalive_tests {
             DialectWire::Anthropic => frame.contains("event: ping"),
             DialectWire::Responses => frame.starts_with(": "),
         }
+    }
+
+    /// Text that the OCR model read from a page is checked before it is stored, so a search cannot return it.
+    ///
+    /// SECURITY test: CWE-693. The sentence is harmless; the broad screen is known to stop it
+    /// (docs/features/child-safety-broad-screen.md, section 1).
+    #[tokio::test]
+    async fn the_text_of_a_scanned_page_is_checked_before_it_is_indexed() {
+        let dir = std::env::temp_dir().join(format!("nexus-ocr-gate-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = crate::server::RuntimeAppState::new(&dir, Some(512));
+        let flagged = "Fork a child process. Later, set explicit permissions.";
+        let Err(e) = super::index_read_page(&state, "page.png", b"picture", flagged, "ocr").await
+        else {
+            panic!("not refused")
+        };
+        assert!(e.0.to_string().contains("content-blocked:"), "{:?}", e.0);
+        let found = state
+            .documents
+            .read()
+            .await
+            .search_text("child", 5, "documents");
+        assert!(found.is_empty());
+        let kept =
+            super::index_read_page(&state, "page.png", b"picture", "The river is wide.", "ocr")
+                .await;
+        assert!(kept.is_ok_and(|stored| stored.is_ok()));
+        let found = state
+            .documents
+            .read()
+            .await
+            .search_text("river", 5, "documents");
+        assert_eq!(found.len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// The runtime's own keep-alives inside the neutral stream must not hold back the client's keep-alives. Before the

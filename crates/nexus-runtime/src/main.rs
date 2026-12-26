@@ -514,7 +514,7 @@ enum Commands {
         pq: bool,
     },
 
-    /// Compare the adapters that two providers trained for the same job (LTS-7) and sign whether they agree. The second
+    /// Compare the adapters that two providers trained for the same job and sign whether they agree. The second
     /// job comes from `nexus-distil repeat`; see docs/commands/lora-compare.md.
     LoraCompare {
         /// Record id of the accepted result that is checked.

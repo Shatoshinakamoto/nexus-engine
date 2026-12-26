@@ -117,11 +117,23 @@ fn log_line_for_report(line: &str) -> String {
 fn command_for_report(command: &str) -> String {
     let c = command.trim().trim_start_matches(['"', '\'']);
     // The usual Windows folder has a space in its name; without this step only "Program" would be left.
-    let c = ["Program Files (x86)\\", "Program Files\\"]
+    let c = ["Program Files (x86)", "Program Files"]
         .iter()
-        .find_map(|f| c.get(3..).and_then(|rest| rest.strip_prefix(f)))
+        .find_map(|f| c.get(3..)?.strip_prefix(f)?.strip_prefix(['/', '\\']))
         .unwrap_or(c);
     let (first, rest) = c.split_once(char::is_whitespace).unwrap_or((c, ""));
+    // SECURITY: an address or a variable setting in the place of the program can end in a key that looks like a file
+    // name (`https://host/mcp/KEY`, `TOKEN=aa/bb`), so nothing of it is shown (CWE-200).
+    let no_program = first.contains("://") || first.contains(['=', '@', '?', '#']);
+    // A folder with a space in its name (`C:\Users\Jane Doe\x.cmd`) is cut inside a folder name, which can be the name
+    // of a person. Only a word that a folder separator follows later can be such a piece.
+    let cut_in_folder = first.contains(['/', '\\'])
+        && rest.split(char::is_whitespace).next().is_some_and(|w| {
+            !w.starts_with(['-', '/', '@', '.']) && !w.contains(':') && w.contains(['/', '\\'])
+        });
+    if no_program || cut_in_folder {
+        return "(command not included)".into();
+    }
     let name = first.rsplit(['/', '\\']).next().unwrap_or_default().trim_end_matches(['"', '\'']);
     let plain = (1..=64).contains(&name.len())
         && name
@@ -329,6 +341,11 @@ mod tests {
             ("npx -y @x/server --token plainword1", "npx (rest not included)"),
             ("TOKEN=plainword1 node server.js", "(command not included)"),
             ("https://me:plainword1@tools.example", "(command not included)"),
+            ("https://tools.example/mcp/plainword7", "(command not included)"),
+            ("TOKEN=plainaaa/plainbbb node server.js", "(command not included)"),
+            ("C:/Program Files/nodejs/npx.cmd", "npx.cmd"),
+            (r"C:\Users\Jane Doe\npm\npx.cmd", "(command not included)"),
+            ("/usr/bin/npx -y @x/server", "npx (rest not included)"),
             ("  ", "(command not included)"),
         ] {
             assert_eq!(command_for_report(command), shown, "{command}");

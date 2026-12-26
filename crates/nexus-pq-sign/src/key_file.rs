@@ -133,9 +133,17 @@ pub fn append_private(path: &Path) -> Result<File, String> {
                 .map_err(|_| "file-permissions".to_string())?;
         }
     }
-    #[cfg(not(unix))]
-    if check_private(path).is_err() {
-        make_private(path).map_err(|_| "file-permissions".to_string())?;
+    #[cfg(windows)]
+    {
+        // SECURITY: the owner of a file can change its rights at any time, so a file of another account is not used
+        // (CWE-732). The rights are read again after the change, so a change without effect is found.
+        if !crate::winacl::owned_by_current_user(path).unwrap_or(false) {
+            return Err("file-permissions".into());
+        }
+        if check_private(path).is_err() {
+            make_private(path).map_err(|_| "file-permissions".to_string())?;
+            check_private(path).map_err(|_| "file-permissions".to_string())?;
+        }
     }
     Ok(f)
 }

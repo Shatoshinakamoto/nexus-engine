@@ -240,8 +240,10 @@ impl NetworkPolicy {
         if !(100..=100_000).contains(&self.max_dp_epsilon_milli) {
             return Err("max_dp_epsilon_milli must be within 100..=100000".into());
         }
-        if !(1..=500).contains(&self.max_rel_norm_milli) {
-            return Err("max_rel_norm_milli must be within 1..=500".into());
+        if !(1..=MAX_REL_NORM_MILLI).contains(&self.max_rel_norm_milli) {
+            return Err(format!(
+                "max_rel_norm_milli must be within 1..={MAX_REL_NORM_MILLI}"
+            ));
         }
         if !(3..=256).contains(&self.min_updates) {
             return Err("min_updates must be within 3..=256".into());
@@ -407,6 +409,9 @@ pub fn set_model(p: &mut NetworkPolicy, model: &str, enabled: bool, publish: boo
 // Verdicts
 // -----------------------------------------------------------------------------
 
+/// Largest value of `max_rel_norm_milli`: 50 %.
+pub const MAX_REL_NORM_MILLI: u64 = 500;
+
 /// What happened to one received blob.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "verdict", rename_all = "snake_case")]
@@ -420,6 +425,9 @@ pub enum Verdict {
 }
 
 /// Whether a verifier refusal is the sender's fault (a strike) or a local policy / clock matter (no strike).
+///
+/// `NormTooLarge` counts as a fault here; [`Inbox::offer`] decides it more exactly: only above the largest cap that any
+/// computer can set.
 ///
 /// Security: only provable misbehaviour costs a peer (forged, altered, wrong base, out-of-bounds values); honest
 /// peers with different settings, clocks or keys are refused without penalty (SWM-SR-6).
@@ -654,17 +662,29 @@ impl Inbox {
                 }
             }
         }
-        if let Err(e) = self.save(&st) {
+        self.finish_offer(&st, &verdict, &displaced)?;
+        Ok(verdict)
+    }
+
+    /// The last step of [`Self::offer`]: saves the new state, then deletes the files of the `displaced` updates. When
+    /// the state cannot be saved, the file of the new update is deleted instead.
+    fn finish_offer(
+        &self,
+        st: &InboxStatus,
+        verdict: &Verdict,
+        displaced: &[String],
+    ) -> Result<(), String> {
+        if let Err(e) = self.save(st) {
             // The saved state still lists the older updates and knows nothing of the new file.
-            if let Verdict::Accepted { update_id, .. } = &verdict {
+            if let Verdict::Accepted { update_id, .. } = verdict {
                 let _ = std::fs::remove_file(self.file_of(update_id));
             }
             return Err(e);
         }
-        for id in &displaced {
+        for id in displaced {
             let _ = std::fs::remove_file(self.file_of(id));
         }
-        Ok(verdict)
+        Ok(())
     }
 
     /// The checks of [`Self::offer`]. Changes `st` only in memory and writes only the file of an accepted update; the
@@ -719,6 +739,17 @@ impl Inbox {
         // SECURITY: the full fail-closed verifier against this node's own base (CWE-345, CWE-347, CWE-20).
         let v = match nxu::verify(bytes, base, &policy.verify_policy(now)) {
             Ok(v) => v,
+            // The norm cap is a setting of this computer (`max_rel_norm_milli`). An update that another computer could
+            // accept with the largest cap that can be set is refused like one that breaks any other local rule.
+            Err(Refusal::NormTooLarge) => {
+                let mut widest = policy.verify_policy(now);
+                widest.max_rel_norm = MAX_REL_NORM_MILLI as f64 / 1000.0;
+                let beyond_any = matches!(
+                    nxu::verify(bytes, base, &widest),
+                    Err(Refusal::NormTooLarge)
+                );
+                return refuse(Refusal::NormTooLarge.code(), beyond_any);
+            }
             Err(r) => return refuse(r.code(), strikes(r)),
         };
         if v.manifest.base.arch != arch {
@@ -1102,13 +1133,7 @@ pub async fn run_loop(state: std::sync::Arc<crate::server::RuntimeAppState>) {
     {
         return;
     }
-    let mut subs: BTreeMap<
-        String,
-        (
-            [u8; 32],
-            tokio::sync::mpsc::Receiver<nexus_swarm::topic::ReceivedBlob>,
-        ),
-    > = BTreeMap::new();
+    let mut subs: Subs = BTreeMap::new();
     let mut hashes = HashCache(BTreeMap::new());
     loop {
         tokio::time::sleep(std::time::Duration::from_secs(tick_seconds())).await;
@@ -1123,13 +1148,57 @@ pub async fn run_loop(state: std::sync::Arc<crate::server::RuntimeAppState>) {
     }
 }
 
-type Subs = BTreeMap<
-    String,
-    (
-        [u8; 32],
-        tokio::sync::mpsc::Receiver<nexus_swarm::topic::ReceivedBlob>,
-    ),
->;
+/// What a model's swarm topic delivers.
+struct Queue {
+    /// SHA-256 of the base file this subscription belongs to.
+    base: [u8; 32],
+    rx: tokio::sync::mpsc::Receiver<nexus_swarm::topic::ReceivedBlob>,
+    /// An update that was taken from `rx` and could not be kept yet; it is the first one of the next pass.
+    held: Option<std::sync::Arc<nexus_swarm::topic::ReceivedBlob>>,
+}
+
+type Subs = BTreeMap<String, Queue>;
+
+/// Updates judged per pass.
+const MAX_PER_PASS: usize = 16;
+
+/// Hands the received updates to `judge`, one at a time and at most [`MAX_PER_PASS`] (CWE-770).
+///
+/// `room` says whether the drive has space for one more update; it is asked only when there is one, so an empty queue
+/// never counts as a full drive. An update that finds no room, or that `judge` could not keep (`Err`), stays in
+/// `q.held` for the next pass: it was already taken from the peer and would not arrive a second time (CWE-460).
+///
+/// Returns the code of the reason why the pass stopped early, for the status page.
+async fn take_received<F, Fut>(
+    q: &mut Queue,
+    room: impl Fn() -> bool,
+    mut judge: F,
+) -> Result<(), &'static str>
+where
+    F: FnMut(std::sync::Arc<nexus_swarm::topic::ReceivedBlob>) -> Fut,
+    Fut: std::future::Future<Output = Result<(), &'static str>>,
+{
+    for _ in 0..MAX_PER_PASS {
+        let next = q
+            .held
+            .take()
+            .or_else(|| q.rx.try_recv().ok().map(std::sync::Arc::new));
+        let Some(b) = next else { break };
+        if !room() {
+            q.held = Some(b);
+            return Err("drive_full");
+        }
+        if let Err(code) = judge(std::sync::Arc::clone(&b)).await {
+            // SECURITY: a file that makes the check itself fail is given up, or it would block the queue for good
+            // (CWE-400). Every other reason lies on this computer and can pass.
+            if code != "verify_failed" {
+                q.held = Some(b);
+            }
+            return Err(code);
+        }
+    }
+    Ok(())
+}
 
 /// One pass of the loop (separate so tests can drive it).
 async fn tick(
@@ -1195,14 +1264,22 @@ async fn model_tick(
     set_live(model, |l| l.base_sha256 = Some(sha_hex.clone()));
     // (Re)subscribe when new, when the base changed, or when the swarm restarted (closed channel).
     let need = match subs.get(model) {
-        Some((s, rx)) => *s != sha || rx.is_closed(),
+        Some(q) => q.base != sha || q.rx.is_closed(),
         None => true,
     };
     if need {
         subs.remove(model);
         match crate::swarm_node::with_manager(|m| m.subscribe_blobs(sha)) {
             Some(Ok(rx)) => {
-                subs.insert(model.to_string(), (sha, rx));
+                let held = None;
+                subs.insert(
+                    model.to_string(),
+                    Queue {
+                        base: sha,
+                        rx,
+                        held,
+                    },
+                );
             }
             Some(Err(_)) => {
                 set_live(model, |l| l.subscribed = false);
@@ -1228,19 +1305,7 @@ async fn model_tick(
         nexus_ollama::write_guard::WriteGuard::new(write_cfg)
             .map_err(|_| "drive_safeguard_settings_refused")?,
     );
-    // At most 16 updates per pass (CWE-770), taken one at a time.
-    for _ in 0..16 {
-        // Room for the largest update is checked before one is taken: with a full drive the updates stay in the queue,
-        // the waiting ones are kept, and the status page names the reason.
-        guard
-            .check_free(
-                &state.models_dir,
-                policy.max_update_mib.saturating_mul(1024 * 1024),
-            )
-            .map_err(|_| "drive_full")?;
-        let Some(b) = subs.get_mut(model).and_then(|(_, rx)| rx.try_recv().ok()) else {
-            break;
-        };
+    let judge = |b: std::sync::Arc<nexus_swarm::topic::ReceivedBlob>| {
         let guard = std::sync::Arc::clone(&guard);
         let (eng, pol, inb, st2, sh, from) = (
             std::sync::Arc::clone(&engine),
@@ -1251,33 +1316,50 @@ async fn model_tick(
             b.from_node,
         );
         let m3 = model.to_string();
-        let verdict = tokio::task::spawn_blocking(move || {
-            let _scope = nexus_ollama::write_guard::enter_scope(guard);
-            let base = crate::lora_overlay::NexusBase::new(eng.file(), sh.clone());
-            let arch = base.arch_id().to_string();
-            // Round deltas may refer to an update this node stores as a generation (hash-pinned read).
-            let prev = |id: &str| -> Option<Vec<u8>> { st2.generation_bytes(&m3, id).ok() };
-            inb.offer(&pol, &base, &arch, &b.bytes, from, prev, nxu::unix_now())
-        })
-        .await
-        .map_err(|_| "verify_failed")?
-        .map_err(|e| {
-            if nexus_ollama::write_guard::is_disk_floor(&e) {
-                "drive_full"
-            } else {
-                "inbox_unavailable"
+        async move {
+            let verdict = tokio::task::spawn_blocking(move || {
+                let _scope = nexus_ollama::write_guard::enter_scope(guard);
+                let base = crate::lora_overlay::NexusBase::new(eng.file(), sh.clone());
+                let arch = base.arch_id().to_string();
+                // Round deltas may refer to an update this node stores as a generation (hash-pinned read).
+                let prev = |id: &str| -> Option<Vec<u8>> { st2.generation_bytes(&m3, id).ok() };
+                inb.offer(&pol, &base, &arch, &b.bytes, from, prev, nxu::unix_now())
+            })
+            .await
+            .map_err(|_| "verify_failed")?
+            .map_err(|e| {
+                if nexus_ollama::write_guard::is_disk_floor(&e) {
+                    "drive_full"
+                } else {
+                    "inbox_unavailable"
+                }
+            })?;
+            if let Verdict::Refused { strike: true, code } = &verdict {
+                crate::swarm_node::with_manager(|m| m.report_bad_blob(from));
+                crate::security_events::record(
+                    crate::security_events::EventKind::IntegrityFailure,
+                    "network-training",
+                    code,
+                    "",
+                );
             }
-        })?;
-        if let Verdict::Refused { strike: true, code } = &verdict {
-            crate::swarm_node::with_manager(|m| m.report_bad_blob(from));
-            crate::security_events::record(
-                crate::security_events::EventKind::IntegrityFailure,
-                "network-training",
-                code,
-                "",
-            );
+            Ok(())
         }
-    }
+    };
+    // Room for an update of the largest size is asked for before each one. When the pass stops early, the round and the
+    // publishing below still run: they work with the updates that are already here.
+    let room = || {
+        guard
+            .check_free(
+                &state.models_dir,
+                policy.max_update_mib.saturating_mul(1024 * 1024),
+            )
+            .is_ok()
+    };
+    let taken = match subs.get_mut(model) {
+        Some(q) => take_received(q, room, judge).await,
+        None => Ok(()),
+    };
     // A round, when it is time.
     let (eng, pol, inb, st2, sh) = (
         std::sync::Arc::clone(&engine),
@@ -1338,7 +1420,7 @@ async fn model_tick(
             Err(code) => return Err(code),
         }
     }
-    Ok(())
+    taken
 }
 
 // -----------------------------------------------------------------------------
@@ -1707,6 +1789,15 @@ mod tests {
                 strike: true
             }
         );
+        // Over this computer's 5 % and under the largest cap that can be set (50 %): refused, and no fault.
+        let above_ours = update(&ks[3], &b, 7, 20.0, Some(3000), now());
+        assert_eq!(
+            offer(&above_ours, 4),
+            Verdict::Refused {
+                code: "norm_too_large".into(),
+                strike: false
+            }
+        );
         assert!(matches!(
             offer(b"garbage", 4),
             Verdict::Refused { strike: true, .. }
@@ -1811,6 +1902,92 @@ mod tests {
         assert!(!inbox.file_of(&old).exists());
         assert_eq!(std::fs::read(inbox.file_of(&new)).unwrap(), newer);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A state file that cannot be saved must not leave the new update's file behind: nothing would ever delete it.
+    #[test]
+    fn a_state_that_cannot_be_saved_leaves_no_file() {
+        let d = tmp("nosave");
+        let b = base(&d, 1.0);
+        let ks = keys(&d, 1);
+        let inbox = Inbox::open(&d.join("models"), "tiny").unwrap();
+        let mut st = InboxStatus::default();
+        let bytes = update(&ks[0], &b, 1, 1.0, Some(3000), now());
+        // The update is judged and written; then a folder stands in the place of the state file.
+        let pol = NetworkPolicy::default();
+        let id = nxu::sha256_hex(&bytes);
+        let v = inbox
+            .judge(
+                &mut st,
+                &mut Vec::new(),
+                &pol,
+                &b,
+                "llama",
+                &bytes,
+                node(1),
+                none,
+                now(),
+            )
+            .unwrap();
+        assert!(matches!(v, Verdict::Accepted { .. }) && inbox.file_of(&id).exists());
+        std::fs::create_dir_all(inbox.dir.join("status.json").join("inner")).unwrap();
+        assert!(inbox.finish_offer(&st, &v, &[]).is_err());
+        assert!(!inbox.file_of(&id).exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// An update that was taken from the queue is not lost when the drive is full or this computer cannot store it, and
+    /// an empty queue is no full drive.
+    #[tokio::test]
+    async fn received_updates_wait_until_they_can_be_kept() {
+        let (tx, rx) = tokio::sync::mpsc::channel(32);
+        let mut q = Queue {
+            base: [0; 32],
+            rx,
+            held: None,
+        };
+        let seen = std::cell::RefCell::new(Vec::new());
+        // Judges by writing the number down; `fail` is the code for the update with that number.
+        let judge = |fail: Option<(u8, &'static str)>| {
+            let seen = &seen;
+            move |b: std::sync::Arc<nexus_swarm::topic::ReceivedBlob>| async move {
+                match fail {
+                    Some((n, code)) if b.bytes[0] == n => Err(code),
+                    _ => {
+                        seen.borrow_mut().push(b.bytes[0]);
+                        Ok(())
+                    }
+                }
+            }
+        };
+        assert_eq!(take_received(&mut q, || false, judge(None)).await, Ok(()));
+        for n in 1..=4u8 {
+            tx.try_send(nexus_swarm::topic::ReceivedBlob {
+                sha256: [n; 32],
+                from_node: node(n),
+                bytes: vec![n],
+            })
+            .unwrap();
+        }
+        for _ in 0..2 {
+            assert_eq!(
+                take_received(&mut q, || false, judge(None)).await,
+                Err("drive_full")
+            );
+        }
+        // The store fails at 2: 1 is kept, 2 waits. Then the check itself breaks at 3, and only 3 is given up.
+        let store = judge(Some((2, "inbox_unavailable")));
+        assert_eq!(
+            take_received(&mut q, || true, store).await,
+            Err("inbox_unavailable")
+        );
+        let broken = judge(Some((3, "verify_failed")));
+        assert_eq!(
+            take_received(&mut q, || true, broken).await,
+            Err("verify_failed")
+        );
+        assert_eq!(take_received(&mut q, || true, judge(None)).await, Ok(()));
+        assert_eq!(*seen.borrow(), [1, 2, 4]);
     }
 
     /// Only a sender's own fault costs a strike. This computer's switches (a second signature, a privacy claim, trusted

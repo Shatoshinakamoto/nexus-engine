@@ -210,7 +210,7 @@ enum Cmd {
         tasks: PathBuf,
     },
     /// Store or replace a vault field. The value is read from stdin (first line), never from an argument,
-    /// so it is not visible in the process list or shell history.
+    /// so it is not visible in the process list or shell history. State the rules of an existing field in full.
     VaultPut {
         #[arg(long)]
         vault: PathBuf,
@@ -228,6 +228,9 @@ enum Cmd {
         /// Most uses per 24 hours (1..=1000).
         #[arg(long, default_value_t = 20)]
         max_per_day: u32,
+        /// For a field that exists: agree that it stops asking first or may be used more often per day than before.
+        #[arg(long)]
+        loosen: bool,
     },
     /// Give a stored field new rules without typing its value again; also makes a field usable that an older
     /// version stored (`rules_not_sealed`). The rules are the ones you state here, not the ones in the file; both are
@@ -690,6 +693,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             allow,
             ask_first,
             max_per_day,
+            loosen,
         } => {
             let v = open_vault(&vault, &key_dir)?;
             let mut line = String::new();
@@ -697,7 +701,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 .read_line(&mut line)
                 .map_err(|_| EmbError("io"))?;
             let value = line.trim_end_matches(['\r', '\n']);
-            v.put(
+            let change = v.replace(
                 &name,
                 value,
                 &nexus_embodb::vault::Policy {
@@ -705,8 +709,17 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     ask_first,
                     max_per_day,
                 },
+                loosen,
             )?;
-            json!({"stored": name})
+            match change {
+                None => json!({"stored": name}),
+                Some(c) if c.applied => json!({"stored": name, "rules": c}),
+                // SECURITY: nothing was stored. The person sees both sets of rules, never a value (CWE-532).
+                Some(c) => {
+                    print_json(&json!({"field": name, "rules": c}));
+                    return Err(EmbError("rules_would_loosen"));
+                }
+            }
         }
         Cmd::VaultRules {
             vault,
@@ -761,11 +774,21 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             // SECURITY: names only; the scan result never carries a value (CWE-532).
             let t = read_template(&file)?;
             let found = open_vault(&vault, &key_dir)?.leak_scan(&t)?;
-            let shown = json!({"leaked_fields": found.leaked, "unchecked_fields": found.unchecked});
-            // SECURITY: a script must not take a text for clean when a field could not be looked for (CWE-636).
-            if !found.unchecked.is_empty() {
+            let shown = json!({
+                "leaked_fields": found.leaked,
+                "unchecked_fields": found.unchecked,
+                "too_short_fields": found.too_short,
+            });
+            // SECURITY: a script that looks only at the exit code must not take a text for clean when a value stands in
+            // it, or when a field could not be looked for (CWE-636).
+            let problem = match (found.leaked.is_empty(), found.unchecked.is_empty()) {
+                (false, _) => Some("fields_leaked"),
+                (true, false) => Some("fields_not_checked"),
+                (true, true) => None,
+            };
+            if let Some(code) = problem {
                 print_json(&shown);
-                return Err(EmbError("fields_not_checked"));
+                return Err(EmbError(code));
             }
             shown
         }

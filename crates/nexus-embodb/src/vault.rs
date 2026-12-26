@@ -147,7 +147,8 @@ pub struct RuleChange {
     /// changed.
     pub old_proven: bool,
     pub new: Policy,
-    /// Protections of the old rules that the new ones give up: `ask_first`, `max_per_day`.
+    /// Protections of the old rules that the new ones give up: `ask_first`, `max_per_day`. `unreadable_rules` when the
+    /// old rules cannot be read, so nobody can tell what the new ones give up.
     pub loosened: Vec<&'static str>,
     /// Whether the new rules were stored. False only when something is given up and the caller did not allow it.
     pub applied: bool,
@@ -160,6 +161,8 @@ pub struct LeakScan {
     pub leaked: Vec<String>,
     /// Fields that could not be opened, so nobody knows whether their value stands in the text.
     pub unchecked: Vec<String>,
+    /// Fields that were not looked for because their value is shorter than 4 bytes.
+    pub too_short: Vec<String>,
 }
 
 /// What a template needs before it can be filled for one target (safe to show a model).
@@ -314,6 +317,36 @@ pub fn load_or_create_key(dir: &Path) -> Result<[u8; 32], EmbError> {
     Ok(key)
 }
 
+/// The rules that the file states for a field, for the person to read; nothing when they are no rules at all.
+///
+/// SECURITY: only shown, never used. An entry that is no target could be a text that somebody wrote into the file, so it
+/// is replaced (CWE-345, CWE-150).
+fn shown_rules(row: &FieldRow) -> Option<Policy> {
+    let mut p = stated_rules(row)?;
+    p.allow.truncate(MAX_ALLOW);
+    for t in p.allow.iter_mut().filter(|t| !valid_target(t, true)) {
+        *t = "(no valid target)".into();
+    }
+    Some(p)
+}
+
+/// The protections of `old` that `new` gives up; see [`RuleChange::loosened`].
+///
+/// SECURITY: old rules that nobody can read count as given up, so the person has to say so (CWE-636).
+fn loosened(old: Option<&Policy>, new: &Policy) -> Vec<&'static str> {
+    let Some(o) = old else {
+        return vec!["unreadable_rules"];
+    };
+    let mut l = Vec::new();
+    if o.ask_first && !new.ask_first {
+        l.push("ask_first");
+    }
+    if new.max_per_day > o.max_per_day {
+        l.push("max_per_day");
+    }
+    l
+}
+
 /// The rules as the file states them, not proven yet; nothing when they cannot be read.
 fn stated_rules((_, _, allow, ask, max): &FieldRow) -> Option<Policy> {
     serde_json::from_str::<Vec<String>>(allow)
@@ -420,28 +453,11 @@ impl Vault {
             Ok((value, p)) => (value, Some(p), true),
             Err(EmbError("rules_not_sealed")) => {
                 let value = self.open_value(name.as_bytes(), &row)?;
-                // SECURITY: only shown to the person, never used. An entry that is no target could be a text that
-                // somebody wrote into the file, so it is replaced (CWE-345, CWE-150).
-                let shown = stated_rules(&row).map(|mut p| {
-                    p.allow.truncate(MAX_ALLOW);
-                    for t in p.allow.iter_mut().filter(|t| !valid_target(t, true)) {
-                        *t = "(no valid target)".into();
-                    }
-                    p
-                });
-                (value, shown, false)
+                (value, shown_rules(&row), false)
             }
             Err(e) => return Err(e),
         };
-        let mut loosened = Vec::new();
-        if let Some(o) = &old {
-            if o.ask_first && !policy.ask_first {
-                loosened.push("ask_first");
-            }
-            if policy.max_per_day > o.max_per_day {
-                loosened.push("max_per_day");
-            }
-        }
+        let loosened = loosened(old.as_ref(), policy);
         // SECURITY: a protection never goes away because an option was forgotten (CWE-636, NIST AC-3).
         let applied = loosen || loosened.is_empty();
         if applied {
@@ -454,6 +470,51 @@ impl Vault {
             loosened,
             applied,
         })
+    }
+
+    /// [`Vault::put`] for the command line: a new value for a field that exists keeps the protections of
+    /// [`Vault::set_policy`]. Nothing is stored when the field would stop asking first or could be used more often per
+    /// day than before, unless `loosen` is true ([`RuleChange::applied`] is false then).
+    ///
+    /// Returns nothing when the field is new. Never carries a value.
+    ///
+    /// Errors: those of [`Vault::put`] and `store`.
+    pub fn replace(
+        &self,
+        name: &str,
+        value: &str,
+        policy: &Policy,
+        loosen: bool,
+    ) -> Result<Option<RuleChange>, EmbError> {
+        if !valid_name(name) {
+            return Err(EmbError("bad_name"));
+        }
+        let (old, old_proven) = match self.row(name) {
+            Ok(None) => {
+                self.put(name, value, policy)?;
+                return Ok(None);
+            }
+            Ok(Some(row)) => match self.open_row(name, &row) {
+                Ok((_, p)) => (Some(p), true),
+                Err(_) => (shown_rules(&row), false),
+            },
+            // The columns do not hold what this program writes; storing the field again is the way to repair it.
+            Err(EmbError("crypto")) => (None, false),
+            Err(e) => return Err(e),
+        };
+        let loosened = loosened(old.as_ref(), policy);
+        // SECURITY: as in `set_policy` (CWE-636, NIST AC-3).
+        let applied = loosen || loosened.is_empty();
+        if applied {
+            self.put(name, value, policy)?;
+        }
+        Ok(Some(RuleChange {
+            old,
+            old_proven,
+            new: policy.clone(),
+            loosened,
+            applied,
+        }))
     }
 
     /// The raw row of a field. Nothing in it may be trusted before [`Vault::open_row`].
@@ -676,7 +737,8 @@ impl Vault {
     }
 
     /// Looks for the values (4 bytes or longer) of all fields in `text`, case-insensitively. Use it on model
-    /// transcripts, logs and packs before they leave the machine: a name in `leaked` is a leak.
+    /// transcripts, logs and packs before they leave the machine: a name in `leaked` is a leak. Shorter values stand in
+    /// too many harmless texts; their fields are named in `too_short`.
     ///
     /// SECURITY: a field that cannot be opened is named in `unchecked` and does not stop the search for the others. The
     /// caller must not call such a text clean.
@@ -697,7 +759,8 @@ impl Vault {
                 }
             });
             match value {
-                Ok(v) if v.len() >= 4 && hay.contains(&v.to_lowercase()) => found.leaked.push(name),
+                Ok(v) if v.len() < 4 => found.too_short.push(name),
+                Ok(v) if hay.contains(&v.to_lowercase()) => found.leaked.push(name),
                 Ok(_) => {}
                 Err(EmbError("store")) => return Err(EmbError("store")),
                 Err(_) => found.unchecked.push(name),

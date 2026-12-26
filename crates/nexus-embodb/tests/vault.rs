@@ -423,6 +423,16 @@ fn a_changed_row_does_not_hide_the_others() {
     con.execute("DELETE FROM fields WHERE name<>'b.two'", [])
         .unwrap();
     assert!(scan().status.success());
+    // A value that was found is no success either. A value of three characters is only named.
+    v.put("card.code", "123", &pol(&["app:forms"], true, 1))
+        .unwrap();
+    std::fs::write(&text, "it says SecondValue").unwrap();
+    let out = scan();
+    assert!(!out.status.success());
+    let shown: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(shown["leaked_fields"], serde_json::json!(["b.two"]));
+    assert_eq!(shown["too_short_fields"], serde_json::json!(["card.code"]));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("fields_leaked"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -683,6 +693,59 @@ fn mcp_never_returns_values_and_cli_reads_value_from_stdin() {
     assert!(
         !fill("app:chat").status.success(),
         "not allowed for another target"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Storing a field again keeps its protections too, unless the person says otherwise, and so does a field whose rules
+/// nobody can read.
+#[test]
+fn a_new_value_does_not_quietly_drop_a_protection() {
+    let dir = tmp("replace");
+    let db = dir.join("v.db");
+    let v = Vault::open(&db, &[5u8; 32]).unwrap();
+    let strict = pol(&["app:forms"], true, 3);
+    let open = pol(&["app:forms"], false, 20);
+    assert!(v
+        .replace("a.card", "first", &strict, false)
+        .unwrap()
+        .is_none());
+    let c = v
+        .replace("a.card", "second", &open, false)
+        .unwrap()
+        .unwrap();
+    assert!(!c.applied && c.old_proven && c.old == Some(strict.clone()));
+    assert_eq!(c.loosened, ["ask_first", "max_per_day"]);
+    assert_eq!(v.leak_scan("first").unwrap().leaked, ["a.card"]);
+    assert!(
+        v.replace("a.card", "second", &strict, false)
+            .unwrap()
+            .unwrap()
+            .applied
+    );
+    assert!(
+        v.replace("a.card", "third", &open, true)
+            .unwrap()
+            .unwrap()
+            .applied
+    );
+    assert_eq!(v.leak_scan("third").unwrap().leaked, ["a.card"]);
+
+    // Rules that are no rules: nobody can tell what is given up, so the person has to say so.
+    let con = rusqlite::Connection::open(&db).unwrap();
+    con.execute("UPDATE fields SET allow='nonsense'", [])
+        .unwrap();
+    let c = v
+        .replace("a.card", "fourth", &strict, false)
+        .unwrap()
+        .unwrap();
+    assert!(!c.applied && c.old.is_none() && !c.old_proven);
+    assert_eq!(c.loosened, ["unreadable_rules"]);
+    assert!(
+        v.replace("a.card", "fourth", &strict, true)
+            .unwrap()
+            .unwrap()
+            .applied
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

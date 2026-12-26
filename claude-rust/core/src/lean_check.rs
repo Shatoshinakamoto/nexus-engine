@@ -1384,7 +1384,7 @@ elab "#attack" : command => do
             return;
         };
         let challenge = "theorem add_zero' (n : Nat) : n + 0 = n := sorry\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := sorry\n";
-        let run = |solution: &str| {
+        let run_in = |solution: &str, sandbox: Sandbox| {
             check(&LeanJob {
                 challenge: challenge.into(),
                 solution: solution.into(),
@@ -1392,10 +1392,11 @@ elab "#attack" : command => do
                 pinned_challenge_sha256: Some(sha256_hex(challenge.as_bytes())),
                 lean_path: vec![],
                 timeout_secs: 300,
-                sandbox: Sandbox::Auto,
+                sandbox,
             })
             .unwrap()
         };
+        let run = |solution: &str| run_in(solution, Sandbox::Auto);
         let good = "theorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := Nat.le_trans h (Nat.le_add_right b 2)\n";
         assert!(run(good).passed, "{:?}", run(good));
         let sorry = "theorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := sorry\n";
@@ -1409,15 +1410,17 @@ elab "#attack" : command => do
         assert!(!run(evil).passed);
         let native = "theorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := Nat.le_trans h (Nat.le_add_right b 2)\ntheorem big : 2^20 % 7 = 4 := by native_decide\n";
         assert!(!run(native).passed);
-        let overwrite = "#eval (IO.FS.writeFile \"../ch/Challenge.olean\" \"x\" : IO Unit)\ntheorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := Nat.le_trans h (Nat.le_add_right b 2)\n";
+        // SECURITY (CWE-367): the solution writes over the exported text of the challenge, which the verdict is made
+        // from. Without a sandbox the write succeeds and the second digest finds it; with one, the write itself fails.
+        let overwrite = "#eval (do for f in ← System.FilePath.readDir \"../challenge-text\" do IO.FS.writeFile f.path \"x\" : IO Unit)\ntheorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := Nat.le_trans h (Nat.le_add_right b 2)\n";
+        let v = run_in(overwrite, Sandbox::Off);
+        assert!(!v.passed, "{v:?}");
+        assert_eq!(v.problems, ["challenge-changed-during-solution-compile"]);
         let v = run(overwrite);
         assert!(!v.passed, "{v:?}");
-        // Without a sandbox the write succeeds, and the re-hash catches it; with one, the write itself fails.
-        assert!(
-            v.problems
-                .iter()
-                .any(|p| p.contains("challenge-changed") || p.contains("does-not-compile")),
-            "{v:?}"
-        );
+        // `auto` runs without a sandbox where the computer has none.
+        let expected =
+            if v.sandbox.starts_with("none") { "challenge-changed" } else { "solution-does-not-compile" };
+        assert!(v.problems.iter().any(|p| p.contains(expected)), "{v:?}");
     }
 }
