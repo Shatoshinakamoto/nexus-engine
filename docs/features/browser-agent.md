@@ -246,7 +246,7 @@ flowchart LR
   A -->|no page names a task word| U[the menus it found]
 ```
 
-1. **Task words.** Words of the task with four or more letters that are not question or function words or numbers,
+1. **Task words.** Words of the task with three or more letters (four until `NTI-158`, which left out "vet") that are not question or function words or numbers,
    reduced to a stem ("closes", "closed" and "closing" equal "close"), at most 12. Words of the start page's own
    title (the site's name) are dropped when other words remain.
 2. **Reading order.** Links whose caption names a task word first; then links on a page whose own name has a task
@@ -327,13 +327,16 @@ its steps were used up, and it typed "on" into a tick box, was told "ok", and se
    terminal and an agent that asked for the run all say that the run did **not** finish.
    The same question is asked when a run ends with `done` after steps were refused because it kept opening the same
    pages, and when a run says `done` on a list of which it opened more than one page (`NTI-157`: the 7B counted the
-   second page only). The answer worked out from the notes then replaces the model's own one (one more model call, only
+   second page only), and when the task asks for the latest, cheapest, largest or a similar one (`NTI-158`: the 7B took
+   the last line of a list that was not sorted). For the latest and the oldest the question also carries the dates of
+   those pages in order, worked out by the program ("21 August, 14 June, 3 May"). The answer worked out from the notes then replaces the model's own one (one more model call, only
    then). The run counts as finished.
 4. **It stops in time to ask.** A run that read pages only stops when one more model call as slow as the slowest one
    so far would pass the time limit, and asks the last question then.
 5. **Clearer outcomes for the model.** A step that moved to another page names it (`ok (opened /stores?page=2)`).
    Typing into a tick box, a radio button or a button changes nothing and says so ("nothing was changed: [3] is a
-   checkbox, now unchecked; click [3] to change it"). When the typed text is the state itself ("on", "yes", "off"), the
+   checkbox, now unchecked; click [3] to change it"). A click on a drop-down list says that `select` chooses from it, and
+   the page text the model sees includes closed sections (`<details>`), marked "(collapsed)" (`NTI-158`). When the typed text is the state itself ("on", "yes", "off"), the
    box is clicked instead, if it is not in that state yet. A repeated step on a form that was filled in and not sent is
    refused with the name of its button ("if it is complete, click [4] "Save reminders" to send it"; `NTI-157`). Sending
    still needs the person's yes. After an approved form went out, the step says that the data was

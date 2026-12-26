@@ -117,7 +117,17 @@ const INDEX_FN: &str = r##"(a) => {
     els.push(e); out.push(g.__nexusDescribe(e, els.length));
   }
   g.__nexusEls = els;
-  const text = (document.body ? document.body.innerText : '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const norm = (t) => (t || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  let text = norm(document.body ? document.body.innerText : '');
+  // NTI-158: the text of closed <details> blocks is part of the page (one click opens them), marked "(collapsed)" as in
+  // the extract action. The model saw only their headings and said that the site had no answer.
+  for (const d of document.querySelectorAll('details:not([open])')) {
+    if (text.length >= a.max_text) break;
+    const s = d.querySelector('summary'); let t = '';
+    for (const c of d.childNodes) { if (c !== s) t += ' ' + (c.textContent || ''); }
+    t = norm(t);
+    if (t) text += '\n(collapsed) ' + norm(s ? s.textContent : '') + ': ' + t;
+  }
   return { url: location.href, title: clean(document.title, 200), elements: out, text: text.slice(0, a.max_text),
            text_len: text.length, more };
 }"##;
@@ -1014,6 +1024,12 @@ fn asks_for_an_extreme(task: &str) -> bool {
     ];
     task.split(|c: char| !c.is_alphanumeric())
         .any(|w| EXTREMES.contains(&w.to_lowercase().as_str()))
+}
+
+/// NTI-158: whether the task asks for the newest or the oldest of something.
+fn asks_for_a_date(task: &str) -> bool {
+    task.split(|c: char| !c.is_alphanumeric())
+        .any(|w| ["latest", "newest", "oldest", "earliest"].contains(&w.to_lowercase().as_str()))
 }
 
 /// NTI-156: builds the last question of a run ([`LAST_SYSTEM_PROMPT`]). `pages` are the texts of the opened pages
@@ -2391,7 +2407,14 @@ impl Run<'_> {
         let Some(pages) = notes.last(task_words).filter(|_| unfinished || second_look) else {
             return;
         };
-        let prompt = last_prompt(task, history, &pages, self.report.writes_passed.len());
+        let mut prompt = last_prompt(task, history, &pages, self.report.writes_passed.len());
+        // NTI-158: the 7B picks the last line of an unsorted list as "the latest". The order is worked out here.
+        if let Some(order) = asks_for_a_date(task)
+            .then(|| super::browser_notes::dates_in_order(&pages))
+            .flatten()
+        {
+            prompt.user = format!("{}\n{order}", prompt.user);
+        }
         self.report.model_calls += 1;
         let Ok(Ok(Action::Done(answer))) = planner.next(&prompt).map(|r| parse_action(&r)) else {
             return;
@@ -3164,7 +3187,18 @@ pub fn run_task_with_memory(
                 && !outcome.starts_with(DOWNLOADED)
                 && after.as_ref().is_some_and(|a| *a == state)
             {
-                outcome.push_str(" (the page did not change)");
+                // NTI-158: a click on a drop-down list does nothing here; the model then sent the form with the wrong option.
+                match target_of(&action).and_then(|i| state.element(i)) {
+                    Some(e)
+                        if guards && e.tag == "select" && matches!(action, Action::Click(_)) =>
+                    {
+                        outcome.push_str(&format!(
+                            " (nothing was chosen: [{}] is a list; use select with one of its options)",
+                            e.i
+                        ));
+                    }
+                    _ => outcome.push_str(" (the page did not change)"),
+                }
             }
             // NTI-132: name the new state of a ticked or unticked box, so the model need not click it again to see.
             if let (true, Action::Click(i), Some(a)) = (guards, &action, after.as_ref()) {

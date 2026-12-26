@@ -2170,18 +2170,67 @@ fn nti158_the_latest_one_is_picked_again_from_the_whole_list() {
             &c,
         )
         .unwrap();
-        (rep, planner.1.len())
+        (rep, planner.1)
     };
     let (rep, asked) = run("What is the pet clinic's latest notice about?");
     assert_eq!(
-        (rep.answer.as_deref(), asked),
+        (rep.answer.as_deref(), asked.len()),
         (Some("Clinic car park closed"), 2)
+    );
+    assert!(
+        asked[1].user.ends_with("21 August, 14 June, 3 May."),
+        "{}",
+        asked[1].user
     );
     assert_eq!((rep.stop.as_str(), rep.late_answer), ("done", false));
     let last = &rep.steps.last().unwrap().outcome;
     assert!(last.contains("asks for the latest"), "{last}");
     let (rep, asked) = run("Which notice is from June?");
-    assert_eq!((rep.answer.as_deref(), asked), (Some("Summer opening"), 1));
+    assert_eq!(
+        (rep.answer.as_deref(), asked.len()),
+        (Some("Summer opening"), 1)
+    );
+}
+
+/// NTI-158: the page shows the text of its closed sections, and a click on a drop-down list says how to choose from it.
+#[test]
+fn nti158_closed_sections_and_lists_are_explained() {
+    let (port, posts) = site();
+    let mut s = session(port);
+    s.navigate(&url(port, "/support")).unwrap();
+    let page = observe(&mut s).unwrap().render();
+    assert!(
+        page.contains(
+            "(collapsed) How long is the warranty?: Every product has a 2-year warranty."
+        ),
+        "{page}"
+    );
+    s.navigate(&url(port, "/gift")).unwrap();
+    let page = observe(&mut s).unwrap().render();
+    let amount = find(&page, "Amount");
+    let click: &'static str =
+        Box::leak(format!("{{\"action\":\"click\",\"index\":{amount}}}").into_boxed_str());
+    let mut planner = Recorder(
+        vec![click, "{\"action\":\"done\",\"answer\":\"x\"}"],
+        Vec::new(),
+    );
+    let mut c = cfg(4);
+    c.scout_off = true;
+    let rep = run_task(
+        &mut session(port),
+        &mut planner,
+        &mut approve_all(),
+        "Choose 50 as the amount of the gift card.",
+        Some(&url(port, "/gift")),
+        &c,
+    )
+    .unwrap();
+    assert!(
+        rep.steps[0].outcome.contains("is a list; use select"),
+        "{:?}",
+        rep.steps
+    );
+    assert!(posts.lock().unwrap().is_empty());
 }
 
 /// NTI-157: a tick box takes "on" as a click, and a refused repeat on a form that was filled in names its button. The
