@@ -7,10 +7,11 @@ Purpose: run one picture through the authors' reference code (Hugging Face diffu
 Where it fits: scripts/research/. Nothing in the product reads it. Manual: docs/features/native-sana.md, section 4.
 Inputs: MODEL, a Sana-Sprint folder made by scripts/real/fetch_models.py (pinned commit + SHA-256 per file); OUT, a new
   .safetensors file; --size 512 or 1024; --text-numbers f32 (default: exact, needs 11 GiB of memory) or bf16 (as
-  stored and as the authors run it; it rounds every sum to 8 bits, so it shows how much rounding the picture stands).
+  stored and as the authors run it; it rounds every sum to 8 bits, so it shows how much rounding the picture stands);
+  --rounds 1 to 9 (default 1): how often every part runs, so that a slow first call does not count as its time.
   Trust boundary: the folder is third-party data, opened as safetensors and JSON only.
 Outputs: OUT with `states` (text states the transformer reads), `noise`, `step_noise`, `latents` (after two steps) and
-  `image`; on stdout one JSON line with seconds, token count and versions. No prompt or path is printed.
+  `image`; on stdout one JSON line with seconds per part and round, token count and versions. No prompt or path is printed.
 Security:
   - Offline: HF_HUB_OFFLINE / TRANSFORMERS_OFFLINE are set before any import (NIST SC-7); no telemetry.
   - No code from a model repository runs: `trust_remote_code` is never set, `use_safetensors=True` refuses pickles
@@ -47,19 +48,23 @@ def main() -> None:
     parser.add_argument("out", type=Path)
     parser.add_argument("--size", type=int, choices=(512, 1024), default=512)
     parser.add_argument("--text-numbers", choices=("f32", "bf16"), default="f32")
+    parser.add_argument("--rounds", type=int, choices=range(1, 10), default=1)
     args = parser.parse_args()
     if not (args.model / "transformer").is_dir():
         parser.error("MODEL is not a Sana folder")
     if args.out.exists() or args.out.is_symlink():
         parser.error("OUT exists")
     torch.set_grad_enabled(False)
-    root, seconds, out = str(args.model), {}, {}
+    root, seconds, out, kept = str(args.model), {}, {}, []
     local = {"local_files_only": True, "use_safetensors": True}
 
     def timed(name, run):
-        start = time.time()
-        result = run()
-        seconds[name] = round(time.time() - start, 2)
+        seconds[name] = []
+        for _ in range(args.rounds):
+            kept.clear()  # the same noise in every round, so every round computes the same numbers
+            start = time.time()
+            result = run()
+            seconds[name].append(round(time.time() - start, 2))
         return result
 
     kind = {"f32": torch.float32, "bf16": torch.bfloat16}[args.text_numbers]
@@ -78,7 +83,6 @@ def main() -> None:
     pipe.transformer = diffusers.SanaTransformer2DModel.from_pretrained(
         root, subfolder="transformer", torch_dtype=torch.float32, **local
     ).eval()
-    kept = []
 
     def noise(shape, **_):
         kept.append(torch.randn(shape, generator=torch.Generator().manual_seed(100 + len(kept))))

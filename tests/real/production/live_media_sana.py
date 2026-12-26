@@ -10,7 +10,7 @@ sana-sprint-0.6b`) and vit-nsfw-image. A missing model prints `skipped`, never a
 existing folder for the painted PNGs.
 Outputs: one JSON line per check (RR-SANA-nnn); exit 1 when a check fails.
 Content rule: benign prompts only; the policy path uses the classifier's own label words, never a depiction.
-Trust boundary: loopback port 18767 with a token (NIST AC-3); the models folder is made of hard links beside the originals
+Trust boundary: loopback port 18797 with a token (NIST AC-3); the models folder is made of hard links beside the originals
 (the engine refuses symbolic links, CWE-59) and is removed afterwards; nothing is written into the originals.
 Dependencies: Python standard library.
 """
@@ -21,7 +21,7 @@ import _harness as H
 BIN = sys.argv[1]
 ROOT = os.environ.get("NEXUS_REAL_MODELS", os.path.expanduser("~/.cache/nexus-real-models"))
 OUT = os.environ.get("NEXUS_IMAGE_OUT", "")
-PORT, TOKEN = 18767, "test-token-sana"
+PORT, TOKEN = 18797, "test-token-sana"
 missing = [n for n in ("sana-sprint-0.6b", "vit-nsfw-image") if not os.path.isdir(os.path.join(ROOT, n))]
 if missing:
     print(json.dumps({"skipped": f"missing models {missing}"}))

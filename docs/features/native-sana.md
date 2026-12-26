@@ -1,6 +1,6 @@
 # Native Sana-Sprint: 1,024-pixel pictures in two steps (`LTX-E31`)
 
-Status: built 2026-12-22, **opt-in** (`NEXUS_SANA=1`). Plan and measurements before it was built:
+Status: built 2026-12-26, **opt-in** (`NEXUS_SANA=1`). Plan and measurements before it was built:
 [`../roadmap/LTX-CONCEPTS-PLAN.md`](../roadmap/LTX-CONCEPTS-PLAN.md), sections 4.5.1 to 4.5.3.
 
 ## 1. Overview
@@ -88,14 +88,24 @@ Checks for developers (test only; the reference needs the environment of
 
 ```
 cargo build --release -p nexus-runtime --example sana_sprint_probe
-target/release/examples/sana_sprint_probe paint <sana-folder> 1024 1024 2 7 0 boat.png     # seconds, memory, hash
-python -I scripts/research/ltx_e31_sana_reference.py <sana-folder> reference.safetensors --size 512
+target/release/examples/sana_sprint_probe paint <sana-folder> 1024 1024 2 7 0 3 boat.png   # seconds, memory, hash
+python -I scripts/research/ltx_e31_sana_reference.py <sana-folder> reference.safetensors --size 512 --rounds 3
 target/release/examples/sana_sprint_probe compare <sana-folder> reference.safetensors      # part by part
 ```
 
-`paint` takes the folder, width, height, steps, seed, the number of a built-in prompt (0 to 3) and, if you want the
-picture, a new PNG file. `compare` takes the folder and the reference file. Both print JSON lines and leave with code 2
-and a reason when something is refused.
+`paint` takes the folder, width, height, steps, seed, the number of a built-in prompt (0 to 3), how often to paint (1 to 9)
+and, if you want the picture, a new PNG file. `compare` takes the folder and the reference file. Both print JSON lines and
+leave with code 2 and a reason when something is refused.
+
+| Option of the reference script | Values | Default | Effect |
+|---|---|---|---|
+| `MODEL`, `OUT` | folder, new file | required | the Sana-Sprint folder; the `.safetensors` file to write (an existing one is refused) |
+| `--size` | `512`, `1024` | `512` | side of the picture |
+| `--text-numbers` | `f32`, `bf16` | `f32` | numbers of the text model: exact (needs 11 GiB), or as its authors run it |
+| `--rounds` | 1 to 9 | 1 | how often every part runs, so that a slow first call does not count as its time |
+
+The engine through the real server: `NEXUS_REAL_MODELS=<models> python3 -I tests/real/production/live_media_sana.py
+target/release/nexus-runtime` (22 checks; needs `sana-sprint-0.6b` and `vit-nsfw-image`).
 
 ## 5. Dependencies
 

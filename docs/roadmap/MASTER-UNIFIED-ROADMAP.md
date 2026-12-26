@@ -371,6 +371,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native Gemma 3n text and audio (PRC-21b)](../features/native-gemma3n.md)
 - [Native guard model (`nexus-runtime guard`, NXDB-9c)](../features/native-guard-model.md); command page [`nexus-runtime guard`](../commands/nexus-runtime-guard.md)
 - [Native SDXL text-to-image (PRC-20)](../features/native-sdxl.md)
+- [Native Sana-Sprint: 1,024-pixel pictures in two steps, first diffusion transformer (LTX-E31, 2026-12-26)](../features/native-sana.md)
 - [Prompt-prefix KV kept on disk (NXDB-32)](../features/prefix-disk-cache.md)
 - [Basalt optimizations plan (`BSL-*`)](BASALT-OPTIMIZATIONS-PLAN.md); upstream tracker [`basalt_upstream.py`](../commands/basalt-upstream.md) and pin file [`third_party/basalt.UPSTREAM.json`](../files/basalt-upstream-pin.md)
 - [Fourth mode Domain XIV: `slices/pin` and `convert/linearize-ssm` (grid endpoints 3 and 39)](../features/fourth-mode-xiv-pin-linearize.md)

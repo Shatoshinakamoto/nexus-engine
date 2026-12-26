@@ -28,6 +28,17 @@ the model name; other renderers are not implemented by this path. Existing files
 need reconversion to acquire the new fields. Tensor fidelity metrics are not an
 inference parity test.
 
+**Word lists in `tokenizer.json`** (safetensors folders, since 2026-12-26). Two kinds of list call themselves `BPE`. The
+GPT-2 kind (Qwen, Llama 3) writes a space as `Ġ`. The SentencePiece kind (Gemma, Llama 2, TinyLlama, Phi-3, Mistral)
+writes it as `▁`. The file's own normalizer and pre-tokenizer say which kind it is, and that is what decides
+(`sentencepiece_prefix` in `crates/nexus-ollama/src/safetensors.rs`), not the letters that occur in the list: SentencePiece
+lists contain `Ġ` too, as a letter of Maltese. Before, such a list was read as a GPT-2 list, so prompts were split into the
+wrong pieces and answers showed `▁` in place of spaces. **Models that were converted from such a folder before this date
+must be converted again.** Checked piece by piece against Hugging Face's own library with four public lists
+(`crates/nexus-runtime/tests/hf_sentencepiece_tokenizer.rs`). One difference is kept on purpose: newer Mistral files add no
+space mark in front of a text that itself begins with a space. NEXUS always adds it, as the original SentencePiece
+program and the GGUF files of the same model do.
+
 ### Model families and their semantics (mock audit MA-22, MA-23)
 
 Families that need more than the plain Llama graph carry an `architecture.variant` block in the manifest, written
@@ -52,7 +63,7 @@ block and read back unchanged.
 | `qwen35`, `qwen35moe` (Qwen3.5, Qwen3.6) | native since 2026-12-01: Gated DeltaNet layers, gated attention, `nextn` block left out ([native-qwen35.md](native-qwen35.md)) |
 | `qwen3next` (Qwen3-Next) | refused: its grouped `ssm_ba` beta/alpha layout is not split yet |
 | Embedding models (`bert`, `nomic-bert`, `gemma-embedding`, …, or any file with `pooling_type` set or `attention.causal = false`, such as embeddinggemma and qwen3-embedding) | refused: they produce vectors, not text, so a chat model made from them only prints garbage |
-| Gemma from safetensors | refused at conversion (the `1 + w` norm convention is not applied on that path yet); convert the GGUF build |
+| Gemma 1 and 3 from safetensors | refused at conversion (the `1 + w` norm convention is applied to Gemma 2 folders only); convert the GGUF build |
 
 A split whose rows do not add up to the declared heads, an unknown activation, a rotary size larger than the head or
 a zero window is refused (fail closed, CWE-754) instead of guessed.
