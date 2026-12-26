@@ -10667,6 +10667,10 @@ struct ImageGenerateRequest {
     /// decoder. Any other value is refused (`decode-invalid`).
     #[serde(default)]
     decode: Option<String>,
+    /// LTX-E12: `sd-turbo`, `sd2`, `sdxl`, `sana` or `instruct-pix2pix`: this engine and no other. Absent, the
+    /// request decides. An engine that is missing, off or unable refuses (`engine-cannot-serve-this-request`).
+    #[serde(default)]
+    engine: Option<String>,
     /// UNX-RUN-09 G3: picture guidance of an instruction edit (1.0..=5.0, default 1.5; higher keeps more of the
     /// original picture). Only read for `instruction-editing`.
     #[serde(default)]
@@ -10813,6 +10817,7 @@ async fn handle_image_generate_post(
             negative: req.negative_prompt.clone(),
             guidance: req.cfg_scale,
             sampler: req.sampler_name.clone(),
+            engine: req.engine.clone(),
         };
         if let Some(done) = crate::image_produce::produce_image(&state, ireq).await {
             return match done {
@@ -10924,6 +10929,7 @@ async fn handle_openai_image_generations(
         preview: false,
         instruct: None,
         adapters: Vec::new(),
+        engine: None,
     };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {

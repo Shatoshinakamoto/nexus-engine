@@ -644,23 +644,6 @@ pub fn missing(models: &Path, recipe: &Recipe, classifier: bool) -> Vec<Missing>
             "engine-off".into(),
             format!("This engine is off. Start the runtime with {switch}."),
         );
-    } else if installed {
-        // Another installed engine may come first for the same request; then the recipe would not be what it says.
-        let ask = Ask {
-            prompt: "a".into(),
-            ..Default::default()
-        };
-        if let (Some(want), Ok(JobSpec::Image(i))) =
-            (recipe.engine.picture_backend(), fill(recipe, &ask, None))
-        {
-            let now = crate::image_produce::pick_backend(models, &picture_request(&i));
-            if let Some(other) = now.map(|b| b.name()).filter(|n| *n != want) {
-                add(
-                    "other-engine-first".into(),
-                    format!("With the current switches the {other} engine answers this request."),
-                );
-            }
-        }
     }
     if let Some(a) = &recipe.adapter {
         if let Err(e) = crate::image_lora::resolve(models, &a.name, a.strength.default) {
@@ -782,6 +765,7 @@ fn direct(spec: &JobSpec) -> Option<(&'static str, Value)> {
                 "task": i.task, "prompt": i.prompt, "negative_prompt": i.negative_prompt, "width": i.width,
                 "height": i.height, "steps": i.steps, "cfg_scale": i.cfg_scale, "seed": i.seed,
                 "denoising_strength": i.denoising_strength, "image_cfg_scale": i.image_cfg_scale,
+                "engine": i.engine,
             });
             if let Some(PictureSource::Output(id)) = &i.source {
                 b["init_output_id"] = json!(id);

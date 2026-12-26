@@ -513,6 +513,7 @@ impl ImageJobSpec {
                     .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE)
             }),
             adapters: self.adapters.clone(),
+            engine: self.engine.clone(),
         }
     }
 }
@@ -1957,6 +1958,7 @@ pub async fn run_preview_job(
             preview: false,
             instruct: None,
             adapters: Vec::new(),
+            engine: None,
         };
         // SECURITY: the render goes through `produce_image`, so the prompt
         // gate, the fail-closed pixel gate and the provenance mark apply

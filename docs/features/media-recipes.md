@@ -48,14 +48,14 @@ The code is `crates/nexus-runtime/src/media_recipes.rs`.
   |---|---|
   | `model-not-installed` | the engine's model folder is not in the models folder |
   | `engine-off` | the engine waits for its own switch (`NEXUS_SDXL=1`, `NEXUS_SANA=1`) |
-  | `other-engine-first` | with the current switches another engine would answer, so the result would not be what the recipe says |
   | `adapter-not-installed` and other `adapter-` codes | the adapter file is missing or unusable |
   | `safety-model-not-installed` | no picture is made without the picture safety model |
   | `licence-not-accepted` | the operator set `NEXUS_LICENCE_ACCEPTED` and this licence is not in it |
 
 * **Filling in** (`POST /v1/nexus/media/recipes/resolve`) returns the existing route and the body for it. Nothing runs:
   the caller sends the body to that route, and every check of the route applies as always.
-* **The recipe keeps its engine.** If the person's numbers would move the request to another engine (more steps,
+* **The recipe keeps its engine**, also when another installed engine would normally answer first: the request names it
+  (`engine`). If the person's numbers would move the request to another engine (more steps,
   guidance), the answer is `settings-need-another-engine:<name>` and not a picture from a model with another licence.
 * **An adapter's trigger words** are put in front of a prompt that lacks them; a strength outside the recipe's range is
   refused.
@@ -104,7 +104,6 @@ No new crates or packages. The Python test uses `jsonschema` when it is installe
 * Recipes run on the processor only, because every media engine of this build does.
 * Adapters work on the `sd2` engine only.
 * The list says what is missing but does not install it. The one-click part is `LTX-D1`.
-* `other-engine-first` is judged with the recipe's own numbers. A request with other numbers is judged when it is made.
 * A licence id in an own recipe is what its author wrote. The gate reads the licence from the model folder itself when
   the model loads, and that reading decides.
 

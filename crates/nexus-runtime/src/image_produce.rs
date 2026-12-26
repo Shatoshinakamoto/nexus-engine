@@ -75,6 +75,10 @@ pub struct ImageRequest {
     /// UNX-RUN-09 G4: LoRA adapters (name in `<models>/image-adapters/`, weight 0..=2) merged into the multi-step
     /// SD 2 backend; empty for the plain base. Any other backend refuses a request that names adapters.
     pub adapters: Vec<(String, f64)>,
+    /// LTX-E12: the engine to use ([`Backend::name`]), as media recipes name it. It serves the request even when
+    /// another installed engine would be the first choice, and when it can't, the request is refused. `None` leaves
+    /// the choice to [`pick_backend`].
+    pub engine: Option<String>,
 }
 
 /// Which native backend serves a request, with its model folder.
@@ -295,12 +299,42 @@ pub fn wants_multistep(req: &ImageRequest) -> bool {
             || !req.adapters.is_empty())
 }
 
+/// The backend named `engine`, when it is installed, switched on and made for this kind of request.
+///
+/// SECURITY: nothing a request asks for is dropped to please the name (CWE-20): SD-Turbo is not given a request with
+/// guidance or words to avoid, and a starting picture or an adapter only goes where it is used.
+fn named_backend(
+    models_dir: &std::path::Path,
+    engine: &str,
+    req: &ImageRequest,
+) -> Option<Backend> {
+    let words_only = req.init.is_none();
+    let plain = words_only && req.adapters.is_empty() && !req.preview;
+    match engine {
+        "sd-turbo" if !wants_multistep(req) => sd::find_sd_dir(models_dir).map(Backend::Turbo),
+        "sd2" if words_only => sdm::find_sd2_multistep_dir(models_dir).map(Backend::MultiStep),
+        "sana" if plain && sana_enabled() => {
+            crate::image_diffusion_sana::find_sana_dir(models_dir).map(Backend::Sana)
+        }
+        "sdxl" if plain && sdxl_enabled() => {
+            crate::image_diffusion_sdxl::find_sdxl_dir(models_dir).map(Backend::Sdxl)
+        }
+        _ => None,
+    }
+}
+
 /// Chooses the backend from the installed folders: the multi-step one when the request wants it (or when it is the
 /// only text-to-image backend installed), else SD-Turbo. `None` when nothing installed can serve the request.
 pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<Backend> {
     // SECURITY: an instruction edit only ever runs on the edit model (never silently as img2img, CWE-20).
     if req.instruct.is_some() {
         return crate::image_instruct_edit::find_dir(models_dir).map(Backend::Instruct);
+    }
+    // LTX-E12: a named engine comes first. When it can't serve the request the usual choice follows, so that callers
+    // can say which engine would; `run` refuses it, so nothing is painted by an engine the person did not pick.
+    let named = req.engine.as_deref();
+    if let Some(b) = named.and_then(|e| named_backend(models_dir, e, req)) {
+        return Some(b);
     }
     // LTX-E31: with NEXUS_SANA=1, a text-to-image request that Sana-Sprint can fulfil goes to it when its folder is
     // installed. When it is the only installed model it also gets the others, and refuses them by name.
@@ -500,6 +534,14 @@ async fn run(
     backend: Backend,
     req: ImageRequest,
 ) -> Result<ImageOut, (StatusCode, String)> {
+    // SECURITY: a named engine that can't serve this is a refusal, never a quiet change to a model with another
+    // licence (CWE-20). The name is not echoed.
+    if req.engine.as_deref().is_some_and(|e| e != backend.name()) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "engine-cannot-serve-this-request".into(),
+        ));
+    }
     // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
     // SECURITY: a preview the backend cannot make is refused, never silently
     // turned into a full decode (CWE-20, honest refusal).
@@ -986,6 +1028,7 @@ mod tests {
             preview: false,
             instruct: None,
             adapters: Vec::new(),
+            engine: None,
         }
     }
 
@@ -1082,6 +1125,19 @@ mod tests {
         assert!(check_limits(&"x".repeat(2001), 512, 512, 1).is_some());
     }
 
+    /// Copies a small folder of test files.
+    fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(e.file_name());
+            if e.path().is_dir() {
+                copy_tree(&e.path(), &target);
+            } else {
+                std::fs::copy(e.path(), target).unwrap();
+            }
+        }
+    }
+
     fn req(steps: Option<u32>) -> ImageRequest {
         ImageRequest {
             prompt: "a lighthouse".into(),
@@ -1098,6 +1154,7 @@ mod tests {
             preview: false,
             instruct: None,
             adapters: Vec::new(),
+            engine: None,
         }
     }
 
@@ -1209,6 +1266,28 @@ mod tests {
             pick_backend(&d, &r).is_none(),
             "image-to-image needs SD-Turbo"
         );
+        // LTX-E12: with SD-Turbo beside it, the usual choice follows the request and a named engine comes first.
+        let t = d.join("sd-turbo");
+        copy_tree(&m, &t);
+        std::fs::write(
+            t.join("scheduler/scheduler_config.json"),
+            br#"{"timestep_spacing":"trailing"}"#,
+        )
+        .unwrap();
+        let name = |engine: Option<&str>, steps: Option<u32>| {
+            let mut r = req(steps);
+            r.engine = engine.map(str::to_string);
+            pick_backend(&d, &r).unwrap().name()
+        };
+        assert_eq!(name(None, None), "sd-turbo");
+        assert_eq!(name(None, Some(30)), "sd2");
+        assert_eq!(name(Some("sd2"), None), "sd2");
+        assert_eq!(name(Some("sd-turbo"), Some(4)), "sd-turbo");
+        // What SD-Turbo can't do, an engine that is off and an unknown name leave the usual choice, which `run`
+        // refuses for a request that names an engine.
+        assert_eq!(name(Some("sd-turbo"), Some(30)), "sd2");
+        assert_eq!(name(Some("sdxl"), None), "sd-turbo");
+        assert_eq!(name(Some("../../etc"), None), "sd-turbo");
         let _ = std::fs::remove_dir_all(&d);
     }
 

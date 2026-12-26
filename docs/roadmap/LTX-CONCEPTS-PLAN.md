@@ -404,7 +404,7 @@ until somebody needs its spelling. Step 2 (Z-Image, FLUX.1, SD3 for bigger machi
 | LTX-T5 | C | T | Refusals with numbers in the Model Registry ("needs 15.8 GB, this machine has 12.0 GB") | [ ] |
 | LTX-T6 | C | T | Approvals page reachable from a paired phone | [ ] |
 
-Totals: 59 rows (LTX-E 33, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 10 done, 4 partial, 45 open (2026-12-26).
+Totals: 60 rows (LTX-E 34, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 18 done, 5 partial, 37 open (2026-12-26).
 
 ## 5. Decisions taken (owner standing rule: go with the recommended option)
 

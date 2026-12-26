@@ -106,6 +106,7 @@ is printed when the run starts and is also in the JSON report.
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
 | `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one. Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_MANAGEMENT_TOKEN` | The management token of the runtime, for `--media` and for `nexus image`, `music`, `voice` and `video`, if the runtime has one. Same rules as `NEXUS_API_KEY`; it goes to that address only. |
 | `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes
