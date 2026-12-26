@@ -610,7 +610,14 @@ pub async fn handle_use(
             *shown.lock().unwrap_or_else(|p| p.into_inner()) = Some(name.to_string());
             set_last(running(Some(name)));
         };
+        let cid = item.v.manifest_cid.to_string();
         let r = use_item(&state, &swarm_dir, item, model, offline, &say_model).await;
+        // CSH-50: a vote is offered only for an item that was really tried here.
+        if let Some(with) = tried(&r) {
+            let sd = swarm_dir.clone();
+            // Best effort: without the note the person can use the item and simply is not asked for a vote.
+            let _ = off_thread(move || crate::share_vote::note_tried(&sd, &cid, with)).await;
+        }
         let mut done = running(shown.lock().unwrap_or_else(|p| p.into_inner()).as_deref());
         match r {
             Ok(result) => {
@@ -632,6 +639,16 @@ pub async fn handle_use(
         drop(turn);
     });
     (StatusCode::ACCEPTED, Json(started)).into_response()
+}
+
+/// What an item was tried with, when the end `r` of a request says that it was tried: `Some(None)` for an item that
+/// stands for itself. A request that never got to the item (no room, busy files, a damaged copy) is no try, because it
+/// says nothing about the item (CSH-50).
+fn tried(r: &Result<Value, String>) -> Option<Option<String>> {
+    match r {
+        Ok(v) => Some(v["base_sha256"].as_str().map(|s| format!("sha256:{s}"))),
+        Err(_) => None,
+    }
 }
 
 /// The code of a refused withdrawal check.
@@ -684,6 +701,8 @@ struct Fitted {
     generation: Generation,
     /// What was enabled on the model before.
     was: Option<String>,
+    /// SHA-256 of the model file it was fitted to.
+    base_sha256: String,
     layers: usize,
     rank: usize,
 }
@@ -818,10 +837,12 @@ fn fit_and_store(
     // 4. The store checks the update against the model again and enables it.
     let store = Store::for_models_dir(models_dir);
     let was = store.load(name)?.and_then(|i| i.active);
+    let base_sha256 = crate::nxu::BaseView::sha256(&base).to_string();
     let generation = store.add_hub(name, &base, &bytes, &cid, &limits, now)?;
     Ok(Fitted {
         generation,
         was,
+        base_sha256,
         layers,
         rank,
     })
@@ -909,6 +930,7 @@ async fn use_adapter(
         "kind": "lora",
         "model": name,
         "label": label,
+        "base_sha256": fitted.base_sha256,
         "layers": fitted.layers,
         "rank": fitted.rank,
         "strongest_percent": strongest.map(|s| f64::from(s) / 10.0),

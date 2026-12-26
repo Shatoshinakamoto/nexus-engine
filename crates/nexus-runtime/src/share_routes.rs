@@ -387,6 +387,8 @@ pub struct SearchParams {
     pub fits: Option<String>,
     /// Only listings that carry signed proof records (CSH-28).
     pub with_proof: Option<bool>,
+    /// Only listings of the publishers this person trusts (CSH-54).
+    pub trusted: Option<bool>,
 }
 
 /// Checks the search parameters and builds an index query.
@@ -505,6 +507,11 @@ pub async fn handle_search(
         Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, e),
     };
     let mine = p.fits.as_deref().map(str::trim) == Some("mine");
+    let trusted = p.trusted == Some(true);
+    if trusted && !q.publishers.is_empty() {
+        // One key or all trusted keys; both at once would silently drop one of the two.
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_publisher");
+    }
     let running = crate::swarm_node::community().is_some();
     let Some(swarm_dir) = share_dir() else {
         return Json(json!({"ok": true, "running": false, "listings": []})).into_response();
@@ -522,6 +529,13 @@ pub async fn handle_search(
             }
             q.families = families;
             q.base_sha256 = hashes;
+        }
+        if trusted {
+            q.publishers = crate::share_publishers::trusted_keys(&swarm_dir)?;
+            // SECURITY: nobody trusted means no results (fail closed); an empty filter would match every listing.
+            if q.publishers.is_empty() {
+                return Ok(json!([]));
+            }
         }
         let path = index_path(&swarm_dir);
         if !path.exists() {
@@ -702,7 +716,7 @@ pub struct PackRequest {
 /// NEXUS Desktop sets the variable for the runtime it starts only when its data folder was chosen with
 /// `--nexus-data-dir` (a portable copy or a test copy): such a copy keeps its own keys in
 /// `<data folder>/share-keys` and never reads or writes the usual folder (PC finding 2026-12-22, CSH-PC-3b).
-fn publisher_key_dir(home: Option<&Path>) -> Option<PathBuf> {
+pub(crate) fn publisher_key_dir(home: Option<&Path>) -> Option<PathBuf> {
     key_dir_from(std::env::var_os("NEXUS_SHARE_KEY_DIR"), home)
 }
 

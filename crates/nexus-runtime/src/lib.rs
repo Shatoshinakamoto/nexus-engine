@@ -589,10 +589,14 @@ pub mod share_ipfs;
 pub mod share_node;
 /// What the signed proof records inside a community package say: benchmark results, training runs, checks (CSH-28).
 pub mod share_proof;
+/// The publishers of community items: the keys a person trusts, notices and one page per key (CSH-54, CSH-57).
+pub mod share_publishers;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
 /// Newer versions of installed community items, and what they change (CSH-47).
 pub mod share_update;
+/// "It worked here" and "it did not": signed votes for community items, and what others voted (CSH-50).
+pub mod share_vote;
 /// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
 pub mod share_use;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).

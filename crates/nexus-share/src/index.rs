@@ -103,6 +103,9 @@ CREATE TABLE IF NOT EXISTS item_single_file(cid TEXT PRIMARY KEY REFERENCES item
 CREATE INDEX IF NOT EXISTS item_single_file_cid ON item_single_file(file_cid);
 CREATE TABLE IF NOT EXISTS item_proofs(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
   n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS item_conflicts(publisher TEXT NOT NULL, name TEXT NOT NULL, version TEXT NOT NULL,
+  cid TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY(publisher, name, version));
+CREATE INDEX IF NOT EXISTS items_publisher ON items(publisher, seen_at);
 ";
 
 /// Benchmark score export format the index reads (written by `nexus-bench export`, plan row NBS-26).
@@ -223,6 +226,12 @@ struct ScoresFileIn {
     models: Vec<ScoreModel>,
 }
 
+/// The shape of the times this index stores: `YYYY-MM-DDTHH:MM:SSZ`.
+fn time_ok(t: &str) -> bool {
+    let b = t.as_bytes();
+    b.len() == 20 && b[4] == b'-' && b[10] == b'T' && b[19] == b'Z'
+}
+
 fn plain_text(s: &str, max: usize) -> bool {
     !s.is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)
 }
@@ -265,6 +274,8 @@ pub struct Query {
     pub max_bytes: Option<u64>,
     /// Only these publisher keys (for example the ones the person trusts).
     pub publishers: Vec<String>,
+    /// Only listings this computer first saw after this time (`YYYY-MM-DDTHH:MM:SSZ`, CSH-54).
+    pub seen_after: Option<String>,
     pub pq_only: bool,
     /// Mature listings are hidden unless the person's mature switch is on.
     pub include_mature: bool,
@@ -321,6 +332,37 @@ pub struct NewerVersion {
     pub version: String,
     pub created_at: String,
 }
+
+/// What this index knows about one publisher key (CSH-57). Nothing here comes from a statement of the publisher about
+/// itself except the item names: the rest is counted from listings whose signature was checked.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct PublisherFacts {
+    /// Every listed version, mature ones too.
+    pub versions: u32,
+    /// Different item names.
+    pub items: u32,
+    /// How many of the items are marked mature, so that a hidden one is said and not kept quiet.
+    pub mature: u32,
+    /// When this computer first saw a listing of the key; not when the key was made.
+    pub first_seen: Option<String>,
+    pub last_seen: Option<String>,
+    /// Two different manifests signed for one name and version: the newest [`MAX_CONFLICTS`].
+    pub conflicts: Vec<VersionConflict>,
+}
+
+/// A publisher signed two different contents under one name and version. Both signatures were valid; the index keeps
+/// the first one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VersionConflict {
+    pub name: String,
+    pub version: String,
+    /// The refused second manifest.
+    pub cid: String,
+    pub seen_at: String,
+}
+
+/// Most conflicts [`Index::publisher`] gives.
+pub const MAX_CONFLICTS: u32 = 20;
 
 /// Most higher versions [`Index::newer_versions`] gives.
 const MAX_NEWER: u32 = 16;
@@ -547,11 +589,18 @@ impl Index {
             .optional()
             .map_err(sql_err)?;
         if let Some(existing) = same {
-            return Ok(if existing == cid {
-                Added::Duplicate { cid }
-            } else {
-                Added::Conflict { cid, existing }
-            });
+            if existing == cid {
+                return Ok(Added::Duplicate { cid });
+            }
+            // CSH-57: remembered for the publisher page. Both signatures are good, so this is a fact about the key.
+            // SECURITY: one row per listed version, so the table cannot outgrow the capped item table (CWE-400).
+            tx.execute(
+                "INSERT OR IGNORE INTO item_conflicts(publisher,name,version,cid,seen_at) VALUES(?1,?2,?3,?4,?5)",
+                params![v.publisher_key, m.name, m.version, cid, seen_at],
+            )
+            .map_err(sql_err)?;
+            tx.commit().map_err(sql_err)?;
+            return Ok(Added::Conflict { cid, existing });
         }
         let n: i64 = tx
             .query_row("SELECT count(*) FROM items", [], |r| r.get(0))
@@ -734,6 +783,55 @@ impl Index {
         Ok(n > 0)
     }
 
+    /// What the index knows about one publisher key (CSH-57); all zero for a key it has never seen.
+    ///
+    /// # Errors
+    /// `bad_publisher`, `index_error`.
+    pub fn publisher(&self, key: &str) -> Result<PublisherFacts, String> {
+        if !hex64(key) {
+            return Err("bad_publisher".into());
+        }
+        // SECURITY: every value is bound (CWE-89).
+        let mut out = self
+            .db
+            .query_row(
+                "SELECT count(*), count(DISTINCT name), count(DISTINCT CASE WHEN mature THEN name END), \
+                 min(seen_at), max(seen_at) FROM items WHERE publisher=?1",
+                params![key],
+                |r| {
+                    Ok(PublisherFacts {
+                        versions: r.get(0)?,
+                        items: r.get(1)?,
+                        mature: r.get(2)?,
+                        first_seen: r.get(3)?,
+                        last_seen: r.get(4)?,
+                        conflicts: Vec::new(),
+                    })
+                },
+            )
+            .map_err(sql_err)?;
+        let mut q = self
+            .db
+            .prepare(
+                "SELECT name, version, cid, seen_at FROM item_conflicts WHERE publisher=?1 \
+                 ORDER BY seen_at DESC, name, version LIMIT ?2",
+            )
+            .map_err(sql_err)?;
+        out.conflicts = q
+            .query_map(params![key, MAX_CONFLICTS], |r| {
+                Ok(VersionConflict {
+                    name: r.get(0)?,
+                    version: r.get(1)?,
+                    cid: r.get(2)?,
+                    seen_at: r.get(3)?,
+                })
+            })
+            .map_err(sql_err)?
+            .collect::<Result<_, _>>()
+            .map_err(sql_err)?;
+        Ok(out)
+    }
+
     /// Removes every listing of one publisher key (local block list).
     ///
     /// # Errors
@@ -748,6 +846,11 @@ impl Index {
         let n = tx
             .execute("DELETE FROM items WHERE publisher=?1", params![key])
             .map_err(sql_err)?;
+        tx.execute(
+            "DELETE FROM item_conflicts WHERE publisher=?1",
+            params![key],
+        )
+        .map_err(sql_err)?;
         tx.commit().map_err(sql_err)?;
         Ok(n)
     }
@@ -784,10 +887,6 @@ impl Index {
     /// range-checked (CWE-20) and bound as a parameter (CWE-89); unknown fields are refused.
     pub fn set_scores(&mut self, bytes: &[u8]) -> Result<ScoresLoaded, String> {
         let f: ScoresFileIn = serde_json::from_slice(bytes).map_err(|_| "bad_scores_file")?;
-        let time_ok = |t: &str| {
-            let b = t.as_bytes();
-            b.len() == 20 && b[4] == b'-' && b[10] == b'T' && b[19] == b'Z'
-        };
         if f.format != SCORES_FORMAT
             || !plain_text(&f.scoring_version, 32)
             || !time_ok(&f.created_at)
@@ -1061,6 +1160,14 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
             args.push(SqlValue::Text(k.clone()));
         }
         sql.push(')');
+    }
+    if let Some(t) = &q.seen_after {
+        if !time_ok(t) {
+            return Err("bad_time".into());
+        }
+        // Every stored time has this one shape, so the order of the text is the order of the times.
+        sql.push_str(" AND items.seen_at > ?");
+        args.push(SqlValue::Text(t.clone()));
     }
     if q.pq_only {
         sql.push_str(" AND items.pq = 1");
@@ -1875,6 +1982,69 @@ mod tests {
             })
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn a_publisher_is_described_by_what_was_checked() {
+        let mut ix = Index::in_memory().unwrap();
+        let one = key();
+        let sign = |version: &str, title: &str, mature: bool, name: &str| {
+            let mut m = sample();
+            m.name = name.into();
+            m.version = version.into();
+            m.title = title.into();
+            m.labels.mature = mature;
+            m.sign(&one, None).unwrap()
+        };
+        let p = Policy::default();
+        let early = "2026-12-20T10:00:00Z";
+        let late = "2026-12-21T10:00:00Z";
+        ix.add(&sign("1.0.0", "One", false, "a"), p, early).unwrap();
+        ix.add(&sign("1.1.0", "Two", false, "a"), p, late).unwrap();
+        ix.add(&sign("1.0.0", "Adult", true, "b"), p, early)
+            .unwrap();
+        let k = verify_bytes(&sign("1.0.0", "One", false, "a"), p)
+            .unwrap()
+            .publisher_key;
+        let f = ix.publisher(&k).unwrap();
+        assert_eq!((f.versions, f.items, f.mature), (3, 2, 1));
+        assert_eq!(f.first_seen.as_deref(), Some(early));
+        assert_eq!(f.last_seen.as_deref(), Some(late));
+        assert!(f.conflicts.is_empty());
+        // The same content again is no conflict; another content under the same version is, and it is kept once.
+        ix.add(&sign("1.0.0", "One", false, "a"), p, late).unwrap();
+        assert!(ix.publisher(&k).unwrap().conflicts.is_empty());
+        for title in ["Changed", "Changed again"] {
+            let r = ix.add(&sign("1.0.0", title, false, "a"), p, late).unwrap();
+            assert!(matches!(r, Added::Conflict { .. }));
+        }
+        let c = ix.publisher(&k).unwrap().conflicts;
+        assert_eq!(c.len(), 1);
+        assert_eq!((c[0].name.as_str(), c[0].version.as_str()), ("a", "1.0.0"));
+        // Only what came after a time, and only of the named keys.
+        let after = |t: &str, keys: Vec<String>| {
+            ix.search(&Query {
+                publishers: keys,
+                seen_after: Some(t.into()),
+                ..Query::default()
+            })
+        };
+        let l = after(early, vec![k.clone()]).unwrap();
+        assert_eq!(l.len(), 1);
+        assert_eq!(l[0].version, "1.1.0");
+        assert!(after(late, vec![k.clone()]).unwrap().is_empty());
+        assert_eq!(after("yesterday", vec![k.clone()]).unwrap_err(), "bad_time");
+        // An unknown key is all zero, and only a key is taken.
+        assert_eq!(
+            ix.publisher(&"0".repeat(64)).unwrap(),
+            PublisherFacts::default()
+        );
+        assert_eq!(
+            ix.publisher("' OR 1=1 --").unwrap_err(),
+            "bad_publisher"
+        );
+        ix.remove_publisher(&k).unwrap();
+        assert_eq!(ix.publisher(&k).unwrap(), PublisherFacts::default());
     }
 
     #[test]

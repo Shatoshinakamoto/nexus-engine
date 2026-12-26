@@ -836,8 +836,8 @@ mod tests {
     #[test]
     fn an_installed_file_that_somebody_changed_is_not_compared() {
         let d = Scratch::new("update-changed");
-        let old = skill(&d, "a", "1.0.0", "One.\n", &[("data.txt", b"1\n")]);
-        let new = skill(&d, "a", "1.1.0", "Two.\n", &[("data.txt", b"\xff\xfe\n")]);
+        let old = skill(&d, "a", "1.0.0", "One.\n", &[("logo.png", b"1\n")]);
+        let new = skill(&d, "a", "1.1.0", "Two.\n", &[("logo.png", b"\xff\xfe\n")]);
         keep_manifest(&d.0, &old.bytes).unwrap();
         let at = installed_dir(&share_root(&d.0), &cid(&old)).join("SKILL.md");
         let mut p = std::fs::metadata(&at).unwrap().permissions();
@@ -847,7 +847,7 @@ mod tests {
         std::fs::write(&at, "my own").unwrap();
         let v = changes(&d.0, &cid(&old), &cid(&new)).unwrap().unwrap();
         assert_eq!(file(&v, "SKILL.md")["why"], "changed_here");
-        assert_eq!(file(&v, "data.txt")["why"], "not_text");
+        assert_eq!(file(&v, "logo.png")["why"], "not_text");
         assert_eq!(
             v["read"], true,
             "getting the newer version again would not help"

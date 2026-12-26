@@ -203,6 +203,8 @@ fn query(a: &Args, text: Option<String>) -> Query {
         min_type_score: num("--min-type-score"),
         bench_verified: a.has("--bench-verified"),
         with_proof: a.has("--with-proof"),
+        // Only the desktop's publisher page asks for "new since my last visit" (CSH-54).
+        seen_after: None,
         sort: match a.one("--sort").as_deref() {
             None | Some("newest") => SortBy::Newest,
             Some("score") => SortBy::Universal,

@@ -486,10 +486,22 @@ fn grade_rank(g: Grade) -> u8 {
     }
 }
 
+/// The counted votes for one adapter, by the SHA-256 of the model file they name (`share_vote::reports`).
+pub type ReportMap = std::collections::HashMap<String, nexus_share::fit::Reports>;
+
 /// Grades `adapter` against one model and says whether hashing the model could still improve the grade.
-pub fn grade_one(adapter: &LoraCompat, m: &Mine, graph: &Lineage) -> (Fit, bool) {
+///
+/// * `reports` - what other people voted. They count only for a model whose own file was hashed, and "Reported
+///   working" never gives one-click use (nexus-share `fit`), so votes cannot make NEXUS load anything.
+pub fn grade_one(
+    adapter: &LoraCompat,
+    m: &Mine,
+    graph: &Lineage,
+    reports: &ReportMap,
+) -> (Fit, bool) {
+    let said = m.profile.sha256.as_ref().and_then(|h| reports.get(h));
     // Publisher-claimed lineage edges never count for "same weights" (same rule as `nexus-share fit`).
-    let f = grade(adapter, &m.profile, graph, None, |s| {
+    let f = grade(adapter, &m.profile, graph, said.copied(), |s| {
         !matches!(s, Source::Publisher(_))
     });
     // Hashing helps only when the adapter names its base file, this model is one file that was not hashed yet, and the
@@ -527,11 +539,16 @@ fn row(m: &Mine, f: &Fit, hash_helps: bool) -> Value {
 }
 
 /// The grades of `adapter` for `mine`, best grade first (ties by name).
-pub fn grade_all(adapter: &LoraCompat, mine: &[Mine], graph: &Lineage) -> Vec<Value> {
+pub fn grade_all(
+    adapter: &LoraCompat,
+    mine: &[Mine],
+    graph: &Lineage,
+    reports: &ReportMap,
+) -> Vec<Value> {
     let mut rows: Vec<(u8, String, Value)> = mine
         .iter()
         .map(|m| {
-            let (f, h) = grade_one(adapter, m, graph);
+            let (f, h) = grade_one(adapter, m, graph, reports);
             (grade_rank(f.grade), m.name.clone(), row(m, &f, h))
         })
         .collect();
@@ -591,7 +608,8 @@ pub(crate) fn usable_model(
         .into_iter()
         .find(|m| m.file == id)
         .ok_or("no_such_model")?;
-    let (f, _) = grade_one(adapter, &m, &lineage(share));
+    // Votes are left out: they never decide what one click may use.
+    let (f, _) = grade_one(adapter, &m, &lineage(share), &ReportMap::new());
     if !f.one_click {
         let grade = serde_json::to_value(f.grade).unwrap_or_default();
         return Err(format!(
@@ -732,7 +750,12 @@ pub async fn handle_fit_get(
         let adapter = listed_adapter(&swarm_dir, &p.cid)?;
         let share = share_root(&swarm_dir);
         let (mine, more) = my_models(&models_dir, &share);
-        let rows = grade_all(&adapter, &mine, &lineage(&share));
+        let rows = grade_all(
+            &adapter,
+            &mine,
+            &lineage(&share),
+            &crate::share_vote::reports(&swarm_dir, &p.cid),
+        );
         Ok::<Value, String>(json!({
             "ok": true,
             "adapter": adapter_summary(&adapter),
@@ -784,7 +807,8 @@ pub async fn handle_fit_post(
         if m.profile.sha256.is_none() && m.one_file() {
             m.profile.sha256 = Some(hash_model(&share, &m)?);
         }
-        let (f, h) = grade_one(&adapter, &m, &lineage(&share));
+        let said = crate::share_vote::reports(&swarm_dir, &req.cid);
+        let (f, h) = grade_one(&adapter, &m, &lineage(&share), &said);
         Ok::<Value, String>(json!({"ok": true, "model": row(&m, &f, h)}))
     })
     .await
@@ -875,7 +899,7 @@ mod tests {
         let sha = hex::encode(Sha256::digest(vec![7u8; 5000]));
         let a = adapter(Some(&sha), "qwen2");
         // Before hashing nothing ties the adapter to a file here.
-        let (f0, helps0) = grade_one(&a, &mine[0], &Lineage::default());
+        let (f0, helps0) = grade_one(&a, &mine[0], &Lineage::default(), &ReportMap::new());
         assert_eq!(f0.grade, Grade::Unknown);
         assert!(helps0, "hashing can still improve the grade");
 
@@ -883,12 +907,14 @@ mod tests {
         assert_eq!(hash_model(&share, &mine[0]).unwrap(), sha);
         let again = mine_in(&d.join("models"), &share);
         assert_eq!(again[0].profile.sha256.as_deref(), Some(sha.as_str()));
-        let (f1, helps1) = grade_one(&a, &again[0], &Lineage::default());
+        let (f1, helps1) = grade_one(&a, &again[0], &Lineage::default(), &ReportMap::new());
         assert_eq!(f1.grade, Grade::ReportedWorking, "{}", f1.reason);
         assert!(!f1.one_click && !helps1);
         // The other file was not hashed and stays unknown.
         assert_eq!(
-            grade_one(&a, &again[1], &Lineage::default()).0.grade,
+            grade_one(&a, &again[1], &Lineage::default(), &ReportMap::new())
+                .0
+                .grade,
             Grade::Unknown
         );
         #[cfg(unix)]
@@ -973,7 +999,7 @@ mod tests {
             let rows: BTreeMap<String, (Mine, Fit, bool)> = mine_in(&models, &share)
                 .into_iter()
                 .map(|m| {
-                    let (f, h) = grade_one(&a, &m, &Lineage::default());
+                    let (f, h) = grade_one(&a, &m, &Lineage::default(), &ReportMap::new());
                     (m.file.clone(), (m, f, h))
                 })
                 .collect();
@@ -1043,7 +1069,7 @@ mod tests {
         assert_eq!(*served("both.gguf"), Served::Hidden);
 
         let a = adapter(None, "qwen2");
-        let rows = grade_all(&a, &mine, &Lineage::default());
+        let rows = grade_all(&a, &mine, &Lineage::default(), &ReportMap::new());
         let row = |file: &str| rows.iter().find(|r| r["file"] == file).unwrap();
         for file in ["alone.gguf", "both.gguf"] {
             assert_eq!(row(file)["grade"], "compatible_variant");
@@ -1201,7 +1227,12 @@ mod tests {
             mk("fits-b", &[("blk.0.attn_q", 64, 64)], "qwen2"),
             mk("fits-a", &[("blk.0.attn_q", 64, 64)], "qwen2"),
         ];
-        let rows = grade_all(&adapter(None, "qwen2"), &mine, &Lineage::default());
+        let rows = grade_all(
+            &adapter(None, "qwen2"),
+            &mine,
+            &Lineage::default(),
+            &ReportMap::new(),
+        );
         let names: Vec<&str> = rows.iter().map(|r| r["name"].as_str().unwrap()).collect();
         assert_eq!(names, ["fits-a", "fits-b", "wrong-size"]);
         assert_eq!(rows[0]["grade"], "compatible_variant");

@@ -142,6 +142,21 @@ impl HubSettings {
         format!("{}/v1/hub/listings", self.url)
     }
 
+    /// Where a signed vote is posted (CSH-50).
+    pub fn votes_url(&self) -> String {
+        format!("{}/v1/hub/votes", self.url)
+    }
+
+    /// The votes for one listing.
+    ///
+    /// # Errors
+    /// `bad_cid`.
+    pub fn listing_votes_url(&self, manifest_cid: &str) -> Result<String, String> {
+        // SECURITY: only a re-parsed CID goes into the path (CWE-22, CWE-918).
+        let c = crate::cid::Cid::parse(manifest_cid).map_err(|_| "bad_cid")?;
+        Ok(format!("{}/v1/hub/listings/{c}/votes", self.url))
+    }
+
     /// The mirrored CAR of one listing.
     ///
     /// # Errors
@@ -240,6 +255,43 @@ pub fn parse_commons(body: &[u8]) -> Result<Vec<CommonsScore>, String> {
         });
     }
     Ok(out)
+}
+
+/// Most vote texts read from one answer (the gateway sends at most 500).
+pub const MAX_VOTES: usize = 500;
+/// Largest votes answer read: every text may be 16 KiB, and its quotes are escaped inside the answer.
+pub const MAX_VOTES_BYTES: usize = 12 << 20;
+
+/// Reads the answer of `GET /v1/hub/listings/{cid}/votes` and counts the votes again (CSH-50).
+///
+/// The hub's own tally is not used: every text is verified here, votes for another item, votes of the publisher and
+/// second votes of one key do not count ([`crate::vote::tally`]).
+///
+/// # Errors
+/// `bad_votes` when the answer is not the expected list.
+///
+/// # Security
+/// The body is UNTRUSTED (CWE-345): a hub can leave votes out, but it cannot make one up or change one. Count and size
+/// are capped (CWE-400).
+pub fn parse_votes(
+    body: &[u8],
+    manifest_cid: &str,
+    publisher_key: &str,
+    policy: nexus_pq_sign::hybrid::Policy,
+    now: u64,
+) -> Result<Vec<crate::vote::Tally>, String> {
+    if body.len() > MAX_VOTES_BYTES {
+        return Err("bad_votes".into());
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| "bad_votes")?;
+    let data = v["data"].as_array().ok_or("bad_votes")?;
+    let votes: Vec<crate::vote::VerifiedVote> = data
+        .iter()
+        .take(MAX_VOTES)
+        .filter_map(|t| t.as_str())
+        .filter_map(|t| crate::vote::verify(t.as_bytes(), policy, now).ok())
+        .collect();
+    Ok(crate::vote::tally(&votes, manifest_cid, publisher_key))
 }
 
 /// One page of listings: signed manifest texts (NOT yet verified) and where the next page starts.
@@ -368,6 +420,44 @@ impl Revocations {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn votes_of_a_hub_are_counted_again_here() {
+        use crate::manifest::tests::key;
+        use crate::vote::Vote;
+        const NOW: u64 = 1_800_000_000;
+        let p = nexus_pq_sign::hybrid::Policy::default();
+        let (item, other) = (
+            crate::cid::Cid::of(0x55, b"item"),
+            crate::cid::Cid::of(0x55, b"other"),
+        );
+        let text = |k: &ring::signature::Ed25519KeyPair, c: &crate::cid::Cid, works: bool| {
+            let b = Vote::new(c, works, None, None, NOW).sign(k, None, NOW).unwrap();
+            String::from_utf8(b).unwrap()
+        };
+        let (a, b, publisher) = (key(), key(), key());
+        use ring::signature::KeyPair;
+        let publisher_key = hex::encode(publisher.public_key().as_ref());
+        let good = text(&a, &item, true);
+        let body = json!({"total": 9999, "tally": [{"with": null, "works": 9999, "broken": 0, "score": 1.0}], "data": [
+            good, good,                                    // the same key twice
+            text(&b, &item, false),
+            text(&b, &other, true),                        // another item
+            text(&publisher, &item, true),                 // the publisher itself
+            good.replace("\"works\"", "\"broken\""),       // changed by the hub
+            7, "{}", ""
+        ]});
+        let bytes = serde_json::to_vec(&body).unwrap();
+        let t = parse_votes(&bytes, &item.to_string(), &publisher_key, p, NOW).unwrap();
+        assert_eq!(t.len(), 1);
+        assert_eq!((t[0].works, t[0].broken), (1, 1));
+        for bad in [&b"{"[..], b"[]", br#"{"data": 1}"#] {
+            assert_eq!(
+                parse_votes(bad, &item.to_string(), &publisher_key, p, NOW).unwrap_err(),
+                "bad_votes"
+            );
+        }
+    }
 
     #[test]
     fn commons_scores_are_checked_field_by_field() {

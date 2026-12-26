@@ -1576,6 +1576,11 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/proof",
     // SECURITY: CSH-47 what a newer version changes shows the files of an installed item (CWE-200).
     "/v1/nexus/swarm/share/changes",
+    // SECURITY: CSH-54/57 whom the person trusts and what of a publisher is listed here (CWE-200).
+    "/v1/nexus/swarm/share/publishers",
+    "/v1/nexus/swarm/share/publisher",
+    // SECURITY: CSH-50 the votes answer says what was tried on this computer (CWE-200).
+    "/v1/nexus/swarm/share/votes",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -3840,6 +3845,24 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/changes",
             get(crate::share_update::handle_changes),
+        )
+        // CSH-54, CSH-57: the publishers the person trusts, and one page per publisher key (this computer only).
+        .route(
+            "/v1/nexus/swarm/share/publishers",
+            get(crate::share_publishers::handle_list).post(crate::share_publishers::handle_change),
+        )
+        .route(
+            "/v1/nexus/swarm/share/publisher",
+            get(crate::share_publishers::handle_page),
+        )
+        // CSH-50: what others and this person voted on an item (GET: this computer only; POST: asks the hub), and a vote.
+        .route(
+            "/v1/nexus/swarm/share/votes",
+            get(crate::share_vote::handle_votes).post(crate::share_vote::handle_refresh),
+        )
+        .route(
+            "/v1/nexus/swarm/share/vote",
+            post(crate::share_vote::handle_vote),
         )
         // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
         .route(
@@ -14935,11 +14958,14 @@ mod tests {
             // Consent records name real people (2026-12-13).
             "/v1/nexus/media/consent",
             // The fit grades, the installed items, their proof records and what a newer version changes show what is on
-            // this computer (CSH-44, CSH-46, CSH-28, CSH-47).
+            // this computer (CSH-44, CSH-46, CSH-28, CSH-47); so does whom the person trusts (CSH-54, CSH-57).
             "/v1/nexus/swarm/share/fit",
             "/v1/nexus/swarm/share/installed",
             "/v1/nexus/swarm/share/proof",
             "/v1/nexus/swarm/share/changes",
+            "/v1/nexus/swarm/share/publishers",
+            "/v1/nexus/swarm/share/publisher",
+            "/v1/nexus/swarm/share/votes",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }
