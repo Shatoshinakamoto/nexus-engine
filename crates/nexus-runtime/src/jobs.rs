@@ -1546,6 +1546,13 @@ pub async fn run_convert_job(
         } else {
             output_path_bg.clone()
         };
+        // A PyTorch checkpoint goes through the sandboxed converter first; the copy is removed when this task ends.
+        let torch = crate::torch_source::prepare(src_path, &models_dir)?;
+        let source = match &torch {
+            Some(t) => t.folder.to_string_lossy().into_owned(),
+            None => source,
+        };
+        let recorded = torch.as_ref().map_or(std::path::Path::new(&source), |t| t.checkpoint.as_path());
         let manifest = match compile_auto_format(&source, None, &compile_to, &opts, resolved_fmt) {
             Err(nexus_ollama::Error::Digest { .. }) => {
                 eprintln!(
@@ -1561,7 +1568,7 @@ pub async fn run_convert_job(
         }
         log_write_guard("conversion", &write_guard.report());
         let mut entry = crate::conversion_lineage::build_entry(
-            std::path::Path::new(&source),
+            recorded,
             &output_path_bg,
             &manifest,
             resolved_fmt,
@@ -1569,6 +1576,9 @@ pub async fn run_convert_job(
             Some(job_id),
         )
         .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        if torch.is_some() {
+            entry.input.format = "pytorch".to_string();
+        }
         if target == crate::convert_repack::TargetContainer::Dbrt {
             entry.output.format = "dbrt".to_string();
             entry.recipe.container = "dbrt".to_string();

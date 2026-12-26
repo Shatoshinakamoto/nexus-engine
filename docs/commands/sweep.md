@@ -36,7 +36,7 @@ built-in default (shown in the table).
 | `--no-notes` | flag | Do not carry `NOTE:` lines between cycles. | |
 | `--max-prompt-tokens` | 256..1048576 | Prompt-token cap per cycle (below the model context). | |
 | `--state` | path | Continue from the `state` of an earlier report. | Bound to the question and slices by SHA-256; tampering refused (CWE-345). |
-| `--state-out` | path | Write the next state here. | Must not exist (CWE-73). |
+| `--state-out` | path | Write the next state here. | Must not exist (CWE-73). Checked before the sweep starts. |
 | `--settings` | path | Retrieval settings file (default: `NEXUS_RETRIEVAL_SETTINGS_FILE` or the per-user file). | Broken file is an error (fail closed). |
 | `--no-settings` | flag | Ignore the settings file (benchmarks). | |
 

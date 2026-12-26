@@ -399,6 +399,44 @@ pub struct EmbeddingSpec {
     pub add_eos: bool,
     /// Prepend the beginning-of-sequence token (GGUF `tokenizer.ggml.add_bos_token`).
     pub add_bos: bool,
+    /// The prompt of a decoder reranker (Qwen3-Reranker, pooling `"rank"`), with `{query}` and `{document}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rank_template: Option<String>,
+}
+
+/// Tensor that turns the last hidden state of a decoder reranker into its two label scores.
+pub const DECODER_RANK_HEAD: &str = "cls.output.weight";
+/// Longest reranker prompt template accepted, in bytes.
+const MAX_RANK_TEMPLATE: usize = 16 * 1024;
+
+/// Reads the prompt template of a decoder reranker (Qwen3-Reranker as llama.cpp's converter writes it: pooling type
+/// 4, labels `yes` / `no`, head [`DECODER_RANK_HEAD`] of shape `[2, hidden]`, `tokenizer.chat_template.rerank`).
+///
+/// # Errors
+/// Anything else that declares rank pooling is refused: a head read with the wrong labels would rank backwards
+/// (CWE-754). The template is bounded and must hold each placeholder once (CWE-20, CWE-400).
+fn decoder_rank_template(gguf: &GgufFile, family: &str, hidden: usize) -> Result<String> {
+    let labels = gguf
+        .get_meta(&format!("{family}.classifier.output_labels"))
+        .and_then(|v| v.as_string_array())
+        .unwrap_or_default();
+    let head_ok = gguf
+        .tensor_info(DECODER_RANK_HEAD)
+        .is_some_and(|t| t.row_major_shape == [2, hidden]);
+    if labels != ["yes", "no"] || !head_ok {
+        return fmt_err(format!(
+            "'{family}' reranker: only a yes/no head ('{DECODER_RANK_HEAD}' with the labels yes, no) is supported"
+        ));
+    }
+    gguf.get_meta("tokenizer.chat_template.rerank")
+        .and_then(|v| v.as_str())
+        .filter(|t| {
+            t.len() <= MAX_RANK_TEMPLATE
+                && t.matches("{query}").count() == 1
+                && t.matches("{document}").count() == 1
+        })
+        .map(str::to_owned)
+        .ok_or_else(|| Error::Format("reranker file has no usable rerank prompt template".into()))
 }
 
 /// Families whose embedding variant runs on the native decoder graph (the layers are ordinary attention layers).
@@ -427,12 +465,18 @@ pub fn gguf_embedding_spec(
         1 => "mean",
         2 => "cls",
         3 => "last",
+        4 if family == "qwen3" => "rank",
         0 => return fmt_err("embedding model declares no pooling type"),
         other => {
             return fmt_err(format!(
-                "embedding pooling type {other} is not supported (mean, cls, last are)"
+                "embedding pooling type {other} is not supported (mean, cls, last are, and the yes/no head of a \
+                 Qwen3 reranker)"
             ))
         }
+    };
+    let rank_template = match pooling {
+        "rank" => Some(decoder_rank_template(gguf, family, hidden)?),
+        _ => None,
     };
     // sentence-transformers Dense modules: `dense.0.weight`, `dense.1.weight`, ... chained from the model width.
     let mut dense = Vec::new();
@@ -469,6 +513,7 @@ pub fn gguf_embedding_spec(
         max_tokens,
         add_eos: flag("tokenizer.ggml.add_eos_token").unwrap_or(false),
         add_bos: flag("tokenizer.ggml.add_bos_token").unwrap_or(true),
+        rank_template,
     }))
 }
 
@@ -2526,7 +2571,7 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
             )
         }
         // `bert`, `nomic-bert`, `nomic-bert-moe`, `jina-bert-v2`, `modern-bert` run on the native encoder graph.
-        "jina-bert-v3" | "neo-bert" | "t5encoder" | "gemma-embedding" => {
+        "jina-bert-v3" | "neo-bert" | "t5encoder" => {
             return Some(format!(
                 "'{family}' is an embedding model: it turns text into vectors and cannot generate text, so it is not \
                  converted into a chat model"

@@ -2299,27 +2299,40 @@ pub(crate) fn api_error_response(e: RuntimeError) -> Response {
     ApiError(e).into_response()
 }
 
+/// The HTTP status and the `error` object of a failure: one source for plain answers and for the last chunk of a
+/// stream, whose status line is already sent when the generation fails.
+fn error_parts(e: &RuntimeError) -> (StatusCode, serde_json::Value) {
+    let (status, kind) = match e {
+        RuntimeError::Security(_) => (StatusCode::BAD_REQUEST, "security_error"),
+        RuntimeError::InvalidInput(_) => (StatusCode::BAD_REQUEST, "invalid_request_error"),
+        RuntimeError::ModelNotFound(_) => (StatusCode::NOT_FOUND, "model_not_found"),
+        RuntimeError::Format(_) | RuntimeError::Container(_) => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "model_format_error")
+        }
+        RuntimeError::Kernel(_) | RuntimeError::Io(_) | RuntimeError::Serialization(_) => {
+            (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+        }
+    };
+    (
+        status,
+        serde_json::json!({ "type": kind, "message": e.to_string() }),
+    )
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let (status, kind) = match &self.0 {
-            RuntimeError::Security(_) => (StatusCode::BAD_REQUEST, "security_error"),
-            RuntimeError::InvalidInput(_) => (StatusCode::BAD_REQUEST, "invalid_request_error"),
-            RuntimeError::ModelNotFound(_) => (StatusCode::NOT_FOUND, "model_not_found"),
-            RuntimeError::Format(_) | RuntimeError::Container(_) => {
-                (StatusCode::UNPROCESSABLE_ENTITY, "model_format_error")
-            }
-            RuntimeError::Kernel(_) | RuntimeError::Io(_) | RuntimeError::Serialization(_) => {
-                (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
-            }
-        };
-        let body = serde_json::json!({
-            "error": {
-                "type": kind,
-                "message": self.0.to_string(),
-            }
-        });
-        (status, Json(body)).into_response()
+        let (status, error) = error_parts(&self.0);
+        (status, Json(serde_json::json!({ "error": error }))).into_response()
     }
+}
+
+/// OpenAI `usage` of a finished generation (token counts only).
+fn usage_json(r: &GenerationResult) -> serde_json::Value {
+    serde_json::json!({
+        "prompt_tokens": r.prompt_tokens,
+        "completion_tokens": r.generated_tokens,
+        "total_tokens": r.prompt_tokens + r.generated_tokens
+    })
 }
 
 /// Routes the runtime serves in the P2P-AI profile (backend idea 13, C4 and C6); every other route answers 404.
@@ -4427,12 +4440,21 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
 /// Binds to `127.0.0.1:11436` by default (`NIST SC-7`). Another address than loopback is refused before a folder is
 /// made or a background task starts.
 pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
+    // The address is checked and the port taken before any background task starts, so a refused address or a port in
+    // use stops the program without side effects.
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
         .parse()
         .map_err(|e| RuntimeError::InvalidInput(format!("invalid bind address: {e}")))?;
+
     // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
     nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
         .map_err(RuntimeError::InvalidInput)?;
+    let listener = tokio::net::TcpListener::bind(addr).await.map_err(|e| {
+        RuntimeError::Io(std::io::Error::new(
+            e.kind(),
+            format!("cannot listen on {addr}: {e}"),
+        ))
+    })?;
     if !config.models_dir.exists() {
         fs::create_dir_all(&config.models_dir)?;
     }
@@ -4516,7 +4538,6 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         None => None,
     };
 
-    let listener = tokio::net::TcpListener::bind(addr).await?;
     // NTI-107: remember the bound port so in-process features (the catdb notebook) can reach this runtime's own
     // chat route over loopback. Only the port is kept; nothing is exposed.
     if let Ok(a) = listener.local_addr() {
@@ -4626,7 +4647,7 @@ async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
         // Version and API level (backend idea 12), so the desktop can warn on a mismatched build.
         "version": env!("CARGO_PKG_VERSION"),
         "api_version": 1,
-        "build": option_env!("NEXUS_BUILD_COMMIT").unwrap_or("unknown"),
+        "build": env!("NEXUS_BUILD_ID"),
         "models_loaded": loaded,
         "models_available": available,
         "simd": active_simd_name(),
@@ -5678,11 +5699,15 @@ pub(crate) async fn handle_v1_chat_completions(
                         "total_ms": r.total_ms,
                     })
                 });
+                let openai_usage = result.as_ref().ok().map(usage_json);
                 // MPX-7 / BML-11: a tool turn reports its thinking length and cap like every other turn.
                 let tool_think = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()));
                 let send_last = |mut chunk: serde_json::Value| {
                     if let Some(u) = &tool_usage {
                         chunk["nexus_usage"] = u.clone();
+                    }
+                    if let Some(u) = &openai_usage {
+                        chunk["usage"] = u.clone();
                     }
                     if let Some(t) = &tool_think {
                         chunk["nexus_think"] = t.clone();
@@ -5760,13 +5785,15 @@ pub(crate) async fn handle_v1_chat_completions(
                             send_last(c2);
                         }
                     }
-                    Err(_) => {
+                    Err(e) => {
                         let err_chunk = serde_json::json!({
                             "id": id_clone,
                             "object": "chat.completion.chunk",
                             "created": created,
                             "model": model_clone,
-                            "choices": [{ "index": 0, "delta": {}, "finish_reason": "error" }]
+                            "choices": [{ "index": 0, "delta": {}, "finish_reason": "error" }],
+                            // The reason, as in the answer of a request that is not streamed.
+                            "error": error_parts(&e).1
                         });
                         send_last(err_chunk);
                     }
@@ -5836,7 +5863,8 @@ pub(crate) async fn handle_v1_chat_completions(
                     }
                 };
                 if out.is_empty() {
-                    return true;
+                    // The content check holds this text back, so nothing is sent that would show a closed stream.
+                    return !crate::request_cancel::requested();
                 }
                 let mut ch = chat_chunk(&out);
                 crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
@@ -5876,6 +5904,10 @@ pub(crate) async fn handle_v1_chat_completions(
                     "total_ms": r.total_ms,
                 })
             });
+            // The same counts under the OpenAI name: routers and clients read them there and counted 0 without it.
+            let openai_usage = result.as_ref().ok().map(usage_json);
+            // The status line is sent already, so the reason of a failure travels in the last chunk.
+            let failure = result.as_ref().err().map(|e| error_parts(e).1);
             let finish = if blocked.is_some() {
                 "content_filter".to_string()
             } else {
@@ -5903,6 +5935,12 @@ pub(crate) async fn handle_v1_chat_completions(
             }
             if let Some(u) = usage {
                 final_chunk["nexus_usage"] = u;
+            }
+            if let Some(u) = openai_usage {
+                final_chunk["usage"] = u;
+            }
+            if let Some(e) = failure {
+                final_chunk["error"] = e;
             }
             if let Some(r) = &blocked {
                 final_chunk["nexus_content_blocked"] = serde_json::Value::String(r.clone());
@@ -6089,6 +6127,7 @@ async fn handle_v1_embeddings(
     .await
     .map_err(|e| RuntimeError::InvalidInput(format!("embedding task failed: {e}")))??;
     let tokens_used: usize = embedded.iter().map(|e| e.tokens).sum();
+    let truncated = embedded.iter().filter(|e| e.truncated).count();
     let data: Vec<serde_json::Value> = embedded
         .into_iter()
         .enumerate()
@@ -6106,6 +6145,8 @@ async fn handle_v1_embeddings(
         "model": clean_model,
         "usage": { "prompt_tokens": tokens_used, "total_tokens": tokens_used },
         "nexus_embedding_space": space,
+        // Inputs of which the model read only the beginning.
+        "nexus_truncated_inputs": truncated,
     }))
     .into_response())
 }
@@ -6146,8 +6187,10 @@ async fn handle_api_embed(
     .await
     .map_err(|e| RuntimeError::InvalidInput(format!("embedding task failed: {e}")))??;
     let tokens: usize = embedded.iter().map(|e| e.tokens).sum();
+    let truncated = embedded.iter().filter(|e| e.truncated).count();
     let vectors: Vec<Vec<f32>> = embedded.into_iter().map(|e| e.vector).collect();
     Ok(Json(serde_json::json!({
+        "nexus_truncated_inputs": truncated,
         "model": clean_model,
         "embeddings": vectors,
         "total_duration": started.elapsed().as_nanos() as u64,
@@ -6260,6 +6303,7 @@ async fn handle_v1_rerank(
     // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
     // embedding model keeps the bi-encoder cosine path below.
     if engine.is_reranker() {
+        let yes_no = engine.is_yes_no_reranker();
         let (docs, query, top_n) = (req.documents, req.query, req.top_n);
         let (docs, scored, tokens, truncated) = tokio::task::spawn_blocking(move || {
             let mut scored = Vec::with_capacity(docs.len());
@@ -6285,8 +6329,12 @@ async fn handle_v1_rerank(
             "results": results,
             "usage": { "prompt_tokens": tokens, "total_tokens": tokens },
             "nexus": {
-                "method": "cross-encoder",
-                "note": "relevance_score is the reranker's raw logit for the query/document pair (higher is more relevant)",
+                "method": if yes_no { "yes-no-reranker" } else { "cross-encoder" },
+                "note": if yes_no {
+                    "relevance_score is the model's probability that the document answers the query (0 to 1)"
+                } else {
+                    "relevance_score is the reranker's raw logit for the query/document pair (higher is more relevant)"
+                },
                 "truncated_pairs": truncated,
             },
         }))
@@ -6456,7 +6504,8 @@ async fn handle_v1_completions(
                         }
                     };
                     if out.is_empty() {
-                        return true;
+                        // As in the chat stream: nothing is sent here that would show a closed stream.
+                        return !crate::request_cancel::requested();
                     }
                     let mut ch = text_chunk(&out);
                     crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
@@ -6475,6 +6524,10 @@ async fn handle_v1_completions(
                 }
             }
 
+            // The same counts under the OpenAI name: routers and clients read them there and counted 0 without it.
+            let openai_usage = result.as_ref().ok().map(usage_json);
+            // The status line is sent already, so the reason of a failure travels in the last chunk.
+            let failure = result.as_ref().err().map(|e| error_parts(e).1);
             let finish = if blocked.is_some() {
                 "content_filter".to_string()
             } else {
@@ -6494,6 +6547,12 @@ async fn handle_v1_completions(
                     "finish_reason": finish
                 }]
             });
+            if let Some(u) = openai_usage {
+                final_chunk["usage"] = u;
+            }
+            if let Some(e) = failure {
+                final_chunk["error"] = e;
+            }
             crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -6678,9 +6737,61 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
     Json(serde_json::json!({ "models": models }))
 }
 
+/// Ollama `num_predict`: a count, or a negative number for "as long as it takes".
+///
+/// Security: "no limit" still ends at [`crate::MAX_GENERATION_TOKENS`] (CWE-400).
+fn ollama_num_predict<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<usize>, D::Error> {
+    Ok(Option::<i64>::deserialize(d)?
+        .map(|n| usize::try_from(n).unwrap_or(crate::MAX_GENERATION_TOKENS)))
+}
+
+/// Ollama `seed`: a number; a negative one asks for a random seed, as leaving it out does.
+fn ollama_seed<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<u64>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Seed {
+        Exact(u64),
+        Negative(#[allow(dead_code)] i64),
+    }
+    Ok(match Option::<Seed>::deserialize(d)? {
+        Some(Seed::Exact(n)) => Some(n),
+        Some(Seed::Negative(_)) | None => None,
+    })
+}
+
+/// `stop`: one text or a list of texts (Ollama and OpenAI clients send both). Count and length are checked with the
+/// other generation settings (`validate_stop_sequences`, CWE-400).
+fn one_or_many<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<Vec<String>>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Stop {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(Option::<Stop>::deserialize(d)?.map(|s| match s {
+        Stop::One(t) => vec![t],
+        Stop::Many(v) => v,
+    }))
+}
+
+/// A text or list that a client may also send as `null` (`content` beside tool calls): `null` is the empty value.
+fn null_as_default<'de, T, D>(d: D) -> std::result::Result<T, D::Error>
+where
+    T: Default + Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
 #[derive(Debug, Deserialize, Default)]
 struct OllamaOptions {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "ollama_num_predict")]
     num_predict: Option<usize>,
     #[serde(default)]
     temperature: Option<f32>,
@@ -6690,9 +6801,9 @@ struct OllamaOptions {
     top_p: Option<f32>,
     #[serde(default)]
     repeat_penalty: Option<f32>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "ollama_seed")]
     seed: Option<u64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "one_or_many")]
     stop: Option<Vec<String>>,
 }
 
@@ -6789,10 +6900,10 @@ struct OllamaChatRequest {
 #[derive(Debug, Deserialize)]
 struct OllamaChatMessage {
     role: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     content: String,
     /// Base64 pictures (no data-URL prefix), as Ollama clients send them.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     images: Vec<String>,
     /// An assistant message's earlier calls (`[{"function": {"name", "arguments"}}]`, PRC-19). Without this field
     /// they were dropped, so the model saw a result but not the call it had made.
@@ -7349,7 +7460,8 @@ async fn handle_api_chat(
     // NR-8, NBS-57: a tool call is parsed from the whole completed turn. A streamed request with tools is therefore
     // answered when the turn has ended, in one frame (as `/v1/chat/completions` does), never with half a call as text
     // (CWE-20). It used to be refused, and P2P-AI nodes always stream: no agent step worked on a NEXUS node.
-    let stream_enabled = req.stream.unwrap_or(false);
+    // Ollama streams unless the client says `stream: false`; its programs rely on that.
+    let stream_enabled = req.stream.unwrap_or(true);
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
@@ -7466,7 +7578,8 @@ async fn handle_api_chat(
                     }
                 };
                 if out.is_empty() {
-                    return true;
+                    // The content check holds this text back, so nothing is sent that would show a closed stream.
+                    return !crate::request_cancel::requested();
                 }
                 let spans = epi.as_mut().map(|e| e.push(&out)).unwrap_or_default();
                 tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()), spans)))
@@ -7819,7 +7932,8 @@ async fn handle_api_generate(
         opts.seed,
         opts.stop,
     )?;
-    let stream_enabled = req.stream.unwrap_or(false);
+    // Ollama streams unless the client says `stream: false`; its programs rely on that.
+    let stream_enabled = req.stream.unwrap_or(true);
     // MPI-5: raw-prompt streams can be injected into too (`"as": "text"` is the natural mode here).
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
     // MPX-7: thinking budget (on the open injection, or a private injector).
@@ -7899,7 +8013,8 @@ async fn handle_api_generate(
                     }
                 };
                 if out.is_empty() {
-                    return true;
+                    // The content check holds this text back, so nothing is sent that would show a closed stream.
+                    return !crate::request_cancel::requested();
                 }
                 tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
                     .is_ok()
@@ -8619,9 +8734,17 @@ async fn handle_nexus_models_convert(
             std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?);
         let _write_scope =
             nexus_ollama::write_guard::enter_scope(std::sync::Arc::clone(&write_guard));
-        let manifest = compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?;
+        // A PyTorch checkpoint goes through the sandboxed converter first (torch_source.rs).
+        let torch = crate::torch_source::prepare(Path::new(&source), &models_dir)?;
+        let compile_from = torch
+            .as_ref()
+            .map_or(source.clone(), |t| t.folder.to_string_lossy().into_owned());
+        let manifest =
+            compile_auto_format(&compile_from, None, &output_path_bg, &opts, resolved_fmt)?;
         crate::jobs::log_write_guard("conversion", &write_guard.report());
-        let source_path = std::path::PathBuf::from(&source);
+        let source_path = torch
+            .as_ref()
+            .map_or(std::path::PathBuf::from(&source), |t| t.checkpoint.clone());
         let mut entry = crate::conversion_lineage::build_entry(
             &source_path,
             &output_path_bg,
@@ -8631,6 +8754,9 @@ async fn handle_nexus_models_convert(
             None,
         )
         .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        if torch.is_some() {
+            entry.input.format = "pytorch".to_string();
+        }
         let gate = crate::fidelity_gate::evaluate(
             &manifest.source.quant_policy,
             entry.fidelity.mean_cosine_similarity,
@@ -8957,6 +9083,26 @@ fn confine_packed_files(
         .map_err(|e| ApiError(RuntimeError::Security(e.to_string())))
 }
 
+/// The path of a composite that `create`, `import_folder` or `import_ollama` writes. The file does not have to exist.
+///
+/// # Errors
+/// 400 for a name that is not a plain model name, or that leaves the models folder through a link.
+///
+/// # Security
+/// The name passes the model-name allow-list and the result stays inside `models_dir` (CWE-22, CWE-59), as with
+/// `/v1/nexus/composites/create`.
+fn composite_output_path(
+    models_dir: &Path,
+    out_name: &str,
+) -> std::result::Result<PathBuf, ApiError> {
+    let clean = validate_model_name(out_name.trim())?;
+    crate::unx_routes::resolve_confined_child(models_dir, &format!("{clean}.nxm")).map_err(|_| {
+        ApiError(RuntimeError::InvalidInput(
+            "the output must be a file directly inside the models folder".into(),
+        ))
+    })
+}
+
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
 /// a `.nxm` v2.1 composite. The composite is resolved inside `models_dir`
 /// (`CWE-22`); the component store lives at `models_dir/.nexus-composite-store`
@@ -9018,7 +9164,7 @@ async fn handle_composites_operate(
                     "composite output must end in `.nxm`".into(),
                 )));
             }
-            let path = resolve(&req.output_name)?;
+            let path = composite_output_path(&state.models_dir, out_name)?;
             let uuid = req.uuid.as_deref().ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("create needs `uuid`".into()))
             })?;
@@ -9198,7 +9344,7 @@ async fn handle_composites_operate(
                     "composite output must end in `.nxm`".into(),
                 )));
             }
-            let path = resolve(&req.output_name)?;
+            let path = composite_output_path(&state.models_dir, out_name)?;
             let uuid = req.uuid.as_deref().ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput(
                     "import_folder needs `uuid`".into(),
@@ -9238,7 +9384,7 @@ async fn handle_composites_operate(
                     "composite output must end in `.nxm`".into(),
                 )));
             }
-            let path = resolve(&req.output_name)?;
+            let path = composite_output_path(&state.models_dir, out_name)?;
             let uuid = req.uuid.as_deref().ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput(
                     "import_ollama needs `uuid`".into(),
@@ -12011,9 +12157,16 @@ fn build_gen_params(
     if let Some(rp) = repetition_penalty {
         params.repetition_penalty = rp;
     }
-    if let Some(s) = seed {
-        params.seed = s;
-    }
+    // Without a seed every answer is a new one, as with Ollama and OpenAI. A fixed default gave the same words again
+    // when a person asked again. The random number only picks words; it protects nothing. Should the system source
+    // fail, the fixed default stays.
+    params.seed = seed.unwrap_or_else(|| {
+        let mut raw = [0u8; 8];
+        match getrandom::getrandom(&mut raw) {
+            Ok(()) => u64::from_le_bytes(raw),
+            Err(_) => params.seed,
+        }
+    });
     if let Some(stops) = stop_sequences {
         params.stop_sequences = stops;
     }
@@ -13515,18 +13668,24 @@ async fn handle_v1_nexus_cogentic(
                     RuntimeError::InvalidInput("session id already exists".to_string()).into(),
                 );
             }
-            if sessions.len() >= COGENTIC_MAX_SESSIONS {
-                // Bounded memory: evict the lexicographically-first session id
-                // (deterministic; the response says nothing about the evicted
-                // session's content).
-                sessions.pop_first();
-            }
+            // Built first: a refused request must not cost an existing session.
             let sess = crate::cogentic::CogenticSession::new(
                 &parsed.session_id,
                 parsed.problem,
                 parsed.directions,
             )
             .map_err(RuntimeError::InvalidInput)?;
+            if sessions.len() >= COGENTIC_MAX_SESSIONS {
+                // SECURITY: bounded memory (CWE-400). The session created first goes; the response says nothing about
+                // its content.
+                let oldest = sessions
+                    .iter()
+                    .min_by_key(|(_, s)| s.created_seq())
+                    .map(|(id, _)| id.clone());
+                if let Some(id) = oldest {
+                    sessions.remove(&id);
+                }
+            }
             sessions.insert(parsed.session_id.clone(), sess);
             Ok(ok(serde_json::json!({
                 "ok": true,
@@ -14456,9 +14615,16 @@ async fn handle_v1_nexus_auto_plan(
         speed: req.speed,
         memory: req.memory,
     };
-    let bw = state.hardware.mem_bandwidth.clone().or_else(|| {
-        crate::mem_bandwidth::env_enabled().then(|| crate::mem_bandwidth::cached().clone())
-    });
+    // What the answers of this process have shown (None until enough of them ran on the CPU).
+    let decode_bytes_s = crate::decode_rate::typical_bytes_per_s();
+    let mut bw = state.hardware.mem_bandwidth.clone();
+    if bw.is_none() && (crate::mem_bandwidth::env_enabled() || decode_bytes_s.is_some()) {
+        // Measured once per process, on a blocking thread because it takes a moment. Without an observed decode speed
+        // nobody needs the number, so the plan stays instant then.
+        bw = tokio::task::spawn_blocking(|| crate::mem_bandwidth::cached().clone())
+            .await
+            .ok();
+    }
     let (physical_cores, logical_cpus) = state
         .hardware
         .cpu_topology
@@ -14478,7 +14644,10 @@ async fn handle_v1_nexus_auto_plan(
         peak_mb_s: bw.as_ref().filter(|b| b.peak_mb_s > 0).map(|b| b.peak_mb_s),
         ram_total_bytes: state.hardware.total_ram_bytes,
         kernel_pick: None, // not timed here; the reason tells the user to use `nexus-fit --kernel-pick`
-        eta: None, // no measured fit cards in this request; drafting stays off until known to pay
+        // Observed decode speed against the measured memory bandwidth; None keeps drafting off.
+        eta: decode_bytes_s.and_then(|b| {
+            crate::decode_rate::efficiency(b, bw.as_ref().map_or(0, |m| m.peak_mb_s))
+        }),
     };
     let settings = crate::auto_plan::plan(&facts, knobs)
         .map_err(|e| RuntimeError::InvalidInput(format!("auto plan: {e}")))?;
@@ -14562,9 +14731,8 @@ async fn handle_v1_nexus_auto_configure(
         cfg.ram_budget_mb = recommended.ram_budget_mb;
         cfg.gpu_offload_pct = recommended.gpu_offload_pct;
         cfg.mmap_lookahead_horizon_k = recommended.mmap_lookahead_horizon_k;
-        cfg.default_temperature = recommended.temperature;
-        cfg.default_top_k = recommended.top_k;
-        cfg.default_top_p = recommended.top_p;
+        // Temperature, top-k and top-p are a taste, not a fact about this computer: the saved ones stay. A saved 0.7
+        // would reach every program that names none, and prompt lookup only drafts at temperature 0.
         cfg.default_max_tokens = recommended.max_tokens;
         cfg.speculative_decoding = recommended.speculative_decoding;
         cfg.zero_skipping_enabled = recommended.zero_skipping_enabled;
@@ -14687,9 +14855,7 @@ async fn handle_v1_nexus_tune_for_device(
             cfg.ram_budget_mb = rec.ram_budget_mb;
             cfg.gpu_offload_pct = rec.gpu_offload_pct;
             cfg.mmap_lookahead_horizon_k = rec.mmap_lookahead_horizon_k;
-            cfg.default_temperature = rec.temperature;
-            cfg.default_top_k = rec.top_k;
-            cfg.default_top_p = rec.top_p;
+            // As in auto-configure: the sampling defaults are not a fact about this computer, so they stay.
             cfg.default_max_tokens = rec.max_tokens;
             cfg.speculative_decoding = rec.speculative_decoding;
             cfg.zero_skipping_enabled = rec.zero_skipping_enabled;
@@ -16223,6 +16389,8 @@ mod tests {
                 .unwrap();
                 assert_eq!(auto_res["ok"], serde_json::json!(true));
                 assert_eq!(auto_res["applied"], serde_json::json!(true));
+                // The sampling defaults are the person's: a suggestion for the computer does not change them.
+                assert_eq!(auto_res["runtime_config"]["default_temperature"], 0.0);
                 assert_eq!(
                     auto_res["recommended"]["model_mode"],
                     serde_json::json!(mode.as_str())
@@ -18548,10 +18716,26 @@ mod tests {
         assert_eq!(eval_resp.status(), reqwest::StatusCode::OK);
         let eval_json: serde_json::Value = eval_resp.json().await.unwrap();
         assert_eq!(eval_json["approved"], serde_json::json!(true));
-        assert!(eval_json["receipt_id"]
-            .as_str()
-            .unwrap()
-            .starts_with("nxquorum_"));
+        let receipt = eval_json["receipt_id"].as_str().unwrap().to_string();
+        assert!(receipt.starts_with("nxquorum_"));
+        // The receipt covers the votes: same votes, same receipt; one other vote with the same outcome, another one.
+        for (critic, same) in [(0.85, true), (0.86, false)] {
+            let again: serde_json::Value = client
+                .post(format!("{base_url}/v1/nexus/quorums/evaluate"))
+                .json(&serde_json::json!({
+                    "quorum_id": "custom_ui_quorum_test",
+                    "prompt": "Verify safe allocation",
+                    "candidate_scores": { "seat_builder": 0.9, "seat_critic": critic, "seat_judge": 0.92 }
+                }))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(again["approved"], serde_json::json!(true));
+            assert_eq!(again["receipt_id"] == receipt.as_str(), same, "{again}");
+        }
 
         // 6. Deleting built-in fails closed; deleting custom succeeds
         let del_builtin = client
@@ -18797,10 +18981,9 @@ mod tests {
                 .unwrap()
         }
 
-        // The output path must resolve under models_dir, so the target file
-        // is created empty first (the composite writer truncates it fresh).
+        // The output is a new file: `create` must not ask for one that is there already.
         let dir_path = base_dir.join("sec14_comp.nxm");
-        fs::write(&dir_path, b"").unwrap();
+        assert!(!dir_path.exists());
 
         // Build the composite over the live route: two packed components
         // with per-component licences.

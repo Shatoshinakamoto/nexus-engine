@@ -1623,12 +1623,21 @@ fn emit_encoder_gguf<S: TensorSink>(
             Some("jina-v1-en" | "modern-bert")
         )
         && !tokenizer.merges.is_empty();
-    if tokenizer.kind != "bert" && !hf_bpe {
+    // SentencePiece unigram (`t5`): the XLM-RoBERTa tokenizer of bge-m3, bge-reranker-v2-m3 and nomic-embed-text v2.
+    // It needs a score per token and the normaliser table.
+    let unigram = tokenizer.kind == "t5"
+        && tokenizer.scores.len() == tokenizer.vocab.len()
+        && tokenizer.charsmap_hex.is_some();
+    if tokenizer.kind != "bert" && !hf_bpe && !unigram {
         return Err(Error::Unsupported(format!(
-            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert', and BPE 'jina-v1-en' / \
-             'modern-bert' are)",
+            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert', BPE 'jina-v1-en' / \
+             'modern-bert', and SentencePiece unigram 't5' with scores and a character map are)",
             tokenizer.kind
         )));
+    }
+    if let Some(map) = tokenizer.charsmap_hex.as_deref().filter(|_| unigram) {
+        // SECURITY: a damaged or hostile table is refused here, not met while a request is tokenised (CWE-125).
+        crate::charsmap::decode(map)?;
     }
     let id = |key: &str| {
         gguf.get_meta(key)
@@ -2064,6 +2073,7 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
         chat_renderer: None,
         chat_template: None,
         system_prompt: None,
+        charsmap_hex: None,
     }
 }
 

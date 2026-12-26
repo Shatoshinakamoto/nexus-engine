@@ -121,6 +121,8 @@ pub mod dataset_ledger_export;
 pub(crate) mod day_log;
 pub mod decision;
 pub mod decode_loop;
+// How fast the last answers read the weights, for the Auto panel.
+pub mod decode_rate;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
@@ -551,6 +553,8 @@ pub mod tool_calls;
 pub mod tool_review;
 pub mod tool_share_connector;
 pub mod torch_convert;
+/// PyTorch checkpoints as the source of a normal conversion, through the sandboxed converter.
+pub mod torch_source;
 pub mod train_native;
 pub mod training_consent_link;
 pub mod unx_routes;

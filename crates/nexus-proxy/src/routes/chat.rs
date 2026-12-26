@@ -1153,7 +1153,9 @@ pub async fn api_chat_handler(
             ProxyError::BadRequest("Missing or empty required field 'messages'".to_string())
         })?;
 
-    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    // Ollama's rule: an answer is a stream unless the request says `"stream": false`. Ollama and the runtime both
+    // stream a request without the field, so it must be read the same way here.
+    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(true);
     // MPI-11: a streamed chat may ask to stay open for mid-prompt injection (routes/inject.rs). It needs a live
     // upstream and a stream; anything else is refused instead of silently ignoring the flag (CWE-20).
     let wants_inject = obj
@@ -1764,7 +1766,9 @@ pub async fn api_generate_handler(
         return load_model_only(&state, model).await;
     };
 
-    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    // Ollama's rule: an answer is a stream unless the request says `"stream": false`. Ollama and the runtime both
+    // stream a request without the field, so it must be read the same way here.
+    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(true);
     let session_id = obj
         .get("session_id")
         .and_then(Value::as_str)

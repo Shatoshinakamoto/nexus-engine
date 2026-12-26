@@ -36,6 +36,8 @@ pub mod arch;
 pub mod auto_throttle;
 pub mod bench_metrics;
 pub mod big_model;
+/// Checks the character map of SentencePiece unigram tokenizers.
+pub mod charsmap;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;
@@ -46,6 +48,7 @@ pub mod gpu_telemetry;
 pub mod hot_cache;
 pub mod integrity_watch;
 pub mod iq_dequant;
+pub mod mac_memory;
 pub mod moe_engram_converter;
 pub mod paging_guard;
 pub mod resource_monitor;
@@ -92,7 +95,7 @@ pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, gguf_embedding_spec,
     is_sensitive_tensor, AltUpSpec, ArchitectureConfig, AudioSpec, EmbeddingSpec, GatedDeltaSpec,
     LayerDescriptor, LayerKind, MlaSpec, ModelArchitectureKind, MoeRouting, VisionSpec,
-    NATIVE_EMBEDDING_FAMILIES, SUPPORTED_AUDIO_PROJECTORS,
+    DECODER_RANK_HEAD, NATIVE_EMBEDDING_FAMILIES, SUPPORTED_AUDIO_PROJECTORS,
 };
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,

@@ -511,7 +511,7 @@ impl GgufFile {
             });
         }
 
-        Ok(Self {
+        let mut file = Self {
             path: path_buf,
             version,
             alignment,
@@ -525,7 +525,9 @@ impl GgufFile {
             mmap,
             extra_shards: Vec::new(),
             member_offset: offset,
-        })
+        };
+        file.canonicalize_gemma_embedding();
+        Ok(file)
     }
 
     /// Opens a GGUF model that may be a split set (`<stem>-00001-of-0000N.gguf`, as written by `llama-gguf-split`).
@@ -581,6 +583,52 @@ impl GgufFile {
             }
         }
         Ok(base)
+    }
+
+    /// Reads a `gemma-embedding` file (EmbeddingGemma as llama.cpp's converter writes it) under the names of the
+    /// `gemma3` form of the same model, which Ollama publishes and the native graph runs: the metadata keys
+    /// `gemma-embedding.*` become `gemma3.*`, attention is marked bidirectional (llama.cpp fixes that in its code
+    /// and does not write it), and the projections `dense_2` / `dense_3` become `dense.0` / `dense.1`.
+    ///
+    /// Only names change: every offset, shape and type stays as the parser checked it. Any other file is untouched.
+    fn canonicalize_gemma_embedding(&mut self) {
+        const FROM: &str = "gemma-embedding";
+        if self.architecture() != Some(FROM) {
+            return;
+        }
+        let keys: Vec<String> = self
+            .metadata
+            .keys()
+            .filter(|k| k.starts_with("gemma-embedding."))
+            .cloned()
+            .collect();
+        for key in keys {
+            if let Some(value) = self.metadata.remove(&key) {
+                self.metadata
+                    .insert(format!("gemma3{}", &key[FROM.len()..]), value);
+            }
+        }
+        self.metadata.insert(
+            "general.architecture".into(),
+            GgufValue::String("gemma3".into()),
+        );
+        self.metadata
+            .entry("gemma3.attention.causal".into())
+            .or_insert(GgufValue::Bool(false));
+        for (from, to) in [
+            ("dense_2.weight", "dense.0.weight"),
+            ("dense_3.weight", "dense.1.weight"),
+        ] {
+            // SECURITY: a file that also holds the target name keeps both under their own names, so the index can
+            // never point one name at another tensor's bytes (CWE-345).
+            if self.tensor_index.contains_key(to) {
+                continue;
+            }
+            if let Some(i) = self.tensor_index.remove(from) {
+                self.tensors[i].name = to.into();
+                self.tensor_index.insert(to.into(), i);
+            }
+        }
     }
 
     /// Every file of the model with its size: the file itself, then shards 2..N of a split set.
@@ -708,7 +756,26 @@ impl GgufFile {
             .and_then(|v| v.as_str())
             .map(|s| s.to_string());
 
+        // The normaliser table of SentencePiece unigram files: an array of bytes (unsigned, or signed in old files).
+        let charsmap_hex = match self.get_meta("tokenizer.ggml.precompiled_charsmap") {
+            // SECURITY: bounded before it is copied (CWE-400); its structure is checked where it is used.
+            Some(GgufValue::Array(items)) if items.len() <= crate::charsmap::MAX_CHARSMAP_BYTES => {
+                items
+                    .iter()
+                    .map(|v| match *v {
+                        GgufValue::U8(b) => Some(b),
+                        GgufValue::I8(b) => Some(b as u8),
+                        _ => None,
+                    })
+                    .collect::<Option<Vec<u8>>>()
+                    .filter(|b| !b.is_empty())
+                    .map(hex::encode)
+            }
+            _ => None,
+        };
+
         Some(NexusTokenizer {
+            charsmap_hex,
             kind,
             pre_tokenizer,
             // GGUF records whether the tokenizer prepends BOS; absent keeps the legacy default (prepend).

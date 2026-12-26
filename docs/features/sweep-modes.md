@@ -93,7 +93,8 @@ only removes text, so check (2) is as strict as before.
 every mode. With the default window (4 slices of 1,500 characters) 256 cycles read at most about 1.5 million characters.
 A longer text is not read to its end, also not with `full`. The report then holds `stopped_early`, one sentence with the
 number of slices that were and were not read, next to `slices_visited`, `slices_total` and `coverage`. The desktop shows
-it. `stopped_early` is also set when `until_answered` or `incremental` used up `max_cycles` (default 32) without an
+it. Mode `cycles` says the same when the number of cycles you asked for left slices unread (since 2026-12-26).
+`stopped_early` is also set when `until_answered` or `incremental` used up `max_cycles` (default 32) without an
 answer. A finished sweep cannot be continued past 256 cycles. To read more text in one sweep, use larger slices
 (`slice_chars`) or more slices per cycle (`slices_per_cycle`, up to 64), as far as the model's context allows, or send the
 text in parts.

@@ -407,3 +407,45 @@ export function fitEstimateText(data: unknown, fmt: (n: number) => string, ctx?:
   const reason = typeof fit.reason === "string" ? fit.reason.slice(0, 300) : "";
   return [label ? `${label}.` : "", reason, `About ${fmt(total)} at ${at}.`].filter(Boolean).join(" ");
 }
+
+/** What the chat sends with a message: temperature, top-p and system prompt (undefined = do not send the field). */
+export interface ChatSettings {
+  temperature: number;
+  topP: number | undefined;
+  systemPrompt: string;
+}
+
+/** Values the person typed or a preset set for this window; `null` = nothing typed, so the saved value counts. */
+export interface ChatTyped {
+  temperature: string | null;
+  topP: string | null;
+  systemPrompt: string | null;
+}
+
+/** The chat's top-p when neither the person nor the model's saved settings give one. */
+export const DEFAULT_TOP_P = 0.92;
+
+/** The saved settings of `model`: My Models may save them under the listed name, the chat uses the same list, but one
+ *  side can carry the container suffix or Ollama's `:latest`. */
+export function savedFor(all: Record<string, ModelLoadSettings>, model: string): ModelLoadSettings | undefined {
+  const names = [model, `${model}.nxm`, model.replace(/\.nxm$/, ""), `${model}:latest`, model.replace(/:latest$/, "")];
+  // Own keys only: a model called "constructor" must not find a method of the object (CWE-1321).
+  const hit = names.find((n) => Object.hasOwn(all, n));
+  return hit === undefined ? undefined : all[hit];
+}
+
+/**
+ * The settings a message is sent with. Order: typed in the chat window, saved for the model (My Models), then the
+ * app's default. A typed value outside its range is ignored, as before (CWE-20).
+ */
+export function chatSettings(typed: ChatTyped, saved: ModelLoadSettings | undefined, defaultTemperature: number): ChatSettings {
+  const num = (text: string | null, ok: (n: number) => boolean) => {
+    const n = text === null || !text.trim() ? NaN : Number(text);
+    return Number.isFinite(n) && ok(n) ? n : undefined;
+  };
+  return {
+    temperature: num(typed.temperature, (n) => n >= 0 && n <= 2) ?? saved?.temperature ?? defaultTemperature,
+    topP: num(typed.topP, (n) => n > 0 && n <= 1) ?? (typed.topP === null ? saved?.topP || DEFAULT_TOP_P : undefined),
+    systemPrompt: typed.systemPrompt ?? saved?.systemPrompt ?? "",
+  };
+}
