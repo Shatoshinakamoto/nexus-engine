@@ -122,4 +122,4 @@ Rust crates, all already in the workspace: `regex`, `serde`, `serde_json`, `sha2
 
 ## 8. Test evidence
 
-RUNLINKS
+[kernel laboratory](../../HistoryTest/runs/2026-12-26_141423Z_audit-kernel_d6c051d/RUN.md), [all tests of the three crates](../../HistoryTest/runs/2026-12-26_141423Z_proxy_d6c051d/RUN.md), [desktop](../../HistoryTest/runs/2026-12-26_141424Z_claude-ui_d6c051d/RUN.md), [end-to-end](../../HistoryTest/runs/2026-12-26_141424Z_e2e_d6c051d/RUN.md).

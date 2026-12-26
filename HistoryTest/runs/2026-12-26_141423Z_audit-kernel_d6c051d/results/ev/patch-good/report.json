@@ -1,0 +1,186 @@
+{
+  "schema": "nexus-audit-report/v1",
+  "plan_sha256": "15e3970de2fda73f8ba5bf637f7fdbbb63be2c5e4f11b5716ec3446c9890c62b",
+  "target": "/home/user/nexus-engine/crates/nexus-audit/tests/data/patch-good",
+  "statement": "test project written for this test",
+  "started_unix": 1798289696,
+  "finished_unix": 1798290045,
+  "types": [
+    {
+      "id": "kernel-patch",
+      "name": "Linux kernel patch or patch series",
+      "group": "kernel",
+      "evidence": [
+        "0001-char-mem-keep-a-note.patch"
+      ],
+      "count": 1
+    }
+  ],
+  "steps": [
+    {
+      "id": "nx-rules",
+      "name": "Risky-API rules",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 84,
+      "findings": 0,
+      "notes": [
+        "1 files read"
+      ]
+    },
+    {
+      "id": "nx-ci",
+      "name": "Pipeline checks",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-container",
+      "name": "Container checks",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-elf",
+      "name": "Binary hardening",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-kconfig",
+      "name": "Kernel configuration",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-patch",
+      "name": "Patch review",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 44,
+      "findings": 0,
+      "notes": [
+        "1 files read"
+      ]
+    },
+    {
+      "id": "gitleaks",
+      "name": "Secret scan (Gitleaks)",
+      "state": "skipped",
+      "reason": "gitleaks is not installed, and no image was given for it",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "semgrep",
+      "name": "Static analysis (Semgrep)",
+      "state": "skipped",
+      "reason": "needs a folder of rules (--rules): runs have no network",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "osv-scanner",
+      "name": "Dependency advisories (OSV-Scanner)",
+      "state": "skipped",
+      "reason": "needs a downloaded advisory database (--advisory-db): runs have no network",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "kernel-apply",
+      "name": "Apply the patches",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 3873,
+      "findings": 0,
+      "notes": [
+        "1 patches, 1 files changed"
+      ]
+    },
+    {
+      "id": "kernel-checkpatch",
+      "name": "checkpatch",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 368,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "kernel-warnings",
+      "name": "Compiler and sparse warnings",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 18737,
+      "findings": 0,
+      "notes": [
+        "1 of 1 changed files compiled"
+      ]
+    },
+    {
+      "id": "kernel-build",
+      "name": "Kernel build",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 316166,
+      "findings": 0,
+      "notes": [
+        "built in 316 s"
+      ]
+    },
+    {
+      "id": "kernel-boot",
+      "name": "Boot in a virtual machine",
+      "state": "done",
+      "reason": "",
+      "isolation": "vm",
+      "ms": 9479,
+      "findings": 0,
+      "notes": [
+        "ran 9 s with an emulated processor"
+      ]
+    }
+  ],
+  "findings": [],
+  "notes": [
+    "docker is installed but does not answer"
+  ],
+  "record_sha256": "5e701e763faf268bc1bde8b213d233a5b2be38b75b54ee5176c3825dac4f5bba"
+}

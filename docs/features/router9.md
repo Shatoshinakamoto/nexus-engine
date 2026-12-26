@@ -94,6 +94,8 @@ Ideas from [LiteLLM](https://github.com/BerriAI/litellm) (MIT part only), own co
 
 Limits count what this router sees. Your provider's invoice is what you pay.
 
+Evidence: [all tests of the three crates](../../HistoryTest/runs/2026-12-26_141423Z_proxy_d6c051d/RUN.md).
+
 ## 2. How it works
 
 ```mermaid

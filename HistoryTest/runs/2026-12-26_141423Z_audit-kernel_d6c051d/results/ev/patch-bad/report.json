@@ -1,0 +1,199 @@
+{
+  "schema": "nexus-audit-report/v1",
+  "plan_sha256": "9f7f1e88d733b5ceb6b55d843d4f6a3ce026aa394b61e3dca0034efaec62aa9d",
+  "target": "/home/user/nexus-engine/crates/nexus-audit/tests/data/patch-bad",
+  "statement": "test project written for this test",
+  "started_unix": 1798289696,
+  "finished_unix": 1798290060,
+  "types": [
+    {
+      "id": "kernel-patch",
+      "name": "Linux kernel patch or patch series",
+      "group": "kernel",
+      "evidence": [
+        "0001-char-mem-keep-a-note.patch"
+      ],
+      "count": 1
+    }
+  ],
+  "steps": [
+    {
+      "id": "nx-rules",
+      "name": "Risky-API rules",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 64,
+      "findings": 0,
+      "notes": [
+        "1 files read"
+      ]
+    },
+    {
+      "id": "nx-ci",
+      "name": "Pipeline checks",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-container",
+      "name": "Container checks",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-elf",
+      "name": "Binary hardening",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-kconfig",
+      "name": "Kernel configuration",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": [
+        "0 files read"
+      ]
+    },
+    {
+      "id": "nx-patch",
+      "name": "Patch review",
+      "state": "done",
+      "reason": "",
+      "isolation": "built-in",
+      "ms": 24,
+      "findings": 0,
+      "notes": [
+        "1 files read"
+      ]
+    },
+    {
+      "id": "gitleaks",
+      "name": "Secret scan (Gitleaks)",
+      "state": "skipped",
+      "reason": "gitleaks is not installed, and no image was given for it",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "semgrep",
+      "name": "Static analysis (Semgrep)",
+      "state": "skipped",
+      "reason": "needs a folder of rules (--rules): runs have no network",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "osv-scanner",
+      "name": "Dependency advisories (OSV-Scanner)",
+      "state": "skipped",
+      "reason": "needs a downloaded advisory database (--advisory-db): runs have no network",
+      "isolation": "built-in",
+      "ms": 0,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "kernel-apply",
+      "name": "Apply the patches",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 3859,
+      "findings": 0,
+      "notes": [
+        "1 patches, 1 files changed"
+      ]
+    },
+    {
+      "id": "kernel-checkpatch",
+      "name": "checkpatch",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 353,
+      "findings": 0,
+      "notes": []
+    },
+    {
+      "id": "kernel-warnings",
+      "name": "Compiler and sparse warnings",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 19253,
+      "findings": 0,
+      "notes": [
+        "1 of 1 changed files compiled"
+      ]
+    },
+    {
+      "id": "kernel-build",
+      "name": "Kernel build",
+      "state": "done",
+      "reason": "",
+      "isolation": "process",
+      "ms": 306916,
+      "findings": 0,
+      "notes": [
+        "built in 306 s"
+      ]
+    },
+    {
+      "id": "kernel-boot",
+      "name": "Boot in a virtual machine",
+      "state": "done",
+      "reason": "",
+      "isolation": "vm",
+      "ms": 32978,
+      "findings": 1,
+      "notes": [
+        "ran 8 s with an emulated processor",
+        "control run without the patches: 0 of 1 reports are older than the patches"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "tool": "kernel-boot",
+      "rule": "kasan-out-of-bounds",
+      "level": "error",
+      "message": "BUG: KASAN: slab-out-of-bounds in write_null+0x8a/0x9f (line 151 of kernel/logs/boot.txt)",
+      "path": "",
+      "line": 0,
+      "cwe": "CWE-119",
+      "fingerprint": "6b99b29166d80d67f4fe2c93748bf140",
+      "verification": "unverified"
+    }
+  ],
+  "notes": [
+    "docker is installed but does not answer"
+  ],
+  "record_sha256": "35bf61f468de815778496281529ec7cea5acda474920f9205108dadebd2281d9"
+}

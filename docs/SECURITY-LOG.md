@@ -7,7 +7,7 @@
 - **Why it is secure now:** a hostile file that breaks a scanner stays in the sandbox (NIST SC-39, SC-7), a report no longer claims work that was not done (AU-3), and no agent can approve by itself (AC-3).
 - **Residual risk:** bubblewrap shares the kernel of this computer; use a pinned container or the virtual machine for code you do not trust. Findings are leads. App keys are only as safe as the program that holds them.
 - **Dependencies:** no crate that was not in the workspace already. OSV looked up on 2026-12-26 for all 929 locked crates: the six advisories already known in the workspace (chrono, paste, proc-macro-error, rsa, rustls-pemfile, ttf-parser); none is a dependency of `nexus-audit`.
-- **Verification:** RUNLINKS
+- **Verification:** [kernel laboratory](../HistoryTest/runs/2026-12-26_141423Z_audit-kernel_d6c051d/RUN.md), [all tests of the three crates](../HistoryTest/runs/2026-12-26_141423Z_proxy_d6c051d/RUN.md), [desktop](../HistoryTest/runs/2026-12-26_141424Z_claude-ui_d6c051d/RUN.md), [end-to-end](../HistoryTest/runs/2026-12-26_141424Z_e2e_d6c051d/RUN.md).
 
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
