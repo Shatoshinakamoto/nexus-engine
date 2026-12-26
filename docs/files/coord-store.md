@@ -16,18 +16,22 @@ Pretty-printed JSON, UTF-8, at most 8 MiB; version 1. A damaged or over-cap file
 | Key | Type | Cap | Description |
 |---|---|---|---|
 | `version`, `rev` | number | – | Format version (1) and change counter. |
-| `roles` | list | 2,000 | `{threadId "th_…", projectId, role coordinator\|worker, title ≤200, status working\|waiting\|blocked\|review\|done, waitingOn ≤200, progress [{text, state todo\|doing\|done}] ≤24, updatedAt}`; one coordinator per project. |
+| `roles` | list | 2,000 | `{threadId "th_…", projectId, role coordinator\|worker, title ≤200, titleOrigin? ("remote agent" for a title set over MCP; such a title is not in the thread's context), status working\|waiting\|blocked\|review\|done, waitingOn ≤200, progress [{text, state todo\|doing\|done}] ≤24, updatedAt}`; one coordinator per project. |
 | `messages` | list | 5,000 | `{id "ms_…", projectId, from (thread, person, system), to (thread or person), kind note\|relay\|turn\|handoff\|directive\|decision\|lease-expired, trust person\|model\|system, text ≤8,000, cites [{messageId, text, at}] ≤8, relayedBy?, origin?, at, deliveredAt?}`. |
 | `resources` | list | 64 | `{id "rs_…", projectId, name, capacity 1-64, leaseSecs 60-86,400 (default 3,600), order fifo\|fair\|manual, backfill, holders [{threadId, units, note, since, until}], queue [{threadId, units, note, joinedAt, skipped}] ≤64, heldMs [[thread, ms]], createdAt}`. |
-| `rules` | list | 500 | `{id "ru_…", projectId ("" = every project), text ≤2,000, quote ≤4,000 (the person's own words), saidAt, status active\|suggested\|retired, addedBy}`. |
+| `rules` | list | 500 active, 500 retired | `{id "ru_…", projectId ("" = every project), text ≤2,000, quote ≤4,000 (the person's own words), saidAt, status active\|suggested\|retired, addedBy, origin? ("remote agent" for a suggestion that came in over MCP)}`. At most 50 suggestions wait per project; they take no place from the active rules. When a 501st rule is retired, the oldest retired one goes. |
 | `decisions` | list | 1,000 | `{id "dc_…", projectId, threadId, question ≤300, options [{label ≤40, consequence ≤200}] 2-4, recommended, reason ≤200, reversible (default false), status open\|answered\|auto\|withdrawn, chosen?, at, answeredAt?}`. |
 | `memory` | list | 200 | `{projectId, name (slug a-z 0-9 -, ≤64), description ≤80, body ≤4 KB, updatedAt, updatedBy}`. |
+| `proposedMemory` | list | 50 per project; with all waiting suggestions 3 MiB | Notes written over MCP that wait for the person, in the form of `memory`. In no prompt and no export. A file from before 2026-12-26 has no such key; that is fine. |
 | `settings` | list | – | `{projectId, autoDecide (default false), copyCoordinator (default false), replyBudget (0..20, default 2, 0 = off; CWF-12)}`. A file with a budget above 20 is refused. |
 | `log` | list | 500 | `{at, who, text ≤300}`. |
 
 Times are milliseconds since the Unix epoch.
 
 ## Actions
+
+Every text of every action is checked for keys, tokens and passwords (`nexus_redact::find_secret`). A hit refuses the
+whole action; nothing is stored and the answer does not repeat the secret.
 
 | Action | Who | Payload | Effect |
 |---|---|---|---|
@@ -42,13 +46,14 @@ Times are milliseconds since the Unix epoch.
 | `queueOrder` | coordinator / person | `resourceId, order [thread ids]` | New order (a `fair` queue becomes `manual`); grants what fits. |
 | `release` / `renew` | holder (person may release any) | `resourceId, threadId?` | Release grants the next waiters and posts "your turn" + a handoff note to the coordinator. |
 | `ruleAdd` / `ruleAccept` / `ruleRetire` | person | `projectId?, text, quote?` / `id` | Standing rules. |
-| `ruleSuggest` | anyone | `projectId?, text, quote?` | A suggested rule (not sent to threads until accepted). |
+| `ruleSuggest` | person; a thread with a role, for its own project | `projectId?, text, quote?` | A suggested rule (not sent to threads until accepted). |
 | `decisionAsk` | own thread / person | `threadId?, question, options, recommended, reason?, reversible?` | Auto-decided only if `autoDecide` is on and `reversible` is true. |
 | `decisionAnswer` | person | `id, chosen` | Sends the answer to the asking thread as person words. |
 | `decisionWithdraw` | asking thread / person | `id` | Withdraws an open decision. |
 | `directivePost` | person | `projectId, text, saveAsRule?` | Person words to every thread not done. |
 | `settingsSet` | person | `projectId, autoDecide?, copyCoordinator?, replyBudget? (0..20)` | Project switches. |
-| `memoryWrite` / `memoryRemove` | anyone | `projectId, name, description, body` / `projectId, name` | Project memory notes. |
+| `memoryWrite` / `memoryRemove` | person; a thread with a role, in its own project | `projectId, name, description, body` / `projectId, name` (a thread can leave `projectId` out) | Project memory notes. Over MCP a written note goes to `proposedMemory`, and `memoryRemove` takes back only a note that still waits. |
+| `memoryAccept` / `memoryDecline` | person | `projectId, name, hash` / `projectId, name` | Moves a waiting note into `memory` (it replaces a note of the same name), or drops it. `hash` stands in `coord show` and in the `proposedMemory` of the view. When the note changed after you read it, the hash no longer fits and the note keeps waiting. |
 
 ## Export layout (`coord export`)
 
@@ -58,11 +63,14 @@ Times are milliseconds since the Unix epoch.
 <DIR>/STANDING-RULES.md         active rules, dated, with the person's words as > quotes
 <DIR>/memory/MEMORY.md          index: one line per note, a Markdown link to the note file plus its description
 <DIR>/memory/<name>.md          front matter name/description/metadata.modified, then the body
-<DIR>/manifest.json             {"schema":"nexus-project-memory/v1","snapshot_utc","privacy","redaction_rules":[],"files":[{"path","sha256","bytes"}]}
+<DIR>/manifest.json             {"schema":"nexus-project-memory/v1","snapshot_utc","privacy","redaction_rules":[…],"files":[{"path","sha256","bytes"}]}
 ```
 
+`redaction_rules` names what ran: `nexus-redact:keys` for a private export; `nexus-redact` and `R01`-`R10` for a public
+one. A text that still holds a secret after that is left out with a note in its place.
+
 Agreed 2026-12-07 with the thread that copies Claude's project memory into each repository
-(`scripts/sync_project_memory.py` there handles redaction for public repositories).
+(`scripts/sync_project_memory.py` there does its own redaction for public repositories).
 
 ## Import (`coord import`)
 

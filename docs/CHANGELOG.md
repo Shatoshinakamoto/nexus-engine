@@ -9,6 +9,74 @@
 ### Measured
 - New set 8 (48 documents, written blind, each asked once): authors **85.4%** (41 of 48, target 90%), organisation 79.2 (target 85), overall **88.5** (target 90), title 83.3, date 93.8, type 89.6, language 100.0; 1 ungrounded values. [Run](../HistoryTest/runs/2026-12-26_122946Z_front-matter-nti153_98a3c34/RUN.md).
 
+## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
+
+### Added
+- [Hand-off folder](features/handoff-folder.md): NEXUS Desktop writes one Develop project as a plain folder, `<project>.nexus-handoff`, and imports such a folder after a preview. The card **Share this project** in the
+  IDE / ADE tab does both. It shows every text that the import would add or change, asks about every record that
+  differs, and says afterwards what was done.
+- [Format page](files/nexus-handoff-format.md) for `nexus-handoff/v1` and its board `develop-export/v2`. Any program may read and write the format.
+- Actions `handoffPreview`, `handoffExport`, `handoffOpen` and `handoffApply` of `develop.act`, for the person only.
+- Items, checks and notes have a revision, a mark when their text came from a file, and room for fields of another program. Deleted records leave an id without any text ([board file](files/develop-board.md)).
+
+### Changed
+- For a model, imported items and checks stand in a block marked as imported data, not instructions. The full JSON of the board starts with a sentence that says which records are imported.
+- A model can no longer approve a check that came from an imported file, not even with [Bypass permissions](features/develop-tab.md#bypass-permissions). The person approves it in Checks.
+- The approval window says when a check came from an imported file.
+- Records imported with `boardImport` (`develop-export/v1`) are marked as imported. The import itself gives the same result as before.
+
+## 2026-12-26 - Outside agents: read-only switch, notes that wait for you, and a secret check (FQK-7, FQK-13)
+
+### Added
+- `nexus-develop mcp --read-only`: offers only the read tools and refuses every change (FQK-7). It is a guard rail, not a wall: an agent that can start programs can still run `nexus-develop act`.
+- `budgetTokens` (32 to 32000) for `develop_read` and `coord_read` (FQK-7). Whole lines are shown, and the last line says how many were left out. Only a line longer than its whole share is cut, at a word, with `[...]`.
+- `coord act memoryAccept` and `memoryDecline`; `coord show` lists the rules and notes that wait for you, with the whole text of a note and its hash. `memoryAccept` needs that hash, so you accept the text you read.
+- The help text and the command page explain how to use the NEXUS board from any IDE or terminal.
+- The Coordinator tab lists the memory notes of outside agents that wait, with the whole text and Accept and Decline. A
+  suggested rule shows where it came from.
+
+### Changed
+- Rule suggestions and memory notes that an agent sends over MCP wait for the person and are in no prompt and no export until accepted. At most 50 of each wait per project, and 3 MiB in all projects together.
+- A thread title that an agent sets over MCP is no longer in that thread's prompt.
+- The coordinator refuses a text that holds a key, a token or a password, and does not repeat it in the answer (FQK-13).
+- One list of secret shapes in `nexus-redact` for the coordinator, exports, the settings share and share packages (`nxred3`). It knows more token kinds, tokens in pasted logs and links, keys without an end line, and passwords in links, tables and Markdown.
+- At most 60 changes a minute over MCP and 20 for one channel, counted on disk.
+- `coord export` cleans private exports too, and `manifest.json` names the rules that ran.
+- Project instructions that are too long for a prompt now end with `[...]` instead of in the middle of a word.
+
+### Fixed
+- Many suggestions or notes in one project can no longer block another project or the person's own rules.
+- A damaged rate-limit file or a clock that goes back no longer lifts the limit.
+- On Windows, `git checkout` with a path such as `/etc/hosts` now counts as a command that can lose work, as on Linux.
+- `ui-smoke` knows the new tab names and checks that sandboxed runs are off until the person switches them on.
+
+Runs of the three entries of this day: [Linux](../HistoryTest/runs/2026-12-26_152115Z_claude-rust_28b1a30/RUN.md), [the window](../HistoryTest/runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md), Windows PC
+[1](../HistoryTest/runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md),
+[2](../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c/RUN.md) and
+[3](../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c-2/RUN.md).
+
+## 2026-12-26 - NEXUS Desktop: choose your IDE
+
+### Added
+- The **IDE / ADE** tab has a page [Choose your IDE](features/ide-chooser.md) (plan row FQK-3). It shows which IDE NEXUS
+  opens for you, says whether the program is on this computer, and starts it after your yes. It looks in one fixed place
+  for each system, or at the file that you pick in the system's file dialog.
+- `ide-choice.json` ([page](configuration/ide-choice-json.md)): your choice, the picked file and the program that you
+  allowed. Only the page writes it, and only after a system pop-up. A settings import, a share code, an agent or a tool
+  cannot change it.
+- Builds made for testing (Cargo feature `experimental-external-ide`) have a switch for a second tile: Kairos, a separate
+  program by haelyra under AGPL-3.0-only (FQK-4). NEXUS cannot open it yet. Public builds do not have the switch.
+- The rules of the [external IDE contract](files/external-ide-contract.md) that do not depend on Windows, with tests that
+  compare the code with the page (FQK-43). No IDE is registered, so nothing uses them yet.
+- Two test programs: `fqk_ide_start` starts a stand-in program and checks its arguments, environment and folder on Linux
+  and Windows; `fqk_external_ide` fails when a normal build shows the switch for other IDEs.
+
+### Changed
+- The tab is no longer marked "Soon" and now also shows at the Power level. The Simple level still hides it. The panel that connects an IDE to workspaces and
+  endpoints is now at the end of the page.
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): status of the rows, the owner's decision of 2026-12-26, how the
+  first version came about, and launch rule 7 (our own IDE needs more names in its environment).
+
 ## 2026-12-26 - LoRA training on another machine: a provider that works by its owner's limits, a requester that measures itself
 
 ### Added

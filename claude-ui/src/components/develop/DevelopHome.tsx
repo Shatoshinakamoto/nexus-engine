@@ -45,7 +45,7 @@ export function ArtifactViewer({ note, onClose, onOpenThread }: { note: DevNote;
         <span className="row small">
           <Badge tone="info">{fmt}</Badge>
           <span className="muted">
-            {note.author === "model" ? "Made by a model" : "Written by you"} · {fmtRelative(note.updatedAt)}
+            {note.origin || note.author === "imported" ? "Came from a file" : note.author === "model" ? "Made by a model" : "Written by you"} · {fmtRelative(note.updatedAt)}
           </span>
         </span>
       }

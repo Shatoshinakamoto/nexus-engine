@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c04cd0245503bc26b3de16a9ec629de8481010edad002f2a2fac069d72e59e2e",
+   "size": 1641
+  },
+  "command.txt": {
+   "sha256": "681e17e7edddce08a2cb080f64c3fe42df109eacbab135a474f561d5fef6450b",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "c50218544ea3939571b809c62209dfffba4cc930def8d5807628fa0f43c7a588",
+   "size": 130
+  },
+  "logs/ci3-core.log": {
+   "sha256": "87c4e0c061f7a46736710892ee45db3b455b9b4d150fbc15cd54ba6a62110036",
+   "size": 68152
+  },
+  "results/summary.txt": {
+   "sha256": "c5ac4149023ccc1291a88e6b91c53f61920810e7b03e2d6c8010eea322100133",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f645b1c81f0b5666f9a4f421e46887dfac34a7cc3eae595d12ae40deb72687db",
+  "run_id": "2026-12-26_150906Z_claude-rust_dd4477c-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T15:21:15Z",
+  "commit": "28b1a304b2d8ab5c969e70715aa18c9247bf1da5",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:21:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_152115Z_claude-rust_28b1a30",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 826,
+  "record": "imported",
+  "redactions": {
+   "logs/ci3-core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "FocusQueue and Kairos-IDE concepts plan",
+  "shortened_logs": [],
+  "skipped": 20,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Core library with the chooser, the hand-off folder and the secret check",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
