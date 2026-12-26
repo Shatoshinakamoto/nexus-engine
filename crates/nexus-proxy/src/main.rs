@@ -155,8 +155,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         );
     } else {
         // A broken list stops the start here too, not only the first request that needs it.
-        nexus_proxy::engine_registry::EngineRegistry::from_env()
-            .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES: {e}"))?;
+        nexus_proxy::engine_registry::EngineRegistry::from_env()?;
     }
     if args.router9 {
         nexus_proxy::server::turn_on_router9();

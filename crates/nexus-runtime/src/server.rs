@@ -1111,11 +1111,14 @@ impl RuntimeAppState {
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
         // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
-        // tokens and NEXUS_PREFIX_CACHE_MIB). SECURITY: off in the p2p-ai profile, where a hit would leak another
+        // NEXUS_PREFIX_CACHE_TOKENS and NEXUS_PREFIX_CACHE_MIB). SECURITY: off in the p2p-ai profile, where a hit would leak another
         // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins. Ephemeral mode keeps
         // it off whatever the environment says.
         if crate::engine::server_prefix_cache_default(batching.enabled) {
-            arc.enable_prefix_cache(crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
+            arc.enable_prefix_cache(
+                crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES,
+                crate::engine::prefix_cache_tokens_from_env(),
+            );
         }
         // NXDB-32 (opt-in, NEXUS_PREFIX_DISK_DIR): keep reused prompt prefixes of this model on disk across restarts.
         // Only where the prefix cache is on; never in the p2p-ai profile (`prefix_disk::forbid`). A folder that

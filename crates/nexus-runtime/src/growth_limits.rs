@@ -503,69 +503,7 @@ pub fn resolve(
     Ok((limits, path))
 }
 
-/// Free bytes available to this (non-root) user on the volume holding
-/// `path`. `None` when the OS call fails or the platform is unsupported.
-pub fn free_disk_bytes(path: &Path) -> Option<u64> {
-    imp::free_disk_bytes(path)
-}
-
-#[cfg(unix)]
-mod imp {
-    use std::ffi::CString;
-    use std::os::unix::ffi::OsStrExt;
-    use std::path::Path;
-
-    pub fn free_disk_bytes(path: &Path) -> Option<u64> {
-        let c = CString::new(path.as_os_str().as_bytes()).ok()?;
-        // SAFETY: `c` is a valid NUL-terminated string for the whole call and
-        // `st` is a zeroed, correctly sized out-parameter that statvfs fills.
-        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
-        let rc = unsafe { libc::statvfs(c.as_ptr(), &mut st) };
-        if rc != 0 {
-            return None;
-        }
-        // f_bavail = blocks available to unprivileged users (not f_bfree,
-        // which includes the root reserve the user cannot use).
-        (st.f_bavail as u64).checked_mul(st.f_frsize as u64)
-    }
-}
-
-#[cfg(windows)]
-mod imp {
-    use std::os::windows::ffi::OsStrExt;
-    use std::path::Path;
-
-    pub fn free_disk_bytes(path: &Path) -> Option<u64> {
-        let wide: Vec<u16> = path
-            .as_os_str()
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect();
-        let mut avail: u64 = 0;
-        // SAFETY: `wide` is NUL-terminated and outlives the call; the two
-        // unused out-parameters may be null per the API contract.
-        let ok = unsafe {
-            windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(
-                wide.as_ptr(),
-                &mut avail,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-            )
-        };
-        if ok == 0 {
-            None
-        } else {
-            Some(avail)
-        }
-    }
-}
-
-#[cfg(not(any(unix, windows)))]
-mod imp {
-    pub fn free_disk_bytes(_path: &Path) -> Option<u64> {
-        None
-    }
-}
+pub use nexus_ollama::write_guard::free_disk_bytes;
 
 /// The folder whose volume an output lands on: the output's parent, or
 /// the path itself when it is a folder.

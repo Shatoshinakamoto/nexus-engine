@@ -1600,10 +1600,7 @@ pub fn write_update_file(out: &Path, bytes: &[u8]) -> Result<(), String> {
     let part = PathBuf::from(format!("{}.part", out.display()));
     // DRV-15: the job's drive write guard (floor, slowdown pause, throttle), if it entered one; the floor is
     // checked before the .part file exists so a refusal leaves nothing behind (CWE-400, CWE-459).
-    let dir = out
-        .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from("."));
+    let dir = crate::growth_limits::volume_probe_dir(out);
     nexus_ollama::write_guard::check_scope_floor(&dir, bytes.len() as u64)
         .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
     let res = (|| -> Result<(), String> {
@@ -2424,6 +2421,12 @@ mod tests {
                 .starts_with("disk-floor:"));
             assert!(!refused.exists());
             assert!(!d.join("refused.nxu.part").exists());
+            // SECURITY: a bare file name goes to the current folder, which has the same floor (CWE-400).
+            let bare = Path::new("refused-by-the-floor.nxu");
+            assert!(write_update_file(bare, &bytes)
+                .unwrap_err()
+                .starts_with("disk-floor:"));
+            assert!(!bare.exists());
         }
         write_update_file(&out, &bytes).unwrap();
         assert!(write_update_file(&out, &bytes).is_err(), "never overwrites");

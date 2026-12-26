@@ -159,15 +159,19 @@ impl EngineRegistry {
     }
 
     /// Parses and validates raw JSON into an `EngineRegistry` (fail closed on malformed JSON, duplicate labels, or SSRF).
+    ///
+    /// # Errors
+    /// What is wrong with the list. The caller names where the list came from (variable or option), so that the name
+    /// stands in the message once.
     pub fn from_raw(raw: &str, remote: RemoteUpstreams) -> Result<Option<Self>, String> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             return Ok(None);
         }
         let engines: Vec<RegisteredEngine> = serde_json::from_str(trimmed)
-            .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES JSON: {e}"))?;
+            .map_err(|e| format!("not a JSON list of engines: {e}"))?;
         if engines.len() > 64 {
-            return Err("NEXUS_REGISTERED_ENGINES exceeds 64-engine cap".into());
+            return Err("more than 64 engines".into());
         }
         Self::new(engines, remote).map(Some)
     }
@@ -200,17 +204,21 @@ impl EngineRegistry {
 
     /// Loads and validates `--registered-engines` CLI override or `NEXUS_REGISTERED_ENGINES` env JSON array.
     /// Returns `Ok(None)` when unset or blank; fails closed on invalid JSON, duplicate labels, or SSRF URLs.
+    ///
+    /// # Errors
+    /// `invalid <option or variable>: <what is wrong>`, ready to be shown.
     pub fn from_env() -> Result<Option<Self>, String> {
         let raw_owned;
-        let raw = if let Some(cli) = CLI_REGISTERED_ENGINES.get() {
-            cli.as_str()
+        let (source, raw) = if let Some(cli) = CLI_REGISTERED_ENGINES.get() {
+            ("--registered-engines", cli.as_str())
         } else if let Ok(env_val) = std::env::var("NEXUS_REGISTERED_ENGINES") {
             raw_owned = env_val;
-            raw_owned.as_str()
+            ("NEXUS_REGISTERED_ENGINES", raw_owned.as_str())
         } else {
             return Ok(None);
         };
         Self::from_raw(raw, RemoteUpstreams::from_env())
+            .map_err(|e| format!("invalid {source}: {e}"))
     }
 
     /// Returns a redacted list of engines (safe for Desktop Settings UI; tokens never returned).
@@ -297,6 +305,9 @@ mod tests {
             EngineRegistry::from_command_line(with_token, RemoteUpstreams::Refused).unwrap_err();
         assert!(refused.contains("NEXUS_REGISTERED_ENGINES"));
         assert!(!refused.contains("secret-tok-2"));
+        // The list itself does not name the variable: `from_env` and the command line put their own name in front.
+        let broken = EngineRegistry::from_raw("[{", RemoteUpstreams::Refused).unwrap_err();
+        assert!(broken.starts_with("not a JSON list of engines"), "{broken}");
         // The same list without a token, or with an empty one, stays fine; other refusals stay the same.
         for ok in [
             r#"[{"label":"a","url":"http://127.0.0.1:8000","models":["m"]}]"#,

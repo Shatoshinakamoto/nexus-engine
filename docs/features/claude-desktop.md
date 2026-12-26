@@ -58,6 +58,9 @@ Captured from the live compiled `claude-rust` Tauri 2 desktop binary running aga
 | Activity (Hash-Chained Audit Log) | ![NEXUS Desktop Activity](../screenshots/nexus_desktop_09_activity.png) |
 | First-Run Setup Wizard (`/?first-run`) | ![NEXUS Desktop First-Run Wizard](../screenshots/nexus_desktop_10_first_run.png) |
 
+The pictures were taken by 20 December 2026. The Runtime page has changed since: the line "GPU offload 50 %" under "Current
+settings" is gone, because no code used that number.
+
 ## 2. How it works
 
 ### Electron shell (removed)
