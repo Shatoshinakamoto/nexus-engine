@@ -15,10 +15,13 @@
   [files/site-lab-specs.md](files/site-lab-specs.md)).
 - **All 19 tutorials and 12 examples** are written again. Every step was run with a build of the current source on Linux and shows the
   real answer; a second reader ran them again. The list of pages that the page check had to skip is empty.
-- 14 more guides follow the code of 26 December. The pages about web addresses, tokens and the router follow the new check on who may call
-  the local services ([features/local-request-gate.md](features/local-request-gate.md)).
+- 16 more guides follow the code of 26 December. The pages about web addresses, tokens and the router follow the new check on who may call
+  the local services ([features/local-request-gate.md](features/local-request-gate.md)), and the guide to distillation explains
+  [LoRA training on another computer](features/lora-training-service.md).
 - `site/tools/serve.mjs` does the slash step before the redirects, as the public host does, and a test follows every old
   address in `site/vercel.json` to a page.
+- `site/tools/capture.mjs` refuses an unknown option or entry, and an error reply no longer replaces a good recording. The recordings
+  that the site shows are new ([commands/site-tools.md](commands/site-tools.md)).
 - `site/tools/browse.mjs --live` opens one page every two seconds and stops after three refusals in a row
   ([commands/site-browse.md](commands/site-browse.md)).
 
