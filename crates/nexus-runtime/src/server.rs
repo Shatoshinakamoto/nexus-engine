@@ -5301,6 +5301,8 @@ pub(crate) async fn handle_v1_chat_completions(
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
+    // CAP-415 / CAP-437: an over-long request is folded when `NEXUS_CONTEXT_FOLD_WORDS` is set.
+    crate::context_live::apply(&mut messages)?;
     add_env_chat_context(&mut messages, req.nexus_auto_context);
     // catdb: routed, category-related context from the local category database (explicit `nexus_catdb`, or a
     // database bound to this model when `auto_bound` is on); see [`add_catdb_chat_context`].
@@ -7166,6 +7168,8 @@ async fn handle_api_chat(
             })
         })
         .collect::<Result<_>>()?;
+    // CAP-415 / CAP-437: an over-long request is folded when `NEXUS_CONTEXT_FOLD_WORDS` is set.
+    crate::context_live::apply(&mut messages)?;
     add_env_chat_context(&mut messages, req.nexus_auto_context);
     // catdb, then NXDB-39: context of a category database and of an NXDB store (each explicit, or auto-bound), the
     // same hooks in the same order as `/v1/chat/completions`.
