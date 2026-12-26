@@ -230,8 +230,10 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/gpu-safety.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/growth-limits.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/guard-override-ttl.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/handoff-folder.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/held-tool-calls.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/hybrid-signatures.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/ide-chooser.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/idle-suspension.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/iq-quant-dequant.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/kernel-mount-probe.html</loc></url>
@@ -386,6 +388,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/embodb-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/environment-variables.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/growth-limits.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/ide-choice-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/lora-provider-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/mcp-servers.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/network-training.html</loc></url>
@@ -564,6 +567,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/local-http-reviewed.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/localai-collection.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/model-shelf.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/nexus-handoff-format.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/nexus-ir-manifest.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/nexus-stun-servers.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/nxn-format.html</loc></url>

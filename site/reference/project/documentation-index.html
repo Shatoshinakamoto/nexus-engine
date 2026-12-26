@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (230)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (24)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
@@ -1148,7 +1148,7 @@
 </tr>
 <tr>
 <td><a href="../roadmap/focusqueue-kairos-concepts-plan.html"><code>docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code></a></td>
-<td>Plan (2026-12-22, FQK ids): concepts from FocusQueue (no licence published, ideas only) and Kairos-IDE (AGPL-3.0-only, ideas only) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge (FQK-1..43), the &quot;Choose your IDE&quot; design with Kairos as an optional separate program, the hand-off folder, credits, the owner's licence decision (licences stay; Kairos-derived code only in a separate AGPL-3.0 fork) and the letter to the author (ready, not sent). Nothing built yet.</td>
+<td>Plan (2026-12-22, FQK ids): concepts from FocusQueue (no licence published, ideas only) and Kairos-IDE (AGPL-3.0-only, ideas only) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge (FQK-1..43), the &quot;Choose your IDE&quot; design with Kairos as an optional separate program, the hand-off folder, credits, the owner's licence decision (licences stay; Kairos-derived code only in a separate AGPL-3.0 fork) and the letter to the author (ready, not sent). Being built since 2026-12-26; section 5 has the status of each row.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1382,6 +1382,14 @@
 <td><code>nexus</code> terminal coding agent (CLI-2): how it works, how it is secured, model-size findings (2026-12-07).</td>
 </tr>
 <tr>
+<td><a href="../features/handoff-folder.html"><code>docs/features/handoff-folder.md</code></a></td>
+<td>Hand-off folder (Experimental, 2026-12-26): write a Develop project as a folder for another program and import one with a preview (plan rows FQK-6 and FQK-42).</td>
+</tr>
+<tr>
+<td><a href="../features/ide-chooser.html"><code>docs/features/ide-chooser.md</code></a></td>
+<td>Choose your IDE (Experimental, 2026-12-26, plan row FQK-3): which IDE NEXUS Desktop opens, the checks of its program file, the Open button, and the optional second tile that only test builds have.</td>
+</tr>
+<tr>
 <td><a href="../features/develop-tab.html"><code>docs/features/develop-tab.md</code></a></td>
 <td>NEXUS Desktop Develop tab (Experimental): threads, agents &amp; swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: <a href="../roadmap/develop-tab-and-nexus-cli-plan.html"><code>roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</code></a>.</td>
 </tr>
@@ -1536,6 +1544,10 @@
 <tr>
 <td><a href="../features/remote-hands-presence.html"><code>docs/features/remote-hands-presence.md</code></a></td>
 <td>Remote hands &quot;I'm here&quot; switch (ENW-33): desktop card and runtime route that keep a presence file for a <code>p2phands</code> provider, so the person at the computer stops remote work with one click.</td>
+</tr>
+<tr>
+<td><a href="../configuration/ide-choice-json.html"><code>docs/configuration/ide-choice-json.md</code></a></td>
+<td><code>ide-choice.json</code>: the chosen IDE, the picked program file and the program you allowed. Written only by the page after your yes.</td>
 </tr>
 <tr>
 <td><a href="../configuration/embodb-json.html"><code>docs/configuration/embodb-json.md</code></a></td>
@@ -2198,7 +2210,11 @@
 </tr>
 <tr>
 <td><a href="../files/external-ide-contract.html"><code>docs/files/external-ide-contract.md</code></a></td>
-<td>Draft, nothing built: how NEXUS Desktop will find, check and open a separate IDE on Windows through a small control program (<code>nexus-external-ide</code> version 1, plan row FQK-43).</td>
+<td>Draft, partly built: how NEXUS Desktop will find, check and open a separate IDE on Windows through a small control program (<code>nexus-external-ide</code> version 1, plan row FQK-43).</td>
+</tr>
+<tr>
+<td><a href="../files/nexus-handoff-format.html"><code>docs/files/nexus-handoff-format.md</code></a></td>
+<td>Format of the hand-off folder <code>nexus-handoff/v1</code> and its board <code>develop-export/v2</code>: files, fields, limits, and what a reader refuses.</td>
 </tr>
 <tr>
 <td><a href="../files/egress-allowlist.html"><code>docs/files/egress-allowlist.md</code></a></td>

@@ -1,0 +1,90 @@
+warning: constant `MAX_DEPTH` is never used
+  --> core\src\git_index.rs:45:7
+   |
+45 | const MAX_DEPTH: usize = 64;
+   |       ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_SMALL_FILE` is never used
+  --> core\src\git_index.rs:46:7
+   |
+46 | const MAX_SMALL_FILE: u64 = 64 << 10;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACKED_REFS` is never used
+  --> core\src\git_index.rs:47:7
+   |
+47 | const MAX_PACKED_REFS: u64 = 32 << 20;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `MAX_LOOSE_OBJECT` is never used
+  --> core\src\git_index.rs:48:7
+   |
+48 | const MAX_LOOSE_OBJECT: u64 = 16 << 20;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACK_INDEXES` is never used
+  --> core\src\git_index.rs:49:7
+   |
+49 | const MAX_PACK_INDEXES: usize = 256;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `EMPTY_BLOB` is never used
+  --> core\src\git_index.rs:59:7
+   |
+59 | const EMPTY_BLOB: [u8; OID_LEN] = [
+   |       ^^^^^^^^^^
+
+warning: constant `BUSY_MARKERS` is never used
+   --> core\src\git_index.rs:491:7
+    |
+491 | const BUSY_MARKERS: [&str; 10] = [
+    |       ^^^^^^^^^^^^
+
+warning: function `config_unusual` is never used
+   --> core\src\git_index.rs:534:4
+    |
+534 | fn config_unusual(text: &[u8]) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `hex_oid` is never used
+   --> core\src\git_index.rs:749:4
+    |
+749 | fn hex_oid(s: &[u8]) -> Option<[u8; OID_LEN]> {
+    |    ^^^^^^^
+
+warning: function `safe_branch_ref` is never used
+   --> core\src\git_index.rs:768:4
+    |
+768 | fn safe_branch_ref(r: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `inflate_prefix` is never used
+   --> core\src\git_index.rs:827:4
+    |
+827 | fn inflate_prefix(z: &[u8], limit: usize) -> Option<Vec<u8>> {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `pack_object_header` is never used
+   --> core\src\git_index.rs:920:4
+    |
+920 | fn pack_object_header(b: &[u8]) -> Option<(u8, usize)> {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `idx_lookup` is never used
+   --> core\src\git_index.rs:938:4
+    |
+938 | fn idx_lookup<R: std::io::Read + std::io::Seek>(
+    |    ^^^^^^^^^^
+
+warning: `claude-rust-core` (lib) generated 13 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.98s
+     Running tests\fqk_ide_start.rs (A:\nexus-tests\fqk-ide\target\debug\build\claude-rust-core/eeff380dafebaafc\out\fqk_ide_start-eeff380dafebaafc.exe)
+ok: no arguments, the right folder, 53 environment names and no other
+ok: an early end is reported
+ok: a running program is left alone
+ok: a path through a link is refused
+ok: a program that others can change is refused
+ok: a folder that others can change is refused
+all checks passed
