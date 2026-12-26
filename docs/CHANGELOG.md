@@ -78,6 +78,8 @@ was corrected was compared with the code first.
   were rounded in one's favour, and parts described as missing that exist by now. The page about clients says how to
   start the runtime behind the proxy.
 - `scripts/qa05-image-reproducibility.py` had a check that could never fail.
+- Four desktop tests hold on Windows when the temporary folder lies on a drive that other accounts may change: they close
+  their folder first. The check of the IDE's program did not change; it refuses a program in such a folder.
 - `scripts/verify-run11-requirements.py` accepted one date only.
 - README and the install page name the Visual C++ runtime that the Windows programs need.
 
