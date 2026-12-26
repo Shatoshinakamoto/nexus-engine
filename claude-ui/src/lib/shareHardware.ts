@@ -106,7 +106,7 @@ export function hardwareSummary(s: HardwareScores): string {
     return "This computer collects no benchmark results. Switch on \"Share benchmark results\" and \"Share community packages\" under Swarm to see what others measured.";
   if (!s.files.length)
     return `None of the ${s.records} benchmark records on this computer is a recent result (${s.maxAgeDays} days) for a file of this item.`;
-  const mine = `your computer (processor, ${s.ramGib} GB of memory)`;
+  const mine = `yours (processor, ${s.ramGib} GB of memory)`;
   const like = s.files.some((f) => f.classes.some((c) => c.like));
   return like ? `Measured on computers like ${mine}, and on others.` : `Nobody has measured this on a computer like ${mine} yet. These are other kinds of computers.`;
 }

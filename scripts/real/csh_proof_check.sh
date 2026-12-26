@@ -227,6 +227,14 @@ want "without record sharing nothing is claimed" "^\(False, 0, \[\]\)$" "$(field
 want "scores by hardware need the token" '^40[13]$' "$(curl -s -o /dev/null -w '%{http_code}' "$U/v1/nexus/swarm/share/hardware?cid=$CID")"
 want "scores for an address that is none" '^422$' "$(hw '..%2Fx' | tail -1)"
 want "scores for an item that is not here" '^404$' "$(hw bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy | tail -1)"
+# The swarm runs from here on; it asks no outside server and does not listen on the LAN.
+"$BIN" swarm set lan_listen off > /dev/null
+python3 -I - "$NEXUS_SWARM_SETTINGS" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1])); s["stun_servers"] = []
+json.dump(s, open(sys.argv[1], "w"))
+PY
+stop; start NEXUS_SWARM_NETWORK=1
 CONSENT="$(field 'd["consent"]["version"]' "$(curl -s "${A[@]}" "$U/v1/nexus/swarm/settings")")"
 want "record sharing is switched on" '^200$' "$(post settings -d '{"enabled":true,"accept_consent":'"$CONSENT"',"share_community":true,"share_bench":true,"lan_listen":false}' | tail -1)"
 for _ in $(seq 60); do grep -q '"running":true' <<< "$(curl -s "${A[@]}" "$U/v1/nexus/swarm/bench/status")" && break; sleep 0.5; done

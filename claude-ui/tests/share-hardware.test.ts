@@ -24,7 +24,7 @@ describe("scores for hardware like yours", () => {
   it("puts computers like this one first", () => {
     const s = withClass({ like_yours: true, hosts: 3, peak_memory_mib: 2048 })!;
     assert.deepEqual(s.files[0].classes.map((c) => [c.name, c.like]), [["cpu-avx2-32g", true], ["gpu-24g", false]]);
-    assert.match(hardwareSummary(s), /^Measured on computers like your computer \(processor, 32 GB/);
+    assert.match(hardwareSummary(s), /^Measured on computers like yours \(processor, 32 GB/);
     assert.equal(claimsText(s.files[0].classes[0]), "They say: 7.5 tokens per second, 2.0 GB of memory at the peak.");
     assert.match(hardwareSummary(read()!), /^Nobody has measured this on a computer like/);
   });
