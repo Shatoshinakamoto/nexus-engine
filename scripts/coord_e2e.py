@@ -158,6 +158,13 @@ def main():
         check("directive reaches all three threads as person words", all(got), got)
 
         A.act("memoryWrite", {"projectId": pj, "name": "pc-run-queue", "description": "order of PC runs", "body": "One heavy run at a time; next thread is told automatically."})
+        # FQK-7: a note that came in over MCP waits. It reaches the prompts and the export once the person accepts it.
+        before, _, _ = A.tool("coord_read", {})
+        shown = subprocess.run([binary, f"--nexus-data-dir={data}", "coord", "show", "--json"], capture_output=True, text=True, timeout=30)
+        note = json.loads(shown.stdout)["proposedMemory"][0]
+        person(binary, data, "coord", "act", "memoryAccept", json.dumps({"projectId": pj, "name": note["name"], "hash": note["hash"]}))
+        after, _, _ = A.tool("coord_read", {})
+        check("a note over MCP waits for the person", "pc-run-queue" not in before and "pc-run-queue" in after, [before, after])
         for m in (C, A, B):
             m.close()
 

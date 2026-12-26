@@ -1,12 +1,15 @@
 // File: crates/nexus-swarm/src/mdns_discovery.rs
 //
+// Status: library with tests. No NEXUS program uses it yet: the running swarm finds peers on the local network with
+// `crate::discovery` only, announces nothing by mDNS and pins no keys (there is no setting for it).
+//
 // Purpose: wire the standards-compliant mDNS/DNS-SD codec (`crate::mdns`, RFC 6762/6763) and the
 // trust-on-first-use key pin store (`crate::tofu`) onto the hardened LAN multicast socket built in
 // `crate::discovery`, so that a NEXUS node (a) is discoverable on the local link by any standard
 // DNS-SD browser (Avahi, Bonjour, `dns-sd`) under `_nexus._udp.local`, and (b) remembers the
 // Ed25519 identity key each discovered peer first advertised and refuses, fail-closed, a later key
 // change under the same name (LAN MITM / impersonation detection). This is roadmap P02
-// (mDNS-DNS-SD-ZeroConf + LAN-TLS-Ed25519-TOFU) joined into one working discovery path.
+// (mDNS-DNS-SD-ZeroConf + LAN-TLS-Ed25519-TOFU) joined into one discovery path for a program to call.
 //
 // Inputs / trust boundary: untrusted multicast datagrams from the local link. Everything parsed here
 // is attacker-controlled. A discovered peer is a HINT only: its addresses must still pass the same

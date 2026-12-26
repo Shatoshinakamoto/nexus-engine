@@ -1,0 +1,192 @@
+---
+title: Workflows and missions
+description: Chain tool calls into one run, let a mission check the result, record macros, and store bigger jobs that your own worker programs pick up.
+group: Agents and tools
+order: 15
+status: tested
+status_note: The routes have an archived run on Linux, and the rules of missions and macros have unit tests. Nothing here was tried on Windows.
+ref: docs/features/workflow-v1-runtime.md, docs/features/tool-catalog.md, docs/features/mcp-gateway.md
+lab: tool-pipeline
+tutorial: mcp-airlock-and-sandbox
+---
+# Workflows and missions
+
+:::plain In plain English
+A **workflow** is a list of tool calls that run one after the other, for example "read this file, then show what
+changed". You build it once and run it with one click. A **mission** adds a goal and a few simple checks, so you see at
+once whether the run did what you wanted. NEXUS runs only reading steps on its own. A step that can change something
+stops and asks you first.
+There is also a second, bigger kind called a **job record**. NEXUS only keeps the books for it: which tasks exist, who
+took them, what came out. Your own programs do the work.
+:::
+
+## Two different things with similar names
+
+| | Step workflow | Job record (workflow-v1) |
+|---|---|---|
+| Who does the work | NEXUS, step by step, while you wait | Your own worker programs |
+| Order | A plain list, top to bottom | Tasks that can wait for other tasks |
+| Where | Desktop: **Workflows**. Route: `POST /nexus/workflows/execute` | Desktop: **Workflows › Distributed v1**. Routes under `/v1/nexus/workflows` |
+| On by default | Yes | No: it needs a management token or a list of people |
+| State | Ready to use | Being built; see [what is missing](#what-is-not-there-yet) |
+
+## Build and run a step workflow
+
+In the desktop, open **Workflows**.
+
+1. In **Build and run**, add a step and choose a tool. Four tools are built in: finding tools, recalling this session's
+   memories, reading part of a stored result, and setting the state of a task. Your registered tools appear in the same
+   list.
+2. Fill in the values as JSON. Each step shows whether it only reads, writes, or can destroy something.
+3. Click **Run (asks to confirm)**. The result of every step appears beside it.
+4. Click **Save** to keep the workflow under **Saved**.
+
+**Templates** has four ready ones to start from. **History** keeps the newest 50 runs. Saved workflows, runs, missions
+and macros are stored encrypted on your computer.
+
+The same from a terminal, with the proxy running:
+
+```bash
+curl -s http://127.0.0.1:11435/nexus/workflows/execute \
+  -H 'Content-Type: application/json' \
+  -d '{"session_id":"demo","steps":[
+        {"tool_name":"virtual:capability.find","args":{"description":"check repository status"}},
+        {"tool_name":"virtual:memory.recall","args":{"query":"repository","budget_tokens":256}}]}'
+```
+
+The answer has a `status` (`completed` or `paused`), the number of `completed_steps` and one result per step.
+
+### When a run pauses
+
+A run stops at the first step it may not do, and the steps before it have already run. `paused_at_step` counts from 0.
+
+| Why | What to do |
+|---|---|
+| The tool is unknown, or can change something and nobody allowed it | Allow its exact name in the gateway settings; see [how models call tools](tool-calls.html) |
+| The tool is set to **Ask me first** | Say yes in **Activity › Held tool calls**, then send the remaining steps again |
+| The run is sandboxed and the step writes | Run it without the sandbox switch, or take the step out |
+
+## Missions: did it work?
+
+A mission is a goal in your words, one saved workflow, and up to 12 checks. It passes only when every check passes.
+You can check that the run finished without pausing, that every step or one chosen step succeeded, and that an output
+contains or does not contain some text.
+
+The checks compare plain text and ignore upper and lower case. They do not understand meaning: "contains *passed*" is
+also true for "0 tests passed". Choose words that appear only when it worked.
+
+**Run missions in a sandbox** lets a mission run reading steps only. Every step that writes pauses the run. It is off
+until you switch it on.
+
+## Macros: record what you just did
+
+Switch on **Record into a macro** in **Tools** and run your tools as usual. Under **Workflows › Macros** you give the
+recording a name. A value you copied from one result into the next tool becomes a link between the steps, and values
+you name become fields to fill in. A macro stops at the first step that fails. Each stored macro carries a seal, and
+one that was changed afterwards is refused.
+
+**Loop Engineering** on the same page helps you plan a longer job for a coding agent: goal, branch, two models that
+check each other, and limits. It writes the plan as text. It does not start anything.
+
+## Job records for your own workers
+
+Use this when several programs share one bigger job. The proxy stores the job in its database, hands each task to one
+worker at a time and writes down every change in order.
+
+Start the proxy with a token of your own:
+
+```bash
+export NEXUS_MANAGEMENT_TOKEN="$(openssl rand -hex 32)"
+nexus-proxy --port 11435
+```
+
+Save a job as `job.json`. The numbers are up to you, and each job number can be used once:
+
+```json
+{
+  "schema_version": "1.0",
+  "job_id": "job:report-1",
+  "tenant_id": "tenant:home",
+  "owner_id": "user:me",
+  "project_id": "project:notes",
+  "created_at": "2026-12-26T09:00:00Z",
+  "policy_snapshot_id": "policy:default",
+  "requested_egress": "none",
+  "budget": { "max_wall_time_ms": 600000 },
+  "tasks": [
+    {
+      "task_id": "task:read",
+      "kind": "files.read",
+      "input_artifacts": [],
+      "required_capabilities": ["filesystem.read"],
+      "depends_on": [],
+      "budget": { "max_wall_time_ms": 60000 }
+    }
+  ]
+}
+```
+
+```bash
+B=http://127.0.0.1:11435/v1/nexus/workflows
+A="Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
+curl -s -X POST "$B" -H "$A" -H 'Content-Type: application/json' --data @job.json
+curl -s "$B/job:report-1/events?tenant_id=tenant:home" -H "$A"
+```
+
+The first answer says `"status":"queued"` and `"execution":"persisted_only"`: the job is stored and nothing runs yet.
+
+In the desktop, save the same token under **Settings › Keys** with the name `nexus_workflow_token`. **Workflows ›
+Distributed v1** can then store a job with one task and show its state and its events.
+
+```mermaid alt="A person stores a job in the proxy, a worker takes a task on loan, does it and reports back, and the person reads the events"
+sequenceDiagram
+  participant You
+  participant Proxy as NEXUS proxy
+  participant Worker as Your worker program
+  You->>Proxy: store the job
+  Worker->>Proxy: take a task (claim)
+  Proxy-->>Worker: on loan for a limited time
+  Worker->>Worker: do the work
+  Worker->>Proxy: still working (renew)
+  Worker->>Proxy: done or failed (complete)
+  You->>Proxy: read the events
+```
+
+A loan (the code calls it a *lease*) lasts 60 seconds unless the worker asks for 1 second to 1 hour. A second worker
+that wants the same task gets an error (409). A worker can also store files with the job, and you can record an approval
+or the result of a check.
+
+| Limit | Value |
+|---|---|
+| Tasks in one job | 1,024 |
+| Size of one job | 16 MiB |
+| One stored file / all files of a tenant | 16 MiB / 128 MiB |
+| Unfinished jobs of a tenant | 128 |
+
+A **tenant** is a name that keeps the jobs of different people or teams apart. Someone who asks with another tenant's
+name gets "not found". To give people their own tokens, set `NEXUS_WORKFLOW_PRINCIPALS`; the
+[reference page](../reference/features/workflow-v1-runtime.html) lists every route.
+
+:::secure What is checked
+- **Deny by default.** An unknown tool pauses the run (CWE-862). The risk level comes from your settings, never from the
+  request.
+- **Bounded.** The desktop allows 32 steps, 64 KiB of values per step and 256 KiB per run (CWE-400).
+- **Job records need a token** (NIST AC-3), and a web page from another site is refused (CWE-346). A tenant name in a
+  request is not proof of who you are; the token is.
+- **The job is checked before it is stored.** Unknown fields, circles between tasks and missing time limits are refused
+  (CWE-20).
+- **One loan at a time.** Taking a task happens in one database step, so two workers cannot both get it (CWE-362).
+- **Keep the management token to yourself.** It opens every tenant. Never put it in a web page, a worker or a prompt.
+:::
+
+## What is not there yet
+
+:::honest Honest limits
+- **NEXUS does not run the tasks of a job record.** You need your own worker program, and NEXUS ships none.
+- **Tasks that wait for another task are not released yet** when that task is done, and the job itself stays at "queued"
+  until you cancel it. So today a job is useful with tasks that do not wait for each other.
+- Sending jobs to other computers is planned and not connected.
+- [The archived run](repo:HistoryTest/runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md) covers the routes on Linux
+  with 17 requests. Nobody has tried them, or the desktop view, by hand on Windows.
+- The public download of 17 December does not have the job records. Build from source to use them.
+:::

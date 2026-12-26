@@ -62,9 +62,9 @@ usage:
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
 Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
-take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
+take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
-[--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+[--reviews FILE]... --reviews-trust TRUST [--reviewed-only]: several reviewers' lists, your own trusted
 reviewer keys and quorums (docs/files/bench-review-trust.md).
 An option that a command does not take, an option without its value or given twice, and a wrong number of arguments
 stop the tool with exit code 2 before any file is read. Write ./-name for a file whose name starts with a dash.
@@ -316,7 +316,7 @@ card is needed: a computer does not need a card to believe its own records.
 | Option | Argument | Default | What it does and its security effect |
 |---|---|---|---|
 | `--key` | 64 hex | required | This computer's result-signing public key (`sign-result` prints it as `key`). **Only results signed by it count**, so a record copied from another computer never lifts a model (CWE-345) |
-| `--models-dir` | folder | one of the two is required | Every plain `.gguf` or `.safetensors` file directly in the folder is a candidate. Each file is hashed to its content id (the value `nexus-share cid` and `p2pbench own` give), so a file name alone never stands for a model. Links, folders and other files are skipped (CWE-59); at most 1,000 files. Hashing reads every file once: about 6 seconds per GB |
+| `--models-dir` | folder | one of the two is required | Every plain weight file directly in the folder is a candidate: `.gguf`, `.safetensors`, `.nexus`, `.nxm` and `.dbrt`, the same types as the runtime's own pick. Each file is hashed to its content id (the value `nexus-share cid` and `p2pbench own` give), so a file name alone never stands for a model. A model folder in the NXDB format (with a `model.nxdbp` file) is a candidate too; its id comes from its checked catalog, and its layers are not hashed again. Links, other folders and other files are skipped (CWE-59); at most 1,000 candidates. Hashing reads every weight file once: about 6 seconds per GB |
 | `--candidates` | file | one of the two is required | JSON list `[{"name": "...", "model_cid": "bafy...", "bytes": N}]` from a caller that already knows the content ids. Names of 1..200 characters without control characters; unknown fields, bad ids and more than 10,000 entries are refused (`bad_candidates`, `too_many_candidates`). **The caller vouches for these ids**: use `--models-dir` when in doubt |
 | `--benchmark`, `--min`, `--min-items`, `--max-age-days`, `--confident`, `--now`, `--require-pq` | | as `host check` | Same meaning as in `host check` |
 | `--hardware` | text | any | Count only results measured on this hardware text (for a computer that changed its GPU) |
@@ -442,6 +442,19 @@ nexus-bench evidence-check evidence.jsonl
 # Advanced: named records only, ML-DSA-65 required, appended to the lines kept beside a lineage record
 nexus-bench evidence run-gsm8k.json run-mmlu-pro.json --model-file merged.gguf --require-pq >> lineage.evidence.jsonl
 ```
+
+## Two commands that measure no model and no router
+
+**`router-compare [--repetitions N] [--seed N]`** prints a plan: the order in which the NEXUS proxy, 9router and
+OmniRoute would take turns in a fair comparison (1 to 1,000 rounds, 30 by default; the same seed, 42 by default, gives
+the same order). It starts and tests no router. The output says `"measured": false` and `"planned_rounds"`;
+`schedule_sample` shows the first six rounds. No program runs the comparison yet, so the desktop page "OmniRoute"
+shows "Not tested" for all three.
+
+**`connectome [--neurons N] [--ticks N]`** times the sparse simulator of spiking neurons (1 to 100,000 neurons, 64 by
+default; 1 to 10,000 ticks, 32 by default). The network is a plain ring that the command makes itself. It reads no
+connectome data set, and the output says `"graph": "synthetic_ring"`. Do not quote its numbers as a result on brain
+data.
 
 ## Output and exit codes
 

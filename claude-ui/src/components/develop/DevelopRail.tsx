@@ -6,13 +6,14 @@
  *          Brainstorm & Research), Recents, and Archived. It stays the same on every Develop section, so the person
  *          always sees the chats under each project.
  *          NTI-38 (Bionic-style project view): each chat row shows a spinner while its model answers and a dot when
- *          an answer arrived that the person has not opened yet (lib/thread-activity; memory only, never saved).
+ *          an answer arrived that the person has not opened yet (lib/thread-activity; memory only, never saved). A
+ *          chat whose answer waits for the person's decision (views/developReplies.ts) shows an exclamation mark.
  * Inputs: the board (from the shell), the current project, section and thread. Outputs: navigation callbacks and
  *         star changes through `act` (`projectUpdate` / `threadUpdate` with `starred`).
  * Security: every value renders as React text (CWE-79). The search box is plain substring matching (no regular
  *           expression from input; CWE-1333). Stars are allowed for both actors; archiving a project is person-only
  *           and is done from the project menu (DevelopHome), never from here.
- * Dependencies: React, ../ui, ../Icon, lib/develop.
+ * Dependencies: React, ../ui, ../Icon, lib/develop, views/developReplies.
  * Attribution: layout follows the Claude desktop sidebar (Anthropic; projects above Recents, starred items) and
  *          https://claude.com/docs/cowork/guide/projects. Ideas only; no code copied.
  */
@@ -22,6 +23,7 @@ import type { DevBoard, DevThread, ThreadKind } from "../../bridge/develop-types
 import { railThreads, recentThreads, threadTree, type DevSection, type ThreadNode } from "../../lib/develop";
 import { useApp } from "../../lib/store";
 import { markLabel, threadMarks, type ThreadMark } from "../../lib/thread-activity";
+import { useNotices, waitsForPerson } from "../../views/developReplies";
 import { Icon, type IconName } from "../Icon";
 import { Button, Input, Spinner } from "../ui";
 
@@ -62,7 +64,7 @@ export interface DevelopRailProps {
   star: (what: "project" | "thread", id: string, starred: boolean) => void;
 }
 
-/** NTI-38: the spinner (answering) or dot (new answer) after a chat's title; nothing when neither. */
+/** NTI-38: the spinner (answering), the "waits for you" mark or the dot (new answer) after a chat's title. */
 export function ActivityMark({ mark }: { mark: ThreadMark | undefined }) {
   if (mark?.running)
     return (
@@ -70,6 +72,14 @@ export function ActivityMark({ mark }: { mark: ThreadMark | undefined }) {
         <Spinner size={12} />
       </span>
     );
+  if (mark?.waiting) {
+    const text = markLabel(mark);
+    return (
+      <span className="dev-mark waiting" role="img" aria-label={text} title={text}>
+        !
+      </span>
+    );
+  }
   if (mark?.unread) return <span className="dev-mark unread" role="img" aria-label="New answer" title="New answer" />;
   return null;
 }
@@ -129,12 +139,14 @@ export default function DevelopRail({ board, projectId, section, selectedThread,
   const q = query.trim().toLowerCase();
   // NTI-38: running / unread marks from the chat store; "seen" lives in memory for this window only.
   const conversations = useApp((s) => s.conversations);
+  const notices = useNotices();
   const seen = useRef(new Map<string, string | null>());
   const marks = useMemo(() => {
-    const r = threadMarks(board.threads, conversations, seen.current, selectedThread);
+    const waiting = new Set([...notices].flatMap(([id, n]) => (waitsForPerson(n) ? [id] : [])));
+    const r = threadMarks(board.threads, conversations, seen.current, selectedThread, waiting);
     seen.current = r.seen;
     return r.marks;
-  }, [board.threads, conversations, selectedThread]);
+  }, [board.threads, conversations, selectedThread, notices]);
 
   const treeFor = (pid: string) => threadTree(railThreads(board, pid, section, query, archived));
   const row = (t: DevThread) => (

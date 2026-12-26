@@ -26,7 +26,8 @@ export interface NeuroModelSettings {
 /** Gate kinds the desktop offers. `calibrate` is internal to the runtime and never offered (it is refused anyway). */
 export const GATE_KINDS = [
   { value: "off", label: "Off (full model)", hint: "Every part of the model runs. Answers are exactly the model's own." },
-  { value: "sffn", label: "Skip quiet FFN work (sffn)", hint: "Skips the weakest feed-forward activations. Measured: 0.5 keeps answers close on MoE models." },
+  // The numbers come from the measurements in docs/roadmap/NEURO-SYNAPTIC-PLAN.md (sections 7.3 and 7.9).
+  { value: "sffn", label: "Skip quiet FFN work (sffn)", hint: "Skips the weakest feed-forward activations, which usually makes answers worse. Measured perplexity at 0.5 (lower is better): 13.33 to 13.50 on Qwen3-Coder-30B, 12.40 to 14.27 on gpt-oss-20b, 19.65 to 29.50 on Qwen2.5 0.5B. The two large models were not faster with it." },
   { value: "pred", label: "Skip weak neurons (pred)", hint: "The gate projection picks the strongest neurons; only those run. Measured on Phi-4-mini: 0.75 was 8% faster for +4% perplexity." },
   { value: "sdown", label: "Skip quiet down-projection work (sdown)", hint: "Like sffn but only in the last FFN step; smaller effect on answers." },
   { value: "profile", label: "Use the model's signed profile", hint: "Per-layer levels measured for this model (.nxn profile). Needs a profile installed." },

@@ -1,286 +1,163 @@
 ---
-title: Dynamic big-model slicing, cycle modes & Rubik's Cube scheduling
-description: Plan and verify models larger than RAM with nexus-ollama slice-plan and slice-run, evaluate hardware rooflines across Low/Balanced/High/Ultra cycle modes via POST /v1/nexus/tune-for-device, run benchmarks/cube_bench_report.sh, and profile signed .nxn Neuro-Synaptic gates.
+title: Run a model that is larger than your memory
+description: Cut a model file into slices, read it under a small memory limit, let the runtime use the file straight from the disk, and see which switches really save memory. With the price, from archived runs.
 group: Advanced runtime
 order: 40
-lab: rubiks-flow-topologies, cycle-modes, dynamic-slicing
-ref: docs/features/big-model-slicing.md, docs/features/rubiks-cube-runtime.md, docs/features/neuro-synaptic-nxn.md
+status: partial
+status_note: Every step ran on a Linux cloud computer with a small model, with a fresh build and, for the slicing, with the public download. No model larger than memory was run for this page. Those results come from archived runs. Nothing was tried on Windows or macOS in this form.
+lab: dynamic-slicing, sliced-execution, cycle-modes
+ref: docs/features/big-model-slicing.md, docs/features/native-lowbit-kernels.md, docs/features/rubiks-cube-runtime.md, docs/commands/nexus-ollama-big-model.md
 api: runtime /v1/nexus/tune-for-device
 ---
-# Dynamic big-model slicing, cycle modes & Rubik's Cube scheduling
-
-Running models that approach or exceed physical RAM requires three interlocking pieces: **bounded sliced verification**
-so 400 GB+ files never blow past your RAM ceiling, **hardware roofline feasibility planning** across
-`Low` / `Balanced` / `High` / `Ultra` cycle modes, and **depth-sliced execution + Neuro-Synaptic profiling** so weights
-stay stationary while sessions rotate through them.
+# Run a model that is larger than your memory
 
 :::plain In plain English
-A 671B model is roughly 400 GB on disk, far bigger than a desktop's RAM. NEXUS splits big-model engineering into clear
-tools: `nexus-ollama` cuts the file into forward-order slices and verifies every byte under a live RAM budget (even
-halving slices mid-run if another app eats RAM); `/v1/nexus/tune-for-device` checks whether a target model size and
-tokens/sec goal are physically possible on your CPU, RAM, GPU, and SSD; `benchmarks/cube_bench_report.sh` measures real
-throughput across slice counts; and `nexus-runtime nxn` calibrates signed per-layer sparsity profiles.
+Think of a cook with a small kitchen and a big storage room. The cook does not carry everything into the kitchen, but
+fetches what the next dish needs and takes the rest back. NEXUS can do the same with a model file: the disk is the storage
+room, the memory (RAM) is the kitchen. At the end you have seen this with a small model and know which kind of file it needs.
+You also know the price: walking takes time.
 :::
 
-Explore the live 3D simulations alongside this guide:
-- [Visual Lab: Dynamic slicing under a RAM budget](../lab/dynamic-slicing.html)
-- [Visual Lab: Cycle modes & hardware roofline](../lab/cycle-modes.html)
-- [Visual Lab: Rubik's flow topologies](../lab/rubiks-flow-topologies.html)
+## What you need
 
-::::step Plan a big-model slice layout with nexus-ollama slice-plan
-Build the `nexus-ollama` binary and inspect how any single `.gguf`, split GGUF shard set (`*-00001-of-0000N.gguf`), or
-linked `.nxm` v2.1 composite divides into forward-order slices (`head`, per-layer `core` + MoE `experts[a..b)`, and
-`tail`). `slice-plan` reads only file headers, so planning even a 400 GB 9-shard model finishes in milliseconds
-([`docs/commands/nexus-ollama-big-model.md`](doc:docs/commands/nexus-ollama-big-model.md)):
+- The programs and the small model from [Start the NEXUS runtime](run-the-runtime.html), and a terminal in the program
+  folder. On Windows write `.\bin\nexus-runtime.exe` and `.\bin\nexus-ollama.exe`, and `$HOME` in place of `~`.
+- About 1 GB of free disk space.
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Using a file from the disk, with numbers stored as Q4_0, Q8_0, F16 or F32 | On | Nothing to do |
+| The same for other packed files, **when an unpacked copy would not fit in memory**, and for files that are mostly Q2_K if the processor has AVX2 (most PC processors do) | On, newer than the public download | Nothing to do |
+| The same for all other packed files | Off, because it was not shown to be faster on a desktop PC | `NEXUS_KQUANT_NATIVE=1` for Q4_K to Q6_K and BF16. Newer than the download: `NEXUS_LOWBIT_NATIVE=1` for Q3_K and IQ files |
+| Reading a file slice by slice under a memory limit | A command. It **checks** the file and does not answer questions | `nexus-ollama slice-plan` and `slice-run` |
+| Training with one layer in memory at a time | Off | `nexus-runtime train-lora ... --sweep`, see [this tutorial](peer-swarm-and-network-training.html) |
+| Answering slice by slice, called [Rubik's Cube](../learn/rubiks-cube-runtime.html) | **No program does this on one computer**, only a comparison tool in the source code | None |
+| `POST /v1/nexus/tune-for-device` | **Only a calculation** from rough values | You ask for it |
+| `--ram-budget-mb` | **Changes an estimate only.** With a limit of 128 the runtime took as much memory as before | Not useful for this |
+
+::::step Cut the file on paper
+A **slice** is a part of the file that is read in one go.
 
 ```sh
-cargo build --release -p nexus-ollama --bin nexus-ollama
-
-# Plan a single GGUF or the first shard of a multi-shard set
-./target/release/nexus-ollama slice-plan \
-  --model ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf \
-  --max-slice-mib 256 \
-  --out ./slice-plan.json
-
-# Plan a linked .nxm v2.1 composite without duplicating weights on disk
-./target/release/nexus-ollama slice-plan \
-  --model ~/models/big-composite.nxm \
-  --store ~/models/store \
-  --root src=~/models/shards \
-  --max-slice-mib 2048
+./bin/nexus-ollama slice-plan --model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --max-slice-mib 64 --out plan.json
 ```
 
-Oversized tensors are split cleanly on row or expert boundaries so every slice remains independently decodable.
+```text
+{... "largest_slice_bytes": 67108384, "layers": 24, ... "slices": 29, "tensors": 291, ... "total_tensor_bytes": 485452288}
+```
+
+So the 485 million bytes become 29 slices of at most 64 MiB. `plan.json` lists them: first the word table, then layer by layer, then
+the end. This reads only the beginning of the file, so it is quick for huge files too. A model that comes in several files
+is opened by its first one, `...-00001-of-0000N.gguf`. To repeat the step, delete `plan.json` first. The program never overwrites it.
 ::::
 
-::::step Stream and verify slices under a live RAM budget (slice-run)
-Run `slice-run` to load every slice with positional reads (`read_at` / `seek_read`, not mmap, so measured private RAM is
-exact), compute a SHA-256 digest per slice, decode quantized weights, and verify every float is finite across multiple
-sweeps:
+::::step Read it with a small memory limit
+Now read the whole file twice, but allow only 128 MiB for the slices:
 
 ```sh
-./target/release/nexus-ollama slice-run \
-  --model ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf \
-  --budget auto \
-  --auto-fraction 0.5 \
-  --workers 4 \
-  --sweeps 2 \
-  --min-free-mib 4096 \
-  --out ./slice-report.json
+./bin/nexus-ollama slice-run --model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --budget 128 --workers 1 --sweeps 2 --min-free-mib 1024
 ```
 
-Before admitting every slice, each worker re-samples physical free RAM and enforces the dynamic byte gate in
-[`crates/nexus-ollama/src/big_model.rs`](repo:crates/nexus-ollama/src/big_model.rs). If another process consumes memory
-mid-run, the effective budget shrinks (`budget-shrink`); if a slice no longer fits even with zero slices in flight,
-`slice-run` splits it in half (`re-slice`) down to `1 MiB` and re-queues both halves.
+```text
+"budget_bytes": 134217728, "budget_never_exceeded": true,
+"determinism_matched": 29, "determinism_mismatched": 0,
+... "process_private_peak": 141455360,
+```
 
-:::math Dynamic byte gate and slice sizing
-Given configured budget $B$, minimum free RAM floor $F_{\min}$, live free RAM $F_{\text{avail}}$, current bytes in
-flight $I$, and worker count $W$, a slice of $s$ bytes is admitted when
-
-$$\text{effective} = \min\!\big(B,\; I + F_{\text{avail}} - F_{\min}\big), \qquad I + s \le \text{effective},$$
-
-with initial planned slice ceiling $\text{max\_slice} = \operatorname{clamp}\!\big(B / (W + 1),\; 1\,\text{MiB},\; B\big)$.
-:::
-
-See this byte gate react live to memory pressure in [Visual Lab: dynamic slicing](../lab/dynamic-slicing.html).
+The program itself never used more than 141 million bytes for a file of 491 million. Both rounds gave the same
+fingerprint for all 29 slices. If other programs need memory in the meantime, the slices are cut smaller. Without
+`--budget` it takes half of the free memory.
 ::::
 
-::::step Evaluate Low / Balanced / High / Ultra cycle modes via POST /v1/nexus/tune-for-device
-`nexus-runtime` exposes an analytic hardware roofline planner at `POST /v1/nexus/tune-for-device`
-([`crates/nexus-runtime/src/hardware.rs`](repo:crates/nexus-runtime/src/hardware.rs)). It evaluates all 4 execution
-modes (`standard_proxy`, `native_nexus`, `mamba_hybrid`, `fourth_mode`) across all 4 resource/cycle tiers (`low`,
-`medium` — labeled **Balanced** in the Visual Lab — `high`, and `ultra`) against your host's detected CPU SIMD, RAM,
-GPU bandwidth, and SSD read speed.
-
-| Cycle mode (`QualityTier`) | RAM fraction | Thread share | GPU offload target | Lookahead horizon $k$ | Default KV dtype | Typical role |
-|---|---|---|---|---|---|---|
-| `low` (**Low**) | ~28% | ~35% | 0% | 2 | `q4` | Edge, battery, tight shared machines |
-| `medium` (**Balanced**) | ~48% | ~60% | 50% | 4 | `q8` | Default interactive workstation balance |
-| `high` (**High**) | ~68% | ~85% | 85% | 6 | `q8` | High-throughput local serving |
-| `ultra` (**Ultra**) | 82% | 100% | 100% | 8 | `f16` | Full bandwidth, max context window (16,384+) |
-
-Query the planner with `"apply": false` first (read-only evaluation; requires `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN`
-when a management token is configured):
-
-```live POST runtime /v1/nexus/tune-for-device token
-{
-  "model_size_b": 7.0,
-  "target_tps": 15.0,
-  "min_context_tokens": 4096,
-  "apply": false
-}
-```
-
-Test both a realistic local target (7B @ 15 tok/s) and an impossible consumer target (671B @ 100 tok/s) to observe the
-explicit `not_feasible_on_this_profile` verdict and bottleneck breakdown:
-
-:::tabs
-```sh title="curl"
-# Feasible target check (7B model, 15 tok/s, dry run)
-curl -s -X POST http://127.0.0.1:11436/v1/nexus/tune-for-device \
-  -H "Authorization: Bearer ${NEXUS_MANAGEMENT_TOKEN}" \
-  -H 'Content-Type: application/json' \
-  -d '{"model_size_b": 7.0, "target_tps": 15.0, "min_context_tokens": 4096, "apply": false}' \
-  | jq '{recommended: .plan.recommended.profile.quality_tier, verdict: .plan.verdict, bound_tps: .plan.recommended.analytic_optimistic_tps_bound}'
-
-# Impossible single-node target check (671B @ 100 tok/s -> explicit bottleneck report)
-curl -s -X POST http://127.0.0.1:11436/v1/nexus/tune-for-device \
-  -H "Authorization: Bearer ${NEXUS_MANAGEMENT_TOKEN}" \
-  -H 'Content-Type: application/json' \
-  -d '{"model_size_b": 671.0, "target_tps": 100.0, "min_context_tokens": 4096, "apply": false}' \
-  | jq '{verdict: .plan.verdict, bottlenecks: .plan.recommended.bottlenecks}'
-```
-
-```javascript title="JavaScript (browser fetch)"
-async function evaluateRoofline(modelSizeB, targetTps, token) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const res = await fetch('http://127.0.0.1:11436/v1/nexus/tune-for-device', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model_size_b: modelSizeB,
-      target_tps: targetTps,
-      min_context_tokens: 4096,
-      apply: false,
-    }),
-  });
-  const data = await res.json();
-  console.log('Verdict:', data.plan?.verdict);
-  for (const c of data.plan?.candidates || []) {
-    console.log(
-      `${c.profile.model_mode} / ${c.profile.quality_tier}: feasible=${c.feasible} bound=${c.analytic_optimistic_tps_bound.toFixed(1)} tok/s`,
-    );
-  }
-}
-```
-
-```python title="Python"
-import json
-import os
-import urllib.request
-
-token = os.environ.get("NEXUS_MANAGEMENT_TOKEN", "")
-headers = {"Content-Type": "application/json"}
-if token:
-    headers["Authorization"] = f"Bearer {token}"
-
-body = json.dumps({
-    "model_size_b": 7.0,
-    "target_tps": 15.0,
-    "min_context_tokens": 4096,
-    "apply": False,
-}).encode("utf-8")
-
-req = urllib.request.Request(
-    "http://127.0.0.1:11436/v1/nexus/tune-for-device",
-    data=body,
-    headers=headers,
-    method="POST",
-)
-with urllib.request.urlopen(req, timeout=10) as resp:
-    out = json.loads(resp.read().decode("utf-8"))
-
-plan = out["plan"]
-print("Verdict:", plan.get("verdict"))
-for c in plan.get("candidates", []):
-    p = c["profile"]
-    print(f"  {p['model_mode']:15s} {p['quality_tier']:7s} feasible={str(c['feasible']):5s} bound={c['analytic_optimistic_tps_bound']:.1f} tok/s")
-```
-:::
-
-:::math Analytic roofline upper bound
-Each candidate's optimistic throughput bound is governed by the smaller of peak compute throughput and effective memory
-bandwidth over active weight bytes per token:
-
-$$\text{TPS}_{\text{bound}} = \min\!\left(\frac{\pi_{\text{peak}}}{F_{\text{tok}}},\; \frac{\beta_{\text{mem}}}{B_{\text{active}}}\right).$$
-
-Explore every tier interactively in [Visual Lab: cycle modes](../lab/cycle-modes.html).
-:::
-::::
-
-::::step Benchmark Rubik's Cube scheduling with benchmarks/cube_bench_report.sh
-In the Rubik's Cube execution model ([`crates/nexus-runtime/src/cube_sched.rs`](repo:crates/nexus-runtime/src/cube_sched.rs)),
-model weights sit stationary across depth slices (`0..L`) while concurrent sessions advance through slices, sharing one
-weight read across every session standing at a slice (`Ring` vs `WorkStealing` modes, plus 6 algebraic flow topologies in
-[Visual Lab: Rubik's flow topologies](../lab/rubiks-flow-topologies.html) and
-[Visual Lab: Rubik's Cube scheduler](../lab/rubiks-cube.html)).
-
-Build the real benchmark binaries and run [`benchmarks/cube_bench_report.sh`](repo:benchmarks/cube_bench_report.sh)
-against your local `.nexus` or direct-loadable `.gguf` model:
+::::step Make a file that can stay on the disk
+Many model files are packed in a way that NEXUS unpacks when it loads them. The copy then fills your memory. This makes a file that
+can be used as it is:
 
 ```sh
-cargo build --release -p nexus-runtime --example serve_bench --example cube_bench
-
-# Full RCR-14 benchmark matrix (64 generated tokens per session)
-benchmarks/cube_bench_report.sh ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf 64
-
-# Run serve_bench directly: 8 sessions, 128 tokens, mid-stream inject+undo at token 8
-./target/release/examples/serve_bench ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf 8 128 8
-
-# Compare bit-identical token hashes (ids_sha256) across serial, whole, and 4-slice pipeline
-./target/release/examples/cube_bench ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf whole 4 32
-./target/release/examples/cube_bench ~/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf pipeline 4 32 4
+./bin/nexus-ollama compile ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --policy q8_0 --output ~/models/small-q8.nexus
 ```
 
-What to inspect in the JSONL output:
-- `ids_sha256`: proves sliced execution (`pipeline`) is **bit-identical** to the uncut forward pass (`whole` / `serial`).
-- `ttft_ms_p50/p95`, `itl_ms_p50/p95`, `inject_ms_p50/p95`, `undo_ms_p50/p95`: real served-path latency distributions.
-- `kv_pages_peak` and `kv_fragmentation_avg_permille`: paged KV cache efficiency.
-- Final `{"auto_tune":{"sessions":8,"best_slices":N,"tokens_per_second":X}}` summary line.
+It is larger, 674 MB in place of 491. Always write `--policy q8_0`. Without it the numbers are packed much tighter, and the answers suffer.
+If you can choose at the download, take a file with `Q8_0` or `Q4_0` in its name.
 ::::
 
-::::step Profile and inspect signed .nxn Neuro-Synaptic sparsity profiles
-The Neuro-Synaptic gate skips near-zero feed-forward activations per token, trading a measured perplexity budget for
-faster matvecs. Use `nexus-runtime nxn` ([`docs/commands/nxn.md`](doc:docs/commands/nxn.md)) to calibrate a signed `.nxn`
-profile against a `.nexus` model that carries a payload digest:
+::::step Compare the memory
+Start the runtime with `./bin/nexus-runtime serve --models-dir ~/models`. In a second terminal, ask the new file a question:
 
 ```sh
-# 1. Calibrate per-layer keep fractions within a 3% perplexity rise cap and sign with Ed25519
-./target/release/nexus-runtime nxn profile \
-  --model ~/models/qwen05.nexus \
-  --eps 0.05 \
-  --percentile 0.9 \
-  --max-rise-percent 3.0
-
-# 2. Verify signature + base payload digest binding and print the suggested profile
-./target/release/nexus-runtime nxn inspect --model ~/models/qwen05.nexus
-
-# 3. Verify a profile signed by another installation (explicit 16-hex key id)
-./target/release/nexus-runtime nxn inspect \
-  --model ~/models/qwen05.nexus \
-  --file ./shared.nxn \
-  --trust 0123456789abcdef
+curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{"model": "small-q8", "messages": [{"role": "user", "content": "What is the capital of France?"}]}'
 ```
 
-Loading a `.nxn` file **only suggests** sparsity levels; it never turns gating on silently. Inspect or apply a model's
-active gate on a running server via `GET /v1/nexus/neuro` and the management route `POST /v1/nexus/neuro/set`. See how
-element gating works inside a layer in [Visual Lab: Neuro-Synaptic gate](../lab/neuro-synaptic.html).
+On Linux, look within a minute at the memory of the runtime:
+
+```sh
+grep -E 'RssAnon|RssFile' /proc/$(pgrep -n nexus-runtime)/status
+```
+
+Stop the runtime, start it again, and do the same with `qwen2.5-0.5b-instruct-q4_k_m`. We got:
+
+| Model | `RssAnon`: own memory | `RssFile`: pages of the file |
+|---|---|---|
+| `small-q8` | 77,204 kB | 690,588 kB |
+| `qwen2.5-0.5b-instruct-q4_k_m` | 606,796 kB | 186,288 kB |
+
+Both say that the capital is Paris. The difference is what counts for a big model: **own memory must stay in the RAM. Pages of a file may
+be dropped**, because they can be read again. For the second file the window of the runtime shows why:
+
+```text
+loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+```
+
+With `NEXUS_KQUANT_NATIVE=1` before the command it was 158 of 291 and 393 MiB. The rest of this file is in a format that
+NEXUS always copies.
 ::::
 
-:::honest Measured realities and analytic bounds
-- `analytic_optimistic_tps_bound` from `/v1/nexus/tune-for-device` is strictly a **theoretical hardware ceiling**, never
-  a promise of measured throughput. Always confirm real numbers with `benchmarks/cube_bench_report.sh`.
-- On a single CPU socket, `CubeScheduler` and self-speculative cube folding (`NEXUS_SPECULATIVE=early-exit`) did not beat
-  continuous batching in archived measurements, so production serving runs continuous batching with the `RCR-4` mailbox
-  today while the cube architecture delivers exact mid-prompt injection, checkpoints, and the foundation for out-of-RAM
-  multi-session slicing (`RCR-7`).
-- `slice-run` verifies weights under a strict RAM budget; full text generation from 600B-class models still relies on
-  memory-mapped `Q4_0`/`Q8_0` shards bounded by NVMe bandwidth (~9–12 s/token measured on DeepSeek-V3 671B).
+::::step Watch the pages go
+Ask `small-q8` once more, wait a little more than a minute, and look again:
+
+```text
+RssAnon:   72260 kB
+RssFile:   34768 kB
+```
+
+After 60 seconds without a question the runtime gives the pages back by itself. The model is still loaded, and the next question reads
+them from the disk again. With a model larger than your memory, the system does this all the time, in the middle of an answer.
+`NEXUS_IDLE_SUSPEND_SECS=0` switches the rule with the 60 seconds off.
+::::
+
+## Now with a really large file
+
+We did not run this for the page:
+
+```sh
+./bin/nexus-runtime run ~/models/big-00001-of-00009.gguf --chat --prompt "What is the capital of France?" --max-tokens 8
+```
+
+This is what archived runs say. A **token** is a word or a piece of a word:
+
+| Model and computer | Result |
+|---|---|
+| [671 billion parameters, Q4_0, 378 GB](repo:HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md), Windows PC with 96 GB | Right answers. 141 and 172 seconds to the first token, then 9 to 12 seconds for each. 2 GB of own memory |
+| [15.7 billion parameters, Q4_K_M, 10.4 GB](repo:HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md), cloud computer with 15.7 GiB. Its unpacked copy does not fit | 5.6 tokens per second from the file. With the copy forced, the system stopped the runtime |
+| [404 GB read in 206 slices](repo:HistoryTest/runs/2026-11-29_200000Z_ollama_df7b3cf/RUN.md), the same Windows PC | Twice the same. At most 19.8 GB of slices in memory |
+
+:::math Why it is slow
+An ordinary model needs all its numbers for every token. If the file has $S$ bytes, the memory holds at most $M$ of them and the
+disk reads $v$ bytes per second, one token takes at least
+
+$$t \ge \frac{S - M}{v}.$$
+
+Example: 40 GB, of which 24 GB fit, and a disk with 3 GB per second give at least 5.3 seconds per token. A **mixture of
+experts**, such as the 671B model, needs only a part of its numbers for one token.
 :::
 
-:::secure Safety invariants across slicing, tuning, and .nxn
-- `slice-run` uses `try_reserve_exact` and fails closed on non-finite weights or cross-sweep SHA-256 mismatches (exit 1,
-  CWE-400, CWE-754).
-- Composite `--root ALIAS=DIR` canonicalizes paths and refuses symlink escapes (CWE-22).
-- `.nxn` files carry Ed25519 signatures bound to the base model's payload digest, contain zero weights or code, and
-  refuse symlinks or files over 4 MiB.
-- Both `POST /v1/nexus/tune-for-device` and `POST /v1/nexus/neuro/set` require a loopback origin and management token
-  when `NEXUS_MANAGEMENT_TOKEN` is set (CWE-306).
+:::honest What can go wrong
+- **It is no way to chat.** A short answer of the 671B model takes many minutes.
+- **Reading can go wrong.** In a [later test](repo:HistoryTest/runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md) on that PC,
+  10 of 242 comparisons differed, and a second read was right each time. The cause is not known for certain.
+- **A clean `slice-run` does not mean a good model.** It shows that the bytes are readable and stable.
+- **Our small model fits in memory.** The steps show how it works, not the speed of a big one.
 :::
 
-Further reading: [Learn: The Rubik's Cube runtime](../learn/rubiks-cube-runtime.html) ·
-[Learn: Running models bigger than your RAM](../learn/big-models.html) ·
-[Command reference: cube-bench-report.md](doc:docs/commands/cube-bench-report.md).
+Next: [models bigger than your memory](../learn/big-models.html) with all measurements, or
+[watch the slices in the lab](../lab/dynamic-slicing.html).

@@ -30,12 +30,12 @@ can hold a call until you say yes.
 | Part | State | How to switch it on |
 |---|---|---|
 | Tool calls on `/v1/chat/completions` | On, with or without streaming | Send `tools` in the request. The runtime listens on `127.0.0.1:11436` |
-| Tool calls on `/api/chat` (Ollama style) | On, but not with streaming | Send `tools` and `"stream": false` |
+| Tool calls on `/api/chat` (Ollama style) | On, with or without streaming | Send `tools` in the request |
 | `/v1/messages` and `/v1/responses` | Off after every start | `POST /v1/nexus/dialects` with `{"adapter":"anthropic-messages","enable":true}`, or the adapter `responses` |
 | MCP gateway | Off | Desktop: **Settings › Services** (needs Node.js 22.13 or newer). By hand: see [MCP gateway](../reference/features/mcp-gateway.html) |
 | Tools that change something | Off until you add them | Desktop: **Tools › Toolkits › Add toolkit** allows the toolkit's tools with the risk level from its list. Change the level in **Tools › Gateway**. By hand: `NEXUS_ALLOW_WRITE_TOOLS` with exact names |
 | **Ask me first** | Off, except for tools the toolkit list marks as needing approval | The switch per tool in **Tools › Gateway**, for tools of every risk level. Then restart gateway and proxy. By hand: `NEXUS_MCP_APPROVAL_TOOLS` and `NEXUS_MCP_APPROVER_TOKEN` |
-| Extra checks in the proxy | Off, and only for a proxy you start by hand | `NEXUS_GUARDRAIL=1` (limits per session). `NEXUS_MCP_NX_EXEC=1` (a write call returns an approval card that your program must show you) |
+| Extra checks in the proxy | Off, and only for a proxy you start by hand | `NEXUS_GUARDRAIL=1` (limits per session). `NEXUS_MCP_NX_EXEC=1` (a write call to `POST /nexus/tools/execute` returns an approval card that your program must show you). With `NEXUS_MCP_NX_APPROVER_TOKEN` as well, only a program that knows this second secret can say yes |
 
 On Windows, archived runs cover [the link between proxy and gateway](repo:HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md)
 and [an end-to-end test](repo:HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md) that also uses the proxy's tool routes.
@@ -65,9 +65,9 @@ flowchart LR
    `tool_call_id`, and ask again.
 
 **Streaming.** With tools in the request, the runtime collects the whole answer first and then sends the call in the
-usual `delta.tool_calls` pieces. You do not see words appear one by one in such a turn.
+usual `delta.tool_calls` pieces, or on `/api/chat` in one line. Words do not appear one by one in such a turn.
 
-**Answers in a fixed shape.** If you want data and not a call, use `response_format` with a JSON schema. The model can
+**Answers in a fixed shape.** For data and not a call, use `response_format` with a JSON schema. The model can
 then only write text that fits. If the answer hits your token limit it stops in the middle, and `finish_reason` says
 `length`. It cannot be combined with `tools` in one request, and unsupported schema words are refused by name.
 
@@ -87,8 +87,19 @@ When a tool is set to **Ask me first**:
 This works for **Read only** tools too, for example one that reads private files. Nothing is read before you say yes,
 and one yes allows one read: [the run](repo:HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md).
 
+**Tools you start yourself** in the desktop are held too. For one tool, also inside a macro, your yes in the run dialog
+is enough when the gateway holds exactly that call; if anything differs, you are asked again. In a [workflow](workflows.html) every held
+step asks by itself and shows all its values. **Cancel** stops the workflow there, and the steps before it have already
+run: [the run with the real gateway and proxy](repo:HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md).
+
 A held call expires after 5 minutes (`APPROVAL_TTL_MS`), and at most 16 wait at a time (`MAX_PENDING`). In the desktop,
 a tool marked **Destructive** can run only this way.
+
+**The proxy can hold calls too**, on its route `POST /nexus/tools/execute`. Start it by hand
+with both switches from the table. A program with the second secret lists the waiting calls with
+`GET /v1/nexus/mcp/approvals` and answers one with `POST /v1/nexus/mcp/approvals/decide`. After a yes,
+the caller sends the same call with `"mcp_nx_approval": {"id": "NUMBER"}`, and it runs once. A gateway tool must also
+stand in `NEXUS_ALLOW_WRITE_TOOLS`. The desktop never switches this on. There are unit tests, but no archived run.
 
 :::secure What is checked
 - **Deny by default.** The model cannot call a tool you did not declare (CWE-20, OWASP LLM07). The gateway does not
@@ -112,7 +123,7 @@ A small test set of five questions (four that need a tool, one that does not) ra
 | Gemma 4 E2B | 5 of 5 | 4 of 4 |
 | Voxtral Mini 3B | 1 of 5 | 0 of 1 |
 
-Voxtral's one point was the question that needs no tool, and its answer to that question was wrong too. Five questions
+Voxtral's one point was the question that needs no tool, and its answer there was wrong too. Five questions
 show that the format works, not how good a model is at choosing tools. The held-call path passed
 [against the real gateway](repo:HistoryTest/runs/2026-12-12_225339Z_approval-desktop_d059cf3/RUN.md), and a 7B model
 [used it from the terminal agent](repo:HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) after two
@@ -127,6 +138,9 @@ failed tries that led to fixes. In that run a test script gave the yes, not a pe
 - A tool set to **Writes** without **Ask me first** runs without a question when an agent calls it. Most write tools in
   the toolkit list arrive that way, for example `filesystem:write_file`.
 - Held calls are kept in memory. If the gateway restarts, they are gone.
+- **Settings › Chat** has two fields for where tools should run and how they should be boxed in, and the
+  [Teams view](teams.html) shows a list of approved tools and a policy for the session. They are only stored or shown.
+  No program reads them when a tool runs, so they do not move a tool to another computer or lock it in.
 - The repository holds searchable lists of 1,363 self-hosted apps and 5,066 MCP servers. They are lists only: nothing
   is installed, and there is no desktop screen for them.
 :::
@@ -154,7 +168,7 @@ cargo run -q -p nexus-detect --bin nexus-catalog -- search registry/catalog/mcp-
 :::code Where it lives in the code
 - Parsing and checks: [`tool_calls.rs`](repo:crates/nexus-runtime/src/tool_calls.rs), formats: [`tokenizer.rs`](repo:crates/nexus-runtime/src/tokenizer.rs)
 - Fixed-shape answers: [`json_constraint.rs`](repo:crates/nexus-runtime/src/json_constraint.rs)
-- Proxy checks: [`verifier.rs`](repo:crates/nexus-proxy/src/verifier.rs), [`executor.rs`](repo:crates/nexus-proxy/src/executor.rs)
+- Proxy checks: [`verifier.rs`](repo:crates/nexus-proxy/src/verifier.rs), [`executor.rs`](repo:crates/nexus-proxy/src/executor.rs), its own held calls: [`exec_gate.rs`](repo:crates/nexus-proxy/src/mcp_nx/exec_gate.rs)
 - Gateway and held calls: [`gateway-http.ts`](repo:packages/mcp-gateway/src/host/gateway-http.ts), [`approvals.ts`](repo:packages/mcp-gateway/src/host/approvals.ts)
 :::
 

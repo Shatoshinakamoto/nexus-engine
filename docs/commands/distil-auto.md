@@ -31,7 +31,7 @@ nexus-runtime distil-auto --config FILE.json [--every-minutes N] [--growth-limit
 | `data` | yes | | Per skill: `train`, `heldout`, `benchmark` row files. A skill without rows is never trained |
 | `demand` | no | every skill 1 | Share of your requests per skill, 0..1 |
 | `believe` | no | own key | Other signers whose finished runs count as done |
-| `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (today every system but Linux) |
+| `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (Linux and Windows report it; other systems, such as macOS, do not) |
 | `max_minutes_per_day` | no | 240 | 1..=1440 per UTC day. Counts every minute from the start of a lesson, also of one that was stopped, failed or killed; a lesson that reaches the limit is stopped |
 | `pilot_steps` | no | 20 | Steps of each short trial when several teachers are allowed |
 | `max_resident_mb` | no | 3/4 of free memory | Memory for the student's weights |
@@ -119,4 +119,5 @@ DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-
 - If the file is damaged, for example after a full disk, the step counts the whole day as used and says
   `daily_budget_spent`; training goes on the next day by itself. To train earlier, delete the file. A link or a file over
   1 KiB in its place is refused and never replaced; remove it by hand.
-- `level: network` does not exist yet (plan rows DST-9 and LTS-3).
+- `level: network` does not exist yet (plan row DST-9). To train jobs of other people, use
+  [`lora-provider`](lora-provider.md); with the same ledger folder both share one daily limit.

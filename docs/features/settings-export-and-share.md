@@ -21,9 +21,17 @@ knowledge, repos, docs folder, credits, checks), coordinator rules/switches/reso
 connections (without their on switch), local connectors, project memory files (the `docs/project-memory/`
 layout of `scripts/sync_project_memory.py`), and, only when asked and only with a passphrase, secret values.
 
-Two profiles: **full** keeps everything except secret values; **redacted** also strips local paths, internal
+Two profiles: **full** keeps everything except secret values and the start options of one computer (below);
+**redacted** also strips local paths, internal
 ids, e-mail addresses, private hosts, home folders and secret-looking strings (rules R01-R10, same ids as the
 project-memory copy tool).
+
+What stays on its computer, in both profiles: start options of the runtime that fit only the computer where they were
+set. These are `--cpu-threads`, `--ram-budget-mb`, `--bench-pick-key` and `--bench-pick-results`, and two options that
+older settings files hold although no runtime has them (`--gpu-share-pct`, `--max-concurrent-models`; a runtime that gets
+one does not start). The export names what it left out in the file's notes. When an older file brings such options, the
+import ignores them, the preview has a line that says so, and the options of the receiving computer stay as they are.
+Other start options, such as `--max-sessions`, travel.
 
 ### Why the short code is a reference, not the compressed settings
 
@@ -117,6 +125,7 @@ v2 adds the P2P-AI test-archive rules and common project-memory words in front o
 | Hostile import changes behaviour | Plan shown first; import is the person's act; checks arrive unapproved; connections switch stays off; local connectors not started; steering text quoted in the plan | AC-3, AC-6, CWE-862, OWASP LLM01 |
 | An import does more than its plan says | The plan compares the stores before and after a trial run and names every change; nothing is cut without saying how long it is; a plan that does not fit is asked in parts or refused; every line is cleaned of control and bidirectional characters | CWE-451, CWE-636, CWE-150, CM-5 |
 | A redacted file replaces something of yours with a placeholder | Desktop settings, project texts and folders, memory notes, connections and local connectors that were hidden are left out of the import and named in the plan; yours stay | CWE-20, SI-10 |
+| A file brings start options that fit another computer, and the runtime no longer starts | The options listed in section 1 are neither exported nor imported (`COMPUTER_OPTIONS`); the preview names them; yours stay | CWE-20, SI-10 |
 | The list of keys in a file names other keys than the encrypted part holds | Both lists must be the same, or nothing is imported | CWE-451, CWE-345 |
 | A file names one project twice, or hides a second one behind spaces | Names are trimmed and must be unique, or the file is refused | CWE-20, CWE-451 |
 | Settings change while the question is open | The plan is made again after the last yes; when it is not the list you allowed, nothing is written | CWE-367 |

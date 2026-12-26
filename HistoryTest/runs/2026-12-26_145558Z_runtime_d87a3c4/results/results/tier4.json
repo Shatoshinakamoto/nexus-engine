@@ -1,0 +1,246 @@
+{
+  "run_id": "run_1798295957997_28443",
+  "timestamp": "2026-12-26T14:39:24.213782+00:00",
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "duration_ms": 6216.43,
+  "tiers": {
+    "1": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "2": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "3": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "4": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0
+    }
+  },
+  "results": [
+    {
+      "test_id": "T4-01",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-07",
+        "F-08",
+        "F-10",
+        "F-11",
+        "F-12",
+        "F-14",
+        "F-16"
+      ],
+      "description": "Multi-turn Software Engineering agent session with 20 MCP tools, Airlock slicing, and subgoal scrubbing",
+      "status": "PASSED",
+      "duration_ms": 675.84,
+      "error": null
+    },
+    {
+      "test_id": "T4-02",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-08",
+        "F-09",
+        "F-10",
+        "F-14",
+        "F-16"
+      ],
+      "description": "Production incident log investigation: 3,000-token log Airlock -> regex & section slicing -> episodic recall",
+      "status": "PASSED",
+      "duration_ms": 76.11,
+      "error": null
+    },
+    {
+      "test_id": "T4-03",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-06",
+        "F-10",
+        "F-13",
+        "F-14",
+        "F-16"
+      ],
+      "description": "Agent loop recovery & contradiction resolution: Failure Memory blocks retry -> fallback tool -> supersedes edge",
+      "status": "PASSED",
+      "duration_ms": 317.33,
+      "error": null
+    },
+    {
+      "test_id": "T4-04",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-08",
+        "F-13",
+        "F-14",
+        "F-15"
+      ],
+      "description": "Declarative multi-step data pipeline with Airlock intermediate step and destructive gate pause",
+      "status": "PASSED",
+      "duration_ms": 95.31,
+      "error": null
+    },
+    {
+      "test_id": "T4-05",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-11",
+        "F-12",
+        "F-13",
+        "F-20"
+      ],
+      "description": "Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction (F-24)",
+      "status": "PASSED",
+      "duration_ms": 331.5,
+      "error": null
+    },
+    {
+      "test_id": "T4-06",
+      "tier": 4,
+      "features": [
+        "F-17",
+        "F-18",
+        "F-19"
+      ],
+      "description": "Full Track 2 model compilation and ternary runtime pipeline (.safetensors & .gguf -> compile_weights.py -> nexus-ir -> nexus-ternary)",
+      "status": "PASSED",
+      "duration_ms": 731.91,
+      "error": null
+    },
+    {
+      "test_id": "T4-07",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-05",
+        "F-12",
+        "F-17",
+        "F-18",
+        "F-19"
+      ],
+      "description": "Track 1 + Track 2 unified helper workflow: ternary helper inference powering tool routing and Airlock",
+      "status": "PASSED",
+      "duration_ms": 485.92,
+      "error": null
+    },
+    {
+      "test_id": "T4-08",
+      "tier": 4,
+      "features": [
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-08",
+        "F-11",
+        "F-12",
+        "F-14",
+        "F-16"
+      ],
+      "description": "DevOps operator full lifecycle via nexus-cli (status -> tools register -> tools route -> airlock query -> graph inspect -> benchmark)",
+      "status": "PASSED",
+      "duration_ms": 1787.51,
+      "error": null
+    },
+    {
+      "test_id": "T4-09",
+      "tier": 4,
+      "features": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-12",
+        "F-13",
+        "F-17",
+        "F-19"
+      ],
+      "description": "Full comparative benchmark evaluation (benchmarks/baseline-runner): Vanilla Ollama vs NEXUS-CT vs Track 2 Ternary",
+      "status": "PASSED",
+      "duration_ms": 232.37,
+      "error": null
+    },
+    {
+      "test_id": "T4-10",
+      "tier": 4,
+      "features": [
+        "F-01",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-11",
+        "F-14",
+        "F-17",
+        "F-20"
+      ],
+      "description": "End-to-end security, compliance, and audit scenario (CLAUDE.md NIST/STIG/OWASP/CWE verification)",
+      "status": "PASSED",
+      "duration_ms": 167.98,
+      "error": null
+    },
+    {
+      "test_id": "T4-11",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-08",
+        "F-09",
+        "F-13",
+        "F-14"
+      ],
+      "description": "Session-scoped episodic recall and artifact TTL lifecycle across two sequential sessions",
+      "status": "PASSED",
+      "duration_ms": 651.45,
+      "error": null
+    },
+    {
+      "test_id": "T4-12",
+      "tier": 4,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-12",
+        "F-13",
+        "F-14",
+        "F-16"
+      ],
+      "description": "High-concurrency multi-agent proxy stress and transactional SQLite WAL integrity scenario (8 workers)",
+      "status": "PASSED",
+      "duration_ms": 374.53,
+      "error": null
+    }
+  ]
+}

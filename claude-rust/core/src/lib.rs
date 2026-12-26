@@ -34,6 +34,7 @@ pub mod config;
 pub mod config_diff;
 pub mod csp;
 pub mod describe;
+pub mod describe_direct_load;
 pub mod describe_share;
 pub mod endpoints;
 pub mod errors;
@@ -71,6 +72,9 @@ pub mod config_store;
 pub mod connections;
 pub mod crypto;
 // Develop tab board (owner 2026-12-05, plan DEV-1..DEV-9); remove this line to drop the feature.
+// FQK-13: made-up secrets and harmless sentences for the tests of the stores and exports.
+#[cfg(test)]
+pub(crate) mod canaries;
 pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
@@ -121,10 +125,16 @@ pub mod forge;
 pub mod fsutil;
 pub mod gguf_head;
 pub mod github;
+// FQK-6: the open hand-off folder (nexus-handoff/v1) of a Develop project.
+pub mod handoff;
 pub mod http;
 pub mod hub;
 pub mod hub_downloads;
 pub mod hub_shelf;
+// FQK-3/4/43: "Choose your IDE": the stored choice, the checked start of our own IDE, the external IDE contract.
+pub mod external_ide;
+pub mod ide_choice;
+pub mod ide_program;
 pub mod keystore;
 pub mod mcp_client;
 pub mod mcp_link;
@@ -169,3 +179,7 @@ pub mod win_sandbox;
 pub mod winacl;
 pub mod window_rules;
 pub mod workspace;
+
+/// The Git commit this program was built from (its first 12 characters), or `unknown` when it was built without Git.
+/// Shown behind the version, so that a test on a computer can be matched to a commit.
+pub const BUILD_ID: &str = env!("NEXUS_BUILD_ID");

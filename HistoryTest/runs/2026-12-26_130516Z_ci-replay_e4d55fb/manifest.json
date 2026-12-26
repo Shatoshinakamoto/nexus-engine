@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7891f020b3a2e318aaf7bb88bfd95d8ffcfe15154dab6ba12393271295302aae",
+   "size": 1758
+  },
+  "command.txt": {
+   "sha256": "bff5ce95ce0773037fe60393682127f1ddfd7dbb26d686012b636c5617ec74d9",
+   "size": 481
+  },
+  "environment.md": {
+   "sha256": "306481e5c589339ce5b2189ca4cb582c83d37b97e193f10fab5cc5efc07af0ab",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "96dd1792bbacdf91aec07508b158c1ca1fa3fd6f4f0f3cb660f39b10ac5a5f2c",
+   "size": 33390
+  },
+  "results/summary.txt": {
+   "sha256": "808526d8e4b97e7fc309a9c7599885e86cb4f644b4a01023ff619aaccd927826",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d04c482b3263646159d7c6af492a56fed5fd0d639f6734e37fa3bc26bc203f14",
+  "run_id": "2026-12-26_125633Z_site-workflows_e050d6d"
+ },
+ "run": {
+  "area": "ci-replay",
+  "branch_or_pr": "557",
+  "collected_utc": "",
+  "commit": "e4d55fb4f067cbabc20f7994fd88872d53ed5f72",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T13:05:16Z",
+  "dirty": false,
+  "duration_s": 76.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_130516Z_ci-replay_e4d55fb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 353,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

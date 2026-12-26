@@ -5,8 +5,14 @@ Source: `crates/nexus-mesh/src/bin/nexus_mesh.rs`. Build: `cargo build --release
 
 **Synopsis:** `nexus-mesh <subcommand> [flags]`
 
-**Privileges:** a normal user account. Never run it as root: key files are created 0600 for the
-current user.
+**Privileges:** a normal user account. Never run it as root: key files are created for the current user only, 0600 on
+Linux and macOS, and with an access list that names only this account on Windows (since 2026-12-26). When the system
+refuses to set this, the command writes no key and ends with `key_permissions` (CWE-732).
+**Two limits on Windows:** other files (certificates, bundles, approvals, `nexus-mesh.toml`) keep the permissions of
+their folder, because many of them are made to be handed on. A key file from an older version keeps the permissions that
+it had; this command gives such a file to your account alone:
+`icacls "PATH\TO\master.key" /inheritance:r /grant:r "%USERNAME%:F"`. If other accounts could read the folder before,
+they may have a copy: start a new mesh folder with new keys instead (a new `master.key` cannot open the old store).
 
 **Output:** JSON on stdout. **Errors:** `error: <code>` on stderr (codes in the feature page).
 **Exit codes:** 0 ok, 1 error, 2 usage error (clap).
@@ -18,7 +24,7 @@ current user.
 |---|---|---|---|
 | `keygen` | `--out PATH` | new Ed25519 key (node or CA), prints public key | refuses to overwrite; keep the CA key offline |
 | `pubkey` | `--key PATH` | prints a key file's public key | |
-| `noise-pubkey` | `--dir DIR` | creates `DIR/noise.key` once (0600) and prints its X25519 public key for peers' `noise_pubkey` (added 2026-12-08) | prints only the public half; pin it out of band like the Ed25519 key |
+| `noise-pubkey` | `--dir DIR` | creates `DIR/noise.key` once (owner-only) and prints its X25519 public key for peers' `noise_pubkey` (added 2026-12-08) | prints only the public half; pin it out of band like the Ed25519 key |
 | `cert` | `--ca-key PATH --node-pubkey HEX --namespaces a,b [--label S] [--allow-export] [--guest] [--days N=90 (1..=397)] --out PATH` | CA-signed node certificate | `--allow-export` is ignored for `--guest`; short lifetimes are safer |
 | `check` | `--dir DIR` | validates `nexus-mesh.toml`, prints digest, namespaces, peer count | |
 | `status` | `--dir DIR` | counts, per-namespace roots, reputations | |

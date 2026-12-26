@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d46be5ed5ecb94a953945b17d80ca30f836d80e8628278100c170dcd2048e01f",
+   "size": 1939
+  },
+  "command.txt": {
+   "sha256": "1f982e2eadcca7eeea51f696706e1699d306e182811004cb27f7d12f5256e384",
+   "size": 61
+  },
+  "environment.md": {
+   "sha256": "62e70d1eb7221fbc5dfa9a7dc13a043d07c8f031c7b8321015ac144a35380ba3",
+   "size": 132
+  },
+  "logs/fqk-ide-run2-part3.txt": {
+   "sha256": "4988c0941f47a65929848f67281c7ecc8286e3659b2f6066e1679e46c4351964",
+   "size": 65260
+  },
+  "results/summary.txt": {
+   "sha256": "d1334fae16797b0871bd17b7c59b7eb99d3a4ea73226cd6fb45e048df5814a32",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8e375109ca78926cbd23f4a96e39763d04abbdaed97084da83ae37942cd4ee1f",
+  "run_id": "2026-12-26_150133Z_claude-rust_2ccec09"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T15:09:06Z",
+  "commit": "dd4477cc90fba7e9607d11859c45742ceeb5fcd8",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:09:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 17,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_150906Z_claude-rust_dd4477c",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 726,
+  "record": "imported",
+  "redactions": {
+   "logs/fqk-ide-run2-part3.txt": {
+    "secret": 1,
+    "username": 7
+   }
+  },
+  "requested_by": "FocusQueue and Kairos-IDE concepts plan",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sharing folder, waiting notes and secret check on Windows: core library",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

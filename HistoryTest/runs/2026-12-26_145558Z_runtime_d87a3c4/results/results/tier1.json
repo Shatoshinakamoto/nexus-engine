@@ -1,0 +1,1132 @@
+{
+  "run_id": "run_1798295957965_28440",
+  "timestamp": "2026-12-26T14:39:36.026094+00:00",
+  "total": 100,
+  "passed": 100,
+  "failed": 0,
+  "duration_ms": 18060.46,
+  "tiers": {
+    "1": {
+      "total": 100,
+      "passed": 100,
+      "failed": 0
+    },
+    "2": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "3": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "4": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    }
+  },
+  "results": [
+    {
+      "test_id": "T1-F01-01",
+      "tier": 1,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify .gitignore exists and excludes .agents/, target/, node_modules/, .venv/, *.db*, and .env*",
+      "status": "PASSED",
+      "duration_ms": 859.71,
+      "error": null
+    },
+    {
+      "test_id": "T1-F01-02",
+      "tier": 1,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify Cargo workspace manifest and all 6 member crates via cargo metadata",
+      "status": "PASSED",
+      "duration_ms": 71.56,
+      "error": null
+    },
+    {
+      "test_id": "T1-F01-03",
+      "tier": 1,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify Node/TypeScript workspace manifest, tsconfig.json, and compiled dist entrypoints",
+      "status": "PASSED",
+      "duration_ms": 0.22,
+      "error": null
+    },
+    {
+      "test_id": "T1-F01-04",
+      "tier": 1,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify Dual-Track architectural decoupling between Track 1 middleware and Track 2 runtime crates",
+      "status": "PASSED",
+      "duration_ms": 53.31,
+      "error": null
+    },
+    {
+      "test_id": "T1-F01-05",
+      "tier": 1,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify compiled Rust binaries (nexus-proxy, nexus-ir, nexus-ternary) and docs/ directory structure",
+      "status": "PASSED",
+      "duration_ms": 0.22,
+      "error": null
+    },
+    {
+      "test_id": "T1-F02-01",
+      "tier": 1,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify baseline-runner --mode mock executes end-to-end and writes valid JSON report",
+      "status": "PASSED",
+      "duration_ms": 271.42,
+      "error": null
+    },
+    {
+      "test_id": "T1-F02-02",
+      "tier": 1,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify 20 MCP tool schemas evaluated and >= 90% tool schema token reduction in benchmark report",
+      "status": "PASSED",
+      "duration_ms": 282.98,
+      "error": null
+    },
+    {
+      "test_id": "T1-F02-03",
+      "tier": 1,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify Data Airlock large tool output token reduction (>= 85%) in comparative benchmark",
+      "status": "PASSED",
+      "duration_ms": 291.78,
+      "error": null
+    },
+    {
+      "test_id": "T1-F02-04",
+      "tier": 1,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify TTFT, tokens/sec, RAM footprint, and readonly cache hit rate metrics in benchmark report",
+      "status": "PASSED",
+      "duration_ms": 417.71,
+      "error": null
+    },
+    {
+      "test_id": "T1-F02-05",
+      "tier": 1,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify redundant tool calls and failure loop prevention in comparative benchmark",
+      "status": "PASSED",
+      "duration_ms": 227.03,
+      "error": null
+    },
+    {
+      "test_id": "T1-F03-01",
+      "tier": 1,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify SQLite WAL mode, 5 core tables, and 2 FTS5 virtual tables on nexus-proxy startup",
+      "status": "PASSED",
+      "duration_ms": 58.21,
+      "error": null
+    },
+    {
+      "test_id": "T1-F03-02",
+      "tier": 1,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify artifacts table lossless BLOB persistence, byte_size, SHA-256 args_hash, and structure_map",
+      "status": "PASSED",
+      "duration_ms": 71.29,
+      "error": null
+    },
+    {
+      "test_id": "T1-F03-03",
+      "tier": 1,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify episodic_memories and episodic_memories_fts persistence across all 5 entry_type values",
+      "status": "PASSED",
+      "duration_ms": 91.8,
+      "error": null
+    },
+    {
+      "test_id": "T1-F03-04",
+      "tier": 1,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify task_nodes and task_edges transactional persistence and graph inspection",
+      "status": "PASSED",
+      "duration_ms": 294.47,
+      "error": null
+    },
+    {
+      "test_id": "T1-F03-05",
+      "tier": 1,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify tool_cards and tool_cards_fts persistence and hybrid routing via nexus-cli",
+      "status": "PASSED",
+      "duration_ms": 443.47,
+      "error": null
+    },
+    {
+      "test_id": "T1-F04-01",
+      "tier": 1,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify GET /health and GET /nexus/state/summary HTTP endpoints on nexus-proxy",
+      "status": "PASSED",
+      "duration_ms": 54.74,
+      "error": null
+    },
+    {
+      "test_id": "T1-F04-02",
+      "tier": 1,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify POST /api/chat non-streaming (stream: false) returns valid Ollama chat completion",
+      "status": "PASSED",
+      "duration_ms": 54.88,
+      "error": null
+    },
+    {
+      "test_id": "T1-F04-03",
+      "tier": 1,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify POST /api/chat streaming (stream: true) delivers multi-chunk NDJSON/SSE stream",
+      "status": "PASSED",
+      "duration_ms": 55.97,
+      "error": null
+    },
+    {
+      "test_id": "T1-F04-04",
+      "tier": 1,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify POST /v1/chat/completions OpenAI JSON (stream: false) and SSE (stream: true)",
+      "status": "PASSED",
+      "duration_ms": 68.38,
+      "error": null
+    },
+    {
+      "test_id": "T1-F04-05",
+      "tier": 1,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify POST /api/embed returns L2-normalized float32 embeddings and GET /api/tags lists models",
+      "status": "PASSED",
+      "duration_ms": 54.26,
+      "error": null
+    },
+    {
+      "test_id": "T1-F05-01",
+      "tier": 1,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify small tool output (<= 250 tokens) passes through Airlock without creating an artifact",
+      "status": "PASSED",
+      "duration_ms": 54.21,
+      "error": null
+    },
+    {
+      "test_id": "T1-F05-02",
+      "tier": 1,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify large JSON payload (> 250 tokens) is intercepted, archived losslessly, and mapped",
+      "status": "PASSED",
+      "duration_ms": 117.91,
+      "error": null
+    },
+    {
+      "test_id": "T1-F05-03",
+      "tier": 1,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify large Markdown payload (> 250 tokens) interception extracts line count and section headers",
+      "status": "PASSED",
+      "duration_ms": 118.81,
+      "error": null
+    },
+    {
+      "test_id": "T1-F05-04",
+      "tier": 1,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify deterministic 64-hex SHA-256 args_hash and artifact_id generation in Airlock",
+      "status": "PASSED",
+      "duration_ms": 75.29,
+      "error": null
+    },
+    {
+      "test_id": "T1-F05-05",
+      "tier": 1,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify automatic Airlock interception during POST /nexus/tools/execute on bulky tool output",
+      "status": "PASSED",
+      "duration_ms": 91.8,
+      "error": null
+    },
+    {
+      "test_id": "T1-F06-01",
+      "tier": 1,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify ordered context sections and role-preserving upstream forwarding",
+      "status": "PASSED",
+      "duration_ms": 87.41,
+      "error": null
+    },
+    {
+      "test_id": "T1-F06-02",
+      "tier": 1,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify KV-cache prefix_hash stability across multi-turn conversations when Task Graph is unchanged",
+      "status": "PASSED",
+      "duration_ms": 83.62,
+      "error": null
+    },
+    {
+      "test_id": "T1-F06-03",
+      "tier": 1,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify active Working Memory token/word budget enforcement on multi-turn history",
+      "status": "PASSED",
+      "duration_ms": 81.72,
+      "error": null
+    },
+    {
+      "test_id": "T1-F06-04",
+      "tier": 1,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify Context Packer preserves exact file paths, numbers, identifiers, and latest errors",
+      "status": "PASSED",
+      "duration_ms": 61.64,
+      "error": null
+    },
+    {
+      "test_id": "T1-F06-05",
+      "tier": 1,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify AVAILABLE_TOOL_ENGRAMS mounts 4 virtual tools + top-k summaries and 0 raw MCP schemas",
+      "status": "PASSED",
+      "duration_ms": 76.66,
+      "error": null
+    },
+    {
+      "test_id": "T1-F07-01",
+      "tier": 1,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find discovers matching tool by natural language and mounts full_schema_json",
+      "status": "PASSED",
+      "duration_ms": 93.5,
+      "error": null
+    },
+    {
+      "test_id": "T1-F07-02",
+      "tier": 1,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find lookup by exact capability_tags mounts target tool schema",
+      "status": "PASSED",
+      "duration_ms": 69.22,
+      "error": null
+    },
+    {
+      "test_id": "T1-F07-03",
+      "tier": 1,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify automatic lazy schema expansion when NEED_CAPABILITY: <tag> is emitted",
+      "status": "PASSED",
+      "duration_ms": 62.7,
+      "error": null
+    },
+    {
+      "test_id": "T1-F07-04",
+      "tier": 1,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find ranks filesystem:read_file #1 for reading text file from disk",
+      "status": "PASSED",
+      "duration_ms": 68.9,
+      "error": null
+    },
+    {
+      "test_id": "T1-F07-05",
+      "tier": 1,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find includes side_effect_level, compact_signature, and full_schema_json",
+      "status": "PASSED",
+      "duration_ms": 72.22,
+      "error": null
+    },
+    {
+      "test_id": "T1-F08-01",
+      "tier": 1,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify 1-indexed inclusive line range extraction (lines:15-25) via artifact.query",
+      "status": "PASSED",
+      "duration_ms": 66.74,
+      "error": null
+    },
+    {
+      "test_id": "T1-F08-02",
+      "tier": 1,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify JSONPath extraction ($.clusters[1].endpoint and jsonpath:$.meta.version) via artifact.query",
+      "status": "PASSED",
+      "duration_ms": 64.26,
+      "error": null
+    },
+    {
+      "test_id": "T1-F08-03",
+      "tier": 1,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify Markdown section header extraction (section:Security Controls) via artifact.query",
+      "status": "PASSED",
+      "duration_ms": 66.31,
+      "error": null
+    },
+    {
+      "test_id": "T1-F08-04",
+      "tier": 1,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify bounded regex extraction (regex:CRITICAL_ERR_[0-9]{3}) via artifact.query",
+      "status": "PASSED",
+      "duration_ms": 67.1,
+      "error": null
+    },
+    {
+      "test_id": "T1-F08-05",
+      "tier": 1,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify nexus-cli airlock query extracts artifact slices with provenance citation",
+      "status": "PASSED",
+      "duration_ms": 247.61,
+      "error": null
+    },
+    {
+      "test_id": "T1-F09-01",
+      "tier": 1,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify FTS5 BM25 keyword recall accuracy via memory.recall",
+      "status": "PASSED",
+      "duration_ms": 63.71,
+      "error": null
+    },
+    {
+      "test_id": "T1-F09-02",
+      "tier": 1,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify hybrid FTS5 BM25 + float32 cosine similarity rank fusion in memory.recall",
+      "status": "PASSED",
+      "duration_ms": 63.86,
+      "error": null
+    },
+    {
+      "test_id": "T1-F09-03",
+      "tier": 1,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify strict budget_tokens truncation in memory.recall",
+      "status": "PASSED",
+      "duration_ms": 79.64,
+      "error": null
+    },
+    {
+      "test_id": "T1-F09-04",
+      "tier": 1,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify memory.recall preserves source_artifact_id provenance and confidence score",
+      "status": "PASSED",
+      "duration_ms": 62.59,
+      "error": null
+    },
+    {
+      "test_id": "T1-F09-05",
+      "tier": 1,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify memory.recall retrieves across all 5 entry_type categories",
+      "status": "PASSED",
+      "duration_ms": 65.54,
+      "error": null
+    },
+    {
+      "test_id": "T1-F10-01",
+      "tier": 1,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify task.update(status='completed') marks subgoal completed and creates verified Fact node",
+      "status": "PASSED",
+      "duration_ms": 63.34,
+      "error": null
+    },
+    {
+      "test_id": "T1-F10-02",
+      "tier": 1,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify derived_from edge is linked in task_edges between verified Fact and completed Subgoal",
+      "status": "PASSED",
+      "duration_ms": 80.47,
+      "error": null
+    },
+    {
+      "test_id": "T1-F10-03",
+      "tier": 1,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify Working Memory Scrubber prunes intermediate ToolCall/Observation nodes on subgoal completion",
+      "status": "PASSED",
+      "duration_ms": 72.84,
+      "error": null
+    },
+    {
+      "test_id": "T1-F10-04",
+      "tier": 1,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify task.update non-completion status transitions (active, pruned, failed)",
+      "status": "PASSED",
+      "duration_ms": 69.48,
+      "error": null
+    },
+    {
+      "test_id": "T1-F10-05",
+      "tier": 1,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify sequential multi-subgoal scrubbing accumulates verified Facts in Task Graph",
+      "status": "PASSED",
+      "duration_ms": 93.06,
+      "error": null
+    },
+    {
+      "test_id": "T1-F11-01",
+      "tier": 1,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify compilation of a single readonly MCP tool into ToolCard with L2-normalized float32 embedding",
+      "status": "PASSED",
+      "duration_ms": 214.97,
+      "error": null
+    },
+    {
+      "test_id": "T1-F11-02",
+      "tier": 1,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify batch compilation of 6 MCP tools across 3 servers and all 3 side_effect_level values with FTS5 sync",
+      "status": "PASSED",
+      "duration_ms": 225.05,
+      "error": null
+    },
+    {
+      "test_id": "T1-F11-03",
+      "tier": 1,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify verbose 120-word description compression to <= 15 words and signature minification",
+      "status": "PASSED",
+      "duration_ms": 217.49,
+      "error": null
+    },
+    {
+      "test_id": "T1-F11-04",
+      "tier": 1,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) during tool registration",
+      "status": "PASSED",
+      "duration_ms": 196.4,
+      "error": null
+    },
+    {
+      "test_id": "T1-F11-05",
+      "tier": 1,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify idempotent ToolCard upsert and FTS5 refresh on re-registration",
+      "status": "PASSED",
+      "duration_ms": 482.83,
+      "error": null
+    },
+    {
+      "test_id": "T1-F12-01",
+      "tier": 1,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify top-k hybrid routing over 20 registered MCP tools via nexus-cli tools route",
+      "status": "PASSED",
+      "duration_ms": 467.0,
+      "error": null
+    },
+    {
+      "test_id": "T1-F12-02",
+      "tier": 1,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify multi-domain hybrid tool routing accuracy across sql, git, web, and slack queries",
+      "status": "PASSED",
+      "duration_ms": 854.64,
+      "error": null
+    },
+    {
+      "test_id": "T1-F12-03",
+      "tier": 1,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify >= 90% tool schema token reduction in nexus-proxy POST /api/chat with 20 tools registered",
+      "status": "PASSED",
+      "duration_ms": 75.45,
+      "error": null
+    },
+    {
+      "test_id": "T1-F12-04",
+      "tier": 1,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify lazy full_schema_json expansion via capability.find on routed tool",
+      "status": "PASSED",
+      "duration_ms": 68.99,
+      "error": null
+    },
+    {
+      "test_id": "T1-F12-05",
+      "tier": 1,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify deterministic offline embedding fallback reproducibility across /api/embed and tools route",
+      "status": "PASSED",
+      "duration_ms": 487.8,
+      "error": null
+    },
+    {
+      "test_id": "T1-F13-01",
+      "tier": 1,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify exact cache miss (cache_hit: false) followed by cache hit (cache_hit: true) on readonly tool",
+      "status": "PASSED",
+      "duration_ms": 70.3,
+      "error": null
+    },
+    {
+      "test_id": "T1-F13-02",
+      "tier": 1,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify canonical JSON argument key normalization produces cache_hit: true on reordered keys",
+      "status": "PASSED",
+      "duration_ms": 70.85,
+      "error": null
+    },
+    {
+      "test_id": "T1-F13-03",
+      "tier": 1,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify server_version / ETag change invalidates readonly tool cache entry",
+      "status": "PASSED",
+      "duration_ms": 71.45,
+      "error": null
+    },
+    {
+      "test_id": "T1-F13-04",
+      "tier": 1,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify write calls bypass cache and unsupported idempotency keys fail closed",
+      "status": "PASSED",
+      "duration_ms": 75.65,
+      "error": null
+    },
+    {
+      "test_id": "T1-F13-05",
+      "tier": 1,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify Failure Memory blocks repeated broken tool calls and records an Error node in task_nodes",
+      "status": "PASSED",
+      "duration_ms": 79.61,
+      "error": null
+    },
+    {
+      "test_id": "T1-F14-01",
+      "tier": 1,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify Verifier JSON Schema validation passes on valid tool call arguments",
+      "status": "PASSED",
+      "duration_ms": 68.61,
+      "error": null
+    },
+    {
+      "test_id": "T1-F14-02",
+      "tier": 1,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify Verifier provenance check and Scrubber on task.update(status='completed') with valid artifact_id",
+      "status": "PASSED",
+      "duration_ms": 68.89,
+      "error": null
+    },
+    {
+      "test_id": "T1-F14-03",
+      "tier": 1,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify persistence and CLI inspection of all 9 TaskNode types and all 6 TaskEdge relations",
+      "status": "PASSED",
+      "duration_ms": 227.23,
+      "error": null
+    },
+    {
+      "test_id": "T1-F14-04",
+      "tier": 1,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify Fact supersession and contradiction edge linking preserves audit history",
+      "status": "PASSED",
+      "duration_ms": 25.86,
+      "error": null
+    },
+    {
+      "test_id": "T1-F14-05",
+      "tier": 1,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify Verifier tracks produced_by provenance chains across airlocked tool execution",
+      "status": "PASSED",
+      "duration_ms": 77.76,
+      "error": null
+    },
+    {
+      "test_id": "T1-F15-01",
+      "tier": 1,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify 3-step readonly declarative workflow executes in a single turn via POST /nexus/workflows/execute",
+      "status": "PASSED",
+      "duration_ms": 72.18,
+      "error": null
+    },
+    {
+      "test_id": "T1-F15-02",
+      "tier": 1,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify workflow Airlock integration when an intermediate step produces > 250 tokens",
+      "status": "PASSED",
+      "duration_ms": 95.39,
+      "error": null
+    },
+    {
+      "test_id": "T1-F15-03",
+      "tier": 1,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify declarative workflow records step execution nodes in task_nodes",
+      "status": "PASSED",
+      "duration_ms": 68.65,
+      "error": null
+    },
+    {
+      "test_id": "T1-F15-04",
+      "tier": 1,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify workflow writes require an operator grant and then execute to completion",
+      "status": "PASSED",
+      "duration_ms": 122.95,
+      "error": null
+    },
+    {
+      "test_id": "T1-F15-05",
+      "tier": 1,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify declarative workflow step reuses readonly tool cache (cache_hit: true)",
+      "status": "PASSED",
+      "duration_ms": 71.02,
+      "error": null
+    },
+    {
+      "test_id": "T1-F16-01",
+      "tier": 1,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli status --db reports exact row counts across all 5 core tables",
+      "status": "PASSED",
+      "duration_ms": 210.77,
+      "error": null
+    },
+    {
+      "test_id": "T1-F16-02",
+      "tier": 1,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli tools register and nexus-cli tools route end-to-end workflow",
+      "status": "PASSED",
+      "duration_ms": 392.52,
+      "error": null
+    },
+    {
+      "test_id": "T1-F16-03",
+      "tier": 1,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli graph inspect --session outputs session nodes and edges",
+      "status": "PASSED",
+      "duration_ms": 228.45,
+      "error": null
+    },
+    {
+      "test_id": "T1-F16-04",
+      "tier": 1,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli airlock query --artifact-id --query extracts lines with provenance",
+      "status": "PASSED",
+      "duration_ms": 199.47,
+      "error": null
+    },
+    {
+      "test_id": "T1-F16-05",
+      "tier": 1,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli benchmark --mode mock --output generates comparative JSON report",
+      "status": "PASSED",
+      "duration_ms": 433.36,
+      "error": null
+    },
+    {
+      "test_id": "T1-F17-01",
+      "tier": 1,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir inspect on valid .safetensors fixture produces complete .nexus-ir manifest",
+      "status": "PASSED",
+      "duration_ms": 3.26,
+      "error": null
+    },
+    {
+      "test_id": "T1-F17-02",
+      "tier": 1,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir inspect on valid GGUF v3 model fixture extracts topology and tensor offsets",
+      "status": "PASSED",
+      "duration_ms": 3.35,
+      "error": null
+    },
+    {
+      "test_id": "T1-F17-03",
+      "tier": 1,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir inspect on valid GGUF v2 model fixture with F16 and F32 tensors",
+      "status": "PASSED",
+      "duration_ms": 3.24,
+      "error": null
+    },
+    {
+      "test_id": "T1-F17-04",
+      "tier": 1,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir route CPU Lookahead Router (L0-L3) maintains 2%-15% active parameter ratio",
+      "status": "PASSED",
+      "duration_ms": 5.66,
+      "error": null
+    },
+    {
+      "test_id": "T1-F17-05",
+      "tier": 1,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify domain-specific paged block selection across coding, math, tool_routing, and summarization",
+      "status": "PASSED",
+      "duration_ms": 15.67,
+      "error": null
+    },
+    {
+      "test_id": "T1-F18-01",
+      "tier": 1,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights",
+      "status": "PASSED",
+      "duration_ms": 319.89,
+      "error": null
+    },
+    {
+      "test_id": "T1-F18-02",
+      "tier": 1,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix",
+      "status": "PASSED",
+      "duration_ms": 275.9,
+      "error": null
+    },
+    {
+      "test_id": "T1-F18-03",
+      "tier": 1,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity",
+      "status": "PASSED",
+      "duration_ms": 385.99,
+      "error": null
+    },
+    {
+      "test_id": "T1-F18-04",
+      "tier": 1,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains",
+      "status": "PASSED",
+      "duration_ms": 380.4,
+      "error": null
+    },
+    {
+      "test_id": "T1-F18-05",
+      "tier": 1,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture",
+      "status": "PASSED",
+      "duration_ms": 377.63,
+      "error": null
+    },
+    {
+      "test_id": "T1-F19-01",
+      "tier": 1,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify nexus-ternary quantize computes Absmean alpha and 2-bit physical packing (4 weights/byte)",
+      "status": "PASSED",
+      "duration_ms": 6.0,
+      "error": null
+    },
+    {
+      "test_id": "T1-F19-02",
+      "tier": 1,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify nexus-ternary matmul --backend cpu performs exact zero-skipping addition/subtraction",
+      "status": "PASSED",
+      "duration_ms": 9.35,
+      "error": null
+    },
+    {
+      "test_id": "T1-F19-03",
+      "tier": 1,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify nexus-ternary matmul --backend simd matches scalar --backend cpu on 64x128 matrix",
+      "status": "PASSED",
+      "duration_ms": 23.98,
+      "error": null
+    },
+    {
+      "test_id": "T1-F19-04",
+      "tier": 1,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify nexus-ternary matmul --backend wgpu and --backend auto portable execution / CPU fallback",
+      "status": "PASSED",
+      "duration_ms": 24.5,
+      "error": null
+    },
+    {
+      "test_id": "T1-F19-05",
+      "tier": 1,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul",
+      "status": "PASSED",
+      "duration_ms": 12.95,
+      "error": null
+    },
+    {
+      "test_id": "T1-F20-01",
+      "tier": 1,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror",
+      "status": "PASSED",
+      "duration_ms": 12.27,
+      "error": null
+    },
+    {
+      "test_id": "T1-F20-02",
+      "tier": 1,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations",
+      "status": "PASSED",
+      "duration_ms": 136.31,
+      "error": null
+    },
+    {
+      "test_id": "T1-F20-03",
+      "tier": 1,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness",
+      "status": "PASSED",
+      "duration_ms": 0.96,
+      "error": null
+    },
+    {
+      "test_id": "T1-F20-04",
+      "tier": 1,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks",
+      "status": "PASSED",
+      "duration_ms": 103.34,
+      "error": null
+    },
+    {
+      "test_id": "T1-F20-05",
+      "tier": 1,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing",
+      "status": "PASSED",
+      "duration_ms": 69.59,
+      "error": null
+    }
+  ]
+}

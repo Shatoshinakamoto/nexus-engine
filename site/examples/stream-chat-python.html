@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>"Python: stream a chat answer" · NEXUS Engine</title>
-<meta name="description" content="&quot;A standard-library-only Python script that streams /v1/chat/completions, with loopback-only address checks and terminal-safe output.&quot;">
+<title>Stream a chat answer from Python · NEXUS Engine</title>
+<meta name="description" content="One Python file without extra packages that asks the runtime a question and prints the answer while it arrives.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="&quot;Python: stream a chat answer&quot;">
-<meta property="og:description" content="&quot;A standard-library-only Python script that streams /v1/chat/completions, with loopback-only address checks and terminal-safe output.&quot;">
+<meta property="og:title" content="Stream a chat answer from Python">
+<meta property="og:description" content="One Python file without extra packages that asks the runtime a question and prints the answer while it arrives.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="examples" data-notoc>
+<body data-root="../" data-section="examples">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -32,86 +32,113 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
-<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html" aria-current="page">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Look at your running runtime</a></li><li><a href="../examples/router-and-tuner.html">Tool search, guessed words and device advice</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Ask about a long text in a web page</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html" aria-current="page">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>"Python: stream a chat answer"</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>Stream a chat answer from Python</span></p>
 <article class="content prose">
-<h1 id="python-stream-a-chat-answer">Python: stream a chat answer</h1>
-<p>One file, no packages to install: <code>urllib</code> from the standard library streams an answer from the runtime and prints it
-as it arrives.</p>
+<h1 id="stream-a-chat-answer-from-python">Stream a chat answer from Python</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Tested on Linux with a small model, in an archived run and again with a fresh build. Windows and Mac were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>You type a question into a terminal, and the answer appears there piece by piece. The script is one file and needs
+nothing but Python. It is like a telephone to your model.</p>
+</div></aside>
+<h2 id="how-to-start-it">How to start it</h2>
+<p>You need <a href="https://www.python.org" rel="noopener noreferrer" class="ext">Python</a> 3.9 or newer, a <a href="../tutorials/run-the-runtime.html">running runtime with a model</a>
+and the source code of NEXUS. In its folder (on Windows, <code>py</code> in place of <code>python3</code>):</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 site/examples/scripts/stream_chat.py <span class="hljs-string">&quot;Write a haiku about local AI.&quot;</span>
-python3 site/examples/scripts/stream_chat.py --model qwen2.5-0.5b-instruct-q8_0 --max-tokens 200 <span class="hljs-string">&quot;Explain KV caches simply.&quot;</span></code></pre></div>
-<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
-<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">$ python3 stream_chat.py --model qwen2.5-0.5b-instruct-q4_k_m --max-tokens 60 "Write a haiku about local AI."
-In the heart of the city,
-Local AI whispers to the heart,
-AI in the heart of the city.
-
-[qwen2.5-0.5b-instruct-q4_k_m] first text after 3.22 s, 2 events, 3.22 s total
-
-$ python3 stream_chat.py --base http://example.com x
-stream_chat.py: use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;      (exit code 2)</code></pre></div>
-<p>(Not a great haiku: it is a 0.5B model. The output is exactly what it wrote.)</p>
-<h2 id="options">Options</h2>
+python3 site/examples/scripts/stream_chat.py --max-tokens 200 <span class="hljs-string">&quot;Explain in three sentences why the sea is salty.&quot;</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Option</th>
-<th>Type</th>
 <th>Default</th>
-<th>Allowed</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>question</code></td>
-<td>text</td>
-<td>(required)</td>
-<td>up to 4000 characters are sent</td>
-<td>What to ask</td>
-</tr>
-<tr>
-<td><code>--base</code></td>
-<td>URL</td>
-<td><code>http://127.0.0.1:11436</code></td>
-<td><code>http://127.0.0.1:&lt;port&gt;</code> or <code>http://localhost:&lt;port&gt;</code> only</td>
-<td>Runtime address</td>
+<td>the question</td>
+<td>none</td>
+<td>The first 4,000 characters are sent</td>
 </tr>
 <tr>
 <td><code>--model</code></td>
-<td>name</td>
-<td>first model of <code>GET /v1/models</code></td>
-<td>any listed model</td>
-<td>Model to use</td>
+<td>the first model in the list</td>
+<td>The model that answers</td>
 </tr>
 <tr>
 <td><code>--max-tokens</code></td>
-<td>integer</td>
 <td>128</td>
-<td>1 to 4096</td>
-<td>Most new tokens</td>
+<td>Longest answer in tokens (pieces of words), at most 4096</td>
+</tr>
+<tr>
+<td><code>--base</code></td>
+<td><code>http://127.0.0.1:11436</code></td>
+<td>The runtime, only on your own computer</td>
 </tr>
 </tbody>
 </table></div>
-<p>Exit codes: <code>0</code> answered, <code>1</code> refused or unreachable, <code>2</code> bad argument.</p>
-<aside class="callout secure"><p class="callout-title">Security</p><div class="callout-body">
-<ul>
-<li>The address is parsed and must be plain <code>http</code> to a loopback host with no path, query or user info (CWE-918).</li>
-<li>Model output is untrusted. Control characters other than newline and tab are removed before printing, so an
-answer cannot send terminal escape sequences that rewrite your screen (CWE-150).</li>
-<li>Every socket read has a timeout (CWE-400).</li>
-</ul>
-</div></aside>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>With the model Qwen2.5 0.5B, the first question gave this in an
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md" rel="noopener noreferrer" class="src-link">archived run</a> on a cloud computer:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">In the heart of the city,
+Local AI whispers to the heart,
+AI in the heart of the city.
+
+[qwen2.5-0.5b-instruct-q4_k_m] first text after 2.50 s, 2 events, 2.50 s total</code></pre></div>
+<p>The newest version gave the same haiku. The model is very small, and its answer about the sea
+was wrong.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What we did</th>
+<th>Message</th>
+<th>Exit code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A model that does not exist</td>
+<td><code>HTTP 404: {&quot;error&quot;:{&quot;message&quot;:&quot;Model not found: ...</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>No runtime at the address</td>
+<td><code>could not reach the runtime at ...</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>Runtime stopped midway</td>
+<td><code>the answer broke off ...</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>--base http://example.com</code></td>
+<td><code>use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;</code></td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit code 0 means the whole answer came.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol>
+<li>It accepts only an address on your own computer (CWE-918), and goes around a web proxy (CWE-200).</li>
+<li>It asks <code>GET /v1/models</code> for the list, unless you named a model.</li>
+<li>It sends the question to <code>POST /v1/chat/completions</code> with <code>&quot;stream&quot;: true</code>.</li>
+<li>The answer comes in lines that begin with <code>data:</code>. <code>data: [DONE]</code> ends it.</li>
+<li>It removes control characters, so an answer cannot clear or rewrite your terminal (CWE-150).</li>
+</ol>
+<h2 id="the-source">The source</h2>
 <div class="code code-file" data-lang="python" data-title="examples/scripts/stream_chat.py"><div class="code-title">examples/scripts/stream_chat.py</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">#!/usr/bin/env python3</span>
 <span class="hljs-string">&quot;&quot;&quot;
 NEXUS example script: stream_chat.py
 
 Purpose
     Stream one chat answer from a running NEXUS runtime using only the Python standard library
-    (urllib), printing text as the runtime releases it, then the timing and token counts.
+    (urllib), printing text as the runtime releases it, then the time and the number of events.
 
 Usage
     python3 stream_chat.py [--base http://127.0.0.1:11436] [--model NAME] [--max-tokens N] &quot;your question&quot;
@@ -120,19 +147,23 @@ Usage
     --model       model name (default: the first model GET /v1/models lists)
     --max-tokens  1..4096, default 128
 
-Exit codes: 0 answered; 1 the runtime refused or could not be reached; 2 bad argument.
+Exit codes: 0 answered; 1 the runtime refused, could not be reached or broke off the answer; 2 bad argument.
 
 Trust boundary
     Talks only to a loopback runtime. The answer is untrusted model output and is printed as text.
 
 Security controls
     - CWE-918: the base URL is validated (http, loopback host, port only; no user info, path or query).
+    - CWE-200: a web proxy set on this computer (http_proxy) is not used, so the question never goes through it.
     - CWE-400: socket timeout on every request; --max-tokens is range-checked.
-    - CWE-117: control characters other than newline and tab are removed from printed model output so it
+    - CWE-117, CWE-150: control characters other than newline and tab are removed from printed output so it
       cannot rewrite the terminal (escape sequences).
+    - CWE-754: an answer that ends without &quot;[DONE]&quot; (the runtime was stopped, for example) counts as an error, so
+      another program never takes half an answer for a whole one.
 Dependencies: Python 3.9+ standard library only.
 &quot;&quot;&quot;</span>
 <span class="hljs-keyword">import</span> argparse
+<span class="hljs-keyword">import</span> http.client
 <span class="hljs-keyword">import</span> json
 <span class="hljs-keyword">import</span> sys
 <span class="hljs-keyword">import</span> time
@@ -141,6 +172,10 @@ Dependencies: Python 3.9+ standard library only.
 <span class="hljs-keyword">import</span> urllib.request
 
 ALLOWED_HOSTS = {<span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span class="hljs-string">&quot;localhost&quot;</span>}
+
+<span class="hljs-comment"># SECURITY: urllib would send even requests for 127.0.0.1 to a proxy named in http_proxy. The empty ProxyHandler</span>
+<span class="hljs-comment"># switches that off, so the question stays on this computer (CWE-200).</span>
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">checked_base</span>(<span class="hljs-params">raw: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
@@ -154,8 +189,12 @@ ALLOWED_HOSTS = {<span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span c
 
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">safe_text</span>(<span class="hljs-params">s: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
-    <span class="hljs-string">&quot;&quot;&quot;Remove terminal control characters except newline and tab (CWE-117 / CWE-150).&quot;&quot;&quot;</span>
-    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;&quot;</span>.join(ch <span class="hljs-keyword">for</span> ch <span class="hljs-keyword">in</span> s <span class="hljs-keyword">if</span> ch <span class="hljs-keyword">in</span> <span class="hljs-string">&quot;\n\t&quot;</span> <span class="hljs-keyword">or</span> ch &gt;= <span class="hljs-string">&quot; &quot;</span>)
+    <span class="hljs-string">&quot;&quot;&quot;Remove terminal control characters except newline and tab (CWE-117 / CWE-150).
+
+    SECURITY: this covers 0x00-0x1F, DEL (0x7F) and the second control range 0x80-0x9F, because some terminals
+    read U+009B like the start of an escape sequence.
+    &quot;&quot;&quot;</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;&quot;</span>.join(ch <span class="hljs-keyword">for</span> ch <span class="hljs-keyword">in</span> s <span class="hljs-keyword">if</span> ch <span class="hljs-keyword">in</span> <span class="hljs-string">&quot;\n\t&quot;</span> <span class="hljs-keyword">or</span> (ch &gt;= <span class="hljs-string">&quot; &quot;</span> <span class="hljs-keyword">and</span> <span class="hljs-keyword">not</span> <span class="hljs-string">&quot;\x7f&quot;</span> &lt;= ch &lt;= <span class="hljs-string">&quot;\x9f&quot;</span>))
 
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">main</span>() -&gt; <span class="hljs-built_in">int</span>:
@@ -177,7 +216,7 @@ ALLOWED_HOSTS = {<span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span c
     <span class="hljs-keyword">try</span>:
         model = a.model
         <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> model:
-            <span class="hljs-keyword">with</span> urllib.request.urlopen(<span class="hljs-string">f&quot;<span class="hljs-subst">{base}</span>/v1/models&quot;</span>, timeout=<span class="hljs-number">15</span>) <span class="hljs-keyword">as</span> r:
+            <span class="hljs-keyword">with</span> OPENER.<span class="hljs-built_in">open</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{base}</span>/v1/models&quot;</span>, timeout=<span class="hljs-number">15</span>) <span class="hljs-keyword">as</span> r:
                 models = [m[<span class="hljs-string">&quot;id&quot;</span>] <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> json.load(r).get(<span class="hljs-string">&quot;data&quot;</span>, [])]
             <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> models:
                 <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;stream_chat.py: the runtime lists no models&quot;</span>, file=sys.stderr)
@@ -194,42 +233,57 @@ ALLOWED_HOSTS = {<span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span c
         t0 = time.monotonic()
         first = <span class="hljs-literal">None</span>
         events = <span class="hljs-number">0</span>
+        complete = <span class="hljs-literal">False</span>  <span class="hljs-comment"># True once &quot;[DONE]&quot; has come and the runtime reported no error</span>
+        failed = <span class="hljs-literal">False</span>
         <span class="hljs-comment"># SECURITY: the timeout applies to each socket read, so a stalled stream cannot hang forever (CWE-400).</span>
-        <span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">300</span>) <span class="hljs-keyword">as</span> r:
+        <span class="hljs-keyword">with</span> OPENER.<span class="hljs-built_in">open</span>(req, timeout=<span class="hljs-number">300</span>) <span class="hljs-keyword">as</span> r:
             <span class="hljs-keyword">for</span> raw <span class="hljs-keyword">in</span> r:  <span class="hljs-comment"># the response is read line by line; SSE events are &quot;data: ...&quot; lines</span>
                 line = raw.decode(<span class="hljs-string">&quot;utf-8&quot;</span>, <span class="hljs-string">&quot;replace&quot;</span>).strip()
                 <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> line.startswith(<span class="hljs-string">&quot;data:&quot;</span>):
                     <span class="hljs-keyword">continue</span>
                 data = line[<span class="hljs-number">5</span>:].strip()
                 <span class="hljs-keyword">if</span> data == <span class="hljs-string">&quot;[DONE]&quot;</span>:
+                    complete = <span class="hljs-keyword">not</span> failed
                     <span class="hljs-keyword">break</span>
                 chunk = json.loads(data)
                 events += <span class="hljs-number">1</span>
-                piece = chunk[<span class="hljs-string">&quot;choices&quot;</span>][<span class="hljs-number">0</span>].get(<span class="hljs-string">&quot;delta&quot;</span>, {}).get(<span class="hljs-string">&quot;content&quot;</span>)
+                choice = chunk[<span class="hljs-string">&quot;choices&quot;</span>][<span class="hljs-number">0</span>]
+                failed = failed <span class="hljs-keyword">or</span> choice.get(<span class="hljs-string">&quot;finish_reason&quot;</span>) == <span class="hljs-string">&quot;error&quot;</span>  <span class="hljs-comment"># the runtime could not go on</span>
+                piece = choice.get(<span class="hljs-string">&quot;delta&quot;</span>, {}).get(<span class="hljs-string">&quot;content&quot;</span>)
                 <span class="hljs-keyword">if</span> piece:
                     <span class="hljs-keyword">if</span> first <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
                         first = time.monotonic() - t0
                     sys.stdout.write(safe_text(piece))
                     sys.stdout.flush()
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> complete:
+            <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;\nstream_chat.py: the answer broke off before its end&quot;</span>, file=sys.stderr)
+            <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>
         total = time.monotonic() - t0
         <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;\n\n[<span class="hljs-subst">{model}</span>] first text after <span class="hljs-subst">{first <span class="hljs-keyword">or</span> total:<span class="hljs-number">.2</span>f}</span> s, <span class="hljs-subst">{events}</span> events, <span class="hljs-subst">{total:<span class="hljs-number">.2</span>f}</span> s total&quot;</span>, file=sys.stderr)
         <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>
     <span class="hljs-keyword">except</span> urllib.error.HTTPError <span class="hljs-keyword">as</span> e:
-        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;stream_chat.py: HTTP <span class="hljs-subst">{e.code}</span>: <span class="hljs-subst">{e.read(<span class="hljs-number">300</span>).decode(<span class="hljs-string">&#x27;utf-8&#x27;</span>, <span class="hljs-string">&#x27;replace&#x27;</span>)}</span>&quot;</span>, file=sys.stderr)
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;stream_chat.py: HTTP <span class="hljs-subst">{e.code}</span>: <span class="hljs-subst">{safe_text(e.read(<span class="hljs-number">300</span>).decode(<span class="hljs-string">&#x27;utf-8&#x27;</span>, <span class="hljs-string">&#x27;replace&#x27;</span>))}</span>&quot;</span>, file=sys.stderr)
         <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>
-    <span class="hljs-keyword">except</span> (urllib.error.URLError, TimeoutError, ConnectionError) <span class="hljs-keyword">as</span> e:
+    <span class="hljs-keyword">except</span> (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) <span class="hljs-keyword">as</span> e:
         <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;stream_chat.py: could not reach the runtime at <span class="hljs-subst">{base}</span>: <span class="hljs-subst">{e}</span>&quot;</span>, file=sys.stderr)
         <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>
 
 
 <span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
     sys.exit(main())</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/scripts/stream_chat.py"><code>site/examples/scripts/stream_chat.py</code></a>, read at build time.</p>
+<aside class="callout honest"><p class="callout-title">What to know</p><div class="callout-body">
+<ul>
+<li>A short answer arrives in one piece, because the runtime checks text in portions first.</li>
+<li>It keeps no conversation.</li>
+</ul>
+</div></aside>
+<p>Next: <a href="inject-shell.html">change the question while the answer is being written</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/sweep.html"><span>Previous</span>"Sweep a long document"</a><a class="pager-next" href="../examples/inject-shell.html"><span>Next</span>"Shell: inject into a running answer with curl"</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/sweep.html"><span>Previous</span>Ask about a long text in a web page</a><a class="pager-next" href="../examples/inject-shell.html"><span>Next</span>Change a running answer from a shell script</a></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

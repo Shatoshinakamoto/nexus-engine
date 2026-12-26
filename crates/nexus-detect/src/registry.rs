@@ -270,6 +270,16 @@ mod tests {
             .any(|f| f.id == "mediapipe-task-bundle"));
     }
 
+    /// The guidance is shown to people as the reason of a refusal, so it holds no plan number.
+    #[test]
+    fn builtin_guidance_holds_no_plan_number() {
+        for f in FormatRegistry::builtin().formats() {
+            let text = f.guidance.as_deref().unwrap_or("");
+            assert!(!text.contains("UNX-"), "{}: {text}", f.id);
+            assert!(!text.contains("page 0"), "{}: {text}", f.id);
+        }
+    }
+
     #[test]
     fn malformed_registries_are_refused() {
         let one = |det: &str| {

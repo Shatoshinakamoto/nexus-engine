@@ -405,7 +405,8 @@ pub fn apply_tuning_update(
         guard.semantic_cache_threshold = sct;
     }
     if let Some(ttl) = req.readonly_cache_ttl_ms {
-        if ttl > 86_400_000 {
+        // The same limit as in cache.rs, so every accepted value has its full effect.
+        if ttl > crate::cache::MAX_CACHE_TTL_MS as u64 {
             return Err(ProxyError::BadRequest(
                 "readonly_cache_ttl_ms must be <= 86400000 ms".to_string(),
             ));

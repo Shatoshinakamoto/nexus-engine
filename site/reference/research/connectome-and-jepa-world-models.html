@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connectome-Inspired Models and JEPA World Models in NEXUS · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Connectome-Inspired Models and JEPA World Models in NEXUS">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<details class="side-group" open><summary>Research <span class="count">55</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/benchmark-catalog-2026-12.html">Benchmark catalog and Hugging Face card survey</a></li><li><a href="../../reference/research/connectome-and-jepa-world-models.html" aria-current="page">Connectome-Inspired Models and JEPA World Models in NEXUS</a></li><li><a href="../../reference/research/cross-project-agent-workflows-and-world-models.html">Cross-Project Agent Workflows, World Models, and Research Direc…</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/tpu-big-model-lessons.html">Lessons for big models from the "321B on a free TPU" video (BML…</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/cross-project-workflow-runtime-audit-2026-12-23.html">NEXUS Cross-Project Workflow Runtime Audit — 2026-12-23</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Connectome-Inspired Models and JEPA World Models in NEXUS</span></p>
+<article class="content prose">
+<h1 id="connectome-inspired-models-and-jepa-world-models-in-nexus">Connectome-Inspired Models and JEPA World Models in NEXUS</h1>
+<p><strong>Status:</strong> research and integration specification; adapter/runtime implementation is not complete.
+<strong>Date:</strong> 2026-12-23
+<strong>Owner:</strong> NEXUS Engine model/runtime; cross-repository execution via NEXUS P2P.
+<strong>Related:</strong> <a href="cross-project-agent-workflows-and-world-models.html">shared workflow/world-model contract</a>, <a href="../specs/unx-composite-container-v2-1.html">NXM v2.1 composite format</a>, <a href="../specs/nexus-format.html">NEXUS model format</a>, <a href="../features/fourth-mode-world-state-and-software-agents.html">Fourth Mode world state</a>.</p>
+<h2 id="executive-decision">Executive decision</h2>
+<p>Treat connectome-inspired language models and JEPA/world models as <strong>specialist model families</strong>, not as replacements for the existing NEXUS transformer runtime or the policy/orchestration plane.</p>
+<ul>
+<li>Connectome track: reproduce small research models and compare learned structural priors against random/no-connectome baselines. Use biological connectomes for graph topology and circuit research, not as directly executable brain-model weights.</li>
+<li>JEPA track: begin with frozen pretrained image/video encoders and world-model predictors. Add action-conditioned planning only in deterministic, bounded simulation environments.</li>
+<li>Local-first: every adapter must support offline loading/inference when model files and dependencies are already present. Network discovery, federated training and remote inference are optional transports, never runtime requirements.</li>
+<li>Decentralized: distribute independent inference tasks and bounded training jobs through authenticated NEXUS P2P workers. Keep raw private data local by default; only explicitly approved, signed, bounded update artifacts may leave a node.</li>
+<li>NEXUS remains the trust boundary: predictions, latent states, graph outputs and model-generated actions are untrusted data. They never grant permissions or directly execute device actions.</li>
+</ul>
+<h2 id="research-landscape-and-adoption-candidates">Research landscape and adoption candidates</h2>
+<h3 id="connectome-inspired-language-and-graph-models">Connectome-inspired language and graph models</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>What exists</th>
+<th>NEXUS use</th>
+<th>Limits / gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/TuKoResearch/GenerationalConnectomes" rel="noopener noreferrer" class="ext">Generational Connectome GPT</a> and <a href="https://huggingface.co/TuKoResearch/ConnectomeGPT100M" rel="noopener noreferrer" class="ext">ConnectomeGPT100M</a></td>
+<td>Research implementation and pretrained ~100M GPT variants with learned, random and no-connectome conditions.</td>
+<td>Reproduction baseline for learned structural priors, sparse/generative topology and low-data adaptation.</td>
+<td>Small research model, not a capable general-purpose assistant. Audit remote-code loading and license before use.</td>
+</tr>
+<tr>
+<td><a href="https://codex.flywire.ai/" rel="noopener noreferrer" class="ext">FlyWire/Codex</a> and <a href="https://male-cns.janelia.org/" rel="noopener noreferrer" class="ext">Male CNS</a></td>
+<td>Large biological connectome datasets and graph exploration.</td>
+<td>Dataset adapters, graph topology statistics, selected circuit extraction and small-subgraph simulation.</td>
+<td>Structural wiring diagrams are not executable brain simulations or language-model checkpoints. Validate dataset license, version and provenance.</td>
+</tr>
+<tr>
+<td><a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/fdf5965c14708e90eba7f8f77d24ff4c-Abstract-Conference.html" rel="noopener noreferrer" class="ext">BrainGFM</a></td>
+<td>Brain graph foundation model using graph pretraining and language/graph prompts across neuroimaging datasets.</td>
+<td>Optional brain-graph representation provider and cross-atlas transfer benchmark.</td>
+<td>Neuroimaging/brain-graph task, not a general LLM or connectome simulator. Verify released code/checkpoints and terms.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/jffbrwn2/ConnectomeBench" rel="noopener noreferrer" class="ext">ConnectomeBench</a></td>
+<td>Benchmark for LLM-assisted connectome proofreading.</td>
+<td>Evaluation task for multimodal agents and provenance-aware scientific workflows.</td>
+<td>Benchmark, not a model architecture.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>License gate:</strong> I-JEPA and JEPA-WM checkpoint collections are CC-BY-NC 4.0, while V-JEPA 2 code is MIT-majority and its individual released checkpoint cards vary (MIT/Apache-2.0 examples exist). The V-JEPA 2 checkpoint must be selected by exact model-card license. ConnectomeGPT source is Apache-2.0, but the model card/checkpoint terms still need an independent check. No weights enter a public/commercial Nexus bundle until the exact license, training-data terms and redistribution rights are recorded.</p>
+<p>The first experiment should reproduce the learned-connectome, random-connectome and no-connectome controls on the same tokenization, data split, parameter budget and compute budget. Report language quality, data efficiency, sparsity, memory, throughput and neural/behavioral alignment separately. Do not infer biological fidelity from a graph resemblance score.</p>
+<h3 id="jepa-and-predictive-world-models">JEPA and predictive world models</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>What exists</th>
+<th>NEXUS use</th>
+<th>Limits / gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/facebookresearch/ijepa" rel="noopener noreferrer" class="ext">I-JEPA</a></td>
+<td>Image representation/prediction research code and pretrained checkpoints.</td>
+<td>Offline image embedding baseline and small-scale local adapter.</td>
+<td>Original repository is archived and its LICENSE is CC-BY-NC 4.0; do not use in a commercial/distributable product without separate rights.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/facebookresearch/vjepa2" rel="noopener noreferrer" class="ext">V-JEPA / V-JEPA 2 / 2.1</a></td>
+<td>Video encoders, predictors, checkpoints and action-conditioned research.</td>
+<td>Temporal observation encoding, motion understanding and predictive latent state.</td>
+<td>The main V-JEPA 2 code is MIT with a few Apache-2.0 files, but checkpoint licenses vary by exact Hugging Face model card (examples include MIT and Apache-2.0). Pin and audit the exact checkpoint, not just the repository. Large checkpoints and action-conditioned claims are limited to evaluated setups.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/facebookresearch/jepa-wms" rel="noopener noreferrer" class="ext">JEPA-WMs</a></td>
+<td>Pretrained world models and baselines for DROID/RoboCasa, MetaWorld, Push-T and PointMaze.</td>
+<td>First physical-planning benchmark provider for non-commercial research.</td>
+<td>Published checkpoint collection is CC-BY-NC 4.0. Do not bundle or commercially distribute these weights. Environment-specific observation/action spaces and dependencies must be preserved.</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/2610.10515" rel="noopener noreferrer" class="ext">RoboJEPA</a></td>
+<td>Multi-embodiment robotic latent world-model research with released code/checkpoints.</td>
+<td>Later multi-robot model comparison and scaling experiments.</td>
+<td>Inspect code, data and checkpoint licenses and reproduce claims before integration.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/AbdelStark/Lensemble" rel="noopener noreferrer" class="ext">Lensemble</a></td>
+<td>Federated action-conditioned JEPA research implementation with participant/coordinator, encoder+predictor training, update artifacts, and provenance.</td>
+<td>Research reference for local-data federation and latent-space alignment problems.</td>
+<td>Code Apache-2.0, docs CC-BY-4.0, data CDLA-Permissive-2.0. Its README explicitly says the live path still commits from visible participant deltas, secure sum is only a post-commit cross-check, privacy accounting is not cumulative, and deterministic noise can be reconstructed from the shared run seed. Do not treat its current path as production secure aggregation or differential privacy.</td>
+</tr>
+</tbody>
+</table></div>
+<p>JEPA predicts target representations in latent space rather than requiring pixel-perfect reconstruction. A JEPA encoder or predictor is not automatically a language model, planner, simulator or safe controller. A language model may consume grounded summaries or typed predictions, but must not treat a predicted latent state as verified reality.</p>
+<h2 id="nexus-architecture-mapping">NEXUS architecture mapping</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Existing NEXUS component</th>
+<th>Integration responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>.nexus model format</td>
+<td>Preserve existing architecture/tensor semantics. Add a model-family descriptor only through a versioned, backward-compatible manifest extension after schema review.</td>
+</tr>
+<tr>
+<td>.nxm v2.1 composite</td>
+<td>Package model weights, encoder/predictor components, tokenizer/metadata, datasets or adapters as content-addressed components with provenance and license records. Prefer linked storage for large artifacts; preserve identity roots and signature coverage. Existing NXM universal-model plan owns the combined multimodal container; extend it additively, not with a parallel container.</td>
+</tr>
+<tr>
+<td>.nxn signed profile sidecar / .nxu update overlay</td>
+<td>Reuse the existing Neuro-Synaptic Runtime profile sidecar for opt-in gating/runtime configuration and the signed .nxu update format for separately validated model updates. Neither format currently represents a complete connectome graph or JEPA predictor; add new kinds only through the existing format plans and reserved-kind rules.</td>
+</tr>
+<tr>
+<td>Neuro-Synaptic Runtime (NNSR)</td>
+<td>Candidate sparse gating, MoE expert selection, delta reuse and ThalamusMux mechanisms may optimize eligible model components after matched-quality benchmarks. Existing gates/caches are opt-in/off by default; do not label them biological connectome execution.</td>
+</tr>
+<tr>
+<td>Omnimodal Generative Efferent Cortex (OGEC)</td>
+<td>Existing audio/speech/video generation and streaming can serve as optional output-side components around JEPA observation/prediction. Preserve the NNSR/OGEC ownership split and .nxn efferent-record contract.</td>
+</tr>
+<tr>
+<td>nxm / NXM runtime loading</td>
+<td>Route a profile to a registered specialist backend. Unknown component formats or unsupported model kinds must fail closed, not be silently ignored.</td>
+</tr>
+<tr>
+<td>dbrt</td>
+<td>Reuse its tested container, integrity, conversion lineage and supported MoE storage/execution where architecture-compatible. Do not claim DBRT natively executes arbitrary JEPA or graph networks.</td>
+</tr>
+<tr>
+<td>NXDB (nexus-database)</td>
+<td>Store versioned observations, temporal episodes, graph snapshots, embeddings, model lineage, local training manifests and verified evaluation results. Existing body_world state/transition atlas and episode/body stores are reusable persistence primitives, not neural world-model inference. Keep raw private sensor/video data local unless explicitly shared.</td>
+</tr>
+<tr>
+<td>Fourth Mode / embodied-ai</td>
+<td>Supply multimodal observation primitives, timestamps, privacy masking, state grounding and bounded action interfaces. Existing world-state primitives are not proof that a neural JEPA backend or robot controller exists.</td>
+</tr>
+<tr>
+<td>NEXUS P2P</td>
+<td>Advertise backend/device capabilities, schedule bounded inference/training jobs, transfer signed content-addressed artifacts, enforce local resource and egress policy.</td>
+</tr>
+<tr>
+<td>Existing network training (NT)</td>
+<td>Reuse .nxu signing/verification, .nxz compression, adapter generations, DP accounting, quarantine/inbox, aggregator and Sybil controls where applicable. Current network trainer/aggregator coverage is not yet a JEPA or general model-federation implementation; add a typed update adapter and model-family-specific evaluation.</td>
+</tr>
+<tr>
+<td>NEXUS workflow runtime</td>
+<td>Own job DAGs, budgets, leases, retries, event replay, approval, provenance and final verification. Model outputs do not alter these controls.</td>
+</tr>
+<tr>
+<td>Desktop / model workshop</td>
+<td>Discover, import, inspect licenses, verify artifacts, select backends, show local/remote residency and compare benchmark results truthfully.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="existing-nexus-work-to-extend-avoid-parallel-implementationsnnthe-repository-already-has-substantial-related-subsystems-this-proposal-extends-them-rather-than-introducing-a-competing-architecturenn--nnsr-sparseblock-and-expert-gating-input-side-reuse-thalamusmux-signed-nxn-profile-only-sidecar-and-nxu-plasticityupdate-overlay-its-measured-runtime-optimizations-remain-individually-opt-in-and-must-retain-their-quality-gates-the-learned-connectome-gpt-experiment-is-a-separate-architectureresearch-model-not-an-alias-for-nnsrn--ogec-audiospeech-generation-streaming-clocks-barge-in-vaevideo-loop-and-nxn-efferent-records-pair-this-existing-output-side-capability-with-predictive-observationlatent-state-models-without-moving-nns-ownership-boundariesn--network-training-nt-existing-signed-update-compression-dp-adapter-generation-quarantineinbox-aggregation-and-sybil-controls-form-a-starting-point-for-federated-jepaconnectome-adapter-experiments-existing-trainer-coverage-and-model-kind-support-must-be-checked-before-claiming-supportn--nxdb-body_world-stores-device-states-and-transitions-with-bounded-graph-routing-episodes-and-other-embodied-bodies-offer-persistence-primitives-a-learned-world-model-remains-a-separate-inference-providern--dbrt-current-support-covers-the-documented-modelcontainer-and-moe-paths-it-is-not-a-generic-graphjepa-execution-enginennthe-implementation-must-continue-from-the-existing-task-tables-and-ownership-splits-in-the-nnsr-ogec-network-training-and-universal-nxm-plans-do-not-rewrite-their-roadmaps-or-silently-change-their-defaultsnn-model-profile-and-container-contract">Existing NEXUS work to extend (avoid parallel implementations)\n\nThe repository already has substantial related subsystems. This proposal extends them rather than introducing a competing architecture:\n\n- <strong>NNSR:</strong> sparse/block and expert gating, input-side reuse, ThalamusMux, signed .nxn profile-only sidecar and .nxu plasticity/update overlay. Its measured runtime optimizations remain individually opt-in and must retain their quality gates. The learned-connectome GPT experiment is a separate architecture/research model, not an alias for NNSR.\n- <strong>OGEC:</strong> audio/speech generation, streaming clocks, barge-in, VAE/video loop and .nxn efferent records. Pair this existing output-side capability with predictive observation/latent-state models without moving NNS ownership boundaries.\n- <strong>Network training (NT):</strong> existing signed update, compression, DP, adapter-generation, quarantine/inbox, aggregation and Sybil controls form a starting point for federated JEPA/connectome adapter experiments. Existing trainer coverage and model-kind support must be checked before claiming support.\n- <strong>NXDB:</strong> body_world stores device states and transitions with bounded graph routing; episodes and other embodied bodies offer persistence primitives. A learned world model remains a separate inference provider.\n- <strong>DBRT:</strong> current support covers the documented model/container and MoE paths; it is not a generic graph/JEPA execution engine.\n\nThe implementation must continue from the existing task tables and ownership splits in the NNSR, OGEC, network-training and universal-NXM plans. Do not rewrite their roadmaps or silently change their defaults.\n\n## Model profile and container contract</h2>
+<p>The proposed world-model-profile-v1 schema and example live beside this document:</p>
+<ul>
+<li>registry/schemas/world-model-profile-v1.schema.json</li>
+<li>registry/examples/world-model-profile-v1/jepa-video-profile.example.json</li>
+</ul>
+<p>The profile describes a model; it does not execute it. It includes model family, modality, encoder/predictor roles, input/output tensor contracts, action-space metadata (when applicable), runtime requirements, artifact digests, license/provenance, and safety classification.</p>
+<p>For NXM v2.1, package the profile as a declared component whose bytes are content-addressed and covered by the composite identity/signature policy. Do not add an unreviewed legacy header flag or reinterpret existing NXM segments. The exact component registration and loader path require a compatibility review against the current NXM directory schema and all existing readers.</p>
+<h2 id="execution-profiles">Execution profiles</h2>
+<h3 id="offline-single-machine">Offline single-machine</h3>
+<ul>
+<li>Load only locally present model/code artifacts; no network calls, auto-downloads or remote-code execution by default.</li>
+<li>Verify file digests and signatures where available; pin adapter/runtime versions and record the complete environment.</li>
+<li>Expose a local inference interface for embeddings, latent prediction and (only in a validated environment) candidate action scoring.</li>
+<li>Bound video dimensions, frame count, decoded bytes, batch size, inference time, memory and output sizes.</li>
+<li>Keep raw observations, embeddings and training data inside the user's configured local store.</li>
+</ul>
+<h3 id="decentralized-inference">Decentralized inference</h3>
+<ul>
+<li>Each peer advertises explicit model digest, backend, modality, precision, VRAM/RAM requirements, maximum input dimensions, supported operations and policy class.</li>
+<li>Gateway schedules whole bounded requests or independent DAG tasks. Do not shard a single model's tensor/KV state across peers in v1.</li>
+<li>Worker validates tenant, job, attempt, lease, model digest, capability grant, artifact size, input scope, resource budget and local egress policy before execution.</li>
+<li>Use persistent authenticated channels, chunked content-addressed artifacts, checksums, deadlines, bounded retries and idempotency keys.</li>
+<li>Results carry model/profile digest, input digest, worker identity, timestamps, runtime/backend and evaluation/provenance metadata. Verification remains separate from execution.</li>
+</ul>
+<h3 id="decentralized-training--federated-adaptation">Decentralized training / federated adaptation</h3>
+<ul>
+<li>Start with independent local fine-tuning or adapter training. Raw videos, images, robot trajectories and connectome source data stay local by default.</li>
+<li>A coordinator distributes a signed experiment specification (model digest, code digest, dataset policy, seed, hyperparameters, resource/time budget and evaluation contract).</li>
+<li>Workers return bounded, signed update artifacts plus metrics and provenance. Aggregators verify schema, shapes, tensor counts, finite values, norm/range limits, base-model digest, worker identity, duplicate submissions and declared license/consent.</li>
+<li>Treat update poisoning, sybil identities, collusion, backdoors, data leakage, gradient inversion and model extraction as explicit threats. Reputation is not a substitute for cryptographic identity or robust aggregation. Lensemble is useful for research design, but its currently documented live coordinator path is not secure aggregation/DP end-to-end; use NEXUS .nxu signing, quarantine and DP ledger as the trust foundation and independently implement/test any aggregation protocol.</li>
+<li>Begin with deterministic, reproducible adapter aggregation. Full parameter federated averaging, secure aggregation, differential privacy and Byzantine-robust aggregation require separate threat models and benchmark gates.</li>
+<li>Never merge an update into a trusted release automatically. Require held-out evaluation, regression checks, artifact signing and an auditable promotion decision.</li>
+</ul>
+<h2 id="safety-and-backdoor-resistance">Safety and backdoor resistance</h2>
+<ul>
+<li>Models and checkpoints are untrusted input. Never enable arbitrary trust_remote_code in production import paths.</li>
+<li>Use a backend allow-list, pinned dependencies, sandboxed conversion, bounded tensor dimensions/counts, finite-value checks and no-clobber atomic publication.</li>
+<li>Verify the complete model/component digest before loading. A checksum proves integrity against a known digest, not publisher identity; verify signatures and trust roots separately.</li>
+<li>Keep model-generated actions advisory. A deterministic host-side controller enforces allow-listed actions, target scope, rate/force/velocity/region limits, interlocks, watchdog, emergency stop and independent observation.</li>
+<li>Reject stale, out-of-order, replayed or out-of-distribution actions. Fail closed on missing sensors, clock drift, model mismatch, invalid confidence metadata or expired authorization.</li>
+<li>No model may access host shell, arbitrary filesystem paths, secrets, network egress or P2P identity keys.</li>
+</ul>
+<h2 id="performance-plan">Performance plan</h2>
+<p>Measure on CPU-only, consumer GPU and multi-GPU hosts before advertising capabilities:</p>
+<ul>
+<li>load time, cold/warm latency, p50/p95 inference, frames/sec, embeddings/sec and batch throughput;</li>
+<li>peak RAM/VRAM, model/artifact size, disk read amplification and CPU utilization;</li>
+<li>video decode/preprocessing time separately from model compute;</li>
+<li>network bytes, transfer time, retry rate and remote-vs-local latency;</li>
+<li>predictive error in latent space plus task-level success and calibration on held-out/OOD environments;</li>
+<li>decentralized training wall time, bytes transferred, update variance, aggregation cost and quality vs local-only baselines.</li>
+</ul>
+<p>Use asynchronous bounded queues, backpressure, persistent peer connections, pinned/quantized encoders where fidelity permits, batch compatible requests and cache immutable model artifacts by digest. Do not optimize latency by weakening verification or policy checks.</p>
+<h2 id="phased-implementation-and-acceptance">Phased implementation and acceptance</h2>
+<ol>
+<li><strong>Research reproducibility:</strong> pin repositories, commits, model cards, dataset versions, licenses and hashes; reproduce ConnectomeGPT controls and one frozen I-JEPA/V-JEPA inference baseline.</li>
+<li><strong>Profile contract:</strong> validate the JSON Schema and example in CI; add Rust typed profile parsing, unknown-field rejection, digest and bounds checks.</li>
+<li><strong>Offline adapter:</strong> one JEPA encoder adapter and one connectome model adapter, with no network or remote code path; run CPU smoke tests and optional GPU tests.</li>
+<li><strong>NXM/NXDB integration:</strong> package profiles/weights as NXM components; index observations/episodes/lineage in NXDB; add round-trip and tamper tests.</li>
+<li><strong>P2P inference:</strong> capability advertisement, whole-request dispatch, worker-local policy and artifact verification; Docker and multi-host tests.</li>
+<li><strong>Federated experiments:</strong> local-only data, signed experiment manifests, bounded adapter updates, poison/replay tests and independent held-out evaluation.</li>
+<li><strong>Embodied control:</strong> only after simulator benchmarks pass; deterministic safety controller and hardware interlocks remain outside the model.</li>
+</ol>
+<p>A phase is complete only with reproducible test output, exact code/model/data digests, hardware description and failure cases. Research proposals and mock integrations remain explicitly marked as such.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/connectome-and-jepa-world-models.md"><code>docs/research/connectome-and-jepa-world-models.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/benchmark-catalog-2026-12.html"><span>Previous</span>Benchmark catalog and Hugging Face card survey</a><a class="pager-next" href="../../reference/research/cross-project-agent-workflows-and-world-models.html"><span>Next</span>Cross-Project Agent Workflows, World Models, and Research Direc…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#executive-decision">Executive decision</a></li><li class="toc-l2"><a href="#research-landscape-and-adoption-candidates">Research landscape and adoption candidates</a></li><li class="toc-l3"><a href="#connectome-inspired-language-and-graph-models">Connectome-inspired language and graph models</a></li><li class="toc-l3"><a href="#jepa-and-predictive-world-models">JEPA and predictive world models</a></li><li class="toc-l2"><a href="#nexus-architecture-mapping">NEXUS architecture mapping</a></li><li class="toc-l2"><a href="#existing-nexus-work-to-extend-avoid-parallel-implementationsnnthe-repository-already-has-substantial-related-subsystems-this-proposal-extends-them-rather-than-introducing-a-competing-architecturenn--nnsr-sparseblock-and-expert-gating-input-side-reuse-thalamusmux-signed-nxn-profile-only-sidecar-and-nxu-plasticityupdate-overlay-its-measured-runtime-optimizations-remain-individually-opt-in-and-must-retain-their-quality-gates-the-learned-connectome-gpt-experiment-is-a-separate-architectureresearch-model-not-an-alias-for-nnsrn--ogec-audiospeech-generation-streaming-clocks-barge-in-vaevideo-loop-and-nxn-efferent-records-pair-this-existing-output-side-capability-with-predictive-observationlatent-state-models-without-moving-nns-ownership-boundariesn--network-training-nt-existing-signed-update-compression-dp-adapter-generation-quarantineinbox-aggregation-and-sybil-controls-form-a-starting-point-for-federated-jepaconnectome-adapter-experiments-existing-trainer-coverage-and-model-kind-support-must-be-checked-before-claiming-supportn--nxdb-body_world-stores-device-states-and-transitions-with-bounded-graph-routing-episodes-and-other-embodied-bodies-offer-persistence-primitives-a-learned-world-model-remains-a-separate-inference-providern--dbrt-current-support-covers-the-documented-modelcontainer-and-moe-paths-it-is-not-a-generic-graphjepa-execution-enginennthe-implementation-must-continue-from-the-existing-task-tables-and-ownership-splits-in-the-nnsr-ogec-network-training-and-universal-nxm-plans-do-not-rewrite-their-roadmaps-or-silently-change-their-defaultsnn-model-profile-and-container-contract">Existing NEXUS work to extend (avoid parallel implementations)\n\nThe repository already has substantial related subsystems. This proposal extends them rather than introducing a competing architecture:\n\n- NNSR: sparse/block and expert gating, input-side reuse, ThalamusMux, signed .nxn profile-only sidecar and .nxu plasticity/update overlay. Its measured runtime optimizations remain individually opt-in and must retain their quality gates. The learned-connectome GPT experiment is a separate architecture/research model, not an alias for NNSR.\n- OGEC: audio/speech generation, streaming clocks, barge-in, VAE/video loop and .nxn efferent records. Pair this existing output-side capability with predictive observation/latent-state models without moving NNS ownership boundaries.\n- Network training (NT): existing signed update, compression, DP, adapter-generation, quarantine/inbox, aggregation and Sybil controls form a starting point for federated JEPA/connectome adapter experiments. Existing trainer coverage and model-kind support must be checked before claiming support.\n- NXDB: body_world stores device states and transitions with bounded graph routing; episodes and other embodied bodies offer persistence primitives. A learned world model remains a separate inference provider.\n- DBRT: current support covers the documented model/container and MoE paths; it is not a generic graph/JEPA execution engine.\n\nThe implementation must continue from the existing task tables and ownership splits in the NNSR, OGEC, network-training and universal-NXM plans. Do not rewrite their roadmaps or silently change their defaults.\n\n## Model profile and container contract</a></li><li class="toc-l2"><a href="#execution-profiles">Execution profiles</a></li><li class="toc-l3"><a href="#offline-single-machine">Offline single-machine</a></li><li class="toc-l3"><a href="#decentralized-inference">Decentralized inference</a></li><li class="toc-l3"><a href="#decentralized-training--federated-adaptation">Decentralized training / federated adaptation</a></li><li class="toc-l2"><a href="#safety-and-backdoor-resistance">Safety and backdoor resistance</a></li><li class="toc-l2"><a href="#performance-plan">Performance plan</a></li><li class="toc-l2"><a href="#phased-implementation-and-acceptance">Phased implementation and acceptance</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

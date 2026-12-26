@@ -153,7 +153,8 @@ pub fn verify(public_key: &[u8; 32], msg: &[u8], sig: &[u8; 64]) -> bool {
         .is_ok()
 }
 
-/// Optional hybrid Ed25519 + ML-DSA-65 node identity (`NTI-106` part 2).
+/// Hybrid Ed25519 + ML-DSA-65 node identity (`NTI-106` part 2). Library with unit tests: the running node signs with
+/// [`NodeIdentity`] only, and no program creates or checks a hybrid identity yet.
 ///
 /// Keeps the classical `identity.pk8` untouched while pairing it with a sibling owner-only
 /// `mldsa65.pk8` key file so nodes can sign and verify hybrid identity statements without

@@ -1,0 +1,39 @@
+............................FF...................................................................s...................................s......F.................................................................................................sOK toolkits=21 quorums=8
+.sFAIL :: quorum 'community_ultralight_edge_duo' sets auto_enable; third-party quorums require operator review
+FAIL :: toolkit 'filesystem' arg '; whoami' contains forbidden shell metacharacters
+FAIL :: mcp-toolkits.json matched prohibited credential/private-key pattern 'gh[pousr]_[A-Za-z0-9_]{20,}'
+FAIL :: duplicate JSON object key 'schema_version'
+FAIL :: community-quorums.json contains forbidden hidden/bidi Unicode U+202E at char offset 555
+................................................................ss...................................
+======================================================================
+FAIL: test_deadline_stops_trickling_catalog_before_and_after_trials (test_benchmark_http.HttpBenchmarkTests.test_deadline_stops_trickling_catalog_before_and_after_trials) (scenario='trickle')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[REDACTED:hostname]/wtm/tests/test_benchmark_http.py", line 383, in test_deadline_stops_trickling_catalog_before_and_after_trials
+    self.assertTrue(Handler.trickle_started.is_set())
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_deadline_stops_trickling_catalog_before_and_after_trials (test_benchmark_http.HttpBenchmarkTests.test_deadline_stops_trickling_catalog_before_and_after_trials) (scenario='second-trickle')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[REDACTED:hostname]/wtm/tests/test_benchmark_http.py", line 383, in test_deadline_stops_trickling_catalog_before_and_after_trials
+    self.assertTrue(Handler.trickle_started.is_set())
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_generated_files_match_sources (test_master_roadmap_inventory.InventoryTests.test_generated_files_match_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[REDACTED:hostname]/wtm/tests/test_master_roadmap_inventory.py", line 136, in test_generated_files_match_sources
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : STALE: docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt; regenerate with python3 -I scripts/master-roadmap-inventory.py
+
+
+----------------------------------------------------------------------
+Ran 341 tests in 82.756s
+
+FAILED (failures=3, skipped=6)
