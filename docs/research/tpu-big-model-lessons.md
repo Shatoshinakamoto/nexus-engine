@@ -184,7 +184,7 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 | `BML-PC-2` | Batched short verify | A MoE larger than half the RAM with speculative decoding, `NEXUS_BATCHED_VERIFY=1` vs off; tok/s and `expert_passes` (`NEXUS_LAYER_PROFILE=1`) | Same tokens; tok/s not below off. Blocked until such a model is on the PC |
 | `BML-PC-3` | Compressed latent KV on an MLA model: does `NEXUS_KV_DTYPE=f16` or `int8c` lose facts or code quality against `f32`? | DeepSeek-Coder-V2-Lite-Instruct `Q4_K_M`, three settings, needle check (9 cases each) and LiveCodeBench v6 smoke set. Exact commands: [BML-PC-3 steps](#bml-pc-3-steps) | Needle: `f16` and `int8c` find every needle that `f32` finds. LCB: no more than one problem below `f32`, and not below it on a rerun. KV bytes about 50 % (`f16`) and about 27 % (`int8c`) of `f32` |
 | `BML-PC-4` | Which other low-bit formats are faster in place on the PC? (In the cloud `IQ4_XS` and `Q3_K_M` are, `IQ2_M` is not: [numbers](#bml-pc-4-files)) | Files `Q3_K_M`, `IQ4_XS`, `IQ2_M` and again `IQ3_XS` and `Q2_K` of the model of `BML-PC-1` ([list](#bml-pc-4-files)); the copy (`NEXUS_LOWBIT_NATIVE=0`) against in place (both switches at `1`); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output. Then once, for `BML-12`: any `Q4_K_M` file with `NEXUS_DIRECT_MAX_RAM_MB=1024` and no switch | A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half. `BML-12`: the log says that every tensor that can run as it is stored stays in the file, and the model answers |
-| `BML-PC-5` | `BML-13` and `BML-14` on the 5900X: kernels, prompt blocks, the attention step, and reading ahead on Windows | The kernel lab, DeepSeek-Coder-V2-Lite and Gemma 4 26B-A4B in memory, and one model larger than half the memory. Exact commands: [BML-PC-5 steps](#bml-pc-5-steps) | Same token hashes wherever the page says same bits. The panels or `int16` become a default when they are at least 1.10x as fast in both rounds for reading and not slower for writing; `int16` also needs a LiveCodeBench score no more than one problem below the default. The reader starts by itself on Windows when it makes the cold prompt faster in both rounds and costs less than 3 % when the model is in memory |
+| `BML-PC-5` | `BML-13` and `BML-14` on the 5900X: kernels, prompt blocks, the attention step, and reading ahead on Windows | The kernel lab, DeepSeek-Coder-V2-Lite and Gemma 4 26B-A4B in memory, and a cold start of the first one. Exact commands: [BML-PC-5 steps](#bml-pc-5-steps) | The same token hash wherever this page says same bits. The panels or `int16` become a default when, in both rounds and on both models, the first token comes at least 1.10x as fast and writing is not slower (0.97x or better); `int16` also needs a LiveCodeBench score no more than one problem below the default. The reader starts by itself on Windows for models larger than half the memory when, in both rounds, it makes the first token after a cold start come sooner and costs less than 3 % when the model is in memory |
 
 ### BML-PC-1 result
 
@@ -351,3 +351,130 @@ The evidence is in [the trial's run folder](../../HistoryTest/runs/2026-12-22_15
 `int8c` can be proposed for MLA models that do not fit otherwise. A lost needle or two lost problems under `int8c` only:
 `int8c` stays a memory-saving option with that loss written into [KV store](../features/kv-store.md), and `f16` is the
 one to recommend. If `f32` itself misses a needle, that case says nothing about the other two.
+
+### BML-PC-5 steps
+
+CPU only: no step uses the GPU. Everything stays on the A: drive, and nothing is downloaded. The commands are PowerShell, one
+window, from top to bottom. The tools are described on their own pages: [latency_lab and
+panel_kernel_lab](../commands/latency-lab.md), [switch_fidelity](../commands/switch-fidelity.md), [nexus-lcb](../commands/nexus-lcb.md).
+Nothing else heavy may run on the PC meanwhile.
+
+**Fixed choices**
+
+| What | Value |
+|---|---|
+| Model 1 | the file of `BML-PC-3` (`DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf`, same SHA-256), with `NEXUS_KQUANT_NATIVE=1`: K-quant kernels, experts, latent attention |
+| Model 2 | the 25 GB `.nexus` file that `PRC-17` kept: Gemma 4 26B-A4B, compiled to `q8_0` from bartowski's `Q4_K_M` file (revision `10f3b41b`, SHA-256 `a07f7222…`): Q8_0 kernels, experts |
+| Prompts | the text that is built into `latency_lab`: about 950 tokens for model 1, about 650 for model 2, then 64 written tokens, greedy |
+| Before | `PRC-17` (engine `3a67b478b`): model 2 needed 47.7 and 56.9 s to the first token after 646 tokens |
+
+**1. Prepare.**
+
+```powershell
+$R  = "A:\nexus-tests\bml\nexus-engine"     # worktree of the commit under test, with nexus-database beside it
+$W  = "A:\nexus-tests\bml\pc5"              # results of this check
+$M1 = "A:\nexus-tests\bml\pc3\models\DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf"
+$M2 = "<the .nexus file of PRC-17>"
+$B  = "$R\target\release\examples"
+New-Item -ItemType Directory -Force $W | Out-Null
+Set-Location $R
+$env:RUST_MIN_STACK = "67108864"             # release builds on Windows need a larger compiler stack
+cargo build --release -p nexus-runtime --bin nexus-runtime --example latency_lab --example switch_fidelity
+cargo build --release -p nexus-ternary-kernels --example panel_kernel_lab
+```
+
+**2. The kernels alone** (a second each):
+
+```powershell
+foreach ($i in 1, 2) { & "$B\panel_kernel_lab.exe" | Tee-Object -Append "$W\kernels.txt" }
+```
+
+**3. Speed with the model in memory.** Two rounds with every setting. The first run of each model only brings it into memory and
+does not count.
+
+```powershell
+function Lab($name, $model, $tokens, $switches) {
+  foreach ($k in $switches.Keys) { Set-Item "Env:$k" $switches[$k] }
+  $env:LAT_ONLY = "decode"; $env:LAT_TOKENS = "$tokens"
+  $line = & "$B\latency_lab.exe" $model 1 2>> "$W\messages.txt"
+  foreach ($k in $switches.Keys) { Remove-Item "Env:$k" }
+  "$name $line" | Tee-Object -Append "$W\speed.txt"
+}
+$settings = [ordered]@{
+  "default"  = @{}
+  "panels"   = @{ NEXUS_PANEL_KERNELS = "1" }
+  "int16"    = @{ NEXUS_CPU_KERNELS = "int16" }
+  "passes64" = @{ NEXUS_PREFILL_SUBCHUNK = "64" }
+  "reader"   = @{ NEXUS_ORDERED_READER = "1" }
+}
+$env:NEXUS_KQUANT_NATIVE = "1"
+Lab "model1 warmup" $M1 900 @{}
+foreach ($round in 1, 2) {
+  foreach ($s in $settings.Keys) { Lab "model1 round$round $s" $M1 900 $settings[$s] }
+  Lab "model1 round$round old-attention" $M1 900 @{ NEXUS_MLA_BLOCK = "0" }
+}
+Lab "model2 warmup" $M2 600 @{}
+foreach ($round in 1, 2) {
+  foreach ($s in $settings.Keys) { Lab "model2 round$round $s" $M2 600 $settings[$s] }
+}
+```
+
+Compare `ttft_ms` (time to the first token) and `decode_short_tok_s` (tokens per second while writing). `ids_fnv1a` must be the
+same for all settings of a model except `int16`, which may write other words.
+
+**4. A cold start with and without reading ahead.** Model 1 only: loading a `.nexus` file reads all of it to check it, so it is
+never cold. `LAT_COLD=1` makes Windows forget the file first. A run that is not clearly slower than the last one, which is
+warm, was not cold; then close every program that has the file open.
+
+```powershell
+$env:LAT_COLD = "1"
+foreach ($round in 1, 2) {
+  Lab "cold round$round without" $M1 250 @{ NEXUS_ORDERED_READER = "0" }
+  Lab "cold round$round reader"  $M1 250 @{ NEXUS_ORDERED_READER = "1" }
+}
+Remove-Item Env:LAT_COLD
+Lab "warm" $M1 250 @{}
+```
+
+**5. How far are the answers from the default ones?** `same_bits` must be 512 for the panels.
+
+```powershell
+foreach ($m in $M1, $M2) {
+  & "$B\switch_fidelity.exe" $m docs\research\tpu-big-model-lessons.md 512 save "$W\plain.bin" | Tee-Object -Append "$W\fidelity.txt"
+  $env:NEXUS_PANEL_KERNELS = "1"
+  & "$B\switch_fidelity.exe" $m docs\research\tpu-big-model-lessons.md 512 compare "$W\plain.bin" | Tee-Object -Append "$W\fidelity.txt"
+  Remove-Item Env:NEXUS_PANEL_KERNELS
+  $env:NEXUS_CPU_KERNELS = "int16"
+  & "$B\switch_fidelity.exe" $m docs\research\tpu-big-model-lessons.md 512 compare "$W\plain.bin" | Tee-Object -Append "$W\fidelity.txt"
+  Remove-Item Env:NEXUS_CPU_KERNELS
+}
+Remove-Item "$W\plain.bin"                   # 200 and 540 MB of scores
+```
+
+**6. LiveCodeBench for `int16`.** The problems are those of `BML-PC-3` (`smoke.jsonl` from its step 1). When `BML-PC-3` ran at the
+same commit, its `f32` answers are the baseline; otherwise run the loop with `@("exact", "int16")`.
+
+```powershell
+foreach ($k in @("int16")) {
+  $env:NEXUS_CPU_KERNELS = $k
+  $srv = Start-Process -PassThru -NoNewWindow "$R\target\release\nexus-runtime.exe" `
+    -ArgumentList "serve", "--models-dir", "A:\nexus-tests\bml\pc3\models", "--host", "127.0.0.1", "--port", "11500" `
+    -RedirectStandardOutput "$W\serve_$k.out.log" -RedirectStandardError "$W\serve_$k.err.log"
+  for ($i = 0; $i -lt 120; $i++) {
+    try { Invoke-RestMethod http://127.0.0.1:11500/api/tags | Out-Null; break } catch { Start-Sleep 1 }
+  }
+  python -I scripts\lcb\nexus_lcb.py gen --problems "A:\nexus-tests\bml\pc3\smoke.jsonl" --out "$W\lcb_$k.samples.jsonl" `
+    --endpoint http://127.0.0.1:11500 --model "DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M" --temperature 0 --max-tokens 768
+  Stop-Process -Id $srv.Id; $srv.WaitForExit()
+}
+Remove-Item Env:NEXUS_CPU_KERNELS, Env:NEXUS_KQUANT_NATIVE
+```
+
+The answers are graded in the cloud, as in step 5 of [BML-PC-3](#bml-pc-3-steps).
+
+**7. Record.** Files to archive: `kernels.txt`, `speed.txt`, `fidelity.txt`, `messages.txt`, the `lcb_*.samples.jsonl` and the
+server logs, with `python -I scripts\history_test.py add --area runtime-bml-pc --kind bench --machine pc`. The models are
+recorded by name, size and SHA-256 only.
+
+**Time on the PC:** about one hour, by estimate: a quarter for the build, 20 minutes for the speed runs, 10 for steps 4 and 5, and
+15 for LiveCodeBench.

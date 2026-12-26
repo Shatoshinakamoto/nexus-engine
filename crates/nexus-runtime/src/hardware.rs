@@ -820,9 +820,9 @@ fn probe_ram_macos() -> Option<(u64, u64)> {
     Some((total, avail.min(total)))
 }
 
-/// Probes `(total_ram_bytes, available_ram_bytes)`: Linux `/proc/meminfo`, Windows `GlobalMemoryStatusEx`, macOS
-/// `sysctl`/`vm_stat`; a conservative fallback only when the platform probe fails. (Before, Windows and macOS always
-/// got the 4 GiB fallback, so every tier showed "Fits: No" on a 96 GiB PC.)
+/// Probes `(total_ram_bytes, available_ram_bytes)`: Linux `/proc/meminfo` and the limit of the container or service
+/// (`BML-15`), Windows `GlobalMemoryStatusEx`, macOS `sysctl`/`vm_stat`; a conservative fallback only when the platform
+/// probe fails. (Before, Windows and macOS always got the 4 GiB fallback, so every tier showed "Fits: No" on a 96 GiB PC.)
 pub(crate) fn probe_system_ram() -> (u64, u64) {
     #[cfg(windows)]
     if let Some(r) = probe_ram_windows() {
@@ -862,7 +862,11 @@ pub(crate) fn probe_system_ram() -> (u64, u64) {
         if let Some(t_kb) = total_kb {
             let a_kb = avail_kb
                 .unwrap_or_else(|| free_kb.saturating_add(buffers_kb).saturating_add(cached_kb));
-            return (t_kb.saturating_mul(1024), a_kb.saturating_mul(1024));
+            // BML-15: a container or a service may use less than the computer has.
+            return nexus_ollama::memory_limit::within_limits(
+                t_kb.saturating_mul(1024),
+                a_kb.saturating_mul(1024),
+            );
         }
     }
 

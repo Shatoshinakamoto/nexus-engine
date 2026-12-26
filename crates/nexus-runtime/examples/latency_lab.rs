@@ -65,6 +65,35 @@ fn run(engine: &NexusEngine, prompt: &str, p: &GenParams) -> (f64, f64, Vec<u32>
     (r.ttft_ms, tps, r.token_ids, r.prompt_tokens)
 }
 
+/// Asks the operating system to forget what it keeps of the file in memory, so that the model comes from the disk again.
+/// Pages that another program uses stay. Works on Linux and Windows; elsewhere it stops the run instead of printing a
+/// number that means nothing.
+fn forget_cached_pages(path: &str) {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        let file = std::fs::File::open(path).expect("open the model");
+        // SAFETY: an open descriptor and plain numbers. The call is a hint about the pages of this file and changes no
+        // data. Length 0 means up to the end.
+        let code =
+            unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
+        assert_eq!(code, 0, "posix_fadvise failed");
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // Windows drops the cached pages of a file when it is opened without buffering and nobody else has it open.
+        const FILE_FLAG_NO_BUFFERING: u32 = 0x2000_0000;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(FILE_FLAG_NO_BUFFERING)
+            .open(path)
+            .expect("open the model");
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    panic!("LAT_COLD works on Linux and Windows only; '{path}' was not touched");
+}
+
 /// Median of a small sample (the sample is copied, not modified).
 fn median(v: &[f64]) -> f64 {
     let mut s = v.to_vec();
@@ -245,6 +274,12 @@ fn main() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(3)
         .clamp(1, 10);
+    // LAT_COLD=1: a cold start. Only the first run after it is cold, so there is one repeat.
+    let cold = std::env::var("LAT_COLD").as_deref() == Ok("1");
+    let reps = if cold { 1 } else { reps };
+    if cold {
+        forget_cached_pages(path);
+    }
     let t = Instant::now();
     let engine = NexusEngine::load(path, None).expect("load");
     let load_ms = t.elapsed().as_secs_f64() * 1e3;
@@ -264,7 +299,7 @@ fn main() {
         }
         println!(
             "{}",
-            serde_json::json!({"prompt_tokens": n, "ttft_ms": ttft})
+            serde_json::json!({"prompt_tokens": n, "ttft_ms": ttft, "cold": cold})
         );
         return;
     }
@@ -296,7 +331,7 @@ fn main() {
         println!(
             "{}",
             serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "prompt_tokens": prompt_tokens,
-                "ttft_ms": median(&ttft), "ids_fnv1a": format!("{fnv:016x}")})
+                "ttft_ms": median(&ttft), "ids_fnv1a": format!("{fnv:016x}"), "cold": cold, "load_ms": load_ms})
         );
         return;
     }

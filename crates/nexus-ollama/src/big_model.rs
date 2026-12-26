@@ -78,9 +78,9 @@ pub const DEFAULT_SPOT_ELEMENTS: usize = 65_536;
 /// One reading of system and process memory.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 pub struct MemSample {
-    /// Physical RAM installed, bytes.
+    /// Physical RAM installed, bytes. On Linux the limit of the container or service, when that is smaller (`BML-15`).
     pub total_phys: u64,
-    /// Physical RAM the OS reports as available now, bytes.
+    /// Physical RAM the OS reports as available now, bytes. On Linux never more than is left below that limit.
     pub avail_phys: u64,
     /// This process's private committed bytes (Windows `PagefileUsage`,
     /// Linux `VmRSS`); file-backed mapped pages are not counted on Windows.
@@ -175,12 +175,15 @@ mod memsys {
     pub fn sample() -> super::MemSample {
         let mi = std::fs::read_to_string("/proc/meminfo").unwrap_or_default();
         let st = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+        // BML-15: a container or a service may use less than the computer has.
+        let (total_phys, avail_phys) =
+            crate::memory_limit::within_limits(kib(&mi, "MemTotal:"), kib(&mi, "MemAvailable:"));
         super::MemSample {
-            total_phys: kib(&mi, "MemTotal:"),
-            avail_phys: kib(&mi, "MemAvailable:"),
+            total_phys,
+            avail_phys,
             process_private: kib(&st, "VmRSS:"),
             process_private_peak: kib(&st, "VmHWM:"),
-            commit_avail: kib(&mi, "MemAvailable:").saturating_add(kib(&mi, "SwapFree:")),
+            commit_avail: avail_phys.saturating_add(kib(&mi, "SwapFree:")),
             commit_used: kib(&mi, "Committed_AS:"),
         }
     }

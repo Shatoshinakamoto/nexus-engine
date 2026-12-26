@@ -189,8 +189,8 @@ No new dependency. The hints to the operating system use two crates that the run
 
 - **The 671B models were not measured again.** The numbers come from a 16B model with limited memory. By calculation a prompt
   of 512 tokens takes the 671B model on the owner's PC about 94 minutes one token at a time (11 s per token on
-  2026-12-01), and one pass reads the 378 GB file once. The 671B files are no longer on the PC, so `BML-PC-5` checks the
-  rule there with a model that is larger than half the memory.
+  2026-12-01), and one pass reads the 378 GB file once. The 671B files are no longer on the PC. `BML-PC-5` measures long
+  passes and a cold start there with models that fit.
 - **The rule looks at the memory of the machine**, not at the limit of a container. In a container with less memory than
   the model needs, on a machine with much more, NEXUS believes that the model fits. It then still reads prompts in blocks,
   but models without experts keep passes of 64 tokens and the reader does not start by itself. Set

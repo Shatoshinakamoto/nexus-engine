@@ -46,6 +46,7 @@ pub mod gpu_telemetry;
 pub mod hot_cache;
 pub mod integrity_watch;
 pub mod iq_dequant;
+pub mod memory_limit;
 pub mod moe_engram_converter;
 pub mod paging_guard;
 pub mod resource_monitor;
