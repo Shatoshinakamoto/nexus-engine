@@ -430,7 +430,10 @@ const ASK_INPUTS: unknown[] = [
   { mcp: { ...ASK_MCP, approvalTools: Array.from({ length: 512 }, () => "fs:rm") } },
   { mcp: { approvalTools: ["fs:rm"] } },
 ];
-for (const input of ASK_INPUTS) {
+// NTI-110 "agents may ask for browser runs" (after the freeze, literal inputs): written only when on; only true and
+// false are taken.
+const AGENT_RUN_INPUTS: unknown[] = [{ agentBrowserRuns: true }, { agentBrowserRuns: false }, { agentBrowserRuns: null }, { agentBrowserRuns: "true" }, { agentBrowserRuns: 1 }, { agentBrowserRuns: [true] }];
+for (const input of [...ASK_INPUTS, ...AGENT_RUN_INPUTS]) {
   const r = validateConfig(input);
   out.validateConfig.push(r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error });
 }
@@ -468,6 +471,12 @@ for (const [a, b] of [[[], ["fs:rm"]], [["fs:rm", "fs:write_file"], ["fs:rm"]], 
   const r = validateConfig({ ...frozenEraDefault(), mcp: { ...ASK_MCP, allowedTools: ["fs:read"], approvalTools: ["fs:rm"] } });
   if (!r.ok) throw new Error(r.error);
   out.configChanges.push({ prev, next: r.config, changes: configChanges(prev, r.config) });
+}
+{
+  // NTI-110: switching agents' browser requests on is confirmed in the native dialog, switching them off is not.
+  const r = validateConfig({ ...frozenEraDefault(), agentBrowserRuns: true });
+  if (!r.ok) throw new Error(r.error);
+  for (const [prev, next] of [[frozenEraDefault(), r.config], [r.config, frozenEraDefault()]] as const) out.configChanges.push({ prev, next, changes: configChanges(prev, next) });
 }
 
 // Endpoints.
@@ -914,6 +923,18 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
     for (const service of ["proxy", "runtime"] as const) {
       const result = buildLaunchPlan(r.config, service, paths, {}, true);
       launchCases.push({ config: r.config, service, paths, preview: true, token: null, result });
+    }
+  }
+}
+// NTI-110 launch cases (fixed values, no seeded choices): the switch reaches the proxy and no other service.
+{
+  const r = validateConfig({ agentBrowserRuns: true });
+  if (!r.ok) throw new Error(r.error);
+  const paths = PATHS[0];
+  for (const service of ["proxy", "runtime"] as const) {
+    for (const preview of [false, true]) {
+      const result = buildLaunchPlan(r.config, service, paths, {}, preview);
+      launchCases.push({ config: r.config, service, paths, preview, token: null, result });
     }
   }
 }

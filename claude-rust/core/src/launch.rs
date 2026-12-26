@@ -825,4 +825,24 @@ mod write_grant_tests {
             );
         }
     }
+
+    /// NTI-110: agents' browser requests: off by default, and the switch reaches the proxy only.
+    #[test]
+    fn nti110_the_switch_for_agents_browser_runs_reaches_the_proxy_only() {
+        use crate::config::{default_config, validate_config};
+        let paths = LaunchPaths {
+            data_dir: "/d".into(),
+            ..Default::default()
+        };
+        let on = validate_config(&json!({"agentBrowserRuns": true, "services": {"gateway": {"enabled": true}}, "mcp": {
+            "servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:read"]}}))
+        .unwrap();
+        let has = |cfg: &DesktopConfig, kind: ServiceKind| {
+            let plan = launch_preview(cfg, kind, &paths).unwrap();
+            plan.env.iter().any(|e| e.name == "NEXUS_BROWSER_AGENT" && e.value == "1" && !e.secret)
+        };
+        assert!(!has(&default_config(), ServiceKind::Proxy));
+        assert!(has(&on, ServiceKind::Proxy));
+        assert!(!has(&on, ServiceKind::Runtime) && !has(&on, ServiceKind::Gateway));
+    }
 }

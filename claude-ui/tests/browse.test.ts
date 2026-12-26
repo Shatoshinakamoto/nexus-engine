@@ -14,6 +14,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { answerCard, notHere, parseSites, requestStart, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, waitsFor, type BrowseForm } from "../src/lib/browse";
 import { createMockBridge } from "../src/bridge/mock";
+import type { DesktopConfig } from "../src/bridge/types";
+import { configChanges } from "../src/shared/config-diff";
+import { defaultConfig, validateConfig } from "../src/shared/config";
+import { buildLaunchPlan } from "../src/shared/launch";
 
 const base: BrowseForm = { task: "Find the hours", sites: "example.com", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, maxMinutes: 15, readMenus: true };
 
@@ -156,4 +160,25 @@ test("NTI-110: the card of agents' requests starts nothing by itself and shows t
   assert.deepEqual(await b.browse.requests(), { ok: true, enabled: false, requests: [] });
   assert.equal((await b.browse.decline("0123456789abcdef0123456789abcdef")).ok, false);
   assert.equal((await b.config.get()).agentBrowserRuns, undefined);
+});
+
+test("NTI-110: the switch is off by default, asks before it goes on, and reaches the proxy only", () => {
+  const off = defaultConfig();
+  assert.ok(!("agentBrowserRuns" in off));
+  const r = validateConfig({ agentBrowserRuns: true });
+  assert.ok(r.ok);
+  const on: DesktopConfig = r.config;
+  assert.equal(on.agentBrowserRuns, true);
+  assert.deepEqual(validateConfig({ agentBrowserRuns: false }), { ok: true, config: off }, "left out while off");
+  for (const bad of ["true", 1, null, [true], {}]) assert.ok(!validateConfig({ agentBrowserRuns: bad }).ok, String(bad));
+  // SECURITY: switching it on is confirmed in the native dialog (NIST CM-5); switching it off is not.
+  assert.deepEqual(configChanges(off, on).map((c) => [c.path, c.sensitive]), [["agentBrowserRuns", true]]);
+  assert.deepEqual(configChanges(on, off).map((c) => [c.path, c.sensitive]), [["agentBrowserRuns", false]]);
+  const env = (c: DesktopConfig, service: "proxy" | "runtime") => {
+    const plan = buildLaunchPlan(c, service, { dataDir: "/d/" });
+    assert.ok(plan.ok);
+    return plan.plan.env.filter((e) => e.name === "NEXUS_BROWSER_AGENT");
+  };
+  assert.deepEqual(env(on, "proxy"), [{ name: "NEXUS_BROWSER_AGENT", value: "1", secret: false }]);
+  assert.deepEqual([env(off, "proxy"), env(on, "runtime")], [[], []]);
 });

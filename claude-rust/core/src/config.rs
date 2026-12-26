@@ -1275,7 +1275,7 @@ mod tests {
         let on = validate_config(&json!({ "agentBrowserRuns": true })).unwrap();
         assert!(on.agent_browser_runs);
         assert_eq!(on.to_value()["agentBrowserRuns"], json!(true));
-        assert_eq!(on.to_value().as_object().unwrap().keys().last().unwrap(), "agentBrowserRuns");
+        assert_eq!(on.to_value().as_object().unwrap().keys().next_back().unwrap(), "agentBrowserRuns");
         // SECURITY: only a real true switches it on (CWE-20).
         for bad in [json!("true"), json!(1), json!({})] {
             assert!(validate_config(&json!({ "agentBrowserRuns": bad })).is_err(), "{bad}");
