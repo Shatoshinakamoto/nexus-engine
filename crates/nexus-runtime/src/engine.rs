@@ -382,6 +382,30 @@ pub fn prefix_cache_tokens_from_env() -> usize {
 /// Default byte cap of all cached prefixes, in MiB (`NEXUS_PREFIX_CACHE_MIB`, 16..=65536).
 const PREFIX_CACHE_DEFAULT_MIB: usize = 512;
 
+/// BML-7: most bytes a server keeps for prompt beginnings by itself, however large the computer is.
+const PREFIX_CACHE_SERVER_MAX_BYTES: u64 = 8 << 30;
+/// BML-7: token cap of a server when `NEXUS_PREFIX_CACHE_TOKENS` is not set; the byte cap is the real limit there.
+const PREFIX_CACHE_SERVER_TOKENS: usize = 131_072;
+/// BML-7: free memory below which cached prefixes beyond the default 512 MiB are given up.
+const PREFIX_CACHE_FREE_FLOOR: u64 = 2 << 30;
+
+/// BML-7: the byte cap of a server's prefix cache when `NEXUS_PREFIX_CACHE_MIB` is not set.
+///
+/// Long agent sessions re-send a long history with every turn. 512 MiB holds only a few thousand tokens of a model of
+/// 7 billion parameters or more, so such a history was read again every time. A model that leaves at least half of the
+/// memory free gets one eighth of the memory (at least 512 MiB, at most 8 GiB). A larger model keeps 512 MiB, because
+/// its weights need the rest as file cache. `total_ram` 0 (unknown) also keeps 512 MiB.
+///
+/// # Security
+/// The cap bounds memory held by finished prompts (CWE-400, CWE-770); plain integer arithmetic on two sizes.
+fn server_prefix_cache_bytes(total_ram: u64, weights: u64) -> usize {
+    let least = (PREFIX_CACHE_DEFAULT_MIB as u64) << 20;
+    if total_ram == 0 || weights > total_ram / 2 {
+        return least as usize;
+    }
+    (total_ram / 8).clamp(least, PREFIX_CACHE_SERVER_MAX_BYTES) as usize
+}
+
 /// The log line for a prompt beginning that is too large to keep, or `None` when it fits both limits.
 ///
 /// `tokens` and `bytes` are the beginning's length and the most its keys and values can need; `max_tokens` and
@@ -416,6 +440,10 @@ fn prefix_too_large_note(
 pub struct PrefixCacheStats {
     pub entries: usize,
     pub cached_tokens: usize,
+    /// BML-7: the most the kept keys and values can need (counted as f32), and the two limits in force.
+    pub cached_bytes: usize,
+    pub limit_bytes: usize,
+    pub limit_tokens: usize,
     pub hits: u64,
     pub misses: u64,
     pub reused_tokens: u64,
@@ -545,6 +573,8 @@ pub(crate) struct PrefixCache {
     too_large_said: bool,
     /// The person set `NEXUS_PREFIX_CACHE`, so their choice stands when callers name tenants.
     chosen: bool,
+    /// BML-7: reads the free memory of the computer. Only tests replace it.
+    free_memory: Option<fn() -> u64>,
 }
 
 /// NXDB-32: hands a RAM prefix entry's (shared, immutable) pages to a background thread that writes them to disk.
@@ -816,14 +846,34 @@ impl PrefixCache {
         closed
     }
 
+    /// The byte cap that counts now. BML-7: a cap above the default 512 MiB holds only while the computer has at
+    /// least 2 GiB of free memory; below that the cache goes back to 512 MiB at its next change.
+    ///
+    /// SECURITY: a larger cache never takes the last free memory from other programs (CWE-400).
+    fn byte_cap_now(&self) -> usize {
+        let least = PREFIX_CACHE_DEFAULT_MIB << 20;
+        if self.max_bytes <= least || self.entries.iter().map(|e| e.bytes).sum::<usize>() <= least {
+            return self.max_bytes;
+        }
+        let free = match self.free_memory {
+            Some(read) => read(),
+            None => crate::hardware::probe_system_ram().1,
+        };
+        if free < PREFIX_CACHE_FREE_FLOOR {
+            least
+        } else {
+            self.max_bytes
+        }
+    }
+
     /// Bounded by entry count, total cached tokens and total bytes (CWE-400): evict least recently used.
     fn evict(&mut self) {
         // SECURITY: also what was read from disk just now goes once callers must be kept apart (CWE-524).
         self.close_if_needed();
+        let max_bytes = self.byte_cap_now();
         while self.entries.len() > self.max_entries
             || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
-            || (self.max_bytes > 0
-                && self.entries.iter().map(|e| e.bytes).sum::<usize>() > self.max_bytes)
+            || (max_bytes > 0 && self.entries.iter().map(|e| e.bytes).sum::<usize>() > max_bytes)
         {
             let Some(old) = self
                 .entries
@@ -842,6 +892,9 @@ impl PrefixCache {
         PrefixCacheStats {
             entries: self.entries.len(),
             cached_tokens: self.entries.iter().map(|e| e.tokens.len()).sum(),
+            cached_bytes: self.entries.iter().map(|e| e.bytes).sum(),
+            limit_bytes: self.max_bytes,
+            limit_tokens: self.max_tokens,
             hits: self.hits,
             misses: self.misses,
             reused_tokens: self.reused_tokens,
@@ -5773,13 +5826,8 @@ impl NexusEngine {
         // LAT-A9: decided once per engine (environment, RAM and manifest are fixed once loaded).
         *self.pass_rule.get_or_init(|| {
             let manifest = self.file.manifest();
-            // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
-            let weights: u64 = manifest
-                .tensors
-                .iter()
-                .fold(0u64, |a, t| a.saturating_add(t.byte_len));
             crate::prompt_blocks::PassRule::new(
-                weights,
+                self.weight_bytes(),
                 self.hardware.total_ram_bytes,
                 manifest.architecture.num_experts.unwrap_or(0),
                 manifest.architecture.num_experts_per_tok.unwrap_or(0),
@@ -10187,6 +10235,34 @@ impl NexusEngine {
         if c.max_entries == 0 {
             c.entries.clear();
         }
+    }
+
+    /// BML-7: sizes the prefix cache of a served model for long agent sessions: the byte cap from the memory of the
+    /// computer ([`server_prefix_cache_bytes`]) and a token cap of 131,072. `NEXUS_PREFIX_CACHE_MIB` and
+    /// `NEXUS_PREFIX_CACHE_TOKENS` win when set. Does nothing while the cache is off. Library use keeps the small caps.
+    #[doc(hidden)]
+    pub fn size_prefix_cache_for_server(&self) {
+        let weights = self.weight_bytes();
+        let mut c = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        if c.max_entries == 0 {
+            return;
+        }
+        if std::env::var_os("NEXUS_PREFIX_CACHE_MIB").is_none() {
+            c.max_bytes = server_prefix_cache_bytes(self.hardware.total_ram_bytes, weights);
+        }
+        if std::env::var_os("NEXUS_PREFIX_CACHE_TOKENS").is_none() {
+            c.max_tokens = PREFIX_CACHE_SERVER_TOKENS;
+        }
+    }
+
+    /// Bytes of all weights of the loaded model, from its manifest.
+    fn weight_bytes(&self) -> u64 {
+        // SECURITY: saturating sum; a manifest cannot overflow the comparisons made with it (CWE-190).
+        self.file
+            .manifest()
+            .tensors
+            .iter()
+            .fold(0u64, |a, t| a.saturating_add(t.byte_len))
     }
 
     /// True when the prompt prefix cache is on for this engine.
@@ -15205,6 +15281,54 @@ mod prefix_limit_tests {
         assert!(!cache.fits_limits(65, 0));
         assert!(cache.too_large_said);
         assert!(!cache.fits_limits(64, MIB + 1), "still refused");
+    }
+
+    #[test]
+    fn a_server_gets_an_eighth_of_the_memory_for_prompt_beginnings() {
+        const GIB: u64 = 1 << 30;
+        let cap =
+            |total: u64, weights: u64| super::server_prefix_cache_bytes(total, weights) as u64;
+        assert_eq!(cap(16 * GIB, 4 * GIB), 2 * GIB);
+        assert_eq!(cap(96 * GIB, 20 * GIB), 8 * GIB, "never more than 8 GiB");
+        assert_eq!(cap(2 * GIB, GIB / 2), GIB / 2, "never less than 512 MiB");
+        assert_eq!(
+            cap(16 * GIB, 9 * GIB),
+            GIB / 2,
+            "a model over half the memory"
+        );
+        assert_eq!(cap(0, GIB), GIB / 2, "memory size unknown");
+        assert_eq!(cap(u64::MAX, u64::MAX), GIB / 2);
+    }
+
+    #[test]
+    fn a_large_cache_gives_memory_back_when_it_runs_low() {
+        let entry = |first: u32, used: u64| super::PrefixEntry {
+            tokens: vec![first; 16],
+            kv: Vec::new(),
+            used,
+            bytes: 400 * MIB,
+            persisted: false,
+        };
+        let mut cache = PrefixCache {
+            max_entries: 8,
+            max_tokens: 1024,
+            max_bytes: 2048 * MIB,
+            free_memory: Some(|| 1 << 40),
+            ..PrefixCache::default()
+        };
+        cache.entries = vec![entry(1, 1), entry(2, 2), entry(3, 3)];
+        cache.evict();
+        assert_eq!(cache.entries.len(), 3, "enough free memory: all stay");
+        cache.free_memory = Some(|| 0);
+        cache.evict();
+        assert_eq!(cache.entries.len(), 1, "low memory: back to 512 MiB");
+        assert_eq!(cache.entries[0].used, 3, "the newest stays");
+        // A cap at or under the default never reads the free memory.
+        cache.max_bytes = 512 * MIB;
+        cache.free_memory = Some(|| unreachable!());
+        cache.entries = vec![entry(1, 1), entry(2, 2)];
+        cache.evict();
+        assert_eq!(cache.entries.len(), 1);
     }
 }
 

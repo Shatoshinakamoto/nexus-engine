@@ -370,8 +370,8 @@ Runs: [`2026-11-28_164451Z_runtime-health-probe_d74bd20`](../../HistoryTest/runs
 Chat requests often start with the same long system prompt. Recomputing its KV for every request wastes the most
 expensive part of a short answer. With `NEXUS_PREFIX_CACHE=<entries>` (0..=64) the engine keeps the KV
 pages of recent prompts and a new session whose prompt starts the same way **shares** those pages and prefills only the
-rest. `NEXUS_PREFIX_CACHE_TOKENS` (default 16384) caps the total cached prompt tokens and `NEXUS_PREFIX_CACHE_MIB`
-(default 512, 16..=65536) caps their bytes (counted as f32 keys and values, an upper bound). A prompt beginning over
+rest. `NEXUS_PREFIX_CACHE_TOKENS` caps the total cached prompt tokens and `NEXUS_PREFIX_CACHE_MIB`
+(16..=65536) caps their bytes (counted as f32 keys and values, an upper bound). A prompt beginning over
 one of these limits is not kept, so the next request with it reads it again. The runtime writes this to its log once per
 loaded model, with the sizes and the limit and without any prompt text.
 
@@ -382,6 +382,22 @@ every turn, so without the cache every turn re-ran the system prompt and all ear
 Q8_0 (cloud, 4 vCPU), a 5-turn chat after a ~870-token system prompt: time to first token of turns 2-5 went from
 7.4-9.0 s to 0.44-0.56 s, same tokens ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
 Changing the KV page format (`set_kv_store`) drops cached prefixes. `NEXUS_PREFIX_CACHE=0` turns it off.
+
+**Room for long agent sessions (`BML-7`).** A coding agent sends its whole history again with every turn, and 512 MiB
+holds only about 2,300 tokens of Qwen3-0.6B or 9,300 tokens of Qwen2.5-1.5B. A longer history was read again each time.
+The server now sizes the two limits itself, unless the variables set them:
+
+| Case | Byte limit | Token limit |
+|---|---|---|
+| The model's weights are at most half of the memory | one eighth of the memory, 512 MiB to 8 GiB | 131,072 |
+| The weights are over half of the memory, or the memory size is unknown | 512 MiB | 131,072 |
+| Library use | 512 MiB | 16,384 |
+
+The memory size is the one of the container or service where there is a smaller limit ([memory limits](memory-limits.md)).
+While the computer has less than 2 GiB of free memory, the cache goes back to 512 MiB at its next change. The limits are
+per loaded model: several loaded models can each use their own. The free memory is only looked at when the cache changes,
+so memory taken by another program in between is not given back before the next request. `NEXUS_PREFIX_CACHE_MIB=512`
+gives the old limit. `/api/ps` shows `cached_bytes`, `limit_bytes` and `limit_tokens`.
 
 **Callers that must stay apart.** Kept prompts are matched by their tokens alone. Someone who can time an answer could
 learn from a fast one that another caller sent the same beginning (CWE-524, CWE-208).
@@ -412,7 +428,7 @@ cache (an `Arc` clone per page, no copy). `begin_session` finds the entry with t
 prefilling after it. Appending to a shared page copies it first (copy-on-write), so no session can change another's
 cache. Only attention-only models take part (an SSM state cannot be shared page-wise). Works in the serial path, in
 the batching scheduler and after a preemption restart. Counters: `/api/ps` -> `nexus_serving.prefix_cache`
-(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`, and the AR-20 counters below).
+(`entries`, `cached_tokens`, `cached_bytes`, `limit_bytes`, `limit_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`, and the AR-20 counters below).
 
 **Late lookup (`AR-02`, 2026-12-06, from Arena's `arena-nexus-engine` chapter 53 patch B).** When two requests with
 the same long prompt start together, both miss the cache at creation. A session that missed now checks the cache once

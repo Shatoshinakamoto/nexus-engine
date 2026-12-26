@@ -49,6 +49,17 @@
 - **Dependencies:** no new crate in the root workspace. `claude-rust` now also locks `num-bigint` 0.4.8, `num-rational` 0.4.2, `num-integer` 0.1.47 and `num-traits` 0.2.19 (through `nexus-sheet`). OSV.dev asked 2026-12-26: no advisories for all four.
 - **Verification:** `HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0`.
 
+## 2026-12-26 — The server keeps more finished prompts in memory (BML-7)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-524, CWE-208; NIST SP 800-53 SC-4, SC-5, SC-6
+- **Severity:** not scored; the person's own computer.
+- **Affected:** `crates/nexus-runtime/src/{engine,server}.rs`
+- **What changed:** the prefix cache of a served model may hold up to one eighth of the memory (at most 8 GiB) and 131,072 tokens instead of 512 MiB and 16,384. Keys and values of finished prompts therefore stay in memory longer and in larger number.
+- **Why it is acceptable:** where the cache is on and off did not change: it stays off for the shared `p2p-ai` profile, with batching and in the zero-retention mode. The size is bounded, a model over half of the memory keeps 512 MiB, and below 2 GiB of free memory the cache goes back to 512 MiB at its next change.
+- **Residual risk:** the limit is per loaded model. Free memory is only read when the cache changes. Memory that is freed is not overwritten, as before.
+- **Dependencies:** none added or raised.
+- **Verification:** unit tests of the size rule and of giving memory back, and `lc40_prefix_cache_default`.
+
 ## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-345, CWE-697, CWE-502, CWE-427; NIST SP 800-53 SI-7

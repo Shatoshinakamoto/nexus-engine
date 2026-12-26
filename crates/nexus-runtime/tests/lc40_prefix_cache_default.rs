@@ -2,7 +2,8 @@
 // File: crates/nexus-runtime/tests/lc40_prefix_cache_default.rs
 // Purpose: LC-40 (docs/research/latency-candidates.md): the HTTP server turns the prompt-prefix cache on for the
 //          models it serves (not in the `p2p-ai` profile, not with batching, never over an explicit setting), the
-//          cache gives the same answers, a KV format switch drops old pages, and the byte cap does not misfire.
+//          cache gives the same answers, a KV format switch drops old pages, the byte cap does not misfire, and a
+//          served model gets caps sized for long histories (BML-7).
 //          Runs as its own binary because the default is process-wide; one test function keeps the order fixed.
 // Inputs:  a synthetic GGUF fixture compiled into a per-run scratch folder.
 // Outputs: none (assertions only).
@@ -138,5 +139,25 @@ fn server_turns_prefix_cache_on_locally_off_when_shared_and_it_is_byte_capped() 
         capped.prefix_cache_stats().entries >= 1,
         "small prefixes fit under the minimum cap"
     );
+
+    // 6. BML-7: a served model gets caps for long histories; a cache that is off stays off, and settings win.
+    capped.size_prefix_cache_for_server();
+    let limits = capped.prefix_cache_stats();
+    assert_eq!(limits.limit_tokens, 131_072);
+    assert_eq!(limits.limit_bytes, 16 << 20, "NEXUS_PREFIX_CACHE_MIB wins");
+    assert!(limits.cached_bytes > 0 && limits.cached_bytes <= limits.limit_bytes);
     std::env::remove_var("NEXUS_PREFIX_CACHE_MIB");
+    std::env::set_var("NEXUS_PREFIX_CACHE_TOKENS", "4096");
+    capped.size_prefix_cache_for_server();
+    let limits = capped.prefix_cache_stats();
+    std::env::remove_var("NEXUS_PREFIX_CACHE_TOKENS");
+    assert!(
+        (512 << 20..=8 << 30).contains(&(limits.limit_bytes as u64)),
+        "{limits:?}"
+    );
+    let off = NexusEngine::load(&path, Some(256)).unwrap();
+    let before = off.prefix_cache_stats();
+    off.size_prefix_cache_for_server();
+    assert_eq!(off.prefix_cache_stats().limit_bytes, before.limit_bytes);
+    assert_eq!(off.prefix_cache_stats().limit_tokens, before.limit_tokens);
 }

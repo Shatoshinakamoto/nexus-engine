@@ -175,6 +175,17 @@ Evidence: [tests](../HistoryTest/runs/2026-12-26_133000Z_runtime-bml_6cb339c/RUN
 
 Run: [`2026-12-26_164643Z_sheets_0ad2ec0`](../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md).
 
+## 2026-12-26 - Room for long agent sessions (BML-7)
+
+### Changed
+- The server keeps more of a long conversation for the next turn: one eighth of the memory (512 MiB to 8 GiB) and up to
+  131,072 tokens, instead of 512 MiB and 16,384 tokens. A model over half of the memory keeps 512 MiB. Below 2 GiB of free
+  memory the cache goes back to 512 MiB. `NEXUS_PREFIX_CACHE_MIB` and `NEXUS_PREFIX_CACHE_TOKENS` still decide when set
+  ([details](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model)).
+
+### Added
+- `/api/ps` shows the bytes in use and both limits of the prefix cache.
+
 ## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
 
 Items 81 to 89, 105 to 109, 121 to 126, 130, 131, 133, 135, 136, 139 and 140 of the review list. Every sentence that

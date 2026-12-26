@@ -1255,6 +1255,8 @@ impl RuntimeAppState {
                 crate::engine::prefix_cache_tokens_from_env(),
             );
         }
+        // BML-7: a long agent history must fit, so the caps of a served model follow the memory of the computer.
+        arc.size_prefix_cache_for_server();
         // NXDB-32 (opt-in, NEXUS_PREFIX_DISK_DIR): keep reused prompt prefixes of this model on disk across restarts.
         // Only where the prefix cache is on; never in the p2p-ai profile (`prefix_disk::forbid`). A folder that
         // cannot be used only means no disk prefixes (logged without paths, CWE-209).
