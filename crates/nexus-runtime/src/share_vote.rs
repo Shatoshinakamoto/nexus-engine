@@ -89,13 +89,25 @@ struct Count {
     broken: u64,
 }
 
+/// What an item was used with here.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Tried {
+    /// `sha256:<model file>` for an adapter; absent for an item that stands for itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) with: Option<String>,
+    /// The name of the model on this computer, for the person's own screen. It is never sent (CWE-200).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) label: Option<String>,
+}
+
 /// What is remembered about one item.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
-    /// What it was tried with here; `None` stands for the item itself. Empty: never tried here.
+    /// What it was tried with here. Empty: never tried here.
     #[serde(default)]
-    tried: Vec<Option<String>>,
+    tried: Vec<Tried>,
     #[serde(default)]
     given: Vec<Given>,
     #[serde(default)]
@@ -168,19 +180,19 @@ fn change(
     Ok(e)
 }
 
-/// Remembers that the item was used here, `with` the model file `sha256:<hex>` for an adapter. Called by `share_use`
+/// Remembers that the item was used here, for an adapter with the model file it names. Called by `share_use`
 /// at the end of a request that worked.
 ///
 /// # Errors
 /// `votes_unreadable`, `write_failed`.
-pub(crate) fn note_tried(swarm_dir: &Path, cid: &str, with: Option<String>) -> Result<(), String> {
+pub(crate) fn note_tried(swarm_dir: &Path, cid: &str, t: Tried) -> Result<(), String> {
     change(swarm_dir, cid, now(), |e| {
-        if !e.tried.contains(&with) {
-            if e.tried.len() >= MAX_WITH {
-                e.tried.remove(0);
-            }
-            e.tried.push(with);
+        // The last one used comes last, under the name the model has now.
+        e.tried.retain(|o| o.with != t.with);
+        if e.tried.len() >= MAX_WITH {
+            e.tried.remove(0);
         }
+        e.tried.push(t);
     })
     .map(|_| ())
 }
@@ -296,7 +308,7 @@ fn sign(
         return Err("not_used_here".into());
     }
     // SECURITY: a vote names only a model that the item was really used on here (OWASP API6).
-    if !tried.contains(&r.with) {
+    if !tried.iter().any(|t| t.with == r.with) {
         return Err("bad_with".into());
     }
     crate::share_hub::check_revoked(swarm_dir, &r.cid, &s.v.publisher_key).map_err(|e| {
@@ -536,9 +548,9 @@ mod tests {
             try_it(&mine, &vote(&cid, None, None)).unwrap_err(),
             "not_used_here"
         );
-        note_tried(&d.0, &cid, None).unwrap();
-        note_tried(&d.0, &cid, None).unwrap();
-        assert_eq!(read(&d.0).unwrap()[&cid].tried, [None]);
+        note_tried(&d.0, &cid, Tried::default()).unwrap();
+        note_tried(&d.0, &cid, Tried::default()).unwrap();
+        assert_eq!(read(&d.0).unwrap()[&cid].tried, [Tried::default()]);
         // The publisher cannot vote for the own item.
         assert_eq!(
             try_it(&theirs, &vote(&cid, None, None)).unwrap_err(),
@@ -608,7 +620,7 @@ mod tests {
         std::fs::write(file(&d.0), "{").unwrap();
         assert!(reports(&d.0, &cid).is_empty());
         assert_eq!(
-            note_tried(&d.0, &cid, None).unwrap_err(),
+            note_tried(&d.0, &cid, Tried::default()).unwrap_err(),
             "votes_unreadable"
         );
         assert_eq!(std::fs::read(file(&d.0)).unwrap(), b"{");
@@ -631,14 +643,15 @@ mod tests {
             .collect();
         write_private(&file(&d.0), &serde_json::to_vec(&all).unwrap()).unwrap();
         for i in 0..MAX_WITH + 3 {
-            note_tried(&d.0, "new", Some(format!("sha256:{i:064x}"))).unwrap();
+            let with = Some(format!("sha256:{i:064x}"));
+            note_tried(&d.0, "new", Tried { with, label: None }).unwrap();
         }
         let f = read(&d.0).unwrap();
         assert_eq!(f.len(), MAX_REMEMBERED);
         assert!(!f.contains_key(&format!("c{:04}", MAX_REMEMBERED - 1)));
         assert!(f.contains_key("c0000"));
         assert_eq!(f["new"].tried.len(), MAX_WITH);
-        assert_eq!(f["new"].tried[0], Some(format!("sha256:{:064x}", 3)));
+        assert_eq!(f["new"].tried[0].with, Some(format!("sha256:{:064x}", 3)));
     }
 
     #[test]

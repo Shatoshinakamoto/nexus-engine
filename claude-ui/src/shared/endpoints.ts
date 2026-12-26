@@ -578,6 +578,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     for (const k of ["min_score", "min_type_score"]) if (o[k] !== undefined) q.set(k, String(intParam(o[k], 1, 1000)));
     for (const k of ["pq", "bench_verified", "with_proof"]) if (o[k] === true) q.set(k, "true");
     if (o.latest === false) q.set("latest", "false");
+    if (o.trusted === true) q.set("trusted", "true");
     return { method: "GET", path: `/v1/nexus/swarm/share/search?${q.toString()}` };
   },
   shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
@@ -595,6 +596,14 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/use", body: pick(obj(b), ["manifest", "model"]) }),
   shareStopUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/stop", body: pick(obj(b), ["cid", "model"]) }),
   shareRemove: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/remove", body: pick(obj(b), ["cid"]) }),
+  // CSH-54/57: trusted publisher keys and the page of one key. CSH-50: votes. Only the listed keys pass (CWE-915); the
+  // runtime checks every value again. shareVote is a SENSITIVE_RUNTIME_ACTION: a vote is public.
+  sharePublishers: () => ({ method: "GET", path: "/v1/nexus/swarm/share/publishers" }),
+  sharePublisherSet: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/publishers", body: pick(obj(b), ["key", "action", "name"]) }),
+  sharePublisher: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/publisher?key=${enc(param(obj(b).key, ""))}${obj(b).mature === true ? "&mature=true" : ""}` }),
+  shareVotes: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/votes?cid=${enc(param(obj(b).cid, ""))}` }),
+  shareVotesAsk: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/votes", body: pick(obj(b), ["cid"]) }),
+  shareVote: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/vote", body: pick(obj(b), ["cid", "works", "with", "note"]) }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
   // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.

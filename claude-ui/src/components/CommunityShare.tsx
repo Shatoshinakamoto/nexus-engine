@@ -8,7 +8,7 @@
  *         Search filters (CSH-45: licence, size, score floor, sort, post-quantum only, older versions, "only what
  *         fits my models", CSH-28: only items with signed test records) are checked by lib/shareFit.ts before the
  *         call; adapter listings get the fit list of ShareFit.tsx (CSH-44), listings with signed test records the
- *         view of ShareProof.tsx (CSH-28).
+ *         view of ShareProof.tsx (CSH-28), and every listing says who signed it (SharePublisher.tsx, CSH-54/57).
  * Outputs: `shareSeed`, `shareFetch` and `shareList` runtime calls (both SENSITIVE_RUNTIME_ACTIONS: the shell asks with a native
  *          confirmation first, NIST AC-3 / AU-2); `shareIpfsFetch` and `shareIpfsPin` when public IPFS is on. The publish
  *          wizard is CommunityPublish.tsx, the hub settings are CommunityHub.tsx; `shareHubFetch` and `shareHubPublish`
@@ -35,6 +35,7 @@ import { CommunityPublish } from "./CommunityPublish";
 import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
 import { ShareProof } from "./ShareProof";
+import { SharePublisher, TrustedPublishers } from "./SharePublisher";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
 
@@ -68,6 +69,8 @@ export function CommunityShare() {
   const [moreFilters, setMoreFilters] = useState(false);
   const setFilter = <K extends keyof SearchFilters>(k: K, v: SearchFilters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const [results, setResults] = useState<Listing[] | null>(null);
+  /** CSH-54: counts the changes of the trusted publishers, so that their card reads its list again. */
+  const [trustChanges, setTrustChanges] = useState(0);
   const [readmes, setReadmes] = useState<Record<string, ReturnType<typeof parseDetail>>>({});
 
   const search = async () => {
@@ -268,6 +271,10 @@ export function CommunityShare() {
                 <Switch label="Only items with signed test records" checked={filters.withProof} onChange={(v) => setFilter("withProof", v)} />
                 <span className="small">Only items with signed test records</span>
               </span>{" "}
+              <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 12px 6px 0" }}>
+                <Switch label="Only publishers I trust" checked={filters.trustedOnly} onChange={(v) => setFilter("trustedOnly", v)} />
+                <span className="small">Only publishers I trust</span>
+              </span>{" "}
               <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 0" }}>
                 <Switch label="Also show older versions" checked={filters.olderVersions} onChange={(v) => setFilter("olderVersions", v)} />
                 <span className="small">Also show older versions</span>
@@ -290,6 +297,7 @@ export function CommunityShare() {
               {l.kind === "lora" ? <ShareFit cid={l.cid} /> : null}
               {/* CSH-28: what was measured, by whose key, and who measured it again. */}
               {l.proofs ? <ShareProof cid={l.cid} title={l.title} /> : null}
+              <SharePublisher publisher={l.publisher} title={l.title} onChange={() => setTrustChanges((n) => n + 1)} />
               <Button size="sm" onClick={() => void pick(l.cid)}>
                 Get this
               </Button>
@@ -379,6 +387,7 @@ export function CommunityShare() {
     </Card>
     {/* CSH-46/48: read again as soon as the status above shows another installed package. */}
     <CommunityItems installed={s?.installed.join(" ") ?? ""} onGet={(cid) => void getNewer(cid)} />
+    <TrustedPublishers changes={trustChanges} onGet={(cid) => void getNewer(cid)} />
     <CommunityHub status={hub} refresh={hubLoad.refresh} />
     <CommunityPublish seedReady={s?.running === true} onDone={status.refresh} />
     </>

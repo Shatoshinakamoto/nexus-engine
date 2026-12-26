@@ -613,10 +613,10 @@ pub async fn handle_use(
         let cid = item.v.manifest_cid.to_string();
         let r = use_item(&state, &swarm_dir, item, model, offline, &say_model).await;
         // CSH-50: a vote is offered only for an item that was really tried here.
-        if let Some(with) = tried(&r) {
+        if let Some(t) = tried(&r) {
             let sd = swarm_dir.clone();
             // Best effort: without the note the person can use the item and simply is not asked for a vote.
-            let _ = off_thread(move || crate::share_vote::note_tried(&sd, &cid, with)).await;
+            let _ = off_thread(move || crate::share_vote::note_tried(&sd, &cid, t)).await;
         }
         let mut done = running(shown.lock().unwrap_or_else(|p| p.into_inner()).as_deref());
         match r {
@@ -641,14 +641,17 @@ pub async fn handle_use(
     (StatusCode::ACCEPTED, Json(started)).into_response()
 }
 
-/// What an item was tried with, when the end `r` of a request says that it was tried: `Some(None)` for an item that
-/// stands for itself. A request that never got to the item (no room, busy files, a damaged copy) is no try, because it
+/// What an item was tried with, when the end `r` of a request says that it was tried. A request that never got to the item (no room, busy files, a damaged copy) is no try, because it
 /// says nothing about the item (CSH-50).
-fn tried(r: &Result<Value, String>) -> Option<Option<String>> {
-    match r {
-        Ok(v) => Some(v["base_sha256"].as_str().map(|s| format!("sha256:{s}"))),
-        Err(_) => None,
-    }
+fn tried(r: &Result<Value, String>) -> Option<crate::share_vote::Tried> {
+    let v = r.as_ref().ok()?;
+    let with = v["base_sha256"].as_str().map(|s| format!("sha256:{s}"));
+    // Only an adapter works with a model; a quorum or a skill has a label too, but stands for itself.
+    let label = with
+        .as_ref()
+        .and_then(|_| v["label"].as_str())
+        .map(Into::into);
+    Some(crate::share_vote::Tried { with, label })
 }
 
 /// The code of a refused withdrawal check.

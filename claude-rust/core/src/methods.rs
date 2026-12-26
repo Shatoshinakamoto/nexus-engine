@@ -235,7 +235,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 197] = [
+pub const RUNTIME_ACTIONS: [&str; 203] = [
     "health",
     "models",
     "safeguardsGet",
@@ -359,6 +359,14 @@ pub const RUNTIME_ACTIONS: [&str; 197] = [
     "shareUse",
     "shareStopUse",
     "shareRemove",
+    // CSH-54/57: trusted publisher keys and what this computer knows about one key.
+    "sharePublishers",
+    "sharePublisherSet",
+    "sharePublisher",
+    // CSH-50: votes: what is known here, asking the hub, sending one.
+    "shareVotes",
+    "shareVotesAsk",
+    "shareVote",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",
@@ -490,7 +498,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 76] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -558,6 +566,9 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
     // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
     "shareUse",
     "shareRemove",
+    // CSH-50: a vote is signed with this computer's publisher key and is public. `sharePublisherSet` is not here: a
+    // trusted key only filters the search and gives notices.
+    "shareVote",
     // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
     "shareHubSettings",
     "shareHubSync",

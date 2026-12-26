@@ -16,7 +16,7 @@
  *  - A withdrawn item has no use button. "Contains scripts" and "Mature" are always shown; no file is ever run here.
  *  - All runtime text renders as React text (CWE-79). Refusals become plain sentences without internals (CWE-209).
  * Dependencies: React, the shared component kit, lib/communityItems.ts, lib/communityShare.ts (parseDetail), ShareFit,
- *         ShareProof (what was measured, CSH-28), ShareUpdate (newer versions, CSH-47).
+ *         ShareProof (what was measured, CSH-28), ShareUpdate (newer versions, CSH-47), ShareVotes (CSH-50).
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -34,6 +34,7 @@ import type { CallResult } from "../bridge/types";
 import { ShareFit } from "./ShareFit";
 import { ShareProof } from "./ShareProof";
 import { ShareUpdate } from "./ShareUpdate";
+import { ShareVotes } from "./ShareVotes";
 import { Badge, Button, Callout, Card, Spinner } from "./ui";
 
 /** How often the list is read: while something is being done, and otherwise. */
@@ -234,6 +235,8 @@ export function CommunityItems({ installed, onGet }: { installed: string; onGet:
                   <Callout tone="danger" title="The last try did not work.">{itemRefusal(last.error)}</Callout>
                 ) : null}
                 {i.proofs ? <ShareProof cid={i.cid} title={called(i)} /> : null}
+                {/* CSH-50: read again after a use, because a vote is only taken for an item that was used here. */}
+                {i.withdrawn ? null : <ShareVotes key={i.uses.map((u) => u.target).join("\n")} cid={i.cid} title={called(i)} />}
                 {/* SECURITY: only models with a proven fit get a button in this list, and the runtime checks again. */}
                 {offer === "adapter" && choosing === i.cid ? <ShareFit cid={i.cid} onUse={(row) => void use(i, row)} useOff={locked} /> : null}
                 <div className="row" style={{ marginTop: 8 }}>

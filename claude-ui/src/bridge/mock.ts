@@ -21,7 +21,7 @@ import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
-import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_PROOFS, DEMO_SHARE_CID } from "./mockCommunity";
+import { createCommunityDemo, DEMO_LISTINGS, DEMO_SHARE_CID } from "./mockCommunity";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -1049,32 +1049,11 @@ export function createMockBridge(): Bridge {
         return ok({ ok: true, started: true });
       // Demo listing (made up), so the preview card and its buttons can be looked at without a runtime.
       case "shareSearch": {
-        const f = (body ?? {}) as { kind?: string; fits?: string; with_proof?: boolean };
-        // The demo honours the kind, "fits my models" and "only with signed test records", so the filters can be tried
+        const f = (body ?? {}) as { kind?: string; fits?: string; with_proof?: boolean; trusted?: boolean };
+        // The demo honours the kind, "fits my models", "only with signed test records" and "only publishers I trust", so they can be tried
         // without a runtime.
         const wanted = f.fits === "mine" ? "lora" : f.kind;
-        const all = [
-            {
-              cid: DEMO_SHARE_CID, publisher: "ab".repeat(32), pq: true, name: "sql-helper", version: "1.2.0", kind: "skill",
-              title: "SQL helper", summary: "Writes careful SQL and explains each query.", licence: "MIT", bytes: 20480,
-              family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-20T10:00:00Z",
-              categories: ["skills"], tags: ["sql", "databases"],
-            },
-            {
-              cid: DEMO_ATLAS_CID, publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
-              title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
-              family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
-              categories: ["packs"], tags: ["embodied"],
-              commons: { score: 596, ok_votes: 9, fail_votes: 1, warning: false },
-            },
-            {
-              cid: DEMO_LORA_CID, publisher: "ef".repeat(32), pq: true, name: "sql-adapter", version: "1.0.0", kind: "lora",
-              title: "SQL adapter", summary: "A small adapter that makes the demo model better at SQL.", licence: "Apache-2.0", bytes: 9437184,
-              family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T08:00:00Z",
-              categories: ["adapters/sql"], tags: ["sql"], proofs: DEMO_PROOFS,
-            },
-        ];
-        return ok({ ok: true, running: false, listings: all.filter((l) => (!wanted || l.kind === wanted) && (f.with_proof !== true || (l.proofs ?? 0) > 0)) });
+        return ok({ ok: true, running: false, listings: DEMO_LISTINGS.filter((l) => (!wanted || l.kind === wanted) && (f.with_proof !== true || (l.proofs ?? 0) > 0) && (f.trusted !== true || community.trusts(l.publisher))) });
       }
       // CSH-44 demo: one adapter graded against three made-up models; "exact match" turns the first one into Exact.
       case "shareFit":
@@ -1101,6 +1080,19 @@ export function createMockBridge(): Bridge {
         return community.proof(b.cid);
       case "shareChanges":
         return community.changes(b);
+      // CSH-54/57 demo: one trusted publisher with one new item. CSH-50 demo: votes, which need the demo hub.
+      case "sharePublishers":
+        return community.publishers();
+      case "sharePublisher":
+        return community.publisher(b.key);
+      case "sharePublisherSet":
+        return community.setPublisher(b);
+      case "shareVotes":
+        return community.votes(b.cid);
+      case "shareVotesAsk":
+      case "shareVote":
+        if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+        return action === "shareVote" ? community.vote(b) : community.askVotes(b.cid);
       // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
       case "shareInstalled":
         return community.installed();

@@ -98,7 +98,7 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 10] = [
+const LONG_ACTIONS: [&str; 12] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -114,6 +114,9 @@ const LONG_ACTIONS: [&str; 10] = [
     // runtime finishes the work also when the answer comes too late.
     "runtime.shareStopUse",
     "runtime.shareRemove",
+    // CSH-50: a slow hub gets 30 s for each request, and a vote is followed by reading the votes again.
+    "runtime.shareVote",
+    "runtime.shareVotesAsk",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.

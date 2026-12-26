@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
-# CSH-10 / CSH-18 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
+# CSH-10 / CSH-18 / CSH-43 / CSH-50 / CSH-54 / CSH-57 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
 # Usage: csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN
 #   P2P_GATEWAY_BIN: built from nexus-p2p-network, `go build -o gateway ./cmd/gateway` in P2P-AI-Gateways/Go.
 # Steps: computer A signs a package (its secret removed), lists it on the hub and uploads the files. Computer B, with
 #   the peer swarm off, pulls the hub's listings, finds the package in its own search, downloads the hub's copy and
 #   installs it. Then a stand-in for the federation master (a static file server and an Ed25519 key made by openssl)
 #   withdraws the package: B drops the listing and refuses to download it again.
+#   In between (CSH-54/57) B trusts A's key and is told about the new items; (CSH-50) B uses the skill and votes on it,
+#   and A sees the vote; (CSH-43) A lists a real signed embodied pack that is also in the hub's embodied commons, a
+#   second person reports replays, and B's search shows the commons' score and takes no vote for the pack.
 # Everything runs in a private temp folder on loopback ports 18441-18444; all keys are made up for the run.
 # SECURITY: checks that the routes need the management token (CWE-306) and refuse other origins (CWE-352), that
 #   Offline Mode blocks every transfer (NIST SC-7), that a private-network hub address is refused (CWE-918), that the
 #   access key is stored owner-only and never returned (CWE-522, CWE-732), that a wrong key fails cleanly, and that a
-#   revocation list signed by another key changes nothing (CWE-347).
+#   revocation list signed by another key changes nothing (CWE-347), that nobody votes for an item that was not used
+#   or for the own item (OWASP API6), and that the public vote holds no path or model name of this computer (CWE-359).
 set -euo pipefail
 BIN="$1"; GW="$2"; W="$(mktemp -d)"
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+# A real pack, signed once for the tests of both repositories (no private data; the key was thrown away).
+PACK="$REPO/crates/nexus-embodb/testdata/pack-v2-vector.json"
 ADMIN="$(python3 -I -c 'import secrets;print(secrets.token_hex(16))')"
 TOKEN="$(python3 -I -c 'import secrets;print(secrets.token_hex(32))')"
 PIDS=()
@@ -38,7 +45,7 @@ PY
 }
 (cd "$W/master" && exec python3 -I -m http.server 18442 --bind 127.0.0.1 >/dev/null 2>&1) & PIDS+=($!)
 GATEWAY_ADMIN_KEY="$ADMIN" GATEWAY_LISTEN=127.0.0.1:18441 GATEWAY_HUB=on GATEWAY_HUB_DIR="$W/gw/hub" \
-  GATEWAY_HUB_MIRROR=on "$GW" > "$W/gw.log" 2>&1 & PIDS+=($!)
+  GATEWAY_HUB_MIRROR=on GATEWAY_EMBODIED_COMMONS=on "$GW" > "$W/gw.log" 2>&1 & PIDS+=($!)
 up "$HUB/health"
 # A reader key without admin rights, made the way an operator makes one.
 READER="$(curl -s -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' -d '{"name":"reader"}' "$HUB/v1/admin/keys" \
@@ -84,14 +91,39 @@ want "A starts the publish" '202$' "$(post "$A$P/hub/publish" '{"package":"hub-d
 want "A listed it and the hub holds the files" '"listed":true,"manifest_cid":"'"$CID"'","mirrored":true' "$(settle "$A")"
 want "the hub lists it as mirrored" '"mirrored":true' "$(curl -s -H "Authorization: Bearer $READER" "$HUB/v1/hub/listings/$CID")"
 
+# CSH-43: a real pack goes to the hub's commons and, as a package of kind embodied-pack, to its listings.
+commons() { curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "$3" "$HUB$2"; }
+python3 -I - "$PACK" "$W/a/work/pack" <<'PY'
+import json, os, sys
+d = json.load(open(sys.argv[1]))
+pack = d.get("pack", d)  # the test vector may wrap the pack
+os.makedirs(sys.argv[2])
+open(sys.argv[2] + "/demo.json", "w").write(pack if isinstance(pack, str) else json.dumps(pack))
+PY
+r="$(commons "$ADMIN" /v1/embodied/packs "$(python3 -I -c 'import json,sys; print(json.dumps({"pack": json.load(open(sys.argv[1])), "app_version": "1.0"}))' "$W/a/work/pack/demo.json")")"
+want "the commons checked and took the pack" '201$' "$r"
+PK="$(python3 -I -c 'import json,sys; print(json.loads(sys.argv[1].rsplit("\n",1)[0])["id"])' "$r")"
+want "a second person reports replays" '"score"|20[01]$' "$(commons "$READER" "/v1/embodied/packs/$PK/replays" '{"app_version":"1.0","ok":9,"fail":1}')"
+r="$(post "$A$P/pack" '{"source":"'"$W"'/a/work/pack","kind":"embodied-pack","name":"demo-pack","version":"1.0.0","title":"Demo pack","summary":"A signed embodied pack.","licence":"CC0-1.0"}')"
+want "A signed the pack's package" '"package":"demo-pack-1.0.0"' "$r"
+CPACK="$(python3 -I -c 'import json,sys; print(json.loads(sys.argv[1].rsplit("\n",1)[0])["packed"]["manifest_cid"])' "$r")"
+post "$A$P/hub/publish" '{"package":"demo-pack-1.0.0","files":true}' > /dev/null
+want "A listed the pack" '"listed":true,"manifest_cid":"'"$CPACK"'"' "$(settle "$A")"
+APUB="$(get "$A$P/manifest?cid=$CID" | python3 -I -c 'import json,sys; print(json.loads(json.load(sys.stdin)["manifest"])["sig"]["public_key"])')"
+want "A's publisher key" '^[0-9a-f]{64}$' "$APUB"
+
 # B: wrong key first, then the reader key and the master.
 post "$B$P/hub/settings" "$(hubset url "$HUB" access_key wrong-key-12345678)" > /dev/null
 post "$B$P/hub/sync" '{}' > /dev/null
 want "a wrong key fails cleanly" '"state":"failed".*|"error":"hub_refused:401' "$(settle "$B")"
 want "B saves the hub and the master" '200$' "$(post "$B$P/hub/settings" "$(hubset url "$HUB" access_key "$READER" revocations_url "$MASTER" revocations_key "$PUB")")"
 want "B has nothing listed yet" '"listings":\[\]' "$(get "$B$P/search?q=hub")"
+# CSH-54: B trusts A's key before anything of it is listed here, so both items are new afterwards.
+want "a wrong key is no publisher" 'bad_key' "$(post "$B$P/publishers" '{"key":"../x","action":"trust"}')"
+want "B trusts A's key" '"new_total":0' "$(post "$B$P/publishers" '{"key":"'"$APUB"'","action":"trust","name":"Computer A"}')"
+sleep 1.1 # the list counts in whole seconds
 post "$B$P/hub/sync" '{}' > /dev/null; s="$(settle "$B")"
-want "B got the listing" '"added":1' "$s"; want "B says the master has no list yet" 'revocations_error":"hub_refused:404' "$s"
+want "B got the listings" '"added":2' "$s"; want "B says the master has no list yet" 'revocations_error":"hub_refused:404' "$s"
 want "B finds it in its own search, swarm off" '"name":"hub-demo".*"running":false|"running":false.*"name":"hub-demo"' "$(get "$B$P/search?q=demo")"
 get "$B$P/manifest?cid=$CID" | python3 -I -c 'import json,sys; print(json.dumps({"manifest": json.load(sys.stdin)["manifest"]}))' > "$W/m.json"
 want "B starts the download" '202$' "$(post "$B$P/hub/fetch" "@$W/m.json")"
@@ -99,6 +131,37 @@ want "B installed the hub's copy" '"job":"fetch".*"state":"done"|"state":"done".
 I="$(find "$W/b" -type d -path "*installed/$CID")"
 want "the installed skill is the signed one" 'Use it well' "$(cat "$I/SKILL.md")"
 if grep -rq 'glpat' "$I"; then echo "FAIL the secret reached B"; exit 1; fi; echo "ok the secret did not travel"
+
+# CSH-54/57: what B knows about A.
+want "B is told about two new items" '"new_total":2' "$(get "$B$P/publishers")"
+want "only trusted publishers finds them" '"name":"hub-demo"' "$(get "$B$P/search?q=demo&trusted=true")"
+want "both filters together are refused" 'bad_publisher' "$(get "$B$P/search?trusted=true&publisher=$APUB")"
+s="$(get "$B$P/publisher?key=$APUB")"
+want "the page of the key counts its items" '"items":2' "$s"; want "the page shows B's label" '"name":"Computer A"' "$s"; want "the key is not withdrawn" '"withdrawn":false' "$s"
+want "seen items are not new" '"new_total":0' "$(post "$B$P/publishers" '{"key":"'"$APUB"'","action":"seen"}')"
+want "the list is owner-only" '^600$' "$(stat -c %a "$(find "$W/b" -name publishers.json)")"
+
+# CSH-43: the pack shows the commons' replays and takes no vote.
+want "B's search shows the commons' votes for the pack" '"commons":\{[^}]*"ok_votes":1' "$(get "$B$P/search?kind=embodied-pack")"
+want "a pack takes no vote" 'scored_by_replays' "$(post "$B$P/vote" '{"cid":"'"$CPACK"'","works":true}')"
+
+# CSH-50: a vote needs a use, names only what was used, and reaches everybody else through the hub.
+want "no vote before the item was used" 'not_used_here' "$(post "$B$P/vote" '{"cid":"'"$CID"'","works":true}')"
+want "B uses the skill" '202$' "$(post "$B$P/use" "@$W/m.json")"
+for _ in $(seq 80); do s="$(get "$B$P/installed")"; grep -q '"state":"running"' <<< "$s" || break; sleep 0.25; done
+want "the skill is in use" '"state":"done"' "$s"
+want "a model that was not used is refused" 'bad_with' "$(post "$B$P/vote" '{"cid":"'"$CID"'","works":true,"with":"sha256:'"$(printf 'a%.0s' $(seq 64))"'"}')"
+want "a vote needs the token" '401|403' "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$B$P/vote")"
+want "a vote from another origin is refused" '403$' "$(post "$B$P/vote" '{"cid":"'"$CID"'","works":true}' -H 'Origin: https://evil.example')"
+want "B's vote is counted" '"works":1' "$(post "$B$P/vote" '{"cid":"'"$CID"'","works":true,"note":"Used on a test machine."}')"
+want "a new vote replaces it" '"broken":1,"works":0|"works":0,"broken":1' "$(sleep 1.1; post "$B$P/vote" '{"cid":"'"$CID"'","works":false}')"
+want "A sees B's vote" '"broken":1' "$(post "$A$P/votes" '{"cid":"'"$CID"'"}')"
+want "A cannot vote for the own item" 'own_item' "$(get "$A$P/votes?cid=$CID")"
+s="$(curl -s -H "Authorization: Bearer $READER" "$HUB/v1/hub/listings/$CID/votes")"
+want "the hub holds the signed vote" 'nexus-share-vote-v1' "$s"
+if grep -q "$W\|/home/" <<< "$s"; then echo "FAIL a vote holds a path"; exit 1; fi; echo "ok the public vote holds no path"
+want "votes.json is owner-only" '^600$' "$(stat -c %a "$(find "$W/b" -name votes.json)")"
+
 want "a reader key cannot upload files" 'mirror_error":"hub_refused:403' "$(mkdir -p "$(dirname "$I")/../packages" && cp -r "$(find "$W/a" -type d -path '*packages/hub-demo-1.0.0')" "$(dirname "$I")/../packages/" && post "$B$P/hub/publish" '{"package":"hub-demo-1.0.0","files":true}' > /dev/null && settle "$B")"
 
 # The master withdraws the package. A list signed by another key is ignored; the real one is obeyed.
@@ -109,7 +172,8 @@ want "the listing is still there" '"name":"hub-demo"' "$(get "$B$P/search?q=demo
 revoke "$W/master.pem" "$CID"
 post "$B$P/hub/sync" '{}' > /dev/null
 want "the master's list removes the listing" '"revoked":1' "$(settle "$B")"
-want "B's search no longer shows it" '"listings":\[\]' "$(get "$B$P/search?q=demo")"
+want "B's search no longer shows it" '"listings":\[\]' "$(get "$B$P/search?q=hub")"
+want "a withdrawn item takes no vote" 'withdrawn|revoked' "$(post "$B$P/vote" '{"cid":"'"$CID"'","works":true}')"
 want "B refuses to download it again" 'revoked' "$(post "$B$P/hub/fetch" "@$W/m.json")"
 want "B refuses to list it again" 'revoked' "$(post "$B$P/list" "@$W/m.json")"
 want "B tells the person the installed copy was withdrawn" '"revoked_installed":\["'"$CID"'"\]' "$(get "$B$P/hub/status")"

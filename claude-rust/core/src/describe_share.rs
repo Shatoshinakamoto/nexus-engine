@@ -412,6 +412,26 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             ];
             ask(act, body, target, "Remove this community item from this computer?", f.finish(detail), "Remove")
         }
+        "shareVote" => {
+            // SECURITY: a vote is public and stays public, so the person sees every part of what is signed (CWE-359).
+            let (cid, with, note) = (f.text("cid"), f.text("with"), f.text("note"));
+            let works = f.flag("works");
+            // A vote without a real yes or no is refused by the runtime; it is then shown as text too.
+            f.odd |= !b.get("works").is_some_and(Value::is_boolean);
+            let mut detail = vec![
+                "Your hub shows this vote to everyone who uses it, with your publisher key. You can change it later, but not take it back.".to_string(),
+                format!("Your vote: {}", if works { "it works" } else { "it does not work" }),
+                format!("Listing address: {cid}"),
+            ];
+            if !with.is_empty() {
+                detail.push(format!("Used with the model file: {with}"));
+            }
+            if !note.is_empty() {
+                detail.push(format!("Your note: {note}"));
+            }
+            let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
+            ask(act, body, target, "Send this vote to your community hub?", f.finish(detail), "Send vote")
+        }
         "shareHubPublish" => {
             let files = f.flag("files");
             let (target, line) = package(&mut f);
@@ -527,6 +547,32 @@ mod tests {
         }
         assert!(ask("shareHubPublish", json!({"package": "p", "files": true})).detail[0].contains("package files are sent"));
         assert!(ask("shareHubPublish", json!({"package": "p"})).detail[0].contains("The files are not sent"));
+    }
+
+    /// CSH-50: every part of a public vote is shown, and an odd request is shown as text.
+    #[test]
+    fn a_vote_is_shown_in_full_before_it_is_public() {
+        let cid = listing_id("{}");
+        let with = format!("sha256:{}", "a".repeat(64));
+        let r = ask("shareVote", json!({"cid": cid, "works": false, "with": with, "note": "Answers in French."}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Send this vote to your community hub?", Some("Send vote")));
+        assert_eq!(
+            r.detail[1..],
+            [
+                "Your vote: it does not work".to_string(),
+                format!("Listing address: {cid}"),
+                format!("Used with the model file: {with}"),
+                "Your note: Answers in French.".to_string(),
+            ]
+        );
+        assert!(r.detail[0].contains("everyone") && r.detail[0].contains("publisher key"));
+        assert_eq!(ask("shareVote", json!({"cid": cid, "works": true})).detail[1], "Your vote: it works");
+        for odd in [json!({"cid": cid}), json!({"cid": cid, "works": "yes"}), json!({"cid": cid, "works": true, "note": 1})] {
+            assert!(shown(&ask("shareVote", odd.clone())).contains("Request:"), "{odd}");
+        }
+        // A note cannot add a line that looks like one of the dialog's own.
+        let r = ask("shareVote", json!({"cid": cid, "works": true, "note": "x\nYour vote: it does not work"}));
+        assert_eq!(r.detail.iter().filter(|l| l.starts_with("Your vote:")).count(), 1);
     }
 
     /// CSH-46/48: using an item says what changes on this computer for its kind, names the model whose answers

@@ -308,6 +308,24 @@ const SENTENCES: Record<string, (detail: string) => string> = {
   // Reading the signed test records of an item (crates/nexus-runtime/src/share_proof.rs).
   not_listed: () => "This item is not in the list of this computer any more. Search again.",
   listing_unavailable: () => "The list of community items on this computer could not be read.",
+  // Publishers (crates/nexus-runtime/src/share_publishers.rs).
+  bad_key: () => "This is not a publisher key.",
+  bad_name: () => "A label has at most 60 characters, without line breaks.",
+  not_trusted: () => "This publisher is not on your list any more.",
+  too_many_publishers: () => "You trust 256 publishers already. Take one off your list first.",
+  publishers_unreadable: () =>
+    "NEXUS cannot read your list of trusted publishers, so it changes nothing. To start with an empty list, move the file publishers.json out of the swarm/share folder.",
+  publishers_unavailable: () => "The publishers could not be read.",
+  // Votes (crates/nexus-runtime/src/share_vote.rs).
+  scored_by_replays: () => "Packs take no votes. Their score comes from people who replayed them.",
+  own_item: () => "You published this item, so you cannot vote for it.",
+  not_used_here: () => "You can vote after you have used this item on this computer.",
+  bad_with: () => "You have not used the item with this model on this computer.",
+  bad_note: () => "A note has at most 280 characters, without line breaks.",
+  votes_unreadable: () =>
+    "NEXUS cannot read its own list of votes, so it changes nothing. To start with an empty list, move the file votes.json out of the swarm/share folder.",
+  bad_votes: () => "The hub sent votes that NEXUS could not read, so none are shown.",
+  votes_unavailable: () => "The votes could not be read.",
   // Comparing two versions of an item (crates/nexus-runtime/src/share_update.rs).
   not_an_update: () => "This is not a newer version of the item you have.",
   too_many_proofs: () => "This item names more signed test records than one item may hold, so they are not read.",

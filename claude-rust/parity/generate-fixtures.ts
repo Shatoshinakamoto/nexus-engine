@@ -609,6 +609,13 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57/50: trusted publishers, one publisher's page, votes.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
   "shareList",
   "benchPick",
   "sharePack",

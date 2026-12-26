@@ -755,6 +755,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             if o.get("latest") == Some(&Value::Bool(false)) {
                 pairs.push(("latest".into(), "false".into()));
             }
+            if o.get("trusted") == Some(&Value::Bool(true)) {
+                pairs.push(("trusted".into(), "true".into()));
+            }
             let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             EndpointCall::get(format!("/v1/nexus/swarm/share/search?{}", url_search_params(&refs)))
         }
@@ -786,6 +789,22 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "shareUse" => EndpointCall::post("/v1/nexus/swarm/share/use", Value::Object(pick_keys(&o, &["manifest", "model"]))),
         "shareStopUse" => EndpointCall::post("/v1/nexus/swarm/share/stop", Value::Object(pick_keys(&o, &["cid", "model"]))),
         "shareRemove" => EndpointCall::post("/v1/nexus/swarm/share/remove", Value::Object(pick_keys(&o, &["cid"]))),
+        // CSH-54/57: trusted publisher keys and the page of one key; CSH-50: votes. SECURITY: only the listed keys pass
+        // (CWE-915) and query values are encoded (CWE-74); the runtime checks every value again.
+        "sharePublishers" => EndpointCall::get("/v1/nexus/swarm/share/publishers"),
+        "sharePublisherSet" => {
+            EndpointCall::post("/v1/nexus/swarm/share/publishers", Value::Object(pick_keys(&o, &["key", "action", "name"])))
+        }
+        "sharePublisher" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/publisher?key={}{}",
+            enc(&param(o.get("key"), ""))?,
+            if o.get("mature") == Some(&Value::Bool(true)) { "&mature=true" } else { "" }
+        )),
+        "shareVotes" => EndpointCall::get(format!("/v1/nexus/swarm/share/votes?cid={}", enc(&param(o.get("cid"), ""))?)),
+        "shareVotesAsk" => EndpointCall::post("/v1/nexus/swarm/share/votes", Value::Object(pick_keys(&o, &["cid"]))),
+        "shareVote" => {
+            EndpointCall::post("/v1/nexus/swarm/share/vote", Value::Object(pick_keys(&o, &["cid", "works", "with", "note"])))
+        }
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
         // NBS-47: smallest installed model meeting a minimum score here; same keys, caps and encoding as the
         // TypeScript table (CWE-74). The runtime validates every value.
@@ -1275,6 +1294,31 @@ mod tests {
         for no in [json!(false), json!("true"), json!(1), Value::Null] {
             assert_eq!(search(no), "/v1/nexus/swarm/share/search?q=x&limit=50");
         }
+    }
+
+    /// CSH-54/57/50: publishers and votes: queries are encoded, bodies keep only their own keys (CWE-74, CWE-915).
+    #[test]
+    fn publishers_and_votes_pass_only_what_they_name() {
+        let call = |action: &str, body: Value| {
+            let c = resolve_endpoint(Table::Runtime, Some(&json!(action)), Some(&body)).unwrap();
+            (c.method, c.path, c.body)
+        };
+        let share = |p: &str| format!("/v1/nexus/swarm/share/{p}");
+        assert_eq!(call("sharePublishers", json!({"key": "x"})), ("GET", share("publishers"), None));
+        assert_eq!(call("sharePublisher", json!({"key": "a&mature=true"})), ("GET", share("publisher?key=a%26mature%3Dtrue"), None));
+        assert_eq!(call("sharePublisher", json!({"key": "a", "mature": true})), ("GET", share("publisher?key=a&mature=true"), None));
+        assert_eq!(call("sharePublisher", json!({"key": "a", "mature": "true"})).1, share("publisher?key=a"));
+        assert_eq!(call("shareVotes", json!({"cid": "../x#"})), ("GET", share("votes?cid=..%2Fx%23"), None));
+        let all = json!({"key": "k", "action": "trust", "name": "n", "cid": "c", "works": true, "with": "w", "note": "t", "at": 5, "force": true});
+        for (action, path, body) in [
+            ("sharePublisherSet", "publishers", json!({"key": "k", "action": "trust", "name": "n"})),
+            ("shareVotesAsk", "votes", json!({"cid": "c"})),
+            ("shareVote", "vote", json!({"cid": "c", "works": true, "with": "w", "note": "t"})),
+        ] {
+            assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
+        }
+        assert!(call("shareSearch", json!({"trusted": true})).1.ends_with("&trusted=true"));
+        assert!(!call("shareSearch", json!({"trusted": "true"})).1.contains("trusted"));
     }
 
     /// CSH-47: both addresses of a comparison are encoded, and nothing else passes (CWE-74, CWE-915).

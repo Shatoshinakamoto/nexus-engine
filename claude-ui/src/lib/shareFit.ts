@@ -54,6 +54,8 @@ export interface SearchFilters {
   pqOnly: boolean;
   /** Only items whose signed file list names test records (CSH-28). */
   withProof: boolean;
+  /** Only items signed with a key the person trusts (CSH-54). */
+  trustedOnly: boolean;
   /** Also show older versions of an item. */
   olderVersions: boolean;
 }
@@ -69,6 +71,7 @@ export const NO_FILTERS: SearchFilters = {
   sort: "newest",
   pqOnly: false,
   withProof: false,
+  trustedOnly: false,
   olderVersions: false,
 };
 
@@ -104,6 +107,7 @@ export function searchArgs(f: SearchFilters): { ok: true; args: Record<string, u
   if (f.sort !== "newest") args.sort = f.sort;
   if (f.pqOnly) args.pq = true;
   if (f.withProof) args.with_proof = true;
+  if (f.trustedOnly) args.trusted = true;
   if (f.olderVersions) args.latest = false;
   return { ok: true, args };
 }
@@ -112,7 +116,7 @@ export function searchArgs(f: SearchFilters): { ok: true; args: Record<string, u
 export function activeFilterCount(f: SearchFilters): number {
   return (
     Number(f.fitsMine) + Number(f.licence.trim() !== "") + Number(f.maxBytes > 0) + Number(f.minScore.trim() !== "") +
-    Number(f.sort !== "newest") + Number(f.pqOnly) + Number(f.withProof) + Number(f.olderVersions)
+    Number(f.sort !== "newest") + Number(f.pqOnly) + Number(f.withProof) + Number(f.trustedOnly) + Number(f.olderVersions)
   );
 }
 

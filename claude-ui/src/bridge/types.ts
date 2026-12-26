@@ -278,6 +278,14 @@ export const RUNTIME_ACTIONS = [
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57: the publisher keys the person trusts, and what this computer knows about one key.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  // CSH-50: "it works here" votes: what is known here, asking the hub, and sending one.
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
   "shareList",
   "benchPick",
   "openKnowledgeSources",
@@ -487,6 +495,9 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
   "shareUse",
   "shareRemove",
+  // CSH-50: a vote is signed with this computer's publisher key and is public. `sharePublisherSet` is not here: a
+  // trusted key only filters the search and gives notices, and every check stays the same.
+  "shareVote",
   // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
   "shareHubSettings",
   "shareHubSync",

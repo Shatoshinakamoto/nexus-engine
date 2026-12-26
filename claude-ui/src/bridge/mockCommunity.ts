@@ -10,6 +10,7 @@
  *          same codes, so the UI is tested against refusals too (NIST SP 800-53 AC-3, SI-10; CWE-20).
  * Inputs:  bodies already reduced to the listed keys by `shared/endpoints.ts`.
  * Outputs: answers with the runtime's shapes. A request to use an item runs for {@link WORK_MS}, then changes the state.
+ *          Also the trusted publishers (CSH-54/57) and the votes (CSH-50). A demo vote stays on this page.
  * Dependencies: bridge types only.
  */
 import type { CallResult } from "./types";
@@ -128,6 +129,29 @@ const CHANGED_FILES = [
   },
 ];
 
+/** What the demo search lists. */
+export const DEMO_LISTINGS = [
+  {
+    cid: DEMO_SHARE_CID, publisher: "ab".repeat(32), pq: true, name: "sql-helper", version: "1.2.0", kind: "skill",
+    title: "SQL helper", summary: "Writes careful SQL and explains each query.", licence: "MIT", bytes: 20480,
+    family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-20T10:00:00Z",
+    categories: ["skills"], tags: ["sql", "databases"],
+  },
+  {
+    cid: DEMO_ATLAS_CID, publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
+    title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
+    family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
+    categories: ["packs"], tags: ["embodied"],
+    commons: { score: 596, ok_votes: 9, fail_votes: 1, warning: false },
+  },
+  {
+    cid: DEMO_LORA_CID, publisher: "ef".repeat(32), pq: true, name: "sql-adapter", version: "1.0.0", kind: "lora",
+    title: "SQL adapter", summary: "A small adapter that makes the demo model better at SQL.", licence: "Apache-2.0", bytes: 9437184,
+    family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T08:00:00Z",
+    categories: ["adapters/sql"], tags: ["sql"], proofs: DEMO_PROOFS,
+  },
+];
+
 /** Listed in the demo search but not installed. */
 const LISTED = { cid: DEMO_ATLAS_CID, kind: "embodied-pack", name: "invoice-app-atlas", version: "1.0.0", title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", publisher: "cd".repeat(32), licence: "MIT", bytes: 512000, contains_scripts: false, mature: false };
 
@@ -140,9 +164,29 @@ function manifestText(i: Omit<DemoItem, "kind" | "installed_at" | "withdrawn" | 
   });
 }
 
+/** One key on the demo's list of trusted publishers. */
+interface DemoTrusted {
+  key: string;
+  name: string;
+  since: string;
+  /** The person has looked at the new items. */
+  seen: boolean;
+}
+/** A model file that nobody here has: other people voted about it. */
+const OTHER_FILE = `sha256:${"9a".repeat(32)}`;
+/** The file of the demo model that the demo adapter fits. */
+const FITTING_FILE = `sha256:${"12".repeat(32)}`;
+
+/** What the demo knows about the votes of one item. */
+interface DemoVotes {
+  given: { works: boolean; with?: string; at: number }[];
+  counts: { with?: string; works: number; broken: number }[];
+  asked: number | null;
+}
+
 type Last = { state: "running" | "done" | "failed"; cid: string; kind: string; model: string | null; error: string | null; result: unknown };
 
-/** The answers of the six routes, the listing text that `shareManifest` gives, and what a download brings. */
+/** The answers of the routes, the listing text that `shareManifest` gives, and what a download brings. */
 export interface CommunityDemo {
   manifest(cid: unknown): string;
   /** The addresses of the installed items, for the status of the Community card. */
@@ -155,6 +199,14 @@ export interface CommunityDemo {
   use(body: Record<string, unknown>): CallResult;
   stop(body: Record<string, unknown>): CallResult;
   remove(body: Record<string, unknown>): CallResult;
+  /** True for a key on the list of trusted publishers. */
+  trusts(key: string): boolean;
+  publishers(): CallResult;
+  publisher(key: unknown): CallResult;
+  setPublisher(body: Record<string, unknown>): CallResult;
+  votes(cid: unknown): CallResult;
+  askVotes(cid: unknown): CallResult;
+  vote(body: Record<string, unknown>): CallResult;
 }
 
 /**
@@ -179,6 +231,38 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
     const result = work.finish();
     work = null;
     last = { ...last, state: "done", result };
+  };
+  let trusted: DemoTrusted[] = [{ key: "ab".repeat(32), name: "Release tools team", since: "2026-12-20T09:00:00Z", seen: false }];
+  /** Everything of one key: what the search lists and the newer version of the demo quorum. */
+  const itemsOf = (key: string) => [
+    ...DEMO_LISTINGS.filter((l) => l.publisher === key),
+    ...(key === NEWER.publisher
+      ? [{ ...DEMO_LISTINGS[0], cid: NEWER.cid, kind: NEWER.kind, name: NEWER.name, version: NEWER.version, title: NEWER.title, summary: NEWER.summary, bytes: NEWER.bytes, created_at: "2026-12-22T08:00:00Z", categories: ["quorums"], tags: [] }]
+      : []),
+  ];
+  const ballots = new Map<string, DemoVotes>();
+  /** What the person used an item with. The demo adapter is in use from the start. */
+  const tried = new Set<string>([DEMO_LORA_CID]);
+  const votesOf = (cid: string): DemoVotes => ballots.get(cid) ?? { given: [], counts: [], asked: null };
+  const voteView = (cid: unknown): CallResult => {
+    settle();
+    const item = items.find((i) => i.cid === cid);
+    if (!item) return refuse("not_listed", 404);
+    const v = votesOf(item.cid);
+    const used = tried.has(item.cid) || item.uses.length > 0;
+    const targets = !used ? [] : item.use === "adapter" ? [{ with: FITTING_FILE, label: FITTING.file }] : [{}];
+    return ok(structuredClone({ ok: true, cid, tried: targets, given: v.given, counts: v.counts, asked: v.asked, why_not: used ? null : "not_used_here" }));
+  };
+  /** What others voted, plus the person's own demo votes. */
+  const countVotes = (cid: string) => {
+    const v = votesOf(cid);
+    const counts = cid === DEMO_LORA_CID ? [{ with: FITTING_FILE, works: 11, broken: 1 }, { with: OTHER_FILE, works: 2, broken: 3 }] : ([] as DemoVotes["counts"]);
+    for (const g of v.given) {
+      let c = counts.find((x) => (x as { with?: string }).with === g.with) as DemoVotes["counts"][number] | undefined;
+      if (!c) (counts as DemoVotes["counts"]).push((c = { ...(g.with ? { with: g.with } : {}), works: 0, broken: 0 }));
+      c[g.works ? "works" : "broken"]++;
+    }
+    ballots.set(cid, { ...v, counts, asked: Math.floor(Date.now() / 1000) });
   };
   const quorumId = (i: DemoItem) => `hub-${i.name}-1a2b3c4d`;
   const dropQuorum = (id: string) => {
@@ -275,6 +359,8 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (work) return refuse("busy", 409);
       const item = items.find((i) => i.cid === body.cid);
       if (!item) return refuse("not_installed", 404);
+      // It was used here, so the person can still vote after stopping it.
+      if (item.uses.length) tried.add(item.cid);
       const stopped = item.uses.filter((u) => body.model === undefined || u.target === body.model).map((u) => u.target);
       if (!stopped.length) return refuse("not_in_use", 404);
       item.uses = item.uses.filter((u) => !stopped.includes(u.target));
@@ -289,6 +375,63 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (item.use === "quorum") item.uses.forEach((u) => dropQuorum(u.target));
       items = items.filter((i) => i !== item);
       return ok({ ok: true, kept: [] });
+    },
+    trusts: (key) => trusted.some((t) => t.key === key),
+    publishers() {
+      return ok({
+        ok: true,
+        trusted: trusted.map((t) => {
+          const all = itemsOf(t.key);
+          const fresh = t.seen ? [] : all.filter((l) => l.cid === NEWER.cid);
+          return {
+            key: t.key, name: t.name, since: t.since, items: all.length, withdrawn: false, new_total: fresh.length,
+            new: fresh.map((l) => ({ cid: l.cid, kind: l.kind, name: l.name, version: l.version, title: l.title })),
+          };
+        }),
+      });
+    },
+    publisher(key) {
+      if (typeof key !== "string" || !/^[0-9a-f]{64}$/.test(key)) return refuse("bad_key", 422);
+      const all = itemsOf(key);
+      const mine = trusted.find((t) => t.key === key);
+      // The made-up publisher of the withdrawn demo skill signed one version twice, so that the warning can be seen.
+      const conflicts = key === "cd".repeat(32) ? [{ name: "invoice-app-atlas", version: "1.0.0", cid: DEMO_WITHDRAWN_CID, seen_at: "2026-12-22T09:00:00Z" }] : [];
+      return ok(structuredClone({
+        ok: true, key, trusted: mine !== undefined, name: mine?.name ?? "", withdrawn: false, listings: all,
+        facts: { versions: all.length, items: all.length, mature: 0, first_seen: all.length ? "2026-12-20T10:00:00Z" : null, last_seen: null, conflicts },
+      }));
+    },
+    setPublisher(body) {
+      const { key, action, name } = body;
+      if (typeof key !== "string" || !/^[0-9a-f]{64}$/.test(key)) return refuse("bad_key", 422);
+      if (name !== undefined && (typeof name !== "string" || name.length > 60 || action !== "trust")) return refuse("bad_name", 422);
+      const mine = trusted.find((t) => t.key === key);
+      if (action === "trust") {
+        if (mine) mine.name = name ?? mine.name;
+        else trusted = [...trusted, { key, name: name ?? "", since: new Date().toISOString(), seen: true }];
+      } else if (!mine) return refuse("not_trusted", 404);
+      else if (action === "forget") trusted = trusted.filter((t) => t !== mine);
+      else mine.seen = true;
+      return this.publishers();
+    },
+    votes: voteView,
+    askVotes(cid) {
+      if (!items.some((i) => i.cid === cid)) return refuse("not_listed", 404);
+      countVotes(String(cid));
+      return voteView(cid);
+    },
+    vote(body) {
+      const v = voteView(body.cid);
+      if (!v.ok) return v;
+      const d = v.data as { why_not: string | null; tried: { with?: string }[] };
+      if (d.why_not) return refuse(d.why_not, 409);
+      const target = typeof body.with === "string" ? body.with : undefined;
+      if (typeof body.works !== "boolean" || !d.tried.some((t) => t.with === target)) return refuse("bad_with", 422);
+      const cid = String(body.cid);
+      const old = votesOf(cid);
+      ballots.set(cid, { ...old, given: [...old.given.filter((g) => g.with !== target), { works: body.works, ...(target ? { with: target } : {}), at: Math.floor(Date.now() / 1000) }] });
+      countVotes(cid);
+      return voteView(cid);
     },
   };
 }
