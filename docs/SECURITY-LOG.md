@@ -1,3 +1,13 @@
+## 2026-12-26 — Tool schemas and lists from services are bounded before NEXUS Desktop draws them
+- **Type:** hardening (controls of a new feature)
+- **CVE / CWE / advisory:** none. CWE-20 and CWE-400 (large or malformed lists and schemas), CWE-1321 (names such as `__proto__`), CWE-1333 (typed text as a pattern), CWE-79 (text shown as text), CWE-78 (starting a service)
+- **Severity:** not scored; no known weakness is fixed.
+- **Affected:** `claude-ui/src/lib/{pickers,suggestions,schemaForm,shortcut,places}.ts`, `claude-ui/src/components/{pickers,SchemaForm,NeedsService}.tsx`. No new dependency.
+- **What changed:** tool arguments are now a form made from a schema that another program wrote, and boxes offer values that local services report. Lists stop at 2,000 entries of 1,024 characters, schemas at four levels and 200 fields; beyond that the JSON box is used. Properties are read and written as own properties. Start buttons send only a service's name.
+- **Why it is secure now:** a hostile schema or list can neither freeze the window nor change an object's prototype, and a picked value passes the same checks as a typed one: in the screen, in the shell and in the service (OWASP ASVS 5.0 V2, NIST SP 800-53 SI-10). Confirmations are unchanged (AC-3).
+- **Residual risk:** patterns and formats in a schema are not checked in the form; the tool's server checks them.
+- **Verification:** hostile schemas and lists in `claude-ui/tests/{schema-form,pickers,places}.test.ts`; the browser test with the real Content-Security-Policy and axe-core. RUNLINKS
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

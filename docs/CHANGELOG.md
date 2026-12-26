@@ -1,3 +1,28 @@
+## 2026-12-26 - NEXUS Desktop: pick instead of type, and start from what you want to do
+
+### Added
+- Boxes that offer choices and still accept typing, number boxes with minus and plus buttons, and folder boxes with Browse, on
+  about 150 fields ([page](features/easy-use-interface.md), `UIX-07`).
+- Forms for tool arguments in Tools and Workflows, made from the tool's own schema, with "Edit as JSON" (`UIX-08`).
+- A start button on every screen that needs a service (`UIX-09`).
+- Home starts with "What do you want to do?". Search (Ctrl K) lists these goals and every tab inside a screen (`UIX-10`).
+- First start asks how much you want to see; Simple is preselected.
+- A button that reads the global shortcut from the keys you press.
+- [Plan for easy-to-use interfaces](roadmap/EASY-USE-INTERFACE-PLAN.md) in every project (`UIX-07` to `UIX-37`).
+- `ui-smoke --only <part>`: the four parts of the browser test can run side by side.
+
+### Changed
+- The top bar has one pill for all services instead of four, and nothing in it wraps or is cut off down to 880 px.
+- "Getting started" on Home shows only the steps that are left.
+- `scripts/unx-parity-status.py`: a row that the parity map marks done, and that no other row names, counts as done when a
+  test is named for it and exists (`PAR-B1`, `PAR-D1`, `PAR-D5`).
+
+### Fixed
+- Fields that stood without space between them in several forms.
+- A dialog no longer moves the focus back to its first field when its content changes.
+- `task.update` in a workflow offered a form without its required summary, so the proxy refused the step.
+- The browser test looked for a tab name and a switch state that had changed, and stopped before its last parts.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

@@ -8,9 +8,9 @@
  * Security: Emits plain text previews only; never writes to disk or runs shell commands directly.
  */
 import { useMemo, useState } from "react";
-import { useBridge } from "../lib/bridge-context";
 import { buildIcmBlueprint } from "../lib/icmBlueprint";
-import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, TextArea } from "./ui";
+import { Badge, Callout, Card, CodeBlock, Field, Input, Select, TextArea } from "./ui";
+import { FolderInput } from "./pickers";
 
 const GOAL_TEMPLATES = [
   { value: "", label: "Custom goal…" },
@@ -20,7 +20,6 @@ const GOAL_TEMPLATES = [
 ];
 
 export function IcmBlueprintCard({ defaultSlug, defaultTitle, defaultGoal }: { defaultSlug: string; defaultTitle: string; defaultGoal: string }) {
-  const bridge = useBridge();
   const safeDefaultSlug = defaultSlug.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "nexus-project";
   const [slug, setSlug] = useState(safeDefaultSlug);
   const [title, setTitle] = useState(defaultTitle || "NEXUS Project");
@@ -35,10 +34,6 @@ export function IcmBlueprintCard({ defaultSlug, defaultTitle, defaultGoal }: { d
     return blueprint.files.find((f) => f.relPath === selectedFile) ?? blueprint.files[0] ?? null;
   }, [blueprint, selectedFile]);
 
-  const pickTargetDir = async () => {
-    const r = await bridge.dialog.pickFolder();
-    if (r.ok && !r.cancelled && r.paths.length > 0) setTargetDir(r.paths[0]);
-  };
 
   return (
     <Card
@@ -68,12 +63,7 @@ export function IcmBlueprintCard({ defaultSlug, defaultTitle, defaultGoal }: { d
             />
           </Field>
           <Field label="Target folder (optional preview)" htmlFor="icm-folder">
-            <div className="row" style={{ gap: 6 }}>
-              <Input id="icm-folder" value={targetDir} placeholder="Choose folder…" onChange={(e) => setTargetDir(e.target.value)} />
-              <Button size="sm" onClick={() => void pickTargetDir()}>
-                Pick folder
-              </Button>
-            </div>
+            <FolderInput id="icm-folder" value={targetDir} placeholder="Choose folder…" onChange={setTargetDir} />
           </Field>
         </div>
 

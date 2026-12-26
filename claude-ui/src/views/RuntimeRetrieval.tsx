@@ -23,6 +23,7 @@
 
 import { useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, SettingRow, Skeleton, Switch, TableWrap, TextArea, fmtNumber } from "../components/ui";
+import { NumberInput } from "../components/pickers";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useAsync } from "../lib/store";
 import {
@@ -55,7 +56,7 @@ export function ProfileFields({ idp, form, onChange }: { idp: string; form: Retr
   const set = (k: keyof RetrievalForm, v: string) => onChange({ ...form, [k]: v });
   const num = (k: keyof RetrievalForm, label: string, hint?: string) => (
     <Field label={label} htmlFor={`${idp}-${k}`} hint={hint}>
-      <Input id={`${idp}-${k}`} type="number" inputMode="numeric" value={form[k]} placeholder="not set" onChange={(e) => set(k, e.target.value)} />
+      <NumberInput id={`${idp}-${k}`} type="number" value={form[k]} placeholder="not set" onChange={(e) => set(k, e.target.value)} />
     </Field>
   );
   return (
@@ -201,7 +202,7 @@ function TrySweepCard() {
             <Select id="sw-model" value={chosen} onChange={(e) => setModel(e.target.value)} options={ids.length ? ids.map((id) => ({ value: id, label: id })) : [{ value: "", label: "No runtime models found" }]} />
           </Field>
           <Field label="Slice size (characters)" htmlFor="sw-slice">
-            <Input id="sw-slice" type="number" value={sliceChars} min={200} max={16000} onChange={(e) => setSliceChars(e.target.value)} />
+            <NumberInput id="sw-slice" type="number" value={sliceChars} min={200} max={16000} onChange={(e) => setSliceChars(e.target.value)} />
           </Field>
         </div>
         <Field label="Question" htmlFor="sw-q">
@@ -268,17 +269,17 @@ function ExtrasFields({ form, onChange }: { form: ExtrasForm; onChange: (f: Extr
       <div className="grid cols-3">
         {form.ranking === "two_level" ? (
           <Field label="Slices per group" htmlFor="sx-group" hint="2 to 32">
-            <Input id="sx-group" type="number" value={form.group} onChange={(e) => set("group", e.target.value)} />
+            <NumberInput id="sx-group" type="number" value={form.group} onChange={(e) => set("group", e.target.value)} />
           </Field>
         ) : null}
         <Field label="Votes per cycle" htmlFor="sx-votes" hint="2 to 7; empty = off. A strict majority must agree.">
-          <Input id="sx-votes" type="number" value={form.votes} placeholder="off" onChange={(e) => set("votes", e.target.value)} />
+          <NumberInput id="sx-votes" type="number" value={form.votes} placeholder="off" onChange={(e) => set("votes", e.target.value)} />
         </Field>
         <Field label="Confidence floor" htmlFor="sx-conf" hint="0 to 1; empty = off. Lower-confidence answers are withheld.">
-          <Input id="sx-conf" type="number" step="0.05" value={form.minConfidence} placeholder="off" onChange={(e) => set("minConfidence", e.target.value)} />
+          <NumberInput id="sx-conf" type="number" step="0.05" value={form.minConfidence} placeholder="off" onChange={(e) => set("minConfidence", e.target.value)} />
         </Field>
         <Field label="Parallel shards" htmlFor="sx-shards" hint="2 to 8; empty = off. Splits the slices and merges the answers.">
-          <Input id="sx-shards" type="number" value={form.shards} placeholder="off" onChange={(e) => set("shards", e.target.value)} />
+          <NumberInput id="sx-shards" type="number" value={form.shards} placeholder="off" onChange={(e) => set("shards", e.target.value)} />
         </Field>
       </div>
     </div>

@@ -25,6 +25,7 @@ import { useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { toast, useApp, useNow } from "../lib/store";
 import { redact } from "../shared/redact";
+import { useTab } from "../lib/places";
 
 /** Plain-English names for the actions the shells record. Unknown actions are shown as recorded. */
 const ACTION_LABELS: Record<string, string> = {
@@ -448,7 +449,7 @@ function ServiceOutput() {
 }
 
 export function ActivityView() {
-  const [tab, setTab] = useState<"audit" | "output">("audit");
+  const [tab, setTab] = useTab<"audit" | "output">("activity", "audit");
   const count = useApp((s) => s.audit.length);
   return (
     <Page title="Activity" description="What was approved, declined or changed, and what the services printed.">

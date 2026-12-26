@@ -44,6 +44,9 @@ import { AbliterationCard } from "../components/AbliterationCard";
 import { PathPicker } from "../components/PathPicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
+import { NeedsService } from "../components/NeedsService";
+import { ComboInput, NumberInput } from "../components/pickers";
+import { MODEL_LICENCES, memoryMib, numberChoices } from "../lib/pickers";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
 import { useBridge } from "../lib/bridge-context";
 import { aggregateBody, aggregateProblem, nxuPath, type AggregateForm, type AggregateMethod } from "../lib/nxuTools";
@@ -68,6 +71,7 @@ import {
 import type { LocalModel, ScanResult } from "../bridge/types";
 import { describe as describeLimits, fromForm, toForm, type GrowthLimits as GrowthPolicy, type GrowthLimitsForm } from "../lib/growthLimits";
 import { ModelDefaultsCard } from "./RuntimeRetrieval";
+import { useTab } from "../lib/places";
 
 function useLocalModels() {
   const bridge = useBridge();
@@ -385,7 +389,7 @@ function Fuse({ models, mode }: { models: LocalModel[]; mode: "merge" | "fuse" }
             </Field>
           )}
           <Field label="SPDX licence (blank = unknown)" htmlFor={`l-${mode}-${i.model}`}>
-            <Input id={`l-${mode}-${i.model}`} placeholder="NOASSERTION" value={licenses[i.model] ?? ""} onChange={(e) => setLicenses({ ...licenses, [i.model]: e.target.value })} />
+            <ComboInput id={`l-${mode}-${i.model}`} placeholder="NOASSERTION" value={licenses[i.model] ?? ""} onChange={(e) => setLicenses({ ...licenses, [i.model]: e.target.value })} choices={MODEL_LICENCES} />
           </Field>
         </div>
       ))}
@@ -501,7 +505,7 @@ function Compose({ models }: { models: LocalModel[] }) {
               <Select id={`cr-${p}`} value={roles[p] ?? (idx === 0 ? "backbone" : "adapter")} onChange={(e) => setRoles({ ...roles, [p]: e.target.value })} options={["backbone", "draft", "adapter", "mm-projector", "tokenizer", "data"].map((r) => ({ value: r, label: r }))} />
             </Field>
             <Field label="SPDX licence (blank = unknown)" htmlFor={`cl-${p}`}>
-              <Input id={`cl-${p}`} placeholder="NOASSERTION" value={licenses[p] ?? ""} onChange={(e) => setLicenses({ ...licenses, [p]: e.target.value })} />
+              <ComboInput id={`cl-${p}`} placeholder="NOASSERTION" value={licenses[p] ?? ""} onChange={(e) => setLicenses({ ...licenses, [p]: e.target.value })} choices={MODEL_LICENCES} />
             </Field>
           </div>
         ))}
@@ -637,17 +641,17 @@ function GrowthLimitsCard() {
         {view && !view.ok ? <Callout tone="danger" title="The saved policy is invalid.">Growth and training are blocked until you save valid limits. {view.error}</Callout> : null}
         {view?.limits ? <Callout tone="info">{describeLimits(view.limits)}{view.persisted === false ? " (this runtime keeps them in memory only)" : ""}.</Callout> : null}
         <Field label="Maximum parameters (billions)" htmlFor="gl-params" hint="Blank or 0 = no cap. Example: 600 stops any grow past 600B.">
-          <Input id="gl-params" inputMode="decimal" placeholder="no cap" value={form.paramsB} onChange={(e) => setForm({ ...form, paramsB: e.target.value })} />
+          <NumberInput id="gl-params" placeholder="no cap" value={form.paramsB} onChange={(e) => setForm({ ...form, paramsB: e.target.value })} min={0} step={1} choices={numberChoices([7,14,30,70,120,600], "B", "No cap")} />
         </Field>
         <Field label="Maximum disk space (GiB)" htmlFor="gl-storage" hint="The grown model, plus the whole .nxm it is added to. Blank or 0 = no cap.">
-          <Input id="gl-storage" inputMode="decimal" placeholder="no cap" value={form.storageGiB} onChange={(e) => setForm({ ...form, storageGiB: e.target.value })} />
+          <NumberInput id="gl-storage" placeholder="no cap" value={form.storageGiB} onChange={(e) => setForm({ ...form, storageGiB: e.target.value })} min={0} step={10} choices={numberChoices([20,50,100,250,500,1000], "GiB", "No cap")} />
         </Field>
         <Field
           label="Free space to keep (GiB)"
           htmlFor="gl-free"
           hint={`Checked before and during growth on the output drive. 0 turns this off.${typeof free === "number" ? ` Models drive has ${(free / 2 ** 30).toFixed(1)} GiB free now.` : ""}`}
         >
-          <Input id="gl-free" inputMode="decimal" value={form.freeGiB} onChange={(e) => setForm({ ...form, freeGiB: e.target.value })} />
+          <NumberInput id="gl-free" value={form.freeGiB} onChange={(e) => setForm({ ...form, freeGiB: e.target.value })} min={0} step={5} choices={numberChoices([10,20,50,100], "GiB")} />
         </Field>
         {err ? <Callout tone="danger">{err}</Callout> : null}
         <div className="row" style={{ gap: 8 }}>
@@ -816,7 +820,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   const gate = (job.result?.gate ?? null) as { verdict?: string; reason?: string | null } | null;
   return (
     <Card title="Train LoRA" subtitle="Train a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to train.</Callout> : null}
+      <NeedsService to="train" />
       <div className="grid cols-2">
         <Field label="Model (.nexus)" hint={nexus.length ? "Models found in your model folders" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
           <Select aria-label="LoRA model" value={chosen} onChange={(e) => setModel(e.target.value)} options={nexus.map((m) => ({ value: m.path, label: m.name }))} />
@@ -831,27 +835,27 @@ function TrainLora({ models }: { models: LocalModel[] }) {
           <PathPicker ariaLabel="LoRA held-out data" placeholder="/home/you/data/eval.jsonl" value={evalPath} onChange={setEvalPath} />
         </Field>
         <Field label="Rank" hint="1-64; higher learns more and is larger">
-          <Input aria-label="LoRA rank" value={rank} onChange={(e) => setRank(e.target.value)} />
+          <NumberInput aria-label="LoRA rank" value={rank} onChange={(e) => setRank(e.target.value)} min={1} step={1} choices={[{ value: "4", detail: "Small" }, { value: "8", detail: "Usual" }, { value: "16", detail: "More detail" }, { value: "32", detail: "Largest file" }]} />
         </Field>
         <Field label="Alpha" hint="Strength of the adapter (alpha / rank)">
-          <Input aria-label="LoRA alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
+          <NumberInput aria-label="LoRA alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} min={1} step={1} />
         </Field>
         <Field label="Learning rate" hint="Too high a rate makes a change the verifier refuses">
-          <Input aria-label="LoRA learning rate" value={lr} onChange={(e) => setLr(e.target.value)} />
+          <NumberInput aria-label="LoRA learning rate" value={lr} onChange={(e) => setLr(e.target.value)} min={0} step={0.0001} choices={[{ value: "0.00005", detail: "Careful" }, { value: "0.0002", detail: "Usual" }, { value: "0.001", detail: "Fast" }]} />
         </Field>
         <Field label="Steps and batch" hint="Training steps (1-100,000) and examples per step (1-64)">
           <div className="row" style={{ gap: 8 }}>
-            <Input aria-label="LoRA steps" value={steps} onChange={(e) => setSteps(e.target.value)} />
-            <Input aria-label="LoRA batch" value={batch} onChange={(e) => setBatch(e.target.value)} />
+            <NumberInput aria-label="LoRA steps" value={steps} onChange={(e) => setSteps(e.target.value)} min={1} step={10} choices={numberChoices([50,100,500,1000], "steps")} />
+            <NumberInput aria-label="LoRA batch" value={batch} onChange={(e) => setBatch(e.target.value)} min={1} step={1} />
           </div>
         </Field>
         <Field label="Memory budget (MiB, optional)" hint="Above it the base is trained one layer at a time (slice-swept); refused if even one layer does not fit">
-          <Input aria-label="LoRA memory budget" placeholder="no limit" value={maxMb} onChange={(e) => setMaxMb(e.target.value)} />
+          <NumberInput aria-label="LoRA memory budget" placeholder="no limit" value={maxMb} onChange={(e) => setMaxMb(e.target.value)} min={0} step={1024} choices={memoryMib("No limit")} />
         </Field>
         <Field label="Adapter precision and lifetime" hint="Export precision; hours the signed update stays valid (1-720)">
           <div className="row" style={{ gap: 8 }}>
             <Select aria-label="LoRA export precision" value={dtype} onChange={(e) => setDtype(e.target.value)} options={[{ value: "bf16", label: "bf16" }, { value: "f16", label: "f16" }, { value: "f32", label: "f32" }]} />
-            <Input aria-label="LoRA lifetime hours" value={lifetime} onChange={(e) => setLifetime(e.target.value)} />
+            <NumberInput aria-label="LoRA lifetime hours" value={lifetime} onChange={(e) => setLifetime(e.target.value)} min={1} step={1} choices={numberChoices([1,4,12,24], "hours")} />
           </div>
         </Field>
       </div>
@@ -866,10 +870,10 @@ function TrainLora({ models }: { models: LocalModel[] }) {
       {dpOn ? (
         <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, δ (below 1 / number of rows), and the privacy budget: ε of every DP run on the same data file together (default 8); a run that would pass it is refused. Batches are sampled at random, so the batch size is an average">
           <div className="row" style={{ gap: 8 }}>
-            <Input aria-label="DP noise multiplier" value={dpNoise} onChange={(e) => setDpNoise(e.target.value)} />
-            <Input aria-label="DP clip norm" value={dpClip} onChange={(e) => setDpClip(e.target.value)} />
-            <Input aria-label="DP delta" value={dpDelta} onChange={(e) => setDpDelta(e.target.value)} />
-            <Input aria-label="DP privacy budget" value={dpBudget} onChange={(e) => setDpBudget(e.target.value)} />
+            <NumberInput aria-label="DP noise multiplier" value={dpNoise} onChange={(e) => setDpNoise(e.target.value)} min={0} step={0.1} />
+            <NumberInput aria-label="DP clip norm" value={dpClip} onChange={(e) => setDpClip(e.target.value)} min={0} step={0.1} />
+            <NumberInput aria-label="DP delta" value={dpDelta} onChange={(e) => setDpDelta(e.target.value)} min={0} step={0.000001} />
+            <NumberInput aria-label="DP privacy budget" value={dpBudget} onChange={(e) => setDpBudget(e.target.value)} min={0} step={1} />
           </div>
         </Field>
       ) : null}
@@ -1042,7 +1046,7 @@ function Grow({ models }: { models: LocalModel[] }) {
   const options = candidates.map((c) => ({ value: c.path, label: c.label }));
   return (
     <Card title="Grow" subtitle="Make a bigger model from GGUF models: repeat layers (depth), widen the feed-forward layers, or turn them into experts (MoE); runs in the runtime under your growth limits">
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to scan and grow.</Callout> : null}
+      <NeedsService to="scan and grow" />
       <div className="stack" style={{ gap: 6 }}>
         <strong className="small">1. Find models that can grow together</strong>
         <div className="grid cols-2">
@@ -1050,7 +1054,7 @@ function Grow({ models }: { models: LocalModel[] }) {
             <TextArea aria-label="Grow scan paths" rows={2} spellCheck={false} value={scanPaths} onChange={(e) => setScanPaths(e.target.value)} />
           </Field>
           <Field label="Target size (billions of parameters)" hint="How many experts reach it is shown per group; 0 for none">
-            <Input aria-label="Grow target size" value={targetB} onChange={(e) => setTargetB(e.target.value)} />
+            <NumberInput aria-label="Grow target size" value={targetB} onChange={(e) => setTargetB(e.target.value)} min={0} step={1} choices={numberChoices([7,14,30,70,120], "B")} />
           </Field>
         </div>
         <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "wrap" }}>
@@ -1087,7 +1091,7 @@ function Grow({ models }: { models: LocalModel[] }) {
           <div className="stack" style={{ gap: 6 }}>
             <div className="row" style={{ gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
               <Field label="Depth up-scaling: keep layers" hint={layersOf(chosenBase) ? `The base has ${layersOf(chosenBase)} layers; the first and last N are stacked` : "Scan to know the layer count"}>
-                <Input aria-label="Grow keep layers" value={keep} onChange={(e) => setKeep(e.target.value)} />
+                <NumberInput aria-label="Grow keep layers" value={keep} onChange={(e) => setKeep(e.target.value)} min={1} step={1} />
               </Field>
               <Button size="sm" variant="ghost" onClick={applyUpscale}>Fill layer ranges</Button>
               <Button size="sm" variant="ghost" onClick={() => setSegments([...segments, { model: chosenBase, from: 0, to: 1 }])}>Add layer range</Button>
@@ -1095,8 +1099,8 @@ function Grow({ models }: { models: LocalModel[] }) {
             {segments.map((sg, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 90px 90px auto", gap: 8, alignItems: "center" }}>
                 <Select aria-label={`Range ${i + 1} model`} value={sg.model} onChange={(e) => setSegments(segments.map((x, j) => (j === i ? { ...x, model: e.target.value } : x)))} options={options} />
-                <Input aria-label={`Range ${i + 1} from`} value={String(sg.from)} onChange={(e) => setSegments(segments.map((x, j) => (j === i ? { ...x, from: Number(e.target.value) } : x)))} />
-                <Input aria-label={`Range ${i + 1} to`} value={String(sg.to)} onChange={(e) => setSegments(segments.map((x, j) => (j === i ? { ...x, to: Number(e.target.value) } : x)))} />
+                <NumberInput aria-label={`Range ${i + 1} from`} value={String(sg.from)} onChange={(e) => setSegments(segments.map((x, j) => (j === i ? { ...x, from: Number(e.target.value) } : x)))} type="number" min={0} step={1} />
+                <NumberInput aria-label={`Range ${i + 1} to`} value={String(sg.to)} onChange={(e) => setSegments(segments.map((x, j) => (j === i ? { ...x, to: Number(e.target.value) } : x)))} type="number" min={0} step={1} />
                 <Button size="sm" variant="ghost" icon="x" label={`Remove range ${i + 1}`} onClick={() => setSegments(segments.filter((_, j) => j !== i))} />
               </div>
             ))}
@@ -1108,7 +1112,7 @@ function Grow({ models }: { models: LocalModel[] }) {
             {sources.map((sc, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 90px auto", gap: 8, alignItems: "center" }}>
                 <Select aria-label={`FFN source ${i + 1} model`} value={sc.model} onChange={(e) => setSources(sources.map((x, j) => (j === i ? { ...x, model: e.target.value } : x)))} options={options} />
-                <Input aria-label={`FFN source ${i + 1} weight`} value={String(sc.weight)} onChange={(e) => setSources(sources.map((x, j) => (j === i ? { ...x, weight: Number(e.target.value) } : x)))} />
+                <NumberInput aria-label={`FFN source ${i + 1} weight`} value={String(sc.weight)} onChange={(e) => setSources(sources.map((x, j) => (j === i ? { ...x, weight: Number(e.target.value) } : x)))} type="number" min={0} step={0.1} />
                 <Button size="sm" variant="ghost" icon="x" label={`Remove FFN source ${i + 1}`} onClick={() => setSources(sources.filter((_, j) => j !== i))} />
               </div>
             ))}
@@ -1117,7 +1121,7 @@ function Grow({ models }: { models: LocalModel[] }) {
           <div className="stack" style={{ gap: 6 }}>
             <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
               <Field label="Experts per token" hint="1-16">
-                <Input aria-label="Grow experts per token" value={perToken} onChange={(e) => setPerToken(e.target.value)} />
+                <NumberInput aria-label="Grow experts per token" value={perToken} onChange={(e) => setPerToken(e.target.value)} min={1} step={1} />
               </Field>
               <Button size="sm" variant="ghost" onClick={() => setExperts([...experts, chosenBase])}>Add expert</Button>
             </div>
@@ -1135,7 +1139,7 @@ function Grow({ models }: { models: LocalModel[] }) {
           <Input aria-label="Grow output name" value={output} onChange={(e) => setOutput(e.target.value)} />
         </Field>
         <Field label="Disk cap (GiB)" hint="Refused before writing when the grown model would be larger; your growth limits apply too">
-          <Input aria-label="Grow disk cap" value={maxGib} onChange={(e) => setMaxGib(e.target.value)} />
+          <NumberInput aria-label="Grow disk cap" value={maxGib} onChange={(e) => setMaxGib(e.target.value)} min={1} step={10} choices={numberChoices([20,50,100,250,500], "GiB")} />
         </Field>
       </div>
       {problem ? <span className="small muted">{problem}</span> : null}
@@ -1278,7 +1282,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
   const report = (job.result?.report ?? null) as { counted?: number; inputs?: number; method?: string; rank?: number; refused_files?: { file: string; refusal: string }[] } | null;
   return (
     <Card title="Updates (.nxu)" subtitle="Check signed model updates against your model, and combine updates from others into one signed update">
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to check or combine updates.</Callout> : null}
+      <NeedsService to="check or combine updates" />
       <Field label="Model (.nexus)" hint={nexus.length ? "The model the updates are for" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
         <Select aria-label="Updates model" value={chosen} onChange={(e) => setModel(e.target.value)} options={nexus.map((m) => ({ value: m.path, label: m.name }))} />
       </Field>
@@ -1321,17 +1325,17 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
         <div className="grid cols-2">
           {form.method === "trimmed-mean" ? (
             <Field label="Trim" hint="Fraction cut from each end per number (0 to below 0.5)">
-              <Input aria-label="Combine trim" value={form.trim} onChange={(e) => set("trim", e.target.value)} />
+              <NumberInput aria-label="Combine trim" value={form.trim} onChange={(e) => set("trim", e.target.value)} min={0} step={0.05} />
             </Field>
           ) : form.method === "multi-krum" ? (
             <Field label="Bad updates to expect" hint="Needs at least 2 × this + 3 updates">
-              <Input aria-label="Combine krum f" value={form.krumF} onChange={(e) => set("krumF", e.target.value)} />
+              <NumberInput aria-label="Combine krum f" value={form.krumF} onChange={(e) => set("krumF", e.target.value)} min={0} step={1} />
             </Field>
           ) : null}
           <Field label="Rank and fewest counted" hint="Output rank (1-64); fewest updates that must count (3 or more)">
             <div className="row" style={{ gap: 8 }}>
-              <Input aria-label="Combine rank" value={form.rank} onChange={(e) => set("rank", e.target.value)} />
-              <Input aria-label="Combine min updates" value={form.minUpdates} onChange={(e) => set("minUpdates", e.target.value)} />
+              <NumberInput aria-label="Combine rank" value={form.rank} onChange={(e) => set("rank", e.target.value)} min={1} step={1} />
+              <NumberInput aria-label="Combine min updates" value={form.minUpdates} onChange={(e) => set("minUpdates", e.target.value)} min={1} step={1} />
             </div>
           </Field>
           <Field label="Output name" hint="The combined update's file name (.nxu)">
@@ -1365,7 +1369,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
 
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "abliterate" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb" | "nxdb" | "knowledge">("convert");
+  const [step, setStep] = useTab<"convert" | "merge" | "fuse" | "abliterate" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb" | "nxdb" | "knowledge">("workshop", "convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   const activeStep = step === "fuse" ? "merge" : step;

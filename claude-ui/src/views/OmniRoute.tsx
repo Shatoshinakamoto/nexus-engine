@@ -16,6 +16,7 @@ import {
   type RouterComparisonEntry,
   type ThermalState,
 } from "../lib/routerComparison";
+import { useTab } from "../lib/places";
 
 const BASELINE_PENDING: RouterComparisonEntry[] = [
   {
@@ -78,7 +79,7 @@ const BASELINE_PENDING: RouterComparisonEntry[] = [
 ];
 
 export function OmniRouteView() {
-  const [tab, setTab] = useState("compare");
+  const [tab, setTab] = useTab<string>("omniroute", "compare");
   const [thermal, setThermal] = useState<ThermalState>("cold");
   const [passMode, setPassMode] = useState<BenchmarkPass>("pass1_simulation");
   const [sidecarUrl, setSidecarUrl] = useState("http://127.0.0.1:20128");

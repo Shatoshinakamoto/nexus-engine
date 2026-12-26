@@ -24,6 +24,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
+import { SchemaForm } from "../components/SchemaForm";
+import { ComboInput, NumberInput } from "../components/pickers";
+import { useSessions } from "../lib/suggestions";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { newId, toast, useAsync } from "../lib/store";
 import { formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
@@ -34,13 +37,19 @@ import { LoopEnginePanel } from "../components/LoopEnginePanel";
 import { cardFor, executeOutcome, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
+import { useTab } from "../lib/places";
 
-/** Tools built into the proxy's packer; they work without any MCP server (crates/nexus-packer). */
+const words = (description: string) => ({ type: "string", description });
+
+/**
+ * Tools built into the proxy's packer; they work without any MCP server (crates/nexus-packer). `schema` describes the
+ * arguments for the step's form and follows `builtin_virtual_tools_schema` in that crate.
+ */
 export const VIRTUAL_TOOLS = [
-  { id: "virtual:capability.find", level: "readonly", purpose: "Find registered tools that match a description", example: { description: "read and summarise a config file" } },
-  { id: "virtual:memory.recall", level: "readonly", purpose: "Recall this session's memories within a token budget", example: { query: "project decisions", budget_tokens: 256 } },
-  { id: "virtual:artifact.query", level: "readonly", purpose: "Read part of an Airlock artifact (lines:1-40, jsonpath:$.key, section:Title, regex:pattern)", example: { artifact_id: "", query: "lines:1-40" } },
-  { id: "virtual:task.update", level: "write", purpose: "Set the status of a task-graph subgoal", example: { subgoal_id: "", status: "completed" } },
+  { id: "virtual:capability.find", level: "readonly", purpose: "Find registered tools that match a description", example: { description: "read and summarise a config file" }, schema: { type: "object", required: ["description"], properties: { description: words("What the tool should be able to do"), top_k: { type: "integer", minimum: 1, description: "How many tools to offer (5 when empty)" } } } },
+  { id: "virtual:memory.recall", level: "readonly", purpose: "Recall this session's memories within a token budget", example: { query: "project decisions", budget_tokens: 256 }, schema: { type: "object", required: ["query"], properties: { query: words("What to look for"), budget_tokens: { type: "integer", minimum: 1, description: "How much of the prompt the memories may fill" } } } },
+  { id: "virtual:artifact.query", level: "readonly", purpose: "Read part of an Airlock artifact (lines:1-40, jsonpath:$.key, section:Title, regex:pattern)", example: { artifact_id: "", query: "lines:1-40" }, schema: { type: "object", required: ["artifact_id", "query"], properties: { artifact_id: words("The id shown in Memory › Airlock"), query: words("lines:1-40, jsonpath:$.key, section:Title or regex:pattern") } } },
+  { id: "virtual:task.update", level: "write", purpose: "Set the status of a task-graph subgoal", example: { subgoal_id: "", status: "completed", distilled_summary: "", provenance_id: "" }, schema: { type: "object", required: ["subgoal_id", "status", "distilled_summary"], properties: { subgoal_id: words("The id shown in Memory › Task graph"), status: { type: "string", enum: ["active", "completed", "pruned", "failed"] }, distilled_summary: words("What came out of it, in a sentence or two"), provenance_id: words("The memory or artifact that proves it; needed when the status is completed") } } },
 ] as const;
 
 const MAX_STEPS = 32;
@@ -263,6 +272,7 @@ function StepEditor({
     ...cards.map((c) => ({ value: c.id, label: c.id })),
     ...(step.tool && !known ? [{ value: step.tool, label: `${step.tool} (not registered)` }] : []),
   ];
+  const schema: unknown = VIRTUAL_TOOLS.find((t) => t.id === step.tool)?.schema ?? cards.find((c) => c.id === step.tool)?.full_schema_json ?? null;
   const purpose = VIRTUAL_TOOLS.find((t) => t.id === step.tool)?.purpose ?? cards.find((c) => c.id === step.tool)?.one_line_purpose;
   return (
     <div className="card flat step-card">
@@ -288,7 +298,7 @@ function StepEditor({
         <Button size="sm" variant="ghost" icon="trash" label={`Remove step ${index + 1}`} onClick={onRemove} />
       </div>
       {purpose ? <div className="small muted">{purpose}</div> : null}
-      <TextArea aria-label={`Arguments for step ${index + 1} (JSON)`} className="mono" rows={4} value={step.args} spellCheck={false} onChange={(e) => onChange({ ...step, args: e.target.value })} />
+      {step.tool ? <SchemaForm key={step.tool} label={`Arguments for step ${index + 1}`} schema={schema} value={step.args} onChange={(args) => onChange({ ...step, args })} /> : null}
     </div>
   );
 }
@@ -379,6 +389,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
   const tools = useAsync(() => asLoad(bridge.proxy.call<{ count: number; tools: ToolCardLite[] }>("toolsList")), []);
   const cards = tools.data?.tools ?? [];
   const [name, setName] = useState(initial?.name ?? "Untitled workflow");
+  const sessions = useSessions();
   const [sessionId, setSessionId] = useState(initial?.sessionId ?? "desktop");
   const [steps, setSteps] = useState<DraftStep[]>(() =>
     initial ? initial.steps.map((s) => ({ key: newId("st"), tool: s.tool_name, args: JSON.stringify(s.args, null, 2) })) : [{ key: newId("st"), tool: "virtual:capability.find", args: JSON.stringify(VIRTUAL_TOOLS[0].example, null, 2) }],
@@ -424,7 +435,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
     <div className="grid cols-2" style={{ alignItems: "start" }}>
       <Card
         title="Steps"
-        subtitle="Each step runs one tool with JSON arguments, in order. A step that fails or needs a grant stops the run."
+        subtitle="Each step runs one tool, in order. A step that fails or needs a grant stops the run."
         actions={
           <Button size="sm" icon="plus" disabled={steps.length >= MAX_STEPS} onClick={() => setSteps([...steps, { key: newId("st"), tool: "", args: "{}" }])}>
             Add step
@@ -437,7 +448,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
               <Input aria-label="Workflow name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="Session" help="Memories, failures and the task graph are kept per session id. Letters, digits, . : _ -">
-              <Input aria-label="Session id" value={sessionId} maxLength={128} onChange={(e) => setSessionId(e.target.value)} />
+              <ComboInput aria-label="Session id" value={sessionId} maxLength={128} onChange={(e) => setSessionId(e.target.value)} choices={sessions} />
             </Field>
           </div>
           {tools.loading && !tools.data ? <Skeleton lines={2} /> : null}
@@ -594,7 +605,7 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
                 <div className="row" key={i} role="group" aria-label={`Check ${i + 1}`}>
                   <Select aria-label={`Check ${i + 1} kind`} value={c.kind} onChange={(e) => setCheck(i, { kind: e.target.value as CheckKind, step: e.target.value === "stepSucceeded" ? Math.max(1, c.step) : c.step })} options={CHECK_KINDS} />
                   {c.kind === "stepSucceeded" || c.kind === "contains" || c.kind === "notContains" ? (
-                    <Input aria-label={`Check ${i + 1} step (0 for any)`} type="number" min={c.kind === "stepSucceeded" ? 1 : 0} max={32} style={{ width: 80 }} value={c.step} onChange={(e) => setCheck(i, { step: Number(e.target.value) })} />
+                    <NumberInput aria-label={`Check ${i + 1} step (0 for any)`} type="number" min={c.kind === "stepSucceeded" ? 1 : 0} max={32} style={{ width: 80 }} value={c.step} onChange={(e) => setCheck(i, { step: Number(e.target.value) })} />
                   ) : null}
                   {c.kind === "contains" || c.kind === "notContains" ? (
                     <Input aria-label={`Check ${i + 1} text`} placeholder="plain text" maxLength={200} value={c.text} onChange={(e) => setCheck(i, { text: e.target.value })} />
@@ -1009,7 +1020,7 @@ function DistributedWorkflowsV1() {
 }
 
 export function WorkflowsView() {
-  const [tab, setTab] = useState<"build" | "v1" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("build");
+  const [tab, setTab] = useTab<"build" | "v1" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("workflows", "build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
   const open = (wf: SavedWorkflow) => {

@@ -23,8 +23,11 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Select, Skeleton, Stat, Switch, TableWrap, Tabs, TextArea, fmtBytes, fmtDuration } from "../components/ui";
+import { ComboInput, NumberInput } from "../components/pickers";
+import { ALIAS_PATTERNS, CONTEXT_SIZES, KEEP_ALIVE, NETWORK_DEFAULTS, ROUTE_TAGS } from "../lib/pickers";
 import { useBridge } from "../lib/bridge-context";
-import { formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
+import { useLocalModelSpecs } from "../components/ModelPicker";
+import { useTab } from "../lib/places";
 
 type Strategy = "fallback" | "round-robin" | "smart" | "fusion" | "warm-first" | "swarm";
 type Member = string | { model: string; tags?: string[] };
@@ -120,7 +123,7 @@ type TabId = "live" | "combos" | "providers" | "pool" | "clients" | "settings";
 
 export function Router9View() {
   const bridge = useBridge();
-  const [tab, setTab] = useState<TabId>("live");
+  const [tab, setTab] = useTab<TabId>("router9", "live");
   const [snap, setSnap] = useState<StatusSnap | null>(null);
   const [off, setOff] = useState<string>("");
   const [cfg, setCfg] = useState<Config | null>(null);
@@ -358,7 +361,7 @@ function Combos({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (f
                       <td>{mi + 1}</td>
                       <td>{memberName(m)}</td>
                       <td>
-                        <Input
+                        <ComboInput
                           aria-label={`Tags for ${memberName(m)}`}
                           placeholder="code, chat, fast, vision, long, reasoning"
                           value={typeof m === "string" ? "" : (m.tags ?? []).join(", ")}
@@ -366,6 +369,7 @@ function Combos({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (f
                             const tags = e.target.value.slice(0, 200).split(",").map((t) => t.trim()).filter(Boolean).slice(0, 16);
                             set((x) => ({ ...x, models: x.models.map((y, j) => (j === mi ? (tags.length ? { model: memberName(y), tags } : memberName(y)) : y)) }));
                           }}
+                          list="comma" choices={ROUTE_TAGS}
                         />
                       </td>
                       <td className="row">
@@ -382,7 +386,7 @@ function Combos({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (f
             </div>
             {combo.strategy === "round-robin" ? (
               <Field label="Requests per model before rotating" hint="9router's sticky limit">
-                <Input type="number" min={1} max={100} value={combo.sticky_limit ?? 1} onChange={(e) => set((x) => ({ ...x, sticky_limit: Math.max(1, Math.min(100, Number(e.target.value) || 1)) }))} />
+                <NumberInput type="number" min={1} max={100} value={combo.sticky_limit ?? 1} onChange={(e) => set((x) => ({ ...x, sticky_limit: Math.max(1, Math.min(100, Number(e.target.value) || 1)) }))} />
               </Field>
             ) : null}
             {combo.strategy === "smart" ? (
@@ -391,7 +395,7 @@ function Combos({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (f
                   <Select value={combo.smart?.policy ?? "smart"} onChange={(e) => set((x) => ({ ...x, smart: { policy: e.target.value, threshold: x.smart?.threshold ?? 0.8 } }))} options={[{ value: "smart", label: "Smart switch (stick, switch when confident)" }, { value: "strict", label: "Strict (lock the session's first pick)" }, { value: "per-turn", label: "Per turn (no stickiness)" }]} />
                 </Field>
                 <Field label="Switch confidence" hint="0.5 – 1.0">
-                  <Input type="number" step={0.05} min={0} max={1} value={combo.smart?.threshold ?? 0.8} onChange={(e) => set((x) => ({ ...x, smart: { ...(x.smart ?? { policy: "smart" }), threshold: Math.max(0, Math.min(1, Number(e.target.value))) } }))} />
+                  <NumberInput type="number" step={0.05} min={0} max={1} value={combo.smart?.threshold ?? 0.8} onChange={(e) => set((x) => ({ ...x, smart: { ...(x.smart ?? { policy: "smart" }), threshold: Math.max(0, Math.min(1, Number(e.target.value))) } }))} />
                 </Field>
                 <Field label="Router model" hint="Like 9router's jev router, but any model: a small model kept warm picks the member. Empty = built-in rules.">
                   <Select value={combo.smart?.router_model ?? ""} onChange={(e) => set((x) => ({ ...x, smart: { ...(x.smart ?? { policy: "smart", threshold: 0.8 }), router_model: e.target.value || null } }))} options={[{ value: "", label: "Built-in rules (no model)" }, ...memberChoices.map((m) => ({ value: m, label: m }))]} />
@@ -403,13 +407,13 @@ function Combos({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (f
                 <Callout tone="info">The member tagged "lead" (or the first one) answers and can hand sub-tasks to the other members, which should be kept warm in the warm pool. Helpers see only the task text and get no tools.</Callout>
                 <div className="row">
                   <Field label="Lead turns with delegation">
-                    <Input type="number" min={1} max={8} value={combo.swarm?.max_rounds ?? 4} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: Math.max(1, Math.min(8, Number(e.target.value) || 4)), max_delegations: x.swarm?.max_delegations ?? 4, worker_max_tokens: x.swarm?.worker_max_tokens ?? 1024 } }))} />
+                    <NumberInput type="number" min={1} max={8} value={combo.swarm?.max_rounds ?? 4} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: Math.max(1, Math.min(8, Number(e.target.value) || 4)), max_delegations: x.swarm?.max_delegations ?? 4, worker_max_tokens: x.swarm?.worker_max_tokens ?? 1024 } }))} />
                   </Field>
                   <Field label="Helpers per turn">
-                    <Input type="number" min={1} max={8} value={combo.swarm?.max_delegations ?? 4} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: x.swarm?.max_rounds ?? 4, max_delegations: Math.max(1, Math.min(8, Number(e.target.value) || 4)), worker_max_tokens: x.swarm?.worker_max_tokens ?? 1024 } }))} />
+                    <NumberInput type="number" min={1} max={8} value={combo.swarm?.max_delegations ?? 4} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: x.swarm?.max_rounds ?? 4, max_delegations: Math.max(1, Math.min(8, Number(e.target.value) || 4)), worker_max_tokens: x.swarm?.worker_max_tokens ?? 1024 } }))} />
                   </Field>
                   <Field label="Helper answer limit (tokens)">
-                    <Input type="number" min={64} max={8192} value={combo.swarm?.worker_max_tokens ?? 1024} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: x.swarm?.max_rounds ?? 4, max_delegations: x.swarm?.max_delegations ?? 4, worker_max_tokens: Math.max(64, Math.min(8192, Number(e.target.value) || 1024)) } }))} />
+                    <NumberInput type="number" min={64} max={8192} value={combo.swarm?.worker_max_tokens ?? 1024} onChange={(e) => set((x) => ({ ...x, swarm: { max_rounds: x.swarm?.max_rounds ?? 4, max_delegations: x.swarm?.max_delegations ?? 4, worker_max_tokens: Math.max(64, Math.min(8192, Number(e.target.value) || 1024)) } }))} />
                   </Field>
                 </div>
               </>
@@ -502,7 +506,7 @@ function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; 
                   <td>
                     {p.network ? (
                       // NSR-41: the default routing for this gateway; the router refuses a selector the gateway would refuse.
-                      <Input
+                      <ComboInput
                         aria-label={`Network routing defaults of ${p.id}`}
                         placeholder="e.g. tier=apex|mid,trust=trusted"
                         value={p.network_defaults ?? ""}
@@ -510,6 +514,7 @@ function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; 
                           const v = clip(e.target.value, 200);
                           edit((c) => ({ ...c, providers: c.providers.map((x, j) => (j === i ? { ...x, network_defaults: v.trim() ? v : null } : x)) }));
                         }}
+                        list="comma" choices={NETWORK_DEFAULTS}
                       />
                     ) : null}
                   </td>
@@ -710,13 +715,13 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
       <Card title="Plan a warm pool" subtitle="Choose how many models to keep loaded together. The router fits them into this computer's memory, gives each a role, and keeps them loaded instead of loading and unloading per request.">
         <div className="row">
           <Field label="Models loaded at once" hint="0 = let the router choose">
-            <Input type="number" min={0} max={12} value={target} onChange={(e) => setTarget(Math.max(0, Math.min(12, Number(e.target.value) || 0)))} />
+            <NumberInput type="number" min={0} max={12} value={target} onChange={(e) => setTarget(Math.max(0, Math.min(12, Number(e.target.value) || 0)))} />
           </Field>
           <Field label="Context per model (tokens)" hint="Agents need 16k–32k; more context uses more memory">
-            <Input type="number" min={2048} max={131072} step={1024} value={ctx} onChange={(e) => setCtx(Math.max(2048, Math.min(131072, Number(e.target.value) || 8192)))} />
+            <NumberInput type="number" min={2048} max={131072} step={1024} value={ctx} onChange={(e) => setCtx(Math.max(2048, Math.min(131072, Number(e.target.value) || 8192)))} choices={CONTEXT_SIZES} />
           </Field>
           <Field label="Graphics memory (GiB)" hint="Ollama does not report it; 0 plans with system memory only">
-            <Input type="number" min={0} max={4096} step={1} value={vram} onChange={(e) => setVram(Math.max(0, Math.min(4096, Number(e.target.value) || 0)))} />
+            <NumberInput type="number" min={0} max={4096} step={1} value={vram} onChange={(e) => setVram(Math.max(0, Math.min(4096, Number(e.target.value) || 0)))} />
           </Field>
         </div>
         {/* Off by default: counting other programs' file cache makes the OS drop it, which slows those programs. */}
@@ -781,28 +786,7 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
         <Callout tone="warn">Models load through Ollama and may use the graphics card, so the screen can slow down during the run. Uses the model choice, count and context above. Stop ends it between steps.</Callout>
         {networkIds.length ? (
           <Field label="P2P network models to include (optional)" hint={`Pick a local model + provider to append, or edit comma-separated entries (up to 6, e.g. ${networkIds[0]}/qwen2.5:7b#tier=apex). Nothing loads on this computer and they are never put in the warm pool.`}>
-            <div className="stack" style={{ gap: 4 }}>
-              {localModels.length ? (
-                <Select
-                  aria-label="Add P2P network model to benchmark"
-                  value=""
-                  onChange={(e) => {
-                    const picked = e.target.value.trim();
-                    if (!picked) return;
-                    const entry = `${networkIds[0]}/${picked}`;
-                    const cur = networkPicked.split(",").map((s) => s.trim()).filter(Boolean);
-                    if (!cur.includes(entry) && cur.length < 6) {
-                      setNetworkPicked(clip(cur.length ? `${cur.join(", ")}, ${entry}` : entry, 2000));
-                    }
-                  }}
-                  options={[
-                    { value: "", label: `Add model via ${networkIds[0]}/…` },
-                    ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
-                  ]}
-                />
-              ) : null}
-              <Input aria-label="P2P network models to benchmark" value={networkPicked} onChange={(e) => setNetworkPicked(clip(e.target.value, 2000))} />
-            </div>
+            <ComboInput aria-label="P2P network models to benchmark" list="comma" value={networkPicked} onChange={(e) => setNetworkPicked(clip(e.target.value, 2000))} choices={localModels.flatMap((m) => networkIds.map((n) => ({ value: `${n}/${m.id}`, detail: m.source })))} />
           </Field>
         ) : null}
         {networkBad.length ? <Callout tone="warn">{networkBad.join(", ")}: not on a P2P network provider.</Callout> : null}
@@ -904,7 +888,7 @@ function Clients({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (
           </table>
         </TableWrap>
         <div className="row">
-          <Input aria-label="Pattern" placeholder="claude-*" value={pat} onChange={(e) => setPat(e.target.value.slice(0, 128))} />
+          <ComboInput aria-label="Pattern" placeholder="claude-*" value={pat} onChange={(e) => setPat(e.target.value.slice(0, 128))} choices={ALIAS_PATTERNS} />
           <Select aria-label="Target" value={target} onChange={(e) => setTarget(e.target.value)} options={[{ value: "", label: "Choose…" }, ...models.map((m) => ({ value: m, label: m }))]} />
           <Button disabled={!pat.trim() || !target} onClick={() => { edit((c) => ({ ...c, aliases: { ...c.aliases, [pat.trim()]: target } })); setPat(""); }}>Add alias</Button>
           <Button variant="ghost" disabled={!cfg.combos.length} onClick={() => edit((c) => ({ ...c, aliases: { ...c.aliases, "claude-*": first } }))}>Claude Code preset</Button>
@@ -924,12 +908,12 @@ function Clients({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (
 function SettingsCard({ cfg, edit }: { cfg: Config; edit: (f: (c: Config) => Config) => void }) {
   const s = cfg.settings;
   const num = (k: keyof Settings, min: number, max: number) => (
-    <Input type="number" min={min} max={max} value={s[k] as number} onChange={(e) => edit((c) => ({ ...c, settings: { ...c.settings, [k]: Math.max(min, Math.min(max, Number(e.target.value) || min)) } }))} />
+    <NumberInput type="number" min={min} max={max} value={s[k] as number} onChange={(e) => edit((c) => ({ ...c, settings: { ...c.settings, [k]: Math.max(min, Math.min(max, Number(e.target.value) || min)) } }))} />
   );
   return (
     <Card title="Router settings" subtitle="Defaults suit local models on one GPU; the fixes for 9router's Ollama problems live here">
       <Field label="Keep models loaded for" hint="Ollama keep_alive, e.g. 30m, 2h, -1 for always">
-        <Input value={s.keep_alive} onChange={(e) => edit((c) => ({ ...c, settings: { ...c.settings, keep_alive: e.target.value.slice(0, 16) } }))} />
+        <ComboInput value={s.keep_alive} onChange={(e) => edit((c) => ({ ...c, settings: { ...c.settings, keep_alive: e.target.value.slice(0, 16) } }))} choices={KEEP_ALIVE} />
       </Field>
       <Field label="Model load timeout (s)" hint="9router aborted at 60 s, before big models finish loading">{num("load_timeout_s", 10, 7200)}</Field>
       <Field label="First token timeout (s)" hint="Prompt reading on CPU can take minutes for agent prompts">{num("first_token_timeout_s", 10, 7200)}</Field>

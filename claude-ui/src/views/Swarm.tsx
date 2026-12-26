@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Select, Stat, TableWrap, TextArea } from "../components/ui";
+import { NumberInput } from "../components/pickers";
 import { NetworkTrainingCard } from "../components/NetworkTraining";
 import { PeerSwarm } from "../components/PeerSwarm";
 import { CommunityShare } from "../components/CommunityShare";
@@ -241,7 +242,7 @@ export function SwarmView() {
 
       <Card title="Launch sliced swarm" subtitle="Compute a sweep plan across online peers">
         <Field label="Total model size (B parameters)" htmlFor="swarm-total">
-          <Input id="swarm-total" type="number" min={1} max={100000} value={totalB} onChange={(e) => setTotalB(Math.max(1, Number(e.target.value) || 1))} />
+          <NumberInput id="swarm-total" type="number" min={1} max={100000} value={totalB} onChange={(e) => setTotalB(Math.max(1, Number(e.target.value) || 1))} />
         </Field>
         <Button variant="primary" onClick={() => void launch()}>Plan sweep</Button>
         {planErr ? <Callout tone="warn">{planErr}</Callout> : null}

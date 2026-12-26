@@ -21,7 +21,10 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Segmented, TextArea } from "../components/ui";
+import { Badge, Button, Callout, Card, Field, KeyValues, Page, Segmented, TextArea } from "../components/ui";
+import { NeedsService } from "../components/NeedsService";
+import { ComboInput, NumberInput } from "../components/pickers";
+import { SEEDS, VOICES, numberChoices } from "../lib/pickers";
 import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
 import {
   audioParts,
@@ -251,7 +254,7 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
           : "Streamed: speech starts before the whole text is done. The fast voice (VITS) starts in about a third of a second; Parler takes a described voice"
       }
     >
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to make audio.</Callout> : null}
+      <NeedsService to="make audio" />
       <div className="stack">
         <Field label={kind === "music" ? "Describe the music" : "Text to speak"} htmlFor={`studio-${kind}-prompt`} hint={kind === "music" ? "Up to 1000 characters" : "Up to 600 characters"}>
           <TextArea id={`studio-${kind}-prompt`} rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
@@ -270,19 +273,19 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
         <div className="grid cols-2">
           {kind === "music" ? (
             <Field label="Length (seconds)" htmlFor="studio-music-seconds" hint="1 to 30">
-              <Input id="studio-music-seconds" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
+              <NumberInput id="studio-music-seconds" value={seconds} onChange={(e) => setSeconds(e.target.value)} min={1} step={1} choices={numberChoices([5,10,20,30], "seconds")} />
             </Field>
           ) : engine === "parler" ? (
             <Field label="Voice" htmlFor="studio-speech-voice" hint="Describe the voice in words (optional, up to 300 characters)">
-              <Input id="studio-speech-voice" value={voice} onChange={(e) => setVoice(e.target.value)} />
+              <ComboInput id="studio-speech-voice" choices={VOICES} value={voice} onChange={(e) => setVoice(e.target.value)} />
             </Field>
           ) : (
             <Field label="Speed" htmlFor="studio-speech-speed" hint="0.5 (slow) to 2 (fast); empty is normal speed">
-              <Input id="studio-speech-speed" placeholder="1" value={speed} onChange={(e) => setSpeed(e.target.value)} />
+              <NumberInput id="studio-speech-speed" placeholder="1" value={speed} onChange={(e) => setSpeed(e.target.value)} min={0.5} max={2} step={0.1} choices={[{ value: "0.8", label: "Slow" }, { value: "1", label: "Normal" }, { value: "1.2", label: "Fast" }]} />
             </Field>
           )}
           <Field label="Seed (optional)" htmlFor={`studio-${kind}-seed`} hint="The same seed and text give the same audio">
-            <Input id={`studio-${kind}-seed`} placeholder="random" value={seed} onChange={(e) => setSeed(e.target.value)} />
+            <NumberInput id={`studio-${kind}-seed`} placeholder="random" value={seed} onChange={(e) => setSeed(e.target.value)} min={0} step={1} choices={SEEDS} />
           </Field>
         </div>
         <Segmented label="Play while generating" value={live ? "live" : "after"} onChange={(v) => setLive(v === "live")} options={[{ value: "live", label: "Play as it streams" }, { value: "after", label: "Play when I press Play" }]} />
@@ -346,7 +349,7 @@ function ImageGenerator() {
 
   return (
     <Card title="Image" subtitle="SD-Turbo on this computer. Quick preview decodes about 3x faster with less detail; the same seed at full quality gives the finished picture">
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to make pictures.</Callout> : null}
+      <NeedsService to="make pictures" />
       <div className="stack">
         <Field label="Describe the picture" htmlFor="studio-image-prompt" hint="Up to 2000 characters">
           <TextArea id="studio-image-prompt" rows={2} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
@@ -368,10 +371,10 @@ function ImageGenerator() {
         />
         <div className="grid cols-2">
           <Field label="Steps (optional)" htmlFor="studio-image-steps" hint="1 to 4; empty is 1">
-            <Input id="studio-image-steps" placeholder="1" value={steps} onChange={(e) => setSteps(e.target.value)} />
+            <NumberInput id="studio-image-steps" placeholder="1" value={steps} onChange={(e) => setSteps(e.target.value)} min={1} max={4} step={1} choices={[{ value: "1", detail: "Fastest" }, { value: "2" }, { value: "3" }, { value: "4", detail: "Finest" }]} />
           </Field>
           <Field label="Seed (optional)" htmlFor="studio-image-seed" hint="The same seed and prompt give the same picture">
-            <Input id="studio-image-seed" placeholder="random" value={seed} onChange={(e) => setSeed(e.target.value)} />
+            <NumberInput id="studio-image-seed" placeholder="random" value={seed} onChange={(e) => setSeed(e.target.value)} min={0} step={1} choices={SEEDS} />
           </Field>
         </div>
         {problem ? <span className="small muted">{problem}</span> : null}

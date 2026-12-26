@@ -9,6 +9,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CoordRoleRec, CoordStatus } from "../../bridge/coord-types";
 import { Badge, Button, Callout, Card, EmptyState, Select } from "../ui";
+import { useToolNames } from "../../lib/suggestions";
+import { ComboInput } from "../pickers";
 import { useBridge } from "../../lib/bridge-context";
 import {
   dynamicPeerScalingEnabled,
@@ -108,6 +110,7 @@ export default function DevelopTeams(props: DevPanelProps) {
   const [routeMode, setRouteMode] = useState<McpRouteMode>(() => mcpRouteMode());
   const [containment, setContainment] = useState<ContainmentBackend>(() => mcpContainmentBackend());
   const [sandboxTemplate, setSandboxTemplate] = useState<SandboxTemplateKind>("language-runtime");
+  const toolNames = useToolNames();
   const [approvedToolsText, setApprovedToolsText] = useState("");
   const approvedLocalTools = useMemo(
     () => approvedToolsText.split(",").map((s) => s.trim()).filter(Boolean),
@@ -357,9 +360,9 @@ export default function DevelopTeams(props: DevPanelProps) {
                 <span className="small muted">
                   Approved local MCP tools (MCP-ROUTE-04 · {localMcpGuard.ok ? "ready" : localMcpGuard.reason})
                 </span>
-                <input
-                  className="input"
-                  type="text"
+                <ComboInput
+                  list="comma"
+                  choices={toolNames}
                   value={approvedToolsText}
                   placeholder="e.g. filesystem.read, git.status"
                   onChange={(e) => setApprovedToolsText(e.target.value)}

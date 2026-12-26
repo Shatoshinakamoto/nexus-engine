@@ -5,7 +5,7 @@ script header: BR rows take the state of the page-09 tasks they name, DR rows ne
 that claims done plus desktop code and tests that cite the id, PAR rows take the state of the BR and
 DR rows that cite them. `claims-done` is the source's own claim, not independent verification.
 
-Totals: claims-done 168, partial 7, unmarked 6
+Totals: claims-done 171, partial 7, unmarked 3
 
 | Id | Derived state | Basis |
 |---|---|---|
@@ -116,9 +116,9 @@ Totals: claims-done 168, partial 7, unmarked 6
 | `DR-51` | claims-done | handover UNX-DSK-08 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
 | `DR-52` | claims-done | handover UNX-DSK-08 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
 | `PAR-A1` | claims-done | from BR-01, DR-04 |
-| `PAR-B1` | unmarked | no BR or DR row cites it |
+| `PAR-B1` | claims-done | the map marks it done; test: `crates/nexus-runtime/tests/fourth_mode_xiv_api.rs` |
 | `PAR-C1` | claims-done | from BR-20, DR-16, DR-35 |
-| `PAR-D1` | unmarked | no BR or DR row cites it |
+| `PAR-D1` | claims-done | the map marks it done; test: `packages/mcp-gateway/tests/schema-pins.test.ts` |
 | `PAR-E1` | claims-done | from BR-18, DR-15 |
 | `PAR-F1` | claims-done | from BR-21, DR-18 |
 | `PAR-G1` | partial | from BR-23, BR-24, DR-20; open: BR-24 |
@@ -164,7 +164,7 @@ Totals: claims-done 168, partial 7, unmarked 6
 | `PAR-A5` | claims-done | from BR-06, DR-06, DR-51 |
 | `PAR-B5` | claims-done | from BR-17, DR-16 |
 | `PAR-C5` | unmarked | no BR or DR row cites it |
-| `PAR-D5` | unmarked | no BR or DR row cites it |
+| `PAR-D5` | claims-done | the map marks it done; test: `claude-rust/core/src/web.rs` |
 | `PAR-G5` | claims-done | from BR-16, DR-14 |
 | `PAR-K5` | unmarked | no BR or DR row cites it |
 | `PAR-L5` | claims-done | from BR-49, DR-44 |

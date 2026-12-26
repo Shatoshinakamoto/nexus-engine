@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Badge, Button, Card, CodeBlock, Field, Input, Select, TableWrap } from "./ui";
+import { NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 export function LoopEnginePanel() {
@@ -65,10 +67,10 @@ export function LoopEnginePanel() {
           </div>
           <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
             <Field label="Max Iterations" htmlFor="loop-iters">
-              <Input id="loop-iters" value={maxIterations} onChange={(e) => setMaxIterations(e.target.value)} />
+              <NumberInput id="loop-iters" value={maxIterations} onChange={(e) => setMaxIterations(e.target.value)} min={1} step={1} choices={numberChoices([3,5,10,20])} />
             </Field>
             <Field label="Max Token Budget" htmlFor="loop-tokens">
-              <Input id="loop-tokens" value={maxTokens} onChange={(e) => setMaxTokens(e.target.value)} />
+              <NumberInput id="loop-tokens" value={maxTokens} onChange={(e) => setMaxTokens(e.target.value)} min={1000} step={10000} choices={numberChoices([20000,50000,100000,500000], "tokens")} />
             </Field>
             <Field label="Orchestration Payment Mode" htmlFor="loop-pay-mode">
               <Select
@@ -99,7 +101,7 @@ export function LoopEnginePanel() {
               />
             </Field>
             <Field label="Max Tool-Call Rate (micro-USD)" htmlFor="loop-tool-cap">
-              <Input id="loop-tool-cap" value={maxToolCallMicroUsd} onChange={(e) => setMaxToolCallMicroUsd(e.target.value)} />
+              <NumberInput id="loop-tool-cap" value={maxToolCallMicroUsd} onChange={(e) => setMaxToolCallMicroUsd(e.target.value)} min={0} step={100} />
             </Field>
           </div>
 

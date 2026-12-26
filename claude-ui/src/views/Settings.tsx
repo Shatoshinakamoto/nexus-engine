@@ -24,7 +24,9 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
-import { ModelPicker, formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
+import { ComboInput, FolderInput, NumberInput } from "../components/pickers";
+import { ENGINES, memoryMib, numberChoices } from "../lib/pickers";
+import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import {
   dynamicPeerScalingEnabled,
@@ -74,6 +76,10 @@ import {
   withRuntimeFlag,
 } from "../lib/runtimeLoad";
 import { registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
+import { useTab } from "../lib/places";
+import { SHORTCUT_CHOICES, shortcutFrom } from "../lib/shortcut";
+import { CONNECTORS } from "../lib/connectorCatalog";
+import { PROVIDERS_CURATED, PROVIDERS_MORE } from "../lib/providerCatalog";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -153,9 +159,8 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
       htmlFor="runtime-ram-budget"
       hint="Empty: load whole models. With a budget, the runtime keeps at most this much of a model in memory and reads the other layers as needed (slower, but large models fit). Applies at the next start."
     >
-      <Input
+      <NumberInput
         id="runtime-ram-budget"
-        inputMode="numeric"
         placeholder="no budget"
         value={text}
         onChange={(e) => {
@@ -163,6 +168,7 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
           const p = parseRamBudget(e.target.value);
           if (p.ok) onChange(withRamBudget(args, p.value));
         }}
+        min={0} step={1024} choices={memoryMib("No budget")}
       />
       {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
     </Field>
@@ -185,9 +191,8 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
       htmlFor="runtime-max-sessions"
       hint="Empty: one chat at a time. With a number (1 to 64), that many chats share each pass over the model, so several open chats run faster in total. Watch it under Runtime › Sessions. Applies at the next start."
     >
-      <Input
+      <NumberInput
         id="runtime-max-sessions"
-        inputMode="numeric"
         placeholder="one at a time"
         value={text}
         onChange={(e) => {
@@ -195,6 +200,7 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
           const p = parseMaxSessions(e.target.value);
           if (p.ok) onChange(withMaxSessions(args, p.value));
         }}
+        min={1} step={1} choices={numberChoices([2,4,8,16], "", "One at a time")}
       />
       {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
     </Field>
@@ -232,9 +238,8 @@ function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onCha
     <div className="stack">
       <div className="grid cols-3">
         <Field label="CPU threads cap" htmlFor="runtime-cpu-threads" hint="1 to 256 threads. Empty: auto.">
-          <Input
+          <NumberInput
             id="runtime-cpu-threads"
-            inputMode="numeric"
             placeholder="auto"
             value={threadsText}
             onChange={(e) => {
@@ -242,13 +247,13 @@ function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onCha
               const p = parseCpuThreads(e.target.value);
               if (p.ok) onChange(withCpuThreads(args, p.value));
             }}
+            min={1} step={1} choices={numberChoices([2,4,8,16], "threads", "Automatic")}
           />
           {!parsedThreads.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedThreads.error}</span> : null}
         </Field>
         <Field label="GPU share (%)" htmlFor="runtime-gpu-share" hint="0 to 100%. Empty: full available VRAM.">
-          <Input
+          <NumberInput
             id="runtime-gpu-share"
-            inputMode="numeric"
             placeholder="100"
             value={gpuText}
             onChange={(e) => {
@@ -256,13 +261,13 @@ function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onCha
               const p = parseGpuShare(e.target.value);
               if (p.ok) onChange(withGpuShare(args, p.value));
             }}
+            min={1} max={100} step={5} choices={numberChoices([25,50,75,100], "%")}
           />
           {!parsedGpu.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedGpu.error}</span> : null}
         </Field>
         <Field label="Concurrent models cap" htmlFor="runtime-concurrent-models" hint="1 to 16 models resident. Empty: 1.">
-          <Input
+          <NumberInput
             id="runtime-concurrent-models"
-            inputMode="numeric"
             placeholder="1"
             value={modelsText}
             onChange={(e) => {
@@ -270,6 +275,7 @@ function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onCha
               const p = parseMaxConcurrentModels(e.target.value);
               if (p.ok) onChange(withMaxConcurrentModels(args, p.value));
             }}
+            min={1} step={1} choices={numberChoices([1,2,3,4], "models")}
           />
           {!parsedModels.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedModels.error}</span> : null}
         </Field>
@@ -342,31 +348,13 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
       ) : null}
       <div className="grid cols-3">
         <Field label="Engine label" htmlFor="alr2-label">
-          <Input id="alr2-label" placeholder="llama-cpp" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} />
+          <ComboInput id="alr2-label" placeholder="llama-cpp" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} choices={ENGINES.map((e) => ({ value: e.label, detail: e.name }))} />
         </Field>
         <Field label="Loopback URL" htmlFor="alr2-url">
-          <Input id="alr2-url" placeholder="http://127.0.0.1:8080" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} />
+          <ComboInput id="alr2-url" placeholder="http://127.0.0.1:8080" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} choices={ENGINES.map((e) => ({ value: e.url, detail: e.name }))} />
         </Field>
         <Field label="Models (comma-separated)" htmlFor="alr2-models">
-          <div className="stack" style={{ gap: 4 }}>
-            {localModels.length ? (
-              <Select
-                aria-label="Add discovered local model to engine"
-                value=""
-                onChange={(e) => {
-                  const picked = e.target.value.trim();
-                  if (!picked) return;
-                  const cur = modelsText.split(",").map((s) => s.trim()).filter(Boolean);
-                  if (!cur.includes(picked)) setModelsText(cur.length ? `${cur.join(", ")}, ${picked}` : picked);
-                }}
-                options={[
-                  { value: "", label: "Add a discovered local model…" },
-                  ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
-                ]}
-              />
-            ) : null}
-            <Input id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} />
-          </div>
+          <ComboInput id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} list="comma" choices={localModels.map((m) => ({ value: m.id, detail: m.source }))} />
         </Field>
       </div>
       <div className="row" style={{ gap: 8, alignItems: "center" }}>
@@ -397,7 +385,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
             <Input id={`${id}-bin`} value={svc.binary} maxLength={1024} spellCheck={false} onChange={(e) => set({ binary: e.target.value })} />
           </Field>
           <Field label="Port" htmlFor={`${id}-port`} hint="1024 to 65535. Always on 127.0.0.1.">
-            <Input id={`${id}-port`} type="number" min={1024} max={65535} value={String(svc.port)} onChange={(e) => set({ port: Number(e.target.value) })} />
+            <NumberInput id={`${id}-port`} type="number" min={1024} max={65535} value={String(svc.port)} onChange={(e) => set({ port: Number(e.target.value) })} />
           </Field>
         </div>
         {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
@@ -460,6 +448,30 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
   );
 }
 
+/** A button that reads the next shortcut pressed on it. Esc or Tab stops; Tab still moves on, so focus is never trapped. */
+function ShortcutRecorder({ onKeys }: { onKeys: (shortcut: string) => void }) {
+  const [on, setOn] = useState(false);
+  return (
+    <Button
+      size="sm"
+      aria-pressed={on}
+      onClick={() => setOn(!on)}
+      onBlur={() => setOn(false)}
+      onKeyDown={(e) => {
+        if (!on || e.key === "Tab") return;
+        // While it listens, keys must not press the button or reach the app's own shortcuts.
+        e.preventDefault();
+        e.stopPropagation();
+        const keys = shortcutFrom(e);
+        if (keys) onKeys(keys);
+        if (keys || e.key === "Escape") setOn(false);
+      }}
+    >
+      {on ? "Press the keys now…" : "Press keys"}
+    </Button>
+  );
+}
+
 function Services({ config, update }: SectionProps) {
   return (
     <div className="stack">
@@ -476,7 +488,7 @@ function Services({ config, update }: SectionProps) {
       ))}
       <Card title="Ollama" subtitle="NEXUS Desktop does not start Ollama; it looks for it on this port.">
         <Field label="Port" htmlFor="ollama-port">
-          <Input id="ollama-port" type="number" min={1024} max={65535} value={String(config.services.ollama.port)} onChange={(e) => update((c) => ({ ...c, services: { ...c.services, ollama: { port: Number(e.target.value) } } }))} />
+          <NumberInput id="ollama-port" type="number" min={1024} max={65535} value={String(config.services.ollama.port)} onChange={(e) => update((c) => ({ ...c, services: { ...c.services, ollama: { port: Number(e.target.value) } } }))} />
         </Field>
       </Card>
       <EngineState config={config} update={update} />
@@ -572,7 +584,7 @@ function Models({ config, update }: SectionProps) {
             ))}
           </ul>
           <div className="row">
-            <Input aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} spellCheck={false} onChange={(e) => setNext(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
+            <FolderInput aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} onChange={setNext} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
             <Button icon="plus" onClick={add}>
               Add folder
             </Button>
@@ -583,7 +595,7 @@ function Models({ config, update }: SectionProps) {
             hint="Where Discover downloads, imported files and nexus get models go (for example A:\nexus-models). Empty: ~/.cache/nexus/models. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are."
           >
             <div className="row">
-              <Input id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />
+              <FolderInput id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} onChange={setLibraryDir} style={{ flex: 1 }} />
               <Button variant="ghost" icon="x" disabled={library === "" && !config.modelLibraryDir} onClick={() => setLibraryDir("")}>
                 Use the default folder
               </Button>
@@ -600,7 +612,7 @@ function Models({ config, update }: SectionProps) {
             hint="Optional https:// base URL for a public Hugging Face mirror (for example https://hf-mirror.com). Leave empty to use huggingface.co."
           >
             <div className="row">
-              <Input id="hf-mirror" value={mirror} placeholder="https://hf-mirror.com" maxLength={1024} spellCheck={false} onChange={(e) => setHfMirror(e.target.value)} style={{ flex: 1 }} />
+              <ComboInput id="hf-mirror" value={mirror} placeholder="https://hf-mirror.com" maxLength={1024} spellCheck={false} onChange={(e) => setHfMirror(e.target.value)} style={{ flex: 1 }} choices={[{ value: "", label: "huggingface.co", detail: "The usual address" }, { value: "https://hf-mirror.com", detail: "Community mirror" }]} />
               <Button variant="ghost" icon="x" disabled={mirror === "" && !config.hfMirror} onClick={() => setHfMirror("")}>
                 Use huggingface.co
               </Button>
@@ -774,8 +786,11 @@ function Chat({ config, update }: SectionProps) {
         </div>
       </Card>
       <Card title="Global shortcut" subtitle="Opens NEXUS Desktop with a new chat from any app. Leave empty for none.">
-        <Field label="Shortcut" htmlFor="quick-ask" hint="For example CommandOrControl+Shift+Space. Up to three modifiers and one key.">
-          <Input id="quick-ask" value={config.shortcuts.quickAsk ?? ""} maxLength={64} spellCheck={false} placeholder="CommandOrControl+Shift+Space" onChange={(e) => update((c) => ({ ...c, shortcuts: { quickAsk: e.target.value.trim() === "" ? null : e.target.value.trim() } }))} />
+        <Field label="Shortcut" htmlFor="quick-ask" hint="Choose “Press keys” and press the shortcut you want, pick one, or type it.">
+          <div className="row nowrap">
+            <ComboInput id="quick-ask" value={config.shortcuts.quickAsk ?? ""} choices={SHORTCUT_CHOICES} maxLength={64} spellCheck={false} placeholder="CommandOrControl+Shift+Space" onChange={(e) => update((c) => ({ ...c, shortcuts: { quickAsk: e.target.value.trim() === "" ? null : e.target.value.trim() } }))} />
+            <ShortcutRecorder onKeys={(quickAsk) => update((c) => ({ ...c, shortcuts: { quickAsk } }))} />
+          </div>
         </Field>
       </Card>
     </div>
@@ -790,7 +805,7 @@ function TuningControl({ field, value, onChange }: { field: TuningField; value: 
   if (field.kind === "enum")
     return <Select id={id} aria-label={field.label} value={String(value ?? field.options[0])} onChange={(e) => onChange(e.target.value)} options={field.options.map((o) => ({ value: o, label: `${o.replace(/_/g, " ")}${field.experimental?.includes(o) ? " (experimental)" : ""}` }))} />;
   if (field.kind === "text") return <TextArea id={id} aria-label={field.label} rows={3} maxLength={field.max} value={typeof value === "string" ? value : ""} placeholder="Engine default" onChange={(e) => onChange(e.target.value)} />;
-  return <Input id={id} aria-label={field.label} type="number" min={field.min} max={field.max} step={field.step ?? 1} value={value === undefined || value === null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} style={{ width: 140 }} />;
+  return <NumberInput id={id} aria-label={field.label} type="number" min={field.min} max={field.max} step={field.step ?? 1} value={value === undefined || value === null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} style={{ width: 140 }} />;
 }
 
 function Tuning({ config, update }: SectionProps) {
@@ -1002,6 +1017,9 @@ function UpdateCheck() {
 
 /* ------------------------------------------------------------------ Keys */
 
+/** The key names the app's own provider and connector lists use, so a stored key is found by them. */
+const KEY_NAMES = [...CONNECTORS, ...PROVIDERS_CURATED, ...PROVIDERS_MORE].flatMap((c) => (c.keyName ? [{ value: c.keyName, detail: c.name }] : []));
+
 function Keys() {
   const bridge = useBridge();
   const list = useAsync(async () => ({ ok: true as const, data: await bridge.secrets.list() }), []);
@@ -1121,7 +1139,7 @@ function Keys() {
       >
         <div className="stack">
           <Field label="Name" htmlFor="key-name" hint="How settings refer to it, for example GITHUB_TOKEN.">
-            <Input id="key-name" value={name} maxLength={64} spellCheck={false} autoComplete="off" onChange={(e) => setName(e.target.value.trim())} />
+            <ComboInput id="key-name" choices={KEY_NAMES} value={name} maxLength={64} spellCheck={false} autoComplete="off" onChange={(e) => setName(e.target.value.trim())} />
           </Field>
           <Field label="Value" htmlFor="key-value">
             <Input id="key-value" ref={valueRef} type="password" autoComplete="off" spellCheck={false} />
@@ -1450,7 +1468,7 @@ export function SettingsView() {
   const layout = useLayoutPrefs();
   const [showAll, setShowAll] = useState(() => showsAdvanced(layout.displayMode));
   const [draft, setDraft] = useState<DesktopConfig | null>(null);
-  const [section, setSection] = useState<SectionId>("services");
+  const [section, setSection] = useTab<SectionId>("settings", "services");
   // Bumped on Save and Discard so sections with local text state (arguments, folders) start fresh.
   const [generation, setGeneration] = useState(0);
   const config = draft ?? saved;

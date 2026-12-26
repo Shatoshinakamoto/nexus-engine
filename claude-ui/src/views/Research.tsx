@@ -12,6 +12,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Page, TableWrap, TextArea } from "../components/ui";
+import { NumberInput } from "../components/pickers";
+import { numberChoices } from "../lib/pickers";
 import { useBridge } from "../lib/bridge-context";
 import { t } from "../strings/en";
 
@@ -224,10 +226,10 @@ export function ResearchView() {
         </Field>
         <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
           <Field label={t("research.create.maxRounds")} htmlFor="cg-rounds">
-            <Input id="cg-rounds" type="number" min={1} max={64} value={maxRounds} onChange={(e) => setMaxRounds(e.target.value)} />
+            <NumberInput id="cg-rounds" type="number" min={1} max={64} value={maxRounds} onChange={(e) => setMaxRounds(e.target.value)} choices={numberChoices([4,8,16,32], "rounds")} />
           </Field>
           <Field label={t("research.create.attempts")} htmlFor="cg-attempts">
-            <Input id="cg-attempts" type="number" min={1} max={16} value={attemptsPerRound} onChange={(e) => setAttemptsPerRound(e.target.value)} />
+            <NumberInput id="cg-attempts" type="number" min={1} max={16} value={attemptsPerRound} onChange={(e) => setAttemptsPerRound(e.target.value)} choices={numberChoices([1,2,4,8])} />
           </Field>
           <Button variant="primary" busy={busy} disabled={statement.trim().length === 0} onClick={() => void create()}>
             {t("research.create.action")}

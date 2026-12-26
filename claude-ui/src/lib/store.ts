@@ -120,6 +120,8 @@ export interface AppState {
   pendingLink: string | null;
   /** NTI-125: a Connection a Discover Cloud row asked to prefill; the Connections page reads it once. */
   pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
+  /** UIX-10: tabs `goTo` asked for, by group; the screen that shows a group takes its entry once (lib/places.ts). */
+  wantedTabs: Readonly<Record<string, string>>;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
   routeQuery: string | null;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
@@ -164,6 +166,7 @@ let state: AppState = {
   pendingLink: null,
   pendingConnection: null,
   routeQuery: null,
+  wantedTabs: {},
   setupOpen: false,
   offlineRev: 0,
 };

@@ -16,6 +16,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
+import { NumberInput } from "../components/pickers";
+import { TEMPERATURES, TOP_PS } from "../lib/pickers";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
@@ -621,7 +623,11 @@ export function ChatView() {
             onChange={(e) => (conv ? setConversationModel(conv.id, e.target.value) : undefined)}
           />
           {models.error ? <Badge tone="warn">Models unavailable</Badge> : null}
-          {proxyState !== "running" && proxyState !== "external" ? <Badge tone="danger">Proxy is not running</Badge> : null}
+          {proxyState !== "running" && proxyState !== "external" ? (
+            <Button size="sm" variant="primary" icon="play" busy={proxyState === "starting"} onClick={() => void bridge.services.start("proxy").catch((e: unknown) => toast("danger", "The NEXUS proxy did not start", e instanceof Error ? e.message : String(e)))}>
+              {proxyState === "starting" ? "Starting the proxy" : "Start the NEXUS proxy"}
+            </Button>
+          ) : null}
           <span style={{ flex: 1 }} />
           <Button size="sm" variant="ghost" icon="settings" label="Generation parameters" onClick={() => setParamsOpen(true)} />
           <Button size="sm" variant="ghost" icon="folder" label="Workspace: files from a folder" onClick={() => setWorkspaceOpen(true)} />
@@ -691,10 +697,10 @@ export function ChatView() {
               <TextArea id="chat-sys-prompt" rows={4} maxLength={8000} placeholder="You are a concise engineering assistant." value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} />
             </Field>
             <Field label="top_p sampling" htmlFor="chat-top-p" hint="0.05 to 1.00">
-              <Input id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={topP} onChange={(e) => setTopP(e.target.value)} />
+              <NumberInput id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={topP} onChange={(e) => setTopP(e.target.value)} choices={TOP_PS} />
             </Field>
             <Field label="Temperature" htmlFor="chat-temp" hint="0 to 2, for this window (Settings holds the default).">
-              <Input id="chat-temp" type="number" min={0} max={2} step={0.05} value={tempOverride ?? String(configTemperature)} onChange={(e) => setTempOverride(e.target.value)} />
+              <NumberInput id="chat-temp" type="number" min={0} max={2} step={0.05} value={tempOverride ?? String(configTemperature)} onChange={(e) => setTempOverride(e.target.value)} choices={TEMPERATURES} />
             </Field>
             <PresetsPanel
               current={{ systemPrompt, temperature, topP: Number.isFinite(Number(topP)) ? Number(topP) : 0.92 }}

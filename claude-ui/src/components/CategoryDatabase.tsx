@@ -32,6 +32,8 @@ import { bareModelName, dbNameProblem, normalizeCategory, rememberBody, TEACH_FI
 import { toBase64 as bytesToBase64 } from "../lib/voice";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch, TextArea } from "./ui";
+import { ComboInput, NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 import { LearnedSites } from "./LearnedSites";
 import { NotebookView } from "./NotebookView";
 
@@ -240,8 +242,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
               <h4>Teach</h4>
               <div className="grid cols-2">
                 <Field label="Category" htmlFor="cdb-cat" hint="Up to 6 levels, e.g. science/space/launches">
-                  <Input id="cdb-cat" list="cdb-cats" placeholder="science/space" value={category} onChange={(e) => setCategory(e.target.value)} />
-                  <datalist id="cdb-cats">{cats.map((c) => <option key={c.path} value={c.path} />)}</datalist>
+                  <ComboInput id="cdb-cat" placeholder="science/space" value={category} onChange={(e) => setCategory(e.target.value)} choices={cats.map((c) => ({ value: c.path, detail: `${c.docs} passages` }))} />
                 </Field>
                 <Field label="Source (optional)" htmlFor="cdb-src"><Input id="cdb-src" placeholder="notes.md" value={source} onChange={(e) => setSource(e.target.value)} /></Field>
               </div>
@@ -265,7 +266,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
                 <Field label="Title / days until stale (0 = never)" htmlFor="cdb-title">
                   <div className="row" style={{ gap: 6 }}>
                     <Input id="cdb-title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-                    <Input aria-label="Days until stale" style={{ width: 80 }} value={ttl} onChange={(e) => setTtl(e.target.value)} />
+                    <NumberInput aria-label="Days until stale" style={{ width: 80 }} value={ttl} onChange={(e) => setTtl(e.target.value)} min={1} step={1} choices={numberChoices([1,7,30,90,365], "days")} />
                   </div>
                 </Field>
               </div>
@@ -297,7 +298,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
                   ))}
                 </ul>
               ) : <span className="small muted">No passages.</span>}
-              <NotebookView db={db} categories={cats.map((c) => c.path)} models={models} />
+              <NotebookView db={db} categories={cats.map((c) => c.path)} sources={passages.map((x) => x.source)} models={models} />
             </>
           ) : null}
           <LearnedSites databases={list.databases.map((d) => d.name)} preferDb={db} onChanged={() => void refresh(db)} />

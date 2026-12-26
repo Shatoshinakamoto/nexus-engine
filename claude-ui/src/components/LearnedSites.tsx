@@ -26,6 +26,9 @@ import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 import { forgetSiteQuestion, learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, sitesSignature, statusLabel, type SiteRow } from "../lib/sitelearn";
 import { Badge, Button, Callout, Field, Input, Select, Switch } from "./ui";
+import { NeedsService } from "./NeedsService";
+import { NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 
 interface Listing {
   config: { enabled: boolean; refresh_days: number; auto_refresh: boolean; use_sitemaps?: boolean };
@@ -170,7 +173,7 @@ export function LearnedSites({
   };
 
   if (!list) {
-    return <span className="small muted">Site learning needs the NEXUS runtime (start it from Home or Settings › Services).</span>;
+    return <NeedsService to="learn from websites" />;
   }
   const cfg = list.config;
   return (
@@ -203,7 +206,7 @@ export function LearnedSites({
             <span className="small muted">Whole host instead of the link's folder</span>
             <Switch checked={renderJs} onChange={setRenderJs} label="Render JavaScript" />
             <span className="small muted">For sites that build their pages in the browser; needs the operator's opt-in and the render helper</span>
-            <Input aria-label="Refresh window in days for this site" placeholder={`${cfg.refresh_days} days`} style={{ width: 110 }} value={days} onChange={(e) => setDays(e.target.value)} />
+            <NumberInput aria-label="Refresh window in days for this site" placeholder={`${cfg.refresh_days} days`} style={{ width: 110 }} value={days} onChange={(e) => setDays(e.target.value)} min={1} step={1} choices={numberChoices([1,7,30,90], "days")} />
             <Button size="sm" icon="search" onClick={() => void checkLink()}>Check</Button>
             <Button size="sm" variant="primary" icon="globe" disabled={!url.trim() || !db || (check !== null && check.refused !== null)} onClick={() => void learn()}>Learn this site</Button>
           </div>
@@ -238,7 +241,7 @@ export function LearnedSites({
                       <div className="stack" style={{ gap: 6, paddingLeft: 12 }}>
                         <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                           <span className="small muted">{`Category ${s.category} · asked by ${s.requested_by} · crawl ${s.generation}${s.last_error ? ` · last error ${s.last_error}` : ""}`}</span>
-                          <Input aria-label={`Refresh window of site ${s.id}`} placeholder={`${s.refresh_days} days`} style={{ width: 100 }} value={siteDays} onChange={(e) => setSiteDays(e.target.value)} />
+                          <NumberInput aria-label={`Refresh window of site ${s.id}`} placeholder={`${s.refresh_days} days`} style={{ width: 100 }} value={siteDays} onChange={(e) => setSiteDays(e.target.value)} min={1} step={1} choices={numberChoices([1,7,30,90], "days")} />
                           <Button size="sm" onClick={() => void saveSiteRefresh(s)}>Save window</Button>
                           {s.status === "paused" ? (
                             <Button size="sm" icon="play" onClick={() => void siteAction({ op: "resume", site_id: s.id }, "Resumed")}>Resume</Button>

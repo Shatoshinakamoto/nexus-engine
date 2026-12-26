@@ -9,10 +9,12 @@
  *          skill in Develop), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
- * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
+ * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots] [--only <part>]
  *          --out <dir>  where to write report.json (and screenshots with --shots); default: a new temp folder.
  *          --shots      also save one screenshot per view and theme.
- * Inputs:  dist/ (served by `vite preview` on 127.0.0.1:4173, started and stopped by this script).
+ *          --only       one part: views-light, views-dark, flows-light or flows-dark. Each has its own port, so the four
+ *                       can run at the same time.
+ * Inputs:  dist/ (served by `vite preview` on 127.0.0.1:4173 (4174 to 4177 with --only), started and stopped by this script).
  * Outputs: report.json; exit code 0 when every check passed, 1 otherwise.
  * Security: the preview server binds to 127.0.0.1 only; the page runs with its real strict CSP (no bypass), so
  *           a CSP regression fails this test. axe-core is evaluated through the DevTools protocol, which the page
@@ -38,13 +40,22 @@ const out = outArg >= 0 ? resolve(args[outArg + 1]) : mkdtempSync(join(tmpdir(),
 const shots = args.includes("--shots");
 mkdirSync(out, { recursive: true });
 
-const URL_BASE = "http://127.0.0.1:4173/";
+// SECURITY: allow-listed part name; the port is fixed per part, so parts run side by side on loopback only (CWE-20).
+const PARTS = ["views-light", "views-dark", "flows-light", "flows-dark"];
+const onlyArg = args.indexOf("--only");
+const only = onlyArg >= 0 ? args[onlyArg + 1] : null;
+if (only !== null && !PARTS.includes(only)) {
+  console.error(`--only takes one of: ${PARTS.join(", ")}`);
+  process.exit(2);
+}
+const PORT = 4173 + (only === null ? 0 : 1 + PARTS.indexOf(only));
+const URL_BASE = `http://127.0.0.1:${PORT}/`;
 const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
 const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings", "Router", "Swarm & Graph", "Fourth mode"];
 
 /** Starts `vite preview` and resolves once it answers. */
 async function startPreview() {
-  const child = spawn(process.execPath, [join(root, "node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [join(root, "node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   child.stdout.on("data", (d) => (log += d));
   child.stderr.on("data", (d) => (log += d));
@@ -209,7 +220,7 @@ async function run(theme) {
   await page.getByRole("button", { name: "Save mission" }).click();
   await page.getByRole("button", { name: "Run and check" }).first().click();
   check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
-  check(`[${theme}] sandboxed runs are shown off`, await page.getByRole("switch", { name: "Run missions in a sandbox" }).isDisabled());
+  check(`[${theme}] sandboxed runs are off until turned on`, !(await page.getByRole("switch", { name: "Run missions in a sandbox" }).isChecked()));
   await axe(page, `[${theme}] Workflows › Missions`);
 
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
@@ -463,7 +474,7 @@ async function setupFinish(browser, theme) {
   check(`[${theme}] Setup › Finish opens a chat`, await shows(page.getByRole("heading", { level: 1, name: "Chat", exact: true }), 6000));
   check(`[${theme}] Setup › Finish confirms`, await shows(page.getByText("Setup finished")));
   check(`[${theme}] Setup › Finish without a download leaves the model to choose in Chat`, (await page.getByLabel("Model", { exact: true }).inputValue().catch(() => "")) !== "llama3.2:1b");
-  check(`[${theme}] Setup › Finish starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  check(`[${theme}] Setup › Finish starts the proxy`, await shows(page.getByRole("button", { name: /NEXUS proxy: Running/i }), 6000));
   await axe(page, `[${theme}] Chat after setup`);
   await collectCsp(page, theme);
   await page.context().close();
@@ -493,7 +504,7 @@ async function setupSkip(browser, theme) {
   await page.setViewportSize({ width: 1280, height: 860 });
   check(`[${theme}] Setup › Skip lands on Home`, await shows(page.getByRole("heading", { level: 1, name: "Home", exact: true }), 6000));
   check(`[${theme}] Setup › Skip keeps the default density (nothing imported)`, (await page.evaluate(() => document.documentElement.dataset.density)) === "comfortable");
-  check(`[${theme}] Setup › Skip then starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  check(`[${theme}] Setup › Skip then starts the proxy`, await shows(page.getByRole("button", { name: /NEXUS proxy: Running/i }), 6000));
   await collectCsp(page, theme);
   await page.context().close();
 }
@@ -608,7 +619,7 @@ async function developPalette(browser, theme) {
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
   // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
   // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
-  await page.getByRole("tab", { name: /^Work · Plan · Ideas/ }).click();
+  await page.getByRole("tab", { name: /^Work · Teams · Plan/ }).click();
   await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
   const range = page.getByLabel("Commit range");
   await range.waitFor({ timeout: 5000 });
@@ -695,9 +706,56 @@ async function communityItems(browser, theme) {
   await page.context().close();
 }
 
+/**
+ * UIX-07 to UIX-10: Home's goals and search open the exact tab, the pickers work from the keyboard and keep free
+ * typing, a screen that needs a service starts it, and the top bar fits a small window.
+ */
+async function easyUse(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(URL_BASE);
+  await page.getByText("Demo data").first().waitFor();
+  const selected = (name) => shows(page.getByRole("tab", { name, exact: true, selected: true }));
+  await page.getByRole("button", { name: /^Have an agent use a website/ }).click();
+  check(`[${theme}] a goal on Home opens the tab that does it`, await selected("Browser agent"));
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /Type a command/ }).fill("memory storage");
+  await page.keyboard.press("Enter");
+  check(`[${theme}] search opens a tab inside a screen`, await selected("Storage"));
+
+  await openView(page, "Settings");
+  const max = page.getByLabel("Port", { exact: true }).first();
+  await max.focus();
+  const before = Number(await max.inputValue());
+  await page.getByRole("button", { name: /^(Increase|More|Add one)/ }).first().click();
+  check(`[${theme}] a stepper adds one`, Number(await max.inputValue()) === before + 1);
+  await page.getByRole("button", { name: "All", exact: true }).or(page.getByRole("radio", { name: "All", exact: true })).first().click();
+  await page.getByRole("button", { name: "Keys", exact: true }).click();
+  await page.getByRole("button", { name: /Add/ }).first().click();
+  const key = page.getByRole("combobox", { name: "Name" });
+  await key.click();
+  await page.keyboard.type("hugging");
+  check(`[${theme}] typing narrows a picker`, await shows(page.getByRole("option", { name: /HF_TOKEN/ }).first()));
+  await axe(page, `[${theme}] a picker's open list`);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  check(`[${theme}] Down and Enter pick the choice`, (await key.inputValue()) === "HF_TOKEN");
+  await key.fill("MY_OWN_KEY");
+  check(`[${theme}] any other text can still be typed`, (await key.inputValue()) === "MY_OWN_KEY");
+  await page.keyboard.press("Escape");
+
+  for (const width of [1024, 901, 880]) {
+    await page.setViewportSize({ width, height: 800 });
+    const over = await page.locator(".topbar").evaluate((el) => el.scrollWidth - el.clientWidth);
+    check(`[${theme}] the top bar fits a ${width}px window`, over <= 0, `${over}px wider`);
+  }
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
 async function setupFlows(theme) {
   const browser = await chromium.launch();
   try {
+    await easyUse(browser, theme);
     await setupFinish(browser, theme);
     await setupSkip(browser, theme);
     await setupAgain(browser, theme);
@@ -711,10 +769,10 @@ async function setupFlows(theme) {
 
 const preview = await startPreview();
 try {
-  await run("light");
-  await run("dark");
-  await setupFlows("light");
-  await setupFlows("dark");
+  if (only === null || only === "views-light") await run("light");
+  if (only === null || only === "views-dark") await run("dark");
+  if (only === null || only === "flows-light") await setupFlows("light");
+  if (only === null || only === "flows-dark") await setupFlows("dark");
 } catch (e) {
   check("smoke run completed", false, e instanceof Error ? e.message.split("\n")[0] : String(e));
 } finally {

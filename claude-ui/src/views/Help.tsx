@@ -27,6 +27,7 @@ import { STATE_LABEL } from "../layout/Shell";
 import { LINKS } from "../shared/links";
 import { HELP_TOPICS, topicByPath, type HelpTopic } from "./help-topics";
 import { INTERACTIVE_TUTORIALS, PLAIN_ENGLISH_SUMMARIES } from "./help-tutorials";
+import { useTab } from "../lib/places";
 
 /* ------------------------------------------------------------------ Guides */
 
@@ -477,7 +478,7 @@ function Tutorials() {
 /* ------------------------------------------------------------------ view */
 
 export function HelpView() {
-  const [tab, setTab] = useState<"guides" | "tutorials" | "connect" | "shortcuts" | "about">("guides");
+  const [tab, setTab] = useTab<"guides" | "tutorials" | "connect" | "shortcuts" | "about">("help", "guides");
   return (
     <Page title="Help" description="Guides for this release, interactive tutorials, setup for your other apps, and what to send when something goes wrong.">
       <Tabs

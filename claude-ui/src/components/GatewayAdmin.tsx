@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TableWrap } from "./ui";
+import { NumberInput } from "./pickers";
 
 interface AttachedNode {
   peer_id: string;
@@ -222,7 +223,7 @@ export function GatewayAdmin() {
               <Input id="gw-key-name" value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder="name or email" />
             </Field>
             <Field label="Monthly token cap" htmlFor="gw-key-cap" hint="Empty for the gateway's default.">
-              <Input id="gw-key-cap" value={keyCap} onChange={(e) => setKeyCap(e.target.value)} inputMode="numeric" />
+              <NumberInput id="gw-key-cap" value={keyCap} onChange={(e) => setKeyCap(e.target.value)} min={1} step={1} />
             </Field>
             <Field label="Lowest node trust for this key's prompts" htmlFor="gw-key-trust">
               <Select

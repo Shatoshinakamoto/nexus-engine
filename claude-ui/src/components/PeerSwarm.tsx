@@ -38,6 +38,9 @@ import {
 } from "../lib/desktopTasks";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Skeleton, Switch, TextArea, fmtBytes } from "./ui";
+import { NeedsService } from "./NeedsService";
+import { NumberInput } from "./pickers";
+import { TEMPERATURES, numberChoices } from "../lib/pickers";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 interface SwarmStatus {
@@ -186,7 +189,7 @@ export function PeerSwarm() {
     >
       <div className="stack">
         {!st || !ans ? (
-          <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to see and change the peer swarm.</Callout>
+          <NeedsService to="see and change the peer swarm" />
         ) : null}
         {ans && !ans.ok ? <Callout tone="danger" title="The swarm settings could not be read">{ans.error ?? "Unknown reason"}</Callout> : null}
         {st ? (
@@ -368,13 +371,13 @@ export function PeerSwarm() {
                   />
                 </Field>
                 <Field label="Longest answer (tokens)" hint="1 to 256">
-                  <Input aria-label="Split max tokens" type="number" min={1} max={256} value={String(gen.maxTokens)} onChange={(e) => setGen({ ...gen, maxTokens: Number(e.target.value) })} />
+                  <NumberInput aria-label="Split max tokens" type="number" min={1} max={256} value={String(gen.maxTokens)} onChange={(e) => setGen({ ...gen, maxTokens: Number(e.target.value) })} choices={numberChoices([32,64,128,256], "tokens")} />
                 </Field>
                 <Field label="Temperature" hint="0 = most likely word; up to 2">
-                  <Input aria-label="Split temperature" type="number" min={0} max={2} step={0.1} value={String(gen.temperature)} onChange={(e) => setGen({ ...gen, temperature: Number(e.target.value) })} />
+                  <NumberInput aria-label="Split temperature" type="number" min={0} max={2} step={0.1} value={String(gen.temperature)} onChange={(e) => setGen({ ...gen, temperature: Number(e.target.value) })} choices={TEMPERATURES} />
                 </Field>
                 <Field label="Seed" hint="Same seed, same settings: same answer">
-                  <Input aria-label="Split seed" type="number" min={0} value={String(gen.seed)} onChange={(e) => setGen({ ...gen, seed: Number(e.target.value) })} />
+                  <NumberInput aria-label="Split seed" type="number" min={0} value={String(gen.seed)} onChange={(e) => setGen({ ...gen, seed: Number(e.target.value) })} />
                 </Field>
               </div>
               <Field label="Message">

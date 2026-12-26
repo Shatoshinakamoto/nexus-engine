@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Switch } from "./ui";
+import { ComboInput } from "./pickers";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 
@@ -137,10 +138,10 @@ export function DecepticonPanel() {
               <Input id="dec-scope" value={targetScope} onChange={(e) => setTargetScope(e.target.value)} />
             </Field>
             <Field label="Languages" htmlFor="dec-langs">
-              <Input id="dec-langs" value={languages} onChange={(e) => setLanguages(e.target.value)} />
+              <ComboInput id="dec-langs" value={languages} onChange={(e) => setLanguages(e.target.value)} list="comma" choices={["rust", "typescript", "javascript", "python", "go", "c", "cpp", "java", "csharp"]} />
             </Field>
             <Field label="Network / Binary targets" htmlFor="dec-archs">
-              <Input id="dec-archs" value={architectures} onChange={(e) => setArchitectures(e.target.value)} />
+              <ComboInput id="dec-archs" value={architectures} onChange={(e) => setArchitectures(e.target.value)} list="comma" choices={["web", "network", "binary", "container", "cloud"]} />
             </Field>
           </div>
           <div className="row" style={{ gap: 16, flexWrap: "wrap" }}>

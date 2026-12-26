@@ -11,12 +11,12 @@
  *  - Rejects private/loopback/metadata hosts, userinfo, query, fragment, and plain http:// URLs.
  */
 import { useMemo, useState } from "react";
-import { useBridge } from "../lib/bridge-context";
 import {
   buildProviderCapacityOffer,
   type ProviderCapacityDraft,
 } from "../lib/providerCapacity";
-import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch } from "./ui";
+import { Badge, Callout, Card, CodeBlock, Field, Input, Select, Switch } from "./ui";
+import { FolderInput } from "./pickers";
 
 const QUOTA_PRESETS: { value: string; label: string; patch: Partial<ProviderCapacityDraft> }[] = [
   { value: "light", label: "Light background (10 GiB · 2 cores · 1 job)", patch: { storageGiB: 10, workspaceGiB: 5, cpuCores: 2, gpuCount: 0, gpuVramGiB: 0, egressMbps: 25, maxJobs: 1, maxSandboxes: 1 } },
@@ -32,7 +32,6 @@ const TTL_OPTIONS = [
 ];
 
 export function ProviderCapacityCard() {
-  const bridge = useBridge();
   const [preset, setPreset] = useState("light");
   const [shareFolder, setShareFolder] = useState("");
   const [draft, setDraft] = useState<ProviderCapacityDraft>({
@@ -63,10 +62,6 @@ export function ProviderCapacityCard() {
     if (p) setDraft((cur) => ({ ...cur, ...p.patch }));
   };
 
-  const pickFolder = async () => {
-    const r = await bridge.dialog.pickFolder();
-    if (r.ok && !r.cancelled && r.paths.length > 0) setShareFolder(r.paths[0]);
-  };
 
   return (
     <Card
@@ -117,17 +112,12 @@ export function ProviderCapacityCard() {
             />
           </Field>
           <Field label="Shared storage folder (optional)" htmlFor="pc-folder">
-            <div className="row" style={{ gap: 6 }}>
-              <Input
+            <FolderInput
                 id="pc-folder"
                 value={shareFolder}
                 placeholder="No folder selected"
-                onChange={(e) => setShareFolder(e.target.value)}
+                onChange={setShareFolder}
               />
-              <Button size="sm" onClick={() => void pickFolder()}>
-                Pick folder
-              </Button>
-            </div>
           </Field>
         </div>
 

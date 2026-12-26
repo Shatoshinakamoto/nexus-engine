@@ -55,7 +55,9 @@ function Sidebar() {
   const collapsed = useApp((s) => s.sidebarCollapsed);
   const tuning = useApp((s) => s.config?.tuning);
   const prefs = useLayoutPrefs();
-  const visible = visibleNavItems(prefs);
+  // A screen opened from Home or search stays in the menu while it is open, also when the level hides it.
+  const listed = visibleNavItems(prefs);
+  const visible = workspace === "nexus" && !listed.some((n) => n.id === view) ? [...listed, navItem(view)] : listed;
   // `now` ticks once a minute, so the selector stays pure (no Date.now() inside it) and the count still ages out.
   const now = useNow(60_000);
   const auditCount = useApp((s) => s.audit.filter((a) => now - a.ts < 3_600_000 && a.decision === "declined").length);
@@ -97,7 +99,7 @@ function Sidebar() {
                   <span className="nav-label">{n.label}</span>
                   {n.badge ? (
                     <span className="nav-badge">
-                      <Badge tone={n.badge === "Planned" ? "neutral" : "warn"}>{n.badge === "Planned" ? "Soon" : "Exp"}</Badge>
+                      <Badge>{n.badge === "Planned" ? "Soon" : "Exp"}</Badge>
                     </span>
                   ) : null}
                   {n.id === "activity" && auditCount > 0 ? (
@@ -167,23 +169,23 @@ function OfflinePill() {
 function ServicePills() {
   const services = useApp((s) => s.services);
   const order = ["proxy", "runtime", "gateway", "ollama"];
-  const short: Record<string, string> = { proxy: "Proxy", runtime: "Runtime", gateway: "Gateway", ollama: "Ollama" };
+  const sorted = [...services].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const tones = sorted.map((s) => serviceTone(s.state));
+  const up = tones.filter((x) => x === "ok").length;
+  const tone = tones.includes("danger") ? "danger" : tones.includes("warn") ? "warn" : up > 0 ? "ok" : "neutral";
   return (
     <>
       <OfflinePill />
       <div className="status-pills" role="group" aria-label="P2P-AI status">
         <P2pStatusPill />
       </div>
-      <div className="status-pills" role="group" aria-label="Service status">
-        {[...services]
-          .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-          .map((s) => (
-            <button key={s.id} type="button" className="status-pill" onClick={() => navigate("home")} title={`${s.label}: ${STATE_LABEL[s.state]} on port ${s.port}`}>
-              <Dot tone={serviceTone(s.state)} pulse={s.state === "starting"} />
-              {short[s.id]}
-              <span className="sr-only">{STATE_LABEL[s.state]}</span>
-            </button>
-          ))}
+      {/* UIX-10: one pill for all services; Home has a card for each. The worst state sets the colour. */}
+      <div className="status-pills">
+        <button type="button" className="status-pill" onClick={() => navigate("home")} title={sorted.map((s) => `${s.label}: ${STATE_LABEL[s.state]} on port ${s.port}`).join("\n")}>
+          <Dot tone={tone} pulse={sorted.some((s) => s.state === "starting")} />
+          {`${up} of ${sorted.length} running`}
+          <span className="sr-only">{`Services. ${sorted.map((s) => `${s.label}: ${STATE_LABEL[s.state]}`).join(". ")}`}</span>
+        </button>
       </div>
     </>
   );
@@ -213,7 +215,7 @@ function TopBar({ title, onCustomize }: { title: string; onCustomize: () => void
       {/* The visible text is the accessible name (WCAG 2.5.3), so no aria-label is set here. */}
       <button type="button" className="search-trigger" onClick={() => setState({ paletteOpen: true })}>
         <Icon name="search" size={15} />
-        <span className="search-text">Search or run a command…</span>
+        <span className="search-text">Search…</span>
         <kbd>{isMac ? "⌘" : "Ctrl"} K</kbd>
       </button>
       <ServicePills />

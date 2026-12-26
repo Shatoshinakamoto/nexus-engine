@@ -15,7 +15,8 @@
  */
 
 import { useState } from "react";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, KeyValues, Select, Skeleton, fmtBytes } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Field, KeyValues, Select, Skeleton, fmtBytes } from "../components/ui";
+import { NumberInput } from "../components/pickers";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useAsync } from "../lib/store";
 import { GATE_KINDS, MIN_EXPERT_MASS, neuroBody, parseGate, type NeuroModelSettings } from "../lib/neuro";
@@ -81,7 +82,7 @@ function ModelCard({ m, onSaved }: { m: NeuroModelSettings; onSaved: () => void 
           </Field>
           {needsValue ? (
             <Field label="Level" htmlFor={`ng-${m.model}-value`} hint={kind === "tau" ? "0 to 4" : "0.05 to 1 (fraction kept)"}>
-              <Input id={`ng-${m.model}-value`} type="number" inputMode="decimal" step="0.05" value={value} onChange={(e) => setValue(e.target.value)} />
+              <NumberInput id={`ng-${m.model}-value`} type="number" step="0.05" value={value} onChange={(e) => setValue(e.target.value)} />
             </Field>
           ) : null}
         </div>
@@ -91,7 +92,7 @@ function ModelCard({ m, onSaved }: { m: NeuroModelSettings; onSaved: () => void 
             htmlFor={`ng-${m.model}-mass`}
             hint={`Runs only the strongest routed experts until this share of the router weight is covered (${MIN_EXPERT_MASS} to 1; empty is off). Measured over 1,024 tokens: 0.8 costs under 3% perplexity on Granite and about nothing on Qwen3-30B; 0.7 ran Qwen3-30B about 2.4x faster for +0.3%.`}
           >
-            <Input id={`ng-${m.model}-mass`} type="number" inputMode="decimal" step="0.05" placeholder="off" value={mass} onChange={(e) => setMass(e.target.value)} />
+            <NumberInput id={`ng-${m.model}-mass`} type="number" step="0.05" placeholder="off" value={mass} onChange={(e) => setMass(e.target.value)} />
           </Field>
         ) : null}
       </div>

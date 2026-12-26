@@ -14,12 +14,14 @@ import { fuzzyFilter } from "../lib/fuzzy";
 import { navigate, openP2pPage, setState, toast, useApp } from "../lib/store";
 import { p2pPaletteEntries } from "../p2p/model";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
-import { NAV } from "./nav";
+import { GOALS } from "../lib/goals";
+import { PLACES, goTo, type Area } from "../lib/places";
+import { NAV, navItem } from "./nav";
 import type { ServiceId } from "../bridge/types";
 
 interface Command {
   id: string;
-  section: "Go to" | "Actions" | "Services" | "Conversations";
+  section: "What do you want to do?" | "Go to" | "Inside a screen" | "Actions" | "Services" | "Conversations";
   label: string;
   hint?: string;
   icon: IconName;
@@ -31,6 +33,7 @@ export function CommandPalette({ onNewChat, onTheme }: { onNewChat: () => void; 
   const services = useApp((s) => s.services);
   const conversations = useApp((s) => s.conversations);
   const p2pRole = useApp((s) => s.p2pRole);
+  const defaultModel = useApp((s) => s.config?.chat.defaultModel || "llama3.2");
   const bridge = useBridge();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -49,6 +52,12 @@ export function CommandPalette({ onNewChat, onTheme }: { onNewChat: () => void; 
     const list: Command[] = NAV.map((n, i) => ({ id: `go-${n.id}`, section: "Go to", label: n.label, hint: i < 9 ? `Ctrl ${i + 1}` : undefined, icon: n.icon, run: () => navigate(n.id) }));
     // X5: Ctrl/Cmd K searches both menus; P2P-AI Network pages open the P2P-AI workspace.
     for (const e of p2pPaletteEntries(p2pRole)) list.push({ id: e.id, section: "Go to", label: e.label, icon: "globe", run: () => openP2pPage(e.page) });
+    // UIX-10: goals and every tab inside a screen, so search reaches the exact place.
+    for (const g of GOALS) list.push({ id: `goal-${g.id}`, section: "What do you want to do?", label: g.title, icon: g.icon, run: () => g.run(defaultModel) });
+    for (const area of Object.keys(PLACES) as Area[]) {
+      const place = PLACES[area];
+      for (const [tab, label] of Object.entries(place.tabs)) list.push({ id: `tab-${area}-${tab}`, section: "Inside a screen", label: `${place.title} › ${label}`, icon: navItem(place.view).icon, run: () => goTo(area, tab) });
+    }
     list.push(
       { id: "new-chat", section: "Actions", label: "New chat", hint: "Ctrl N", icon: "plus", run: onNewChat },
       { id: "theme-dark", section: "Actions", label: "Theme: dark", icon: "moon", run: () => onTheme("dark") },
@@ -80,7 +89,7 @@ export function CommandPalette({ onNewChat, onTheme }: { onNewChat: () => void; 
       list.push({ id: `conv-${c.id}`, section: "Conversations", label: c.title, icon: "chat", run: () => setState({ view: "chat", activeConversation: c.id }) });
     }
     return list;
-  }, [services, conversations, bridge, onNewChat, onTheme, p2pRole]);
+  }, [services, conversations, bridge, onNewChat, onTheme, p2pRole, defaultModel]);
 
   const results = useMemo(() => {
     const pull = /^pull\s+(.+)$/i.exec(query.trim());
