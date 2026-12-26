@@ -1688,7 +1688,7 @@ mod tests {
         };
         let r = ask(json!({"level": "local", "ledger": "/etc", "max_minutes_per_day": 1440}));
         assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Turn on lessons between your models?", Some("Turn on")));
-        assert_eq!(r.body, json!({"level": "local"}));
+        assert_eq!(r.body["body"], json!({"level": "local"}));
         assert!(r.detail[1].starts_with("Nothing leaves this computer") && !r.detail.concat().contains("/etc"));
         assert_eq!(ask(json!({"level": "suggest"})).title, "Only suggest lessons?");
         assert_eq!(ask(json!({"run": true})).title, "Give one lesson now?");

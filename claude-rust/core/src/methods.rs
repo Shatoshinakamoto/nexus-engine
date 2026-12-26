@@ -241,7 +241,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 195] = [
+pub const RUNTIME_ACTIONS: [&str; 197] = [
     "health",
     "models",
     "safeguardsGet",
@@ -494,7 +494,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 76] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
