@@ -33,7 +33,7 @@
 - Sweep modes, latency, native formats, Rubik's cube runtime and runtime methods: rows checked against the code and
   closed with their test, or marked with what they wait for.
 
-Run: [`@@ID@@`](../HistoryTest/runs/@@ID@@/RUN.md).
+Run: [`2026-12-26_175528Z_runtime_920c0dd`](../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md).
 
 ## 2026-12-26 - Texts, switches and pages say what the code does
 

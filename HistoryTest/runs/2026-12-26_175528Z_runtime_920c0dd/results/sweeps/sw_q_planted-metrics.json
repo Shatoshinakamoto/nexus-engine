@@ -1,0 +1,126 @@
+{
+  "schema": "nexus-bench-metrics/1",
+  "harness": "sweep-bench",
+  "metrics": [
+    {
+      "name": "correct_ratio",
+      "value": 1.0,
+      "unit": "",
+      "context": "until_ranked_k3, 4 questions"
+    },
+    {
+      "name": "tokens_in",
+      "value": 297.75,
+      "unit": "tokens",
+      "context": "until_ranked_k3, 4 questions, mean"
+    },
+    {
+      "name": "tokens_out",
+      "value": 45.25,
+      "unit": "tokens",
+      "context": "until_ranked_k3, 4 questions, mean"
+    },
+    {
+      "name": "cycles",
+      "value": 1.0,
+      "unit": "",
+      "context": "until_ranked_k3, 4 questions, mean"
+    },
+    {
+      "name": "wall_s",
+      "value": 20.325,
+      "unit": "s",
+      "context": "until_ranked_k3, 4 questions, mean per question"
+    },
+    {
+      "name": "correct_ratio",
+      "value": 1.0,
+      "unit": "",
+      "context": "carry_ranked_k3, 4 questions"
+    },
+    {
+      "name": "tokens_in",
+      "value": 297.75,
+      "unit": "tokens",
+      "context": "carry_ranked_k3, 4 questions, mean"
+    },
+    {
+      "name": "tokens_out",
+      "value": 45.25,
+      "unit": "tokens",
+      "context": "carry_ranked_k3, 4 questions, mean"
+    },
+    {
+      "name": "cycles",
+      "value": 1.0,
+      "unit": "",
+      "context": "carry_ranked_k3, 4 questions, mean"
+    },
+    {
+      "name": "wall_s",
+      "value": 19.825,
+      "unit": "s",
+      "context": "carry_ranked_k3, 4 questions, mean per question"
+    },
+    {
+      "name": "correct_ratio",
+      "value": 0.75,
+      "unit": "",
+      "context": "until_seq_k3, 4 questions"
+    },
+    {
+      "name": "tokens_in",
+      "value": 763.5,
+      "unit": "tokens",
+      "context": "until_seq_k3, 4 questions, mean"
+    },
+    {
+      "name": "tokens_out",
+      "value": 63.5,
+      "unit": "tokens",
+      "context": "until_seq_k3, 4 questions, mean"
+    },
+    {
+      "name": "cycles",
+      "value": 2.75,
+      "unit": "",
+      "context": "until_seq_k3, 4 questions, mean"
+    },
+    {
+      "name": "wall_s",
+      "value": 41.85,
+      "unit": "s",
+      "context": "until_seq_k3, 4 questions, mean per question"
+    },
+    {
+      "name": "correct_ratio",
+      "value": 0.75,
+      "unit": "",
+      "context": "carry_seq_k3, 4 questions"
+    },
+    {
+      "name": "tokens_in",
+      "value": 449.75,
+      "unit": "tokens",
+      "context": "carry_seq_k3, 4 questions, mean"
+    },
+    {
+      "name": "tokens_out",
+      "value": 65.75,
+      "unit": "tokens",
+      "context": "carry_seq_k3, 4 questions, mean"
+    },
+    {
+      "name": "cycles",
+      "value": 2.25,
+      "unit": "",
+      "context": "carry_seq_k3, 4 questions, mean"
+    },
+    {
+      "name": "wall_s",
+      "value": 28.775,
+      "unit": "s",
+      "context": "carry_seq_k3, 4 questions, mean per question"
+    }
+  ]
+}

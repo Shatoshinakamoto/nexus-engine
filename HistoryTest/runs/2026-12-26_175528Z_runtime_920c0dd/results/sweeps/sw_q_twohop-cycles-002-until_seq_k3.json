@@ -1,0 +1,55 @@
+[
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 0,
+  "generated_tokens": 38,
+  "ms": 23362.136943999998,
+  "outcome": "confirm_failed",
+  "prompt_tokens": 496,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In May, the mountain trail received new funding.",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 2,
+  "ms": 12412.80671,
+  "outcome": "not_found",
+  "prompt_tokens": 291,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s03",
+   "s04",
+   "s05"
+  ]
+ },
+ {
+  "cycle": 2,
+  "generated_tokens": 2,
+  "ms": 13079.114868999999,
+  "outcome": "not_found",
+  "prompt_tokens": 281,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s06",
+   "s07",
+   "s08"
+  ]
+ },
+ {
+  "cycle": 3,
+  "generated_tokens": 2,
+  "ms": 13556.975344,
+  "outcome": "not_found",
+  "prompt_tokens": 320,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s09",
+   "s10",
+   "s11"
+  ]
+ }
+]

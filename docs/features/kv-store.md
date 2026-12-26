@@ -108,7 +108,7 @@ Each head then reads only the pages with the highest limits. The first page, the
 page are always read. Below 512 cached tokens nothing is skipped.
 
 This changes answers now and then, so it is off by default. Twelve planted questions over a 2,000-token prompt, cloud,
-4 vCPU, 2026-12-26 ([run](@@RUN@@)):
+4 vCPU, 2026-12-26 ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
 
 | Model | Pages read | Time per token | Right | Same text as all pages |
 |---|---|---|---|---|

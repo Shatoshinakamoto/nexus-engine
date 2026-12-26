@@ -53,7 +53,7 @@ The reply holds `answers` (`seed`, `text`, `tokens`, `finish_reason`), `batched`
 
 ## 5. Measured
 
-Cloud, 4 vCPU, 2026-12-26 ([run](@@RUN@@)).
+Cloud, 4 vCPU, 2026-12-26 ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)).
 
 - **Quality.** Qwen2.5-Coder-1.5B Q8_0, 20 easy LiveCodeBench v6 problems, temperature 0.7, three answers each: one answer
   solves 25% (95% interval 11 to 47), the best of three 35% (18 to 57). The set is small, so read this as a direction.
@@ -83,4 +83,4 @@ None added (axum, serde and tokio were in use).
 ## 9. Test evidence
 
 `crates/nexus-runtime/tests/runtime_leftovers.rs`, `tests/sweep_routes_http.rs`
-(`alternatives_and_carried_state_over_http`), [run](@@RUN@@).
+(`alternatives_and_carried_state_over_http`), [run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md).

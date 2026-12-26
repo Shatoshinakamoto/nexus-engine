@@ -6,7 +6,7 @@
 - **What changed:** ONNX and whisper.cpp files, which may come from strangers, are now read by our own small parsers. Neither runs anything from the file. Sizes, counts and offsets are checked before memory is reserved or read; external data of an ONNX file must be a plain file name in the same folder. The alternatives route refuses unknown fields, writes at most 8 answers, and sends every message and answer through the same content gates as chat.
 - **Why it is secure now:** input from outside is checked against fixed limits before use (NIST SP 800-53 SI-10, OWASP ASVS V5), and one request cannot take unlimited memory (SC-5).
 - **Residual risk:** a well-formed file can still hold a bad model; only load files from sources you trust.
-- **Verification:** unit tests with cut-off, oversized and hostile files in both readers; `tests/sweep_routes_http.rs` for the route; [run](../HistoryTest/runs/@@ID@@/RUN.md)
+- **Verification:** unit tests with cut-off, oversized and hostile files in both readers; `tests/sweep_routes_http.rs` for the route; [run](../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)
 
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch

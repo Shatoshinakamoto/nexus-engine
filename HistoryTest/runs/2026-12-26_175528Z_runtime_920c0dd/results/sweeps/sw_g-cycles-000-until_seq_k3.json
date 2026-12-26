@@ -1,0 +1,54 @@
+[
+ {
+  "cycle": 0,
+  "generated_tokens": 39,
+  "ms": 50990.625636,
+  "outcome": "unparsed",
+  "prompt_tokens": 270,
+  "raw": "EVIDENCE: \"The lighthouse door is painted violet every spring by the keeper, Mara Lind.\"\nNOTE: The lighthouse door is painted violet every spring by the keeper, Mara Lind.",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 21,
+  "ms": 50004.128916,
+  "outcome": "unparsed",
+  "prompt_tokens": 292,
+  "raw": "EVIDENCE: \"The lighthouse door is painted violet every spring by the keeper, Mara Lind.\"",
+  "slice_ids": [
+   "s03",
+   "s04",
+   "s05"
+  ]
+ },
+ {
+  "cycle": 2,
+  "generated_tokens": 39,
+  "ms": 52051.801188,
+  "outcome": "unparsed",
+  "prompt_tokens": 294,
+  "raw": "EVIDENCE: \"The lighthouse door is painted violet every spring by the keeper, Mara Lind.\"\nNOTE: The lighthouse door is painted violet every spring by the keeper, Mara Lind.",
+  "slice_ids": [
+   "s06",
+   "s07",
+   "s08"
+  ]
+ },
+ {
+  "cycle": 3,
+  "generated_tokens": 26,
+  "ms": 50276.487938000006,
+  "outcome": "unparsed",
+  "prompt_tokens": 299,
+  "raw": "EVIDENCE: \"violet\"\nNOTE: The lighthouse door is painted violet every spring by the keeper, Mara Lind.",
+  "slice_ids": [
+   "s09",
+   "s10",
+   "s11"
+  ]
+ }
+]

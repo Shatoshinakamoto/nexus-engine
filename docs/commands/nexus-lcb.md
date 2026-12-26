@@ -101,7 +101,7 @@ python3 -I scripts/lcb/nexus_lcb.py run --problems smoke.jsonl --out s.jsonl --r
 ```
 
 What it saves is the test time, not the writing time. On 10 easy problems with Qwen2.5-Coder-1.5B the samples and grades
-were the same as with `gen` and `eval`, and testing was 2.8 s of 150 s ([run](@@RUN@@)).
+were the same as with `gen` and `eval`, and testing was 2.8 s of 150 s ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)).
 
 `speed` output (JSON): `pairs`, `identical_completions`, `all_identical`, `differing` (first 20 ids), `a_tok_per_s`,
 `b_tok_per_s`, `throughput_ratio` (B/A over all completion tokens and wall seconds, prefill included),

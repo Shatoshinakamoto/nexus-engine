@@ -471,7 +471,7 @@ runtime judged the work too small for its shared path, because it counted only t
 each session already holds. With enough work, all sessions of a step go through one pass that reads each shared page
 once for all of them. Every number is the same, bit for bit.
 
-Qwen2.5-0.5B Q8_0, 4,096 shared tokens, one decode step, cloud, 4 vCPU ([run](@@RUN@@)):
+Qwen2.5-0.5B Q8_0, 4,096 shared tokens, one decode step, cloud, 4 vCPU ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
 
 | Sessions | Before | Now | Faster |
 |---|---|---|---|

@@ -390,7 +390,7 @@ decides whether it should default on).
 ### Results: carried state against notes (EXP-SWP-05, cloud, 2026-12-26)
 
 Qwen2.5-Coder-1.5B Q8_0, `tests/real/runtime/sweep_bench.py`, 4 planted and 2 two-hop questions, 3 slices per cycle
-([run](@@RUN@@)):
+([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
 
 | Order | Memory between cycles | Right | Wrong stops | Prompt tokens read |
 |---|---|---|---|---|

@@ -54,7 +54,7 @@ sequenceDiagram
   its own graph; the ONNX graph is only used to find the names of the weights, which exporters replace by numbers, and is
   never executed. Names from Optimum and from the ONNX Runtime GenAI builder are known. External data files work.
   Quantised exports are refused by name, and BERT-type encoders are refused with a hint to use their GGUF. The export of
-  SmolLM2-135M-Instruct writes the same tokens as its safetensors folder ([run](@@RUN@@)).
+  SmolLM2-135M-Instruct writes the same tokens as its safetensors folder ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)).
 - **whisper.cpp files** (`NFL-7`, 2026-12-26). `ggml-*.bin`, full precision or quantised, in the models folder or in a
   `whisper*` folder of its own, works for transcription as the Hugging Face folder of the same model does. Sizes, word
   list and weights come from the one file (`speech_whisper_ggml.rs`).

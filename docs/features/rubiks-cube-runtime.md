@@ -232,13 +232,13 @@ greedy decoding. When too few drafts are accepted, the draft gets wider; at full
 
 **It is slower, so nothing turns it on.** Cloud, 4 vCPU, 2026-12-26: Qwen2.5-0.5B ran at 0.39 to 0.76 times the speed of
 plain decoding, and Qwen2.5-Coder-1.5B at 0.48 to 0.50 times, for every mix that proposed drafts. The text was
-identical in every run ([run](@@RUN@@)). It is kept as a switch because a computer whose memory is the limit may differ.
+identical in every run ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)). It is kept as a switch because a computer whose memory is the limit may differ.
 
 ### Models larger than memory: several chats share each read (RCR-7)
 
 When a model does not fit in memory, every decode step reads its weights from the drive again. Chats that are served
 together (`--max-sessions`) go through each layer in one pass, so they share that read. Qwen2.5-Coder-1.5B Q8_0 (1.9 GB)
-with 1.2 GB of memory (Linux memory cgroup), cloud, 2026-12-26 ([run](@@RUN@@)):
+with 1.2 GB of memory (Linux memory cgroup), cloud, 2026-12-26 ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
 
 | Chats at once | Read from the drive per token | Time per token |
 |---|---|---|
