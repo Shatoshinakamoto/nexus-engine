@@ -26,6 +26,8 @@
   picture, music and speech engines first and ask the planner again; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` also idle chat
   models. Each step runs once per request. Measured: a 1,024-pixel picture that was refused after another engine had been
   used is now made, in 64 s with loading ([section 2m](features/media-job-planner.md)).
+- **Loaded models and eject** now also list and eject the Sana, SDXL and InstructPix2Pix picture engines
+  (`GET /api/ps`, `keep_alive: 0`), which live outside the list added by the loaded-models change.
 - Licence ids `ltx-2-community` and `ltx-2x-community`, names from model cards (`aliases`), and a sentence about revenue and
   user limits (`notice`) that NEXUS Desktop shows before a licence is ticked or a model is downloaded (LTX-E26).
 
@@ -81,6 +83,39 @@ Run: [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../HistoryTest/runs/2026-
   GGUF files and Ollama models were never affected.
 
 Run: [`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
+
+### Added
+- **Models > Loaded** in NEXUS Desktop: all models in memory, from the runtime and from Ollama, with an Eject button on every
+  row, "Eject all", the time until each one is unloaded, and a memory bar. The status bar opens it, also when RAM is not low
+  ([page](features/lm-studio-model-management.md)).
+- The runtime unloads a model after 30 minutes without use (`NEXUS_MODEL_IDLE_SECS`) and unloads idle models when the
+  computer runs short of RAM (`NEXUS_MODEL_FREE_FLOOR_MB`) ([page](features/model-residency-budget.md)).
+- `GET /api/ps` of the runtime: names, memory, use and idle time of each model, the loaded image, music and speech engines,
+  and memory totals (`nexus_*` fields). An unload answers `nexus_unloaded` and `nexus_in_use`.
+
+### Changed
+- `NEXUS_RESIDENCY_BUDGET_MB` is on by default: loaded models share 60 % of the RAM. An invalid value keeps this default
+  (before: no limit). `0` or `off` removes the budget.
+- Old models are unloaded before the new one is read, not after.
+- `GET /api/ps` of the proxy lists the runtime's models together with Ollama's.
+
+### Fixed
+- Ejecting a model under its listed name (`foo.nxm`) answered "done" but unloaded nothing, and a time limit set under that
+  name had no effect.
+- No Eject button appeared for models whose listed name differs from their loaded name.
+- "Loaded in memory" asked only Ollama, and kept showing an old model when a refresh failed.
+- The weight pages of idle models were never released while the desktop was open, because its own status questions counted
+  as use ([page](features/idle-suspension.md)).
+- Freed memory stayed with the process after an eject. Three small models left 539 MiB behind; now 63 MiB.
+- Each model planned its private copy as if no other model was loaded.
+- Every model list read every `.nxm` file completely from the disk.
+- A picture in a chat reached the model only with the first question. The proxy left it out of every later request, also in a
+  new chat. Every request sends its pictures now; a picture that is in one request several times still goes once
+  ([page](features/nexus-proxy.md)).
+- Saving a quorum from the designer failed with 422, because the desktop sent `seats` and the runtime reads `members`. The
+  designer and the import now also say which ids and members the runtime accepts.
 
 ## 2026-12-26 - Plain-text sheets in results, settings, reports, the agent and the Develop tab (OMS-E2 to OMS-E10)
 

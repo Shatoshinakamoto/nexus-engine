@@ -148,7 +148,7 @@ impl ReleasePolicy {
 }
 
 /// Parses one bounded whole-number environment value (CWE-20).
-fn read_bounded(name: &str, default: u64, max: u64) -> u64 {
+pub(crate) fn read_bounded(name: &str, default: u64, max: u64) -> u64 {
     match std::env::var(name) {
         Err(_) => default,
         Ok(v) => match v.trim().parse::<u64>() {
