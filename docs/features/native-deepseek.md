@@ -92,18 +92,22 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
 
 ## 6. Limitations and known risks
 
-- **Speed**: about 0.8 tokens/s for the 16B Lite (q4_0) on 4 cloud vCPUs. Since `NRT-4` the prompt goes through the
-  batched pass (MLA projections and experts shared across the prompt's tokens, results bit-identical), 2.4-3.3x faster
-  prefill on the Lite model.
-- **Models larger than half the RAM prefill token by token.** For the 671B read from disk the batched pass was slower
-  (260 s and 346 s to the first token against 176-197 s token by token), so the engine skips it when the weights are
-  more than half the physical RAM. `NEXUS_BATCHED_FORWARD=1` forces it, `=0` turns it off everywhere.
+- **Speed** (16B Lite, Q4_K_M, 4 cloud vCPUs, 2026-12-26): a prompt of 949 tokens takes 72 s, then 4.9 tokens/s; with
+  `NEXUS_CPU_KERNELS=int16` 35 s and 7.1 tokens/s. The attention step works on many tokens and heads at once since
+  `BML-14` ([latency fast paths](latency-fast-paths.md)), with the same results; `NEXUS_MLA_BLOCK=0` is the way back.
+- **Models larger than half the RAM** read their prompts one token at a time until 2026-12-26, because of one measurement:
+  18 prompt tokens of the 671B took 260 s and 346 s in a block and 176 to 197 s one at a time. That prompt was short, and
+  blocks ran their experts on one core (a fault, fixed). Now the length decides: the 671B reads prompts from 52 tokens on
+  in passes of up to 512, the Lite model from 18 tokens on ([how prompts are read](prompt-blocks.md)). Not measured on the
+  671B yet. `NEXUS_BATCHED_FORWARD=1` uses passes for every prompt, `=0` for none.
 - **Weight prefetch is opt-in** (`NEXUS_EXPERT_PREFETCH=1`). It paged weights in from 32 threads ahead of use; on the
   owner's PC it made the 671B slower (472 s against 346 s batched; token by token gave no token in 25 minutes), so it is
   off by default ([`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md)).
-- **Ordered reader (DRV-6, opt-in)**: `NEXUS_ORDERED_READER=1` instead uses ONE background reader that pages the next
-  layer and the chosen experts in, in file order, so it does not compete with the demand faults; it replaces the
-  prefetch above when both are set. Not yet timed on the 671B (see [drive safeguards](drive-safeguards.md)).
+- **Ordered reader (DRV-6)**: ONE background reader brings the next layer and the chosen experts into memory in file
+  order, so it does not compete with the demand faults. On Linux it starts by itself for a model larger than half the RAM
+  since 2026-12-26 (the Lite model with 6 GB of memory writes 1.54 instead of 1.26 tokens/s); on Windows
+  `NEXUS_ORDERED_READER=1` turns it on. It replaces the prefetch above when both are switched on. See
+  [how prompts are read](prompt-blocks.md) and [drive safeguards](drive-safeguards.md).
 - **Hot expert copies (DRV-5, opt-in)**: `NEXUS_HOT_EXPERT_CACHE=<GiB>` keeps RAM copies of experts read at least
   3 times, so a model larger than RAM stops re-reading its hot experts from the drive. Not with elastic precision.
 - **Profiling**: `NEXUS_LAYER_PROFILE=1` prints the time spent in attention, MoE blocks, routed experts and dense FFNs.
