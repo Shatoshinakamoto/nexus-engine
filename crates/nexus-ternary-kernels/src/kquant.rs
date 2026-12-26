@@ -149,7 +149,7 @@ pub fn bf16_to_f32(bits: u16) -> f32 {
 }
 
 #[inline]
-fn reduce_lanes(a: &[f32; 8]) -> f32 {
+pub(crate) fn reduce_lanes(a: &[f32; 8]) -> f32 {
     ((a[0] + a[4]) + (a[2] + a[6])) + ((a[1] + a[5]) + (a[3] + a[7]))
 }
 
@@ -217,7 +217,7 @@ fn check_args(
 // ---------------------------------------------------------------------------------------------------------------
 
 /// Lane-reduced sum of each 32-element slice of `x` (Q4_K's min term), computed once per matvec.
-fn xsums32(x: &[f32]) -> Vec<f32> {
+pub(crate) fn xsums32(x: &[f32]) -> Vec<f32> {
     x.as_chunks::<32>()
         .0
         .iter()

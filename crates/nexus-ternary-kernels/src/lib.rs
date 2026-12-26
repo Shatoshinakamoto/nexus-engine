@@ -41,6 +41,9 @@ pub mod grouped;
 pub mod kquant;
 pub mod mount_probe;
 pub mod ops;
+// BML-13: kernels for 2 to 8 inputs at once behind `NEXUS_PANEL_KERNELS`; remove this line and the BML-13 block in
+// nexus-runtime `matvec_tensor_batch` to drop them.
+pub mod panel;
 pub mod simd;
 pub mod ssm;
 
