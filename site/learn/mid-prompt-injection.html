@@ -38,7 +38,7 @@
 <details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html" aria-current="page">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -47,7 +47,7 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Adding a message while the model answers</span></p>
 <article class="content prose">
 <h1 id="adding-a-message-while-the-model-answers">Adding a message while the model answers</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Tested with several real models on Linux, and in the desktop window on Windows after three failed tries. How well a model follows the added message depends on the model.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/mid-prompt-injection.html">See it move: Mid-prompt injection</a><a class="pill" href="../reference/features/mid-prompt-injection.html">Full reference: Mid-prompt injection on every runtime</a><a class="pill" href="../reference/features/mid-prompt-extensions.html">Full reference: Mid-prompt extensions</a><a class="pill" href="../tutorials/mid-prompt-injection.html">Follow along: Change the question mid-answer</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Tested with several real models on Linux, and in the desktop window on Windows after three failed tries. A model may still ignore the added message.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/mid-prompt-injection.html">See it move: Mid-prompt injection</a><a class="pill" href="../reference/features/mid-prompt-injection.html">Full reference: Mid-prompt injection on every runtime</a><a class="pill" href="../reference/features/mid-prompt-extensions.html">Full reference: Mid-prompt extensions</a><a class="pill" href="../tutorials/mid-prompt-injection.html">Follow along: Change the question mid-answer</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>If you correct a friend in the middle of a sentence, they do not leave the room and start the talk again. They take
@@ -59,9 +59,9 @@ already read still in memory. This is called <strong>mid-prompt injection</stron
 <a href="../lab/mid-prompt-injection.html">as a picture</a>.</p>
 <h2 id="what-you-can-do-with-it">What you can do with it</h2>
 <ul>
-<li>Correct a question, or stop a long answer with &quot;Stop, give me only the result&quot;.</li>
-<li>Queue a follow-up that waits until the answer is finished.</li>
-<li>Give the model news, and let it go on with the same answer.</li>
+<li>Correct a question, or say &quot;Stop, give me only the result&quot;.</li>
+<li>Queue a follow-up for after the answer.</li>
+<li>Give the model news, and let the same answer go on.</li>
 <li>Take the message back.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
@@ -104,11 +104,12 @@ reply</strong> (Ollama).</p>
 <li>You send your text to <code>POST /v1/nexus/sessions/{id}/inject</code>. The reply says how many word pieces (tokens) were queued.</li>
 <li>Before the next step the runtime closes the model's turn, adds your message as a new user turn in the model's own
 chat format, and opens a new turn for the model.</li>
-<li>The model reads only the new message. The conversation before it is already in its working memory.</li>
+<li>The model reads only the new message. The conversation before it is already in its working memory. Example: a
+question of 44 tokens, 22 tokens of answer, a message of 16. Starting again would read 82 tokens. This reads 16.</li>
 <li>The last line of the answer lists where each message entered (<code>nexus_injections_applied</code>).</li>
 </ol>
-<p><strong>What happens to the text already written?</strong> It stays, and the model can see it. Text appears in blocks, because a
-safety filter holds back up to about 256 bytes. So a few more words from before your message may still arrive after it.</p>
+<p><strong>What happens to the text already written?</strong> It stays, and the model can see it. A safety filter holds back up to about
+256 bytes, so a few words from before your message may still arrive after it.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -155,7 +156,8 @@ of the text to keep (<code>nexus_rollback</code>). The runtime keeps up to 8 suc
 <li><strong>Rewind:</strong> <code>POST /v1/nexus/sessions/{id}/rewind</code> replaces the question. The answer starts again, but the unchanged beginning is not read twice.</li>
 <li><strong>Branch:</strong> <code>POST /v1/nexus/sessions/{id}/branch</code> answers &quot;what if I had said this?&quot; separately, while the first answer goes on.</li>
 </ul>
-<p>The desktop has a button for undo only. The other three are for programs.</p>
+<p>The desktop has a button for undo only. The other three are for programs. So are two more: the result of a tool
+(<code>&quot;as&quot;: &quot;tool_result&quot;</code>), and <code>/authors</code>, which gives a second program its own address and puts a name before its text.</p>
 <h2 id="which-models-and-modes">Which models and modes</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -195,7 +197,8 @@ message was identical, token for token, to a session that had the message from t
 Three smaller models <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md" rel="noopener noreferrer" class="src-link">wrote END at once</a> when asked to write it after 12.</li>
 <li><strong>Windows.</strong> In the real desktop window <strong>Add to answer</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md" rel="noopener noreferrer" class="src-link">passed</a>
 after three failed tries that led to fixes (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md" rel="noopener noreferrer" class="src-link">one of them</a>).
-The other choices <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md" rel="noopener noreferrer" class="src-link">passed on Windows</a> in a browser instead of the app window.</li>
+The other choices <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md" rel="noopener noreferrer" class="src-link">passed on Windows</a> in a browser instead of the app window.
+Undo of a message already read was tried in the desktop page <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md" rel="noopener noreferrer" class="src-link">on Linux only</a>.</li>
 </ul>
 <h2 id="try-it">Try it</h2>
 <p>Start an answer in one terminal and copy the session number from its first line:</p>
@@ -207,7 +210,7 @@ The other choices <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob
 <aside class="callout secure"><p class="callout-title">Who may do it</p><div class="callout-body">
 <ul>
 <li>Whoever knows the session number can add to that answer. The number is random (128 bits), is sent only to the program
-that opened the answer, and stops working when the answer ends (CWE-330, CWE-613). The API asks for no password here.</li>
+that opened the answer, and stops working when the answer ends (CWE-330, CWE-613). No password is asked.</li>
 <li>Your text is always read as text. Typing a control mark of the chat format does not create a new turn (CWE-74).</li>
 <li>In the NEXUS runtime, added text passes the same content check as a normal question.</li>
 <li>Limits: 32 KiB and 4,096 tokens waiting for one answer, 256 open answers.</li>
@@ -215,10 +218,12 @@ that opened the answer, and stops working when the answer ends (CWE-330, CWE-613
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li>The model may ignore or misread your message, like any other message.</li>
-<li>For Ollama models it is a restart: the model reads the whole conversation again, up to 8 times for one answer.</li>
+<li>The model may ignore or misread your message.</li>
+<li>For Ollama models it is a restart: the model reads the whole conversation again, up to 8 times for one answer.
+Waiting for the end of the sentence, undo, settings, rewind and branch do not work there.</li>
+<li>An answer opened for messages does not use <a href="serving-engine-kv-batching-speculative.html">guessing ahead</a>, which can be faster.</li>
 <li>Once the answer has ended, the number answers &quot;404&quot;. Send a normal message then.</li>
-<li>Short answers are often finished before you can press the button.</li>
+<li>Short answers are often finished before you can add anything.</li>
 </ul>
 </div></aside>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">

@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html" aria-current="page">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -98,7 +98,7 @@ without ever making one of them.</p>
 <tr>
 <td><code>.nxm</code> version 2</td>
 <td>The same model inside eight sections</td>
-<td><code>nexus-ollama compile</code></td>
+<td><code>nexus-ollama compile</code>, the desktop (its choice <strong>.nxm v2.1 bundle</strong> writes this file: one model, no signature)</td>
 <td>The runtime</td>
 <td>Tested. Brings nothing extra for a plain text model</td>
 </tr>
@@ -169,7 +169,7 @@ without ever making one of them.</p>
 </tr>
 <tr>
 <td>Swarm manifest</td>
-<td>A list of fingerprints, one for each slice of a shared model</td>
+<td>A list of fingerprints, one for each slice of a shared GGUF model</td>
 <td>Computers that share models</td>
 <td>Off by default, see <a href="peer-swarm.html">the peer swarm</a></td>
 </tr>
@@ -252,8 +252,8 @@ also write a new fingerprint. Only a <strong>signature</strong> from a key you t
 </ul>
 </div></aside>
 <aside class="callout formula"><p class="callout-title">How much the lossless packer saves</p><div class="callout-body">
-<p>The packer <code>nexus-weightpack</code> saved about 34 % on three BF16 and F16 files, 7.4 % on a Q8_0 file and 5.7 % on a Q4_K_M
-file. Packing a fine-tune against its base model left 141 of 269 million bytes. Every file came back identical:
+<p>With small models the packer <code>nexus-weightpack</code> saved about 34 % on three BF16 and F16 files, 7.4 % on a Q8_0 file and
+5.7 % on a Q4_K_M file. Packing a fine-tune against its base model left 141 of 269 million bytes. Every file came back identical:
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_062345Z_weightpack-bench_a55595d/RUN.md" rel="noopener noreferrer" class="src-link">sizes</a> and
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md" rel="noopener noreferrer" class="src-link">fine-tune</a>, both on a Linux cloud computer.</p>
 </div></aside>

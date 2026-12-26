@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html" aria-current="page">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -47,7 +47,7 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Model files and formats</span><span class="sep">/</span><span>Running the model files you already have</span></p>
 <article class="content prose">
 <h1 id="running-the-model-files-you-already-have">Running the model files you already have</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Archived runs loaded GGUF files, a split set, an Ollama store and a small safetensors folder directly. No archived run loads from an LM Studio folder.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill" href="../reference/features/direct-model-loading.html">Full reference: Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pill" href="../reference/features/native-kquant-kernels.html">Full reference: Native K-quant and BF16 kernels</a><a class="pill" href="../reference/features/native-lowbit-kernels.html">Full reference: Native low-bit GGUF kernels (BML-1) and short verify windows</a><a class="pill" href="../reference/features/native-prequant-safetensors.html">Full reference: Pre-quantised safetensors checkpoints</a><a class="pill" href="../tutorials/direct-native-formats.html">Follow along: Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Archived runs loaded GGUF files, a split set, an Ollama store and small safetensors folders directly. No archived run loads from an LM Studio folder.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill" href="../reference/features/direct-model-loading.html">Full reference: Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pill" href="../reference/features/native-kquant-kernels.html">Full reference: Native K-quant and BF16 kernels</a><a class="pill" href="../reference/features/native-lowbit-kernels.html">Full reference: Native low-bit GGUF kernels (BML-1) and short verify windows</a><a class="pill" href="../reference/features/native-prequant-safetensors.html">Full reference: Pre-quantised safetensors checkpoints</a><a class="pill" href="../tutorials/direct-native-formats.html">Follow along: Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>You may already have AI models on your computer: a downloaded GGUF file, or models installed by Ollama or LM Studio.
@@ -88,8 +88,8 @@ Some files are used straight from the disk. For others the program rewrites the 
 </tr>
 <tr>
 <td>Extra folders of your choice</td>
-<td>Off</td>
-<td><code>NEXUS_DIRECT_DIRS</code>, at most 8 folders</td>
+<td>None</td>
+<td><strong>Allow-listed model folders</strong> in the same tab (newer than the public download), or <code>NEXUS_DIRECT_DIRS</code>. Together at most 8</td>
 </tr>
 <tr>
 <td>Hugging Face download folder, llamafile programs</td>
@@ -150,9 +150,20 @@ server starts.</p>
 <td><code>.cache/nexus/models</code> in your home folder</td>
 <td><code>hf--owner--name</code></td>
 </tr>
+<tr>
+<td>Your extra folders</td>
+<td>As set above</td>
+<td><code>dir--</code> in front of the file name</td>
+</tr>
+<tr>
+<td>NEXUS Database model folder (holds <code>model.nxdbp</code>)</td>
+<td>The models folder, extra folders</td>
+<td>Folder name</td>
+</tr>
 </tbody>
 </table></div>
-<p>The public download v0.1.0-alpha.4 looks only into the models folder itself, not into folders below it.</p>
+<p>The public download v0.1.0-alpha.4 looks only into the models folder itself, not into folders below it. The source code of
+today also takes the original name (<code>qwen2.5:0.5b</code>) or the full path of a listed file where a chat request names its model.</p>
 <h2 id="how-loading-works-step-by-step">How loading works, step by step</h2>
 <figure class="diagram"><a class="only-dark" href="../diagrams/b6f3c281718d75cc-dark.svg" title="Open the diagram at full size"><img src="../diagrams/b6f3c281718d75cc-dark.svg" alt="A file is read, checked, and each table of numbers is either used from the file or rewritten once in memory" loading="lazy"></a><a class="only-light" href="../diagrams/b6f3c281718d75cc-light.svg" title="Open the diagram at full size"><img src="../diagrams/b6f3c281718d75cc-light.svg" alt="A file is read, checked, and each table of numbers is either used from the file or rewritten once in memory" loading="lazy"></a></figure>
 <ol>
@@ -173,8 +184,9 @@ cannot compute with. The limit is the installed memory less one eighth less 2 Gi
 <p>Both rules and the types IQ1 to IQ3 are newer than the public download. <code>NEXUS_LOWBIT_NATIVE</code> and <code>NEXUS_KQUANT_NATIVE</code>
 change the rules by hand.</p>
 <p><strong>Model families.</strong> GGUF files of Llama, Mistral, Qwen 2 to 3.5, Gemma 1 to 4, Phi-3, GLM-4, Granite, gpt-oss,
-DeepSeek 2 and 3, Mamba, Jamba and LFM2 are known to the code. Safetensors folders get only the plain Llama rules,
-also for expert mixtures and Mamba layers; the special rules of other families are left out. The table with proofs is in <a href="native-backends-and-backports.html">native backends</a>.</p>
+DeepSeek 2 and 3, Mamba, Jamba and LFM2 are known to the code. A safetensors folder runs as a plain Llama-style model,
+a plain mixture of experts or plain Mamba layers; the special rules of other families are left out. The table with proofs is
+in <a href="native-backends-and-backports.html">native backends</a>.</p>
 <h2 id="memory-what-it-costs">Memory: what it costs</h2>
 <aside class="callout formula"><p class="callout-title">A rule of thumb</p><div class="callout-body">
 <p>A model with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span> numbers that must be rewritten to Q8_0 needs about</p>
@@ -233,8 +245,8 @@ take. A GGUF file that needs more is used in place where the engine can do that,
 <ul>
 <li><strong>Every size is checked</strong> before the program reads there, so a wrong number in the file cannot make it read outside
 the file (CWE-125, CWE-190).</li>
-<li><strong>A model name is never a path.</strong> The server compares it with its own list. Links that lead out of the models folder
-are not listed (CWE-22, CWE-59).</li>
+<li><strong>Only listed files are opened for a request.</strong> The server compares the name, or the path, with its own list. Names
+with <code>..</code> and paths outside your model folders are refused, and links that lead out of a folder are not listed (CWE-22, CWE-59).</li>
 <li><strong>No code from the file is run.</strong> Pickle files (<code>.bin</code>, <code>.pt</code>), which can hold programs, are not loaded (CWE-502).</li>
 <li><strong>Settings are guarded.</strong> The address that changes them refuses other web pages, and asks for a token when
 <code>NEXUS_MANAGEMENT_TOKEN</code> is set.</li>
@@ -280,8 +292,9 @@ are not listed (CWE-22, CWE-59).</li>
 <ul>
 <li><strong>An unknown family can slip through.</strong> If a GGUF names a family the engine does not know, but all its tensors have
 familiar names, it is run with the plain Llama rules. The text can then be wrong. Check the answers of a new family first.</li>
-<li><strong>Safetensors have little proof.</strong> Only a small Llama-style model was loaded directly in an archived run. The packed
-kinds (GPTQ, AWQ, MLX) were tried only <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md" rel="noopener noreferrer" class="src-link">after conversion</a>, and a full FP8 model was not run.</li>
+<li><strong>Safetensors were tried only with small models</strong>, all on Linux: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_225738Z_runtime_1189249/RUN.md" rel="noopener noreferrer" class="src-link">SmolLM2 135M</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md" rel="noopener noreferrer" class="src-link">Mamba 130M</a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md" rel="noopener noreferrer" class="src-link">a Qwen 3 checking model with 0.6 billion numbers</a>. The packed kinds (GPTQ, AWQ, MLX) were tried only <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md" rel="noopener noreferrer" class="src-link">after conversion</a>, and a full FP8 model was not run.</li>
 <li><strong>Rewriting takes time and memory at each load.</strong> For a large file you use daily, a converted copy starts faster.</li>
 <li><strong>Changing a setting does not touch loaded models.</strong> They stay as they are until they are loaded again.</li>
 <li><strong>The fingerprint check is off by default.</strong> <code>verify</code> needs a <code>.sha256</code> file next to the model and refuses without it.</li>
@@ -293,7 +306,7 @@ nexus-runtime serve --models-dir ./models --port 11436
 curl -s http://127.0.0.1:11436/v1/nexus/direct-load/models
 
 <span class="hljs-comment"># or ask one question without a server</span>
-nexus-runtime run ./models/qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt <span class="hljs-string">&quot;What is the capital of France?&quot;</span> --max-tokens 20</code></pre></div>
+nexus-runtime run ./models/qwen2.5-0.5b-instruct-q4_k_m.gguf --chat --prompt <span class="hljs-string">&quot;What is the capital of France?&quot;</span> --max-tokens 20</code></pre></div>
 <p><code>GET /v1/nexus/direct-load</code> shows the settings in use. Next: <a href="../tutorials/direct-native-formats.html">try direct loading step by step</a>, or watch the
 <a href="../lab/direct-loading.html">animated walk-through</a>.</p>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">

@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html" aria-current="page">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -84,7 +84,7 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 <tr>
 <td>Send updates</td>
 <td>Off</td>
-<td>The <strong>Share</strong> switch per model, or <code>--publish</code>. It sends the add-on you have enabled for that model and every combined result</td>
+<td>The <strong>Share</strong> switch per model, or <code>--publish</code>. It sends the add-on of your own that you have enabled for that model, and every combined result. An add-on you took from the <a href="community-hub.html">community hub</a> is not sent</td>
 </tr>
 <tr>
 <td>Use a combined update</td>
@@ -97,9 +97,9 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 <td><code>nexus-runtime passive enable</code>. On Windows and macOS see below</td>
 </tr>
 <tr>
-<td>Public meeting point for groups</td>
-<td>Only a plan</td>
-<td></td>
+<td>A public meeting point for groups</td>
+<td>The program for it exists, but nobody runs a public one</td>
+<td>Run your own, see <a href="peer-swarm.html">the peer swarm</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -118,7 +118,7 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 <td>Your training text</td>
 </tr>
 <tr>
-<td>Which base model it is for, as a fingerprint (SHA-256)</td>
+<td>Which base model it is for: a fingerprint (SHA-256), the model family and its size</td>
 <td>The names of your files or folders</td>
 </tr>
 <tr>
@@ -126,7 +126,7 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 <td>Your questions and answers</td>
 </tr>
 <tr>
-<td>Your public signing key, and when the update ends</td>
+<td>Your public signing key, and when the update was made and ends</td>
 <td>Your private key</td>
 </tr>
 </tbody>
@@ -156,7 +156,8 @@ trimmed mean, which drops the highest and lowest values.</li>
 swarm refuses it until the runtime restarts. A file that is only out of date, or has no privacy value, is refused without a strike.</li>
 <li>New signers share a few places, and they stay the minority once enough known signers take part. That makes it harder
 to flood a group with made-up members.</li>
-<li>New <code>.nxu</code> files carry two signatures: Ed25519, and ML-DSA-65, which is made to withstand quantum computers.</li>
+<li>Files that you make with the <code>nexus-runtime</code> commands carry two signatures: Ed25519, and ML-DSA-65, which is made to
+withstand quantum computers. The setting <code>require_pq</code>, off by default, refuses files without the second one.</li>
 <li>The kill switch of the swarm stops all sharing at once.</li>
 </ul>
 </div></aside>
@@ -183,7 +184,8 @@ For a closed group, list the allowed keys in <code>trusted_signers</code>.</li>
 <li><strong>Passive training does not train language models yet.</strong> On Windows and macOS it does not start by itself with the
 default settings, because the program cannot read the power state there. Set <code>require_ac_power</code> to <code>false</code> in
 <code>passive-training.json</code>, or start one run with <code>nexus-runtime passive run-once</code>.</li>
-<li><strong>On Windows the firewall may ask</strong> when the swarm starts. If you close that window, other computers cannot reach yours.</li>
+<li><strong>On Windows the firewall may ask</strong> when the swarm starts. If you close that window, Windows blocks calls from other
+computers in public networks.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>

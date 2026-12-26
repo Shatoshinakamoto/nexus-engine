@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html" aria-current="page">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -95,7 +95,7 @@ it knows that, and what it could not find out. The detector gives advice. Loadin
 </tr>
 <tr>
 <td>Your own note on a file</td>
-<td>On</td>
+<td>On, until the server stops</td>
 <td><code>POST /nexus/models/label</code>. It is shown as &quot;You said&quot; and never as proof</td>
 </tr>
 <tr>
@@ -121,11 +121,12 @@ it knows that, and what it could not find out. The detector gives advice. Loadin
 <tr>
 <td>Saving reports on disk</td>
 <td>Library code</td>
-<td>The server keeps up to 1,024 reports in memory and forgets them when it stops</td>
+<td>The server keeps up to 1,024 reports in memory. It forgets them, and your notes, when it stops</td>
 </tr>
 </tbody>
 </table></div>
-<p>The report works for files in the runtime's models folder only. A path outside is refused.</p>
+<p>The report works for files in the runtime's models folder only. A path outside is refused. The memory estimate also takes
+the list name of a model from another folder, for example <code>hf--owner--name</code>.</p>
 <h2 id="how-the-detector-works-step-by-step">How the detector works, step by step</h2>
 <figure class="diagram"><a class="only-dark" href="../diagrams/31dbc5ffb7319ad4-dark.svg" title="Open the diagram at full size"><img src="../diagrams/31dbc5ffb7319ad4-dark.svg" alt="The detector opens a file, looks at its bytes, reads the header, applies rules, and writes a report" loading="lazy"></a><a class="only-light" href="../diagrams/31dbc5ffb7319ad4-light.svg" title="Open the diagram at full size"><img src="../diagrams/31dbc5ffb7319ad4-light.svg" alt="The detector opens a file, looks at its bytes, reads the header, applies rules, and writes a report" loading="lazy"></a></figure>
 <ol>
@@ -214,8 +215,9 @@ file with one stray tensor was called an image add-on with confidence 0.8.</p>
 </tr>
 </tbody>
 </table></div>
-<p>A PyTorch file (<code>.pt</code>, <code>pytorch_model.bin</code>) can be converted to safetensors in the Model Workshop. A separate helper
-process with few rights does this, on Linux (x86-64) and Windows. On other systems it is refused. The numbers matched the
+<p>A PyTorch file (<code>.pt</code>, <code>pytorch_model.bin</code>) can be converted to safetensors in the Model Workshop of the desktop. A separate
+helper process with few rights does this, on Linux (x86-64) and Windows. On other systems it is refused. The public download
+holds neither the desktop nor this helper. The numbers matched the
 publisher's own safetensors files exactly on
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md" rel="noopener noreferrer" class="src-link">Linux</a> and
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md" rel="noopener noreferrer" class="src-link">Windows</a>. The helper is a process

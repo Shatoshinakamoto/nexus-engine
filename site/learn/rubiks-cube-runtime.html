@@ -38,7 +38,7 @@
 <details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html" aria-current="page">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -81,7 +81,7 @@ one trip through all layers.</p>
 <tr>
 <td><strong>Width</strong></td>
 <td>Cut each layer into narrower strips, so that a thin model guesses and the full one checks</td>
-<td>Not built</td>
+<td>Not usable. Only a planner that picks the strips is in the source code, and nothing calls it</td>
 </tr>
 </tbody>
 </table></div>
@@ -104,7 +104,7 @@ one trip through all layers.</p>
 <tr>
 <td>Several chats in one shared pass</td>
 <td><strong>Off</strong></td>
-<td><code>nexus-runtime serve --max-sessions 4</code> (1 to 64), <code>NEXUS_BATCHING=1</code>, or in the desktop app <strong>Settings › Services</strong>, field <strong>Chats served at once</strong></td>
+<td><code>nexus-runtime serve --max-sessions 4</code> (1 to 64), <code>NEXUS_BATCHING=1</code> (up to 8 chats), or in the desktop app <strong>Settings › Services</strong>, field <strong>Chats served at once</strong></td>
 </tr>
 <tr>
 <td>Add a message to a running answer, undo it</td>
@@ -174,6 +174,13 @@ expert is read once.</p>
 </tr>
 <tr>
 <td></td>
+<td>16</td>
+<td>8.08</td>
+<td><strong>30.15</strong></td>
+<td>26.68</td>
+</tr>
+<tr>
+<td></td>
 <td>32</td>
 <td>9.76</td>
 <td><strong>52.47</strong></td>
@@ -188,8 +195,13 @@ expert is read once.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Sharing the reading helps. Slices, with one worker for each, sometimes came close but did not win.</p>
+<p>Sharing the reading helps, but more chats do not always give more: on the PC 16 chats were slower in total than 8. Slices,
+with one worker for each, sometimes came close but did not win.</p>
 <ul>
+<li><strong>The part the server uses.</strong> The table comes from a comparison program. The code with which the server shares a pass gave
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">10.5, 26.5, 33.4 and 37.0 tokens per second</a> in total with 1, 4,
+8 and 12 chats on the same Windows PC. One chat then waited 0.25 instead of 0.17 seconds for its next token. On a cloud
+computer with 4 cores it <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">waited 0.36 instead of 0.05 seconds</a>.</li>
 <li><strong>One case where slices won.</strong> On a small model with experts (Granite 3 MoE 1B), 8 slices gave
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">33.2 tokens per second against 17.5</a>. The
 shared pass used one core for all experts. After a repair it reached
@@ -222,9 +234,11 @@ layers. Two guesses cost almost two full passes, and the check comes on top.</p>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
 <li>The server has no switch for slices or the turning schedule.</li>
-<li>Width slices do not exist in the code. <a href="neuro-synaptic.html">Skipping weak signals</a> is a different feature.</li>
+<li>Nothing calculates with width slices yet. <a href="neuro-synaptic.html">Skipping weak signals</a> is a different feature.</li>
 <li>With more chats, each chat becomes slower. Only the total grows.</li>
-<li>Mamba models, Gemma 3n and models with work on the graphics card still go chat by chat.</li>
+<li>Mamba, Jamba, LFM2 and Gemma 3n models, and models with work on the graphics card, get no shared pass: each chat
+still makes its own trip.</li>
+<li>All running chats together may hold 65,536 tokens. <code>NEXUS_BATCH_KV_TOKENS</code> changes this limit.</li>
 <li>Slices could help when each has its own memory, for example with two processors. That has not been measured.</li>
 <li>Except for DeepSeek, the numbers come from small models.</li>
 </ul>

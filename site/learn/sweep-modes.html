@@ -38,7 +38,7 @@
 <details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html" aria-current="page">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -76,7 +76,7 @@ pages. You get an answer with its proof, or an honest &quot;not found&quot;.</p>
 <tr>
 <td>Sweep in the desktop chat</td>
 <td>Off until you open it</td>
-<td>In <strong>Chat</strong>, the button <strong>Answer from a document</strong></td>
+<td>In <strong>Chat</strong>, the button <strong>Answer from a document</strong>. It takes plain text files, no PDF</td>
 </tr>
 <tr>
 <td>Test card with all options</td>
@@ -86,7 +86,7 @@ pages. You get an answer with its proof, or an honest &quot;not found&quot;.</p>
 <tr>
 <td>Command line</td>
 <td>Ready</td>
-<td><code>nexus-runtime sweep</code></td>
+<td><code>nexus-runtime sweep</code> with <code>--file</code>, or with <code>--folder</code> for program code</td>
 </tr>
 <tr>
 <td>Routes</td>
@@ -103,8 +103,14 @@ pages. You get an answer with its proof, or an honest &quot;not found&quot;.</p>
 <td>Experimental, off</td>
 <td><code>extras</code> in the request, or <code>--extras</code> with a file</td>
 </tr>
+<tr>
+<td>Choosing the options from the words of the question</td>
+<td>On in the desktop chat, off everywhere else</td>
+<td><code>&quot;extras&quot;: {&quot;auto&quot;: true}</code></td>
+</tr>
 </tbody>
 </table></div>
+<p>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">public download</a> has the command line and the server, but not the desktop app.</p>
 <h2 id="how-it-works-step-by-step">How it works, step by step</h2>
 <ol>
 <li>The runtime cuts the text into <strong>slices</strong> of 1,500 characters, at the end of a paragraph, line or sentence if possible.</li>
@@ -112,8 +118,9 @@ pages. You get an answer with its proof, or an honest &quot;not found&quot;.</p>
 slice that shares rare words with the question comes first.</li>
 <li>In each <strong>cycle</strong> the model sees the question and a few slices (4 by default). It must reply with an answer and one
 copied sentence, or with &quot;NOT FOUND&quot;.</li>
-<li>The runtime looks for the copied sentence in the slices of this cycle. If it is there, the answer is accepted. If
-not, the answer is only reported as an unverified candidate.</li>
+<li>The runtime looks for the copied sentence in the slices of this cycle. Capital letters and line breaks do not
+matter, but it needs at least 12 characters. If it is there, the answer is accepted. If not, the answer is only
+reported as an unverified candidate.</li>
 <li>It stops, or takes the next slices. Short notes from one cycle can be carried to the next.</li>
 </ol>
 <h2 id="the-four-modes">The four modes</h2>
@@ -141,18 +148,21 @@ not, the answer is only reported as an unverified candidate.</li>
 </tr>
 <tr>
 <td><code>cycles</code></td>
-<td>Exactly the number of cycles you set</td>
+<td>The number of cycles you set</td>
 <td>No</td>
 <td>You have a fixed amount of time</td>
 </tr>
 <tr>
 <td><code>full</code></td>
-<td>Every slice, then the most frequent accepted answer</td>
+<td>Every slice, 256 cycles at most, then the most frequent accepted answer</td>
 <td>No</td>
 <td>Nothing may be skipped</td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>Mind the size.</strong> With 4 slices for each cycle, the default stops after 128 slices, about 190,000 characters. <code>full</code>
+stops after about 1.5 million. The report says how much was read (<code>coverage</code>: 1 means everything). For more, raise
+<code>max_cycles</code> (up to 256) or <code>slices_per_cycle</code> (up to 64).</p>
 <p>Two more choices change the cost:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -175,7 +185,11 @@ not, the answer is only reported as an unverified candidate.</li>
 </tr>
 </tbody>
 </table></div>
-<p><code>confirm</code> (off) asks a second time with only the quoted slice, and accepts the answer only if it is the same.</p>
+<p><code>confirm</code> (off) asks a second time with only the quoted slice, and accepts the answer only if it is the same. An answer
+of more than 8 words is always checked this way.</p>
+<p>The desktop chat uses fixed rules: <code>full</code> for questions such as &quot;how many&quot; or &quot;list all&quot;, and for texts of 4 slices or
+less. Otherwise it uses <code>until_answered</code> with <code>doubling</code>, and also <code>confirm</code> when words such as &quot;who&quot; or &quot;both&quot; suggest that two
+facts must be joined.</p>
 <p>Your request decides first. What you leave out comes from the computer's
 <a href="../reference/configuration/retrieval-settings.html">retrieval settings</a>, then from the model file, then from the defaults above.</p>
 <h2 id="how-well-it-worked">How well it worked</h2>
@@ -237,29 +251,33 @@ not, the answer is only reported as an unverified candidate.</li>
 </table></div>
 <p>So for a single fact, try <code>doubling</code> first. The default gave one wrong answer: the quote was real, but it did not
 answer the question. The <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md" rel="noopener noreferrer" class="src-link">same question went wrong</a>
-on a Linux computer.</p>
+on a Linux computer. The larger Gemma 4 26B answered three of the questions correctly with both ranked settings, in 136
+and 200 seconds each.</p>
 <p>Bad results, also from archived runs:</p>
 <ul>
 <li><strong>Small models fail.</strong> Qwen2.5 0.5B had <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md" rel="noopener noreferrer" class="src-link">1 right answer in 49 tries</a>
 on the same documents. It mostly said &quot;NOT FOUND&quot; while the fact was in front of it, and 9 accepted answers were wrong.</li>
-<li><strong>Questions in other words are harder.</strong> With Qwen2.5 1.5B, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md" rel="noopener noreferrer" class="src-link">none of four reworded questions</a>
+<li><strong>Questions in other words are harder.</strong> With Qwen2.5 1.5B and ranked slices, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md" rel="noopener noreferrer" class="src-link">none of four reworded questions</a>
 got an accepted answer. For three of them the model knew the answer but did not copy a sentence exactly.</li>
-<li><strong>The extras did not help</strong> in that run. Voting read three times as much for no gain. That is why they are off.</li>
+<li><strong>The extras hardly helped</strong> in that run. Voting read three times as much for no gain. The rules that the desktop
+chat uses got one of the four. But on a question that joins two facts they accepted a wrong answer, and the ranked
+setting did not.</li>
 </ul>
-<p>An earlier test with Llama 3.1 8B on a made-up text gave
+<p>An earlier Windows test with Llama 3.1 8B on a made-up text gave
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md" rel="noopener noreferrer" class="src-link">26 right of 28</a>; the two misses were the fixed two-cycle setting.</p>
 <h2 id="try-it">Try it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime sweep --model model.nexus --file manual.txt \
   --question <span class="hljs-string">&quot;How often must the filter be changed?&quot;</span> --schedule doubling</code></pre></div>
 <p><code>--model</code> also takes a GGUF file. The program prints a report with <code>status</code>, <code>answer</code>, the quote (<code>evidence</code>), the slice and the cost of each
-cycle. The status is <code>answered</code>, <code>exhausted</code> (everything read, nothing accepted), <code>cycle_limit</code> or <code>in_progress</code>.</p>
+cycle. The status is <code>answered</code>, <code>exhausted</code> (everything read, nothing accepted), <code>cycle_limit</code> (stopped before the end of the
+text) or <code>in_progress</code>.</p>
 <p>The same through the running server:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sweep/run -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;my-model&quot;, &quot;question&quot;: &quot;What colour is the door?&quot;,
   &quot;text&quot;: &quot;The house is old. The door is green.&quot;,
   &quot;options&quot;: {&quot;mode&quot;: &quot;until_answered&quot;, &quot;schedule&quot;: &quot;doubling&quot;}}&#x27;</span></code></pre></div>
-<p>A sweep runs in the background lane: when somebody chats with the same runtime, the sweep waits between two layers of the
-model, for at most 10 seconds each time.</p>
+<p>When somebody chats with the same runtime, a sweep gives way while it writes its reply, for at most 10 seconds at each
+step. Both together are still slower than one alone.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li>The text is marked as data for the model, and only a quote that the program itself found can end a sweep. A text that
@@ -267,7 +285,7 @@ contains instructions can still change the wording of an answer.</li>
 <li>A saved state fits only the same question and the same text. Anything else is refused (CWE-345).</li>
 <li>Folders are closed by default. With <code>NEXUS_SWEEP_ROOTS</code> you list the folders the server may read, and links are not
 followed. Everyone who can reach the runtime can then ask about them, so list project folders only.</li>
-<li>Limits: 8 MiB of text, 4,096 slices, 256 cycles.</li>
+<li>Limits: 8 MiB of text on the command line, 4 MiB in one request to the server, 4,096 slices, 256 cycles.</li>
 </ul>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work well yet</p><div class="callout-body">

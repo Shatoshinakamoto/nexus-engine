@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -50,19 +50,19 @@
 <div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Batching, prompt lookup and prompt reuse were measured on Linux and Windows. No archived run compares batching on and off under the same load, and most speed options are off by default.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/paged-kv-speculative-serving.html">See it move: Paged KV CoW, Continuous Batching, Speculation &amp; MLA/DeltaNet</a><a class="pill" href="../reference/features/serving-runtime.html">Full reference: Serving runtime</a><a class="pill" href="../reference/features/draft-model-speculation.html">Full reference: Draft-model speculative decoding</a><a class="pill" href="../reference/features/mtp-drafter.html">Full reference: Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a><a class="pill" href="../reference/features/suffix-drafter.html">Full reference: Suffix drafter and draft policy</a><a class="pill" href="../reference/features/native-qwen35.html">Full reference: Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a><a class="pill" href="../reference/features/model-residency-budget.html">Full reference: One memory budget across loaded models</a><a class="pill" href="../reference/features/prefix-disk-cache.html">Full reference: Prompt-prefix KV kept on disk</a><a class="pill" href="../api/runtime.html#family-v1-nexus-speculative">API routes: Speculative</a><a class="pill" href="../tutorials/speculative-decoding-and-batching.html">Follow along: Speculative decoding, continuous batching, and roofline tuning</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Think of a small kitchen with one stove. One guest is easy. With ten guests the cook needs a waiting line, a plan for
-the table space, and a way to cook several dishes in one go. A program that runs an AI model has the same problem.
-The stove is the processor, the table space is memory, and the dishes are the answers. This page explains how the
-NEXUS runtime plans that work, and which parts you must switch on yourself.</p>
+<p>Think of a small kitchen with one stove. With ten guests the cook needs a waiting line, a plan for the table space, and
+a way to cook several dishes in one go. A program that runs an AI model has the same problem. The stove is the
+processor, the table space is memory, and the dishes are the answers. This page explains how the NEXUS runtime plans
+that work, and what you must switch on yourself.</p>
 </div></aside>
-<p>Two words come back often. A <strong>token</strong> is a piece of text, about a short word long; models read and write tokens. The
+<p>A <strong>token</strong> is a piece of text, about a short word long; models read and write tokens. The
 <strong>KV cache</strong> is the model's short-term memory of a conversation: a few numbers for each token it has read. It grows
 with every token.</p>
 <h2 id="what-you-can-do-with-it">What you can do with it</h2>
 <ul>
-<li>Let several chats or programs use one model at the same time, with a fixed limit on how many run and how many wait.</li>
-<li>Get a faster first word when you send a long text again that starts the same way.</li>
-<li>Let the runtime guess ahead, which can shorten answers that repeat text from the prompt.</li>
+<li>Let several chats or programs use one model at the same time, with a limit on how many run and wait.</li>
+<li>Get a faster first word when a long text starts the same way as an earlier one.</li>
+<li>Let the runtime guess ahead, which can speed up answers that repeat text from the prompt.</li>
 <li>Set a limit on the memory that loaded models may take.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
@@ -140,7 +140,7 @@ with every token.</p>
 next. <code>NEXUS_BATCH_ADMIT=fifo</code> takes them in order of arrival instead.</li>
 <li>Long prompts are read in pieces of 32 tokens, so a long text does not block the others for its full length.</li>
 <li>All requests that are writing share <strong>one pass</strong> through the model for each step. Every request gets its next token.
-Mamba models and Gemma 3n are exceptions: their requests take turns.</li>
+Requests take turns with Mamba models, LFM2, Gemma 3n, and models that are partly on a graphics card.</li>
 <li>If memory runs out, the newest request is paused and its pages are freed. Later its text is computed again and it
 goes on. Text you already received is not sent twice. After 4 pauses the request ends with an error.</li>
 </ol>
@@ -220,6 +220,8 @@ each chat one message was added and taken back on the way:</p>
 <li><strong>Shared pass.</strong> On a cloud computer, 8 requests together were 1.46 to 1.74 times as fast with the shared pass as
 with batching without it, and the text was identical
 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md" rel="noopener noreferrer" class="src-link">run</a>).</li>
+<li><strong>Same answers.</strong> Eight chats at once got the same text as one after another
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md" rel="noopener noreferrer" class="src-link">run</a>).</li>
 <li><strong>Shortest first.</strong> With 2 places, 4 long and 8 short requests, the short ones took 14.6 seconds on average instead
 of 89.4. The long ones took the same time in both orders
 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md" rel="noopener noreferrer" class="src-link">run</a>).</li>
@@ -227,23 +229,23 @@ of 89.4. The long ones took the same time in both orders
 <h2 id="reusing-an-equal-beginning">Reusing an equal beginning</h2>
 <p>Many requests start with the same text, for example the instructions of an assistant. The <strong>prefix cache</strong> keeps the
 memory pages of earlier prompts. When a new prompt starts with the same tokens, the runtime reads only the rest. The
-default is 8 stored beginnings and 512 MiB at most. In a chat of five turns with a system text of about 870 tokens,
+default is 8 stored beginnings and 512 MiB at most (<code>NEXUS_PREFIX_CACHE_MIB</code>). A longer beginning is not kept at all: a
+model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. In a chat of five turns with a system text of about 870 tokens,
 the first word of turns two to five came after 0.44 to 0.56 seconds instead of 7.4 to 9.1
 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md" rel="noopener noreferrer" class="src-link">cloud run, Qwen2.5 0.5B</a>).</p>
-<p>The cache is off when batching is on, unless you set <code>NEXUS_PREFIX_CACHE</code>. It does not work for models with constant
-memory layers.</p>
+<p>The cache does not work for models with constant memory layers.</p>
 <h2 id="guessing-tokens-ahead">Guessing tokens ahead</h2>
 <p>A model normally writes one token per pass. <strong>Speculative decoding</strong> first guesses the next few tokens in a cheap way,
 then lets the model check all of them in one pass. Correct guesses are kept. At the first wrong one the model's own
 token is used, so the text stays what the model would have written. Wrong guesses cost time.</p>
 <p>Prompt lookup guesses with your prompt: if the last words appeared there before, it guesses that the same words follow
-again. That suits summaries and code edits.</p>
+again.</p>
 <p>It runs only when the temperature is 0 (no chance in the choice), the repetition penalty is 1 and batching is off. It
 also does not run in answers that <a href="mid-prompt-injection.html">accept added messages</a>. The desktop chat opens every
 answer that way, so guessing never runs there. The entry <strong>Speculative decoding</strong> on the desktop's <strong>Runtime</strong> page is
 a stored value only: it does not switch guessing on.</p>
-<p><code>mtp</code> needs a Qwen3.5 file that contains the extra layers for guessing. The other ways work on such models only with
-<code>NEXUS_SPEC_RECURRENT=1</code>. After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
+<p><code>mtp</code> needs a Qwen3.5 file that contains the extra layers for guessing. Of the other ways only prompt lookup and
+<code>suffix</code> work on such models, and only with <code>NEXUS_SPEC_RECURRENT=1</code>. After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
 right.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -275,7 +277,7 @@ right.</p>
 <td>Windows PC, Qwen3.5 0.8B, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_070311Z_basalt-mtp_1a1bbb0/RUN.md" rel="noopener noreferrer" class="src-link">run</a></td>
 </tr>
 <tr>
-<td><code>mtp</code> with its best tested settings</td>
+<td><code>mtp</code> with <code>NEXUS_SPEC_POLICY=chance</code>, <code>NEXUS_SPEC_DRAFT=6</code>, <code>NEXUS_MTP_VOCAB=32768</code></td>
 <td>1.37 times</td>
 <td>same run</td>
 </tr>
@@ -291,26 +293,26 @@ right.</p>
 </tr>
 </tbody>
 </table></div>
-<p>In all these runs the text was the same with and without guessing. Whether guessing helps depends on your computer, so
-measure it.</p>
+<p>In all these runs the text was the same with and without guessing. The gain depends on the computer.</p>
 <h2 id="models-with-constant-memory">Models with constant memory</h2>
 <p>Some newer models replace part of their layers with <strong>Gated DeltaNet</strong>. Such a layer keeps a summary of fixed size
-instead of a memory that grows with each token. The runtime runs these layers for Qwen3.5 and related models. Only a
-part of the layers works this way: the others still use the growing KV cache.</p>
+instead of a memory that grows with each token. The runtime runs these layers for Qwen3.5 and related models. The
+other layers still use the growing KV cache.</p>
 <h2 id="a-limit-for-loaded-models">A limit for loaded models</h2>
 <p>The memory planner can keep loaded models below a limit. Without a limit it does nothing. When you set a limit for the
-device <code>cpu</code>, each model loaded after that must fit. The planner first removes idle models, the longest unused first. It
-does not remove a model that is answering. If the new one still does not fit, it is refused. Set the limit before you
+device <code>cpu</code>, each model loaded after that must fit. The planner first removes idle models, the longest unused first, but
+never one that is answering. If the new one still does not fit, it is refused. Set the limit before you
 load a model: models that are already in memory are not counted. Limits for graphics cards (<code>gpu:0</code> and so on) are only
 bookkeeping: no model load is checked against them. <code>POST /v1/nexus/memory/plan</code> only answers whether something would
 fit. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_050500Z_unx-run25-arbiter_736801d/RUN.md" rel="noopener noreferrer" class="src-link">Tests with small artificial models</a>
 passed for loading, removing and refusing.</p>
-<p><code>NEXUS_RESIDENCY_BUDGET_MB</code> is a second, separate limit. You set it before the start, and it counts every loaded model.</p>
+<p><code>NEXUS_RESIDENCY_BUDGET_MB</code> is a second, separate limit. You set it before the start, and it counts every loaded model.
+Both limits count estimates, and a model can be in memory for a moment before it is refused.</p>
 <h2 id="how-it-is-kept-safe">How it is kept safe</h2>
 <aside class="callout secure"><p class="callout-title">What the code does</p><div class="callout-body">
 <ul>
 <li>With batching on, there are limits for running requests, waiting requests and their memory (CWE-400). Without batching
-the runtime sets no such limit.</li>
+the runtime sets no such limit, except with <code>--profile p2p-ai</code>: 8 requests at once (<code>--p2p-max-concurrent</code>).</li>
 <li>A shared prefix cache can tell a stranger, by its speed, that somebody sent the same text before (CWE-208). The
 server started with <code>--profile p2p-ai</code>, for strangers, therefore keeps it off unless you set <code>NEXUS_PREFIX_CACHE</code>
 yourself. If people who do not trust each other share your server, use <code>NEXUS_PREFIX_CACHE=0</code>.</li>
@@ -322,11 +324,12 @@ calls from foreign web pages are refused.</li>
 <h2 id="what-does-not-work-yet">What does not work yet</h2>
 <aside class="callout honest"><p class="callout-title">Limits</p><div class="callout-body">
 <ul>
-<li>No archived run compares batching on and off under the same load. Measure your own case before you keep it on.</li>
+<li>No archived run compares batching on and off under the same load.</li>
+<li>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">public download</a> has no desktop app. The variables and commands work there too.</li>
 <li>Batching and guessing ahead do not work together. Questions with pictures and answers in a fixed JSON shape do not join
 the batch: they run on their own.</li>
-<li>When several prompts arrive together, their pieces are read one after another, not in one pass.</li>
-<li>Guessing works only at temperature 0. The code also holds a rule for answers with chance, but nothing calls it.</li>
+<li>Prompts that arrive together are read in turn, piece by piece, not in one pass.</li>
+<li>The code also holds a rule for guessing in answers with chance, but nothing calls it.</li>
 <li><code>int8c</code> pages take <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_073144Z_basalt-kv-mtp_1a1bbb0/RUN.md" rel="noopener noreferrer" class="src-link">about a quarter</a> of the memory
 but change answers: with a 1.5B model <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_070325Z_basalt-kv_1a1bbb0/RUN.md" rel="noopener noreferrer" class="src-link">82 of 100</a> stayed the same.</li>
 <li>The memory limit is forgotten when the server stops.</li>
@@ -341,7 +344,7 @@ but change answers: with a 1.5B model <a href="https://github.com/Shatoshinakamo
 <p>Compare one answer with and without guessing. The text must be the same:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime run models/your-model.gguf --prompt <span class="hljs-string">&quot;Repeat this list twice: red, green, blue.&quot;</span> --max-tokens 40
 NEXUS_SPECULATIVE=prompt-lookup nexus-runtime run models/your-model.gguf --prompt <span class="hljs-string">&quot;Repeat this list twice: red, green, blue.&quot;</span> --max-tokens 40</code></pre></div>
-<p>The second line is for Linux and macOS shells. In PowerShell set <code>$env:NEXUS_SPECULATIVE=&quot;prompt-lookup&quot;</code> first.</p>
+<p>That is for Linux and macOS shells. In PowerShell set <code>$env:NEXUS_SPECULATIVE=&quot;prompt-lookup&quot;</code> first.</p>
 <p>More: <a href="../tutorials/speculative-decoding-and-batching.html">tutorial</a>,
 <a href="../lab/paged-kv-speculative-serving.html">picture of the steps</a>, <a href="mathematical-foundations.html">formulas</a>,
 <a href="../api/runtime.html">all runtime routes</a>.</p>

@@ -38,7 +38,7 @@
 <details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html" aria-current="page">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -55,7 +55,7 @@ close to zero and change the result only a little. The Neuro-Synaptic gate leave
 reading only the loud voices in a meeting: quicker, but sometimes a quiet voice said something important. So the gate
 is <strong>off</strong> until you switch it on, and you should compare answers before you keep it on.</p>
 </div></aside>
-<p>You can watch the idea on a single layer in the <a href="../lab/neuro-synaptic.html">Visual Lab</a>.</p>
+<p>Watch the idea on a single layer in the <a href="../lab/neuro-synaptic.html">Visual Lab</a>.</p>
 <h2 id="what-it-leaves-out">What it leaves out</h2>
 <p>A model is a stack of layers. Each layer has an attention part (which earlier words matter) and a <strong>feed-forward part</strong>
 (the large multiplications). The gate works only on the feed-forward part. Attention is always calculated in full.</p>
@@ -78,7 +78,7 @@ the router picked.</p>
 <td><code>NEXUS_NNS_GATE</code> before the start, <strong>Runtime › Speed</strong> in the desktop, or the route <code>POST /v1/nexus/neuro/set</code></td>
 </tr>
 <tr>
-<td>Expert mass</td>
+<td>Expert mass (0.5 to 1)</td>
 <td>Off, mixture-of-experts models only</td>
 <td><code>NEXUS_NNS_EXPERTS=mass=0.8</code>, or the field <strong>Expert mass</strong> in <strong>Runtime › Speed</strong></td>
 </tr>
@@ -89,8 +89,9 @@ the router picked.</p>
 </tr>
 </tbody>
 </table></div>
-<p>A change in the desktop or through the route applies to one loaded model and lasts until the runtime restarts.</p>
-<p>These are the gate levels. The number is the share that is <strong>kept</strong>, from 0.05 to 1.</p>
+<p>A change in the desktop or through the route applies to one loaded model and lasts until that model is unloaded or the
+runtime restarts.</p>
+<p>These are the gate levels. Except for <code>tau</code>, the number is the share that is <strong>kept</strong>, from 0.05 to 1.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -109,15 +110,15 @@ the router picked.</p>
 </tr>
 <tr>
 <td><code>pred=0.75</code></td>
-<td>Whole neurons (rows) that the first multiplication shows to be weak</td>
+<td>Whole neurons (rows) that the first multiplication shows to be weak. Only with weights stored as Q8_0, which is what most opened GGUF files are turned into; other weights are calculated in full</td>
 </tr>
 <tr>
 <td><code>profile</code></td>
 <td>Like <code>sffn</code>, with an own level for each layer, taken from a measured profile</td>
 </tr>
 <tr>
-<td><code>keep=0.9</code>, <code>tau=0.1</code>, <code>ekeep=0.5</code></td>
-<td>Research levels. <code>keep</code> and <code>tau</code> skip blocks of 32 and hurt quality most. <code>ekeep</code> only measures quality and saves no time</td>
+<td><code>keep=0.9</code>, <code>tau=0.1</code>, <code>ekeep=0.5</code>, <code>lpred=0.75</code></td>
+<td>Research levels. <code>keep</code> skips whole blocks of 32 and hurts quality badly. <code>tau</code> (0 to 4) skips blocks far below the average, which are few. <code>ekeep</code> only measures quality and saves no time. <code>lpred</code> guesses the weak neurons and guessed badly</td>
 </tr>
 </tbody>
 </table></div>
@@ -125,7 +126,8 @@ the router picked.</p>
 <ol>
 <li>For each word, the runtime compares the inputs of the multiplication by size and keeps the largest share.</li>
 <li>It needs the weights in another order to skip the rest. So it makes a second copy of these weights in memory, up to
-6 GiB for each model (<code>MAX_INPUT_MAJOR_CACHE_BYTES</code>). Weights beyond that are calculated in the normal way.</li>
+6 GiB for each model (<code>MAX_INPUT_MAJOR_CACHE_BYTES</code>). Weights beyond that, or without enough free memory, are
+calculated in the normal way.</li>
 <li>It multiplies only what was kept, and the answer goes on through the model as usual.</li>
 </ol>
 <aside class="callout formula"><p class="callout-title">The formula</p><div class="callout-body">
@@ -135,7 +137,7 @@ the router picked.</p>
 <p>With <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">n=8</annotation></semantics></math></span> inputs and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">s=0.5</annotation></semantics></math></span>, four columns are added up and four are ignored.</p>
 </div></aside>
 <p>It works with models whose feed-forward part has the usual three tables (<code>gate_proj</code>, <code>up_proj</code>, <code>down_proj</code>), such as
-Qwen, Llama and Phi, and with their experts for <code>sffn</code> and <code>sdown</code>. The model file may be compiled <code>.nexus</code> or an opened
+Qwen, Llama and Phi, and inside experts for <code>sffn</code> and <code>sdown</code>. The model file may be compiled <code>.nexus</code> or an opened
 GGUF. Weights that were placed on a graphics card are always calculated in full. A signed profile needs a compiled model.</p>
 <h2 id="what-the-runs-showed">What the runs showed</h2>
 <p><strong>Perplexity</strong> is a number for how surprised a model is by a real text. Lower is better.</p>
@@ -166,6 +168,18 @@ GGUF. Weights that were placed on a graphics card are always calculated in full.
 <td><code>sffn=0.6</code></td>
 <td>15.89</td>
 <td>283 ms</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md" rel="noopener noreferrer" class="src-link">Phi-4-mini, cloud, later run</a></td>
+<td>off</td>
+<td>13.79</td>
+<td>519 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td><code>pred=0.75</code></td>
+<td>14.37</td>
+<td>475 ms</td>
 </tr>
 <tr>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md" rel="noopener noreferrer" class="src-link">Qwen2.5 0.5B, cloud, later version</a></td>
@@ -220,8 +234,12 @@ GGUF. Weights that were placed on a graphics card are always calculated in full.
 <p>What this says:</p>
 <ul>
 <li><strong>Expert mass on a large mixture-of-experts model gave the best result.</strong> The Windows timings vary from pass to pass
-(0.8 was slower than 0.9), so read them as a direction.</li>
+(0.8 was slower than 0.9), so read them as a direction. On a
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md" rel="noopener noreferrer" class="src-link">shorter text</a> mass 0.7 made perplexity
+8.6 % worse.</li>
 <li><strong>On a small model the gate now costs time.</strong> The normal calculation became faster, and the gate did not.</li>
+<li><strong>A measured profile gained little.</strong> On <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md" rel="noopener noreferrer" class="src-link">Phi-4-mini</a>
+it was 3 % faster, with perplexity 14.83.</li>
 <li><strong>Skipping whole blocks failed.</strong> On <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md" rel="noopener noreferrer" class="src-link">Qwen2.5 0.5B</a>
 <code>keep=0.75</code> raised perplexity from 19.65 to 31.64 with almost no gain in speed.</li>
 <li><strong>Training could not repair it.</strong> A small add-on
@@ -253,8 +271,8 @@ signer is not trusted (CWE-345, CWE-347). Loading one does not switch the gate o
 <ul>
 <li>It is not a free speed-up. Except for expert mass on one model, every faster setting in the table made answers
 measurably worse.</li>
-<li>It is not made for long prompts. With the gate on, the feed-forward part of a prompt is read one word piece at a
-time, without the grouping that normally speeds this up.</li>
+<li>It is not made for long prompts. With the gate or expert mass on, the feed-forward part of a prompt is calculated one
+word piece at a time, without the grouping that normally speeds this up.</li>
 <li>It is not a copy of a brain. The name describes the idea of quiet neurons and nothing more.</li>
 <li>It does not make a model smaller. The second copy of the weights needs <strong>more</strong> memory, and it stays until the model
 is unloaded, also after you switch the gate off.</li>

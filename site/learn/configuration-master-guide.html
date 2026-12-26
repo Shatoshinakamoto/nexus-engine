@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group" open><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html" aria-current="page">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -247,12 +247,15 @@ folder where you start the runtime. No file exists until something writes it.</p
 </tr>
 </tbody>
 </table></div>
+<p><strong>One variable moves four files.</strong> With <code>NEXUS_GROWTH_LIMITS</code> set, the runtime also looks for <code>swarm.json</code>,
+<code>network-training.json</code> and <code>passive-training.json</code> in the folder of that file, unless they have a variable of their own.</p>
 <p>The <strong>data folder of the desktop app</strong> is named <code>dev.nexusengine.nexus-desktop</code>. On Windows it lies in <code>%APPDATA%</code>, on
 Linux in <code>~/.local/share</code> (or <code>$XDG_DATA_HOME</code>), on a Mac in <code>~/Library/Application Support</code>.</p>
 <p>Two more places hold settings without being meant for editing by hand: the proxy's database <code>nexus_state.db</code> keeps its
 tuning, and the runtime keeps its answer defaults in <code>.nexus-fourth-mode-state.json</code> in the models folder.</p>
-<p>The <strong>MCP gateway</strong> has no settings file. It reads variables that start with <code>NEXUS_MCP_</code>: the servers, the
-allowed tools and the secret. The desktop app fills them in for you.</p>
+<p>The <strong>MCP gateway</strong> has no settings file. It reads variables: <code>NEXUS_MCP_SERVERS</code> for the servers,
+<code>NEXUS_MCP_ALLOWED_TOOLS</code> for the allowed tools, <code>NEXUS_MCP_GATEWAY_TOKEN</code> for the secret, and more that begin with
+<code>NEXUS_MCP_</code>. The desktop app fills them in for you.</p>
 <h3 id="the-start-options-that-people-change-most">The start options that people change most</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -285,7 +288,7 @@ allowed tools and the secret. The desktop app fills them in for you.</p>
 <tr>
 <td><code>nexus-proxy</code></td>
 <td><code>--runtime-url</code></td>
-<td>not set, so only Ollama is used</td>
+<td>not set, so questions go to Ollama</td>
 <td><code>NEXUS_RUNTIME_URL</code></td>
 </tr>
 <tr>
@@ -312,8 +315,19 @@ allowed tools and the secret. The desktop app fills them in for you.</p>
 <td><code>250</code> tokens. Longer tool results are stored and summarised</td>
 <td><code>NEXUS_AIRLOCK_THRESHOLD</code></td>
 </tr>
+<tr>
+<td><code>nexus-proxy</code></td>
+<td><code>--registered-engines</code></td>
+<td>none. Newer than the public download</td>
+<td><code>NEXUS_REGISTERED_ENGINES</code></td>
+</tr>
 </tbody>
 </table></div>
+<p><code>--registered-engines</code> names other programs on your computer that can answer, and the models of each one. The proxy asks
+the runtime first, then these programs, then Ollama. It passes the question on in the form that your app used, so the
+program must understand it. Such a model appears in the list <code>/api/tags</code>, but not yet in <code>/v1/models</code>. This start line
+adds one program, and <code>curl http://127.0.0.1:11435/v1/nexus/engines</code> shows the list:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-proxy --registered-engines <span class="hljs-string">&#x27;[{&quot;label&quot;: &quot;lab&quot;, &quot;url&quot;: &quot;http://127.0.0.1:8080&quot;, &quot;models&quot;: [&quot;my-model&quot;]}]&#x27;</span></code></pre></div>
 <h3 id="the-keys-that-people-change-most">The keys that people change most</h3>
 <p><strong><code>direct-load.json</code></strong></p>
 <div class="table-wrap"><table>
@@ -354,6 +368,45 @@ allowed tools and the secret. The desktop app fills them in for you.</p>
 <td><code>identity</code></td>
 <td><code>&quot;off&quot;</code></td>
 <td>Fingerprint other model files: <code>off</code>, <code>digest</code> or <code>verify</code></td>
+</tr>
+<tr>
+<td><code>extra_dirs</code></td>
+<td>none</td>
+<td>Up to 8 more folders with models, each with its full path. Newer than the public download</td>
+</tr>
+</tbody>
+</table></div>
+<p>The variables for the same things begin with <code>NEXUS_DIRECT_</code>. Folders from <code>NEXUS_DIRECT_DIRS</code> count together with
+<code>extra_dirs</code>.</p>
+<p><strong>Proxy tuning</strong> has more keys than start options. <code>GET /nexus/config</code> shows all of them:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>working_memory_max_words</code></td>
+<td><code>650</code></td>
+<td>Most words of your chat that are passed on. Three quarters of <code>token_budget</code> is a second limit</td>
+</tr>
+<tr>
+<td><code>token_budget</code></td>
+<td><code>2048</code></td>
+<td>Size in tokens that the proxy plans for the packed question</td>
+</tr>
+<tr>
+<td><code>vision_dedup_enabled</code></td>
+<td><code>true</code></td>
+<td>A picture is passed on once. After that the model gets a short note, also in a new chat, unless your app sends a <code>session_id</code> of its own. <code>false</code> passes it on every time</td>
+</tr>
+<tr>
+<td><code>failure_loop_guard</code></td>
+<td><code>true</code></td>
+<td>Stop a model that repeats the same broken tool call</td>
 </tr>
 </tbody>
 </table></div>
@@ -479,7 +532,7 @@ curl -X POST http://127.0.0.1:11435/nexus/config/reset</code></pre></div>
 </tr>
 <tr>
 <td><code>claude-desktop.json</code></td>
-<td>The app keeps a copy, uses its defaults and tells you</td>
+<td>The app keeps the broken file under a new name, uses its defaults and writes that into its log</td>
 </tr>
 </tbody>
 </table></div>
@@ -513,7 +566,7 @@ terminal cannot change them.</li>
 </tr>
 <tr>
 <td><code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code></td>
-<td>The proxy may send your chats to another computer</td>
+<td>The proxy may send your chats to another computer, as Ollama or as a registered program</td>
 </tr>
 <tr>
 <td><code>NEXUS_ALLOW_WRITE_TOOLS</code>, <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code></td>
@@ -536,13 +589,14 @@ terminal cannot change them.</li>
 <td>Other computers can see prompts or training data</td>
 </tr>
 <tr>
-<td>Any <code>NEXUS_</code> variable that holds a secret</td>
-<td>Other programs of the same user may be able to read it</td>
+<td>A secret in a <code>NEXUS_</code> variable or in a start option</td>
+<td>Other programs of the same user may be able to read it. A start option can be visible to other users too</td>
 </tr>
 </tbody>
 </table></div>
 <p>To make the runtime stricter, set <code>NEXUS_MANAGEMENT_TOKEN</code> before the start. Its management routes then ask for that
-secret. The <a href="../api/runtime.html">HTTP API</a> marks them.</p>
+secret. The <a href="../api/runtime.html">HTTP API</a> marks them. The proxy's newer routes under
+<code>/v1/nexus/workflows</code>, a preview, refuse everybody until this secret or <code>NEXUS_WORKFLOW_PRINCIPALS</code> is set.</p>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
 <li><strong>The order of precedence is not the same everywhere</strong>, as the table above shows.</li>

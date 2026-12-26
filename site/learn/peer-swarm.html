@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html" aria-current="page">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -78,6 +78,11 @@ short consent text and say yes, and one switch stops everything.</p>
 <td>Desktop: <strong>Swarm &amp; Graph</strong>, card <strong>Peer swarm</strong>. By hand: <code>nexus-runtime swarm enable --accept</code></td>
 </tr>
 <tr>
+<td>Finding computers in your home network</td>
+<td>On as soon as the swarm is on</td>
+<td>Off with the switch <strong>Find computers on this network</strong>, or <code>nexus-runtime swarm set lan_listen off</code></td>
+</tr>
+<tr>
 <td>Offering your model files</td>
 <td>On as soon as the swarm is on</td>
 <td>Off with the switch <strong>Share model slices I have</strong>, or <code>nexus-runtime swarm set seed off</code></td>
@@ -98,14 +103,19 @@ short consent text and say yes, and one switch stops everything.</p>
 <td>Enter the key and address of a meeting server in the file <code>swarm.json</code>, see below</td>
 </tr>
 <tr>
-<td>Sharing training updates, speed profiles, a public diagnostics summary, community packages or benchmark results</td>
+<td>Sharing training updates, speed profiles or a public diagnostics summary</td>
 <td>Off</td>
-<td>One switch each on the same card. The last two are not in the public download yet</td>
+<td>One switch each on the same card</td>
 </tr>
 <tr>
-<td>Permits from a P2P-AI gateway</td>
+<td>Sharing community packages (also over public IPFS gateways) or benchmark results</td>
 <td>Off</td>
-<td><code>nexus-runtime swarm grants on</code>, then <code>swarm grants add</code> with the key of the gateway</td>
+<td>One switch each. Newer than the public download</td>
+</tr>
+<tr>
+<td>Signed permits from a P2P-AI gateway, a separate program that assigns split runs</td>
+<td>Off</td>
+<td><code>nexus-runtime swarm grants on</code>, then <code>swarm grants add</code> with the key of the gateway. Newer than the download: <code>swarm grants pq-on</code> refuses permits without a second signature that is meant to withstand quantum computers</td>
 </tr>
 </tbody>
 </table></div>
@@ -128,8 +138,9 @@ server (STUN) how it looks from outside. The list holds servers of Cloudflare an
 you enter a <strong>rendezvous</strong>, a meeting server that knows who is in which swarm.</li>
 <li><strong>Connect.</strong> Your computer calls the other one directly. A home router often blocks such a call. Then a <strong>relay</strong> can
 pass the data on. It sees who talks and how much, but only encrypted content.</li>
-<li><strong>Get the list.</strong> You type the <strong>swarm id</strong>, 64 characters that you got from the person who has the model. The list
-of pieces is accepted only if it matches that id.</li>
+<li><strong>Get the list.</strong> You type the <strong>swarm id</strong>, 64 characters that you got from the person who has the model. That
+person finds it on the card, under <strong>Swarms this computer is in</strong>. The list of pieces is accepted only if it matches
+the id.</li>
 <li><strong>Fetch.</strong> Pieces are up to 64 MiB. The rarest one goes first, so that it is saved before its last owner leaves. If a
 download stops, start the same one again and it goes on where it was.</li>
 <li><strong>Check and save.</strong> Every piece and then every whole file is compared with its SHA-256 fingerprint. An existing file
@@ -166,7 +177,8 @@ delivered the whole file in 316 seconds.</li>
 <li><strong>There is no public NEXUS meeting server or relay.</strong> Both lists are empty. Outside your local network somebody must
 run <code>nexus-stuns</code> on a computer with a public internet address. That program is not in the download. You build it from source.</li>
 <li><strong>Two separate computers have no archived test yet.</strong> Every test above used one machine.</li>
-<li><strong>Only GGUF files are shared.</strong> You cannot search for models by name.</li>
+<li><strong>Only GGUF files are shared.</strong> Code that lists the pieces of <code>.nxm</code> and <code>.safetensors</code> files exists, but no program
+uses it yet. You cannot search for models by name.</li>
 <li><strong>Splitting is slower than one computer</strong> when the model fits there, because each word needs a trip over the network.
 You and each helper must have the same model file and offer it (<strong>Share model slices I have</strong>). An answer has at most
 256 tokens (pieces of words), and tools do not work.</li>
@@ -183,7 +195,7 @@ nexus-runtime swarm status</code></pre></div>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime swarm <span class="hljs-built_in">set</span> seed off
 nexus-runtime swarm <span class="hljs-built_in">enable</span> --accept
 nexus-runtime serve --models-dir /path/to/models</code></pre></div>
-<p><code>nexus-runtime swarm disable</code> turns the swarm off again. With <code>NEXUS_SWARM_NETWORK=0</code> it stays off, whatever the settings
+<p><code>nexus-runtime swarm disable</code> turns the swarm off again. A runtime that is running follows within a minute. With <code>NEXUS_SWARM_NETWORK=0</code> it stays off, whatever the settings
 say. A fresh runtime answers like this:</p>
 <div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/nexus/swarm/status</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 1 ms · recorded 2026-12-01T15:21:11Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;error&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>

@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -100,9 +100,15 @@ so when nobody does.</p>
 </tr>
 <tr>
 <td><code>nexus-s2-converter</code>, <code>nexus-docconv</code></td>
-<td>none, they use pipes</td>
+<td>none, they get the file as input and hand back the result</td>
 <td>The runtime, for one file at a time</td>
 <td>Only when a file needs them</td>
+</tr>
+<tr>
+<td><code>nxdb</code>, from the <code>nexus-database</code> repository</td>
+<td>none, as above</td>
+<td>The runtime, for one question or one change at a time</td>
+<td>Off until you turn on NEXUS databases for chats</td>
 </tr>
 <tr>
 <td><code>nexus-router9</code></td>
@@ -121,7 +127,8 @@ so when nobody does.</p>
 <p>All addresses that begin with <code>127.0.0.1</code> answer only programs on the same computer. Two parts open another port when
 you turn them on: the <a href="peer-swarm.html">peer swarm</a> in the runtime, and
 <a href="settings-share-codes.html">sharing settings in your own network</a>.</p>
-<p>Requests go from an app to the proxy, and from there to the runtime or to Ollama. The runtime also works alone, and so
+<p>Requests go from an app to the proxy, and from there to the runtime or to Ollama. In code newer than the public download
+you can also name <a href="configuration-master-guide.html">other programs</a> that answer. The runtime also works alone, and so
 does the proxy in front of Ollama.</p>
 <figure class="diagram"><a class="only-dark" href="../diagrams/88e53078d4a08ab0-dark.svg" title="Open the diagram at full size"><img src="../diagrams/88e53078d4a08ab0-dark.svg" alt="The main programs and the library crates that they use inside" loading="lazy"></a><a class="only-light" href="../diagrams/88e53078d4a08ab0-light.svg" title="Open the diagram at full size"><img src="../diagrams/88e53078d4a08ab0-light.svg" alt="The main programs and the library crates that they use inside" loading="lazy"></a></figure>
 <h2 id="the-crates">The crates</h2>
@@ -172,7 +179,7 @@ builds. &quot;Used by&quot; names other crates that call it, not tests.</p>
 <td><code>nxdb</code></td>
 <td>Opens models stored as a NEXUS database. The code is in the separate <code>nexus-database</code> repository</td>
 <td>none</td>
-<td>runtime, sitelearn</td>
+<td>runtime, sitelearn, bench</td>
 </tr>
 <tr>
 <td><code>ir</code></td>
@@ -414,9 +421,9 @@ builds. &quot;Used by&quot; names other crates that call it, not tests.</p>
 <td>Development only</td>
 </tr>
 <tr>
-<td><code>engines/cpp</code>, <code>engines/python</code></td>
-<td>A sample plug-in and a sample server for people who write their own engine</td>
-<td>Examples. The runtime does not start them</td>
+<td><code>engines/cpp</code> with <code>include</code>, <code>engines/python</code></td>
+<td>A sample plug-in with its C header, and a sample server, for people who write their own engine</td>
+<td>Examples. No program of NEXUS loads the plug-in or starts the server</td>
 </tr>
 <tr>
 <td><code>research</code></td>
@@ -432,6 +439,11 @@ builds. &quot;Used by&quot; names other crates that call it, not tests.</p>
 <td><code>third_party</code></td>
 <td>Code and texts by others, with their licences</td>
 <td>Kept outside the Cargo workspace</td>
+</tr>
+<tr>
+<td><code>scripts</code>, <code>deploy</code>, <code>branding</code></td>
+<td>Helpers for building and checking, a container file for <code>nexus-stuns</code>, lists for other tools, the logos</td>
+<td>Not part of the programs</td>
 </tr>
 <tr>
 <td><code>site</code>, <code>docs</code>, <code>tests</code>, <code>fuzz</code>, <code>HistoryTest</code></td>
@@ -517,6 +529,10 @@ side by side before you build.</li>
 <td><code>settings</code></td>
 <td>Saved tuning of the proxy</td>
 </tr>
+<tr>
+<td><code>workflow_runs</code>, <code>workflow_tasks</code>, <code>workflow_events</code> and four more</td>
+<td><a href="workflows.html">Jobs with tasks</a>, handed in over <code>/v1/nexus/workflows</code>. A preview, newer than the public download: the proxy keeps the books, but no program of NEXUS takes up the tasks yet. The tables appear when you use it</td>
+</tr>
 </tbody>
 </table></div>
 <p>Any SQLite viewer opens the file. Stop the proxy before you change something in it.</p>
@@ -534,6 +550,8 @@ between Linux, Windows and Mac: see <a href="sandbox-and-mcp-security.html">the 
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
 <li><strong>Not every crate is in use.</strong> <code>federation</code> and <code>weightpack</code> have code and tests, but no other part of NEXUS calls them.</li>
+<li><strong>Some parts of the used crates wait for a caller, too.</strong> For example, <code>direction_ablate</code>, <code>farm_placement</code> and
+<code>numa_pools</code> in <code>runtime</code> and <code>execution_boundary</code> in <code>airlock</code> have tests, but no program calls them.</li>
 <li><strong>The runtime is one very large crate.</strong> It holds text, pictures, sound, training, sharing and many experiments. A change
 there takes long to compile.</li>
 <li><strong>The public download has only five programs</strong>: <code>nexus-runtime</code>, <code>nexus-proxy</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and

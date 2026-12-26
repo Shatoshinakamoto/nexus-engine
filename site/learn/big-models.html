@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -58,9 +58,11 @@ takes time. For checking or merging such files it carries only a few pieces at a
 <h2 id="what-you-can-do-with-it">What you can do with it</h2>
 <ul>
 <li><strong>Run</strong> a model that is larger than your memory. Expect seconds per word, not words per second.</li>
-<li><strong>Check</strong> a huge file: read every byte, compare repeated reads, and find broken numbers.</li>
+<li><strong>Check</strong> a huge file: read every byte, compare repeated reads, and test a sample of the numbers for damage
+(<code>--spot-elements 0</code> tests all of them).</li>
 <li><strong>Merge</strong> two huge models with a few gigabytes of memory. That makes sense only if both come from the same base model.</li>
-<li><strong>Convert</strong> a model file. The converter writes each table of numbers to the disk as it goes.</li>
+<li><strong>Convert</strong> a model file with <code>nexus-ollama compile</code>, which works on one table of numbers after another. Name the format,
+for example <code>--policy q8_0</code>. Without it the command packs most numbers very tightly (1.58 bits), and that changes the answers.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
 <div class="table-wrap"><table>
@@ -89,16 +91,16 @@ takes time. For checking or merging such files it carries only a few pieces at a
 </tr>
 <tr>
 <td>Keeping smaller Q4_K to Q6_K and BF16 files in place</td>
-<td>Off</td>
+<td>Off, because this has not been shown to be faster on a desktop PC. It saves memory</td>
 <td><code>NEXUS_KQUANT_NATIVE=1</code></td>
 </tr>
 <tr>
 <td>Keeping smaller Q3_K and IQ files in place</td>
-<td>Off</td>
+<td>Off, for the same reason</td>
 <td><code>NEXUS_LOWBIT_NATIVE=1</code></td>
 </tr>
 <tr>
-<td>Smaller 2-bit copies of rarely used parts</td>
+<td>Smaller 2-bit copies of rarely used parts, only for mixture-of-experts models (see below)</td>
 <td>Off, experimental. The copies are rougher, so answers can change</td>
 <td><code>nexus-runtime elastic sidecar</code> writes them to a file. <code>NEXUS_NNS_ELASTIC=budget=8</code> (GiB of memory) and <code>NEXUS_NNS_ELASTIC_SIDECAR</code> (that file) use them</td>
 </tr>
@@ -170,21 +172,23 @@ the disk each time.</p>
 <h2 id="how-checking-and-merging-works">How checking and merging works</h2>
 <p>The file is cut into <strong>slices</strong>: first the word table, then each layer, with the experts in groups, then the end. Before a
 slice is read, the program looks how much memory is free right now.</p>
-<figure class="diagram"><a class="only-dark" href="../diagrams/b3937f284687e03c-dark.svg" title="Open the diagram at full size"><img src="../diagrams/b3937f284687e03c-dark.svg" alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading" loading="lazy"></a><a class="only-light" href="../diagrams/b3937f284687e03c-light.svg" title="Open the diagram at full size"><img src="../diagrams/b3937f284687e03c-light.svg" alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading" loading="lazy"></a></figure>
+<figure class="diagram"><a class="only-dark" href="../diagrams/88eb4699736d9189-dark.svg" title="Open the diagram at full size"><img src="../diagrams/88eb4699736d9189-dark.svg" alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading" loading="lazy"></a><a class="only-light" href="../diagrams/88eb4699736d9189-light.svg" title="Open the diagram at full size"><img src="../diagrams/88eb4699736d9189-light.svg" alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading" loading="lazy"></a></figure>
 <p>Merging reads two models in small blocks, mixes them, and writes the result as Q8_0, Q4_0 or 16-bit numbers. Both models
 need the same tables of the same size.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li>Every size in the file is checked before anything is read, so a broken file cannot make the program read elsewhere.</li>
-<li>Checking only reads. Merging writes into a new folder and refuses one that exists.</li>
+<li>Checking only reads. Merging writes into a new folder and refuses one that exists, unless you ask it to go on with a
+stopped merge (<code>--resume</code>).</li>
 <li>Every slice gets a SHA-256 fingerprint. A failed check ends the command with an error.</li>
 <li>From the desktop a merge stops before the disk has less than 16 GB free. By hand, add <code>--min-free-gib</code>.</li>
 </ul>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work well</p><div class="callout-body">
 <ul>
-<li><strong>It is slow.</strong> Ten seconds per token was the best run. In the earlier run named above it was about 34 without the
+<li><strong>It is slow.</strong> About ten seconds per token was the best run. In the earlier run named above it was about 34 without the
 copies. A short answer takes many minutes. This is no way to chat.</li>
+<li><strong>One computer only.</strong> Models of this size were run on that one Windows PC. There is no recorded run on Linux or macOS.</li>
 <li><strong>A Q4_K_M file of this size has not been tried.</strong> Newer builds use such a file in place when its copy would not fit. That
 was <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md" rel="noopener noreferrer" class="src-link">tested with a model of 15.7 billion numbers</a> on a machine with
 15.7 GiB of memory. It wrote 5.6 tokens per second. Making the copy ended in a crash there.</li>
@@ -192,7 +196,9 @@ was <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryT
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md" rel="noopener noreferrer" class="src-link">made the first token later</a>, and a single
 ordered reader <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md" rel="noopener noreferrer" class="src-link">did so too</a>, in one run on a
 day when the disk was slow anyway. Both are off.</li>
-<li><strong>Long reading can slow a disk down.</strong> The three full reads above took 646, 6,041 and 1,660 seconds.</li>
+<li><strong>Long reading can slow a disk down.</strong> The three full reads above took 646, 6,041 and 1,660 seconds. The desktop pauses
+a check for a moment when the disk gets slow. By hand, add <code>--slowdown-cooldown</code>. <code>--drive-health</code> also pauses while the
+disk is hot.</li>
 <li><strong>A clean check does not mean a good model.</strong> It shows that the bytes are readable and stable.</li>
 <li><code>nexus-ollama compile-nxm</code> holds the model several times in memory. Do not use it for big files.</li>
 </ul>

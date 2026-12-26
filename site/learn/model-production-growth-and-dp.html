@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group" open><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html" aria-current="page">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -124,12 +124,17 @@ has more numbers, but they know nothing new until somebody trains them.</p>
 <tr>
 <td>Combine updates</td>
 <td>Ready to use</td>
-<td>Step <strong>Updates (.nxu)</strong>, or <code>nexus-runtime update aggregate</code></td>
+<td>Step <strong>Updates (.nxu)</strong>, or <code>nexus-runtime update aggregate</code> (the command wants the model as <code>.safetensors</code>)</td>
 </tr>
 <tr>
 <td>Limits for size and disk</td>
 <td>Keep 10 GiB free. No other cap until you set one</td>
 <td>Step <strong>Growth limits</strong>, or <code>nexus-runtime growth-limits</code></td>
+</tr>
+<tr>
+<td>Remove a learned behaviour</td>
+<td>Plan only: it shows a job description and starts nothing</td>
+<td>Step <strong>Variant (Abliterate)</strong>, newer than the download</td>
 </tr>
 </tbody>
 </table></div>
@@ -153,7 +158,8 @@ the results below show why you should leave it alone. Experts work for the Llama
 <div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_GROW_SOURCES</code></td><td><code>64</code></td><td>Most distinct source files one grow may read (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L88"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>MAX_OUTPUT_LAYERS</code></td><td><code>1024</code></td><td>Most output layers (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L92"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>MAX_EXPERTS</code></td><td><code>256</code></td><td>Most experts per MoE layer (llama.cpp's own cap is 256 per layer for its router kernels; larger counts are refused, <code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L95"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>KINSHIP_MIN</code></td><td><code>0.8</code></td><td>Below this mean weight cosine a source is treated as unrelated to the base. Measured 2026-11-29: base vs instruct fine-tune 0.997 (SmolLM2), the same model at Q4_K vs Q8_0 0.999, but Qwen2.5-Instruct vs Qwen2.5-Coder 0.45, and that mix scored 0/8 on the answer probe.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L349"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>KINSHIP_LAYERS</code></td><td><code>8</code></td><td></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L350"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr></tbody></table></div>
 <h3 id="training-an-add-on">Training an add-on</h3>
 <p>You give a <code>.nexus</code> model and a text file with one line per example: <code>{&quot;prompt&quot;: &quot;...&quot;, &quot;answer&quot;: &quot;...&quot;}</code>. Training
-changes only the small extra tables. The result is a signed <code>.nxu</code> file. The program refuses an add-on that would change
+changes only the small extra tables. The result is a signed <code>.nxu</code> file, which you use with
+<code>nexus-runtime run MODEL.nexus --adapter FILE.nxu</code>. The program refuses an add-on that would change
 a table of the model too strongly (more than 5 percent, by a measure of size called the norm). With <strong>Slice-swept training</strong> it holds
 one layer in memory at a time, which is slower but needs far less memory. It also switches to this by itself when memory is short.</p>
 <h3 id="noise-for-privacy">Noise for privacy</h3>
@@ -162,16 +168,18 @@ on the model, then adds random noise. An account called <strong>epsilon</strong>
 can still show: smaller is more private. Each data file has a budget, 8 unless you change it, and a run that would go over
 the budget is refused before it starts.</p>
 <h3 id="combining-updates-from-several-people">Combining updates from several people</h3>
-<p>A plain average can be ruined by one bad file. So the job first cuts each update to the middle size of the group. Then it
-uses one of three methods:</p>
+<p>A plain average can be ruined by one bad file. So the job first cuts every update that is larger than the middle size of
+the group down to that size. Then it uses one of three methods:</p>
 <ul>
 <li><strong>trimmed mean</strong> drops the highest and lowest values,</li>
 <li><strong>median</strong> takes the middle value,</li>
 <li><strong>Multi-Krum</strong> leaves out the updates that lie farthest from the others.</li>
 </ul>
-<p>It needs at least three updates (Multi-Krum at least five), and counts only one per signing key. For very large tables it
-saves memory: there, trimmed mean and median also leave out whole updates, as Multi-Krum does.</p>
+<p>It needs at least three updates (Multi-Krum at least five), and counts only one per signing key. If you add an update of
+your own, updates that point the opposite way count for nothing. For very large tables it saves memory: there, trimmed
+mean and median also leave out whole updates, as Multi-Krum does.</p>
 <h2 id="results-also-the-bad-ones">Results, also the bad ones</h2>
+<p>The scores and answers of the grown GGUF files below come from another program, llama.cpp.</p>
 <p><strong>Does a bigger model still work?</strong> Perplexity is a test score for language, and lower is better. These small models were
 grown on a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md" rel="noopener noreferrer" class="src-link">Linux cloud computer</a>:</p>
 <div class="table-wrap"><table>
@@ -204,8 +212,11 @@ grown on a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/H
 <p>The experts here were four copies of the same model. Experts and widening kept it about as good as before, not better. Adding layers made it clearly worse.</p>
 <p><strong>Mixing models that do not fit together fails.</strong> On a Windows PC, two 14B models answered 8 and 7 of 8 questions. All
 four mixes of them <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_122147Z_grow_b2856d6/RUN.md" rel="noopener noreferrer" class="src-link">answered 0 of 8</a>. The similarity check
-was added after that. In a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md" rel="noopener noreferrer" class="src-link">later run</a> it refused such a
-pair and accepted two related models.</p>
+was added after that. In a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md" rel="noopener noreferrer" class="src-link">check with small models</a> it refused
+such a pair and accepted related ones.</p>
+<p><strong>Growing and then training does not beat the original.</strong> On a Windows PC a 1.5B model was grown from 28 to 35 layers inside an
+<a href="file-formats.html">NXDB store</a> and trained for one short round. Its loss, an error score where lower is better, fell from 5.07 to 2.43. The
+original, trained the same way, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md" rel="noopener noreferrer" class="src-link">reached 2.24</a>.</p>
 <p><strong>Merging related models works.</strong> On a Windows PC, small models merged in three ways
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md" rel="noopener noreferrer" class="src-link">passed 22 of 22 checks</a> and still knew that Paris is the
 capital of France. Three merges of bigger models finished too, but

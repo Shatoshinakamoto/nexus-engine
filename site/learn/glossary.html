@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -62,6 +62,11 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Abliteration</td>
+<td>Changing the numbers of a model so that it no longer refuses. NEXUS Desktop only shows a plan for this and changes no model</td>
+<td><a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a></td>
+</tr>
 <tr>
 <td>Activation</td>
 <td>A number that one layer of a model passes on to the next while it works</td>
@@ -89,7 +94,7 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 </tr>
 <tr>
 <td>Batching</td>
-<td>Answering several questions in the same round of work instead of one after the other. Off until <code>NEXUS_BATCHING=1</code></td>
+<td>Answering several questions in the same round of work instead of one after the other. Off until you start the runtime with <code>--max-sessions</code> or <code>NEXUS_BATCHING=1</code></td>
 <td><a href="../tutorials/speculative-decoding-and-batching.html">Batching tutorial</a></td>
 </tr>
 <tr>
@@ -390,7 +395,7 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 </tr>
 <tr>
 <td>Proxy</td>
-<td>The NEXUS program on port 11435. It shortens long chats, offers tools and passes the question on</td>
+<td>The NEXUS program on port 11435. It shortens long chats, offers tools and passes the question on to the runtime, to Ollama or to a program that you named</td>
 <td><a href="engine.html">How NEXUS fits together</a></td>
 </tr>
 <tr>
@@ -437,7 +442,7 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 </tr>
 <tr>
 <td>seccomp</td>
-<td>A filter in Linux that forbids a program certain requests to the system. It is one part of a sandbox, not a whole one</td>
+<td>A filter in Linux that forbids a program certain requests to the system. The sandbox guide calls it the filter. It is one part of a sandbox, not a whole one</td>
 <td><a href="sandbox-and-mcp-security.html">Sandbox guide</a></td>
 </tr>
 <tr>

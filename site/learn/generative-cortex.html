@@ -38,7 +38,7 @@
 <details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html" aria-current="page">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -76,22 +76,22 @@ this takes patience. A picture takes from under a minute to several minutes, a s
 </thead>
 <tbody>
 <tr>
-<td>Quick picture (1 to 8 steps)</td>
+<td>Quick picture (1 to 8 steps, at most 768 × 768 dots)</td>
 <td><code>sd-turbo</code></td>
 <td>none</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md" rel="noopener noreferrer" class="src-link">512 × 512, 2 steps: 53 s after loading</a></td>
 </tr>
 <tr>
-<td>Careful picture (up to 100 steps)</td>
+<td>Careful picture (up to 100 steps, same size limit)</td>
 <td><code>sd21-base</code></td>
 <td>none</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_210600Z_runtime-image-jobs_f41765d/RUN.md" rel="noopener noreferrer" class="src-link">512 × 512, 25 steps: 426 s and 468 s</a></td>
 </tr>
 <tr>
-<td>Larger picture model SDXL</td>
+<td>Larger picture model SDXL (at most 1024 × 1024)</td>
 <td><code>sdxl-base</code></td>
 <td><code>NEXUS_SDXL=1</code></td>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md" rel="noopener noreferrer" class="src-link">512 × 512, 20 steps: 423 s</a>, with faster code <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md" rel="noopener noreferrer" class="src-link">231 s</a></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md" rel="noopener noreferrer" class="src-link">512 × 512, 20 steps, with less memory: 423 s</a>, with faster code <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md" rel="noopener noreferrer" class="src-link">231 s</a></td>
 </tr>
 <tr>
 <td>Change a picture by a sentence</td>
@@ -137,9 +137,15 @@ this takes patience. A picture takes from under a minute to several minutes, a s
 </tr>
 </tbody>
 </table></div>
-<p>All these runs used a Linux cloud computer with four processor cores and no graphics card. On a Windows PC the
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md" rel="noopener noreferrer" class="src-link">English voice passed its 16 checks</a>, and
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md" rel="noopener noreferrer" class="src-link">four frames of a clip</a> were made. We have no archived Windows run for music.</p>
+<p>All these runs used a Linux cloud computer with four processor cores and no graphics card. On a Windows PC with 12 cores,
+also without its graphics card:</p>
+<ul>
+<li><code>sd-turbo</code> made <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61/RUN.md" rel="noopener noreferrer" class="src-link">25 pictures</a>. One of 512 × 512 in 2 steps
+took 43 s after loading and up to 5.4 GiB of memory; 768 × 768 took up to 8.2 GiB.</li>
+<li>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md" rel="noopener noreferrer" class="src-link">English voice passed its 16 checks</a>.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md" rel="noopener noreferrer" class="src-link">Four frames of a clip</a> were made.</li>
+</ul>
+<p>We have no archived Windows run for music, SDXL or the voice conversation.</p>
 <p><strong>Pictures need one more model.</strong> Without the folder <code>safety/vit-nsfw-image</code>, which checks finished pictures, every
 picture and clip is refused.</p>
 <p><strong>Licences.</strong> <code>sd-turbo</code> and <code>musicgen-small</code> have terms of their own (music: not for business use). The download
@@ -148,7 +154,8 @@ script fetches them only when you add <code>--accept-licence</code> with their n
 <figure class="diagram"><a class="only-dark" href="../diagrams/7ebd0f7b4f9abec6-dark.svg" title="Open the diagram at full size"><img src="../diagrams/7ebd0f7b4f9abec6-dark.svg" alt="Words are checked, a model turns noise into a picture in steps, the picture is checked, marked and stored" loading="lazy"></a><a class="only-light" href="../diagrams/7ebd0f7b4f9abec6-light.svg" title="Open the diagram at full size"><img src="../diagrams/7ebd0f7b4f9abec6-light.svg" alt="Words are checked, a model turns noise into a picture in steps, the picture is checked, marked and stored" loading="lazy"></a></figure>
 <p>A <strong>diffusion model</strong> has learned to remove noise from pictures. It starts with pure noise, like an old television
 without a signal, and removes a little in each step, guided by your words. The <strong>seed</strong> is the number that sets the
-starting noise. The same seed, words and settings give the same picture again.</p>
+starting noise. The same seed, words and settings give the same picture again on the same computer. Another type of
+processor rounds a little differently, so single colour values can differ.</p>
 <p>Turning the result into pixels takes much memory. For <code>sd-turbo</code> NEXUS therefore works in bands, which gives
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md" rel="noopener noreferrer" class="src-link">exactly the same picture as doing it at once</a>. A quick preview uses a very small extra model instead
 (folder <code>taesd</code>): faster, but with less detail.</p>
@@ -162,6 +169,11 @@ starting noise. The same seed, words and settings give the same picture again.</
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Faster calculation for <code>sd-turbo</code></td>
+<td>Off</td>
+<td><code>NEXUS_SD_KERNELS=fast</code></td>
+</tr>
 <tr>
 <td>Quick preview for <code>sd-turbo</code> pictures</td>
 <td>On in Studio, else off</td>
@@ -199,7 +211,10 @@ starting noise. The same seed, words and settings give the same picture again.</
 </tr>
 </tbody>
 </table></div>
-<p>The two planner switches are newer than the public download v0.1.0-alpha.4.</p>
+<p>The faster calculation and the two switches that ask or refuse first are newer than the public download v0.1.0-alpha.4.
+On a Linux cloud computer the faster calculation made
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc/RUN.md" rel="noopener noreferrer" class="src-link">a 512 × 512 picture in 10.5 s instead of 40 s</a>. No colour value changed by
+more than 1 of 255. There is no archived Windows run of it.</p>
 <aside class="callout secure"><p class="callout-title">What the program checks</p><div class="callout-body">
 <ul>
 <li><strong>Words first, result second.</strong> Your words are checked before a model starts, a finished picture before it is shown.
@@ -225,9 +240,10 @@ test programs. The server does not use them.</li>
 </ul>
 </div></aside>
 <h2 id="try-it-let-your-computer-speak">Try it: let your computer speak</h2>
-<p>You need the source folder, because it holds the download script. The voice model is about 150 MB.</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch vits-ljs whisper-tiny --dest ./media-models
-nexus-runtime serve --models-dir ./media-models --port 11436
+<p>You need the source folder, because it holds the download script. The two models take about 150 MB each. The script
+refuses a target inside a source folder made with <code>git clone</code>, so this example puts them next to it.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch vits-ljs whisper-tiny --dest ../media-models
+nexus-runtime serve --models-dir ../media-models --port 11436
 
 <span class="hljs-comment"># in a second window: make a sound file, then turn it back into text</span>
 curl -s http://127.0.0.1:11436/v1/audio/speech -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \

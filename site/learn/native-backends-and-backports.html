@@ -38,7 +38,7 @@
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html" aria-current="page">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
 <details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
 <details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
@@ -60,7 +60,7 @@ voice program. This page says which is which, and how much of it has been shown 
 <li>Chat with many common models without Ollama, LM Studio or an online service.</li>
 <li>Ask a question about a picture or a sound file, if the model can see or hear.</li>
 <li>Turn text into vectors for search. A <strong>vector</strong> is a list of numbers that stands for the meaning of a text.</li>
-<li>Keep using Ollama or LM Studio, and put the NEXUS gateway in front of them.</li>
+<li>Keep using Ollama, and put the NEXUS gateway in front of it.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
 <div class="table-wrap"><table>
@@ -99,8 +99,13 @@ voice program. This page says which is which, and how much of it has been shown 
 </tr>
 <tr>
 <td>Gateway sends chats to the NEXUS runtime</td>
-<td>Off</td>
+<td>Off when you start <code>nexus-proxy</code> yourself. The desktop app sets it when the runtime is <strong>Turned on</strong> in its settings</td>
 <td><code>--runtime-url http://127.0.0.1:11436</code></td>
+</tr>
+<tr>
+<td>Gateway sends chats to more model programs of your own</td>
+<td>Off, newer than the download v0.1.0-alpha.4</td>
+<td><code>--registered-engines</code> or <code>NEXUS_REGISTERED_ENGINES</code></td>
 </tr>
 <tr>
 <td>Voice programs (Piper, voice cloning)</td>
@@ -110,9 +115,19 @@ voice program. This page says which is which, and how much of it has been shown 
 </tbody>
 </table></div>
 <h2 id="two-ways-a-question-can-travel">Two ways a question can travel</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/f65991ada9dbeddc-dark.svg" title="Open the diagram at full size"><img src="../diagrams/f65991ada9dbeddc-dark.svg" alt="A question goes either straight to the NEXUS runtime or through the gateway, which hands it to the runtime or to Ollama" loading="lazy"></a><a class="only-light" href="../diagrams/f65991ada9dbeddc-light.svg" title="Open the diagram at full size"><img src="../diagrams/f65991ada9dbeddc-light.svg" alt="A question goes either straight to the NEXUS runtime or through the gateway, which hands it to the runtime or to Ollama" loading="lazy"></a></figure>
+<figure class="diagram"><a class="only-dark" href="../diagrams/b37f618851baf09d-dark.svg" title="Open the diagram at full size"><img src="../diagrams/b37f618851baf09d-dark.svg" alt="A question goes either straight to the NEXUS runtime or through the gateway, which hands it to the runtime or to Ollama" loading="lazy"></a><a class="only-light" href="../diagrams/b37f618851baf09d-light.svg" title="Open the diagram at full size"><img src="../diagrams/b37f618851baf09d-light.svg" alt="A question goes either straight to the NEXUS runtime or through the gateway, which hands it to the runtime or to Ollama" loading="lazy"></a></figure>
 <p>When a chat goes to Ollama, Ollama does the calculating. Everything on this page about families and formats is about
 the runtime.</p>
+<p><strong>Adding a program of your own.</strong> <code>--registered-engines</code> takes a list. Each entry has a name, an address and the models the program serves:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-proxy --registered-engines <span class="hljs-string">&#x27;[{&quot;label&quot;:&quot;my-program&quot;,&quot;url&quot;:&quot;http://127.0.0.1:8080&quot;,&quot;models&quot;:[&quot;my-model&quot;]}]&#x27;</span></code></pre></div>
+<ul>
+<li>A chat for <code>my-model</code> then goes there, unless the runtime has a model of that name.</li>
+<li>The gateway passes a chat on in the form in which it came. The desktop app writes in Ollama's form (<code>/api/chat</code>). A program
+that only understands the OpenAI form can be asked through the gateway's address <code>/v1/chat/completions</code>, not from the desktop chat.</li>
+<li>Only programs on the same computer are accepted, unless you allow others with <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>.</li>
+<li>If a program needs a password, use the variable. Other users of the computer may be able to read a command line.</li>
+<li>We tried this with a second NEXUS runtime on Linux. We have no archived run with a program of another maker.</li>
+</ul>
 <h2 id="how-the-runtime-calculates">How the runtime calculates</h2>
 <ol>
 <li>It reads the family name in the model file and picks the matching rules, or refuses.</li>
@@ -144,7 +159,7 @@ where the processor has them.</li>
 </tr>
 <tr>
 <td>Q3_K to Q6_K, most IQ types, Q4_1, Q5_0, Q5_1, BF16</td>
-<td>Rewritten to Q8_0. <code>NEXUS_KQUANT_NATIVE=1</code> keeps Q4_K, Q5_K, Q6_K and BF16 as they are, <code>NEXUS_LOWBIT_NATIVE=1</code> the smaller ones</td>
+<td>Rewritten to Q8_0. <code>NEXUS_KQUANT_NATIVE=1</code> keeps Q4_K, Q5_K, Q6_K and BF16 as they are, <code>NEXUS_LOWBIT_NATIVE=1</code> (newer than the download) the smaller ones</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md" rel="noopener noreferrer" class="src-link">comparison</a>, Linux</td>
 </tr>
 <tr>
@@ -159,6 +174,8 @@ where the processor has them.</li>
 </tr>
 </tbody>
 </table></div>
+<p>If the rewritten copy of a GGUF file would not fit in memory, today's source code uses the file as it is, where it can.
+<a href="direct-loading.html">Running your own model files</a> explains this rule.</p>
 <h3 id="model-families-for-text">Model families for text</h3>
 <p>&quot;PC&quot; is a Windows computer, &quot;cloud&quot; a small Linux computer. All runs used the processor only.</p>
 <div class="table-wrap"><table>
@@ -198,7 +215,7 @@ where the processor has them.</li>
 <tr>
 <td>Qwen 3.5</td>
 <td>35B with experts</td>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2/RUN.md" rel="noopener noreferrer" class="src-link">3 passed, about 1 s per word piece, 52 GB of memory, PC</a></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2/RUN.md" rel="noopener noreferrer" class="src-link">Two right answers, about 1 s per word piece, 52 GB of memory, PC</a></td>
 </tr>
 <tr>
 <td>DeepSeek 2 and 3</td>
@@ -235,12 +252,17 @@ where the processor has them.</li>
 <tr>
 <td>Questions about a picture</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md" rel="noopener noreferrer" class="src-link">Gemma 3 4B</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md" rel="noopener noreferrer" class="src-link">SmolVLM</a>, Qwen <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md" rel="noopener noreferrer" class="src-link">2</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md" rel="noopener noreferrer" class="src-link">2.5</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md" rel="noopener noreferrer" class="src-link">3-VL</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md" rel="noopener noreferrer" class="src-link">Pixtral 12B</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md" rel="noopener noreferrer" class="src-link">Ministral 3 3B</a></td>
-<td>PNG and JPEG; not LLaVA</td>
+<td>PNG and JPEG, at most 8 pictures in a request; not LLaVA</td>
+</tr>
+<tr>
+<td>Questions about a short clip (single pictures are taken out of it)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_054200Z_unx-run17-video_44d34dc/RUN.md" rel="noopener noreferrer" class="src-link">SmolVLM</a>; in one of three answers it added a colour that was not there</td>
+<td>Animated GIF and Motion-JPEG AVI; not MP4</td>
 </tr>
 <tr>
 <td>Questions about a sound</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md" rel="noopener noreferrer" class="src-link">Voxtral Mini</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md" rel="noopener noreferrer" class="src-link">Qwen2-Audio</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md" rel="noopener noreferrer" class="src-link">Gemma 3n</a></td>
-<td>WAV files</td>
+<td>WAV, FLAC, MP3, Ogg Vorbis and MP4 sound (AAC), at most 4 in a request</td>
 </tr>
 <tr>
 <td>Vectors for search</td>
@@ -284,7 +306,7 @@ a chat faster.</p>
 <ul>
 <li><strong>You decide.</strong> Listing cards runs nothing on them. <strong>Test GPUs</strong> and the benchmark in the desktop app ask first; without
 that yes the server refuses.</li>
-<li><strong>Small steps.</strong> One step may do at most 256 million multiplications (2²⁸). NEXUS stops waiting after 1.5 seconds.</li>
+<li><strong>Small steps.</strong> One step may do at most 268 million multiplications (2²⁸). NEXUS stops waiting after 1.5 seconds.</li>
 <li><strong>One job at a time</strong> in a NEXUS process, only on real hardware, through Vulkan, DirectX 12 or Metal.</li>
 <li><strong>A wrong card is not used.</strong> A known-answer test runs first. If it fails, the table stays on the processor. If the
 card fails later, the run stops with an error.</li>

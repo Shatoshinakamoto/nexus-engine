@@ -222,7 +222,7 @@ gets no automatic CI.</strong> Open a pull request (a draft is enough), or start
 <td><code>ubuntu-latest</code></td>
 <td>45 min</td>
 <td></td>
-<td><code>docker build --pull</code>, generates a temporary token with <code>scripts/gen-container-token.sh</code> and mounts it read-only at <code>/run/secrets/nexus_p2p_token</code>, starts the image in mock mode bound to <code>127.0.0.1:11435</code> only, checks <code>/health</code>, verifies <code>/api/tags</code> returns <code>401</code> without a token and <code>200</code> with the bearer token, checks <code>--help</code> of all four binaries and Python imports, then stops the container.</td>
+<td>Checks that Compose names the cloned <code>nexus-database</code> folder as a build folder, builds with <code>docker compose build --pull nexus-proxy</code>, generates a temporary token with <code>scripts/gen-container-token.sh</code> and mounts it read-only at <code>/run/secrets/nexus_p2p_token</code>, starts the image in mock mode bound to <code>127.0.0.1:11435</code> only, checks <code>/health</code>, verifies <code>/api/tags</code> returns <code>401</code> without a token and <code>200</code> with the bearer token, checks <code>--help</code> of all four binaries and Python imports, then stops the container.</td>
 </tr>
 <tr>
 <td><code>release-gate</code></td>
