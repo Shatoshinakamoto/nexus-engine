@@ -2848,3 +2848,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
+2026-12-26_174350Z_claude-ui_7858a7c,2026-12-26T17:43:50Z,claude-ui,7858a7c,,cloud container,pass,811,0,3,"Desktop page: types, tests, texts and browser smoke with the tool place limit"
+2026-12-26_174651Z_claude-rust_7858a7c,2026-12-26T17:46:51Z,claude-rust,7858a7c,,cloud container,pass,51,0,0,Desktop core tests with the tool place check

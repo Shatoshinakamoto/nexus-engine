@@ -684,6 +684,9 @@ Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943
 [UI 282/282](../../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md),
 [preview click-through 20/20](../../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md).
 
+Where connector tools run (TRC-5): [Page: 811 tests and the browser check](../../HistoryTest/runs/2026-12-26_174350Z_claude-ui_7858a7c/RUN.md),
+[desktop core and packaging tests](../../HistoryTest/runs/2026-12-26_174651Z_claude-rust_7858a7c/RUN.md).
+
 Dictation (DEV-29): [Rust 240/240](../../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md),
 [UI 312/312](../../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
 [preview click-through 7/7](../../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
