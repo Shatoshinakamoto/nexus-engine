@@ -11,8 +11,13 @@
 ### Fixed
 - The example page `runtime-inspector` sends the management token also for `GET /v1/nexus/direct-load`, which asks for it
   now. The token goes only to the checked address on this computer (CWE-200, CWE-312).
+- `packages/mcp-gateway/tests/workflow-contract.test.ts`: its six tests did not run, because the schema was refused while
+  they were being listed, and `npm test` still ended with exit code 0. They run and pass now, and a schema that cannot be
+  compiled ends the file with an error (CWE-20).
+- The page of the Teams view is linked from the master roadmap, so `scripts/master-roadmap-check.py` passes again.
 
-Run: @RUN@
+Runs: [whole site at both sizes](../HistoryTest/runs/2026-12-26_183121Z_site_85fcc6b/RUN.md),
+[workflow steps, stopped at the missing link](../HistoryTest/runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md), @RUN2@
 
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
