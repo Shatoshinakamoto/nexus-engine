@@ -14,6 +14,9 @@
  *    which the shell confirms natively and the proxy checks against its own policy (CWE-862).
  *  - A check that cannot be evaluated (a missing step) fails; a mission passes only when every check passes and
  *    it has at least one (fail closed).
+ *  - Read-only runs (PRC-67): a run that asked the proxy for its sandbox rule and did not get it confirmed never
+ *    passes, and its result names that as a failed line (fail closed, CWE-636; no pass shown for a run the person
+ *    wrongly believes was confined, CWE-451).
  * Dependencies: none.
  */
 
@@ -56,7 +59,16 @@ export interface RunForChecks {
   total: number;
   pausedAt: number | null;
   steps: { success: boolean | null; summary: string; error: string | null }[];
+  /**
+   * Sandbox confinement of the run (PRC-67, set by executeWorkflow in views/Workflows.tsx from the proxy's answer):
+   * "confirmed" when the proxy said it ran the steps under its sandbox rule, "unconfirmed" when the run asked for
+   * the sandbox and the proxy's answer did not confirm it. Left out when the run did not ask for the sandbox.
+   */
+  sandbox?: "confirmed" | "unconfirmed";
 }
+
+/** The failed result line of a run that asked for the sandbox and did not get it (see evaluateChecks). */
+export const SANDBOX_CHECK_LABEL = "The proxy confirmed read-only tools for this run";
 
 const KINDS: readonly CheckKind[] = ["completed", "allSucceeded", "stepSucceeded", "contains", "notContains"];
 
@@ -109,7 +121,8 @@ export function cleanMission(v: unknown): Mission | null {
           runId: typeof lastRaw.runId === "string" ? lastRaw.runId.slice(0, 64) : "",
           checks: (lastRaw.checks as unknown[])
             .filter((c): c is { label: string; ok: boolean } => !!c && typeof (c as { label?: unknown }).label === "string" && typeof (c as { ok?: unknown }).ok === "boolean")
-            .slice(0, MAX_CHECKS)
+            // One line more than the checks: a result can start with the sandbox line (SANDBOX_CHECK_LABEL).
+            .slice(0, MAX_CHECKS + 1)
             .map((c) => ({ label: c.label.slice(0, 300), ok: c.ok })),
         }
       : null;
@@ -124,8 +137,13 @@ function stepText(s: RunForChecks["steps"][number] | undefined): string | null {
 
 /**
  * Evaluates every check against one run.
- * @returns the per-check outcome and whether the mission passed (every check passed and there is at least one).
- * Security: plain substring comparison only (CWE-1333); a missing step fails its check (fail closed).
+ * @param run the run's results; `run.sandbox` says whether the proxy confirmed a sandbox the run asked for.
+ * @param checks the mission's acceptance checks.
+ * @param now time recorded on the result (milliseconds since 1970).
+ * @returns the per-check outcome and whether the mission passed (every check passed and there is at least one). A
+ *          run whose sandbox was not confirmed gets the failed line SANDBOX_CHECK_LABEL first and never passes.
+ * Security: plain substring comparison only (CWE-1333); a missing step fails its check (fail closed); an
+ *           unconfirmed sandbox fails the mission (fail closed, CWE-636).
  */
 export function evaluateChecks(run: RunForChecks, checks: readonly AcceptanceCheck[], now = Date.now()): MissionResult {
   const results = checks.map((c) => {
@@ -155,5 +173,9 @@ export function evaluateChecks(run: RunForChecks, checks: readonly AcceptanceChe
     }
     return { label: checkLabel(c), ok };
   });
-  return { ts: now, runId: run.id, passed: results.length > 0 && results.every((r) => r.ok), checks: results };
+  // SECURITY: fail closed (CWE-636). The person asked for a confined run and the proxy did not confirm it, so the
+  // steps ran without the sandbox rule. Such a run must not show as passed whatever its checks say; the extra line
+  // comes first so the reason stays visible in the mission's list (CWE-451).
+  const lines = run.sandbox === "unconfirmed" ? [{ label: SANDBOX_CHECK_LABEL, ok: false }, ...results] : results;
+  return { ts: now, runId: run.id, passed: results.length > 0 && lines.every((r) => r.ok), checks: lines };
 }

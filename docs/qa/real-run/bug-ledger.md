@@ -28,8 +28,8 @@ Entries from W1 to W7 are added below as they report. Source: [`w3-merge.md`](w3
 | RRB-010 | cli | W3 F3 (RR-W3-206) | medium | fixed | #251 | `composite-verify` exited 0 on a tampered container |
 | RRB-011 | cli | W3 F4 (RR-W3-207) | low | fixed | #251 | `composite-verify` ignored `--store`; older copy passed |
 | RRB-012 | research | W3 F5 | low | fixed | #251 | `scikit-learn` missing from requirements |
-| RRB-013 | runtime | W3 F6 | medium | open | none | Runtime cannot load a v2.1 composite component for inference |
-| RRB-014 | convert | W3 F7 | low | open | none | `compile` guesses architecture without `config.json` |
+| RRB-013 | runtime | W3 F6 | medium | fixed 2026-12-26 | this change | The runtime could not load the text model of a v2.1 composite. It opens the one `.nexus` model packed in it, after hashing its bytes; two packed models are refused. Regression test `tests/composite_text_model.rs`. Packed Safetensors or GGUF parts are still not run from inside a composite |
+| RRB-014 | convert | W3 F7 | low | fixed (checked 2026-12-26) | earlier | Without `config.json`, `compile` of a real SmolLM2 now stops with `num_attention_heads is missing`. Was: `compile` guesses architecture without `config.json` |
 | RRB-015 | qa | W3 F9 | gap | open | none | No public LoRA pinned; no perplexity or task eval of merged models |
 
 Source: W5 results page `docs/qa/real-run/w5-production.md` (PR #253; runs of commit `6e3f172`). W5 ids in brackets.
@@ -42,14 +42,14 @@ Source: W5 results page `docs/qa/real-run/w5-production.md` (PR #253; runs of co
 | RRB-019 | consent | W5-F4, F5 | low, medium | fixed | #253 | Impossible consent date accepted; job gate matched exact kind strings |
 | RRB-020 | safeguard | W5-F6 | high | fixed for chat, completions, production text, speech, transcription and image generation (lexical baseline, DistilBERT text layer, ViT image layer, fail closed) | this branch | Child-safety and intimate-content rules block nothing: no route passes content to them |
 | RRB-021 | safeguard | W5-F7 | high | fixed | #253 | Scope matcher compared text (`127.attacker.example` matched `127.0.0.1/8`) |
-| RRB-022 | fourth-mode | W5-F8 | medium | open | none | `nxguard_` receipts unkeyed, detect accident not forgery; owner decision |
+| RRB-022 | fourth-mode | W5-F8 | medium | fixed (checked 2026-12-26) | earlier | Receipts are HMAC-SHA-256 with a key (`fourth_mode_safeguards.rs`). Was: `nxguard_` receipts unkeyed, detect accident not forgery; owner decision |
 | RRB-023 | fourth-mode | W5-F9 | high | fixed | #253 | A tampered state file switched the non-disableable core off |
 | RRB-024 | tool review | W5-F10 | medium | fixed | #253 | Review with telemetry on or unpinned installer was accepted |
-| RRB-025 | tool review | W5-F11 | medium | open | none | Production jobs accepted for a tool with no recorded review |
+| RRB-025 | tool review | W5-F11 | medium | fixed (checked 2026-12-26) | earlier | Refused with `tool-review-not-recorded`; test `a_production_job_needs_a_recorded_tool_review`. Was: Production jobs accepted for a tool with no recorded review |
 | RRB-026 | production | W5-F12 | info | partly fixed (real text, speech, transcription and image generation; video and audio generation follow) | this branch | No speech, image, video, audio or text production backend exists |
-| RRB-027 | metadata | W5-F13 | medium | open | none | Sanitiser matches exact keys; author, URL and a Windows user path survive |
+| RRB-027 | metadata | W5-F13 | medium | fixed (checked 2026-12-26) | earlier | Keys match in any case, and values that look like a local path are removed (`metadata_hygiene.rs`). Was: Sanitiser matches exact keys; author, URL and a Windows user path survive |
 | RRB-028 | docs honesty | W5-F14 | high | open | none | Shared capability receipts and the constant 100% checklist are not evidence; 15,000 of 16,860 entries are template-generated |
-| RRB-029 | qa gate | W5-F15 | medium | open | none | `UNX-QA-10` gate trusts `passed_threshold` from the request |
+| RRB-029 | qa gate | W5-F15 | medium | fixed (checked 2026-12-26) | earlier | The request's `passed_threshold` counts only when the scores support it (`qa_eval_gate.rs`). Was: `UNX-QA-10` gate trusts `passed_threshold` from the request |
 
 Source: W6 results page `docs/qa/real-run/w6-desktop.md` (PR #254; runs of 2026-11-28 `132540Z`, base `4b6ffa4`). W6 ids in brackets.
 
@@ -59,17 +59,17 @@ Source: W6 results page `docs/qa/real-run/w6-desktop.md` (PR #254; runs of 2026-
 | RRB-031 | safeguard-friction | W6 F2 | high | fixed | #254 | Chat over about 250 exchanges or 2 MiB failed on every send; UI now fits history inside the shell caps (caps unchanged) |
 | RRB-032 | safeguard-friction | W6 F3 | medium | fixed | #254 | Expired approval dialog stayed on screen on Linux |
 | RRB-033 | accessibility | W6 F4 | low | fixed | #254 | Help arrow keys onto Guides jumped focus into the article |
-| RRB-034 | docs vs code | W6 open observation | medium | open | none | `SECURITY-LOG.md` (2026-11-26, DR-28) says shells refuse `models.pull`/`catalog.search` in Offline Mode; in `claude-rust` only the demo bridge does, the real pull is gated by the approval dialog and privacy switch. Owner decision: change the shell or the wording |
+| RRB-034 | docs vs code | W6 open observation | medium | fixed (checked 2026-12-26) | earlier | The Rust shell refuses downloads while Offline Mode is on (`offline_state` in its bridge). Was: `SECURITY-LOG.md` (2026-11-26, DR-28) says shells refuse `models.pull`/`catalog.search` in Offline Mode; in `claude-rust` only the demo bridge does, the real pull is gated by the approval dialog and privacy switch. Owner decision: change the shell or the wording |
 | RRB-035 | desktop | W6 open observation | low | open | none | Ollama is looked up on `127.0.0.1` only; an instance bound to `[::1]` is not found |
 
 Source: W4 results page `docs/qa/real-run/w4-middleware.md` (PR #255; runs of commit `3534a17`). W4 ids in brackets. W6 chat results (`w6-desktop-chat.md`, PR #254): the desktop window chatted with a real model, 31/31, no new bug.
 
 | Id | Area | Found by | Severity | Status | Fixing PR | Note |
 |---|---|---|---|---|---|---|
-| RRB-036 | proxy | W4-01, W4-02 | medium | open | none | Proxy `/api/embed` and `/api/ps` forward to runtime routes that do not exist; embeddings through the proxy fail (502) |
-| RRB-037 | proxy | W4-03 | low | open | none | `POST /nexus/offline` accepts unknown fields; docs say exactly two |
+| RRB-036 | proxy | W4-01, W4-02 | medium | fixed (checked 2026-12-26) | #249 | Through the proxy to a real SmolLM2: `/api/embed` 200 with 576 numbers, `/api/ps` 200. Was: Proxy `/api/embed` and `/api/ps` forward to runtime routes that do not exist; embeddings through the proxy fail (502) |
+| RRB-037 | proxy | W4-03 | low | fixed 2026-12-26 | this change | An unknown field is refused with 422 and changes nothing. Was: `POST /nexus/offline` accepts unknown fields; docs say exactly two |
 | RRB-038 | proxy | W4-04 | high | fixed | #255 | Fixed 30 s upstream timeout cut off CPU chats (502); now `NEXUS_UPSTREAM_TIMEOUT_SECS` |
-| RRB-039 | proxy | W4-05 | medium | open | none | Proxy packs about 560 tokens around a 2-token message: 14x slower on CPU, and a context-128 model cannot be used through it |
+| RRB-039 | proxy | W4-05 | medium | partly fixed | none | Measured 2026-12-26: a 4-word chat becomes 361 prompt tokens, 277 of them added by the proxy. A model with a context of 128 still fails, with a 502 that does not name the reason. Was: Proxy packs about 560 tokens around a 2-token message: 14x slower on CPU, and a context-128 model cannot be used through it |
 | RRB-040 | tooling | W4-06 | medium | fixed | #255 | `conformance-suite.py` crashed and reported "blocked" for any model; `--model` runs real checks |
 | RRB-041 | docs honesty | W4-07 | info | open | none | `nexus-ir route` output is simulated, not evidence of routing |
 | RRB-042 | tests | W4-08 | low | fixed | #255 | T2-F20-02 weak-crypto scan matched a comment |
@@ -81,14 +81,14 @@ Source: W1 results page `docs/qa/real-run/w1-runtime.md` (PR #256; runs of commi
 
 | Id | Area | Found by | Severity | Status | Fixing PR | Note |
 |---|---|---|---|---|---|---|
-| RRB-046 | runtime | RRW1-01 | high | fixed | #256 | Qwen2.5 q/k/v biases dropped at compile and unsupported in the engine: garbage output. Compile still drops unknown tensors without a warning (open, W2) |
+| RRB-046 | runtime | RRW1-01 | high | fixed | #256 | Qwen2.5 q/k/v biases dropped at compile and unsupported in the engine: garbage output. Since then `compile` refuses a source with layer tensors that it does not implement (`check_unmapped_layer_tensors`, checked 2026-12-26) |
 | RRB-047 | runtime | RRW1-02 | high | fixed | #256 | Safetensors tokenizer ignored `added_tokens` and the pre-tokenizer |
 | RRB-048 | runtime | RRW1-03 | high | fixed | #256 | BOS always prepended; new optional `add_bos` manifest field |
 | RRB-049 | runtime | RRW1-04 | high | fixed | #256 | No ChatML renderer; model never stopped |
 | RRB-050 | integrity | RRW1-05 | high | fixed | #256 | `.nexus` weights were not verified at load (flipped byte ran); verified by default, `NEXUS_VERIFY_WEIGHTS=0` skips |
 | RRB-051 | runtime | RRW1-06 | medium | fixed | #256 | Runtime lacked `/api/embed` and `/api/ps` (closes the runtime half of RRB-036; re-check the proxy path) |
 | RRB-052 | runtime | RRW1-07 | medium | fixed | #256 | Q4_0 matvec was scalar (about half the speed of Q8_0); AVX2 kernel added (6.9 to 10.2 tok/s) |
-| RRB-053 | tool calls | RRW1-08 | low | open | none | Tool-call arguments are not validated against the declared schema |
+| RRB-053 | tool calls | RRW1-08 | low | fixed (checked 2026-12-26) | earlier | `arguments_match_schema` in `tool_calls.rs`. Was: Tool-call arguments are not validated against the declared schema |
 | RRB-054 | runtime | RRW1-09 | medium | fixed (partly) | #267, #268, #275, supervisor PR, batched-forward, health-probe, prefix-sharing PRs | Wired into the served path with real-model tests: row-sharded matvec (`sharding`), paged KV cache and `paged` attention gather (`paged_kv` accounting through `batch`), continuous batching scheduler (`batch` + `paged_kv`, `NEXUS_BATCHING=1`), greedy prompt-lookup speculative decoding (`speculative`), the process supervisor (`supervisor` via `supervised_service`), and a batched multi-sequence weight pass used by prefill, speculation and the batching tick (x3 prefill and speculation, x1.4-1.9 concurrent on real models). Still not on the served path: `decode_loop` (rehearsal only), `paged_attention` f64 reference kernel, `tensor_shards` routed/buffered primitives and `shard_buffer`, model-based and stochastic speculation. See `docs/features/serving-runtime.md` |
 | RRB-055 | qa | W1 not-run list | info | open | none | Not run: speculative equality, paged KV, batching, sharding, memory arbiter, GPU, vision/speech/realtime, real embedding model, sampler variants, fault injection, full 228-route sweep |
 
@@ -97,7 +97,7 @@ Source: W2 results page `docs/qa/real-run/w2-formats.md` (PR #252, merged; runs 
 | Id | Area | Found by | Severity | Status | Fixing PR | Note |
 |---|---|---|---|---|---|---|
 | RRB-056 | detection | W2-01 | medium | fixed | #252 | Tied-embedding decoders (SmolLM2, Qwen2.5-0.5B, Llama-3.2) got no task: fingerprint required `lm_head.weight` |
-| RRB-057 | detection | W2-02 | low | open | none | GGUF without `general.file_type` reports encoding `unknown` although tensors show F32 |
+| RRB-057 | detection | W2-02 | low | fixed 2026-12-26 | this change | The encoding comes from the stored tensors when the file declares none; checked with four real files. Was: GGUF without `general.file_type` reports encoding `unknown` although tensors show F32 |
 | RRB-058 | parser | W2-03 | high | fixed | #252 | `parse_json_no_dup_top` panicked on a `""` key and refused `{"a":"x","b":"x"}` as duplicate |
 | RRB-059 | convert | W2-04 | high | fixed | #252 | `compile-nxm` (`UNX-CON-13`) wrote a `.nxm` the runtime could not load, while the row said Met; now carries a runnable `.nexus` segment |
 | RRB-060 | convert | W2-05, 05b | medium | fixed | #252 | Safetensors without `config.json` compiled with a guessed head count; composite unpack dropped config JSON files |

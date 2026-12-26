@@ -24,9 +24,13 @@ whichever call asks for it.
 | Helper | Linux on x86_64 | Windows | macOS and other processors |
 |---|---|---|---|
 | PyTorch converter, document converter (`nexus-docconv`) | sandbox on this page | AppContainer and Job Object (`sandbox_windows.rs`) | not started |
-| `nxdb` when it changes a store or an embodied memory | sandbox on this page and Landlock; not started without Landlock | AppContainer and Job Object, may change only its store | not started |
+| `nxdb` when it changes a store or an embodied memory | sandbox on this page and Landlock; not started without Landlock | AppContainer and Job Object, may change only its store, and only during this run | not started |
 | Tesseract, dream verifier, Piper, voice cloning, services with an isolation profile | sandbox on this page | not started | not started |
 | **`nxdb` when it reads a store or an embodied memory** | sandbox on this page | **started without a sandbox** | **started without a sandbox** |
+
+On Windows every run gets an AppContainer of its own (`RunProfile`). When the run ends, its right on the store or memory
+folder is taken back and the container is deleted. A container that a killed runtime left behind is removed when the next
+runtime starts its first helper.
 
 The last row is an accepted risk ([SECURITY-LOG.md](../SECURITY-LOG.md), 2026-12-13): a store is a file that this
 computer wrote or that the person chose. The helper still gets a fixed command line, an empty environment, a

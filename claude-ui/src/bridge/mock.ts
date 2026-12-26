@@ -219,6 +219,10 @@ export function createMockBridge(): Bridge {
   // `?left-running` shows the runtime as taken over from the last session, and `?pending-approval` a confirmation
   // waiting in the approvals inbox, as the shells would (UI tests and screenshots of PR 4c).
   const leftRunning = query.has("left-running");
+  // `?old-proxy` makes the demo proxy answer workflow runs like a nexus-proxy built before sandboxed runs (PRC-67,
+  // 2026-12-16): it does not know the `sandboxed` field, so it confines nothing and confirms nothing (UI tests of
+  // the "not sandboxed" warnings in Workflows).
+  const oldProxy = query.has("old-proxy");
   let config: DesktopConfig = { ...defaultConfig(), setupDone: !firstRun, chat: { ...defaultConfig().chat, defaultModel: firstRun ? "" : "llama3.2:latest" } };
 
   /**
@@ -407,6 +411,17 @@ export function createMockBridge(): Bridge {
       case "workflowsExecute": {
         // Mirrors the real pipeline: virtual and read-only tools run; write/destructive tools pause unless the proxy
         // was granted them (NEXUS_ALLOW_WRITE_TOOLS / NEXUS_ALLOW_DESTRUCTIVE_TOOLS), which the demo never is.
+        // Read-only runs (PRC-67; crates/nexus-proxy/src/workflows.rs and routes/workflows.rs): with
+        // `sandboxed: true` the proxy pauses at every step that is not read-only, also at virtual:task.update which
+        // it otherwise runs, names its "read-only run" policy in the error and answers `sandboxed: true`. Without the
+        // field, or with a proxy that does not know it (`?old-proxy`), nothing is confined and the answer has no
+        // `sandboxed` field.
+        // SECURITY: the demo follows that rule so the page under test never shows a write step succeeding in a
+        // run it calls sandboxed, and so UI tests can check what the page says when the proxy confirms nothing
+        // (CWE-451). Only a JSON `true` asks for the sandbox; the page always sends a boolean (the real proxy
+        // refuses any other type).
+        const sandboxed = b.sandboxed === true && !oldProxy;
+        const confirmed = sandboxed ? { sandboxed: true } : {};
         const steps = Array.isArray(b.steps) ? (b.steps as { tool_name?: string; args?: Record<string, unknown> }[]) : [];
         const sid = String(b.session_id ?? "default-session");
         const results: unknown[] = [];
@@ -414,8 +429,9 @@ export function createMockBridge(): Bridge {
           const name = String(step.tool_name ?? "");
           const virtual = name.replace(/^virtual:/, "");
           const level = ["capability.find", "artifact.query", "memory.recall"].includes(virtual) ? "readonly" : virtual === "task.update" ? "write" : TOOLS.find((t) => t.id === name)?.side_effect_level ?? "destructive";
-          if (level !== "readonly" && virtual !== "task.update") {
-            return ok({ status: "paused", completed_steps: i, paused_at_step: i, results, error: `Workflow paused: server policy has not granted ${level} execution for ${name}` });
+          // The proxy's own grant covers only the built-in virtual:task.update; the sandbox rule overrides it.
+          if (level !== "readonly" && (sandboxed || virtual !== "task.update")) {
+            return ok({ status: "paused", completed_steps: i, paused_at_step: i, results, error: `Workflow paused: ${sandboxed ? "read-only run" : "server"} policy has not granted ${level} execution for ${name}`, ...confirmed });
           }
           const args = step.args ?? {};
           const summary =
@@ -428,7 +444,7 @@ export function createMockBridge(): Bridge {
                   : JSON.stringify({ demo: true, tool: name });
           results.push({ tool_call_id: `wf-step-${sid}-${i}`, success: true, summary, extracted_facts: [], error: null, raw_artifact_id: null, next_capabilities: [], cache_hit: false });
         }
-        return ok({ status: "completed", completed_steps: steps.length, results });
+        return ok({ status: "completed", completed_steps: steps.length, results, ...confirmed });
       }
       case "artifactsList":
         return ok({ count: artifacts.length, artifacts });

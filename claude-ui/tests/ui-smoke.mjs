@@ -5,7 +5,8 @@
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
- *          "Explain the changes" card (NTI-108), Develop › Teams with an answer that ends while its chat is closed, the
+ *          "Explain the changes" card (NTI-108), read-only mission runs (PRC-67: what the card says against what
+ *          happens to a run, also with a proxy that does not confirm it), Develop › Teams with an answer that ends while its chat is closed, the
  *          installed community items (CSH-46/48: use, stop, remove, attach a skill in Develop), and fails on console
  *          errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
@@ -17,7 +18,9 @@
  * Outputs: report.json; exit code 0 when every check passed, 1 otherwise.
  * Security: the preview server binds to 127.0.0.1 only; the page runs with its real strict CSP (no bypass), so
  *           a CSP regression fails this test. axe-core is evaluated through the DevTools protocol, which the page
- *           CSP does not apply to, so no policy has to be relaxed for testing.
+ *           CSP does not apply to, so no policy has to be relaxed for testing. The read-only-runs checks fail when
+ *           the page calls a run sandboxed that the (demo) proxy did not confine, or shows the switch on when it is
+ *           off (CWE-451, user interface misrepresentation of critical information).
  * Dependencies: playwright (pre-installed, resolved with require), axe-core 4.14.1 (devDependency).
  */
 
@@ -103,6 +106,29 @@ async function openView(page, name) {
 const shows = (locator, timeout = 4000) => locator.waitFor({ timeout }).then(() => true, () => false);
 /** Resolves true once the locator is gone, false after `timeout` ms. */
 const hides = (locator, timeout = 4000) => locator.first().waitFor({ state: "hidden", timeout }).then(() => true, () => false);
+
+/**
+ * The "Read-only runs" card on Workflows › Missions (PRC-67).
+ * @param page the Playwright page, with the Missions tab open.
+ * @returns `sw`, the switch "Run missions with read-only tools only"; `alert`, the card's warning, which is only there after a
+ *          run the proxy did not confirm as sandboxed; and `says(checked, word)`, which resolves true once the
+ *          switch is `checked` (true or false) and the card's badge says `word` and no other state word ("Off",
+ *          "On" or "Not confirmed"), false after 4 s.
+ * Security: both the switch state and the text a person reads are checked together, so a card whose switch and
+ *           badge disagree fails (CWE-451).
+ */
+function sandboxCard(page) {
+  const card = page.locator("section.card").filter({ has: page.getByRole("heading", { level: 3, name: "Read-only runs", exact: true }) });
+  const name = "Run missions with read-only tools only";
+  return {
+    sw: card.getByRole("switch", { name }),
+    alert: card.getByRole("alert"),
+    says: async (checked, word) =>
+      (await shows(card.getByRole("switch", { name, checked }))) &&
+      (await shows(card.getByText(word, { exact: true }))) &&
+      (await card.getByText(/^(Off|On|Not confirmed)$/).count()) === 1,
+  };
+}
 
 /**
  * Opens a page in its own browser context that records console errors, page errors and CSP violations.
@@ -227,8 +253,14 @@ async function run(theme) {
   await page.getByRole("button", { name: "Save mission" }).click();
   await page.getByRole("button", { name: "Run and check" }).first().click();
   check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
-  // The switch works since the proxy refuses writing steps for such a run; it must be off until the person turns it on.
-  check(`[${theme}] sandboxed runs are off by default`, !(await page.getByRole("switch", { name: "Run missions in a sandbox" }).isChecked()));
+  // Read-only runs (PRC-67, commit 101113474): the switch can be used since 2026-12-16 (before that it was a
+  // disabled placeholder, which this check used to assert). With fresh demo data nothing has turned it on, so the
+  // card must show exactly that state: a usable switch that is not checked, the word "Off", and no warning. What
+  // "On" does to a run is checked in sandboxedRuns() below.
+  {
+    const sandbox = sandboxCard(page);
+    check(`[${theme}] read-only runs are shown off`, (await sandbox.says(false, "Off")) && (await sandbox.sw.isEnabled()) && (await sandbox.alert.count()) === 0);
+  }
   await axe(page, `[${theme}] Workflows › Missions`);
 
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
@@ -763,6 +795,111 @@ async function communityItems(browser, theme) {
   await page.context().close();
 }
 
+/**
+ * Read-only mission runs (PRC-67), on Workflows › Missions: what the card says must be what happens to a run. The
+ * mission's workflow has a read-only step and then a step that writes (the built-in virtual:task.update), which the
+ * proxy runs unless the sandbox is on.
+ *  1. Fresh demo data, switch off: both steps run, and the run is not called read-only.
+ *  2. Switch on: the card says On; the proxy's read-only run policy stops the same mission at the write step; the run's
+ *     record says Read-only; after leaving the view the state read back from the bridge is still On.
+ *  3. `?old-proxy` (the demo proxy does not know the `sandboxed` field, like a nexus-proxy built before PRC-67):
+ *     the write step runs although the switch is on, and the page says so: the mission does not pass, the card
+ *     says "Not confirmed" with a warning instead of "On", and the run's record says "Not read-only".
+ * Security: fails when the page claims a confinement the proxy did not apply or confirm (CWE-451), which is what the
+ *           page did before this check existed: it took "On" from the switch alone.
+ */
+async function sandboxedRuns(browser, theme) {
+  /** Opens a fresh demo page, saves the read-then-write workflow and a mission on it; ends on the Missions tab. */
+  const missionThatWrites = async (query) => {
+    const page = await newPage(browser, theme);
+    await page.goto(`${URL_BASE}${query}`);
+    await page.getByText("Demo data").first().waitFor();
+    await openView(page, "Workflows");
+    await page.getByRole("button", { name: "Add step" }).click();
+    await page.getByLabel("Tool for step 2").selectOption("virtual:task.update");
+    await page.getByLabel("Workflow name").fill("Read, then write");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("tab", { name: /Missions/ }).click();
+    await page.getByLabel("Goal").fill("Both steps run");
+    await page.getByRole("button", { name: "Save mission" }).click();
+    return page;
+  };
+  const runMission = (page) => page.getByRole("button", { name: "Run and check" }).first().click();
+  /** Opens History and the newest (`nth` 0) or an older run of the workflow. */
+  const openRun = async (page, nth) => {
+    await page.getByRole("tab", { name: /History/ }).click();
+    await page.getByRole("button", { name: /Read, then write/ }).nth(nth).click();
+  };
+  const sandboxWords = (page) => page.getByText(/^(Read-only|Not read-only)$/);
+
+  // 1. Off: nothing is confined, and nothing says it is.
+  const page = await missionThatWrites("");
+  const card = sandboxCard(page);
+  check(`[${theme}] Read-only runs › a fresh page shows the switch off`, (await card.says(false, "Off")) && (await card.sw.isEnabled()));
+  await runMission(page);
+  check(`[${theme}] Read-only runs › off: the mission's write step runs`, await shows(page.getByText(/^Passed /).first(), 6000));
+
+  // 2. On: the card says so, and the proxy holds the write step back.
+  await card.sw.click();
+  check(`[${theme}] Read-only runs › turned on: the switch is checked and the card says On`, (await card.says(true, "On")) && (await card.alert.count()) === 0);
+  await runMission(page);
+  check(`[${theme}] Read-only runs › on: the mission stops at the write step`, (await shows(page.getByText(/^Not passed /).first(), 6000)) && (await card.says(true, "On")));
+  await page.waitForTimeout(300); // let the result toast finish fading in before the contrast scan
+  await axe(page, `[${theme}] Workflows › Missions with read-only runs on`);
+  await openRun(page, 0);
+  check(
+    `[${theme}] Read-only runs › on: the run's record says Read-only and names the read-only run policy`,
+    (await shows(page.getByText("Read-only", { exact: true }))) &&
+      (await shows(page.getByText(/Workflow paused: read-only run policy has not granted write execution for virtual:task\.update/))) &&
+      (await shows(page.getByText("Not run", { exact: true }))) &&
+      (await page.getByText("Not read-only", { exact: true }).count()) === 0,
+  );
+  if (shots) await page.screenshot({ path: join(out, `${theme}-read-only-run.png`), fullPage: true });
+  await axe(page, `[${theme}] Workflows › History of a read-only run`);
+  await openRun(page, 1);
+  check(`[${theme}] Read-only runs › off: that run's record is not called read-only`, (await shows(page.getByText("2 of 2 steps", { exact: false }).first())) && (await sandboxWords(page).count()) === 0);
+  // The switch's state is saved through the bridge: leaving the view and coming back reads it again.
+  await openView(page, "Memory");
+  await openView(page, "Workflows");
+  await page.getByRole("tab", { name: /Missions/ }).click();
+  check(`[${theme}] Read-only runs › the saved state comes back from the bridge as On`, await card.says(true, "On"));
+  await card.sw.click();
+  check(`[${theme}] Read-only runs › turned off again: the card says Off`, await card.says(false, "Off"));
+  await collectCsp(page, theme);
+  await page.context().close();
+
+  // 3. A proxy that does not confirm the sandbox: the page must not go on saying "On".
+  const old = await missionThatWrites("?old-proxy");
+  const oldCard = sandboxCard(old);
+  await oldCard.sw.click();
+  check(`[${theme}] Read-only runs › old proxy: On is shown until a run says otherwise`, await oldCard.says(true, "On"));
+  await runMission(old);
+  check(`[${theme}] Read-only runs › old proxy: the person is told at once that the run was not read-only`, await shows(old.getByRole("alert").filter({ hasText: "This run was not limited to read-only tools" }).first(), 6000));
+  check(
+    `[${theme}] Read-only runs › old proxy: the mission does not pass and says why`,
+    (await shows(old.getByText(/^Not passed /).first())) && (await shows(old.getByText("The proxy confirmed read-only tools for this run", { exact: true }))) && (await old.getByText(/^Passed /).count()) === 0,
+  );
+  check(
+    `[${theme}] Read-only runs › old proxy: the card says Not confirmed and warns, not On`,
+    (await oldCard.says(true, "Not confirmed")) && (await shows(oldCard.alert.filter({ hasText: "The last read-only run was not limited to read-only tools." }))),
+  );
+  await old.waitForTimeout(300); // let the toast finish fading in before the contrast scan
+  if (shots) await old.screenshot({ path: join(out, `${theme}-read-only-not-confirmed.png`), fullPage: true });
+  await axe(old, `[${theme}] Workflows › Missions, sandbox not confirmed`);
+  await openRun(old, 0);
+  check(
+    `[${theme}] Read-only runs › old proxy: the run's record says Not read-only, with the write step done`,
+    (await shows(old.getByText("Not read-only", { exact: true }))) && (await shows(old.getByText("This run was not limited to read-only tools.", { exact: false }).first())) && (await old.getByText("Success", { exact: true }).count()) === 2 && (await old.getByText("Read-only", { exact: true }).count()) === 0,
+  );
+  await axe(old, `[${theme}] Workflows › History of a run that was not read-only`);
+  // Turning the switch off ends the claim, so the warning about it goes too.
+  await old.getByRole("tab", { name: /Missions/ }).click();
+  await oldCard.sw.click();
+  check(`[${theme}] Read-only runs › old proxy: off is shown as Off, without the warning`, (await oldCard.says(false, "Off")) && (await oldCard.alert.count()) === 0);
+  await collectCsp(old, theme);
+  await old.context().close();
+}
+
 async function setupFlows(theme) {
   const browser = await chromium.launch();
   try {
@@ -773,6 +910,7 @@ async function setupFlows(theme) {
     await developPalette(browser, theme);
     await developTeams(browser, theme);
     await communityItems(browser, theme);
+    await sandboxedRuns(browser, theme);
   } finally {
     await browser.close();
   }

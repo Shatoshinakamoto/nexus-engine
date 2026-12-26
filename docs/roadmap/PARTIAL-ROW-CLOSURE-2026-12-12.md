@@ -562,3 +562,6 @@ Found while the sandboxes were made stricter and the release files were repaired
   header and roadmap row: [list](../qa/unused-modules-2026-12-26.md). Their rows (RTM-13, RTM-15, RCR-9, MDC-3, MDC-15, ALR-3,
   NTI-111, NTI-144, ABLT-03, ABLT-05 and others) say "built", but a person cannot use them. Do them with the rows they
   belong to. Done when the list is empty or every module left says that it is research.
+- [ ] PRC-79 (PC) Windows: the helper programs with a new AppContainer for each run. Type-checked and linted for Windows
+  in the cloud; not run yet. `cargo test -p nexus-runtime --lib sandbox_windows` with `NXDB_BIN` set to an `nxdb.exe`, one
+  PyTorch conversion, one `nexus-docconv` conversion, and one pack import into a running embodied memory.

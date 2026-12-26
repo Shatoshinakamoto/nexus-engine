@@ -118,7 +118,7 @@ crate: it keeps one `nxdb mcp --body <models>/.nexus-embodb/body` helper per run
 helper is found only at `NEXUS_NXDB_BIN` (absolute) or next to the runtime, starts with an empty environment, and runs
 in the NXDB-52 store-writer jail (Landlock: file changes only inside `body/`) when writes are on, else in the
 read-only jail; without Landlock the backend refuses (`jail_unavailable`). On Windows (2026-12-20) a writer helper
-runs in its own capability-free AppContainer `nexus.nxdb.body-writer` inside a job instead (no network, full access
+runs in a capability-free AppContainer that is made for this run and deleted after it, inside a job (no network, full access
 to `body/` only, read access to the pack inbox, one process, 4 GiB, killed with the runtime; PC test
 `sandbox_windows::body_writer_jail_with_the_real_helper`); the Windows read-only helper still runs without an OS
 sandbox (accepted risk, as for NXDB-39 compose). Its answers are capped, parsed and its

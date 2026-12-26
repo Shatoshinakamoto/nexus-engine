@@ -190,19 +190,45 @@ app's proxy" calls `GET /nexus/p2p/profile` through the bridge and says whether 
 (by default it does not). The app never changes how its own proxy listens; see
 [`p2p-ai-profile.md`](p2p-ai-profile.md) for the profile itself.
 
-### Missions, sandboxed runs and tool sharing (desktop phases 9 and 10, 2026-11-24)
+### Missions, read-only runs and tool sharing (desktop phases 9 and 10, 2026-11-24)
 
 **Missions** (Workflows › Missions, plan P24, `claude-ui/src/shared/missions.ts`) give a saved workflow a goal in
 plain words and acceptance checks that decide, from the run's results, whether the goal was met. A check is one of:
 the run finished without pausing; every step succeeded; step *n* succeeded; the output of step *n* (or of any step)
 contains, or does not contain, a text. Texts are compared as plain, case-insensitive text, never as a pattern. Run
-runs the workflow exactly as the Workflows tab does (`workflowsExecute`, which the shell confirms first), then
-records the result of every check and whether the mission passed. A mission passes only when it has at least one
-check and every check passes; a check on a step that does not exist fails. Up to 50 missions with 12 checks each are
-kept with the workflows in the encrypted `workflows` vault slot and re-checked when they are read back.
+runs the workflow as the Workflows tab does (`workflowsExecute`, which the shell confirms first), asking for the
+sandbox when that switch is on (next paragraph), then records the result of every check and whether the mission
+passed. A mission passes only when it has at least one check and every check passes; a check on a step that does
+not exist fails, and so does a run that asked for the sandbox without the proxy confirming it. Up to 50 missions with
+12 checks each are kept with the workflows in the encrypted `workflows` vault slot and re-checked when they are read
+back.
 
-**Sandboxed runs** (plan P23) are shown as a card with a switch that is off and cannot be turned on, with an Off
-badge, until a sandbox adapter exists; nothing in the app runs in a sandbox yet.
+**Read-only runs** (roadmap row PRC-67, 2026-12-16; named "Sandboxed runs" until 2026-12-26) are a card
+on the same tab with the switch "Run missions with read-only tools only", kept as `sandboxedRuns` in the same vault slot. The
+switch starts off and can be used. While it is on, every mission run sends `sandboxed: true` with
+`POST /nexus/workflows/execute`, and the proxy (`crates/nexus-proxy/src/workflows.rs` and `routes/workflows.rs`)
+then runs read-only steps only: it pauses the run at the first step whose tool it rates as write or destructive,
+whatever write grants it was started with and also at the built-in `virtual:task.update`, names its "read-only run policy"
+in the note, and answers `sandboxed: true`.
+
+What the page says about a run's confinement is that answer, never the switch alone (`executeWorkflow`, `sandboxOf`
+and `sandboxCardState` in `claude-ui/src/views/Workflows.tsx`, `evaluateChecks` in
+`claude-ui/src/shared/missions.ts`):
+
+| The proxy's answer to a run that asked for the sandbox | The run in History | The card's badge | The mission |
+|---|---|---|---|
+| `sandboxed: true` | "Read-only" | On | Decided by its checks |
+| Anything else (a proxy built before PRC-67 ignores the request field and confines nothing) | "Not read-only" and a warning | "Not confirmed" and a warning, until a later run is confirmed or the switch is turned off | Not passed, with the failed line "The proxy confirmed read-only tools for this run"; a message says so at once |
+
+The evidence record copied from History has a matching `Read-only run:` line. Until the first run after the switch was
+turned on, "On" means only that runs will ask for the sandbox. This is a rule in the proxy, not an isolated
+environment: the sandbox adapter of plan P23 does not exist, read-only steps still run on this computer with the
+proxy's rights, and the rule covers mission runs only (see section 6). The browser preview's demo bridge follows the
+same rule; `?old-proxy` in its address makes it answer like a proxy built before PRC-67.
+
+Changes to workflows, missions, macros, the switch and the history are made on the newest copy, one after the other. Until
+2026-12-26 a mission that ended wrote back the copy from its start, so a switch or a mission that was changed during the
+run was lost.
 
 **Tool sharing** (Tools › Share (planned), plan P28) previews what a P2P-AI peer could reach: read-only tools would
 be offered, write and destructive tools would be held for the owner's approval. The switch "Share tools with P2P-AI
@@ -312,6 +338,7 @@ still bounded and cleaned. Other local users must not read the app's data.
 | Engine state file (`engineStatePath`): checked when offered, before the save dialog and before every proxy start: a SQLite file (header checked), not a symbolic link, opened without following links and compared with what was checked; on Linux and macOS given by its real path (no symbolic link on the way), owned by the person and not writable by others, with every folder from its own up to `/` owned by the person or root and not writable by others unless it is sticky, as OpenSSH's StrictModes requires for `authorized_keys`; on Windows inside the person's own user folder. Choosing one asks first | `setup.ts` `engineStateProblem` and `posixFolderProblem`, `config-store.ts`, `supervisor.ts`, `claude-ui/src/shared/config-diff.ts` | CWE-59, CWE-367, CWE-73, CWE-732, NIST CM-5 |
 | `pids.json` is written one save at a time, each with the newest records, and a stop or quit returns only after it is up to date; a process whose exit never came keeps its record, so the next launch's orphan check can take it over | `supervisor.ts` `writePids`, `pidWritesDone`; `core/src/supervisor.rs` | CWE-362, CWE-459 |
 | Private defaults: catalog search and update checks start off | `claude-ui/src/shared/config.ts` `defaultConfig` | CWE-359, CISA Secure by Design |
+| Read-only mission runs: a run is called read-only only when the proxy's answer says `sandboxed: true`; a run that asked for the sandbox without that answer is recorded and shown as not read-only, its mission does not pass, and the card says "Not confirmed" instead of "On"; a damaged stored value never reads as sandboxed | `claude-ui/src/views/Workflows.tsx` `executeWorkflow`, `sandboxOf`, `sandboxCardState`; `claude-ui/src/shared/missions.ts` `evaluateChecks` | CWE-451, CWE-636 |
 
 The Tauri shell keeps the same threat model and the same bridge rules (ported and parity-tested). Its own controls:
 
@@ -540,6 +567,17 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 - First-run checks (security log): the `--version` check discards standard error (the removed Electron shell also
   counted it toward the 4 KiB limit), and on Windows the app confirms that the opened engine state file is the
   checked one by its creation time and size, because stable Rust does not expose the file index.
+- Read-only runs (Workflows › Missions; security log 2026-12-26): this is one rule in the proxy (read-only
+  steps only), not an operating-system or container sandbox; the sandbox adapter of plan P23 does not exist.
+  Read-only steps run on this computer with the proxy's rights, and what counts as read-only is the proxy's own
+  risk label for each tool (`trusted_side_effect_level` in `crates/nexus-proxy/src/verifier.rs`), so a tool
+  registered as read-only that changes something is not stopped. Only mission runs ask for the rule; "Build and
+  run" and Macros do not. The app learns whether a proxy applies the rule from that proxy's answer to a run, so with
+  a proxy built before 2026-12-16 the first run after the switch was turned on still runs unconfined: its write
+  steps run where that proxy has a grant for them (the built-in `virtual:task.update` always has one), and the page
+  says so only afterwards ("Not read-only", "Not confirmed", mission not passed). The native confirmation for a
+  workflow run does not say whether the run asks for the sandbox. This was checked with the demo bridge and unit
+  tests; it has not been run against a real `nexus-proxy` yet.
 
 ## 7. Troubleshooting
 
@@ -567,6 +605,7 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 | Engine state: "The path goes through a symbolic link. Use the file's real path, without links." (Linux, macOS) | A folder in the path is a link (for example `/home` on Fedora Silverblue, or a link you made to another disk) | Enter the real path, as `realpath <file>` prints it |
 | Engine state: "The file is outside your user folder." (Windows) | The chosen file is not under the account's own profile folder | Move it into your user folder, or keep the app's own file |
 | `build: the MCP gateway bundle could not be built` | The repository root's packages are missing or not the locked ones | `npm ci --ignore-scripts` in the repository root, then build again ([details](../commands/build-gateway-bundle.md#troubleshooting)) |
+| Workflows › Missions: "This run was not limited to read-only tools", the Read-only runs card says "Not confirmed", a run in History says "Not read-only" | "Run missions with read-only tools only" was on, but the proxy's answer to the run did not say `sandboxed: true`: the proxy in use was built before 2026-12-16 (for example an older copy on `PATH`, or one shown as "External"), so it ignored the request and the run's write steps were not held back | Check what that run changed. Then use the `nexus-proxy` built from the same source as the app (Settings › Services) and run the mission again; a confirmed run turns the badge back to "On". Turning the switch off also removes the warning |
 
 ## 8. Test evidence
 

@@ -1,3 +1,47 @@
+## 2026-12-26 — Windows helpers: a new identity for each run
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732, CWE-362, CWE-377; NIST SP 800-53 AC-6, SC-4, SC-39
+- **Severity:** own assessment: low to medium. It needs a helper that was already taken over by a hostile file. No CVE, so no
+  EPSS; KEV no.
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs`, `sandbox_profile.rs` (new), `sandboxed_converter.rs`,
+  `embodb_nxdb.rs`; Windows only
+- **What changed:** each kind of helper used one fixed AppContainer for all its runs, and the right on a store or memory folder
+  stayed after the run. A helper that wrote store B could therefore also open store A. Each run now makes its own
+  container with a random name. When the run ends, the right is taken off the folder and the container is deleted. The
+  right of the old container is removed from a folder at its next use.
+- **Why it is secure now:** a right belongs to one run and ends with it (AC-6), and no later run can have the same identity
+  (SC-4). Without random bytes or a container, no helper starts (CWE-636).
+- **Residual risk:** a runtime that is killed leaves an entry on the folder, for an identity that is never made again.
+- **Verification:** name rules: 2 unit tests. The Windows code is type-checked and linted for Windows in the cloud. It has
+  **not run on Windows yet**: row [PRC-79](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md), with the new test
+  `a_right_ends_with_its_run`.
+
+## 2026-12-26 — Read-only mission runs are no longer called a sandbox
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-451, CWE-636, CWE-362
+- **Severity:** own assessment: low. A wrong claim, no broken control. No CVE, so no EPSS; KEV no.
+- **Affected:** `claude-ui/src/views/Workflows.tsx`, `claude-ui/src/shared/missions.ts`,
+  `crates/nexus-proxy/src/{workflows.rs,routes/workflows.rs}`
+- **What changed:** the page promised "sandbox confinement". The proxy refuses writing and destructive steps, and nothing more.
+  All texts say that now. The page also said "On" without asking the proxy, although a proxy from before 2026-12-16
+  ignores the request. Only the proxy's answer counts now.
+- **Why it is secure now:** the person sees what is enforced. A run that was not confirmed is shown as such and its mission
+  does not pass (fail closed).
+- **Verification:** `claude-ui/tests/read-only-runs.test.ts` (6 tests) and the browser test (389 checks, 0 failed).
+
+## 2026-12-26 — Two smaller checks: the offline switch and licence pools of composites
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-20, CWE-863, CWE-345
+- **Severity:** own assessment: low. No CVE, so no EPSS; KEV no.
+- **Affected:** `crates/nexus-proxy/src/routes/offline.rs`, `crates/nexus-runtime/src/{engine.rs,licence_gate.rs}`,
+  `crates/nexus-ollama/src/composite_v21.rs`
+- **What changed:** a misspelt field in `POST /nexus/offline` was ignored and answered with 200; it is refused with 422. The
+  runtime can now open a text model inside a composite, so a licence pool that leaves out this part is refused, and the
+  packed bytes are hashed before use.
+- **Why it is secure now:** a request that did not do what it says is not reported as done, and a part whose licence was
+  left out cannot run.
+- **Verification:** `offline` tests of nexus-proxy, `crates/nexus-runtime/tests/composite_text_model.rs` (3 tests).
+
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)

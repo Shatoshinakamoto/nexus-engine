@@ -70,7 +70,8 @@ pub struct WorkflowRequest {
     pub approved: Option<bool>,
     pub allow_write: Option<bool>,
     pub allow_destructive: Option<bool>,
-    /// PRC-67: run workflow steps under sandbox confinement (`allow_write=false`, `allow_destructive=false`).
+    /// PRC-67: run read-only workflow steps only (`allow_write=false`, `allow_destructive=false`). This is a rule
+    /// of this proxy and not a sandbox: a read-only tool still runs with the rights of the person.
     #[serde(default)]
     pub sandboxed: bool,
 }
@@ -177,7 +178,7 @@ pub fn execute_workflow_pipeline_tuned(
                 results,
                 error: Some(format!(
                     "Workflow paused: {} policy has not granted {} execution for {}",
-                    if sandboxed { "sandbox" } else { "server" },
+                    if sandboxed { "read-only run" } else { "server" },
                     side_effect_level,
                     step.tool_name
                 )),

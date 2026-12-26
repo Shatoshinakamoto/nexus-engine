@@ -1,3 +1,26 @@
+## 2026-12-26 - Bugs from the real runs, honest texts for read-only runs, and a new sandbox for each Windows helper run
+
+### Added
+- `nexus-runtime` opens the `.nexus` text model packed in a `.nxm` v2.1 composite, in place (`RRB-013`,
+  [page](features/unx-composite-and-production.md)).
+- PC results of 2026-12-26 are archived in `HistoryTest/`.
+- Row [PRC-79](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): run the changed Windows helpers on a PC.
+
+### Changed
+- Workflows › Missions: the card "Sandboxed runs" is now "Read-only runs", because that is what the proxy does. A run counts
+  as read-only only when the proxy confirms it; otherwise the card and the run say so and the mission does not pass.
+- The proxy's note for such a run says "read-only run policy" instead of "sandbox policy". The field `sandboxed` is unchanged.
+- Windows: the PyTorch converter, the document converter and the two `nxdb` writers get a new AppContainer for each run
+  ([SECURITY-LOG.md](SECURITY-LOG.md)).
+- [Bug list of the real runs](qa/real-run/bug-ledger.md): every open row was checked against the code. Nine were already
+  repaired and say so now.
+
+### Fixed
+- NEXUS Desktop lost changes in Workflows: a mission that ended wrote back the workflows, missions and switch as they were at
+  its start. A run that ended before the saved data was read could replace all of it.
+- A GGUF file without `general.file_type` shows the encoding of its tensors instead of `unknown` (`RRB-057`).
+- `POST /nexus/offline` refuses unknown fields with 422 (`RRB-037`). A misspelt field was ignored and looked saved.
+
 ## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
 
 ### Added

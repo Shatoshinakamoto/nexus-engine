@@ -30,7 +30,7 @@ from other machines and never move to a surprise port. Node.js 22.5 or newer.
 | `dev` | `vite` | Development server on `127.0.0.1:5173` with hot reload and the demo bridge. It may read files outside `claude-ui/` only from `docs/` (help pages) and `registry/` (toolkit registry). SECURITY-WARNING: INSECURE — DEV ONLY: this server alone uses a relaxed Content-Security-Policy that allows inline scripts and styles, because hot reload needs them. That policy is never written into `dist/`. | 0 on Ctrl+C, non-zero when the port is taken |
 | `build` | `npm run typecheck && vite build` | Builds `dist/` with relative asset paths (so the same files load from Tauri's protocol and the preview server), no source maps, and the strict CSP written into `index.html`. The build fails when `index.html` lost its CSP placeholder. | 0 when built |
 | `typecheck` | `tsc -p tsconfig.json --noEmit` | Strict TypeScript check. Writes nothing. | 0 clean |
-| `test` | `tsx --import ./tests/support/register.mjs --test tests/*.test.ts` | The unit tests (Node's test runner): settings validation, the endpoint table, the stream parser, redaction, catalog normalising, audit hashing, the settings diff, links, Markdown rendering, launch plans, views and the bridge contract. `register.mjs` adds the `?raw` import that bundled help pages use. | 0 when all pass, 1 otherwise |
+| `test` | `tsx --import ./tests/support/register.mjs --test tests/*.test.ts` | The unit tests (Node's test runner): settings validation, the endpoint table, the stream parser, redaction, catalog normalising, audit hashing, the settings diff, links, Markdown rendering, launch plans, views, read-only mission runs and the bridge contract. `register.mjs` adds the `?raw` import that bundled help pages use. | 0 when all pass, 1 otherwise |
 | `preview` | `vite preview --host 127.0.0.1 --port 4173 --strictPort` | Serves the built `dist/` with its real strict CSP. Run `build` first. | 0 on Ctrl+C |
 | `ui-smoke` | `node tests/ui-smoke.mjs` | Browser smoke test of `dist/` with Playwright's Chromium against the demo bridge. See [UI smoke test](#ui-smoke-test). | 0 when every check passed, 1 otherwise |
 | `contrast` | `node scripts/contrast-check.mjs` | Checks WCAG 2.2 contrast for every text and background token pair in `src/styles/tokens.css`, light and dark: 4.5:1 for text (SC 1.4.3), 3:1 for focus rings, status dots and switch tracks (SC 1.4.11). Prints a table. | 0 when every pair passes, 1 otherwise |
@@ -48,10 +48,10 @@ from other machines and never move to a surprise port. Node.js 22.5 or newer.
 
 The test starts `vite preview` on 127.0.0.1:4173 itself and stops it at the end. It opens every view (Home, Chat,
 Models, Tools, Workflows, Memory, Runtime, Activity, Help, Settings) in the light and dark themes, drives the main
-flows (a chat reply, the runtime tabs, the audit check, help links, a settings draft) and the first-run setup
-wizard, and fails on any console error, page error, CSP violation, or serious or critical axe-core finding (WCAG 2.2
-A and AA rules). axe-core runs through the DevTools protocol, so the page keeps its real strict CSP during the test.
-It needs the Playwright package and its Chromium (`require("playwright")` must resolve).
+flows (a chat reply, the runtime tabs, the audit check, help links, a settings draft), the first-run setup
+wizard and read-only mission runs, and fails on any console error, page error, CSP violation, or serious or critical
+axe-core finding (WCAG 2.2 A and AA rules). axe-core runs through the DevTools protocol, so the page keeps its real
+strict CSP during the test. It needs the Playwright package and its Chromium (`require("playwright")` must resolve).
 
 The wizard flows, in both themes, each in a fresh browser context (`?first-run` makes the demo bridge start like a
 fresh install):
@@ -65,8 +65,25 @@ fresh install):
 - **Opened again** from Home: after taking the Studio settings, "Close setup" asks first and "Close without saving"
   leaves the settings as they were.
 
+The read-only-runs flow (Workflows › Missions, roadmap row PRC-67), in both themes, each part in a fresh browser
+context, runs one mission whose workflow has a read-only step and then a step that writes (`virtual:task.update`):
+
+- **Off** (fresh demo data): the switch "Run missions with read-only tools only" can be used and is not checked, the card says
+  "Off", both steps run, and the run is not called read-only.
+- **On**: the card says "On", the same mission stops at the write step with the proxy's "read-only run policy" note, the
+  run in History says "Read-only", and the card still says "On" after leaving the view and coming back.
+- **A proxy that does not confirm the sandbox** (`?old-proxy` makes the demo bridge answer workflow runs like a
+  `nexus-proxy` built before 2026-12-16, which ignores the request): the write step runs, and the page has to say
+  so at once: the mission is not passed, the card says "Not confirmed" with a warning instead of "On", and the run
+  in History says "Not read-only".
+
+Each of these checks reads the switch's state and the word on the card together, so a card whose switch and badge
+disagree fails (CWE-451). The check "read-only runs are shown off" in the main pass asserts the same for fresh demo
+data: a switch that can be used, not checked, the word "Off" and no warning.
+
 With `--shots` the wizard steps are saved as `<theme>-setup-<step>.png` and the narrow window as
-`<theme>-setup-narrow.png`.
+`<theme>-setup-narrow.png`; the read-only-runs flow saves `<theme>-read-only-run.png` and
+`<theme>-read-only-not-confirmed.png`.
 
 ## Chat render benchmark (`LAT-D1`)
 

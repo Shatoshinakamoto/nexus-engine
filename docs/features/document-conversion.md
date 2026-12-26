@@ -133,7 +133,7 @@ none of them for its own security.
 ## 6. Limitations and known risks
 
 - **Where the helper runs.** Linux x86_64 (seccomp) and, since 2026-12-25, Windows (AppContainer plus Job Object, the
-  S2 converter's `sandbox_windows.rs`). On macOS and other Linux processors the parent refuses
+  S2 converter's `sandbox_windows.rs`; since 2026-12-26 a new AppContainer for each file). On macOS and other Linux processors the parent refuses
   (`docconv-unavailable:platform`) instead of running the parser unconfined.
 - **The Windows path has no archived test run yet.** The plan notes one conversion by hand on a Windows PC
   (2026-12-25); the PC check `NTI-PC-5` (all fixtures, and a file open that must fail) is still open.
