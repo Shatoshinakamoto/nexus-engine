@@ -11,6 +11,10 @@
 
 ## 1. Executive Summary & Persistent Check-Off Matrix
 
+**Under review since 2026-12-26:** many ticked rows (Domains I to V and IX to XIII) may rest on modules that only tests call, so a
+person cannot use them. They are being counted for each domain. Until then do not quote the number of ticks as a number of
+features.
+
 Correction 2026-11-29: the capabilities were previously all checked off in both encyclopedias; those marks were reset because they had no execution evidence. Core Fourth Mode subsystems and explicit Axum `/v1/nexus/*` routes are implemented directly in `crates/nexus-ollama` and `crates/nexus-runtime`, while `POST /v1/nexus/dispatch` (covering all 83 cataloged `V1_NEXUS_API_ENDPOINTS`) and `verify_and_execute_capability(1..=16860)` provide deterministic contract dispatch and verification receipts (`nxcap_receipt_<sha256>`), rather than 16,860 independent GPU kernels:
 
 | Domain | Capability ID Ranges | Total Capabilities | Checked Off `[x]` | Production Rust Implementation Modules | Status |

@@ -1,5 +1,9 @@
 # Fourth mode capability verification (FM-V)
 
+**Under review since 2026-12-26:** many ticked rows (Domains I to V and IX to XIII) may rest on modules that only tests call, so a
+person cannot use them. They are being counted for each domain. Until then do not quote the number of ticks as a number of
+features.
+
 Status 2026-12-12: **16,577 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 

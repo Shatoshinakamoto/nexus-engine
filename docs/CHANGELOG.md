@@ -9,12 +9,13 @@
 - NEXUS Desktop, first-run setup: an app that you built yourself suggests the engine built in the same checkout, and the
   checkout can be chosen in a folder dialog (PRC-77). Nothing in that folder runs before you confirm its exact path.
 - PC results of 2026-12-26 are archived in `HistoryTest/`.
-- The roadmap totals count 12 more plans (382 rows: 123 done, 74 partial, 185 open), so the engine's feature plans have
-  1,023 rows now: 638 done, 119 partial, 266 open. "Built" without a test counts as partial
+- The roadmap totals count 12 more plans, so the engine's feature plans have 1,024 rows now: 639 done, 122 partial, 263 open.
+  "Built" without a test counts as partial
   ([command page](commands/master-roadmap-inventory.md)).
 - Row [PRC-79](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): run the changed Windows helpers on a PC.
 
 ### Changed
+- The number of ticked fourth-mode capabilities is marked as under review: many may rest on modules that only tests call.
 - Linux 6.12 and later: a helper program can signal only itself and what it started (PRC-75).
   `GET /v1/nexus/isolation` has the new field `signals_stay_inside`, `false` on older kernels.
 - Workflows › Missions: the card "Sandboxed runs" is now "Read-only runs", because that is what the proxy does. A run counts

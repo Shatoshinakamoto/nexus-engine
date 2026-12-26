@@ -523,7 +523,9 @@ not independently verified. "Needs review" includes partial, unchecked and
 unmarked entries; it is not a
 count of proven unfinished work. The source-claimed complete count is not an
 independent completion count. Section entries can overlap across plans. Do not
-interpret CAP receipt checks as 16,860 independent feature validations.
+interpret CAP receipt checks as 16,860 independent feature validations. Since
+2026-12-26 the CAP total is under review: many ticked rows may rest on modules
+that only tests call, so a person cannot use them.
 A line "[folded]" stands for the checked rows of one long document (more than
 {FOLD_OVER} rows): their number and a SHA-256 over their text. All other rows are
 listed. The list with every row is made on demand:
