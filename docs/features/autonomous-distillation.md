@@ -180,7 +180,7 @@ rows, five times as many steps at a quarter of the learning rate, with
   speed of the 4-core cloud machine.
 
 What public benchmarks say about this kept adapter, 2026-12-26, with [`dst_effect_real.sh`](../commands/dst-effect-real.md)
-(RUN_EFFECT):
+([run](../../HistoryTest/runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md)):
 
 | Benchmark | Right before | Right after | Gained, lost | Verdict |
 |---|---|---|---|---|
@@ -271,3 +271,6 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-26_172244Z_lora-service_e98924c](../../HistoryTest/runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) | 1,878 runtime tests with lessons inside the server (DST-7) and `distil-effect` (DST-8), on merged main |
 | [2026-12-26_171343Z_distil_e98924c](../../HistoryTest/runs/2026-12-26_171343Z_distil_e98924c/RUN.md) | 103 crate tests with the effect records and the one rule for "clearly better" |
 | [2026-12-26_171615Z_desktop_e98924c](../../HistoryTest/runs/2026-12-26_171615Z_desktop_e98924c/RUN.md) | The desktop card for lessons: core, page and parity tests |
+| [2026-12-26_164220Z_distil-effect_64beeaf](../../HistoryTest/runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md) | Two public benchmarks without and with the adapter of the pilot lesson: worse at maths, no clear difference elsewhere |
+| [2026-12-26_181328Z_lora-service_64beeaf](../../HistoryTest/runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) | 1,881 runtime tests, now with the order of lessons by a gateway's demand |
+| [2026-12-26_180808Z_distil_64beeaf](../../HistoryTest/runs/2026-12-26_180808Z_distil_64beeaf/RUN.md) | 105 crate tests with the demand file |
