@@ -1,4 +1,4 @@
-# `csh_proof_check.sh`: signed test records that travel with an adapter (CSH-28)
+# `csh_proof_check.sh`: signed test records that travel with an adapter (CSH-28, CSH-31)
 
 `scripts/real/csh_proof_check.sh` takes what a real lesson and a real benchmark run measured, lets four people sign it,
 packs it with the adapter, and reads it on another computer with the real `nexus-share`, `nexus-runtime` and
@@ -27,7 +27,7 @@ settings, keys, items and models are not touched. The management token and all s
 | `NEXUS_DISTIL_BIN` | path | required | a built `nexus-distil` | signs plan, result and checks | throwaway keys |
 | `NEXUS_BENCH_BIN` | path | required | a built `nexus-bench` | signs the benchmark result | throwaway key |
 | `MODEL.gguf` | path | required | the model that learned in the lesson | the adapter is used with it | linked or copied, only read |
-| `LESSON_DIR` | path | required | the folder described below | what was measured before this run | only read; the gate makes up no measurement |
+| `LESSON_DIR` | path | required | the folder described below | what was measured before this run | only read; step 9 alone uses one made-up result, for the view by hardware |
 
 | File in `LESSON_DIR` | Where it comes from |
 |---|---|
@@ -58,6 +58,9 @@ library only) and the usual core utilities.
    check without its training result. Nothing half-made is left behind.
 8. **After the install**: a changed record is noticed (409). Without the token there is no answer; an address that is
    none gives 422, and an unknown item 404.
+9. **Scores by hardware** (CSH-31): without record sharing nothing is claimed; the read needs the token. With sharing on, the
+   real benchmark result is held, but its 30 questions are too few to show. A second result over 1,319 questions, made up by
+   the gate and signed with a throwaway key, is shown for the adapter as one computer like this one.
 
 ## Exit codes and output
 

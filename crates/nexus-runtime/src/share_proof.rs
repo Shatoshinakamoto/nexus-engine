@@ -565,7 +565,7 @@ pub async fn handle_proof(Query(p): Query<ProofParams>) -> Response {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::share_installed::testkit::{install, Scratch};
     use crate::share_installed::{installed_dir, keep_manifest, Signed};
@@ -601,7 +601,7 @@ mod tests {
     }
 
     /// An adapter file that states its base model (header only: nothing here loads the weights).
-    fn adapter(base: Option<&str>) -> Vec<u8> {
+    pub(crate) fn adapter(base: Option<&str>) -> Vec<u8> {
         let nxu = json!({"kind": "lora_delta", "alpha_milli": 16_000, "base": {"arch": "qwen2", "sha256": base}});
         let half = |h: &str, shape: [u32; 2]| {
             (

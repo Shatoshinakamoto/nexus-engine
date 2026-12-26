@@ -33,6 +33,7 @@ import { CommunityHub } from "./CommunityHub";
 import { CommunityItems } from "./CommunityItems";
 import { CommunityPublish } from "./CommunityPublish";
 import { ShareFit } from "./ShareFit";
+import { ShareHardware } from "./ShareHardware";
 import { SharePreview } from "./SharePreview";
 import { ShareProof } from "./ShareProof";
 import { SharePublisher, TrustedPublishers } from "./SharePublisher";
@@ -309,6 +310,8 @@ export function CommunityShare() {
               {l.kind === "lora" ? <ShareFit cid={l.cid} /> : null}
               {/* CSH-28: what was measured, by whose key, and who measured it again. */}
               {l.proofs ? <ShareProof cid={l.cid} title={l.title} /> : null}
+              {/* CSH-31: what others measured for it, computers like this one first. */}
+              {l.kind === "model" || l.kind === "lora" ? <ShareHardware cid={l.cid} title={l.title} /> : null}
               <SharePublisher publisher={l.publisher} title={l.title} onChange={() => setTrustChanges((n) => n + 1)} />
               {/* CSH-55: tell the hub's moderators about a harmful item. */}
               <ShareReport cid={l.cid} title={l.title} />

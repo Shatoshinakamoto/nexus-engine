@@ -208,6 +208,16 @@ A `model` package with one GGUF model gets the tag `quant-<name>`: the weight ty
 weights, made exact with the file type of the GGUF header where both agree (`Q4_K` becomes `Q4_K_M`), in small letters with `-` (`Q4_K_M` becomes `quant-q4-k-m`). The names are in `crates/nexus-share/src/tensors.rs`. A tag of this
 form that does not match the file is refused (`wrong_quant_tag`) when packing and installing.
 
+## 4g. Skill tags of packs (CSH-36)
+
+An `embodied-pack` or `nxdb-pack` gets one tag for each kind of action that its skills take: `can-` and the word of the
+skill menu with `-` for `_` (`create_file` becomes `can-create-file`). The 14 words are `SKILL_INTENTS` in
+`crates/nexus-embodb/src/skills.rs`. Only skills that pass the check of the skill reader count, and only of the apps that the
+pack names. The skills lie under the pack's own signature. A `can-` tag of the menu that no skill of the pack has is refused
+(`wrong_can_tag`) when packing and installing; another tag that begins with `can-` is the publisher's own word. There is room
+for 16 tags: the publisher's own come first, then as many of these as fit. Like the quant, this is a tag and not a new field,
+so older readers keep working.
+
 ## 5. Index snapshot pages (`nexus-share-index-v1`)
 
 Canonical JSON, at most 1 MiB, signed like a manifest but with domain `nexus-share-index-v1`:

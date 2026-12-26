@@ -155,12 +155,29 @@ export const DEMO_LISTINGS = [
 ];
 
 /** CSH-34/49: the made-up base model of the demo adapter. */
-const DEMO_MODEL = {
+export const DEMO_MODEL = {
   cid: "bafkreibm6jg3ux5qumhcn2b3flc3tyu6dmlb4xa7u5bf44yegnrjhc4yeq", publisher: "ef".repeat(32), pq: true, name: "demo-small", version: "1.0.0", kind: "model",
   title: "Demo small 0.5B", summary: "The small model that the SQL adapter was made for.", licence: "Apache-2.0", bytes: 491400032,
   family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T07:00:00Z",
   categories: ["models"], tags: ["quant-q4-k-m"],
 };
+export const DEMO_MODEL_CID = DEMO_MODEL.cid;
+/** CSH-31: made-up results for the demo model on two kinds of computers. */
+const DEMO_HARDWARE = [
+  {
+    path: "demo-small-q4_k_m.gguf",
+    classes: [
+      {
+        class: "gpu-24g", hosts: 5, hosts_with_card: 4, peak_memory_mib: 1331, memory_hosts: 3, like_yours: false,
+        benchmarks: [{ benchmark: "gsm8k", title: "GSM8K", unit: "fraction", lower_is_better: false, hosts: 5, value_micro: 352_000, gap_milli: 352, worst_micro: 340_000, best_micro: 361_000, min_items: 1319, newest: "2026-12-24T09:00:00Z", tokens_per_second: 148.2, speed_hosts: 4 }],
+      },
+      {
+        class: "cpu-avx2-32g", hosts: 2, hosts_with_card: 1, peak_memory_mib: 921, memory_hosts: 1, like_yours: true,
+        benchmarks: [{ benchmark: "gsm8k", title: "GSM8K", unit: "fraction", lower_is_better: false, hosts: 2, value_micro: 347_000, gap_milli: 347, worst_micro: 347_000, best_micro: 355_000, min_items: 200, newest: "2026-12-23T18:00:00Z", tokens_per_second: 21.4, speed_hosts: 2 }],
+      },
+    ],
+  },
+];
 /** CSH-53: a demo collection. Its last address is an item that this demo has never heard of. */
 export const DEMO_KIT = {
   cid: "bafkreidq4t3nxwkmv5gzq7yplb2ha6rcfs4jeou3zdmxtn6wv7qkbyh2li", publisher: "ab".repeat(32), pq: true, name: "sql-starter-kit", version: "1.0.0", kind: "collection",
@@ -242,6 +259,7 @@ export interface CommunityDemo {
   report(body: Record<string, unknown>): CallResult;
   related(body: Record<string, unknown>): CallResult;
   collection(cid: unknown): CallResult;
+  hardware(cid: unknown): CallResult;
 }
 
 /**
@@ -528,6 +546,10 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
         return { ...m, installed: items.some((i) => i.cid === m.cid), withdrawn: false, item: item ?? null };
       });
       return ok({ ok: true, cid, items: rows });
+    },
+    hardware(cid) {
+      if (!items.some((i) => i.cid === cid) && !ALL_LISTINGS.some((l) => l.cid === cid)) return refuse("not_listed", 404);
+      return ok({ ok: true, cid, running: true, records: 41, ram_gib: 32, max_age_days: 30, min_items: 100, files: cid === DEMO_MODEL.cid ? DEMO_HARDWARE : [] });
     },
     related({ cid, model }) {
       const models = [

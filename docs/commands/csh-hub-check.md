@@ -47,9 +47,11 @@ The script takes no flags and reads no environment variables of its own. It need
 8. **Collections, works with, reports** (CSH-49, CSH-53, CSH-55): a collection takes only listed items and no other collection;
    its list is read only after it was fetched; both reads need the token; a report goes to the master and not to the hub, and
    an unknown reason or another origin is refused.
-9. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
+9. **Items in need** (CSH-51): the hub's list of items with too few keepers reaches a computer that has one installed; the
+   switch that keeps such items by itself is off at first, needs the token and refuses another origin.
+10. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
    download and a new listing, and the status names the copy that is already installed.
-10. **Removal**: an empty hub address forgets the hub.
+11. **Removal**: an empty hub address forgets the hub.
 
 ## Exit codes and output
 

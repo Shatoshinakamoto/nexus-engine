@@ -833,6 +833,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         }
         // CSH-53: the items of a collection.
         "shareCollection" => EndpointCall::get(format!("/v1/nexus/swarm/share/collection?cid={}", enc(&param(o.get("cid"), ""))?)),
+        // CSH-31: scores by kind of computer.
+        "shareHardware" => EndpointCall::get(format!("/v1/nexus/swarm/share/hardware?cid={}", enc(&param(o.get("cid"), ""))?)),
         "shareReport" => EndpointCall::post("/v1/nexus/swarm/share/report", Value::Object(pick_keys(&o, &["cid", "reason", "note"]))),
         "shareSpace" => EndpointCall::post("/v1/nexus/swarm/share/space", Value::Object(pick_keys(&o, &["cap_gb"]))),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),

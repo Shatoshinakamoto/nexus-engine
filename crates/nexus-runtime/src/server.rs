@@ -1699,6 +1699,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/related",
     // SECURITY: CSH-53 shows which items of a collection are installed here (CWE-200).
     "/v1/nexus/swarm/share/collection",
+    // SECURITY: CSH-31 says which items are listed here and how much memory this computer has (CWE-200).
+    "/v1/nexus/swarm/share/hardware",
     // SECURITY: CSH-54/57 whom the person trusts and what of a publisher is listed here (CWE-200).
     "/v1/nexus/swarm/share/publishers",
     "/v1/nexus/swarm/share/publisher",
@@ -3995,6 +3997,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/collection",
             get(crate::share_collection::handle_collection),
+        )
+        // CSH-31: what others measured for this item, by kind of computer.
+        .route(
+            "/v1/nexus/swarm/share/hardware",
+            get(crate::share_hardware::handle_hardware),
         )
         // CSH-55: a report about an item, to the authority of the person's hub.
         .route(
@@ -15285,6 +15292,7 @@ mod tests {
             // CSH-49, CSH-53: name installed models and items.
             "/v1/nexus/swarm/share/related",
             "/v1/nexus/swarm/share/collection",
+            "/v1/nexus/swarm/share/hardware",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }

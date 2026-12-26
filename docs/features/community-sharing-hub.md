@@ -432,6 +432,7 @@ flowchart LR
 | Largest size | `max_bytes` | a byte count | hides larger packages (the signed total of the files) |
 | Licence | `licence` | an SPDX expression, `[A-Za-z0-9.+() -]`, at most 64 characters | exact match |
 | Smallest score | `min_score` | 0 to 1000 | only listings with a loaded NEXUS Universal Score at least this high (NBS-26) |
+| What a pack can do | `tag` | `can-` and an action, such as `can-print` (section 4p) | only packs with a skill for this action |
 | Post-quantum signed only | `pq=true` | true/false | only listings that also carry an ML-DSA-65 signature |
 | Also show older versions | `latest=false` | true/false | every version, not only the newest per publisher and name |
 | (API only) | `publisher` | 64 lowercase hex | one publisher key |
@@ -964,6 +965,47 @@ How sections 4m to 4o are secure: reports and collections only name items with a
 nothing is sent, fetched or used without the person's confirmation (CWE-862, NIST AC-3); all reads need the management token
 because they show what is installed (CWE-200); answers use fixed error codes (CWE-209); lists are bounded (CWE-400).
 
+### 4p. Search packs by what they can do (CSH-36)
+
+"More filters", **"What a pack can do"**: choose one of 14 actions, for example "Create a file" or "Print". Only packs with a
+skill that takes this action stay in the list, and "Skills" on a pack's card names all of its actions before you download it.
+
+NEXUS reads the skills of the pack when the package is made and adds a tag for each action
+([share-package-format, section 4g](../files/share-package-format.md#4g-skill-tags-of-packs-csh-36)). A package that claims an
+action its skills do not have is refused when it is made and when it is installed (`wrong_can_tag`). The filter is the
+ordinary `tag=can-create-file` of the search route. A tag says that a skill for the action is in the pack, not that it works
+on your screen: that is what the replay score of a hub is for.
+
+### 4q. Scores for hardware like yours (CSH-31)
+
+**"On hardware like yours"** on a listed model or adapter shows what other computers measured for its files: score, speed and
+peak memory by kind of computer (`cpu-avx2-32g`, `gpu-24g`), with computers like yours first. So you can see that a model
+crawls on a laptop before you download 40 GB.
+
+The numbers come from the signed benchmark results that your peers passed on
+([network-benchmark-scoring](network-benchmark-scoring.md)). Your computer collects them only while the swarm, "Share community
+packages" and "Share benchmark results" are on. Nothing is asked of anybody when you open the view.
+
+- **Which results count:** those about a file whose content id the signed listing names, with a valid signature, at most 30 days
+  old, with at least 100 items. Each key counts once, with its newest result. The middle computer gives the value; of two
+  middle ones the worse.
+- **"Like yours":** a processor class whose instruction set your processor has, with two thirds to one and a half times your
+  memory. Graphics cards are shown but never marked, because NEXUS does not touch your card to read its memory.
+- **"provisional":** fewer than three computers.
+
+A score can be measured again by anyone. Speed and memory are what the computers say. One person can run several computers, or
+only pretend to, so these rows open nothing, rank nothing and choose nothing.
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/hardware?cid=` | `running` (whether records are collected), `records`, `ram_gib`, `max_age_days`, `min_items`, `files[]`: `path` and `classes[]`, the rows of `nexus-bench-hardware-v1` ([bench-record-formats](../files/bench-record-formats.md)) with `like_yours` |
+
+Errors: 422 `bad_cid`; 404 `not_listed`; 429 `busy` (one reading at a time).
+
+How sections 4p and 4q are secure: a label or a number counts only when signed files of the item carry it (CWE-345, NIST SI-7);
+signatures are checked again at each reading (CWE-347); the read needs the management token (CWE-200); one bounded scan at a
+time (CWE-400, NIST SC-5); few computers are called few, and claims are called claims (CWE-451).
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -1083,6 +1125,9 @@ the signed test records (section 4h): the runtime already contained the readers 
 - The layers of the same model can have other names in a GGUF file than in a safetensors file. Such listings are related only
   by family, unless this computer knows that they hold the same weights.
 - Model packages made before 2026-12-26 have no quant tag. NEXUS does not say yet whether a quant runs natively here.
+- Packs made before CSH-36 have no skill tags, so "What a pack can do" does not find them until they are published again.
+- "On hardware like yours" knows only results that reached this computer. The search cannot ask for "score X on hardware like
+  mine" yet; the score filter uses the network's score.
 - NEXUS, hubs and the IDE from before 2026-12-26 do not know the kind `collection` and refuse such a package.
 - A hub without an authority cannot take reports. A report is a hint for people; it withdraws nothing by itself.
 - The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
@@ -1200,6 +1245,9 @@ the signed test records (section 4h): the runtime already contained the readers 
 | `keep_unreadable` | `share/keep.json` is damaged; nothing is cleared, because a promise could be in it | see [share-people-files](../files/share-people-files.md#repair) |
 | `no_authority` | your hub settings name no authority, so nobody can take a report | add the authority address and key in the hub settings |
 | `wrong_quant_tag` | a `quant-` tag names another quant than the model file has | remove the tag; NEXUS adds the right one |
+| `wrong_can_tag` | a `can-` tag names an action that no skill of the pack takes | remove the tag; NEXUS adds the right ones |
+| "On hardware like yours" says that this computer collects no results | the swarm or one of its two switches is off | switch on "Share community packages" and "Share benchmark results" under Swarm |
+| `busy` at "On hardware like yours" | the records are being read for another item | try again in a moment |
 | `not_here` at a collection | its list was not fetched yet | get the collection first |
 | `bad_collection` | a line is no item address, an item is there twice, a note is too long, or there are more than 50 | correct the list |
 | `store_is_link` | the block folder is a symbolic link | use a real folder |

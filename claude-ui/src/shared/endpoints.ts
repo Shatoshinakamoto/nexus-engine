@@ -631,6 +631,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   },
   // CSH-53: the items of a collection.
   shareCollection: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/collection?cid=${enc(param(obj(b).cid, ""))}` }),
+  // CSH-31: scores by kind of computer.
+  shareHardware: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/hardware?cid=${enc(param(obj(b).cid, ""))}` }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
   // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.

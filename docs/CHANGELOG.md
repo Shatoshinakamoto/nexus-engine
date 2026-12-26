@@ -1,3 +1,18 @@
+## 2026-12-26 - Community hub: scores for hardware like yours, and packs by what they can do (CSH-31, CSH-36)
+
+### Added
+- **"On hardware like yours"** on listed models and adapters: what other computers measured for the same files (score, speed,
+  memory), by kind of computer, with how many computers stand behind each row. Route `share/hardware`.
+- **"What a pack can do"** in "More filters", and "Skills" on a pack's card: 14 actions, read from the signed skills of the pack
+  when the package is made.
+
+### Changed
+- A pack whose `can-` tag names an action that its skills do not have is refused (`wrong_can_tag`).
+
+Feature page: [sections 4p and 4q](features/community-sharing-hub.md#4p-search-packs-by-what-they-can-do-csh-36). Format:
+[share-package-format, section 4g](files/share-package-format.md#4g-skill-tags-of-packs-csh-36). Security log:
+[2026-12-26](SECURITY-LOG.md).
+
 ## 2026-12-26 - Community hub: items that need you, and a computer that helps by itself if you let it (CSH-51)
 
 ### Added

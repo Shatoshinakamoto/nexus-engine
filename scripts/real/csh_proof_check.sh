@@ -7,7 +7,7 @@
 #
 #   NEXUS_BIN    the terminal program (`cargo build -p claude-rust-core --bin nexus`, inside claude-rust/).
 #   MODEL.gguf   the model that learned in the lesson (the student).
-#   LESSON_DIR   what was measured before this run; nothing in it is made up here:
+#   LESSON_DIR   what was measured before this run; nothing in it is made up (step 9 alone makes one result up):
 #     adapter.nxu   the adapter of the lesson             (`nexus-runtime distil --out`)
 #     run.json      the report of the lesson              (`nexus-runtime distil --report`)
 #     again.json    the report of the same lesson, done a second time with the same settings
@@ -28,7 +28,9 @@
 #   6. a computer that asks for post-quantum signatures counts only the records that have one;
 #   7. refuses to pack: results of another model, a changed number, an unsigned result, a dropped lesson, a private path
 #      in a record, a note among the records, the same record twice, a check without its training result;
-#   8. notices a record that was changed after the install, and answers nobody without the token.
+#   8. notices a record that was changed after the install, and answers nobody without the token;
+#   9. CSH-31: with record sharing on, the real benchmark result (30 questions) is held but not shown as a score by
+#      hardware; a second result over 1,319 questions, MADE UP here and signed by another throwaway key, is shown.
 # Exit code 0 and a last line `PASS`: pass. The first failed check prints `FAIL <check>: <answer>` and exits 1.
 set -euo pipefail
 
@@ -217,5 +219,32 @@ want "a record that was changed after the install is noticed" '^409$' "$(proof "
 want "no token, no answer" '^40[13]$' "$(curl -s -o /dev/null -w '%{http_code}' "$U/v1/nexus/swarm/share/proof?cid=$CID")"
 want "an address that is none" '^422$' "$(proof '..%2F..%2Fetc%2Fpasswd' | tail -1)"
 want "an item that is not here" '^404$' "$(proof bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy | tail -1)"
+
+# --- 9. Scores by hardware (CSH-31) ----------------------------------------------------------------------------------------------
+hw() { curl -s -w '\n%{http_code}' "${A[@]}" "$U/v1/nexus/swarm/share/hardware?cid=$1"; }
+post() { curl -s -w '\n%{http_code}' "${A[@]}" -H 'Content-Type: application/json' "$2" "$3" "$U/v1/nexus/swarm/$1"; }
+want "without record sharing nothing is claimed" "^\(False, 0, \[\]\)$" "$(field '(d["running"], d["records"], d["files"])' "$(hw "$CID" | head -1)")"
+want "scores by hardware need the token" '^40[13]$' "$(curl -s -o /dev/null -w '%{http_code}' "$U/v1/nexus/swarm/share/hardware?cid=$CID")"
+want "scores for an address that is none" '^422$' "$(hw '..%2Fx' | tail -1)"
+want "scores for an item that is not here" '^404$' "$(hw bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy | tail -1)"
+CONSENT="$(field 'd["consent"]["version"]' "$(curl -s "${A[@]}" "$U/v1/nexus/swarm/settings")")"
+want "record sharing is switched on" '^200$' "$(post settings -d '{"enabled":true,"accept_consent":'"$CONSENT"',"share_community":true,"share_bench":true,"lan_listen":false}' | tail -1)"
+for _ in $(seq 60); do grep -q '"running":true' <<< "$(curl -s "${A[@]}" "$U/v1/nexus/swarm/bench/status")" && break; sleep 0.5; done
+want "the real result is taken" '^200$' "$(post bench/records --data-binary "@$W/src/evidence/score.json" | tail -1)"
+same "30 questions are too few for a score by hardware" "(True, 1, [])" "$(field '(d["running"], d["records"], d["files"])' "$(hw "$CID" | head -1)")"
+# Made up: the real result with more questions, and the kind of computer that this one is.
+python3 -I - "$LESSON/bench.json" "$W/made-up.json" "$(hw "$CID" | head -1)" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+simd = "avx2-" if " avx2 " in open("/proc/cpuinfo").read() else ""
+d.update(n_items=1319, value_micro=300000, hardware=f"cpu-{simd}{json.loads(sys.argv[3])['ram_gib']}g")
+for k in ("item_scores_micro", "ci_low_micro", "ci_high_micro", "usage"):
+    d.pop(k, None)
+json.dump(d, open(sys.argv[2], "w"))
+PY
+"$BENCH" sign-result "$W/made-up.json" --key-dir "$W/k/somebody" --out "$W/made-up-signed.json" > /dev/null
+want "a result with enough questions is taken" '^200$' "$(post bench/records --data-binary "@$W/made-up-signed.json" | tail -1)"
+same "it is shown for the adapter, as one computer like this one" "[('adapter.nxu', [(1, True, 'gsm8k', 300000)])]" \
+  "$(field '[(f["path"], [(c["hosts"], c["like_yours"], c["benchmarks"][0]["benchmark"], c["benchmarks"][0]["value_micro"]) for c in f["classes"]]) for f in d["files"]]' "$(hw "$CID" | head -1)")"
 "$SHARE" --version
 echo PASS

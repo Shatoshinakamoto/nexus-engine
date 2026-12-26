@@ -279,6 +279,14 @@ fn is_subject(kind: Kind, path: &str) -> bool {
     }
 }
 
+/// The files that a record can be about, each with the content ids that name it ([`names_of`]).
+pub fn subjects(kind: Kind, files: &[FileEntry]) -> impl Iterator<Item = (&str, Vec<String>)> {
+    files
+        .iter()
+        .filter(move |f| is_subject(kind, &f.path))
+        .map(|f| (f.path.as_str(), names_of(f).into_iter().flatten().collect()))
+}
+
 /// The path of the package's own file that the content id `cid` names, if any.
 pub fn subject<'a>(kind: Kind, files: &'a [FileEntry], cid: &str) -> Option<&'a str> {
     files

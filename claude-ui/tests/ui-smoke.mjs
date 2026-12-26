@@ -343,6 +343,16 @@ async function run(theme) {
   );
   await axe(page, `[${theme}] Swarm › What is in a collection`);
   if (shots) await page.screenshot({ path: join(out, `${theme}-community-collection.png`), fullPage: true });
+  // CSH-31: scores by kind of computer, the one like this computer first.
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("model");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "On hardware like yours: Demo small 0.5B", exact: true }).click();
+  check(
+    `[${theme}] community: scores by hardware name how few computers stand behind them`,
+    (await shows(page.getByText("Like yours", { exact: true }))) && (await shows(page.getByText("GSM8K: 34.7 % (2 computers, provisional)"))) && (await shows(page.getByText("GSM8K: 35.2 % (5 computers)"))),
+  );
+  await axe(page, `[${theme}] Swarm › On hardware like yours`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-hardware.png`), fullPage: true });
   await page.getByLabel("Kind", { exact: true }).first().selectOption("");
   // CSH-28: the filter for signed test records, and what they say. Every number names the key that signed it.
   await page.getByRole("switch", { name: "Only items with signed test records" }).click();

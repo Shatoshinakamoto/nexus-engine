@@ -298,6 +298,8 @@ export const RUNTIME_ACTIONS = [
   "shareRelated",
   // CSH-53: the items of a collection (read only).
   "shareCollection",
+  // CSH-31: what others measured for an item, by kind of computer (read only).
+  "shareHardware",
   "shareList",
   "benchPick",
   "openKnowledgeSources",

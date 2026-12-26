@@ -241,7 +241,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 213] = [
+pub const RUNTIME_ACTIONS: [&str; 214] = [
     "health",
     "models",
     "safeguardsGet",
@@ -385,6 +385,8 @@ pub const RUNTIME_ACTIONS: [&str; 213] = [
     "shareRelated",
     // CSH-53: the items of a collection (read only).
     "shareCollection",
+    // CSH-31: what others measured for an item, by kind of computer (read only).
+    "shareHardware",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",
