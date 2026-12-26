@@ -28,7 +28,7 @@ import { compileToolArgumentValidator } from '../security/tool-argument-validato
 import { fingerprintInputSchema } from '../security/schema-fingerprint.js';
 import { compileToolCard } from '../compiler/tool-card-compiler.js';
 import { limitSseResponse } from './sse-event-limit.js';
-import { containedLaunch, runsIn, type ContainedLaunch, type ContainmentOptions, type RunsIn } from './containment.js';
+import { START_TAIL_BYTES, containedLaunch, runsIn, startFailure, type ContainedLaunch, type ContainmentOptions, type RunsIn } from './containment.js';
 import { routedFetch } from './local-fetch.js';
 import { createBoundedSsePostFetch, validateSsePostLimits, MAX_PENDING_SSE_POSTS, MAX_SSE_POST_HEADER_TIMEOUT_MS, type SsePostLimits } from './sse-post-limit.js';
 import { SqliteStore } from '../store/sqlite-store.js';
@@ -275,6 +275,7 @@ export class McpHostPool {
     );
 
     let closed = false;
+    let errorTail: string | undefined; // the last error output of a contained server, until it has started
     let rejectOpening!: (error: Error) => void;
     const closedDuringOpening = new Promise<never>((_resolve, reject) => { rejectOpening = reject; });
     // Register before discovery so a notification racing the initial list is
@@ -317,10 +318,18 @@ export class McpHostPool {
         // SDK's env type excludes undefined, but its runtime forwards this map
         // to Node spawn, where undefined explicitly removes an inherited key.
         env: { ...sdkDefaultsMasked, ...launch.env } as unknown as Record<string, string>,
-        // Do not forward arbitrary upstream stderr into Gateway logs.
-        stderr: 'ignore',
+        // Do not forward arbitrary upstream stderr into Gateway logs. A contained server's is read, so that a start that
+        // fails can be told in fixed words (startFailure); nothing else is done with it.
+        stderr: launch.cleanup ? 'pipe' : 'ignore',
         maxBufferSize: MAX_STDIO_READ_BUFFER_BYTES,
       });
+      if (launch.cleanup) {
+        errorTail = '';
+        // SECURITY: always drained, so a chatty server never blocks, and only a bounded end is kept (CWE-400).
+        transport.stderr?.on('data', (chunk: Buffer) => {
+          if (errorTail !== undefined) errorTail = (errorTail + chunk.toString('utf8')).slice(-START_TAIL_BYTES);
+        });
+      }
     } else {
       const sseUrl = validateSseUrl(entry.options.url, this.allowRemoteSse);
       transport = new SSEClientTransport(sseUrl, {
@@ -408,8 +417,10 @@ export class McpHostPool {
       entry.client = client;
       entry.transport = transport;
       entry.connected = true;
+      errorTail = undefined;
       return compiledCards.map(copyToolCard);
     } catch (error) {
+      const ended = closed; // before the clean-up below closes it anyway
       entry.connected = false;
       entry.client = undefined;
       entry.transport = undefined;
@@ -423,6 +434,7 @@ export class McpHostPool {
       }
       await entry.cleanup?.();
       entry.cleanup = undefined;
+      if (ended && errorTail !== undefined) throw startFailure(name, errorTail);
       throw error;
     }
   }

@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkFolder, containedLaunch, insidePath, parseContainment, runsIn, systemFolder, type ContainmentKind } from '../src/host/containment.js';
+import { checkFolder, containedLaunch, startFailure, insidePath, parseContainment, runsIn, systemFolder, type ContainmentKind } from '../src/host/containment.js';
 import { parseGatewayConfig } from '../src/host/gateway-http.js';
 import { buildStdioEnv, McpHostPool } from '../src/host/mcp-host-pool.js';
 
@@ -152,12 +152,51 @@ test('real Docker: read-only folder', { skip: !linux || !image || !has('docker')
 test('real Docker: writable folder', { skip: !linux || !image || !has('docker') }, () => realRun('docker', true));
 test('real Podman: read-only folder', { skip: !linux || !image || !has('podman') }, () => realRun('podman', false));
 
+test('a start that fails is told in fixed words, never in the server\'s own', () => {
+  for (const [tail, want] of [
+    ["docker: Error response from daemon: No such image: x:0", /image is not on this computer/],
+    ['Cannot connect to the Docker daemon at unix:///var/run/docker.sock', /engine does not answer/],
+    ['Error response from daemon: unknown or invalid runtime name: runsc', /runtime is not registered/],
+    ['exec: "nodee": executable file not found in $PATH', /command does not exist/],
+    ["Error: EACCES: permission denied, open '/work/k'", /closed to the user inside/],
+    ["Error: Cannot find module '/srv/a/server.cjs'", /a file it needs is not there/],
+    ['', /ended inside the container before it answered/],
+    ['token=hunter2-secret\nboom', /ended inside the container before it answered/],
+  ] as [string, RegExp][]) {
+    const text = startFailure('s', tail).message;
+    assert.match(text, want);
+    assert.doesNotMatch(text, /hunter2|\/srv|\/work|nodee/);
+  }
+});
+
+test('a folder under /root is refused with the reason', { skip: !linux || process.getuid?.() !== 0 || !has('docker') }, () => {
+  const dir = mkdtempSync('/root/contain-');
+  try {
+    assert.throws(() => containedLaunch('r', 'node', [], {}, { PATH: process.env.PATH ?? '' }, { with: 'docker', image: 'a:1', folders: [{ path: dir }] }),
+      /under \/root cannot be used/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+const probeImage = process.env.NEXUS_MCP_CONTAIN_IMAGE;
+test('real Docker: a server that ends at once says why', { skip: !linux || !probeImage || !has('docker') }, async () => {
+  for (const [command, args, want] of [
+    ['node', ['/nowhere/server.cjs'], /a file it needs is not there/],
+    ['no-such-program', [], /command does not exist/],
+    ['node', ['-e', 'console.error("key=abc123"); process.exit(3)'], /ended inside the container/],
+  ] as [string, string[], RegExp][]) {
+    const pool = new McpHostPool(undefined, { allowedServers: ['e'] });
+    pool.registerServer('e', { type: 'stdio', command, args, contain: { with: 'docker', image: probeImage } });
+    await assert.rejects(pool.connectServer('e'), (e: Error) => want.test(e.message) && !e.message.includes('abc123'));
+    await pool.close();
+  }
+});
+
 test('a missing image fails the start; the server never runs directly', { skip: !linux || !has('docker') }, async () => {
   const mark = path.join(mkdtempSync(path.join(tmpdir(), 'contain-mark-')), 'ran');
   const pool = new McpHostPool(undefined, { allowedServers: ['m'] });
   pool.registerServer('m', { type: 'stdio', command: 'node', args: ['-e', `require('fs').writeFileSync(${JSON.stringify(mark)},'x')`],
     contain: { with: 'docker', image: 'nexus-no-such-image:0' } });
-  await assert.rejects(pool.connectServer('m'));
+  await assert.rejects(pool.connectServer('m'), /MCP server 'm': its container image is not on this computer/);
   await pool.close();
   assert.equal(existsSync(mark), false);
   assert.ok(homedir().length > 0);

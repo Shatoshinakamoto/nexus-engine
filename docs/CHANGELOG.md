@@ -9,6 +9,8 @@
 - Tools, Gateway: "Change where it runs" for every local MCP server. Docker, Podman, Podman with krun, Docker with Kata, or
   Bubblewrap on Linux; no network and no folder unless you name it. The MCP gateway enforces it and never starts a server
   without its wall instead. Page: [features/contained-mcp-servers.md](features/contained-mcp-servers.md).
+- A contained server that cannot start says why in plain words, for example that its image is missing or that a file it needs
+  is not in a shared folder. A folder under `/root` is refused with the reason, because the server inside is never root.
 - `NEXUS_MCP_REQUIRE_CONTAINMENT=true` refuses to start the MCP gateway while a local server has no wall.
 - `GET /v1/tools` of the MCP gateway and the tool shares of a project say where each tool runs.
 

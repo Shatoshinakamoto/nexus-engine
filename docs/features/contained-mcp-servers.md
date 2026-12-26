@@ -109,7 +109,10 @@ No package was added. Docker, Podman, Bubblewrap and the runtimes are installed 
 | "docker is not installed" or the engine does not answer | Install or start it. The server stays off until then. |
 | The image is not on this computer | `docker pull <image>` first. |
 | The folder is refused | Choose a folder inside your project, not your home folder. |
-| The server starts and ends at once | The command must exist inside the image, and its files must be in a named folder. |
+| "a folder under /root cannot be used" | The server inside is never root, and the images keep their own `/root` closed. Move the folder, for example to `/srv`. |
+| "its command does not exist inside the container" | The command must exist inside the image. |
+| "a file it needs is not there inside the container" | Its files must be in a named folder that other users may read. |
+| "it ended inside the container before it answered" | Start the command by hand in the same image. Its own output is not shown, because it may hold keys. |
 | `NEXUS_MCP_REQUIRE_CONTAINMENT` stops the gateway | One stdio server has no wall. The message names it. |
 
 ## 8. Test evidence

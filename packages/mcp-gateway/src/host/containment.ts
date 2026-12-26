@@ -264,6 +264,11 @@ export function containedLaunch(
     return { command: bwrap, args: bwrapArgs(program, inner, folders, c.network === true), env, runsIn: 'container', cleanup: async () => {} };
   }
 
+  // The images' own /root is closed to everybody but root, and the server is never root: what is mounted below it cannot
+  // be reached. Found on a computer where the gateway runs as root, whose home folder that is.
+  if (folders.some((f) => within(f.inside, '/root'))) {
+    fail(name, 'a folder under /root cannot be used with docker or podman, because the server inside is not root; move it, for example to /srv');
+  }
   const engine = findProgram(c.with, searchPath);
   if (!engine) fail(name, `${c.with} is not installed`);
   // XDG_RUNTIME_DIR lets a rootless engine find its own socket; it is not passed into the container.
@@ -296,6 +301,34 @@ export function containedLaunch(
       execFile(engine, ['rm', '--force', box], { env, timeout: 8_000, windowsHide: true }, () => resolve());
     }),
   };
+}
+
+/** How much of a contained server's last error output is looked at. */
+export const START_TAIL_BYTES = 4096;
+
+/**
+ * Why a contained server ended before it answered, from the end of its error output.
+ * SECURITY: only fixed sentences are returned. The output itself is somebody else's text and may hold paths or keys, so it
+ * never reaches a log or a screen (CWE-532, CWE-117).
+ * @param name The server's name.
+ * @param tail At most the last {@link START_TAIL_BYTES} of its error output.
+ * @returns The refusal to show.
+ */
+export function startFailure(name: string, tail: string): ContainmentError {
+  const reasons: [RegExp, string][] = [
+    [/no such image|unable to find image|image not known|image .*not found|does not resolve to an image/i,
+      'its container image is not on this computer; pull it first'],
+    [/cannot connect to the docker daemon|failed to connect to the docker api|cannot connect to podman|docker daemon is not running/i,
+      'the container engine does not answer; is it started?'],
+    [/unknown or invalid runtime|runtime .*not found|invalid runtime/i, 'the chosen container runtime is not registered in the engine'],
+    [/executable file not found|exec:? .*no such file|execvp/i, 'its command does not exist inside the container'],
+    [/permission denied|EACCES|operation not permitted|EPERM/i,
+      'something it needs is closed to the user inside the container; check who may read the shared folder'],
+    [/cannot find module|no such file or directory|ENOENT|can't open file/i,
+      'a file it needs is not there inside the container; share the folder that holds it, and let other users read it'],
+  ];
+  const found = reasons.find(([pattern]) => pattern.test(tail));
+  return new ContainmentError(`MCP server '${name}': ${found ? found[1] : 'it ended inside the container before it answered; try its command there by hand'}`);
 }
 
 /** The arguments for bubblewrap: a new, empty view of the computer with the system's programs read-only. */
