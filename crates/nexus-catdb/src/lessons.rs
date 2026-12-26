@@ -932,6 +932,10 @@ impl CatDb {
                 params![lim.max_samples.max(1)],
             )
             .map_err(sq)?;
+        if regressed {
+            // What the lesson teaches must not go on saying "verified" (OWASP LLM09).
+            self.lesson_teach_again(&sig)?;
+        }
         let l = self.lesson_get(&sig)?.ok_or(CatDbError("store"))?;
         Ok(FailureOutcome {
             signature: sig,
@@ -1121,6 +1125,9 @@ impl CatDb {
     ///
     /// Security: the fix is stored as reference text and never executed (OWASP LLM06). Agent fixes start at
     /// confidence 0.3; a person's at 0.6 (the owner's word counts more, still not proof).
+    ///
+    /// Errors: `bad_signature`, `empty_text`, `too_long` (over [`MAX_FIX_BYTES`] after secrets were replaced),
+    /// `bad_label`, `not_found`, `store`.
     pub fn lesson_record_fix(
         &mut self,
         sig: &str,
@@ -1144,7 +1151,12 @@ impl CatDb {
             _ => 0.3,
         };
         let before = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
-        let fix = cut(&scrub(fix), MAX_FIX_BYTES);
+        let fix = scrub(fix);
+        // A fix that lost its end can be a wrong instruction (CWE-222). The import of a bundle has cut a peer's text
+        // already, and marks the place with "…".
+        if source != "peer" && fix.len() > MAX_FIX_BYTES {
+            return Err(CatDbError("too_long"));
+        }
         // LRN-5: every proposed fix is a candidate; the best-scored one is shown (measured: posterior mean beats
         // "latest fix" 0.62 vs 0.50 success rate on simulated lessons, docs/research/lrn-studies.md).
         self.fix_outcome(sig, None, now)?; // keep the current fix as a candidate
@@ -1183,6 +1195,9 @@ impl CatDb {
                 params![sig, relearn, conf],
             )
             .map_err(sq)?;
+        if relearn {
+            self.lesson_teach_again(sig)?;
+        }
         self.lesson_get(sig)?.ok_or(CatDbError("store"))
     }
 
@@ -1214,6 +1229,44 @@ impl CatDb {
     /// Writes the summary, (re)teaches it to the category tree and deletes the lesson's raw samples.
     /// Returns the number of samples deleted.
     fn lesson_consolidate(&mut self, sig: &str, now: i64) -> Result<i64, CatDbError> {
+        self.lesson_teach(sig)?;
+        let deleted = self
+            .conn()
+            .execute(
+                "DELETE FROM lesson_sample WHERE signature = ?1",
+                params![sig],
+            )
+            .map_err(sq)? as i64;
+        self.conn()
+            .execute(
+                "UPDATE lesson SET consolidated_at = ?2 WHERE signature = ?1",
+                params![sig, now],
+            )
+            .map_err(sq)?;
+        Ok(deleted)
+    }
+
+    /// Brings the passage of a lesson that was taught before up to its present state. Its samples stay. A lesson that
+    /// has taught nothing yet, or whose passage a person has forgotten, is left alone.
+    fn lesson_teach_again(&mut self, sig: &str) -> Result<(), CatDbError> {
+        let there: Option<i64> = self
+            .conn()
+            .query_row(
+                "SELECT p.id FROM lesson l JOIN passage p ON p.id = l.passage_id \
+                 WHERE l.signature = ?1 AND p.source = ?2",
+                params![sig, taught_from(sig)],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?;
+        if there.is_some() {
+            self.lesson_teach(sig)?;
+        }
+        Ok(())
+    }
+
+    /// Writes the summary of a lesson and teaches it in place of the one before.
+    fn lesson_teach(&mut self, sig: &str) -> Result<(), CatDbError> {
         let l = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
         let (example, pid): (Option<String>, Option<i64>) = self
             .conn()
@@ -1292,20 +1345,13 @@ impl CatDb {
             Err(CatDbError("no_tokens")) => None,
             Err(e) => return Err(e),
         };
-        let deleted = self
-            .conn()
-            .execute(
-                "DELETE FROM lesson_sample WHERE signature = ?1",
-                params![sig],
-            )
-            .map_err(sq)? as i64;
         self.conn()
             .execute(
-                "UPDATE lesson SET summary = ?2, passage_id = ?3, consolidated_at = ?4 WHERE signature = ?1",
-                params![sig, summary, new_pid, now],
+                "UPDATE lesson SET summary = ?2, passage_id = ?3 WHERE signature = ?1",
+                params![sig, summary, new_pid],
             )
             .map_err(sq)?;
-        Ok(deleted)
+        Ok(())
     }
 
     /// Settles old lessons: open ones with no failure for `settle_after_days` become `unresolved`, learned ones
@@ -1468,7 +1514,7 @@ impl CatDb {
                                 &sig,
                                 &format!(
                                     "passed again in run {id} (commit {commit}): {}",
-                                    field("title")
+                                    cut(&field("title"), 1000)
                                 ),
                                 "test",
                                 at,

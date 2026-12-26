@@ -38,6 +38,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use nexus_nxdb::compose::neutralise;
 use nexus_nxdb::notebook as rules;
 use rusqlite::params;
 use serde::Serialize;
@@ -322,11 +323,22 @@ fn bm25_top(cands: &[(i64, String, String, String)], query: &str, k: usize) -> V
 }
 
 /// The prompt (the NTI-65 study's wording; the labels it asks for are stripped and replaced by the system's).
+///
+/// Security: the question, the source names and the passages lose the marks of a chat template and control characters
+/// (`nexus_nxdb::compose::neutralise`; OWASP LLM01, CWE-150). Attribution, not the prompt, is the control.
 pub fn prompt(question: &str, shown: &[ShownPassage]) -> String {
     let ps: Vec<String> = shown
         .iter()
-        .map(|p| format!("[{}] ({})\n{}", p.label, p.source, p.text))
+        .map(|p| {
+            format!(
+                "[{}] ({})\n{}",
+                p.label,
+                neutralise(&p.source),
+                neutralise(&p.text)
+            )
+        })
         .collect();
+    let question = neutralise(question);
     format!(
         "Answer the question using ONLY the passages below. Write 1 to 3 short sentences. End every sentence with the \
          passage label it comes from, like [S1]. If the passages do not contain the answer, reply exactly: {REFUSAL}\
