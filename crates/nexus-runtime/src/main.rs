@@ -3759,8 +3759,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             } else {
                 use nexus_runtime::media_stream_gate::Step;
                 let mut stdout = io::stdout();
-                // The answer is printed while it is written, a little behind the model, so that a refused part is
-                // held back (as in the streamed answers of the server).
+                // The answer is printed while it is written, a little behind the model, as in the streamed answers of
+                // the server. SECURITY: a refusal stops it there; the part before it was allowed and is already on the
+                // screen. `--json` prints nothing before the whole answer is checked.
                 let mut stream = text_gate.stream();
                 let mut refused = None;
                 let mut write_piece = |_: u32, piece: &str| match stream.push(piece) {

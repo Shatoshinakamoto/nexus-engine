@@ -178,8 +178,9 @@ Loopback binding is not a substitute for authentication on a shared machine; set
 
 Run `nexus-runtime run --help` or `nexus-runtime serve --help` for CLI options. `run` asks the same content check as
 the server, for the question and for the answer ([details](child-safety-broad-screen.md)); a refused text ends it with
-`content-blocked:...` and an exit code other than 0. A streamed answer is printed a little behind the model, so that a
-refused part never reaches the screen.
+`content-blocked:...` and an exit code other than 0. A streamed answer is printed a little behind the model. When a later
+part is refused, the answer stops there; what was allowed before it is already on the screen. With `--json` the whole
+answer is checked first and a refused one prints nothing.
 
 Since 2026-11-24, `serve` accepts the P2P-AI profile (`--profile p2p-ai`, `--p2p-token-file`, `--p2p-max-body-bytes`,
 `--p2p-max-tokens`, `--p2p-max-concurrent`; see [`p2p-ai-profile.md`](./p2p-ai-profile.md)) and adds

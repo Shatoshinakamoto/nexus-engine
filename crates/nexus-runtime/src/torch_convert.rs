@@ -204,7 +204,8 @@ const ZIP_NAMES_TAIL: u64 = 16 << 20;
 ///
 /// Without this check such a file would be converted in part and nobody told: the reader below takes the tensors of
 /// the outermost module and passes over every module inside it (CWE-354). The names of all files stand in the list at
-/// the end of a zip file, so its last bytes are enough.
+/// the end of a zip file, so its last bytes are enough. Only names in that list count, so an ordinary checkpoint that
+/// holds such a word as data is not mistaken for one.
 ///
 /// # Errors
 /// A read failure.
@@ -218,8 +219,27 @@ fn is_torchscript(input: &Path) -> Result<bool, String> {
     f.take(ZIP_NAMES_TAIL)
         .read_to_end(&mut tail)
         .map_err(|e| format!("read: {e}"))?;
-    let has = |name: &[u8]| tail.windows(name.len()).any(|w| w == name);
-    Ok(has(b"/constants.pkl") || has(b"/code/__torch__"))
+    let found = listed_names(&tail).any(|name| {
+        // The first part of a name is the folder that is called like the archive.
+        let inner = name.split_once('/').map_or(name, |(_, rest)| rest);
+        inner == "constants.pkl" || inner.starts_with("code/")
+    });
+    Ok(found)
+}
+
+/// The file names in the list of a zip file ("central directory"). An entry starts with `PK\x01\x02`, holds the length
+/// of the name at byte 28 and the name from byte 46.
+///
+/// SECURITY: `get` keeps every read inside the bytes, whatever length an entry claims (CWE-125).
+fn listed_names(list: &[u8]) -> impl Iterator<Item = &str> {
+    list.windows(4)
+        .enumerate()
+        .filter(|(_, w)| w == b"PK\x01\x02")
+        .filter_map(move |(at, _)| {
+            let len = list.get(at + 28..at + 30)?;
+            let len = usize::from(u16::from_le_bytes([len[0], len[1]]));
+            std::str::from_utf8(list.get(at + 46..at + 46 + len)?).ok()
+        })
 }
 
 /// Checks the tensor list a checkpoint declared and turns it into the sorted
@@ -683,20 +703,30 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("voice.pt");
         let mut out = Vec::new();
+        let entry = |name: &str| {
+            let mut e = b"PK\x01\x02".to_vec();
+            e.resize(28, 0);
+            e.extend((name.len() as u16).to_le_bytes());
+            e.resize(46, 0);
+            e.extend(name.as_bytes());
+            e
+        };
         for name in ["voice/constants.pkl", "voice/code/__torch__.py"] {
             let mut bytes = b"PK\x03\x04voice/data.pkl".to_vec();
-            bytes.extend(b"PK\x01\x02voice/data.pklPK\x01\x02");
-            bytes.extend(name.as_bytes());
+            bytes.extend(entry("voice/data.pkl"));
+            bytes.extend(entry(name));
             std::fs::write(&p, &bytes).unwrap();
             let e = convert(&p, &mut out).unwrap_err();
             assert!(e.contains("TorchScript"), "{name}: {e}");
         }
-        // The names that torch.save writes go on to the reader, which then refuses this broken file for what it is.
-        std::fs::write(
-            &p,
-            b"PK\x03\x04a/data.pklPK\x01\x02a/data.pkla/byteordera/version",
-        )
-        .unwrap();
+        // The names that torch.save writes go on to the reader, which then refuses this broken file for what it is. The
+        // same words as data, and an entry whose length points past the end, change nothing.
+        let mut bytes = b"PK\x03\x04a/data.pkl a/constants.pkl a/code/__torch__".to_vec();
+        for name in ["a/data.pkl", "a/byteorder", "a/version"] {
+            bytes.extend(entry(name));
+        }
+        bytes.extend(b"PK\x01\x02");
+        std::fs::write(&p, &bytes).unwrap();
         let e = convert(&p, &mut out).unwrap_err();
         assert!(!e.contains("TorchScript"), "{e}");
         assert!(out.is_empty());

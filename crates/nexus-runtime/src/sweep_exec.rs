@@ -1642,6 +1642,90 @@ mod tests {
     //! `tests/real/runtime/sweep_bench.py` and archived under HistoryTest/).
     use super::*;
 
+    /// SECURITY: the content check of the server and of the command reads these two lists, so a text that is missing
+    /// here would leave without a check (CWE-693). Every text field of the data carries its own marker.
+    #[test]
+    fn the_lists_for_the_content_check_hold_every_text() {
+        let slice = |id: &str, text: &str| SweepSlice {
+            id: id.into(),
+            text: text.into(),
+        };
+        let slices = [slice("ID-1", "TEXT-1"), slice("ID-2", "TEXT-2")];
+        let answer = |n: u8| SweepAnswer {
+            text: format!("ANSWER-{n}"),
+            evidence: format!("EVIDENCE-{n}"),
+            slice_id: "ID-1".into(),
+            cycle: 0,
+            confirmed: true,
+            votes: 1,
+        };
+        let state = SweepState {
+            version: STATE_VERSION,
+            question_sha256: String::new(),
+            corpus_sha256: String::new(),
+            order: vec![0, 1],
+            next: 2,
+            cycles_done: 1,
+            notes: vec!["NOTE-1".into(), "NOTE-2".into()],
+            status: SweepStatus::Answered,
+            answer: Some(answer(1)),
+        };
+        let all = |texts: Vec<Cow<'_, str>>| texts.join("\n");
+        let asked = all(prompt_texts("QUESTION", &slices, Some(&state)));
+        for part in [
+            "QUESTION",
+            "ID-1",
+            "ID-2",
+            "TEXT-1",
+            "TEXT-2",
+            "NOTE-1",
+            "NOTE-2",
+            "ANSWER-1",
+            "EVIDENCE-1",
+        ] {
+            assert!(asked.contains(part), "{part} is missing in {asked}");
+        }
+        let report = SweepReport {
+            options: SweepOptions::new(SweepMode::Full),
+            status: SweepStatus::Answered,
+            answer: Some(answer(2)),
+            unverified_candidate: Some("CANDIDATE".into()),
+            cycles: vec![CycleRecord {
+                cycle: 0,
+                slice_ids: vec!["ID-1".into()],
+                outcome: CycleOutcome::Grounded,
+                answer: Some("CYCLE-ANSWER".into()),
+                prompt_tokens: 0,
+                generated_tokens: 0,
+                ms: 0.0,
+                raw: "RAW".into(),
+                evidence: None,
+            }],
+            slices_total: 2,
+            slices_visited: 2,
+            coverage: 1.0,
+            stopped_early: None,
+            prompt_tokens_total: 0,
+            generated_tokens_total: 0,
+            total_ms: 0.0,
+            state,
+        };
+        let written = all(report.model_texts());
+        for part in [
+            "ANSWER-1",
+            "EVIDENCE-1",
+            "ANSWER-2",
+            "EVIDENCE-2",
+            "CANDIDATE",
+            "CYCLE-ANSWER",
+            "RAW",
+            "NOTE-1",
+            "NOTE-2",
+        ] {
+            assert!(written.contains(part), "{part} is missing in {written}");
+        }
+    }
+
     /// RR-SWEEP-01 regression: a quoted sentence followed by an excerpt citation must still ground.
     #[test]
     fn evidence_with_quotes_and_citation_grounds() {

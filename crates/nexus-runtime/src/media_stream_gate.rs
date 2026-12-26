@@ -206,7 +206,8 @@ impl LocalTextGate {
         if d.is_allow() {
             Ok(())
         } else {
-            // SECURITY: names the rule and the stage, never the text (CWE-532).
+            // SECURITY: names the rule and the stage, never the text (CWE-532). A command writes this line to stderr
+            // only; the lasting record of refusals is kept by the server.
             Err(RuntimeError::Security(crate::media_produce::log_block(
                 &d,
                 self.component,

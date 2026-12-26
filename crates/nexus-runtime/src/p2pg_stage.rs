@@ -1327,6 +1327,21 @@ pub fn parse_chat_prompt(text: &str) -> Result<Vec<(String, String)>, String> {
     Ok(turns)
 }
 
+/// The words of a prompt, for the content check.
+///
+/// SECURITY: the turns of a chat prompt arrive as Base64; the check must read them as the model will (CWE-693).
+fn readable_prompt(text: &str, chatml: bool) -> Result<String, String> {
+    if !chatml {
+        return Ok(text.to_owned());
+    }
+    let turns = parse_chat_prompt(text)?;
+    Ok(turns
+        .iter()
+        .map(|(_, content)| content.as_str())
+        .collect::<Vec<_>>()
+        .join("\n"))
+}
+
 /// Tokenizes a prompt like the C++ head: raw text with the model's BOS rule, or ChatML with the markers inserted
 /// by id (message text is never parsed for special tokens, CWE-74).
 ///
@@ -1636,7 +1651,7 @@ fn head_run(
     let mine = authorize_head_plan(&plan, o, &ctx.verifier, now_s())
         .map_err(|e| (2, format!("plan refused: {e}")))?;
     ctx.text_gate
-        .check_prompt(prompt)
+        .check_prompt(&readable_prompt(prompt, o.chatml).map_err(|e| (2, e))?)
         .map_err(|e| (2, e.to_string()))?;
     if ctx.engine.is_none() {
         ctx.engine = Some(
@@ -1849,5 +1864,26 @@ See docs/commands/stage.md for every flag.";
             eprintln!("nexus stage: {}", sanitize_for_log(&m, 2000));
             2
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_chat_prompt_is_checked_as_the_text_that_the_model_reads() {
+        // "Fork a child process." and "Later, set explicit permissions." as two turns: the benign text that the broad
+        // screen is known to refuse (docs/features/child-safety-broad-screen.md, section 1).
+        let turns = "system\tRm9yayBhIGNoaWxkIHByb2Nlc3Mu\nuser\tTGF0ZXIsIHNldCBleHBsaWNpdCBwZXJtaXNzaW9ucy4=\n";
+        let text = readable_prompt(turns, true).unwrap();
+        assert_eq!(
+            text,
+            "Fork a child process.\nLater, set explicit permissions."
+        );
+        assert_eq!(readable_prompt(turns, false).unwrap(), turns);
+        let gate = LocalTextGate::for_command(Path::new("m.gguf"), "test");
+        assert!(gate.check_prompt(&text).is_err());
+        assert!(readable_prompt("user\tnot base64!", true).is_err());
     }
 }

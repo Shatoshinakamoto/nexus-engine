@@ -394,7 +394,7 @@ fn prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation() {
 /// SECURITY test: CWE-693. The sentence is harmless; the broad screen is known to stop it
 /// (docs/features/child-safety-broad-screen.md, section 1).
 #[test]
-fn the_run_and_sweep_commands_refuse_what_the_server_refuses() {
+fn the_commands_that_run_a_model_refuse_what_the_server_refuses() {
     let scratch = ScratchDir::new("cli_content_check");
     let source = scratch.path().join("source.gguf");
     let model = scratch.path().join("model.nexus");
@@ -461,6 +461,37 @@ fn the_run_and_sweep_commands_refuse_what_the_server_refuses() {
             !out.status.success() && err.contains("content-blocked:ms-child-safety-broad-screen"),
             "{err}"
         );
+    }
+    // A resumed sweep puts the notes of its state file into the prompt, so they are checked too.
+    let state = scratch.path().join("state.json");
+    let saved = serde_json::json!({
+        "version": 1, "question_sha256": "", "corpus_sha256": "", "order": [0], "next": 0, "cycles_done": 1,
+        "notes": ["Fork a child process.", "Later, set explicit permissions."], "status": "in_progress",
+    });
+    std::fs::write(&state, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let resumed = [
+        "sweep",
+        "--model",
+        m,
+        "--question",
+        "What is wide?",
+        "--file",
+        slices.to_str().unwrap(),
+        "--mode",
+        "incremental",
+        "--state",
+        state.to_str().unwrap(),
+    ];
+    // The benchmark prints the answer as token numbers, which can be turned back into text.
+    let bench = ["bench", m, "--prompt", flagged, "--tokens", "2", "--json"];
+    for args in [&resumed[..], &bench[..]] {
+        let out = call(args, None);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success() && err.contains("content-blocked:ms-child-safety-broad-screen"),
+            "{args:?}: {err}"
+        );
+        assert!(out.stdout.is_empty());
     }
     // The same switch as in the server turns the broad screen off, and an ordinary question is answered.
     assert!(call(&run(flagged), Some("off")).status.success());
