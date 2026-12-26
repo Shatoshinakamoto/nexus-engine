@@ -2,7 +2,8 @@
 // File: crates/nexus-share/src/dataset.rs
 // Purpose: the `dataset` package kind (plan row CSH-26, decision CSH-D7 "later, off by default"): training or eval
 //          data as JSONL, CSV or TSV plus a datasheet README. The kind stays refused (`kind_not_enabled`) unless the
-//          person turns it on with `NEXUS_SHARE_DATASETS=on`, on the publishing side AND on the installing side.
+//          person turns it on with `NEXUS_SHARE_DATASETS=on` or `nexus-runtime serve --share-datasets`, on the
+//          publishing side AND on the installing side.
 // Inputs / trust boundaries: data files inside a package content folder (UNTRUSTED: a publisher's staging copy,
 //          or content that arrived from peers and is being installed).
 // Outputs: a strict `compat` block (format, file and row counts, PII scan rule-set id) for the manifest; install
@@ -24,6 +25,7 @@
 
 use std::io::{BufRead, Read};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -39,11 +41,21 @@ pub const PII_RULES: &str = "nexus-share-pii-v1";
 /// Longest accepted line in a data file.
 const MAX_LINE: usize = 1 << 20;
 
+/// The person turned the kind on with an option of the program.
+static TURNED_ON: AtomicBool = AtomicBool::new(false);
+
+/// Turns the dataset kind on for this process, as [`SWITCH_ENV`] does. For the option `--share-datasets`; NEXUS Desktop
+/// starts the runtime without any `NEXUS_` variable of its own environment.
+pub fn turn_on() {
+    TURNED_ON.store(true, Ordering::Relaxed);
+}
+
 /// True when the person has turned the dataset kind on (decision CSH-D7: off by default).
 pub fn enabled() -> bool {
-    std::env::var(SWITCH_ENV)
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "on" | "1" | "true"))
-        .unwrap_or(false)
+    TURNED_ON.load(Ordering::Relaxed)
+        || std::env::var(SWITCH_ENV)
+            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "on" | "1" | "true"))
+            .unwrap_or(false)
 }
 
 /// The manifest `compat` block of a dataset.

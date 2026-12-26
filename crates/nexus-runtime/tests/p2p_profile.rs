@@ -4,9 +4,13 @@
 //          handshake, token on every route but /health, deny-by-default routes (state, tuner and conversion
 //          routes answer 404), the node's routes, pull answered 501 with a clear code, body limit, bind rule.
 // Inputs: the built binary, a free loopback port, a temporary models folder and a random token file.
-// Security: negative cases for CWE-306, CWE-400 and NIST SC-7. Unix only (stops the runtime with SIGTERM).
+// Security: negative cases for CWE-306, CWE-400 and NIST SC-7.
+// Systems: all tests run on Linux, macOS and Windows. Only the way the runtime is stopped differs (`stop`): SIGTERM on
+//          Unix, ending the process on Windows, which has no SIGTERM. So the exit code of an orderly stop is checked on
+//          Unix only; no test checks it on Windows (`POST /v1/nexus/shutdown` is the orderly stop there, and the
+//          profile does not offer that route).
+// Dependencies: nexus-tls (HTTP client), getrandom (the test's token), nexus-ollama (a tiny model).
 // =============================================================================
-#![cfg(unix)]
 
 use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
@@ -22,7 +26,7 @@ fn free_port() -> u16 {
         .port()
 }
 
-/// Starts `serve`, with its messages in `dir`/runtime.log, and waits for /health; the test stops it with SIGTERM.
+/// Starts `serve`, with its messages in `dir`/runtime.log, and waits for /health; the test ends it with [`stop`].
 #[allow(clippy::zombie_processes)]
 async fn start(extra: &[&str], dir: &std::path::Path, port: u16) -> Child {
     let mut child = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
@@ -62,15 +66,12 @@ async fn start(extra: &[&str], dir: &std::path::Path, port: u16) -> Child {
 
 #[tokio::test]
 async fn p2p_profile_conformance() {
-    use std::io::Read;
     let dir = std::env::temp_dir().join(format!("nexus-runtime-p2p-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("models")).unwrap();
+    // The random source of the operating system, on every platform (CWE-338).
     let mut b = [0u8; 24];
-    std::fs::File::open("/dev/urandom")
-        .unwrap()
-        .read_exact(&mut b)
-        .unwrap();
-    let token: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    getrandom::getrandom(&mut b).unwrap();
+    let token = hex::encode(b);
     let token_file = dir.join("token");
     std::fs::write(&token_file, &token).unwrap();
     let port = free_port();
@@ -171,10 +172,10 @@ async fn p2p_profile_conformance() {
         .await
         .unwrap();
     assert_eq!(big.status(), 413);
-    let _ = Command::new("kill")
-        .args(["-TERM", &rt.id().to_string()])
-        .status();
-    assert_eq!(rt.wait().unwrap().code(), Some(0));
+    let code = stop(&mut rt);
+    if cfg!(unix) {
+        assert_eq!(code, Some(0), "an orderly stop, not death by signal");
+    }
 
     // Profile off: the profile routes are absent and the runtime's own routes answer as before.
     let port2 = free_port();
@@ -195,10 +196,7 @@ async fn p2p_profile_conformance() {
             .status(),
         200
     );
-    let _ = Command::new("kill")
-        .args(["-TERM", &plain.id().to_string()])
-        .status();
-    let _ = plain.wait();
+    stop(&mut plain);
 
     // NIST SC-7: a non-loopback bind is refused without the profile.
     let out = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
@@ -210,11 +208,16 @@ async fn p2p_profile_conformance() {
             &free_port().to_string(),
             "--models-dir",
         ])
-        .arg(dir.join("models"))
+        .arg(dir.join("never-made"))
         .env_remove("NEXUS_PROFILE")
         .output()
         .unwrap();
     assert!(!out.status.success());
+    // The refusal comes first: no message says that the runtime listens, and no folder is made.
+    let messages = String::from_utf8_lossy(&out.stderr);
+    assert!(!messages.contains("listening on"), "{messages}");
+    assert!(messages.contains("binds only to loopback"), "{messages}");
+    assert!(!dir.join("never-made").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -304,12 +307,16 @@ async fn p2p_swarm_grant_routes_fail_closed() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Stops a runtime started by [`start`] and reaps it.
-fn stop(child: &mut Child) {
+/// Stops a runtime started by [`start`], reaps it and returns its exit code.
+/// Unix: SIGTERM, the orderly stop. Windows: the process is ended, because there is no SIGTERM.
+fn stop(child: &mut Child) -> Option<i32> {
+    #[cfg(unix)]
     let _ = Command::new("kill")
         .args(["-TERM", &child.id().to_string()])
         .status();
-    let _ = child.wait();
+    #[cfg(not(unix))]
+    let _ = child.kill();
+    child.wait().unwrap().code()
 }
 
 /// Remote callers get nothing from the category databases and NXDB stores of this computer, and the reply limit holds

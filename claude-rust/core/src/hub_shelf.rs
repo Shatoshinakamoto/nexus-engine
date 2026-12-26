@@ -60,14 +60,16 @@ fn text(v: &Value, k: &str, max: usize) -> Option<String> {
     (!s.is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)).then(|| s.to_string())
 }
 
-/// Parses and checks a shelf document. `digest` must equal the SHA-256 of `raw`.
+/// Parses and checks a shelf document. `digest` must equal the SHA-256 of `raw` with LF line ends (a Windows checkout
+/// may hold CRLF, crate::fsutil::lf_text).
 /// @returns the entries, or Err when the digest or any entry is wrong (the whole shelf is refused, fail closed).
 pub fn parse_shelf(raw: &str, digest: &str) -> Result<Vec<ShelfEntry>, String> {
+    let raw = crate::fsutil::lf_text(raw);
     // SECURITY: pinned digest first; nothing is parsed from a shelf that is not the reviewed one (NIST SI-7).
     if hex(&Sha256::digest(raw.as_bytes())) != digest {
         return Err("The model shelf does not match its pinned SHA-256.".into());
     }
-    let v: Value = serde_json::from_str(raw).map_err(|_| "The model shelf is not valid JSON.".to_string())?;
+    let v: Value = serde_json::from_str(&raw).map_err(|_| "The model shelf is not valid JSON.".to_string())?;
     let list = v
         .get("entries")
         .and_then(Value::as_array)
@@ -217,10 +219,23 @@ mod tests {
         assert_eq!(recommended(&s, 1 << 20), Vec::<String>::new(), "1 MiB fits nothing");
     }
 
+    /// A Windows checkout can turn LF into CRLF: the same shelf must come out.
+    #[test]
+    fn a_shelf_with_crlf_line_ends_is_the_same_shelf() {
+        let crlf = MODEL_SHELF.replace("\r\n", "\n").replace('\n', "\r\n");
+        assert_ne!(hex(&Sha256::digest(crlf.as_bytes())), MODEL_SHELF_SHA256);
+        let entries = parse_shelf(&crlf, MODEL_SHELF_SHA256).unwrap();
+        assert_eq!(entries.len(), shelf().unwrap().len());
+    }
+
     #[test]
     fn edited_shelf_is_refused() {
         let edited = MODEL_SHELF.replacen("Qwen", "Qwem", 1);
         assert!(parse_shelf(&edited, MODEL_SHELF_SHA256).is_err());
+        assert!(
+            parse_shelf(&edited.replace('\n', "\r\n"), MODEL_SHELF_SHA256).is_err(),
+            "an edited shelf stays refused with CRLF line ends"
+        );
         // A shelf with the right digest but a traversal path is refused too.
         let evil = r#"{"entries":[{"id":"x","repo":"a/b","revision":"main","label":"Q4","task":"chat","family":"f","paramsB":1,"license":"mit","why":"w","files":[{"path":"../x.gguf","size":1,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}]}"#;
         let d = hex(&Sha256::digest(evil.as_bytes()));

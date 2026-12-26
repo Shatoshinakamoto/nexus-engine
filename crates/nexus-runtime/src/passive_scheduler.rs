@@ -266,7 +266,8 @@ pub fn tick(
     };
     // SECURITY: one run at a time (CWE-400).
     let _running = rt.begin()?;
-    let key = match crate::media_signing::SigningKey::load_or_create_at(key_path) {
+    // SECURITY: both update keys (Ed25519 and ML-DSA-65), so a generation is format v2 (FIPS 204, NIST SC-13).
+    let key = match crate::nxu::load_update_key(key_path) {
         Ok(k) => k,
         Err(_) => {
             return Some(

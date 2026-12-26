@@ -31,7 +31,7 @@ nexus-runtime distil-auto --config FILE.json [--every-minutes N] [--growth-limit
 | `data` | yes | | Per skill: `train`, `heldout`, `benchmark` row files. A skill without rows is never trained |
 | `demand` | no | every skill 1 | Share of your requests per skill, 0..1 |
 | `believe` | no | own key | Other signers whose finished runs count as done |
-| `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (today every system but Linux) |
+| `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (Linux and Windows report it; other systems, such as macOS, do not) |
 | `idle_minutes` | no | 10 | 0..=1440. Only [inside the server](#inside-the-server): minutes without a request before a lesson may start. The command itself ignores it |
 | `max_minutes_per_day` | no | 240 | 1..=1440 per UTC day. Counts every minute from the start of a lesson, also of one that was stopped, failed or killed; a lesson that reaches the limit is stopped |
 | `pilot_steps` | no | 20 | Steps of each short trial when several teachers are allowed |

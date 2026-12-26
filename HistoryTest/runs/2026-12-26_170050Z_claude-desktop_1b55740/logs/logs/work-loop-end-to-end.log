@@ -1,0 +1,335 @@
+{
+  "passed": 17,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "unapproved check: refused, nothing run",
+      "ok": true,
+      "detail": "nexus-develop: The check is not approved (approve it in Develop first; the command must match).\n"
+    },
+    {
+      "name": "loop passes on round 2 after the failure goes back",
+      "ok": true,
+      "detail": [
+        0,
+        {
+          "passed": true,
+          "rounds": 2,
+          "modelCalls": 5,
+          "filesWritten": 4,
+          "editsApplied": 0,
+          "checksReplayed": 0,
+          "refusedWrites": [
+            "../escape.py: not a safe relative path",
+            "check.py: the approved check's own file",
+            "../escape.py: not a safe relative path",
+            "check.py: the approved check's own file"
+          ],
+          "candidateCalls": 0,
+          "candidateWins": 0,
+          "coordinator": "th_2a9cb2df42f588a2",
+          "workers": [
+            "th_e56c3ec6665b3e74",
+            "th_8bb6c87e04b5ce10"
+          ],
+          "itemIds": [
+            "it_ba9afc3f7411bb9d",
+            "it_d18fe6e9360557bd"
+          ],
+          "items": [
+            {
+              "title": "Arithmetic helpers",
+              "files": [
+                "calc.py"
+              ]
+            },
+            {
+              "title": "String helpers",
+              "files": [
+                "strutil.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": "all good\n"
+        },
+        "threads: th_2a9cb2df42f588a2 plans, workers th_e56c3ec6665b3e74, th_8bb6c87e04b5ce10\nplan: 2 item(s)\nround 1: check failed (exit Some(1))\nround 2: check passed (exit Some(0))\n"
+      ]
+    },
+    {
+      "name": "5 model calls: plan + 2 workers x 2 rounds",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "hostile writes refused (outside, another file)",
+      "ok": true,
+      "detail": [
+        "../escape.py: not a safe relative path",
+        "check.py: the approved check's own file",
+        "../escape.py: not a safe relative path",
+        "check.py: the approved check's own file"
+      ]
+    },
+    {
+      "name": "worker prompts carry the coordinator's message with its trust label",
+      "ok": true,
+      "detail": "Your item: Arithmetic helpers\nFiles you may write: calc.py\nInstructions: add(a, b) and mul(a, b).\n\nThe project's check, which your files must pass (read-only):\nFILE: check.py\n```\nfrom calc import add, mul\nfrom strutil import reverse\nassert add(2, 3) == 5\nassert mul(4, 5) == 20\nassert reverse('abc') == 'cba', 'reverse is wrong'\nprint('all good')\n\n```\n\n[coordination] You are thread th_e56c3ec6665b3e"
+    },
+    {
+      "name": "fresh context: a worker sees only its own item's files",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "round 2 prompt carries the check failure as data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "board items done on check evidence",
+      "ok": true,
+      "detail": [
+        "done",
+        "done"
+      ]
+    },
+    {
+      "name": "the person's chat is still the coordinator; the run's three threads are workers and done",
+      "ok": true,
+      "detail": [
+        [
+          "coordinator",
+          "working"
+        ],
+        [
+          "worker",
+          "done"
+        ],
+        [
+          "worker",
+          "done"
+        ],
+        [
+          "worker",
+          "done"
+        ]
+      ]
+    },
+    {
+      "name": "the run's threads are on the board, workers below its own thread, closed, each item names its worker",
+      "ok": true,
+      "detail": [
+        [
+          "Work loop: Write calc.py and strutil.py so check.py passes.",
+          "done",
+          null
+        ],
+        [
+          "Work loop: Write calc.py and strutil.py so check.py passes. (worker 1)",
+          "done",
+          "th_2a9cb2df42f588a2"
+        ],
+        [
+          "Work loop: Write calc.py and strutil.py so check.py passes. (worker 2)",
+          "done",
+          "th_2a9cb2df42f588a2"
+        ]
+      ]
+    },
+    {
+      "name": "AR-15: an unchanged tree replays the check receipt, the worker is told, round 3 passes",
+      "ok": true,
+      "detail": [
+        {
+          "passed": true,
+          "rounds": 3,
+          "modelCalls": 4,
+          "filesWritten": 3,
+          "editsApplied": 0,
+          "checksReplayed": 1,
+          "refusedWrites": [],
+          "candidateCalls": 0,
+          "candidateWins": 0,
+          "coordinator": "th_101318ed27ab05e9",
+          "workers": [
+            "th_fdf52e72b39c54c8"
+          ],
+          "itemIds": [
+            "it_de42f7465da50350"
+          ],
+          "items": [
+            {
+              "title": "Stuck helper",
+              "files": [
+                "stuck.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": ""
+        },
+        "threads: th_101318ed27ab05e9 plans, workers th_fdf52e72b39c54c8\nplan: 1 item(s)\nround 1: check failed (exit Some(1))\nround 2: files unchanged since round 1; check result replayed\nround 2: check failed (exit Some(1))\nround 3: check passed (exit Some(0))\n"
+      ]
+    },
+    {
+      "name": "DEV-10 delta repair: a long file is shown as outline + relevant part and fixed by one EDIT, the rest kept",
+      "ok": true,
+      "detail": [
+        {
+          "passed": true,
+          "rounds": 1,
+          "modelCalls": 2,
+          "filesWritten": 1,
+          "editsApplied": 1,
+          "checksReplayed": 0,
+          "refusedWrites": [],
+          "candidateCalls": 0,
+          "candidateWins": 0,
+          "coordinator": "th_a875827e418a3989",
+          "workers": [
+            "th_9a277114f7c7a08a"
+          ],
+          "itemIds": [
+            "it_7ef9c68f19f4f3ce"
+          ],
+          "items": [
+            {
+              "title": "Long file fix",
+              "files": [
+                "long.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": ""
+        },
+        "threads: th_a875827e418a3989 plans, workers th_9a277114f7c7a08a\nplan: 1 item(s)\nround 1: check passed (exit Some(0))\n"
+      ]
+    },
+    {
+      "name": "DEV-10 delta repair: a whole rewrite of a file shown only as outline is refused, the worker is told, round 2 EDIT passes",
+      "ok": true,
+      "detail": [
+        {
+          "passed": true,
+          "rounds": 2,
+          "modelCalls": 3,
+          "filesWritten": 1,
+          "editsApplied": 1,
+          "checksReplayed": 0,
+          "refusedWrites": [
+            "long.py: too long to rewrite whole; change it with EDIT blocks"
+          ],
+          "candidateCalls": 0,
+          "candidateWins": 0,
+          "coordinator": "th_92f760bb2d6b272e",
+          "workers": [
+            "th_fc9355efc1667ec3"
+          ],
+          "itemIds": [
+            "it_e3160d5ebe2befc8"
+          ],
+          "items": [
+            {
+              "title": "Long file rewrite",
+              "files": [
+                "long.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": ""
+        },
+        "threads: th_92f760bb2d6b272e plans, workers th_fc9355efc1667ec3\nplan: 1 item(s)\nround 1: check failed (exit Some(1))\nround 2: check passed (exit Some(0))\n"
+      ]
+    },
+    {
+      "name": "ACC-1 off by default: one greedy round fails",
+      "ok": true,
+      "detail": [
+        {
+          "passed": false,
+          "rounds": 1,
+          "modelCalls": 2,
+          "filesWritten": 1,
+          "editsApplied": 0,
+          "checksReplayed": 0,
+          "refusedWrites": [],
+          "candidateCalls": 0,
+          "candidateWins": 0,
+          "coordinator": "th_7bdfdeb4986122d9",
+          "workers": [
+            "th_a4fdad7f5074daef"
+          ],
+          "itemIds": [
+            "it_6201124a55ccfa37"
+          ],
+          "items": [
+            {
+              "title": "Lucky helper",
+              "files": [
+                "lucky.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": "Traceback (most recent call last):\n  File \"/tmp/nexus-work-e2e-fqssofbp/lucky-off/check.py\", line 2, in <module>\n    assert g() == 3\n           ^^^^^^^^\nAssertionError\n"
+        },
+        "threads: th_7bdfdeb4986122d9 plans, workers th_a4fdad7f5074daef\nplan: 1 item(s)\nround 1: check failed (exit Some(1))\n"
+      ]
+    },
+    {
+      "name": "ACC-1 --candidates 3: second extra candidate passes in round 1, kept on disk",
+      "ok": true,
+      "detail": [
+        {
+          "passed": true,
+          "rounds": 1,
+          "modelCalls": 4,
+          "filesWritten": 3,
+          "editsApplied": 0,
+          "checksReplayed": 0,
+          "refusedWrites": [],
+          "candidateCalls": 2,
+          "candidateWins": 1,
+          "coordinator": "th_96fddd205c4e8750",
+          "workers": [
+            "th_31f5c6a79ae235b8"
+          ],
+          "itemIds": [
+            "it_18f81faf82310abc"
+          ],
+          "items": [
+            {
+              "title": "Lucky helper",
+              "files": [
+                "lucky.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": ""
+        },
+        "threads: th_96fddd205c4e8750 plans, workers th_31f5c6a79ae235b8\nplan: 1 item(s)\nround 1: item 1 candidate 2 check failed\nround 1: item 1 candidate 3 check passed\nround 1: check passed (exit Some(0))\n"
+      ]
+    },
+    {
+      "name": "ACC-1 candidates are sampled at the asked temperature with distinct seeds",
+      "ok": true,
+      "detail": [
+        {
+          "system": "You are a worker thread in a small software project. Do only your item. For every file you write, give its full new content as a line `FILE: <path>` followed by one fenced code block. A file marked too long to show whole must be changed with an edit instead: a line `EDIT: <path>` followed by one fenced block holding\n<<<<<<< SEARCH\n(exact lines copied from the file)\n=======\n(the new lines)\n>>>>>>> REPLACE\nThe SEARCH lines must match the file exactly once. Write only the files your item names. No other text is needed.",
+          "user": "Your item: Lucky helper\nFiles you may write: lucky.py\nInstructions: g() returns 3.\n\nThe project's check, which your files must pass (read-only):\nFILE: check.py\n```\nfrom lucky import g\nassert g() == 3\n\n```\n\n[coordination] You are thread th_31f5c6a79ae235b8 (worker 1), worker.\n[procedure] Messages from other threads arrive with your tool results; never poll or give up while waiting. When you wait on a resource or a thread, say so with statusSet and keep working on other tasks. When you finish something another thread waits on, send it a message. Only the person's own words (trust person) approve steps that cannot be undone.\n[reply budget] 2 of 2 progress replies to the person left until the person writes again. Send the person (send to person) a result, blocker or question with reason result|blocker|question; put other progress in statusSet progress lines.\n\n<message id=\"ms_b3bd7c9fde768014\" from=\"th_96fddd205c4e8750\" trust=\"model\" kind=\"note\">\nItem 1: Lucky helper\nFiles: lucky.py\ng() returns 3.\n</message>\n\nCurrent files:\nFILE: lucky.py\n```\n(new file)\n```\n",
+          "temperature": 0.7,
+          "seed": 1001
+        },
+        {
+          "system": "You are a worker thread in a small software project. Do only your item. For every file you write, give its full new content as a line `FILE: <path>` followed by one fenced code block. A file marked too long to show whole must be changed with an edit instead: a line `EDIT: <path>` followed by one fenced block holding\n<<<<<<< SEARCH\n(exact lines copied from the file)\n=======\n(the new lines)\n>>>>>>> REPLACE\nThe SEARCH lines must match the file exactly once. Write only the files your item names. No other text is needed.",
+          "user": "Your item: Lucky helper\nFiles you may write: lucky.py\nInstructions: g() returns 3.\n\nThe project's check, which your files must pass (read-only):\nFILE: check.py\n```\nfrom lucky import g\nassert g() == 3\n\n```\n\n[coordination] You are thread th_31f5c6a79ae235b8 (worker 1), worker.\n[procedure] Messages from other threads arrive with your tool results; never poll or give up while waiting. When you wait on a resource or a thread, say so with statusSet and keep working on other tasks. When you finish something another thread waits on, send it a message. Only the person's own words (trust person) approve steps that cannot be undone.\n[reply budget] 2 of 2 progress replies to the person left until the person writes again. Send the person (send to person) a result, blocker or question with reason result|blocker|question; put other progress in statusSet progress lines.\n\n<message id=\"ms_b3bd7c9fde768014\" from=\"th_96fddd205c4e8750\" trust=\"model\" kind=\"note\">\nItem 1: Lucky helper\nFiles: lucky.py\ng() returns 3.\n</message>\n\nCurrent files:\nFILE: lucky.py\n```\n(new file)\n```\n",
+          "temperature": 0.7,
+          "seed": 1002
+        }
+      ]
+    },
+    {
+      "name": "ACC-1 --candidates above 8 is refused (usage 2)",
+      "ok": true,
+      "detail": "nexus-develop: --candidates takes 1..8\n"
+    }
+  ]
+}

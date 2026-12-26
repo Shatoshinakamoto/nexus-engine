@@ -39,7 +39,8 @@
 //   - CWE-502: only `.safetensors`, `.jsonl` and `.nxu` are read or written.
 //   - CWE-209: refusal texts are fixed and path-free.
 // Dependencies: serde / serde_json (policy and state), `train_native`,
-//          `nxu`, `growth_limits`, `media_signing`, `native_io`. No new crate.
+//          `nxu`, `growth_limits`, `media_signing`, `native_io`,
+//          `nexus-fm-sys` (power state on Windows). No new crate.
 // =============================================================================
 
 use std::path::{Path, PathBuf};
@@ -103,7 +104,8 @@ pub struct PassivePolicy {
     /// Minutes the runtime must have been idle before a scheduled run.
     #[serde(default = "d_idle")]
     pub idle_minutes: u32,
-    /// Only run on mains power. Unknown power state counts as "not on mains".
+    /// Only run on mains power. Unknown power state counts as "not on mains";
+    /// `false` allows runs on battery and when the power state is unknown.
     #[serde(default = "d_true")]
     pub require_ac_power: bool,
     /// Training minutes allowed per model per UTC day.
@@ -436,37 +438,65 @@ pub fn gate(
     Gate::Run
 }
 
-/// Mains power state. Linux: `/sys/class/power_supply` (a machine with no
-/// battery is on mains). Elsewhere `None` for now.
-/// TODO(security): Windows `GetSystemPowerStatus`, macOS IOKit.
+/// Why a scheduled run of `id` would not start now: the stable code of
+/// [`gate`], or `None` when it may start. The status views show it, so a
+/// person sees why nothing trains (for example `power_unknown`).
+pub fn waiting_for(
+    policy: &PassivePolicy,
+    state: &ModelState,
+    id: &str,
+    now: i64,
+    inp: GateInputs,
+) -> Option<&'static str> {
+    match gate(policy, state, id, now, inp) {
+        Gate::Run => None,
+        Gate::Skip(code) => Some(code),
+    }
+}
+
+/// Mains power state of this computer; `None` when the system does not say.
+///
+/// - Linux: `/sys/class/power_supply` (no battery means mains power).
+/// - Windows: `GetSystemPowerStatus`, read by `nexus-fm-sys`. A desktop
+///   computer without a battery reports mains power.
+/// - Other systems, such as macOS: `None`. Nothing reads the state there, and
+///   nothing is guessed: [`gate`] then waits with `power_unknown` until the
+///   person sets `require_ac_power` to false.
 pub fn on_ac_power() -> Option<bool> {
     #[cfg(target_os = "linux")]
     {
-        let dir = std::fs::read_dir("/sys/class/power_supply").ok()?;
-        let (mut mains_online, mut has_battery) = (false, false);
-        for e in dir.flatten() {
-            let p = e.path();
-            let kind = std::fs::read_to_string(p.join("type")).unwrap_or_default();
-            match kind.trim() {
-                "Mains" | "USB" => {
-                    if std::fs::read_to_string(p.join("online"))
-                        .unwrap_or_default()
-                        .trim()
-                        == "1"
-                    {
-                        mains_online = true;
-                    }
-                }
-                "Battery" => has_battery = true,
-                _ => {}
-            }
-        }
-        Some(mains_online || !has_battery)
+        linux_ac_power(Path::new("/sys/class/power_supply"))
     }
     #[cfg(not(target_os = "linux"))]
     {
-        None
+        nexus_fm_sys::sensors::read_system()
+            .on_battery
+            .map(|battery| !battery)
     }
+}
+
+/// Reads the Linux power supplies under `dir` (a parameter, so that a test can
+/// use a folder of its own).
+///
+/// SECURITY: supplies with the scope `Device` are skipped. They are batteries
+/// of a mouse or a headset and say nothing about this computer (CWE-20).
+#[cfg(target_os = "linux")]
+fn linux_ac_power(dir: &Path) -> Option<bool> {
+    let dir = std::fs::read_dir(dir).ok()?;
+    let (mut mains_online, mut has_battery) = (false, false);
+    for e in dir.flatten() {
+        let p = e.path();
+        let read = |name: &str| std::fs::read_to_string(p.join(name)).unwrap_or_default();
+        if read("scope").trim() == "Device" {
+            continue;
+        }
+        match read("type").trim() {
+            "Mains" | "USB" => mains_online |= read("online").trim() == "1",
+            "Battery" => has_battery = true,
+            _ => {}
+        }
+    }
+    Some(mains_online || !has_battery)
 }
 
 // -----------------------------------------------------------------------------
@@ -1239,6 +1269,43 @@ mod tests {
             Gate::Run,
             "budget resets the next day"
         );
+        // The status views show the same code, and nothing when a run may start.
+        assert_eq!(waiting_for(&p, &s, "toy", NOW, idle), None);
+        let unknown = GateInputs {
+            on_ac_power: None,
+            ..idle
+        };
+        assert_eq!(
+            waiting_for(&p, &s, "toy", NOW, unknown),
+            Some("power_unknown")
+        );
+        assert_eq!(waiting_for(&lax, &s, "toy", NOW, unknown), None);
+    }
+
+    /// The Linux reader: no battery is mains, a battery alone is not, and the
+    /// battery of a wireless mouse does not count.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_linux_power_reader_ignores_batteries_of_other_devices() {
+        let d = tmp("power_supply");
+        let supply = |name: &str, files: &[(&str, &str)]| {
+            let p = d.join(name);
+            std::fs::create_dir_all(&p).unwrap();
+            for (f, v) in files {
+                std::fs::write(p.join(f), format!("{v}\n")).unwrap();
+            }
+        };
+        assert_eq!(linux_ac_power(&d.join("missing")), None, "nothing to read");
+        assert_eq!(linux_ac_power(&d), Some(true), "no battery is mains power");
+        supply("mouse", &[("type", "Battery"), ("scope", "Device")]);
+        assert_eq!(linux_ac_power(&d), Some(true), "a mouse battery");
+        supply("BAT0", &[("type", "Battery")]);
+        assert_eq!(linux_ac_power(&d), Some(false), "battery only");
+        supply("AC", &[("type", "Mains"), ("online", "0")]);
+        assert_eq!(linux_ac_power(&d), Some(false), "charger unplugged");
+        supply("AC", &[("type", "Mains"), ("online", "1")]);
+        assert_eq!(linux_ac_power(&d), Some(true), "charger plugged in");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

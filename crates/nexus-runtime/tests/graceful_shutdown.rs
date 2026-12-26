@@ -51,7 +51,7 @@ fn health_has_the_version_and_sigterm_exits_cleanly() {
         ])
         .arg(dir.join("models"))
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(std::fs::File::create(dir.join("runtime.log")).unwrap())
         .spawn()
         .unwrap();
 
@@ -70,6 +70,12 @@ fn health_has_the_version_and_sigterm_exits_cleanly() {
     assert!(
         body.contains(&format!("\"version\":\"{}\"", env!("CARGO_PKG_VERSION"))),
         "{body}"
+    );
+    // The start line is printed once the port is open, with the address that is really used.
+    let log = std::fs::read_to_string(dir.join("runtime.log")).unwrap();
+    assert!(
+        log.contains(&format!("listening on http://127.0.0.1:{port} ")),
+        "{log}"
     );
 
     let ok = Command::new("kill")

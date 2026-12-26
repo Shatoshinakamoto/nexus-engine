@@ -144,7 +144,8 @@ pub fn sniff_universal_container_magic(prefix: &[u8]) -> Result<UniversalContain
     }
     if &prefix[0..4] == b"PK\x03\x04" || prefix[0] == 0x80 {
         return fmt_err(
-            "refused unsafe ZIP/pickle archive in native container loader (UNX-SR-01, UNX-D5)",
+            "refused unsafe ZIP/pickle archive: it can hold code that runs when it is loaded; \
+             convert it to safetensors first",
         );
     }
 

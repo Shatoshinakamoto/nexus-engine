@@ -107,7 +107,8 @@ curl -s localhost:11500/v1/chat/completions -d '{"model":"qwen","messages":[{"ro
 #   {"role":"tool","tool_call_id":"call_...","content":"{\"temp_c\": 31}"}
 ```
 
-The Ollama endpoint takes the same tools (non-streamed), and answers in Ollama's shape:
+The Ollama endpoint takes the same tools and answers in Ollama's shape. It works with `"stream": true` too; the answer
+then comes as one line when the turn has ended, followed by the last line with the counts:
 
 ```bash
 curl -s localhost:11500/api/chat -d '{"model":"qwen2.5:0.5b-instruct","stream":false,

@@ -5,17 +5,18 @@
 //! - image: `POST /v1/nexus/image/generate` (SD-Turbo, or SD 2.1 for more than 8 steps), PNG;
 //! - music: `POST /v1/nexus/audio/generate` with `task: text-to-audio` (MusicGen small), WAV;
 //! - voice: `POST /v1/audio/speech` (Piper worker, or the native VITS / Parler engine), WAV;
-//! - video: `POST /v1/nexus/video/generate`; the runtime has no video backend yet and answers with its honest
-//!   refusal, which is shown as is.
+//! - video: `POST /v1/nexus/video/generate` (SD 2.1), animated GIF. Without the `sd21-base` folder the runtime
+//!   refuses and the refusal is shown as is.
 //! The runtime runs its own gates (prompt and output content gate, locked child-safety rule, consent) and writes the
-//! EU AI Act Art. 50 "AI-generated" mark into the PNG/WAV, signed with the installation key (media_provenance.rs).
+//! EU AI Act Art. 50 "AI-generated" mark into the PNG/WAV/GIF, signed with the installation key (media_provenance.rs).
 //! This client then asks `POST /v1/nexus/production/verify-file` to verify the mark and signature of the exact bytes
 //! it received, and writes `<file>.provenance.json` next to the file with the output record and that verdict.
 //!
 //! Inputs and trust boundaries:
 //! - The prompt is the person's text (at most 16,000 characters, the runtime's own cap).
 //! - The runtime's answer is untrusted: JSON at most 64 MiB, base64 decoded with a size cap, the file type sniffed
-//!   from its first bytes (PNG or RIFF/WAVE only) before anything is written (CWE-434).
+//!   from its first bytes (PNG, RIFF/WAVE or GIF, and only the one that fits the command) before anything is written
+//!   (CWE-434).
 //! - The output path is the person's choice or a generated name in the current folder; the file is created new and
 //!   never overwrites (CWE-73); a link is refused (`create_new` does not follow a dangling one, CWE-59).
 //! - Endpoint rule as for the agent: https, or http to loopback only (CWE-319); the management token, when the
@@ -66,6 +67,14 @@ impl MediaKind {
             MediaKind::Music => "music",
             MediaKind::Voice => "voice",
             MediaKind::Video => "video",
+        }
+    }
+    /// The one file type each command writes, as the file name ending.
+    fn file_ext(self) -> &'static str {
+        match self {
+            MediaKind::Image => "png",
+            MediaKind::Music | MediaKind::Voice => "wav",
+            MediaKind::Video => "gif",
         }
     }
 }
@@ -140,19 +149,42 @@ pub fn request(kind: MediaKind, prompt: &str, o: &MediaOptions) -> Result<(&'sta
     Ok((route, body))
 }
 
-/// `png` or `wav` from the first bytes; anything else is refused.
+/// `png`, `wav` or `gif` from the first bytes; anything else is refused. A GIF needs its whole 13-byte header.
 pub fn sniff(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         Some("png")
     } else if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WAVE" {
         Some("wav")
+    } else if bytes.len() >= 13 && (bytes.starts_with(b"GIF89a") || bytes.starts_with(b"GIF87a")) {
+        Some("gif")
     } else {
         None
     }
 }
 
-/// The file bytes and the output record from a runtime answer: JSON with `image_base64` / `audio_base64`, or raw WAV
-/// (the speech route). A refusal becomes an error with the runtime's short reason.
+/// The file name ending for the bytes the runtime sent, when they are the file type of this command.
+///
+/// Security: decided from the bytes, never from a name or type the runtime claims, so nothing but a PNG, WAV or GIF
+/// is ever written (CWE-434).
+fn checked_ext(kind: MediaKind, bytes: &[u8]) -> Result<&'static str, String> {
+    let ext = sniff(bytes).ok_or("The runtime sent a file that is not a PNG, WAV or GIF; nothing was written.")?;
+    let want = kind.file_ext();
+    if ext != want {
+        return Err(format!("Expected a {want} file but got {ext}; nothing was written."));
+    }
+    Ok(ext)
+}
+
+/// Decodes the base64 file of an answer. A file over `max` bytes is refused before it is decoded (CWE-400).
+fn decode_file(b64: &str, max: usize) -> Result<Vec<u8>, String> {
+    if b64.len() > max / 3 * 4 + 4 {
+        return Err("The file is too large.".into());
+    }
+    base64::engine::general_purpose::STANDARD.decode(b64).map_err(|_| "The file in the answer is not base64.".to_string())
+}
+
+/// The file bytes and the output record from a runtime answer: JSON with `image_base64`, `audio_base64` or
+/// `video_base64`, or raw WAV (the speech route). A refusal becomes an error with the runtime's short reason.
 pub fn extract(status: u16, content_type: &str, body: &[u8]) -> Result<(Vec<u8>, Value), String> {
     if (200..300).contains(&status) && !content_type.contains("json") {
         return Ok((body.to_vec(), Value::Null));
@@ -167,12 +199,12 @@ pub fn extract(status: u16, content_type: &str, body: &[u8]) -> Result<(Vec<u8>,
         let r: String = reason.unwrap_or("no reason given").chars().filter(|c| !c.is_control()).take(400).collect();
         return Err(format!("The runtime did not make it (HTTP {status}): {r}"));
     }
-    let b64 = v.get("image_base64").or_else(|| v.get("audio_base64")).and_then(Value::as_str).ok_or("The runtime's answer has no file in it.")?;
-    if b64.len() > MAX_FILE_BYTES / 3 * 4 + 4 {
-        return Err("The file is too large.".into());
-    }
-    let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|_| "The file in the answer is not base64.".to_string())?;
-    Ok((bytes, v.get("output").cloned().unwrap_or(Value::Null)))
+    let b64 = ["image_base64", "audio_base64", "video_base64"]
+        .iter()
+        .find_map(|field| v.get(*field))
+        .and_then(Value::as_str)
+        .ok_or("The runtime's answer has no file in it.")?;
+    Ok((decode_file(b64, MAX_FILE_BYTES)?, v.get("output").cloned().unwrap_or(Value::Null)))
 }
 
 /// Picks the output path: the person's `--out`, else `nexus-<kind>-<n>.<ext>` in the current folder.
@@ -228,8 +260,10 @@ pub fn make(base: &str, token: Option<&str>, kind: MediaKind, prompt: &str, o: &
     }
     let base = url.as_str().trim_end_matches('/').to_string();
     let (route, body) = request(kind, prompt, o)?;
-    // Refuse before the (possibly long) generation when the chosen file is already there (it is never overwritten).
+    // Refuse before the (possibly long) generation when the chosen file has the wrong ending or is already there (it is
+    // never overwritten).
     if let Some(p) = out {
+        out_path(Some(p), kind, kind.file_ext())?;
         if std::fs::symlink_metadata(p).is_ok() {
             return Err(format!("{}: already exists (not overwritten)", p.display()));
         }
@@ -265,12 +299,8 @@ pub fn make(base: &str, token: Option<&str>, kind: MediaKind, prompt: &str, o: &
     if bytes.len() > MAX_FILE_BYTES {
         return Err("The file is too large.".into());
     }
-    // SECURITY: only the expected media types are written (CWE-434).
-    let ext = sniff(&bytes).ok_or("The runtime sent a file that is neither PNG nor WAV; nothing was written.")?;
-    let want = if kind == MediaKind::Image { "png" } else { "wav" };
-    if ext != want {
-        return Err(format!("Expected a {want} file but got {ext}; nothing was written."));
-    }
+    // SECURITY: only the expected media type is written (CWE-434).
+    let ext = checked_ext(kind, &bytes)?;
     // NIST SI-7 / AU-10: verify the mark and signature of exactly these bytes before saving them.
     let verdict: Value = rt
         .block_on(async {
@@ -344,10 +374,43 @@ mod tests {
         let wav = b"RIFF\x24\0\0\0WAVEfmt ".to_vec();
         assert_eq!(sniff(&extract(200, "audio/wav", &wav).unwrap().0), Some("wav"));
         assert_eq!(sniff(b"<html>"), None);
+        // `nexus video`: the clip comes as an animated GIF in `video_base64`.
+        let gif = b"GIF89a\x40\0\x40\0\xf7\0\0....".to_vec();
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&gif);
+        let ans = serde_json::to_vec(&json!({"ok": true, "output": {"id": "out_0123456789abcdef"}, "video_base64": b64})).unwrap();
+        let (bytes, rec) = extract(200, "application/json", &ans).unwrap();
+        assert_eq!(bytes, gif);
+        assert_eq!(rec["id"], "out_0123456789abcdef");
         let refused = serde_json::to_vec(&json!({"ok": false, "refused": "backend-unavailable"})).unwrap();
         assert!(extract(501, "application/json", &refused).unwrap_err().contains("backend-unavailable"));
         let oe = serde_json::to_vec(&json!({"error": {"message": "no speech backend\u{1b}[31m"}})).unwrap();
         assert!(!extract(503, "application/json", &oe).unwrap_err().contains('\u{1b}'));
+    }
+
+    #[test]
+    fn only_the_file_type_of_the_command_is_taken() {
+        let png: &[u8] = b"\x89PNG\r\n\x1a\n....";
+        let wav: &[u8] = b"RIFF\x24\0\0\0WAVEfmt ";
+        let gif: &[u8] = b"GIF89a\x40\0\x40\0\xf7\0\0....";
+        assert_eq!(checked_ext(MediaKind::Image, png), Ok("png"));
+        assert_eq!(checked_ext(MediaKind::Music, wav), Ok("wav"));
+        assert_eq!(checked_ext(MediaKind::Voice, wav), Ok("wav"));
+        assert_eq!(checked_ext(MediaKind::Video, gif), Ok("gif"));
+        assert_eq!(checked_ext(MediaKind::Video, b"GIF87a\x40\0\x40\0\xf7\0\0...."), Ok("gif"));
+        // A real file of another kind, a cut-off or wrong GIF header, and a file that is no picture at all.
+        assert!(checked_ext(MediaKind::Video, png).unwrap_err().contains("Expected a gif file but got png"));
+        assert!(checked_ext(MediaKind::Image, gif).unwrap_err().contains("Expected a png file but got gif"));
+        for bad in [&b"GIF89a"[..], b"GIF88a\x40\0\x40\0\xf7\0\0....", b"MZ\x90\0\x03\0\0\0\x04\0\0\0\xff\xff", b""] {
+            assert!(checked_ext(MediaKind::Video, bad).unwrap_err().contains("nothing was written"));
+        }
+    }
+
+    #[test]
+    fn a_file_over_the_size_cap_is_refused_before_it_is_decoded() {
+        let encode = |n: usize| base64::engine::general_purpose::STANDARD.encode(vec![0u8; n]);
+        assert_eq!(decode_file(&encode(300), 300).map(|b| b.len()), Ok(300));
+        assert_eq!(decode_file(&encode(310), 300), Err("The file is too large.".to_string()));
+        assert_eq!(decode_file("not base64!", 300), Err("The file in the answer is not base64.".to_string()));
     }
 
     #[test]
@@ -356,6 +419,12 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let p = d.join("a.png");
         assert!(out_path(Some(&p), MediaKind::Image, "wav").is_err());
+        assert_eq!(out_path(Some(&d.join("a.GIF")), MediaKind::Video, "gif"), Ok(d.join("a.GIF")));
+        assert!(out_path(None, MediaKind::Video, "gif").unwrap().to_string_lossy().ends_with(".gif"));
+        // The wrong ending is refused before the runtime is asked, so no clip is made for nothing.
+        let mp4 = d.join("clip.mp4");
+        let e = make("http://127.0.0.1:9", None, MediaKind::Video, "x", &MediaOptions::default(), Some(&mp4)).unwrap_err();
+        assert!(e.contains(".gif"), "{e}");
         write_new(&p, b"x").unwrap();
         assert!(write_new(&p, b"y").unwrap_err().contains("not overwritten"));
         assert_eq!(std::fs::read(&p).unwrap(), b"x");

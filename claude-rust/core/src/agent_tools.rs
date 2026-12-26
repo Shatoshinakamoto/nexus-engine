@@ -14,8 +14,9 @@
 //! - The model chooses the tool and its arguments: only a tool a route returned may be called (deny by default),
 //!   the arguments must be a JSON object of at most 16 KiB, and the person says yes to every call on the terminal
 //!   (no TTY = no). Plan mode calls readonly tools only.
-//! - When the gateway holds a call for the owner's approval (`approval_required`), the person is told, and the
-//!   same call is sent once more with the approval id only after they answer yes (the gateway checks the id).
+//! - When the gateway or the proxy's own approval gate holds a call (`approval_required`, HTTP 200 or 202), nothing
+//!   ran. The person is told who holds it and the approval id, and the same call is sent once more with that id only
+//!   after they answer yes (the holder checks the id). Until then the same call is not sent again in this run.
 //! - Endpoint rule as for the model: https, or http to loopback only (CWE-319); the optional key is sent as a
 //!   bearer header and never printed (CWE-532).
 //!
@@ -38,6 +39,47 @@ pub const MAX_ARGS_BYTES: usize = 16 * 1024;
 const MAX_RESULT_CHARS: usize = 8 * 1024;
 /// Largest proxy answer read.
 const MAX_ANSWER_BYTES: usize = 2 << 20;
+/// `error` of a call that waits for a person's approval (`APPROVAL_REQUIRED` in crates/nexus-proxy/src/executor.rs).
+const APPROVAL_REQUIRED: &str = "approval_required";
+
+/// Which service holds a call. Each one reads the approval from its own field, so they are never mixed up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Holder {
+    /// The MCP gateway: the owner approves in NEXUS Desktop.
+    Gateway,
+    /// The proxy's own approval gate (`NEXUS_MCP_NX_EXEC=1`): a person approves with the proxy's approver token.
+    Proxy,
+}
+
+/// The approval that a held call waits for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Approval {
+    pub holder: Holder,
+    /// 32 lowercase hex characters. The id alone approves nothing.
+    pub id: String,
+}
+
+impl Approval {
+    /// The question for the person: who holds the call and what to do before the answer yes.
+    fn question(&self) -> &'static str {
+        match self.holder {
+            Holder::Gateway => {
+                "The gateway holds this call for your approval. Approve it in NEXUS Desktop, then answer y to send it again."
+            }
+            Holder::Proxy => {
+                "The proxy holds this call until a person approves it. Approve it with the proxy's approver token (POST /v1/nexus/mcp/approvals/decide), then answer y to send it again."
+            }
+        }
+    }
+
+    /// Adds the approval to the request in the field that its holder reads.
+    fn put(&self, body: &mut Value) {
+        match self.holder {
+            Holder::Gateway => body["approval_id"] = json!(self.id),
+            Holder::Proxy => body["mcp_nx_approval"] = json!({ "id": self.id }),
+        }
+    }
+}
 
 /// One routed tool, as the model sees it.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,14 +100,16 @@ pub struct ToolOutcome {
     pub summary: String,
     pub facts: Vec<Value>,
     pub error: Option<String>,
+    /// Set when the call is held and its approval has a valid id. `error` is then `approval_required`; nothing ran.
+    pub held: Option<Approval>,
 }
 
 /// Where tools come from (the proxy in real runs, a script in tests).
 pub trait ToolGateway {
     /// Routes `query` to at most `top_k` tool cards.
     fn route(&mut self, query: &str, top_k: usize) -> Result<Vec<ToolCard>, String>;
-    /// Runs one tool. `approval_id` is the gateway's id for a call the owner approved.
-    fn call(&mut self, id: &str, args: &Value, approval_id: Option<&str>) -> Result<ToolOutcome, String>;
+    /// Runs one tool. `approval` names the approval of a call that was held before.
+    fn call(&mut self, id: &str, args: &Value, approval: Option<&Approval>) -> Result<ToolOutcome, String>;
 }
 
 /// Bounds a field from the proxy: control characters dropped, at most `n` characters.
@@ -125,6 +169,8 @@ pub struct ToolBox<'a> {
     pub gateway: &'a mut dyn ToolGateway,
     pub cards: Vec<ToolCard>,
     pub calls: u32,
+    /// Calls that still wait for an approval: the tool id with its arguments, and the approval id.
+    waiting: Vec<(String, String)>,
 }
 
 impl<'a> ToolBox<'a> {
@@ -132,7 +178,7 @@ impl<'a> ToolBox<'a> {
     pub fn start(gateway: &'a mut dyn ToolGateway, task: &str) -> Result<ToolBox<'a>, String> {
         let q: String = task.chars().take(1000).collect();
         let cards = gateway.route(&q, MAX_ROUTED)?;
-        Ok(ToolBox { gateway, cards, calls: 0 })
+        Ok(ToolBox { gateway, cards, calls: 0, waiting: vec![] })
     }
 
     /// `TOOLS: words`: routes again; new cards are added to the callable set and listed in the result.
@@ -163,6 +209,14 @@ impl<'a> ToolBox<'a> {
         if args_text.len() > MAX_ARGS_BYTES {
             return Err(format!("tool arguments are larger than {MAX_ARGS_BYTES} bytes"));
         }
+        // SECURITY: a held call is not sent a second time by the model's wish: that would only pile up approvals until
+        // the person gives in (CWE-770). A held call never ran, so nothing is lost by waiting.
+        let same_call = format!("{id} {args_text}");
+        if let Some((_, approval)) = self.waiting.iter().find(|(c, _)| *c == same_call) {
+            return Err(format!(
+                "this call already waits for approval {approval}; it was not sent again and nothing ran. Go on without it, or say in DONE that it waits"
+            ));
+        }
         // SECURITY: every tool call needs the person's yes (NIST AC-3); the detail shows exactly what is sent, whole
         // (NTI-86: the terminal pages it; at most MAX_ARGS_BYTES, checked above), control characters dropped.
         let detail = format!(
@@ -177,18 +231,16 @@ impl<'a> ToolBox<'a> {
         }
         self.calls += 1;
         let mut out = self.gateway.call(id, args, None)?;
-        if out.error.as_deref() == Some("approval_required") {
-            // The gateway held it for the owner's approval in NEXUS Desktop; nothing ran yet.
-            // The proxy's fixed text names it as "(approval <32 hex>)".
-            let approval = out.summary.split("(approval ").nth(1).map(|s| s.chars().take_while(|c| c.is_ascii_hexdigit()).collect::<String>());
-            let Some(approval) = approval.filter(|a| a.len() == 32) else {
-                return Ok(format!("tool {id}: waiting for the owner's approval; nothing ran"));
+        if out.error.as_deref() == Some(APPROVAL_REQUIRED) {
+            // Held by the gateway or by the proxy; nothing ran yet.
+            let Some(approval) = out.held.take() else {
+                return Ok(format!("tool {id}: waiting for a person's approval; nothing ran"));
             };
-            if !approver.ask(
-                "The gateway holds this call for your approval. Approve it in NEXUS Desktop, then answer y to send it again.",
-                &format!("Tool: {id}\nApproval: {approval}"),
-            ) {
-                return Err("the call waits for the owner's approval; nothing ran".into());
+            // SECURITY: only the person's yes sends the call again, never this program by itself (NIST AC-3).
+            if !approver.ask(approval.question(), &format!("Tool: {id}\nApproval: {}", approval.id)) {
+                let text = format!("the call waits for approval {}; nothing ran", approval.id);
+                self.waiting.push((same_call, approval.id));
+                return Err(text);
             }
             out = self.gateway.call(id, args, Some(&approval))?;
         }
@@ -264,6 +316,39 @@ fn card_from(v: &Value) -> Option<ToolCard> {
     })
 }
 
+/// What one answer of `POST /nexus/tools/execute` means. `v` is untrusted; every text is bounded.
+/// @returns the outcome; `held` is set only for a call that waits and whose approval id has the expected form.
+///
+/// SECURITY: a held call is reported as waiting, never as done and never as a plain failure that invites a retry
+/// (CWE-451). The proxy's own gate answers HTTP 202, the gateway's hold comes with HTTP 200.
+fn outcome_from(status: u16, v: &Value) -> ToolOutcome {
+    let waits = matches!(status, 200 | 202) && v.get("error").and_then(Value::as_str) == Some(APPROVAL_REQUIRED);
+    if status != 200 && !waits {
+        // The proxy's error text is fixed and has no internals (CWE-209); still bounded.
+        let msg = v.get("error").and_then(|e| e.get("message").or(Some(e))).and_then(Value::as_str).unwrap_or("");
+        return ToolOutcome {
+            success: false,
+            summary: clean(msg, 300),
+            facts: vec![],
+            error: Some(format!("HTTP {status}")),
+            held: None,
+        };
+    }
+    // SECURITY: the id goes back into a request and onto the terminal, so only its exact form is taken (CWE-20).
+    let approval_id = v
+        .get("approval_id")
+        .and_then(Value::as_str)
+        .filter(|i| i.len() == 32 && i.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')));
+    let holder = if status == 202 { Holder::Proxy } else { Holder::Gateway };
+    ToolOutcome {
+        success: !waits && v.get("success").and_then(Value::as_bool).unwrap_or(false),
+        summary: clean(v.get("summary").and_then(Value::as_str).unwrap_or(""), MAX_RESULT_CHARS),
+        facts: v.get("extracted_facts").and_then(Value::as_array).map(|a| a.iter().take(20).cloned().collect()).unwrap_or_default(),
+        error: v.get("error").and_then(Value::as_str).map(|e| clean(e, 200)),
+        held: approval_id.filter(|_| waits).map(|i| Approval { holder, id: i.to_string() }),
+    }
+}
+
 impl ToolGateway for HttpTools {
     fn route(&mut self, query: &str, top_k: usize) -> Result<Vec<ToolCard>, String> {
         // The query is URL-encoded by the URL builder (no string-built query, CWE-74).
@@ -283,10 +368,10 @@ impl ToolGateway for HttpTools {
             .unwrap_or_default())
     }
 
-    fn call(&mut self, id: &str, args: &Value, approval_id: Option<&str>) -> Result<ToolOutcome, String> {
+    fn call(&mut self, id: &str, args: &Value, approval: Option<&Approval>) -> Result<ToolOutcome, String> {
         let mut body = json!({"tool_name": id, "args": args});
-        if let Some(a) = approval_id {
-            body["approval_id"] = json!(a);
+        if let Some(a) = approval {
+            a.put(&mut body);
         }
         let req = self
             .client
@@ -294,17 +379,7 @@ impl ToolGateway for HttpTools {
             .header(reqwest::header::CONTENT_TYPE, "application/json")
             .body(serde_json::to_vec(&body).map_err(|e| e.to_string())?);
         let (status, v) = self.send(req)?;
-        if status != 200 {
-            // The proxy's error text is fixed and has no internals (CWE-209); still bounded.
-            let msg = v.get("error").and_then(|e| e.get("message").or(Some(e))).and_then(Value::as_str).unwrap_or("");
-            return Ok(ToolOutcome { success: false, summary: clean(msg, 300), facts: vec![], error: Some(format!("HTTP {status}")) });
-        }
-        Ok(ToolOutcome {
-            success: v.get("success").and_then(Value::as_bool).unwrap_or(false),
-            summary: clean(v.get("summary").and_then(Value::as_str).unwrap_or(""), MAX_RESULT_CHARS),
-            facts: v.get("extracted_facts").and_then(Value::as_array).map(|a| a.iter().take(20).cloned().collect()).unwrap_or_default(),
-            error: v.get("error").and_then(Value::as_str).map(|e| clean(e, 200)),
-        })
+        Ok(outcome_from(status, &v))
     }
 }
 
@@ -320,21 +395,29 @@ mod tests {
         }
     }
 
+    const HELD_ID: &str = "0123456789abcdef0123456789abcdef";
+
     struct Fake {
-        held: bool,
-        calls: Vec<(String, Option<String>)>,
+        held: Option<Holder>,
+        calls: Vec<(String, Option<Approval>)>,
     }
     impl ToolGateway for Fake {
         fn route(&mut self, q: &str, _k: usize) -> Result<Vec<ToolCard>, String> {
             let side = if q.contains("write") { "write" } else { "readonly" };
             Ok(vec![ToolCard { id: format!("fs:{side}_file"), signature: "f(path: string)".into(), purpose: "p".into(), side_effect: side.into() }])
         }
-        fn call(&mut self, id: &str, _a: &Value, ap: Option<&str>) -> Result<ToolOutcome, String> {
-            self.calls.push((id.into(), ap.map(str::to_string)));
-            if self.held && ap.is_none() {
-                return Ok(ToolOutcome { success: false, summary: "Waiting for the owner's approval in NEXUS Desktop (approval 0123456789abcdef0123456789abcdef). Send the same call again".into(), facts: vec![], error: Some("approval_required".into()) });
+        fn call(&mut self, id: &str, _a: &Value, ap: Option<&Approval>) -> Result<ToolOutcome, String> {
+            self.calls.push((id.into(), ap.cloned()));
+            if let (Some(holder), None) = (self.held, ap) {
+                return Ok(ToolOutcome {
+                    success: false,
+                    summary: "Waiting".into(),
+                    facts: vec![],
+                    error: Some("approval_required".into()),
+                    held: Some(Approval { holder, id: HELD_ID.into() }),
+                });
             }
-            Ok(ToolOutcome { success: true, summary: "hello\u{1b}[31m".into(), facts: vec![json!({"k": 1})], error: None })
+            Ok(ToolOutcome { success: true, summary: "hello\u{1b}[31m".into(), facts: vec![json!({"k": 1})], error: None, held: None })
         }
     }
 
@@ -350,7 +433,7 @@ mod tests {
 
     #[test]
     fn only_routed_tools_run_after_a_yes_and_plan_mode_is_readonly() {
-        let mut g = Fake { held: false, calls: vec![] };
+        let mut g = Fake { held: None, calls: vec![] };
         let mut tb = ToolBox::start(&mut g, "read things").unwrap();
         let mut no = Yes(0, false);
         assert!(tb.call("fs:other", &json!({}), Mode::AutoEdit, &mut no).unwrap_err().contains("not in your tool list"));
@@ -367,14 +450,74 @@ mod tests {
 
     #[test]
     fn held_calls_are_sent_again_with_the_approval_id_only_after_a_yes() {
-        let mut g = Fake { held: true, calls: vec![] };
-        {
-            let mut tb = ToolBox::start(&mut g, "read").unwrap();
-            let mut yes = Yes(0, true);
-            assert!(tb.call("fs:readonly_file", &json!({}), Mode::Ask, &mut yes).unwrap().contains("ok"));
-            assert_eq!(yes.0, 2);
+        for holder in [Holder::Gateway, Holder::Proxy] {
+            let mut g = Fake { held: Some(holder), calls: vec![] };
+            {
+                let mut tb = ToolBox::start(&mut g, "read").unwrap();
+                let mut yes = Yes(0, true);
+                assert!(tb.call("fs:readonly_file", &json!({}), Mode::Ask, &mut yes).unwrap().contains("ok"));
+                assert_eq!(yes.0, 2);
+            }
+            assert_eq!(g.calls[1].1, Some(Approval { holder, id: HELD_ID.into() }));
         }
-        assert_eq!(g.calls[1].1.as_deref(), Some("0123456789abcdef0123456789abcdef"));
+    }
+
+    /// Says yes to the call and no to sending it again, and keeps what was shown.
+    struct YesThenNo(Vec<String>);
+    impl Approver for YesThenNo {
+        fn ask(&mut self, q: &str, d: &str) -> bool {
+            self.0.push(format!("{q}\n{d}"));
+            q == "Call this tool?"
+        }
+    }
+
+    #[test]
+    fn a_call_held_by_the_proxy_names_the_approval_and_is_not_repeated() {
+        let mut g = Fake { held: Some(Holder::Proxy), calls: vec![] };
+        {
+            let mut tb = ToolBox::start(&mut g, "write").unwrap();
+            let mut person = YesThenNo(vec![]);
+            let args = json!({"path": "a"});
+            let e = tb.call("fs:write_file", &args, Mode::AutoEdit, &mut person).unwrap_err();
+            assert!(e.contains(HELD_ID) && e.contains("nothing ran") && !e.contains("HTTP"), "{e}");
+            assert!(person.0[1].contains("The proxy holds this call") && person.0[1].contains(HELD_ID));
+            // The same call again: no second request, no new question.
+            let e = tb.call("fs:write_file", &args, Mode::AutoEdit, &mut person).unwrap_err();
+            assert!(e.contains(HELD_ID) && e.contains("not sent again"), "{e}");
+            assert_eq!((person.0.len(), tb.calls), (2, 1));
+            // Other arguments are another call.
+            assert!(tb.call("fs:write_file", &json!({"path": "b"}), Mode::AutoEdit, &mut person).is_err());
+        }
+        assert_eq!(g.calls.len(), 2);
+        assert!(g.calls.iter().all(|c| c.1.is_none()));
+    }
+
+    #[test]
+    fn answers_of_the_proxy_are_read_by_status_and_error() {
+        let held = json!({"success": false, "summary": "Waiting", "error": "approval_required", "approval_id": HELD_ID, "status": "approval_required"});
+        let proxy = outcome_from(202, &held);
+        assert_eq!(proxy.error.as_deref(), Some("approval_required"));
+        assert_eq!(proxy.held, Some(Approval { holder: Holder::Proxy, id: HELD_ID.into() }));
+        assert_eq!(outcome_from(200, &held).held.map(|a| a.holder), Some(Holder::Gateway));
+        // A held call is never a success, and an id of another form is not used.
+        let odd = outcome_from(202, &json!({"success": true, "error": "approval_required", "approval_id": "../x"}));
+        assert!(!odd.success && odd.held.is_none() && odd.error.as_deref() == Some("approval_required"));
+        // Every other answer than 200 stays a failure, also a 202 that names no approval.
+        assert_eq!(outcome_from(202, &json!({"success": true})).error.as_deref(), Some("HTTP 202"));
+        let refused = outcome_from(403, &json!({"error": {"message": "no"}}));
+        assert_eq!((refused.summary.as_str(), refused.error.as_deref()), ("no", Some("HTTP 403")));
+        assert!(outcome_from(200, &json!({"success": true, "approval_id": HELD_ID})).held.is_none());
+    }
+
+    #[test]
+    fn each_holder_reads_its_own_field() {
+        let sent = |holder| {
+            let mut body = json!({"tool_name": "a:b"});
+            Approval { holder, id: HELD_ID.into() }.put(&mut body);
+            body
+        };
+        assert_eq!(sent(Holder::Gateway), json!({"tool_name": "a:b", "approval_id": HELD_ID}));
+        assert_eq!(sent(Holder::Proxy), json!({"tool_name": "a:b", "mcp_nx_approval": {"id": HELD_ID}}));
     }
 
     #[test]

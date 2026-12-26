@@ -10,7 +10,7 @@ Also built: block stores, the block request protocol and a resumable multi-peer 
 provider leases with availability counts (CSH-13). Runtime seeding/fetch over live swarm sessions (CSH-12b), the
 gateway hub routes (P2P-AI CSH-14..17) and the model-kind licence checks (CSH-22: registry lookup, licence file for
 attribution licences, pointer-only for unknown or no-redistribute licences, no seeding of pointer-only items, size
-limits from the signed file sizes) are built, and so are datasets (CSH-26: off unless `NEXUS_SHARE_DATASETS=on`,
+limits from the signed file sizes) are built, and so are datasets (CSH-26: off unless you turn them on, see section 6,
 JSONL/CSV/TSV plus a datasheet, personal-data screen, same licence rules as models). The optional public IPFS
 client (CSH-20/21) is built too: off unless `NEXUS_SHARE_IPFS=on`, it finds trustless gateways through Delegated
 Routing V1, fetches CARs and verifies them locally, and pins on the person's own pinning service or local Kubo
@@ -662,7 +662,10 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
 - `.nxm` models have no header reader here yet: their profile is `unknown` (shapes not checked).
-- The `dataset` kind (CSH-26) is off unless `NEXUS_SHARE_DATASETS=on`. Its personal-data screen catches phone
+- The `dataset` kind (CSH-26) is off unless you turn it on: in NEXUS Desktop with **Settings › Services › NEXUS Runtime ›
+  Datasets in community sharing** (it adds `--share-datasets` to the runtime's start options and applies at the next
+  start), for a runtime you start by hand with `nexus-runtime serve --share-datasets` or `NEXUS_SHARE_DATASETS=on`, and for
+  `nexus-share` with the variable. Its personal-data screen catches phone
   numbers, US social security numbers, payment cards and e-mails only; names, postal addresses and free-text
   personal details are not detected, so the publisher still owns the datasheet's privacy statement. Parquet is
   not accepted yet, and the redaction pass reads each text file whole (very large JSONL files need that much RAM).
@@ -738,7 +741,8 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
 - `licence_pointer_only:licence_unknown` / `licence_pointer_only:licence_no_host` when packing a model: the licence
   does not allow full copies. Publish with `--pointer-only --source-url https://...` instead.
 - `licence_file_missing`: an attribution licence needs `LICENSE` or `NOTICE` at the package root.
-- `kind_not_enabled` for a dataset: set `NEXUS_SHARE_DATASETS=on` (both when packing and installing).
+- `kind_not_enabled` for a dataset: turn datasets on (section 6), both where you pack and where you install. The desktop
+  does not pass on `NEXUS_SHARE_DATASETS` from its own environment.
 - `dataset_pii:<file>:<line>:<what>`: remove or mask that personal data and pack again; there is no override.
 - `pointer_only` from `seed`: pointer-only listings have no content to seed; the original source serves it.
 

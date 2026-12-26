@@ -403,10 +403,11 @@ fn check_members(kind: GrantKind, members: &[Member]) -> Result<(), GrantError> 
     Ok(())
 }
 
-/// Verify an envelope using `Policy::from_env()` (`NEXUS_REQUIRE_PQ`) and no extra ML-DSA pin list.
+/// Verify an envelope using `Policy::from_env()` (`NEXUS_REQUIRE_PQ`) and no ML-DSA pin list.
 ///
 /// # Errors
-/// A fixed [`GrantError`].
+/// A fixed [`GrantError`]. With `NEXUS_REQUIRE_PQ` on, this function refuses every grant, because it has no pinned
+/// ML-DSA key: use [`verify_with_policy`] with the pin list there.
 ///
 /// # Security
 /// The issuer key must be one the user pinned; the signature is checked before any field is trusted for a decision
@@ -433,6 +434,11 @@ pub fn verify(
 /// # Security
 /// - Pinning any entry in `pq_issuers` implies `require_pq = true` so a classical v1 envelope cannot bypass the pin
 ///   (CWE-636).
+/// - With `require_pq` the ML-DSA key must be a pinned one, and an empty `pq_issuers` list pins none, so every grant
+///   is refused ([`GrantError::PqIssuerNotPinned`] for v2, [`GrantError::PqRequired`] for v1). The envelope carries
+///   its own ML-DSA key: without a pin, whoever can forge the Ed25519 signature could add a key of their own, and
+///   the second signature would prove nothing (CWE-295, NIST IA-5).
+/// - Without `require_pq` and without a pin, a v2 envelope is worth as much as its Ed25519 signature.
 /// - In v2, both Ed25519 and ML-DSA-65 verify over the same domain-separated message binding both public keys
 ///   (`nexus_pq_sign::hybrid::verify`, CWE-347); stripping pq fields breaks the v2 Ed25519 signature.
 pub fn verify_with_policy(
@@ -468,7 +474,9 @@ pub fn verify_with_policy(
             if !nexus_pq_sign::mldsa::is_public_key_hex(pq_pk) {
                 return Err(GrantError::Malformed);
             }
-            if !pq_issuers.is_empty() {
+            // SECURITY: `require_pq` accepts only a pinned ML-DSA key; an empty pin list pins none, so the grant is
+            // refused instead of trusting the key that the envelope itself brings (CWE-295, CWE-636).
+            if effective_policy.require_pq {
                 let kid = nexus_pq_sign::mldsa::key_id_hex(pq_pk);
                 if !pq_issuers.contains(&kid) {
                     return Err(GrantError::PqIssuerNotPinned);
@@ -1047,6 +1055,41 @@ mod tests {
                 nexus_pq_sign::Policy::default(),
             ),
             Err(GrantError::PqIssuerNotPinned)
+        );
+        // `require_pq` without any pinned ML-DSA key trusts no key at all: a valid v2 envelope is refused too, because
+        // its ML-DSA key is one that the envelope itself brought.
+        assert_eq!(
+            verify_with_policy(&env_v2, &[pk(&iss)], &[], &pk(&stage), 1_500, require_pq),
+            Err(GrantError::PqIssuerNotPinned)
+        );
+        // The same Ed25519 issuer with somebody else's ML-DSA key: refused in the same way.
+        let env_own_pq = sign_envelope_v2(&iss, &pq_other, &text).unwrap();
+        let no_pins: &[String] = &[];
+        for pins in [no_pins, pinned_pq.as_slice()] {
+            assert_eq!(
+                verify_with_policy(
+                    &env_own_pq,
+                    &[pk(&iss)],
+                    pins,
+                    &pk(&stage),
+                    1_500,
+                    require_pq,
+                ),
+                Err(GrantError::PqIssuerNotPinned)
+            );
+        }
+        // Without the requirement and without a pin, a v2 envelope passes on its pinned Ed25519 issuer, as before.
+        assert_eq!(
+            verify_with_policy(
+                &env_v2,
+                &[pk(&iss)],
+                &[],
+                &pk(&stage),
+                1_500,
+                nexus_pq_sign::Policy::default(),
+            )
+            .unwrap(),
+            g
         );
         // v1 envelope refused when require_pq is set or pq_issuers is non-empty.
         let env_v1 = envelope(&iss, &text);

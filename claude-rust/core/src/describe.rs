@@ -196,6 +196,51 @@ fn req(
     }
 }
 
+/// What a workflow-v1 contract asks for, in full: who it is for, every task with its own words, and the wishes
+/// that nothing enforces. A contract with so many tasks that they need more than 8 pages is refused by the dialog
+/// layout, so no task can hide behind the others (CWE-451).
+fn workflow_job_lines(b: &Map<String, Value>) -> Vec<String> {
+    let text = |m: &Map<String, Value>, k: &str| quote_value(nullish_or(m.get(k), Some(&s("not given"))), FULL);
+    let list = |m: &Map<String, Value>, k: &str| {
+        let items: Vec<String> = m
+            .get(k)
+            .and_then(Value::as_array)
+            .map(|a| a.iter().map(|v| quote_value(Some(v), FULL)).collect())
+            .unwrap_or_default();
+        if items.is_empty() { "none".to_string() } else { items.join(", ") }
+    };
+    let mut lines = vec![format!(
+        "Tenant: {}. Owner: {}. Project: {}. Policy snapshot: {}.",
+        text(b, "tenant_id"),
+        text(b, "owner_id"),
+        text(b, "project_id"),
+        text(b, "policy_snapshot_id")
+    )];
+    for task in b.get("tasks").and_then(Value::as_array).into_iter().flatten() {
+        let t = o(Some(task));
+        lines.push(format!(
+            "Task {}: {}, declared as {}. Capabilities it asks for: {}. After: {}. Its text: {}",
+            text(&t, "task_id"),
+            text(&t, "kind"),
+            text(&t, "side_effect_class"),
+            list(&t, "required_capabilities"),
+            list(&t, "depends_on"),
+            text(&t, "description")
+        ));
+    }
+    lines.push(format!(
+        "Network access it asks for: {}. Budget: {}. Notes: {}.",
+        text(b, "requested_egress"),
+        brief(b.get("budget"), FULL),
+        brief(b.get("metadata"), FULL)
+    ));
+    lines.push(
+        "The proxy only stores this job. It is carried out by a worker program that you run yourself, and NEXUS does not hold that program to the capabilities, network access or budget named here. A task that is not declared read_only waits for an approval."
+            .into(),
+    );
+    lines
+}
+
 /// The confirmation for a sensitive proxy action.
 /// @param call the resolved call that will be sent if the person allows it.
 pub fn describe_proxy(
@@ -496,53 +541,67 @@ pub fn describe_proxy(
         }
         "workflowV1Submit" => {
             let jid = quote_value(nullish_or(b.get("job_id"), Some(&empty)), FULL);
-            let tenant = quote_value(nullish_or(b.get("tenant_id"), Some(&empty)), FULL);
             req(
                 act,
                 body,
                 if jid.is_empty() { "workflow-v1 job".into() } else { jid.clone() },
-                format!("Queue durable workflow-v1 job {}?", if jid.is_empty() { "job" } else { &jid }),
-                vec![format!("Tenant: {tenant}. Tasks remain gated by worker capability leases and verification.")],
-                "Queue job",
+                format!("Store the workflow job {}?", if jid.is_empty() { "without an id" } else { &jid }),
+                workflow_job_lines(&b),
+                "Store job",
             )
         }
         "workflowV1Cancel" => {
-            let path_id = call.path.split('/').nth(4).unwrap_or("");
+            let job = quote(call.path.split('/').nth(4).unwrap_or(""), FULL);
             req(
                 act,
                 body,
-                format!("workflow {}", quote(path_id, FULL)),
-                "Cancel durable workflow-v1 job?".into(),
-                vec![format!(
-                    "Requests cooperative cancellation for {}.",
-                    quote(path_id, FULL)
-                )],
+                format!("workflow {job}"),
+                format!("Cancel the workflow job {job}?"),
+                vec![
+                    "Its unfinished tasks are cancelled and no worker can take one or report a result any more. This cannot be undone.".into(),
+                    "A worker program that is busy with a task is not stopped by this.".into(),
+                ],
                 "Cancel job",
             )
         }
         "workflowV1Approve" => {
-            let dec = quote_value(nullish_or(b.get("decision"), Some(&empty)), FULL);
-            let task = quote_value(nullish_or(b.get("task_id"), Some(&empty)), FULL);
+            let job = quote(call.path.split('/').nth(4).unwrap_or(""), FULL);
+            let task = quote_value(nullish_or(b.get("target"), Some(&empty)), FULL);
+            let valid = match b.get("ttl_ms").and_then(Value::as_f64) {
+                Some(ms) => format!("{} seconds", (ms / 1000.0).floor()),
+                None => "a time that could not be read".to_string(),
+            };
             req(
                 act,
                 body,
-                format!("approval {dec}"),
-                format!("Record workflow approval ({dec})?"),
-                vec![format!(
-                    "Task: {task}. Bound to the exact approved_digest and expiry."
-                )],
-                "Record approval",
+                format!("approval for {task}"),
+                format!("Approve the task {task} of the job {job}?"),
+                vec![
+                    format!("What it does, by its own words: {}.", quote_value(b.get("operation"), FULL)),
+                    format!("SHA-256 of the task as stored: {}. The proxy refuses the approval if it does not fit.", quote_value(b.get("args_digest_hex"), FULL)),
+                    format!("Approval {}: valid for {valid}, for one worker and one try. After that, a worker program can carry the task out.", quote_value(b.get("approval_id"), FULL)),
+                ],
+                "Approve",
             )
         }
         "workflowV1Verify" => {
-            let verdict = quote_value(nullish_or(b.get("verdict"), Some(&empty)), FULL);
-            let task = quote_value(nullish_or(b.get("task_id"), Some(&empty)), FULL);
+            let job = quote(call.path.split('/').nth(4).unwrap_or(""), FULL);
+            let outcome = quote_value(nullish_or(b.get("outcome"), Some(&empty)), FULL);
+            // No task named = the verdict is about the whole run and ends it.
+            let about = match b.get("task_id") {
+                Some(Value::String(t)) => format!("the task {} of the job {job}", quote(t, FULL)),
+                _ => format!("the whole job {job}"),
+            };
             req(
                 act,
                 body,
-                format!("verify {verdict}"),
-                format!("Record workflow verification verdict ({verdict})?"),
-                vec![format!("Task: {task}.")],
+                format!("verdict {outcome}"),
+                format!("Record the verdict \"{outcome}\" on {about}?"),
+                vec![
+                    format!("Reason given: {}", quote_value(nullish_or(b.get("summary"), Some(&s("none"))), FULL)),
+                    format!("SHA-256 of the evidence: {}. NEXUS checks that a file with it is stored in the job, not what the file says.", quote_value(nullish_or(b.get("evidence_sha256"), Some(&s("none"))), FULL)),
+                    "A verdict on the whole job ends it as succeeded or failed.".into(),
+                ],
                 "Record verdict",
             )
         }
@@ -565,6 +624,53 @@ pub fn describe_proxy(
 /// The switch id of the runtime's local diagnostics log (claude-ui/src/lib/diagnostics.ts `DIAGNOSTICS_SWITCH`).
 const DIAGNOSTICS_LOG_SWITCH: &str = "diagnostics_local_log";
 
+/// The safeguard switch that keeps the runtime's Offline Mode on
+/// (crates/nexus-runtime/src/fourth_mode_safeguards.rs `STRICT_OFFLINE_ID`).
+const STRICT_OFFLINE_SWITCH: &str = "offline_airgap_lockdown";
+
+/// Safeguard switches that the runtime only stores: `/v1/nexus/safeguards/evaluate` answers with them and nothing
+/// else reads them. The same list as `recorded_only` in crates/nexus-runtime/src/fourth_mode_safeguards.rs.
+const RECORDED_ONLY_SWITCHES: [&str; 11] = [
+    "pentesting_offensive_security",
+    "destructive_fs_and_infra",
+    "credential_and_pii_egress",
+    "network_ssrf_exfiltration",
+    "supply_chain_and_trojan_unicode",
+    "privilege_escalation_and_kernel",
+    "self_growth_weight_quarantine",
+    "epistemic_high_stakes_abstention",
+    "hardware_thermal_and_oom_guard",
+    "ip_license_and_provenance",
+    "runaway_loop_and_budget_breaker",
+];
+
+/// What switching a safeguard on or off does, in one sentence for the confirmation dialog.
+///
+/// `id` is the raw `id` of the request (`None` when it has none or it is not text); `on` is the wanted position.
+/// Security: the id comes from the page, so it is only compared with fixed names here and never repeated. The
+/// sentence must not promise a protection that the runtime does not have (CWE-1059): the person approves on the
+/// strength of it.
+fn safeguard_switch_effect(id: Option<&str>, on: bool) -> &'static str {
+    match (id, on) {
+        // PC finding 2026-12-22 (PRC-62): the diagnostics log is switched through the same route, but it is a local
+        // record, not a protection.
+        (Some(DIAGNOSTICS_LOG_SWITCH), true) => "The runtime starts recording timings and counts for each request on this computer. Prompts and answers are not recorded.",
+        (Some(DIAGNOSTICS_LOG_SWITCH), false) => "The runtime stops recording. Records already saved stay until you delete them.",
+        (Some(STRICT_OFFLINE_SWITCH), true) => "The runtime's Offline Mode goes on now and cannot be switched off while this is on, also after a restart. Other programs on this computer can still use the network.",
+        (Some(STRICT_OFFLINE_SWITCH), false) => "Offline Mode stays on for now, but it can be switched off again.",
+        (Some(id), _) if RECORDED_ONLY_SWITCHES.contains(&id) => "The runtime saves this rule and gives it to programs that ask for it. It blocks nothing by itself, with this on or off.",
+        (Some("resource_guard"), true) => "Long runs pause for a moment while RAM or CPU runs short.",
+        (Some("resource_guard"), false) => "Long runs no longer pause when RAM or CPU runs short.",
+        (Some(id), true) if id.starts_with("storage_") => "Long reads and writes of model files follow this drive safeguard, from the next run on.",
+        (Some(id), false) if id.starts_with("storage_") => "Long reads and writes of model files no longer follow this drive safeguard, from the next run on.",
+        (Some(_), _) => "The runtime saves this setting. This app does not know what this switch does, so read its text on the Safeguards page first.",
+        // The runtime refuses a request without an id. The words are kept for the recorded answers in
+        // claude-rust/parity/frozen-electron.json.
+        (None, true) => "The runtime adds this check to its answers again.",
+        (None, false) => "The runtime stops making this check on its answers.",
+    }
+}
+
 /// The confirmation for a sensitive runtime action.
 pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     let b = o(call.body.as_ref());
@@ -576,6 +682,9 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     }
     let empty = s("");
     match action {
+        // The bridge asks with the setting in force (`crate::describe_direct_load::describe`), so that only the changes
+        // are listed. Without it, every value is.
+        "directLoadSet" => crate::describe_direct_load::describe(call, None),
         "safeguardsToggle" => {
             let on = b.get("enabled") == Some(&Value::Bool(true));
             let id = quote_value(nullish_or(b.get("id"), Some(&empty)), FULL);
@@ -592,21 +701,16 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 } else {
                     format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" })
                 },
-                // PC finding 2026-12-22 (PRC-62): the diagnostics log is switched through this same route, but it
-                // is a local record, not a check on answers, so it gets its own sentence. The id is compared with
-                // one fixed name; every other id keeps the safeguard wording.
-                vec![match (b.get("id").and_then(Value::as_str) == Some(DIAGNOSTICS_LOG_SWITCH), on) {
-                    (true, true) => "The runtime starts recording timings and counts for each request on this computer. Prompts and answers are not recorded.",
-                    (true, false) => "The runtime stops recording. Records already saved stay until you delete them.",
-                    (false, true) => "The runtime adds this check to its answers again.",
-                    (false, false) => "The runtime stops making this check on its answers.",
-                }
-                .into()],
+                vec![safeguard_switch_effect(b.get("id").and_then(Value::as_str), on).into()],
                 if on { "Turn on" } else { "Turn off" },
             )
         }
         "safeguardsProfile" => {
             let id = quote_value(nullish_or(b.get("profile_id"), Some(&empty)), FULL);
+            let mut detail: Vec<String> = vec!["A profile switches several safeguards on or off at once.".into()];
+            if b.get("profile_id").and_then(Value::as_str) == Some("strict_airgap") {
+                detail.push(safeguard_switch_effect(Some(STRICT_OFFLINE_SWITCH), true).into());
+            }
             req(
                 act,
                 body,
@@ -616,7 +720,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                     id.clone()
                 },
                 format!("Apply the safeguard profile {id}?"),
-                vec!["A profile switches several safeguards on or off at once.".into()],
+                detail,
                 "Apply",
             )
         }
@@ -752,7 +856,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             "offline policy".into(),
             "Change the runtime's Offline Mode network policy?".into(),
             vec![
-                "Controls whether model workers and LAN peers may use network sockets.".into(),
+                "While Offline Mode is on, the runtime looks nothing up online and transfers nothing for the community hub, IPFS, lesson sharing or site learning.".into(),
                 format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
             ],
             "Apply policy",
@@ -1622,6 +1726,55 @@ mod tests {
     use crate::endpoints::{resolve_endpoint, Table};
 
     /// CSH-10: the hub's access key is a secret; the dialog names the address and never shows the key (CWE-532).
+    /// The question before a workflow job is stored names every task, and says what NEXUS does not enforce.
+    #[test]
+    fn workflow_job_question_shows_every_task_and_promises_nothing() {
+        let body = json!({
+            "job_id": "job_1", "tenant_id": "t", "owner_id": "me", "project_id": "p", "policy_snapshot_id": "pol",
+            "requested_egress": "internet", "budget": {"max_wall_time_ms": 5}, "metadata": {"model": "m"},
+            "tasks": [
+                {"task_id": "a", "kind": "repository.inspect", "side_effect_class": "read_only", "required_capabilities": ["filesystem.read"], "depends_on": []},
+                {"task_id": "b", "kind": "shell.run", "description": "delete\neverything", "side_effect_class": "destructive", "required_capabilities": [], "depends_on": ["a"]},
+                {"task_id": "c", "kind": "x"}
+            ]
+        });
+        let call = resolve_endpoint(Table::Proxy, Some(&json!("workflowV1Submit")), Some(&body)).unwrap();
+        let text = describe_proxy("workflowV1Submit", &call, &default_config()).detail.join("\n");
+        for part in [
+            "Task a: repository.inspect, declared as read_only. Capabilities it asks for: filesystem.read.",
+            "Task b: shell.run, declared as destructive. Capabilities it asks for: none. After: a. Its text: delete everything",
+            "Task c: x, declared as not given.",
+            "Network access it asks for: internet.",
+            "NEXUS does not hold that program to",
+        ] {
+            assert!(text.contains(part), "{part:?} missing in {text}");
+        }
+        assert!(!text.contains("gated"), "{text}");
+    }
+
+    /// The other three questions name the job, the task and the exact thing that is allowed.
+    #[test]
+    fn workflow_cancel_approve_and_verdict_questions_say_what_happens() {
+        let ask = |action: &str, body: Value| {
+            let call = resolve_endpoint(Table::Proxy, Some(&json!(action)), Some(&body)).unwrap();
+            let r = describe_proxy(action, &call, &default_config());
+            format!("{}\n{}", r.title, r.detail.join("\n"))
+        };
+        let digest = "ab".repeat(32);
+        let approve = ask("workflowV1Approve", json!({"job_id": "job_1", "tenant_id": "t", "approval_id": "appr:1",
+            "operation": "repository.write", "args_digest_hex": digest, "target": "b", "ttl_ms": 600000, "event_id": "e"}));
+        for part in ["Approve the task b of the job job_1?", "repository.write", digest.as_str(), "valid for 600 seconds"] {
+            assert!(approve.contains(part), "{part:?} missing in {approve}");
+        }
+        let whole = ask("workflowV1Verify", json!({"job_id": "job_1", "outcome": "passed", "summary": "ok", "evidence_sha256": digest}));
+        assert!(whole.contains("Record the verdict \"passed\" on the whole job job_1?"), "{whole}");
+        assert!(whole.contains(&digest), "{whole}");
+        let one = ask("workflowV1Verify", json!({"job_id": "job_1", "task_id": "b", "outcome": "failed", "summary": "no"}));
+        assert!(one.contains("on the task b of the job job_1?"), "{one}");
+        let cancel = ask("workflowV1Cancel", json!({"job_id": "job_1", "event_id": "e"}));
+        assert!(cancel.contains("Cancel the workflow job job_1?") && cancel.contains("is not stopped by this"), "{cancel}");
+    }
+
     #[test]
     fn hub_settings_dialog_never_shows_the_access_key() {
         let ask = |body: Value| {
@@ -1732,12 +1885,37 @@ mod tests {
         let off = ask("diagnostics_local_log", false);
         assert_eq!(off.title, "Turn off the local diagnostics log?");
         assert!(off.detail[0].contains("stops recording"));
-        // Any other id, including a look-alike, keeps the safeguard wording.
+        // Any other id, including a look-alike, is a safeguard, and an unknown one promises nothing.
         for id in ["prompt_injection_screen", "diagnostics_local_log2", "Diagnostics_Local_Log"] {
             let r = ask(id, true);
             assert!(r.title.starts_with("Turn on the safeguard "), "{id}");
-            assert_eq!(r.detail[0], "The runtime adds this check to its answers again.");
+            assert!(r.detail[0].contains("does not know what this switch does"), "{id}: {}", r.detail[0]);
         }
+    }
+
+    /// The dialog says what a safeguard switch really does: a stored rule blocks nothing, strict offline locks Offline
+    /// Mode, a drive safeguard is about drives.
+    #[test]
+    fn safeguard_dialogs_say_what_the_switch_does() {
+        let ask = |id: &str, enabled: bool| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("safeguardsToggle")), Some(&json!({"id": id, "enabled": enabled}))).unwrap();
+            describe_runtime("safeguardsToggle", &call).detail[0].clone()
+        };
+        for id in RECORDED_ONLY_SWITCHES {
+            for on in [true, false] {
+                assert!(ask(id, on).contains("blocks nothing by itself"), "{id}");
+            }
+        }
+        assert!(ask("offline_airgap_lockdown", true).contains("cannot be switched off while this is on"));
+        assert!(ask("offline_airgap_lockdown", false).contains("Offline Mode stays on for now"));
+        assert!(ask("storage_write_free_floor", false).contains("drive safeguard"));
+        assert!(ask("resource_guard", true).contains("RAM or CPU"));
+        let profile = |id: &str| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("safeguardsProfile")), Some(&json!({"profile_id": id}))).unwrap();
+            describe_runtime("safeguardsProfile", &call).detail
+        };
+        assert!(profile("strict_airgap")[1].contains("Offline Mode"));
+        assert_eq!(profile("standard_safe").len(), 1);
     }
 
     /// The media rule switch names the rule; switching the broad screen off says the locked core stays on.

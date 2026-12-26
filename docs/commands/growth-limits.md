@@ -1,7 +1,7 @@
 # `nexus-runtime growth-limits`
 
-Show or change the growth limits policy: the most parameters and disk space a grown model may reach and the free
-space to keep. Feature page: [`features/growth-limits.md`](../features/growth-limits.md); file format:
+Show or change the growth limits policy: the most parameters and disk space a grown or merged model may reach and the
+free space to keep. Feature page: [`features/growth-limits.md`](../features/growth-limits.md); file format:
 [`configuration/growth-limits.md`](../configuration/growth-limits.md).
 
 ```

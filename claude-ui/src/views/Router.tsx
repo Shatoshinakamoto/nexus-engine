@@ -194,7 +194,7 @@ export function RouterView() {
         <ComboEditor open={showComboEditor} models={modelNames} onSave={saveCombo} onClose={() => setShowComboEditor(false)} />
       </Card>
 
-      <Card title="Token saver (5-stage)" subtitle="RTK → Headroom → BLAKE3 → PXPipe → Caveman">
+      <Card title="Prompt packing preview" subtitle="What the proxy's context packer would send for this prompt">
         <TextArea aria-label="Prompt to pack" rows={3} placeholder="Type a prompt to preview packing…" value={packPrompt} onChange={(e) => setPackPrompt(e.target.value.slice(0, 4000))} />
         <Button variant="ghost" busy={packBusy} disabled={!packPrompt.trim()} onClick={() => void preview()}>Show preview</Button>
         {packErr ? <Badge tone="warn">{packErr}</Badge> : null}

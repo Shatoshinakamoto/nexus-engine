@@ -33,7 +33,7 @@ file, and the names and signed results of the installed models); writes only to 
 | `--items FILE` | path | none | <= 64 MiB, <= 100,000 lines | JSONL: one `{"id", "kind", "question", "options", "answer"?, "mode"?, "chat"?}` per line; `id` 1..128 of `[A-Za-z0-9._:-]`; `answer` is the correct option index, kept for scoring only |
 | `--limit N` | integer | all | >= 0 | Stop after N items |
 | `--compare-generate N` | integer | off | 1..64 | Also generate the answer greedily (at most N tokens, stops at a newline) before each decision, parse it back to an option and time it |
-| `--ram-budget-mb MB` | integer | none | | RAM budget for layer tiering (same as `run`) |
+| `--ram-budget-mb MB` | integer | none | | Memory the layer plan counts with (same as `run`); a planning value, no limit |
 
 Before the timed items, one untimed decision (and generation) runs on the first item so weight paging is not
 counted.
@@ -51,7 +51,7 @@ nexus-database plan. A small model answers everything. Only the items it is unsu
 | `--model-name NAME` | text | the file name without its extension | 1..128 of `[A-Za-z0-9._:/-]` | Name of the first model in the temperatures file and in the output | Other characters are refused and not echoed (CWE-117) |
 | `--next-model MODEL` | path or reference | none | as `<MODEL>` | The second model, named by you | Must not be the first model |
 | `--next-model-name NAME` | text | as `--model-name` | as `--model-name` | Name of the second model | as `--model-name` |
-| `--next-models-dir DIR` | path | none | a folder; not together with `--next-model` | Instead of naming the second model: takes the smallest single-file model directly in this folder that is **larger than the first** and good enough by its own signed score | Links are not followed (CWE-59). Every model is known by the hash of its bytes, not by its file name (CWE-345) |
+| `--next-models-dir DIR` | path | none | a folder; not together with `--next-model` | Instead of naming the second model: takes the smallest model directly in this folder (a single weight file, or a model folder in the NXDB format) that is **larger than the first** and good enough by its own signed score | Links are not followed (CWE-59). Every model is known by the hash of its bytes, not by its file name (CWE-345) |
 | `--next-benchmark ID` | text | required with `--next-models-dir` | an id from `nexus-bench registry` | The benchmark that says how good a model is, for example `gsm8k` | An unknown id stops the command |
 | `--next-min VALUE` | number | required with `--next-models-dir` | -1e9..1e9 | Worst accepted value in the benchmark's own unit (`0.75` = 75 %; for an error rate a higher value is worse) | Never lowered: when no model reaches it, nobody is asked |
 | `--next-min-items N` | integer | 100 | 1..10,000,000 | Results on fewer questions do not count | A lucky short run is not a proof |
@@ -112,7 +112,7 @@ second model when it was asked), `generate` is always `null`, and each line has 
 `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` (used when `--next-key` / `--next-results` are not given),
 `NEXUS_REQUIRE_PQ` (only results with the post-quantum half of the signature count) and the licence rule
 `NEXUS_LICENCE_ACCEPTED` / `NEXUS_LICENCE_ALLOW_UNKNOWN` (it decides which models a score may choose; it does not stop a
-model that you name on the command line); all in
+model that you name for `decide` yourself, while `nexus-runtime run` does follow it); all in
 [environment-variables.md](../configuration/environment-variables.md).
 
 **Exit codes:** 0 ok; 1 on any error (invalid item, model error, a setting that can't be used), with a one-line message

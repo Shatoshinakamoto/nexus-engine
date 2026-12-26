@@ -100,13 +100,36 @@ impl Default for ServerConfig {
     }
 }
 
+/// Fields of [`RuntimeTuningConfig`] that are saved and shown but that no code reads when a model runs. Every answer
+/// that returns the settings lists them, so nobody takes a stored number for a working limit.
+pub const RUNTIME_SETTINGS_NOT_USED_YET: [&str; 8] = [
+    "compute_backend",
+    "kv_cache_dtype",
+    "context_tokens",
+    "batch_size",
+    "ram_budget_mb",
+    "gpu_offload_pct",
+    "mmap_lookahead_horizon_k",
+    "zero_skipping_enabled",
+];
+
+/// The runtime settings a person can save (`/v1/nexus/runtime/config`). What they change today: the `default_*` fields
+/// fill in what a request leaves out, `threads` and `speculative_decoding` do what is written at them, `active_mode`
+/// and `quality_tier` are labels in answers, and `model_size_b_hint` is the size the suggestions are made for. The
+/// rest is saved and nothing reads it: [`RUNTIME_SETTINGS_NOT_USED_YET`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RuntimeTuningConfig {
     pub active_mode: crate::ModelExecutionMode,
     pub quality_tier: String,
     pub compute_backend: String,
     pub kv_cache_dtype: String,
+    /// Threads one calculation shares, from the next start on ([`crate::set_saved_matvec_threads`]); it counts only
+    /// when `threads_set` is true and neither `--cpu-threads` nor the environment gives a count.
     pub threads: usize,
+    /// True once a person saved a thread count, by hand or with suggested settings. State files written before this
+    /// field existed read as `false`, so the example value 4 in them never slows a computer down.
+    #[serde(default)]
+    pub threads_set: bool,
     pub context_tokens: usize,
     pub batch_size: usize,
     pub ram_budget_mb: u64,
@@ -117,6 +140,8 @@ pub struct RuntimeTuningConfig {
     pub default_top_p: f32,
     pub default_max_tokens: usize,
     pub default_repetition_penalty: f32,
+    /// Prompt-lookup drafting for greedy answers from the next request on, while `NEXUS_SPECULATIVE` is not set
+    /// ([`NexusEngine::set_saved_speculation`]). The answer is the same with it on or off.
     pub speculative_decoding: bool,
     pub zero_skipping_enabled: bool,
     pub model_size_b_hint: Option<f64>,
@@ -131,6 +156,7 @@ impl Default for RuntimeTuningConfig {
             compute_backend: "auto".to_string(),
             kv_cache_dtype: "q8_0".to_string(),
             threads: 4,
+            threads_set: false,
             context_tokens: 4096,
             batch_size: 128,
             ram_budget_mb: 2048,
@@ -776,9 +802,12 @@ impl RuntimeAppState {
     /// Loads (or retrieves from cache) a validated `.nexus` model by name.
     pub async fn get_or_load_engine(&self, model_name: &str) -> Result<Arc<NexusEngine>> {
         let clean = validate_model_name(model_name)?;
+        // The saved setting is handed to the engine at every use, so a change counts from the next request on.
+        let draft = self.runtime_config.read().await.speculative_decoding;
         {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
+                eng.set_saved_speculation(draft);
                 self.residency.touch(&clean);
                 self.arbiter_touch(&clean);
                 // NTI-34: a use resets the model's idle TTL clock.
@@ -801,6 +830,7 @@ impl RuntimeAppState {
         {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
+                eng.set_saved_speculation(draft);
                 self.load_flight_counts
                     .1
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -811,7 +841,9 @@ impl RuntimeAppState {
         self.load_flight_counts
             .0
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        self.load_engine_uncached(model_name, clean).await
+        let eng = self.load_engine_uncached(model_name, clean).await?;
+        eng.set_saved_speculation(draft);
+        Ok(eng)
     }
 
     /// UNX-RUN-25: bumps a loaded engine's last-use order in the memory arbiter (the LRU input).
@@ -984,11 +1016,15 @@ impl RuntimeAppState {
                 // UNX-RUN-25: pre-load fit check against the arbiter's cpu ceiling, before any weight is read.
                 let estimate = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(1);
                 self.arbiter_precheck(&clean, estimate).await?;
-                tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
-                    .await
-                    .map_err(|e| {
-                        RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
-                    })??
+                tokio::task::spawn_blocking(move || {
+                    // SECURITY: the reader's message names the file with its whole path; a client sees the file
+                    // name only (CWE-209).
+                    NexusEngine::load_universal(&path, budget).map_err(|e| e.without_folders(&path))
+                })
+                .await
+                .map_err(|e| {
+                    RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
+                })??
             }
             // NFL-1: a name that is not a `.nexus` / `.nxm` file may be a GGUF, safetensors, Ollama or LM Studio
             // model listed for direct loading. SECURITY: the name is matched against that listing only, never
@@ -1019,8 +1055,10 @@ impl RuntimeAppState {
                             is_ollama,
                         ),
                     )?;
-                    let file = crate::direct_load::open_direct_model(&dir, &m)?;
-                    NexusEngine::from_direct_file(file, budget)
+                    // SECURITY: as above, no folder of this computer in the answer (CWE-209).
+                    crate::direct_load::open_direct_model(&dir, &m)
+                        .and_then(|file| NexusEngine::from_direct_file(file, budget))
+                        .map_err(|e| e.without_folders(&m.path))
                 })
                 .await
                 .map_err(|e| {
@@ -1082,7 +1120,8 @@ impl RuntimeAppState {
         let batching = crate::serving::BatchingConfig::from_env();
         // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
         // tokens and NEXUS_PREFIX_CACHE_MIB). SECURITY: off in the p2p-ai profile, where a hit would leak another
-        // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins.
+        // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins. Ephemeral mode keeps
+        // it off whatever the environment says.
         if crate::engine::server_prefix_cache_default(batching.enabled) {
             arc.enable_prefix_cache(crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
         }
@@ -1643,6 +1682,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
+    // SECURITY: the setting names the person's extra model folders with their full paths, which the settings form
+    // needs to show and save them (CWE-200).
+    "/v1/nexus/direct-load",
     "/v1/nexus/tasks",
     // SECURITY: OGEC-7 generator status shows free memory and usage times; owner's app only (CWE-200).
     "/v1/nexus/generators",
@@ -1861,7 +1903,7 @@ pub async fn body_limit_middleware(request: Request, next: Next) -> Response {
                     [(header::CONNECTION, "close")],
                     Json(serde_json::json!({
                         "error": format!(
-                            "the request body is {} B, over the route's {} B cap (UNX-API-14)",
+                            "the request body is {} B, over the route's {} B cap",
                             len, limit
                         )
                     })),
@@ -3182,9 +3224,21 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_slices_configure),
         )
         // Real sweep execution over data slices (owner 2026-11-30): full, cycles, until_answered, incremental.
-        .route("/v1/nexus/sweep/run", post(handle_v1_nexus_sweep_run))
+        // SECURITY: the declared cap of these two routes (`api_surface::LIMIT_SWEEP_BYTES`) also holds for a body that
+        // comes in chunks without a Content-Length, which `body_limit_middleware` cannot measure (CWE-400).
+        .route(
+            "/v1/nexus/sweep/run",
+            post(handle_v1_nexus_sweep_run).layer(DefaultBodyLimit::max(
+                crate::api_surface::LIMIT_SWEEP_BYTES as usize,
+            )),
+        )
         // SWP-14: the same sweep streamed as Server-Sent Events (one event per cycle).
-        .route("/v1/nexus/sweep/stream", post(handle_v1_nexus_sweep_stream))
+        .route(
+            "/v1/nexus/sweep/stream",
+            post(handle_v1_nexus_sweep_stream).layer(DefaultBodyLimit::max(
+                crate::api_surface::LIMIT_SWEEP_BYTES as usize,
+            )),
+        )
         // SWP-C6: write a new model file with retrieval defaults (management token).
         .route(
             "/v1/nexus/retrieval/model-defaults",
@@ -4228,9 +4282,18 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
 
 /// Starts the `nexus-runtime` Axum HTTP/SSE server bound to `config.host:config.port`.
 ///
+/// Prints "listening on" once the port is open, so the line is never shown for an address that is refused or in use.
+///
 /// # Security
-/// Binds to `127.0.0.1:11436` by default (`NIST SC-7`).
+/// Binds to `127.0.0.1:11436` by default (`NIST SC-7`). Another address than loopback is refused before a folder is
+/// made or a background task starts.
 pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
+    let addr: SocketAddr = format!("{}:{}", config.host, config.port)
+        .parse()
+        .map_err(|e| RuntimeError::InvalidInput(format!("invalid bind address: {e}")))?;
+    // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
+    nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
+        .map_err(RuntimeError::InvalidInput)?;
     if !config.models_dir.exists() {
         fs::create_dir_all(&config.models_dir)?;
     }
@@ -4243,6 +4306,12 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         config.ram_budget_mb,
         Some(state_path),
     );
+    // A thread count saved in the runtime settings is the default of this process. Set before any model loads;
+    // --cpu-threads, NEXUS_MATVEC_THREADS and NEXUS_ECO=1 win over it.
+    let saved = app_state.runtime_config.get_mut();
+    if saved.threads_set {
+        crate::set_saved_matvec_threads(saved.threads);
+    }
     // `UNX-API-06`: an optional management token from the environment; when
     // set, management routes refuse unauthorised calls.
     app_state.management_token = std::env::var("NEXUS_MANAGEMENT_TOKEN")
@@ -4306,18 +4375,15 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         None => None,
     };
 
-    let addr: SocketAddr = format!("{}:{}", config.host, config.port)
-        .parse()
-        .map_err(|e| RuntimeError::InvalidInput(format!("invalid bind address: {e}")))?;
-
-    // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
-    nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
-        .map_err(RuntimeError::InvalidInput)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     // NTI-107: remember the bound port so in-process features (the catdb notebook) can reach this runtime's own
     // chat route over loopback. Only the port is kept; nothing is exposed.
     if let Ok(a) = listener.local_addr() {
         let _ = SELF_PORT.set(a.port());
+        eprintln!(
+            "[nexus-runtime] listening on http://{a} (models_dir={})",
+            config.models_dir.display()
+        );
     }
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     // LAT-B7: TCP_NODELAY on accepted sockets, so each small SSE / NDJSON token frame is sent at once instead of
@@ -6314,9 +6380,11 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
         };
         let (fmt, family, policy, digest, display_name) = match UniversalContainer::open(&path) {
             Ok(UniversalContainer::NxmV2(opened)) => {
+                // A v2.1 composite has the same magic as a v2 file; the list says which one it is.
+                let nxm_format = nexus_ollama::composite_v21::nxm_format_name(&path);
                 if let Some(ref nf) = opened.embedded_nexus {
                     (
-                        "nxm-v2",
+                        nxm_format,
                         nf.manifest().architecture.family.clone(),
                         nf.manifest().source.quant_policy.clone(),
                         hex::encode(opened.global_merkle_root),
@@ -6327,7 +6395,7 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                         serde_json::from_str(&opened.seg0_superblock_json)
                             .unwrap_or_else(|_| serde_json::json!({}));
                     (
-                        "nxm-v2",
+                        nxm_format,
                         super_val["family"]
                             .as_str()
                             .unwrap_or("nexus-nxm-v2")
@@ -7858,14 +7926,16 @@ fn map_container_error(e: nexus_ollama::Error) -> RuntimeError {
 /// # Security
 /// `path` must already be resolved inside `models_dir` (`resolve_model_path`, CWE-22).
 /// The loader refuses unknown magic and name/content mismatches (CWE-20, CWE-436) and
-/// caps `.nxm` reads at [`MAX_NXM_INSPECT_BYTES`] (CWE-400).
+/// caps `.nxm` reads at [`MAX_NXM_INSPECT_BYTES`] (CWE-400). An error names the file without its folders (CWE-209).
 fn open_model_container(path: &Path) -> Result<OpenedContainer> {
-    open_container(path, MAX_NXM_INSPECT_BYTES).map_err(map_container_error)
+    open_container(path, MAX_NXM_INSPECT_BYTES)
+        .map_err(|e| map_container_error(e).without_folders(path))
 }
 
-/// The container kind of a resolved model file, read from its magic (`UNX-FMT-02`).
+/// The container kind of a resolved model file, read from its magic (`UNX-FMT-02`). An error names the file without
+/// its folders (CWE-209).
 fn container_kind(path: &Path) -> Result<ContainerKind> {
-    sniff_container_file(path).map_err(map_container_error)
+    sniff_container_file(path).map_err(|e| map_container_error(e).without_folders(path))
 }
 
 /// Kind used only to label a file in a listing: its magic when readable, else what its
@@ -7885,12 +7955,13 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
             .summary(&state.models_dir, &relative_name(&path));
         match UniversalContainer::open(&path) {
             Ok(UniversalContainer::NxmV2(opened)) => {
+                let nxm_format = nexus_ollama::composite_v21::nxm_format_name(&path);
                 if let Some(ref nf) = opened.embedded_nexus {
                     let m = nf.manifest();
                     let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
                     items.push(NexusModelSummary {
                         name: format!("{name}.nxm"),
-                        format: "nxm-v2".to_string(),
+                        format: nxm_format.to_string(),
                         file_size_bytes: opened.file_size_bytes,
                         architecture_kind: format!("{:?}", m.architecture.kind),
                         family: m.architecture.family.clone(),
@@ -7916,7 +7987,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     let hidden = super_val["hidden_size"].as_u64().unwrap_or(0) as usize;
                     items.push(NexusModelSummary {
                         name: format!("{name}.nxm"),
-                        format: "nxm-v2".to_string(),
+                        format: nxm_format.to_string(),
                         file_size_bytes: opened.file_size_bytes,
                         // Page 09 section 6, change 2 (UNX-DOC-07): file-derived or "unknown"/null, not constants.
                         architecture_kind: superblock_str(&super_val, "architecture_kind"),
@@ -8041,7 +8112,10 @@ async fn handle_nexus_models_inspect(
         Ok(e) => serde_json::to_value(&e.record).unwrap_or(serde_json::Value::Null),
         Err(e) => serde_json::json!({ "error": e.message() }),
     };
-    match UniversalContainer::open(&path).map_err(map_container_error)? {
+    // SECURITY: a refusal names the file without its folders (CWE-209).
+    match UniversalContainer::open(&path)
+        .map_err(|e| map_container_error(e).without_folders(&path))?
+    {
         UniversalContainer::NxmV2(opened) => {
             let superblock: serde_json::Value = serde_json::from_str(&opened.seg0_superblock_json)
                 .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg0_superblock_json }));
@@ -8051,7 +8125,7 @@ async fn handle_nexus_models_inspect(
             .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg1_execution_dag_json }));
             let mut body = serde_json::json!({
                 "model": clean,
-                "format": "nxm-v2",
+                "format": nexus_ollama::composite_v21::nxm_format_name(&path),
                 "file_size_bytes": opened.file_size_bytes,
                 "extension_mismatch": opened.extension_mismatch,
                 "encrypted_segments_mask": opened.encrypted_segments_mask,
@@ -8251,7 +8325,8 @@ async fn handle_nexus_models_convert(
 
     let policy = match req.policy.as_deref() {
         Some(p) => QuantPolicy::from_str(p).map_err(RuntimeError::from)?,
-        None => QuantPolicy::TernaryHybrid,
+        // The same default as `nexus-ollama compile`: a ternary policy must be asked for by name.
+        None => QuantPolicy::Q8_0,
     };
     let requested_fmt = match req.format.as_deref() {
         Some(f) => OutputContainerFormat::from_str(f).map_err(RuntimeError::from)?,
@@ -8629,6 +8704,20 @@ fn check_download_job(
     Ok(Some(id.to_string()))
 }
 
+/// Lets a component of a composite pack only files that are inside the models folder, for the `create`, `add` and
+/// `replace` ops of `POST /v1/nexus/composites/operate`. The paths become the real paths of the files.
+///
+/// # Security
+/// The packed bytes go into a container that the caller can read back, so a path to any other file of the computer
+/// would give that file away (CWE-22, CWE-59, CWE-73). See `models_folder_file`.
+fn confine_packed_files(
+    models_dir: &Path,
+    input: &mut nexus_ollama::composite_v21::ComponentAddInput,
+) -> std::result::Result<(), ApiError> {
+    crate::models_folder_file::confine_component(models_dir, &mut input.source)
+        .map_err(|e| ApiError(RuntimeError::Security(e.to_string())))
+}
+
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
 /// a `.nxm` v2.1 composite. The composite is resolved inside `models_dir`
 /// (`CWE-22`); the component store lives at `models_dir/.nexus-composite-store`
@@ -8694,7 +8783,7 @@ async fn handle_composites_operate(
             let uuid = req.uuid.as_deref().ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("create needs `uuid`".into()))
             })?;
-            let inputs: Vec<cv21::ComponentAddInput> =
+            let mut inputs: Vec<cv21::ComponentAddInput> =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "create needs a `components` array".into(),
@@ -8705,6 +8794,9 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            for input in &mut inputs {
+                confine_packed_files(&state.models_dir, input)?;
+            }
             let opened = cv21::create_composite(
                 &path,
                 uuid,
@@ -8724,7 +8816,7 @@ async fn handle_composites_operate(
         }
         "add" => {
             let path = resolve(&req.model)?;
-            let input: cv21::ComponentAddInput =
+            let mut input: cv21::ComponentAddInput =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "add needs a `components` object".into(),
@@ -8735,6 +8827,7 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            confine_packed_files(&state.models_dir, &mut input)?;
             let opened = cv21::add_component(&path, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "add",
@@ -8763,7 +8856,7 @@ async fn handle_composites_operate(
                     "replace needs `component_id`".into(),
                 ))
             })?;
-            let input: cv21::ComponentAddInput =
+            let mut input: cv21::ComponentAddInput =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "replace needs a `components` object".into(),
@@ -8774,6 +8867,7 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            confine_packed_files(&state.models_dir, &mut input)?;
             let opened = cv21::replace_component(&path, id, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "replace",
@@ -9376,7 +9470,7 @@ async fn handle_jobs_production_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "a production job runs under the supervisor with the UNX-SR-24 isolation and bounds; poll GET /v1/nexus/jobs/:job_id for progress",
+            "note": "the production job is in the queue and runs under the supervisor; poll GET /v1/nexus/jobs/:job_id for progress",
         })),
     )
         .into_response()
@@ -9919,10 +10013,14 @@ async fn handle_jobs_native_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    // SECURITY: growth limits cover native training too (storage cap, free-disk floor).
+    // SECURITY: growth limits cover native training (storage cap, free-disk floor) and native merges
+    // (parameter cap, storage cap, free-disk floor).
     if let Some(refused) =
         training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await
     {
+        return refused;
+    }
+    if let Some(refused) = merge_growth_refusal(&state, &req.job.work).await {
         return refused;
     }
     let record = match crate::production_job::submit_production_job_with(
@@ -9956,7 +10054,7 @@ async fn handle_jobs_native_post(
         .into_response()
 }
 
-/// `POST /v1/nexus/jobs/fuse` body: the desktop's "Fuse & merge" step
+/// `POST /v1/nexus/jobs/fuse` body: the Merge step of the desktop's Model Workshop
 /// (mock audit MA-05). The runtime resolves the models, computes their
 /// digests and sizes the caps, then submits a native `fuse` job.
 #[derive(Debug, Deserialize)]
@@ -10079,6 +10177,10 @@ async fn handle_jobs_fuse_post(
     if let Err(e) = work.validate() {
         return refuse(e.to_string());
     }
+    // SECURITY: the growth limits are asked first, so a refused fuse does not hash many gigabytes (CWE-770).
+    if let Some(refused) = merge_growth_refusal(&state, &work).await {
+        return refused;
+    }
     // Digests and sizes: the runner re-hashes every byte before it fuses.
     let all: Vec<String> = paths.iter().cloned().chain(base.iter().cloned()).collect();
     let measured = tokio::task::spawn_blocking(
@@ -10159,11 +10261,6 @@ async fn handle_jobs_fuse_post(
         device: "cpu".into(),
         confirmed: req.confirmed,
     };
-    if let Some(refused) =
-        training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await
-    {
-        return refused;
-    }
     let record = match crate::production_job::submit_production_job_with(
         &state.jobs,
         &state.models_dir,
@@ -10489,7 +10586,7 @@ async fn handle_jobs_preview_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the render refuses honestly until a backend serves it (UNX-D6); the queue, the scheduling and the record are real (UNX-RUN-08)",
+            "note": "the job waits in the queue; without an installed backend for this kind it ends with a refusal and makes no preview",
         })),
     ))
 }
@@ -10573,7 +10670,7 @@ async fn handle_jobs_array_post(
         Json(serde_json::json!({
             "job": record,
             "children": children,
-            "note": "each child is a real conversion job reported individually; the parent completes when all children are terminal (UNX-RUN-08)",
+            "note": "each child is a real conversion job reported individually; the parent completes when every child has ended",
         })),
     ))
 }
@@ -11371,7 +11468,7 @@ async fn handle_jobs_image_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); a text-to-image job renders through the installed native image backend and the finished record names the stored output (output_id); with no backend the render refuses honestly (UNX-D6)",
+            "note": "the image job reports progress per stage and can be cancelled; a text-to-image job renders through the installed native image backend and the finished record names the stored output (output_id); without an installed backend the job ends with a refusal and no picture is made",
         })),
     ))
 }
@@ -11516,7 +11613,7 @@ async fn handle_jobs_video_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the video job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
+            "note": "the video job reports progress per stage and can be cancelled; the completed artifact is a digest-keyed file handle with its generation record; without an installed backend the job ends with a refusal and no clip is made",
         })),
     ))
 }
@@ -11571,7 +11668,7 @@ async fn handle_jobs_audio_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the audio job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
+            "note": "the audio job reports progress per stage and can be cancelled; the completed artifact is a digest-keyed file handle with its generation record; without an installed backend the job ends with a refusal and no sound is made",
         })),
     ))
 }
@@ -11616,9 +11713,9 @@ pub(crate) async fn start_embed_job(
         "previous_space": previous,
         "reindex": reindex,
         "note": if reindex {
-            "the embedder changed: every stored vector is dropped and re-embedded (UNX-RUN-26)"
+            "the embedder changed: every stored vector is dropped and re-embedded"
         } else {
-            "texts without a vector are embedded with the runtime's embedder (UNX-RUN-14)"
+            "texts without a vector are embedded with the runtime's embedder"
         },
     }))
 }
@@ -12654,6 +12751,7 @@ fn growth_limits_view(
                 "POST /v1/nexus/grow/determined-size (live sweep growth)",
                 "POST /v1/nexus/distributed/grow (live distributed growth)",
                 "train and fine-tune production jobs (checkpoint disk budget)",
+                "merge, fuse and LoRA-merge jobs, and the big-model fuse (size of the result, before the write)",
             ],
         }),
         // SECURITY: the reason is a fixed validation message (no paths, CWE-209).
@@ -12764,13 +12862,19 @@ async fn handle_v1_nexus_training_passive_get(
     let now = crate::nxu::unix_now();
     let view = tokio::task::spawn_blocking(move || {
         use crate::passive_train as pt;
+        // One reading for the numbers below and for `waiting_for`, so that they agree.
+        let inputs = pt::GateInputs {
+            idle_secs: rt.idle_secs(now),
+            on_ac_power: pt::on_ac_power(),
+            requests_in_flight: rt.in_flight(),
+        };
         let sched = serde_json::json!({
             "loop_enabled": rt.loop_enabled,
             "tick_seconds": crate::passive_scheduler::tick_seconds(),
             "running": rt.is_running(),
-            "idle_seconds": rt.idle_secs(now),
-            "requests_in_flight": rt.in_flight(),
-            "on_ac_power": pt::on_ac_power(),
+            "idle_seconds": inputs.idle_secs,
+            "requests_in_flight": inputs.requests_in_flight,
+            "on_ac_power": inputs.on_ac_power,
         });
         let Some(path) = rt.policy_path.clone() else {
             return serde_json::json!({"ok": true, "scheduler": sched, "policy": null, "models": []});
@@ -12787,6 +12891,8 @@ async fn handle_v1_nexus_training_passive_get(
                             "id": m.id, "enabled": m.enabled, "kind": m.kind,
                             "runs": st.runs, "generations": st.generations,
                             "minutes_used_today": st.minutes_used_on(now.div_euclid(86_400)),
+                            // Why the loop does not start this model now; null when it may start.
+                            "waiting_for": pt::waiting_for(&p, &st, &m.id, now, inputs),
                         })
                     })
                     .collect();
@@ -12871,9 +12977,39 @@ async fn handle_v1_nexus_training_runs(
     Json(serde_json::json!({"runs": state.passive.recent()}))
 }
 
+/// Refuses a merge, fuse or LoRA merge whose result does not fit the growth
+/// limits, before the job exists. Parameters and bytes come from the tensor
+/// table of the first input, so nothing large is read.
+///
+/// An input that cannot be read is no refusal here: the submit step and the
+/// runner refuse it with their own reason. `run_native_job` repeats this check
+/// for every route (`CWE-770`, NIST SC-5).
+async fn merge_growth_refusal(
+    state: &RuntimeAppState,
+    work: &crate::native_work::NativeWork,
+) -> Option<Response> {
+    let work = work.clone();
+    let limits = state.growth_limits.read().await.clone();
+    let models_dir = state.models_dir.clone();
+    let checked = tokio::task::spawn_blocking(move || match work.planned_model_size() {
+        Ok(Some(size)) => crate::native_work::check_merge_limits(size, &limits, &models_dir),
+        _ => Ok(()),
+    })
+    .await
+    .unwrap_or_else(|_| Err("merge refused: the models could not be read".into()));
+    checked.err().map(|e| {
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "error": e })),
+        )
+            .into_response()
+    })
+}
+
 /// Refuses a train / fine-tune job whose checkpoint disk budget does not fit
 /// the growth storage cap or the free-disk floor on the models drive
 /// (owner 2026-11-30: background training must respect the same caps).
+/// Merges are checked by `merge_growth_refusal`.
 async fn training_growth_refusal(
     state: &RuntimeAppState,
     kind: crate::production_job::ProductionJobKind,
@@ -13707,6 +13843,13 @@ async fn handle_v1_nexus_neuro_set(
         )
         .into());
     }
+    // SECURITY: fail closed for the same reason (CWE-754): `tpred` without predictors runs the full model, yet it was
+    // accepted and shown as on.
+    if matches!(mode, Some(crate::neuro_gate::GateMode::TrainedPredict(_)))
+        && eng.trained_predictor_layers() == 0
+    {
+        return Err(RuntimeError::InvalidInput(crate::neuro_gate::TPRED_UNTRAINED.into()).into());
+    }
     if let Some(mode) = mode {
         let mut g = eng.activation_gate();
         g.mode = mode;
@@ -13742,6 +13885,8 @@ async fn handle_v1_nexus_safeguards_toggle(
     let total_safeguards = reg.safeguards.len();
     let latest_audit = reg.audit_log.last().cloned();
     drop(reg);
+    // Strict Offline Mode may just have been switched on.
+    crate::remote_records::keep_offline_when_strict(&state).await;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({
         "status": "updated",
@@ -13777,6 +13922,8 @@ async fn handle_v1_nexus_safeguards_profile(
         "audit_log": reg.audit_log,
     });
     drop(reg);
+    // The strict profile switches Strict Offline Mode on.
+    crate::remote_records::keep_offline_when_strict(&state).await;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(payload))
 }
@@ -13830,6 +13977,27 @@ struct RuntimeConfigUpdateRequest {
     model_size_b_hint: Option<f64>,
 }
 
+/// What the saved settings do in this process, for every answer that returns them: the fields nothing reads yet, the
+/// thread count and the drafter in use now, and whether a saved thread count still waits for the next start.
+///
+/// Security: numbers and fixed names only; no paths and no environment text (CWE-200).
+fn runtime_config_effects(cfg: &RuntimeTuningConfig) -> serde_json::Value {
+    let threads = crate::matvec_threads();
+    // The batching scheduler never drafts, whatever the settings say.
+    let drafter = if crate::serving::BatchingConfig::from_env().enabled {
+        "off"
+    } else {
+        crate::engine::speculation_in_use(cfg.speculative_decoding)
+    };
+    serde_json::json!({
+        "saved_not_used_yet": RUNTIME_SETTINGS_NOT_USED_YET,
+        "threads_in_use": threads,
+        "threads_after_restart": cfg.threads_set
+            && cfg.threads.min(crate::MATVEC_MAX_THREADS) != threads,
+        "speculative_decoding_in_use": drafter,
+    })
+}
+
 async fn handle_v1_nexus_runtime_config_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {
@@ -13838,6 +14006,7 @@ async fn handle_v1_nexus_runtime_config_get(
     Json(serde_json::json!({
         "ok": true,
         "hardware": state.hardware,
+        "effects": runtime_config_effects(&cfg),
         "runtime_config": cfg,
         "auto_matrix": matrix,
     }))
@@ -13847,7 +14016,9 @@ async fn handle_v1_nexus_runtime_config_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RuntimeConfigUpdateRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    let mut cfg = state.runtime_config.write().await;
+    let mut stored = state.runtime_config.write().await;
+    // Changes go to a copy first, so a request with one bad value changes nothing (CWE-20).
+    let mut cfg = stored.clone();
     if let Some(mode) = req.active_mode {
         cfg.active_mode = mode;
     }
@@ -13890,6 +14061,7 @@ async fn handle_v1_nexus_runtime_config_post(
             );
         }
         cfg.threads = threads;
+        cfg.threads_set = true;
     }
     if let Some(ctx) = req.context_tokens {
         if !(256..=1_048_576).contains(&ctx) {
@@ -13997,11 +14169,13 @@ async fn handle_v1_nexus_runtime_config_post(
     }
 
     let updated = cfg.clone();
-    drop(cfg);
+    *stored = cfg;
+    drop(stored);
     let persisted = state.persist_fourth_mode_state().await?.is_some();
     Ok(Json(serde_json::json!({
         "ok": true,
         "persisted": persisted,
+        "effects": runtime_config_effects(&updated),
         "runtime_config": updated,
     })))
 }
@@ -14082,6 +14256,7 @@ async fn handle_v1_nexus_auto_plan(
                     if let Ok(n) = v.parse::<usize>() {
                         if (1..=512).contains(&n) {
                             cfg.threads = n;
+                            cfg.threads_set = true;
                             applied_fields.push("threads");
                         }
                     }
@@ -14114,6 +14289,7 @@ async fn handle_v1_nexus_auto_plan(
         "settings": settings,
         "applied_fields": applied_fields,
         "env_lines": env_lines,
+        "effects": runtime_config_effects(&current),
         "runtime_config": current,
     })))
 }
@@ -14143,6 +14319,7 @@ async fn handle_v1_nexus_auto_configure(
         cfg.compute_backend = recommended.compute_backend.clone();
         cfg.kv_cache_dtype = recommended.kv_cache_dtype.clone();
         cfg.threads = recommended.threads;
+        cfg.threads_set = true;
         cfg.context_tokens = recommended.context_tokens;
         cfg.batch_size = recommended.batch_size;
         cfg.ram_budget_mb = recommended.ram_budget_mb;
@@ -14166,6 +14343,7 @@ async fn handle_v1_nexus_auto_configure(
         "persisted": persisted,
         "hardware": state.hardware,
         "recommended": recommended,
+        "effects": runtime_config_effects(&current),
         "runtime_config": current,
         "matrix": matrix,
     })))
@@ -14187,6 +14365,7 @@ async fn handle_v1_nexus_runtime_config_reset(
         "ok": true,
         "reset": true,
         "persisted": persisted,
+        "effects": runtime_config_effects(&cfg),
         "runtime_config": cfg,
     })))
 }
@@ -14265,6 +14444,7 @@ async fn handle_v1_nexus_tune_for_device(
             cfg.compute_backend = rec.compute_backend.clone();
             cfg.kv_cache_dtype = rec.kv_cache_dtype.clone();
             cfg.threads = rec.threads;
+            cfg.threads_set = true;
             cfg.context_tokens = rec.context_tokens;
             cfg.batch_size = rec.batch_size;
             cfg.ram_budget_mb = rec.ram_budget_mb;
@@ -14289,6 +14469,7 @@ async fn handle_v1_nexus_tune_for_device(
         "persisted": persisted,
         "hardware": state.hardware,
         "plan": plan,
+        "effects": runtime_config_effects(&current),
         "runtime_config": current,
     })))
 }
@@ -14695,7 +14876,9 @@ async fn handle_v1_nexus_format_verify(
                 "unified_capabilities": derived,
             })));
         }
-        let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
+        // SECURITY: a refusal names the file without its folders (CWE-209).
+        let nf =
+            NexusFile::open(&path).map_err(|e| RuntimeError::from(e).without_folders(&path))?;
         let derived = explained_opt
             .as_ref()
             .map(|ex| nexus_detect::lineage_and_fit::derive_legacy_nexus_capabilities(&ex.record))
@@ -14715,7 +14898,7 @@ async fn handle_v1_nexus_format_verify(
     // Synthetic universal .nexus + SafeTensors-NX + .nxm v2 conversion & integrity pipeline self-check
     let policy = match req.policy.as_deref() {
         Some(p) => QuantPolicy::from_str(p).map_err(RuntimeError::from)?,
-        None => QuantPolicy::TernaryHybrid,
+        None => QuantPolicy::Q8_0,
     };
     let group_size = req.group_size.unwrap_or(128).clamp(32, 256);
 
@@ -15016,6 +15199,9 @@ mod tests {
             "/v1/nexus/datasets/ledger",
             // Consent records name real people (2026-12-13).
             "/v1/nexus/media/consent",
+            // The direct-load setting holds full folder paths, its listing names installed models.
+            "/v1/nexus/direct-load",
+            "/v1/nexus/direct-load/models",
             // The fit grades and the installed items show what is on this computer (CSH-44, CSH-46).
             "/v1/nexus/swarm/share/fit",
             "/v1/nexus/swarm/share/installed",
@@ -15822,6 +16008,19 @@ mod tests {
         )
         .await;
         assert!(bad_threads.is_err());
+        // One bad value among good ones: the whole request is refused and nothing changes.
+        let before = state.runtime_config.read().await.clone();
+        let half_bad = handle_v1_nexus_runtime_config_post(
+            State(Arc::clone(&state)),
+            Json(RuntimeConfigUpdateRequest {
+                threads: Some(2),
+                default_top_p: Some(9.0),
+                ..Default::default()
+            }),
+        )
+        .await;
+        assert!(half_bad.is_err());
+        assert_eq!(*state.runtime_config.read().await, before);
 
         let Json(manual_res) = handle_v1_nexus_runtime_config_post(
             State(Arc::clone(&state)),
@@ -15847,6 +16046,29 @@ mod tests {
             manual_res["runtime_config"]["context_tokens"],
             serde_json::json!(12_288)
         );
+        // The answer says which saved fields nothing uses, and what is in use now.
+        assert_eq!(
+            manual_res["runtime_config"]["threads_set"],
+            serde_json::json!(true)
+        );
+        let effects = &manual_res["effects"];
+        let unused = effects["saved_not_used_yet"].as_array().unwrap();
+        assert!(unused.contains(&serde_json::json!("gpu_offload_pct")));
+        for name in unused {
+            let field = name.as_str().unwrap();
+            assert!(
+                !manual_res["runtime_config"][field].is_null(),
+                "{field} is not a settings field"
+            );
+        }
+        for used in ["threads", "speculative_decoding", "default_temperature"] {
+            assert!(!unused.contains(&serde_json::json!(used)), "{used}");
+        }
+        assert_eq!(
+            effects["threads_in_use"],
+            serde_json::json!(crate::matvec_threads())
+        );
+        assert!(effects["speculative_decoding_in_use"].is_string());
 
         // Reload fresh RuntimeAppState and confirm persistence
         let restored = Arc::new(RuntimeAppState::with_persistence(
@@ -15871,6 +16093,17 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    /// The thread count of a state file that was written before `threads_set` existed is the built-in example value 4
+    /// unless somebody changed it, so it must not limit the computer after an update.
+    #[test]
+    fn an_older_saved_thread_count_is_not_applied() {
+        let mut old = serde_json::to_value(RuntimeTuningConfig::default()).unwrap();
+        old.as_object_mut().unwrap().remove("threads_set");
+        let read: RuntimeTuningConfig = serde_json::from_value(old).unwrap();
+        assert_eq!(read.threads, 4);
+        assert!(!read.threads_set);
     }
 
     #[tokio::test]
@@ -16093,6 +16326,7 @@ mod tests {
     fn provider_remote_record_json(tail: u64) -> serde_json::Value {
         let sniff = nexus_detect::sniff::SniffReport {
             format: Some("safetensors".into()),
+            format_version: None,
             trust: Some(nexus_detect::sniff::Trust::Derived),
             safety_class: Some(nexus_detect::registry::SafetyClass::S0),
             default_action: None,
@@ -16689,7 +16923,10 @@ mod tests {
                 "image-adapters"
             ]
         );
-        assert!(contract["done_when"].as_str().unwrap().contains("G1 to G4"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("four declared tasks"));
         assert!(contract["worker_dialect"]["api"]
             .as_str()
             .unwrap()
@@ -17551,7 +17788,7 @@ mod tests {
         assert!(contract["honest_boundary"]
             .as_str()
             .unwrap()
-            .contains("UNX-D6"));
+            .contains("loaded speech backend"));
         assert!(contract["done_when"]
             .as_str()
             .unwrap()
@@ -17575,7 +17812,7 @@ mod tests {
         assert!(refused_json["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("barge-in semantics"));
+            .contains("no audio was handled"));
 
         server_task.abort();
         let _ = server_task.await;
@@ -17628,7 +17865,7 @@ mod tests {
             start_json["note"]
                 .as_str()
                 .unwrap()
-                .contains("generation record (UNX-SEC-08)"),
+                .contains("with its generation record"),
             "{start_json}"
         );
         let done = wait_job_terminal(&client, &base_url, &video_id).await;
@@ -18364,6 +18601,47 @@ mod tests {
         );
         let created_json: serde_json::Value = created.json().await.unwrap();
         assert_eq!(created_json["components"], 2, "{created_json}");
+
+        // A component can only pack files of the models folder: any other
+        // file would come out again inside the container (CWE-22, CWE-73).
+        let before = fs::read(&dir_path).unwrap();
+        let (outside, bad_paths) = paths_outside_the_models_folder("sec14", &base_dir, b"private");
+        for path in &bad_paths {
+            let component = |source: serde_json::Value| {
+                serde_json::json!({
+                    "id": "leak", "name": "Leak", "role": "adapter",
+                    "format": "safetensors", "required": false,
+                    "view": null, "props": {}, "tag-record": null,
+                    "license": null, "source": source
+                })
+            };
+            let one = component(serde_json::json!({ "packed-file": path }));
+            let files = serde_json::json!({ "packed-file-set": ["sketch.safetensors", path] });
+            let set = component(files);
+            for body in [
+                serde_json::json!({ "op": "add", "model": "sec14_comp.nxm", "components": one }),
+                serde_json::json!({ "op": "add", "model": "sec14_comp.nxm", "components": set }),
+                serde_json::json!({
+                    "op": "replace", "model": "sec14_comp.nxm", "component_id": "sketch",
+                    "components": one
+                }),
+                serde_json::json!({
+                    "op": "create", "output_name": "sec14_comp.nxm",
+                    "uuid": "01234567-89ab-4cde-8f01-314141000002", "components": [one]
+                }),
+            ] {
+                let refused = operate(body, &client, base_url.clone()).await;
+                assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST, "{path}");
+                let answer = refused.text().await.unwrap();
+                assert!(answer.contains("inside the models folder"), "{answer}");
+            }
+        }
+        assert_eq!(
+            fs::read(&dir_path).unwrap(),
+            before,
+            "the container is unchanged"
+        );
+        let _ = fs::remove_dir_all(&outside);
 
         // Export the bill from the live route (create starts with no
         // bindings or pipelines; the structural rows are exercised in the
@@ -19215,6 +19493,44 @@ mod tests {
         let _ = fs::remove_dir_all(&base_dir);
     }
 
+    /// Makes a file with `bytes` beside the models folder and gives the paths a caller could use to reach it or
+    /// another place outside: a full path, `..`, network paths, a missing file, and on Unix two links.
+    ///
+    /// Returns the folder to delete afterwards and the paths.
+    fn paths_outside_the_models_folder(
+        tag: &str,
+        models_dir: &Path,
+        bytes: &[u8],
+    ) -> (PathBuf, Vec<String>) {
+        let outside = std::env::temp_dir().join(format!(
+            "nexus_rt_outside_{tag}_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&outside).unwrap();
+        let file = outside.join("outside.bin");
+        fs::write(&file, bytes).unwrap();
+        let folder_name = outside.file_name().unwrap().to_str().unwrap().to_string();
+        #[allow(unused_mut)] // only Unix adds the two links
+        let mut paths = vec![
+            file.to_string_lossy().into_owned(),
+            outside.join("no-such-file").to_string_lossy().into_owned(),
+            format!("../{folder_name}/outside.bin"),
+            r"\\files.example\share\outside.bin".to_string(),
+            "//files.example/share/outside.bin".to_string(),
+            models_dir.to_string_lossy().into_owned(),
+        ];
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&file, models_dir.join("file-link")).unwrap();
+            std::os::unix::fs::symlink(&outside, models_dir.join("folder-link")).unwrap();
+            paths.push("file-link".to_string());
+            paths.push("folder-link/outside.bin".to_string());
+        }
+        (outside, paths)
+    }
+
     #[tokio::test]
     async fn test_cmp12_produced_component_http() {
         // `UNX-CMP-12`: a produced output enters the store as a new component
@@ -19408,6 +19724,46 @@ mod tests {
         .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
+        // 6b. Only a file inside the models folder is taken (CWE-22, CWE-73).
+        // The file outside has the right bytes, so only its place can be the
+        // reason; nothing of it may be in the store afterwards.
+        let (outside, bad_paths) = paths_outside_the_models_folder("cmp12", &base_dir, out_bytes);
+        let mut refusals = std::collections::BTreeSet::new();
+        for path in &bad_paths {
+            let r = register(serde_json::json!({
+                "record": record(vec!["commercial-allowed".to_string()]),
+                "output_path": path,
+                "component_id": "comp-outside",
+            }))
+            .await
+            .unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+                "{path}"
+            );
+            let body: serde_json::Value = r.json().await.unwrap();
+            refusals.insert(body["error"].as_str().unwrap().to_string());
+        }
+        // SECURITY: one text for all of them, so a caller cannot find out which files exist (CWE-203).
+        assert_eq!(refusals.len(), 1, "{refusals:?}");
+        assert!(!state
+            .produced_components
+            .read()
+            .await
+            .components
+            .contains_key("comp-outside"));
+        // A name inside the models folder is enough.
+        let r = register(serde_json::json!({
+            "record": record(vec!["commercial-allowed".to_string()]),
+            "output_path": "adapter.bin",
+            "component_id": "comp-by-name",
+        }))
+        .await
+        .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let _ = fs::remove_dir_all(&outside);
+
         // 7. The component routes are management-guarded.
         assert!(is_management_request(
             &Method::POST,
@@ -19527,6 +19883,30 @@ mod tests {
         let body: serde_json::Value = r.json().await.unwrap();
         let binding_id = body["binding"]["binding_id"].as_str().unwrap().to_string();
         assert_eq!(body["binding"]["status"], "bound");
+
+        // 1b. A merged file outside the models folder is refused and nothing
+        // is copied into the store (CWE-22, CWE-73); the pair stays bound.
+        let (outside, bad_paths) = paths_outside_the_models_folder("cmp13", &base_dir, out_bytes);
+        for path in &bad_paths {
+            let r = post(
+                "/v1/nexus/adapters/merge",
+                serde_json::json!({
+                    "binding_id": binding_id, "output_path": path, "record": record,
+                }),
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+                "{path}"
+            );
+            let body: serde_json::Value = r.json().await.unwrap();
+            let error = body["error"].as_str().unwrap();
+            assert!(error.contains("inside the models folder"), "{error}");
+        }
+        assert!(!base_dir.join(".nexus-composite-store").exists());
+        let _ = fs::remove_dir_all(&outside);
 
         // 2. Merge the adapter into a new component with a production record.
         let r = post(
@@ -21386,7 +21766,7 @@ struct SweepRunRequest {
     /// SWP-15/16: sweep stored data or a confined folder instead of sending text.
     #[serde(default)]
     source: Option<SweepSourceSpec>,
-    /// Slice size for `text` (200..=16000, default 1500).
+    /// Slice size for `text` (200..=16000). Default: 1500, or larger when the text would make too many slices.
     #[serde(default)]
     slice_chars: Option<usize>,
     /// Request-level options (merged over runtime settings and model defaults).
@@ -21476,10 +21856,14 @@ async fn prepare_sweep(
         (None, Some(t), None) => {
             if t.len() > crate::sweep_exec::MAX_TOTAL_BYTES {
                 return Err(ApiError(RuntimeError::InvalidInput(
-                    "text is too large".into(),
+                    "text is too large: one sweep takes at most 8 MiB".into(),
                 )));
             }
-            crate::sweep_exec::chunk_text("text", &t, req.slice_chars.unwrap_or(1500))?
+            // Without a chosen size the slices grow with the text, so 8 MiB still fits the slice count.
+            let size = req
+                .slice_chars
+                .unwrap_or_else(|| crate::sweep_exec::slice_chars_for(&t));
+            crate::sweep_exec::chunk_text("text", &t, size)?
         }
         (None, None, Some(SweepSourceSpec::Document(id))) => {
             let idx = state.documents.read().await;
@@ -21852,8 +22236,10 @@ async fn handle_v1_nexus_retrieval_model_defaults(
     })))
 }
 
-/// `GET /v1/nexus/retrieval/settings`: runtime settings and whether they are saved to a file.
-/// `GET /v1/nexus/direct-load`: the direct-load setting (NFL-1).
+/// `GET /v1/nexus/direct-load` (management read): the direct-load setting (NFL-1).
+///
+/// Security: it holds the full paths of the extra model folders, so it needs the management token when one is set and
+/// refuses other web pages (CWE-200, CWE-306; see `MANAGEMENT_READ_EXACT`).
 async fn handle_v1_nexus_direct_load_get() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "ok": true, "settings": crate::direct_load::settings() }))
 }
@@ -21911,6 +22297,7 @@ async fn handle_v1_nexus_direct_load_models(
     )
 }
 
+/// `GET /v1/nexus/retrieval/settings`: runtime settings and whether they are saved to a file.
 async fn handle_v1_nexus_retrieval_settings_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {

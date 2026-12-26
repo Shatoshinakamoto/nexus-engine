@@ -165,7 +165,7 @@ export const LOCKED_HINT = "Locked: the runtime refuses to switch this rule off,
 
 /** Hover hint for every other switchable rule. */
 export const SWITCHABLE_HINT =
-  "NEXUS ships this rule on as a safe default (decision D10). You can switch it off; NEXUS shows what switching it off risks first and writes the change to the activity log.";
+  "NEXUS ships this rule on as a safe default. You can switch it off; NEXUS shows what switching it off risks first and writes the change to the activity log.";
 
 /**
  * The hover-hint text for a row.

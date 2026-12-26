@@ -7,13 +7,22 @@ Command: [`commands/update.md`](../commands/update.md). File format: [`files/nxu
 ## 1. Overview
 
 A `.nxu` file carries one trained change to a model: a LoRA adapter (`A`, `B` per target weight) for **one exact base
-model**, signed by the installation that trained it. Passive training will write these files, and the planned network
-mode will only ever move these files between peers. Because the verifier is strict and runs offline, this is the safe
-foundation the later steps build on.
+model**, signed by the installation that trained it. LoRA training, [passive training](passive-training.md) and
+[combining updates](robust-aggregation.md) write these files, and [network training](network-training.md) moves only
+these files between peers. The verifier is strict and runs offline, so every one of these steps uses the same checks.
 
-What exists now: the format, the signer, the fail-closed verifier, and `nexus-runtime update sign / verify / inspect`.
-Not yet: the HTTP route (`POST /v1/nexus/updates/verify`), GGUF and `.nxm` bases, fuzzing (NT-02), passive training
-(NT-03) and any network code.
+What exists now:
+
+- The format, the signer, the fail-closed verifier and `nexus-runtime update sign / verify / inspect / replay /
+  aggregate / pack / unpack`.
+- Management routes of the runtime server: `POST /v1/nexus/updates/verify` and `/inspect` (read-only),
+  `/v1/nexus/updates/pack` and `/unpack`, `/v1/nexus/tasks/nxu-sign`, and `/v1/nexus/jobs/aggregate`. The desktop uses
+  them in Models › Model Workshop.
+- Bases in `.safetensors` and `.nexus` format. A GGUF or `.nxm` file is not accepted as a base: convert it to `.nexus`
+  first.
+- Network use: `nxu.rs` itself has no network code. The network training loop receives and shares updates through the
+  [peer swarm](peer-swarm.md); it is off until you turn it on, and so is the swarm.
+- Fuzz targets for the file reader and for signed files (`fuzz_nxu_file`, `fuzz_nxu_signed`).
 
 ## 2. How it works
 
@@ -21,7 +30,7 @@ Not yet: the HTTP route (`POST /v1/nexus/updates/verify`), GGUF and `.nxm` bases
 flowchart LR
   A[adapter .safetensors<br/>PEFT names ok] --> S[update sign]
   B[base .safetensors] --> S
-  K[(update-signing key<br/>owner-only file)] --> S
+  K[(update-signing keys<br/>Ed25519 and ML-DSA-65,<br/>owner-only files)] --> S
   S --> U[u.nxu]
   U --> V{update verify}
   B --> V
@@ -32,7 +41,9 @@ flowchart LR
 - The file is a normal safetensors file. Its header is canonical JSON, and `__metadata__` holds exactly one key, `nxu`:
   the canonical-JSON manifest (base hash, family, parameter count, sorted target list, rank, alpha, parent, body hash,
   training claims, signer key, validity window, signature).
-- The signature (Ed25519) covers `NEXUS-NXU-V1\n` + the manifest without `sig`. The manifest binds
+- Format v2, the default, has two signatures, Ed25519 and ML-DSA-65; format v1 has only Ed25519. Both must verify
+  when both are there, and a policy can require v2 ([format page](../files/nxu-format.md)). For v1 the signature covers
+  `NEXUS-NXU-V1\n` + the manifest without `sig`. The manifest binds
   `body_sha256` = SHA-256 of `NXU-BODY-V1\n` + the canonical tensor table + the data bytes, so every byte is covered.
 - The verifier runs in this order and stops at the first failure: size, structure, manifest, signature, validity window,
   peer policy (banned / trusted-only), body hash, base match, exact tensor set, shapes, values, relative norm.
@@ -44,7 +55,7 @@ flowchart LR
 | Threat | Control | Reference |
 |---|---|---|
 | Code execution through a model file | Safetensors only: JSON header plus raw numbers. No pickle, no converter, no template, no tokenizer, no shell. A pickle file renamed to `.nxu` is refused as malformed. | CWE-502, CWE-94 |
-| Forged or altered update | Ed25519 (`ring` 0.17.14) with domain prefixes; body hash covers names, dtypes, shapes and data; another key's signature is refused. Since 2026-12-12 (NTI-91) new files are format v2 with a second, post-quantum ML-DSA-65 signature (aws-lc-rs) that must also verify; see [post-quantum-tls.md](post-quantum-tls.md) | CWE-345, CWE-347, NIST SI-7, FIPS 204 |
+| Forged or altered update | Ed25519 (`ring` 0.17.14) with domain prefixes; body hash covers names, dtypes, shapes and data; another key's signature is refused. New files are format v2 with a second, post-quantum ML-DSA-65 signature (aws-lc-rs) that must also verify (commands since 2026-12-12; server jobs, the passive loop and signing in the desktop since 2026-12-26); see [post-quantum-tls.md](post-quantum-tls.md) | CWE-345, CWE-347, NIST SI-7, FIPS 204 |
 | Parser confusion | Header and manifest must equal their canonical re-encoding (sorted keys, no whitespace, integers only), which also rejects duplicate keys and floats; exact field sets | CWE-20, CWE-1286, CWE-436 |
 | Hidden payloads | Tensors contiguous in sorted order, no gaps, no overlap, no trailing bytes; exactly one metadata key; tensor set must equal the signed target pairs | CWE-20 |
 | Poisoning a sensitive weight | Allow-list of targets: attention and MLP projections only; embeddings, norms, output head, routers, biases refused | CWE-184 |
@@ -52,7 +63,7 @@ flowchart LR
 | Replay of old updates | `issued_at` / `expires_at`, at most 30 days, 5 minutes skew | CWE-294 |
 | Resource exhaustion | File cap (256 MiB) checked before reading; 512 KiB header cap (fits 1024 targets with long names); checked arithmetic | CWE-400, CWE-770, CWE-190 |
 | Overwriting or following links | Output written to `.part` with `create_new`, then hard-linked (fails if the output exists); input symlinks refused | CWE-59, CWE-367 |
-| Key theft or misuse | Separate key from the media provenance key; 0600 file in a 0700 folder; never logged or printed | CWE-732, NIST SC-12 |
+| Key theft or misuse | Separate keys from the media provenance key; owner-only files (`ed25519.pk8` and `mldsa65.pk8`: 0600 in a 0700 folder, on Windows an owner-only access list); never logged or printed | CWE-732, NIST SC-12 |
 | Information leaks | Refusals are fixed reason codes; no free-text fields exist in the manifest | CWE-209, CWE-200 |
 
 Passing the verifier means "well-formed, for this base, inside the bounds, signed by that key". It does not mean the
@@ -82,9 +93,9 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
 
 ## 6. Limitations and known risks
 
-- `update sign/verify` on the command line take single-file `.safetensors` bases. `.nexus` models (including those
-  converted from GGUF) are verified through `lora_overlay::NexusBase` by the server routes, `run --adapter` and
-  [adapter generations](adapter-generations.md) (NT-05).
+- `update sign` takes only a single-file `.safetensors` base. `update verify` and `update aggregate` also take a
+  `.nexus` model (including one converted from GGUF), and so do the server routes, `run --adapter` and
+  [adapter generations](adapter-generations.md) (NT-05). They read it through `lora_overlay::NexusBase`.
 - `update sign` hashes the whole base file; for very large bases pass a known hash through the library API.
 - The relative-norm cap bounds the size of a change, not its direction: a small, targeted backdoor can pass. Robust
   aggregation, canaries and reversible generations (design section 7) are the next layers.

@@ -8,13 +8,30 @@ do when a hostile document or model file takes it over.
 **What reads it.**
 
 - `crates/nexus-runtime/src/isolation.rs` and `sandboxed_converter.rs` turn the rules into seccomp filters and install
-  them on Linux x86_64. On other systems other controls apply (Windows: AppContainer and Job Objects,
-  `sandbox_windows.rs`), and a helper that needs these filters does not start there.
-- `GET /v1/nexus/isolation` reports the call numbers of two profiles, `cpu-parser` and `gpu-helper`.
+  them on Linux x86_64. Nowhere else do these filters exist. The next section says what happens to each helper there.
+- `GET /v1/nexus/isolation` reports the call numbers of two profiles, `cpu-parser` and `gpu-helper`, and in `helpers`
+  what each helper gets on this computer.
 
 The desktop app's own sandboxes (terminal commands, MCP servers, Lean checks) do not use these rules. They run in
 [bubblewrap](https://github.com/containers/bubblewrap) namespaces, where a file outside the sandbox does not exist,
 whichever call asks for it.
+
+## Which helper runs where
+
+`GET /v1/nexus/isolation` answers with the same list for the computer it runs on (`helpers`: `confined`,
+`not-confined` or `refused`). The list describes the code of 2026-12-26; each helper checks for itself before it starts.
+
+| Helper | Linux on x86_64 | Windows | macOS and other processors |
+|---|---|---|---|
+| PyTorch converter, document converter (`nexus-docconv`) | sandbox on this page | AppContainer and Job Object (`sandbox_windows.rs`) | not started |
+| `nxdb` when it changes a store or an embodied memory | sandbox on this page and Landlock; not started without Landlock | AppContainer and Job Object, may change only its store | not started |
+| Tesseract, dream verifier, Piper, voice cloning, services with an isolation profile | sandbox on this page | not started | not started |
+| **`nxdb` when it reads a store or an embodied memory** | sandbox on this page | **started without a sandbox** | **started without a sandbox** |
+
+The last row is an accepted risk ([SECURITY-LOG.md](../SECURITY-LOG.md), 2026-12-13): a store is a file that this
+computer wrote or that the person chose. The helper still gets a fixed command line, an empty environment, a
+time limit and a limit on the size of its answer. But a fault in its reader, met by a damaged or hostile store, would
+run with the rights of the person who started NEXUS. On those systems open only stores that you trust.
 
 ## Why one file
 
@@ -164,7 +181,9 @@ needs an assessment.
 - **What a path names.** A filter sees numbers, not paths. Where the path matters, a second layer is needed (Landlock),
   or the file is opened before the sandbox closes.
 - **The kernel itself.** A fault in a call that stays allowed is outside what these rules can stop.
-- **Processors.** The filters exist for x86_64. On other processors these helpers do not start.
+- **Processors and systems.** The filters exist for Linux on x86_64 only. Elsewhere most helpers do not start, but
+  `nxdb` still starts when it reads a store or an embodied memory, and then it has no sandbox: see
+  [Which helper runs where](#which-helper-runs-where).
 
 ## Troubleshooting
 

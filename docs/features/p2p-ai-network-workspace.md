@@ -77,7 +77,9 @@ This follows the standards named; it is not a formal compliance assessment.
 
 ## 4. How to use it
 
-1. Start the runtime with `nexus-runtime serve --enable-p2p-control` (and `NEXUS_P2P_GATEWAY_SETUP_DIR` for the gateway pages).
+1. Turn on **Settings › Services › NEXUS Runtime › P2P-AI control routes** and restart the runtime. The gateway pages also need
+   `NEXUS_P2P_GATEWAY_SETUP_DIR`, which the desktop never passes on: for them, start `nexus-runtime serve
+   --enable-p2p-control` by hand with that variable.
 2. In NEXUS Desktop, click **P2P-AI Network** at the top of the sidebar, choose Node, Both or Gateway.
 3. Node: open **Network**, paste a `.p2pjoin` file, list models, **Join with this computer**. Gateway: **Nodes**, **Keys**.
 
@@ -96,8 +98,8 @@ installed 31 packages from the existing lockfile; no `npm audit` was run in this
 
 ## 7. Troubleshooting
 
-"The P2P-AI control routes are not available": start the runtime with `--enable-p2p-control`. Gateway pages empty:
-set `NEXUS_P2P_GATEWAY_SETUP_DIR`. A role does not show a page: it is gateway-only; switch to Both or Gateway.
+"The P2P-AI control routes are not available": turn them on in Settings › Services › NEXUS Runtime and restart the runtime.
+Gateway pages empty: start the runtime by hand with `NEXUS_P2P_GATEWAY_SETUP_DIR` set. A role does not show a page: it is gateway-only; switch to Both or Gateway.
 
 ## 8. Test evidence
 
