@@ -87,6 +87,11 @@ When a tool is set to **Ask me first**:
 This works for **Read only** tools too, for example one that reads private files. Nothing is read before you say yes,
 and one yes allows one read: [the run](repo:HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md).
 
+**Tools you start yourself** in the desktop are held too. For one tool, also inside a macro, your yes in the run dialog
+is enough when the gateway holds exactly that call; if anything differs, you are asked again. In a workflow every held
+step asks by itself and shows all its values. **Cancel** stops the workflow there, and the steps before it have already
+run: [the run with the real gateway and proxy](repo:HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md).
+
 A held call expires after 5 minutes (`APPROVAL_TTL_MS`), and at most 16 wait at a time (`MAX_PENDING`). In the desktop,
 a tool marked **Destructive** can run only this way.
 

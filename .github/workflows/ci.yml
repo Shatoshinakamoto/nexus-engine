@@ -651,8 +651,20 @@ jobs:
       - name: Checkout sibling nexus-database (required by nexus-nxdb)
         run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
 
+      # Through Compose, as the README tells people to do it: this also proves that docker-compose.yml hands the sibling
+      # nexus-database folder to the Dockerfile (until 2026-12-22 it did not, and only this job passed the folder by hand).
+      # SECURITY: fails when the build context is missing, so `COPY --from=nexus-database` can never fall back to an
+      # image of that name from a public registry (CWE-427, NIST SP 800-53 SA-10).
+      - name: Compose names the nexus-database folder
+        run: |
+          set -euo pipefail
+          named="$(docker compose config --format json | jq -r '.services["nexus-proxy"].build.additional_contexts["nexus-database"]')"
+          [[ "$named" == "$(realpath ../nexus-database)" ]] || { echo "::error::docker-compose.yml does not name ../nexus-database as build context (found: $named)"; exit 1; }
+
       - name: Build runtime image
-        run: docker build --pull --build-context nexus-database=../nexus-database -t nexus-engine:ci .
+        run: |
+          docker compose build --pull nexus-proxy
+          docker tag nexus-engine:local nexus-engine:ci
 
       - name: Start mock-mode container
         run: |

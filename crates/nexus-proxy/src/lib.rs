@@ -36,6 +36,8 @@ pub mod ledger;
 pub mod mcp_nx;
 pub mod offline;
 pub mod p2p_profile;
+/// The checks around the whole router: `Host`, `Origin` and the management token, for every route by default.
+pub mod request_gate;
 pub mod routes;
 pub mod server;
 pub mod session_roots;

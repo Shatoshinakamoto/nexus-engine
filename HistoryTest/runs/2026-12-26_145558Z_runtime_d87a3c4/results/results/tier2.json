@@ -1,0 +1,1132 @@
+{
+  "run_id": "run_1798295957972_28442",
+  "timestamp": "2026-12-26T14:39:55.645366+00:00",
+  "total": 100,
+  "passed": 100,
+  "failed": 0,
+  "duration_ms": 37672.94,
+  "tiers": {
+    "1": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "2": {
+      "total": 100,
+      "passed": 100,
+      "failed": 0
+    },
+    "3": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "4": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    }
+  },
+  "results": [
+    {
+      "test_id": "T2-F01-01",
+      "tier": 2,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify zero .agents/, target/, node_modules/, .venv/, or .db/.env files are tracked in git ls-files",
+      "status": "PASSED",
+      "duration_ms": 128.59,
+      "error": null
+    },
+    {
+      "test_id": "T2-F01-02",
+      "tier": 2,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify acyclic dependency graph (DAG) and valid Rust edition across all workspace crates",
+      "status": "PASSED",
+      "duration_ms": 156.97,
+      "error": null
+    },
+    {
+      "test_id": "T2-F01-03",
+      "tier": 2,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify cross-OS path portability with zero hardcoded D:\\NexusEngine or C:\\Users\\ paths in source",
+      "status": "PASSED",
+      "duration_ms": 524.01,
+      "error": null
+    },
+    {
+      "test_id": "T2-F01-04",
+      "tier": 2,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify Cargo.lock and package-lock.json structure and lockfileVersion >= 2",
+      "status": "PASSED",
+      "duration_ms": 1.53,
+      "error": null
+    },
+    {
+      "test_id": "T2-F01-05",
+      "tier": 2,
+      "features": [
+        "F-01"
+      ],
+      "description": "Verify unknown CLI flag rejection across nexus-proxy, nexus-ir, and nexus-ternary without panic",
+      "status": "PASSED",
+      "duration_ms": 25.14,
+      "error": null
+    },
+    {
+      "test_id": "T2-F02-01",
+      "tier": 2,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify baseline-runner rejects invalid --mode flag with non-zero exit code",
+      "status": "PASSED",
+      "duration_ms": 199.74,
+      "error": null
+    },
+    {
+      "test_id": "T2-F02-02",
+      "tier": 2,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify baseline-runner --mode live handles unreachable Ollama server gracefully without hang",
+      "status": "PASSED",
+      "duration_ms": 225.18,
+      "error": null
+    },
+    {
+      "test_id": "T2-F02-03",
+      "tier": 2,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify baseline-runner rejects a directory path passed to --output",
+      "status": "PASSED",
+      "duration_ms": 229.99,
+      "error": null
+    },
+    {
+      "test_id": "T2-F02-04",
+      "tier": 2,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify deterministic token and reduction metrics across repeated mock benchmark runs",
+      "status": "PASSED",
+      "duration_ms": 694.86,
+      "error": null
+    },
+    {
+      "test_id": "T2-F02-05",
+      "tier": 2,
+      "features": [
+        "F-02"
+      ],
+      "description": "Verify baseline-runner rejects unknown CLI flag or zero task count boundary",
+      "status": "PASSED",
+      "duration_ms": 206.76,
+      "error": null
+    },
+    {
+      "test_id": "T2-F03-01",
+      "tier": 2,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify SQL injection immunity across memory.recall, capability.find, task.update, and tools route (CWE-89)",
+      "status": "PASSED",
+      "duration_ms": 782.46,
+      "error": null
+    },
+    {
+      "test_id": "T2-F03-02",
+      "tier": 2,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify episodic_memories CHECK constraints on entry_type and confidence [0.0, 1.0] boundaries",
+      "status": "PASSED",
+      "duration_ms": 58.27,
+      "error": null
+    },
+    {
+      "test_id": "T2-F03-03",
+      "tier": 2,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify task_nodes, task_edges, and tool_cards SQLite CHECK constraints reject invalid enums",
+      "status": "PASSED",
+      "duration_ms": 61.37,
+      "error": null
+    },
+    {
+      "test_id": "T2-F03-04",
+      "tier": 2,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify SQLite PRAGMA foreign_keys = ON rejects dangling references in task_edges and episodic_memories",
+      "status": "PASSED",
+      "duration_ms": 57.84,
+      "error": null
+    },
+    {
+      "test_id": "T2-F03-05",
+      "tier": 2,
+      "features": [
+        "F-03"
+      ],
+      "description": "Verify artifact TTL expiration boundary (expired vs valid future TTL vs NULL persistent)",
+      "status": "PASSED",
+      "duration_ms": 62.46,
+      "error": null
+    },
+    {
+      "test_id": "T2-F04-01",
+      "tier": 2,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify malformed JSON request bodies fail closed with HTTP 400/422 and zero stack traces",
+      "status": "PASSED",
+      "duration_ms": 58.84,
+      "error": null
+    },
+    {
+      "test_id": "T2-F04-02",
+      "tier": 2,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify unreachable upstream Ollama returns HTTP 502/503 fail-closed while proxy remains healthy",
+      "status": "PASSED",
+      "duration_ms": 61.58,
+      "error": null
+    },
+    {
+      "test_id": "T2-F04-03",
+      "tier": 2,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify empty messages array or missing required fields returns HTTP 400/422",
+      "status": "PASSED",
+      "duration_ms": 55.69,
+      "error": null
+    },
+    {
+      "test_id": "T2-F04-04",
+      "tier": 2,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify unknown route returns HTTP 404 and unsupported HTTP method returns 405",
+      "status": "PASSED",
+      "duration_ms": 54.97,
+      "error": null
+    },
+    {
+      "test_id": "T2-F04-05",
+      "tier": 2,
+      "features": [
+        "F-04"
+      ],
+      "description": "Verify custom localhost upstream forwarding (--ollama-url) receives packed prompt sections",
+      "status": "PASSED",
+      "duration_ms": 542.05,
+      "error": null
+    },
+    {
+      "test_id": "T2-F05-01",
+      "tier": 2,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify exact token threshold boundary (<= threshold pass-through vs > threshold intercepted)",
+      "status": "PASSED",
+      "duration_ms": 92.23,
+      "error": null
+    },
+    {
+      "test_id": "T2-F05-02",
+      "tier": 2,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify 0-byte empty string tool output passes through with 0 artifacts created",
+      "status": "PASSED",
+      "duration_ms": 56.99,
+      "error": null
+    },
+    {
+      "test_id": "T2-F05-03",
+      "tier": 2,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify > 250-token truncated/malformed JSON payload is archived losslessly with text outline fallback",
+      "status": "PASSED",
+      "duration_ms": 63.7,
+      "error": null
+    },
+    {
+      "test_id": "T2-F05-04",
+      "tier": 2,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify > 250-token payload with control characters and replacement sequences archives safely",
+      "status": "PASSED",
+      "duration_ms": 67.82,
+      "error": null
+    },
+    {
+      "test_id": "T2-F05-05",
+      "tier": 2,
+      "features": [
+        "F-05"
+      ],
+      "description": "Verify massive 5,000-line log payload achieves > 98% token reduction and records line_count = 5000",
+      "status": "PASSED",
+      "duration_ms": 75.44,
+      "error": null
+    },
+    {
+      "test_id": "T2-F06-01",
+      "tier": 2,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify ultra-tight token budget (--token-budget 128) truncates working memory safely without panic",
+      "status": "PASSED",
+      "duration_ms": 66.09,
+      "error": null
+    },
+    {
+      "test_id": "T2-F06-02",
+      "tier": 2,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify prefix_hash updates deterministically when Stable Task Graph Slice changes and then stabilizes",
+      "status": "PASSED",
+      "duration_ms": 74.48,
+      "error": null
+    },
+    {
+      "test_id": "T2-F06-03",
+      "tier": 2,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify single unbroken 10,000-character token string is truncated safely without budget overflow",
+      "status": "PASSED",
+      "duration_ms": 58.19,
+      "error": null
+    },
+    {
+      "test_id": "T2-F06-04",
+      "tier": 2,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify multibyte UTF-8 and emoji codepoint boundary safety during Context Packer slicing",
+      "status": "PASSED",
+      "duration_ms": 56.2,
+      "error": null
+    },
+    {
+      "test_id": "T2-F06-05",
+      "tier": 2,
+      "features": [
+        "F-06"
+      ],
+      "description": "Verify strict session isolation of [STABLE_TASK_GRAPH_SLICE] across concurrent sessions",
+      "status": "PASSED",
+      "duration_ms": 65.63,
+      "error": null
+    },
+    {
+      "test_id": "T2-F07-01",
+      "tier": 2,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify zero-overlap query in capability.find does not dump all 20 full JSON schemas",
+      "status": "PASSED",
+      "duration_ms": 91.2,
+      "error": null
+    },
+    {
+      "test_id": "T2-F07-02",
+      "tier": 2,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find rejects empty or whitespace-only description argument",
+      "status": "PASSED",
+      "duration_ms": 55.71,
+      "error": null
+    },
+    {
+      "test_id": "T2-F07-03",
+      "tier": 2,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find handles empty tool_cards table (0 tools registered) cleanly",
+      "status": "PASSED",
+      "duration_ms": 57.78,
+      "error": null
+    },
+    {
+      "test_id": "T2-F07-04",
+      "tier": 2,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find sanitizes FTS5 syntax metacharacters without SQLite error",
+      "status": "PASSED",
+      "duration_ms": 69.78,
+      "error": null
+    },
+    {
+      "test_id": "T2-F07-05",
+      "tier": 2,
+      "features": [
+        "F-07"
+      ],
+      "description": "Verify capability.find over 100 registered tools completes in < 500ms and bounds top-k",
+      "status": "PASSED",
+      "duration_ms": 189.53,
+      "error": null
+    },
+    {
+      "test_id": "T2-F08-01",
+      "tier": 2,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify artifact.query returns NotFound error on non-existent artifact_id",
+      "status": "PASSED",
+      "duration_ms": 56.87,
+      "error": null
+    },
+    {
+      "test_id": "T2-F08-02",
+      "tier": 2,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify artifact.query rejects expired artifact (ttl < now_ms) with Expired error",
+      "status": "PASSED",
+      "duration_ms": 1768.32,
+      "error": null
+    },
+    {
+      "test_id": "T2-F08-03",
+      "tier": 2,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify artifact.query rejects invalid regex syntax and resists ReDoS on (a+)+b",
+      "status": "PASSED",
+      "duration_ms": 78.76,
+      "error": null
+    },
+    {
+      "test_id": "T2-F08-04",
+      "tier": 2,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify artifact.query rejects inverted (lines:20-5), zero (lines:0-5), and non-numeric line ranges",
+      "status": "PASSED",
+      "duration_ms": 77.42,
+      "error": null
+    },
+    {
+      "test_id": "T2-F08-05",
+      "tier": 2,
+      "features": [
+        "F-08"
+      ],
+      "description": "Verify JSONPath query against a plain-text (non-JSON) artifact fails gracefully without crash",
+      "status": "PASSED",
+      "duration_ms": 62.43,
+      "error": null
+    },
+    {
+      "test_id": "T2-F09-01",
+      "tier": 2,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify memory.recall returns empty result cleanly when no memories match query",
+      "status": "PASSED",
+      "duration_ms": 67.01,
+      "error": null
+    },
+    {
+      "test_id": "T2-F09-02",
+      "tier": 2,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify memory.recall with budget_tokens: 0 returns 0 memories without leaking content",
+      "status": "PASSED",
+      "duration_ms": 63.18,
+      "error": null
+    },
+    {
+      "test_id": "T2-F09-03",
+      "tier": 2,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify memory.recall sanitizes FTS5 injection and malformed boolean operators",
+      "status": "PASSED",
+      "duration_ms": 65.14,
+      "error": null
+    },
+    {
+      "test_id": "T2-F09-04",
+      "tier": 2,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify memory.recall handles episodic_memories row with embedding = NULL via BM25 fallback",
+      "status": "PASSED",
+      "duration_ms": 63.93,
+      "error": null
+    },
+    {
+      "test_id": "T2-F09-05",
+      "tier": 2,
+      "features": [
+        "F-09"
+      ],
+      "description": "Verify memory.recall rejects missing query field or negative budget_tokens",
+      "status": "PASSED",
+      "duration_ms": 56.32,
+      "error": null
+    },
+    {
+      "test_id": "T2-F10-01",
+      "tier": 2,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify task.update(status='completed') rejects missing or empty provenance_id",
+      "status": "PASSED",
+      "duration_ms": 63.14,
+      "error": null
+    },
+    {
+      "test_id": "T2-F10-02",
+      "tier": 2,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify Verifier rejects forged/non-existent provenance_id on task.update completion",
+      "status": "PASSED",
+      "duration_ms": 63.55,
+      "error": null
+    },
+    {
+      "test_id": "T2-F10-03",
+      "tier": 2,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify task.update rejects invalid status enum value ('cancelled_invalid')",
+      "status": "PASSED",
+      "duration_ms": 60.88,
+      "error": null
+    },
+    {
+      "test_id": "T2-F10-04",
+      "tier": 2,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify task.update rejects empty subgoal_id or whitespace-only distilled_summary",
+      "status": "PASSED",
+      "duration_ms": 63.37,
+      "error": null
+    },
+    {
+      "test_id": "T2-F10-05",
+      "tier": 2,
+      "features": [
+        "F-10"
+      ],
+      "description": "Verify idempotent re-completion of an already completed subgoal succeeds without SQLite PK error",
+      "status": "PASSED",
+      "duration_ms": 81.25,
+      "error": null
+    },
+    {
+      "test_id": "T2-F11-01",
+      "tier": 2,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify one_line_purpose exact word-count boundary (15 words preserved vs 16 words truncated to <= 15)",
+      "status": "PASSED",
+      "duration_ms": 247.52,
+      "error": null
+    },
+    {
+      "test_id": "T2-F11-02",
+      "tier": 2,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify invalid side_effect_level enum ('root_admin') or missing tool_name is rejected",
+      "status": "PASSED",
+      "duration_ms": 243.47,
+      "error": null
+    },
+    {
+      "test_id": "T2-F11-03",
+      "tier": 2,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify unauthorized MCP server is blocked when server allow-list is enforced",
+      "status": "PASSED",
+      "duration_ms": 225.79,
+      "error": null
+    },
+    {
+      "test_id": "T2-F11-04",
+      "tier": 2,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify MCP Gateway rate-limit boundary enforcement when max_requests is exceeded",
+      "status": "PASSED",
+      "duration_ms": 171.14,
+      "error": null
+    },
+    {
+      "test_id": "T2-F11-05",
+      "tier": 2,
+      "features": [
+        "F-11"
+      ],
+      "description": "Verify SQL injection in MCP tool name, capability_tags, and description is safely parameterized (CWE-89)",
+      "status": "PASSED",
+      "duration_ms": 259.78,
+      "error": null
+    },
+    {
+      "test_id": "T2-F12-01",
+      "tier": 2,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify top_k boundary values (top_k = 1 and top_k = 10 > total_tools = 3)",
+      "status": "PASSED",
+      "duration_ms": 400.75,
+      "error": null
+    },
+    {
+      "test_id": "T2-F12-02",
+      "tier": 2,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify routing against empty tool_cards table (0 registered tools) succeeds cleanly",
+      "status": "PASSED",
+      "duration_ms": 269.54,
+      "error": null
+    },
+    {
+      "test_id": "T2-F12-03",
+      "tier": 2,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify zero-keyword-overlap query ('zxqv plugh klaatu barada') does not dump all 20 schemas",
+      "status": "PASSED",
+      "duration_ms": 202.25,
+      "error": null
+    },
+    {
+      "test_id": "T2-F12-04",
+      "tier": 2,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify FTS5 match syntax injection and unbalanced quotes are sanitized in tools route and /api/chat",
+      "status": "PASSED",
+      "duration_ms": 255.84,
+      "error": null
+    },
+    {
+      "test_id": "T2-F12-05",
+      "tier": 2,
+      "features": [
+        "F-12"
+      ],
+      "description": "Verify high-cardinality tool registry (200 tools) routes top-5 cleanly within latency bounds",
+      "status": "PASSED",
+      "duration_ms": 546.81,
+      "error": null
+    },
+    {
+      "test_id": "T2-F13-01",
+      "tier": 2,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify readonly tool cache TTL expiration boundary (hit before TTL, miss after TTL)",
+      "status": "PASSED",
+      "duration_ms": 625.0,
+      "error": null
+    },
+    {
+      "test_id": "T2-F13-02",
+      "tier": 2,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify destructive tool is never served from readonly cache (cache_hit: false on repeated calls)",
+      "status": "PASSED",
+      "duration_ms": 70.41,
+      "error": null
+    },
+    {
+      "test_id": "T2-F13-03",
+      "tier": 2,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify Failure Memory recovery when arguments change (distinct args_hash bypasses block)",
+      "status": "PASSED",
+      "duration_ms": 82.14,
+      "error": null
+    },
+    {
+      "test_id": "T2-F13-04",
+      "tier": 2,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify exact readonly caching within an active subgoal respects session, args and TTL",
+      "status": "PASSED",
+      "duration_ms": 99.44,
+      "error": null
+    },
+    {
+      "test_id": "T2-F13-05",
+      "tier": 2,
+      "features": [
+        "F-13"
+      ],
+      "description": "Verify malformed or empty JSON body to POST /nexus/tools/execute fails closed",
+      "status": "PASSED",
+      "duration_ms": 55.96,
+      "error": null
+    },
+    {
+      "test_id": "T2-F14-01",
+      "tier": 2,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify Verifier rejects tool calls missing required arguments or violating JSON Schema types",
+      "status": "PASSED",
+      "duration_ms": 69.95,
+      "error": null
+    },
+    {
+      "test_id": "T2-F14-02",
+      "tier": 2,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify Verifier rejects summarized Fact lacking valid provenance_id (EC-05)",
+      "status": "PASSED",
+      "duration_ms": 63.0,
+      "error": null
+    },
+    {
+      "test_id": "T2-F14-03",
+      "tier": 2,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify Verifier blocks unapproved destructive tool execution",
+      "status": "PASSED",
+      "duration_ms": 67.58,
+      "error": null
+    },
+    {
+      "test_id": "T2-F14-04",
+      "tier": 2,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify SQLite Foreign Key and CHECK constraints on task_edges and task_nodes",
+      "status": "PASSED",
+      "duration_ms": 55.78,
+      "error": null
+    },
+    {
+      "test_id": "T2-F14-05",
+      "tier": 2,
+      "features": [
+        "F-14"
+      ],
+      "description": "Verify contradictory Fact node links via contradicts edge without deleting prior Fact (EC-05)",
+      "status": "PASSED",
+      "duration_ms": 8.88,
+      "error": null
+    },
+    {
+      "test_id": "T2-F15-01",
+      "tier": 2,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify declarative workflow pauses immediately at unapproved destructive/write step boundary",
+      "status": "PASSED",
+      "duration_ms": 67.13,
+      "error": null
+    },
+    {
+      "test_id": "T2-F15-02",
+      "tier": 2,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify workflow halts immediately when mid-workflow step fails JSON Schema validation",
+      "status": "PASSED",
+      "duration_ms": 72.12,
+      "error": null
+    },
+    {
+      "test_id": "T2-F15-03",
+      "tier": 2,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify workflow pauses immediately when a step is marked ambiguous or contains <AMBIGUOUS>",
+      "status": "PASSED",
+      "duration_ms": 82.64,
+      "error": null
+    },
+    {
+      "test_id": "T2-F15-04",
+      "tier": 2,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify empty workflow (steps: []) and oversized 100-step workflow boundary handling",
+      "status": "PASSED",
+      "duration_ms": 80.38,
+      "error": null
+    },
+    {
+      "test_id": "T2-F15-05",
+      "tier": 2,
+      "features": [
+        "F-15"
+      ],
+      "description": "Verify workflow halts immediately when a step hits Failure Memory",
+      "status": "PASSED",
+      "duration_ms": 70.46,
+      "error": null
+    },
+    {
+      "test_id": "T2-F16-01",
+      "tier": 2,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli rejects unknown subcommand and invalid flag with non-zero exit code",
+      "status": "PASSED",
+      "duration_ms": 201.01,
+      "error": null
+    },
+    {
+      "test_id": "T2-F16-02",
+      "tier": 2,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli tools register rejects missing input file and path traversal attempts",
+      "status": "PASSED",
+      "duration_ms": 390.92,
+      "error": null
+    },
+    {
+      "test_id": "T2-F16-03",
+      "tier": 2,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli airlock query rejects non-existent artifact_id and inverted line range",
+      "status": "PASSED",
+      "duration_ms": 409.14,
+      "error": null
+    },
+    {
+      "test_id": "T2-F16-04",
+      "tier": 2,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli tools route rejects invalid --top-k values (0, -3, 'abc')",
+      "status": "PASSED",
+      "duration_ms": 635.57,
+      "error": null
+    },
+    {
+      "test_id": "T2-F16-05",
+      "tier": 2,
+      "features": [
+        "F-16"
+      ],
+      "description": "Verify nexus-cli redacts embedded secrets in terminal output",
+      "status": "PASSED",
+      "duration_ms": 291.23,
+      "error": null
+    },
+    {
+      "test_id": "T2-F17-01",
+      "tier": 2,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir inspect rejects 0-byte empty and 4-byte truncated files without panicking (EC-09)",
+      "status": "PASSED",
+      "duration_ms": 5.29,
+      "error": null
+    },
+    {
+      "test_id": "T2-F17-02",
+      "tier": 2,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir inspect rejects invalid GGUF magic bytes and unsupported GGUF version 99",
+      "status": "PASSED",
+      "duration_ms": 5.56,
+      "error": null
+    },
+    {
+      "test_id": "T2-F17-03",
+      "tier": 2,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir inspect rejects .safetensors with out-of-bounds header length (N > file_size)",
+      "status": "PASSED",
+      "duration_ms": 2.89,
+      "error": null
+    },
+    {
+      "test_id": "T2-F17-04",
+      "tier": 2,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir inspect rejects .safetensors with out-of-bounds or inverted tensor data_offsets",
+      "status": "PASSED",
+      "duration_ms": 6.65,
+      "error": null
+    },
+    {
+      "test_id": "T2-F17-05",
+      "tier": 2,
+      "features": [
+        "F-17"
+      ],
+      "description": "Verify nexus-ir route rejects invalid --domain enum ('astrophysics') and corrupt manifest JSON",
+      "status": "PASSED",
+      "duration_ms": 8.53,
+      "error": null
+    },
+    {
+      "test_id": "T2-F18-01",
+      "tier": 2,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN",
+      "status": "PASSED",
+      "duration_ms": 370.08,
+      "error": null
+    },
+    {
+      "test_id": "T2-F18-02",
+      "tier": 2,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity",
+      "status": "PASSED",
+      "duration_ms": 378.09,
+      "error": null
+    },
+    {
+      "test_id": "T2-F18-03",
+      "tier": 2,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes",
+      "status": "PASSED",
+      "duration_ms": 352.67,
+      "error": null
+    },
+    {
+      "test_id": "T2-F18-04",
+      "tier": 2,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code",
+      "status": "PASSED",
+      "duration_ms": 227.33,
+      "error": null
+    },
+    {
+      "test_id": "T2-F18-05",
+      "tier": 2,
+      "features": [
+        "F-18"
+      ],
+      "description": "Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly",
+      "status": "PASSED",
+      "duration_ms": 549.63,
+      "error": null
+    },
+    {
+      "test_id": "T2-F19-01",
+      "tier": 2,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify all-zero matrix boundary (alpha = 0) in nexus-ternary quantize and matmul produces 0.0 without NaN",
+      "status": "PASSED",
+      "duration_ms": 6.95,
+      "error": null
+    },
+    {
+      "test_id": "T2-F19-02",
+      "tier": 2,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify nexus-ternary matmul rejects dimension mismatch between --rows/--cols, weights, and input vector",
+      "status": "PASSED",
+      "duration_ms": 8.51,
+      "error": null
+    },
+    {
+      "test_id": "T2-F19-03",
+      "tier": 2,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify non-SIMD-aligned prime dimensions (rows=7, cols=13) match across cpu, simd, and wgpu",
+      "status": "PASSED",
+      "duration_ms": 11.63,
+      "error": null
+    },
+    {
+      "test_id": "T2-F19-04",
+      "tier": 2,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify reserved 2-bit code 0b11 (byte 0xFF) in packed weight input is handled safely without crash",
+      "status": "PASSED",
+      "duration_ms": 3.45,
+      "error": null
+    },
+    {
+      "test_id": "T2-F19-05",
+      "tier": 2,
+      "features": [
+        "F-19"
+      ],
+      "description": "Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag",
+      "status": "PASSED",
+      "duration_ms": 6.1,
+      "error": null
+    },
+    {
+      "test_id": "T2-F20-01",
+      "tier": 2,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)",
+      "status": "PASSED",
+      "duration_ms": 1979.04,
+      "error": null
+    },
+    {
+      "test_id": "T2-F20-02",
+      "tier": 2,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads",
+      "status": "PASSED",
+      "duration_ms": 13945.49,
+      "error": null
+    },
+    {
+      "test_id": "T2-F20-03",
+      "tier": 2,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)",
+      "status": "PASSED",
+      "duration_ms": 2704.82,
+      "error": null
+    },
+    {
+      "test_id": "T2-F20-04",
+      "tier": 2,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)",
+      "status": "PASSED",
+      "duration_ms": 365.66,
+      "error": null
+    },
+    {
+      "test_id": "T2-F20-05",
+      "tier": 2,
+      "features": [
+        "F-20"
+      ],
+      "description": "Verify fail-closed error responses across HTTP and CLI never leak internal stack traces",
+      "status": "PASSED",
+      "duration_ms": 244.59,
+      "error": null
+    }
+  ]
+}

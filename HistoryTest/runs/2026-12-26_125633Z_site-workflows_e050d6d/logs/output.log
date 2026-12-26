@@ -1,0 +1,20 @@
+== step workflow
+ok    two read-only steps finish 200 {"workflow_run_id": "wf-run-18f4cf0a03a21a6d-1", "status": "completed", "completed_steps": 2, "results": [{"tool_call_id": "wf-step-wf-run-18f4cf0a03a21a6d-1-0", "success": true, "summary": "{\"description\":\"check repository status\",\"matched_count\":0,\"tools\":[]}", "extracted_facts": [], "error": null, "raw_artifact_id": null, "next_capabilities": [], "cache_hit": false}, {"tool_call_id": "wf-step-wf-run-18f4cf
+ok    an unknown tool pauses the run 200 {"workflow_run_id": "wf-run-18f4cf0a03b24aa5-2", "status": "paused", "completed_steps": 1, "paused_at_step": 1, "results": [{"tool_call_id": "wf-step-wf-run-18f4cf0a03b24aa5-2-0", "success": true, "summary": "{\"description\":\"x\",\"matched_count\":0,\"tools\":[]}", "extracted_facts": [], "error": null, "raw_artifact_id": null, "next_capabilities": [], "cache_hit": false}], "error": "Workflow paused: server policy h
+ok    a write step pauses in a sandboxed run 200 {"workflow_run_id": "wf-run-18f4cf0a03bdcd8b-3", "status": "paused", "completed_steps": 0, "paused_at_step": 0, "results": [], "error": "Workflow paused: sandbox policy has not granted write execution for virtual:task.update", "sandboxed": true}
+== job records
+ok    no token 401 {"error": "management token required"}
+ok    a web page from elsewhere 403 {"error": "cross-origin workflow ingress refused"}
+ok    store a job 202 {"event_sequence": 1, "execution": "persisted_only", "job_id": "job:a", "status": "queued", "task_count": 1, "tenant_id": "tenant:home"}
+ok    the same number again 409 {"error": "workflow job_id already exists"}
+ok    a circle of tasks 400 {"error": "task dependency graph contains a cycle"}
+ok    another tenant sees nothing 404 {"error": "workflow job not found"}
+ok    a worker takes the task 200 {"attempt_id": "attempt:1", "job_id": "job:a", "lease_expires_at_ms": 1798289853153, "lease_id": "lease:1", "status": "leased", "task_id": "task:read", "worker_id": "worker:1"}
+ok    a second worker is refused 409 {"error": "task not ready or not owned by tenant"}
+ok    the worker reports it done 200 {"completed": true, "succeeded": true}
+ok    read the state 200 {"job_id": "job:a", "status": "queued", "tenant_id": "tenant:home", "version": 1}
+ok    record a check 201 {"outcome": "passed", "verification_id": "check:1"}
+ok    read the events 200 {"events": [{"actor_id": "system:workflow-ingress", "event_id": "job:a", "event_type": "job.queued", "job_id": "job:a", "occurred_at_ms": 1798289793149, "payload_json": "{\"status\":\"queued\"}", "sequence": 1}, {"actor_id": "worker:1", "event_id": "event:claim-1", "event_type": "task.claimed", "job_id": "job:a", "occurred_at_ms": 1798289793153, "payload_json": "{\"attempt_id\":\"attempt:1\",\"lease_expires_at_ms\":1
+ok    cancel 200 {"job_id": "job:a", "status": "cancelled", "version": 2}
+ok    cancel again 409 {"error": "workflow already in terminal state"}
+17 passed, 0 failed

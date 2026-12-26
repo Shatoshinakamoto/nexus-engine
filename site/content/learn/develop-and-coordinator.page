@@ -97,7 +97,8 @@ Codex CLI and Claude Code speak formats that the runtime refuses at first. Switc
 - **Approved checks only**, each tied to a SHA-256 of the command and its folder (CWE-78, CWE-367).
 - **Limits.** 30 messages a minute per thread, caps on every list (CWE-770, CWE-799), one writer at a time (CWE-362).
 - **Workers.** Files whose names look like secrets are not copied. On Linux with bubblewrap installed, the worker can
-  write only to the copy and does not see your home folder (CWE-200, CWE-22), but it keeps network access. The macOS
+  write only to the copy. Of your home folder it can read only the program folders on your `PATH`, for example
+  `~/.cargo`, without the files that hold sign-ins (CWE-200, CWE-22). It keeps network access. The macOS
   sandbox is written but was never run. The question before each run names the protection that this computer really
   has, and warns when it has none (CWE-451, CWE-693).
 - **Outside agents.** Only agents on your list are contacted, and only when their description card is signed with the

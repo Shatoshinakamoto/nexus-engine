@@ -40,11 +40,6 @@ const MAX_WORDS = { 'learn/mathematical-foundations.page': 3000, 'learn/configur
 export const PENDING = new Set(Object.entries({
   examples: `capture-tool chat-stream dbrt-and-composite-inspector fullstack-console hello inject-shell mid-prompt-inject
     router-and-tuner runtime-inspector semantic-search stream-chat-python sweep`,
-  learn: `big-models configuration-master-guide desktop-cogentic-and-safeguards direct-loading engine
-    file-formats full-stack-architecture generative-cortex mathematical-foundations mid-prompt-injection
-    model-detection-and-unx model-production-growth-and-dp native-backends-and-backports network-training
-    neuro-synaptic peer-swarm rubiks-cube-runtime sandbox-and-mcp-security serving-engine-kv-batching-speculative
-    sweep-modes`,
   tutorials: `dbrt-and-embodied-databases direct-native-formats fact-vault-and-blind-form-filling first-chat
     fullstack-web-dashboard mcp-airlock-and-sandbox mid-prompt-extensions-and-omnimodal mid-prompt-injection
     model-workshop-lora-and-fusion peer-swarm-and-network-training quorums-cogentic-and-provenance
@@ -57,7 +52,7 @@ const WORDING = [
   [/[—–]/, 'a long dash (use a comma, a full stop or brackets)'],
   [/\b(guarantee[sd]?|unbreakable|military-grade|bulletproof|state-of-the-art|cutting-edge|revolutionary|seamless(?:ly)?|blazing|world-class|game-?chang\w*|tamper-proof|under the hood|deep dive)\b/i, 'wording that promises too much or says nothing'],
   [/\b(certified|compliant)\b/i, 'a compliance claim (needs a formal assessment)'],
-  [/\b(?:UNX|NRT|RCR|OGEC|MPX|MPI|NNS|SWM|NTI|LAT|RTM|EMB|NFL|PKV|CB|AG|PRC|MOD|CAP|LTX|NX-P)-?[A-Z]*-?\d+\b/, 'a plan row id in the text (put it in code marks or leave it out)'],
+  [/\b(?!AGPL)(?:UNX|NRT|RCR|OGEC|MPX|MPI|NNS|SWM|NTI|LAT|RTM|EMB|NFL|PKV|CB|AG|PRC|MOD|CAP|LTX|FQK|SHP|BSL|NBS|CSH|NX-P)-?[A-Z]*-?\d+\b/, 'a plan row id in the text (put it in code marks or leave it out)'],
 ];
 
 /** The prose of a page: code blocks, formulas, code words and link targets removed. */
