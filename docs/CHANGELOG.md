@@ -7,6 +7,8 @@ was corrected was compared with the code first.
 - `nexus-embodb vault-rules`: state the rules of a stored fact again after an update, without typing its value a second
   time. It prints the old and the new rules, and needs `--loosen` before a fact stops asking first or may be used more
   often per day.
+- The licence text of models.dev (MIT), whose provider data NEXUS Desktop contains, in `third_party/licenses/` and
+  `NOTICE`.
 - `vault-scan` names the facts that it could not look for (`unchecked_fields`) and then ends with an error.
 - `NEXUS_ALLOW_REMOTE_OLLAMA=plain-http` for model servers of another computer over unencrypted HTTP, for a network that
   nobody else can read.
