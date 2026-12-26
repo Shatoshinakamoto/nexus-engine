@@ -1,0 +1,311 @@
+{
+ "old": [
+  {
+   "id": "test-small",
+   "answer": [
+    [
+     "absolute"
+    ]
+   ]
+  },
+  {
+   "id": "test-core",
+   "answer": [
+    [
+     "port_in_use",
+     "port in use"
+    ]
+   ]
+  },
+  {
+   "id": "test-ws-1",
+   "answer": [
+    [
+     "422"
+    ],
+    [
+     "200"
+    ]
+   ]
+  },
+  {
+   "id": "test-ws-2",
+   "answer": [
+    [
+     "linked"
+    ]
+   ]
+  },
+  {
+   "id": "git-log",
+   "answer": [
+    [
+     "bb8c06c"
+    ]
+   ]
+  },
+  {
+   "id": "git-show",
+   "answer": [
+    [
+     "300"
+    ]
+   ]
+  },
+  {
+   "id": "json-providers",
+   "answer": [
+    [
+     "https://api.groq.com/openai/v1"
+    ]
+   ]
+  },
+  {
+   "id": "grep",
+   "answer": [
+    [
+     "193",
+     "src/lib.rs"
+    ]
+   ]
+  },
+  {
+   "id": "read-rs",
+   "answer": [
+    [
+     "ct_eq",
+     "constant-time",
+     "constant time",
+     "nexus_router9_key"
+    ]
+   ]
+  },
+  {
+   "id": "cargo-tree",
+   "answer": [
+    [
+     "0.7.9"
+    ]
+   ]
+  },
+  {
+   "id": "ls",
+   "answer": [
+    [
+     "yes",
+     "tool-catalog.md"
+    ]
+   ]
+  },
+  {
+   "id": "json-licences",
+   "answer": [
+    [
+     "agpl-3.0-or-later"
+    ]
+   ]
+  },
+  {
+   "id": "csv",
+   "answer": [
+    [
+     "partial"
+    ]
+   ]
+  },
+  {
+   "id": "h-proxy-test",
+   "answer": [
+    [
+     "take_slot"
+    ]
+   ]
+  },
+  {
+   "id": "h-runtime-test",
+   "answer": [
+    [
+     "did not finish",
+     "not finish"
+    ]
+   ]
+  },
+  {
+   "id": "h-formats",
+   "answer": [
+    [
+     ".gguf"
+    ]
+   ]
+  },
+  {
+   "id": "h-git-oneline",
+   "answer": [
+    [
+     "c4396878"
+    ]
+   ]
+  },
+  {
+   "id": "h-grep",
+   "answer": [
+    [
+     "24 * 1024 * 1024",
+     "24 mib",
+     "24 mb",
+     "25165824",
+     "25,165,824"
+    ]
+   ]
+  },
+  {
+   "id": "h-cargo-toml",
+   "answer": [
+    [
+     "yes",
+     "rusqlite.workspace"
+    ]
+   ]
+  }
+ ],
+ "new": [
+  {
+   "id": "m-bench-3-mtp",
+   "file": "HistoryTest/runs/2026-12-20_070311Z_basalt-mtp_1a1bbb0/logs/bsl-pc-5.txt",
+   "tool": "read_file",
+   "query": "what is the throughput_ratio in speed_mtp3_v32k_r3.json?",
+   "answer": [
+    [
+     "1.4134",
+     "1.41"
+    ]
+   ]
+  },
+  {
+   "id": "m-tier1",
+   "file": "HistoryTest/runs/2026-12-26_145558Z_runtime_d87a3c4/results/results/tier1.json",
+   "tool": "read_file",
+   "query": "what is the test_id of the check about redundant tool calls and failure loop prevention?",
+   "answer": [
+    [
+     "t1-f02-05"
+    ]
+   ]
+  },
+  {
+   "id": "m-bench-count",
+   "file": "HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/logs/output.log",
+   "tool": "cargo_test",
+   "query": "how many tests passed in tests/relay_lab.rs?",
+   "answer": [
+    [
+     "5",
+     "five"
+    ]
+   ]
+  },
+  {
+   "id": "m-bench-lib",
+   "file": "HistoryTest/runs/2026-12-22_120756Z_bench_a5d0512/logs/output.log",
+   "tool": "cargo_test",
+   "query": "how many tests passed in the unit tests of src/lib.rs?",
+   "answer": [
+    [
+     "106"
+    ]
+   ]
+  },
+  {
+   "id": "m-gateway",
+   "file": "HistoryTest/runs/2026-12-22_155101Z_local-only-http_4405d09/logs/gateway.log",
+   "tool": "node_test",
+   "query": "how many milliseconds did the suite \"MCP tool registry drift\" take?",
+   "answer": [
+    [
+     "1578"
+    ]
+   ]
+  },
+  {
+   "id": "m-title",
+   "file": "HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770/results/report.json",
+   "tool": "read_file",
+   "query": "which date did the document signed by Ignacio Robledo get?",
+   "answer": [
+    [
+     "2025-12-10",
+     "10 december 2025",
+     "december 10, 2025"
+    ]
+   ]
+  },
+  {
+   "id": "m-rustls",
+   "file": "HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/logs/logs/image-build-full.log",
+   "tool": "container_build",
+   "query": "which version of tokio-rustls was compiled into the image?",
+   "answer": [
+    [
+     "0.26.6"
+    ]
+   ]
+  },
+  {
+   "id": "m-key",
+   "file": "HistoryTest/runs/2026-12-13_001841Z_pq-keys_f16a233/logs/nti91pc-verify.log",
+   "tool": "read_file",
+   "query": "what is the key_id of the signed update?",
+   "answer": [
+    [
+     "b93e9132b88ed4b0"
+    ]
+   ]
+  },
+  {
+   "id": "m-site",
+   "file": "HistoryTest/runs/2026-12-22_172609Z_site_312f5a5/logs/output.log",
+   "tool": "node_test",
+   "query": "what number does the test about a cited path that climbs out of the repository have?",
+   "answer": [
+    [
+     "26"
+    ]
+   ]
+  },
+  {
+   "id": "m-ui",
+   "file": "HistoryTest/runs/2026-12-12_153523Z_claude-ui_7833d31/logs/output.log",
+   "tool": "node_test",
+   "query": "what number does the suite validPublicHttpsUrl have?",
+   "answer": [
+    [
+     "229"
+    ]
+   ]
+  },
+  {
+   "id": "m-cmov",
+   "file": "HistoryTest/runs/2026-12-22_142259Z_share_0ad5296/logs/output.log",
+   "tool": "cargo_clippy",
+   "query": "which version of the crate cmov was checked?",
+   "answer": [
+    [
+     "0.5.4"
+    ]
+   ]
+  },
+  {
+   "id": "m-share-time",
+   "file": "HistoryTest/runs/2026-12-21_092018Z_share_129f267/logs/output.log",
+   "tool": "cargo_test",
+   "query": "how long did the slowest dev profile build take?",
+   "answer": [
+    [
+     "1m 38",
+     "98 s",
+     "98s"
+    ]
+   ]
+  }
+ ]
+}
