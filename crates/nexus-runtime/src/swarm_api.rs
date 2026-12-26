@@ -149,6 +149,7 @@ pub fn settings_view(s: &SwarmSettings) -> Value {
         "share_community": s.share_community,
         "share_ipfs": s.share_ipfs,
         "share_bench": s.share_bench,
+        "share_distil": s.share_distil,
         "inference": {"enabled": s.inference.enabled, "peers": s.inference.peers},
         "training": {"enabled": s.training.enabled, "peers": s.training.peers},
         "stun_servers": s.stun_servers,
@@ -242,6 +243,8 @@ pub struct SettingsChange {
     pub share_ipfs: Option<bool>,
     /// NBS-34: pass benchmark records on to peers and collect theirs (needs `share_community`).
     pub share_bench: Option<bool>,
+    /// DST-9: pass training records on to peers and collect theirs (needs `share_community`).
+    pub share_distil: Option<bool>,
     pub inference_enabled: Option<bool>,
     pub inference_peers: Option<Scope>,
     pub training_enabled: Option<bool>,
@@ -335,6 +338,12 @@ pub fn apply_change(
         c.share_bench,
         "share-bench-on",
         "share-bench-off",
+    );
+    set(
+        &mut s.share_distil,
+        c.share_distil,
+        "share-distil-on",
+        "share-distil-off",
     );
     set(
         &mut s.inference.enabled,

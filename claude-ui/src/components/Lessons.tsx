@@ -15,7 +15,7 @@
 
 import { useState } from "react";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { LESSON_LEVELS, levelBody, missingRuns, outcomeText, runningText, type LessonsView } from "../lib/lessons";
+import { LESSON_LEVELS, levelBody, missingRuns, outcomeText, runningText, sharingText, type LessonsView } from "../lib/lessons";
 import { fmtWhen } from "../lib/networkTraining";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Select, Skeleton } from "./ui";
@@ -95,6 +95,7 @@ export function LessonsCard() {
             ))}
           </div>
         ) : null}
+        {v?.sharing ? <span className="small">{sharingText(v.sharing)}</span> : null}
         <span className="small muted">Every choice, lesson and check is a signed record in your own lessons folder. A kept lesson changes no answers until you enable its adapter.</span>
       </div>
     </Card>

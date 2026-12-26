@@ -88,14 +88,19 @@ enum Due {
     No,
 }
 
+/// The place of the configuration from the environment or the per-user default.
+pub fn config_path() -> Option<PathBuf> {
+    let named = std::env::var_os(ENV_CONFIG).filter(|p| !p.is_empty());
+    named.map(PathBuf::from).or_else(|| {
+        let dir = crate::growth_limits::default_policy_path()?;
+        Some(dir.parent()?.join("distil-auto.json"))
+    })
+}
+
 impl Lessons {
-    /// The place of the configuration from the environment or the per-user default.
+    /// With the configuration of [`config_path`].
     pub fn from_env() -> Self {
-        let named = std::env::var_os(ENV_CONFIG).filter(|p| !p.is_empty());
-        Self::new(named.map(PathBuf::from).or_else(|| {
-            let dir = crate::growth_limits::default_policy_path()?;
-            Some(dir.parent()?.join("distil-auto.json"))
-        }))
+        Self::new(config_path())
     }
 
     /// With an explicit file; `None` switches lessons off (unit tests of the server).
@@ -266,6 +271,7 @@ impl Lessons {
             "loop_enabled": rt.loop_enabled, "running": lock(&self.progress).clone(),
             "idle_seconds": rt.idle_secs(now), "on_ac_power": crate::passive_train::on_ac_power(),
             "recent": lock(&self.recent).iter().rev().collect::<Vec<_>>(),
+            "sharing": crate::distil_swarm::status(),
         });
         match self.load() {
             Ok(None) => {}

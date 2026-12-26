@@ -4356,6 +4356,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
     // NBS-34: pull benchmark records from peers; idle while the switches are off.
     tokio::spawn(crate::bench_swarm::sync_loop());
+    // DST-9: the same for training records; idle while the switches are off or lessons are not set up.
+    tokio::spawn(crate::distil_swarm::sync_loop());
     // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's
     // share_nxu switch is on; NEXUS_NETWORK_TRAINING_LOOP=0 turns it off).
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));

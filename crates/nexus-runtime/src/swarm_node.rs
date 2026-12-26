@@ -73,6 +73,10 @@ struct Node {
     /// `share_bench` (with `share_community`) when the manager started; kept apart from `bench` so a store that can't
     /// be opened does not restart the node every minute.
     bench_on: bool,
+    /// Training records shared with peers when `share_distil` was on at start (DST-9).
+    distil: Option<Arc<nexus_bench::swarm::RecordStore>>,
+    /// Ledger and known signers when the manager started; `None` when training records were not to be shared.
+    distil_on: Option<crate::distil_swarm::Sharing>,
     /// The swarm state folder (holds `share-blocks/` and the community `share/` folders, CSH-11).
     swarm_dir: PathBuf,
 }
@@ -123,6 +127,22 @@ pub fn bench() -> Option<(
     let g = slot();
     let n = g.as_ref()?;
     Some((n.manager.fetch_handle(), Arc::clone(n.bench.as_ref()?)))
+}
+
+/// The swarm fetch handle, the training record store and what it was opened with while the node shares them (DST-9);
+/// `None` otherwise.
+pub fn distil() -> Option<(
+    nexus_swarm::manager::FetchHandle,
+    Arc<nexus_bench::swarm::RecordStore>,
+    crate::distil_swarm::Sharing,
+)> {
+    let g = slot();
+    let n = g.as_ref()?;
+    Some((
+        n.manager.fetch_handle(),
+        Arc::clone(n.distil.as_ref()?),
+        n.distil_on.clone()?,
+    ))
 }
 
 /// The running node. Held only for short, non-blocking steps (never across STUN, hashing or downloads), so the
@@ -297,6 +317,14 @@ pub async fn reconcile(models_dir: PathBuf) {
         .parent()
         .map(Path::to_path_buf)
         .unwrap_or_default();
+    // DST-9: read outside the slot lock; the signers and the ledger come from the person's distillation settings.
+    let distil_on = if settings.share_community && settings.share_distil {
+        tokio::task::spawn_blocking(crate::distil_swarm::sharing)
+            .await
+            .unwrap_or(None)
+    } else {
+        None
+    };
     // DIAG-6: a manager started with `share_diag` off cannot serve the diagnostics topic; restart it when the person
     // turns sharing on. Turning it off needs no restart: the publisher withdraws the report at once.
     {
@@ -324,6 +352,13 @@ pub async fn reconcile(models_dir: PathBuf) {
             if let Some(n) = g.take() {
                 n.manager.stop();
                 record("swarm-restarted-share-bench");
+            }
+        }
+        // DST-9: the same for training records, also when another signer is believed or no longer believed.
+        if g.as_ref().is_some_and(|n| n.distil_on != distil_on) {
+            if let Some(n) = g.take() {
+                n.manager.stop();
+                record("swarm-restarted-share-distil");
             }
         }
         // SECURITY: the same for every other switch and for the trusted peers. Without it a node went on uploading
@@ -371,6 +406,7 @@ pub async fn reconcile(models_dir: PathBuf) {
         // that cannot be opened (for example a symlinked folder) leaves community sharing off and is recorded.
         let mut share_store = None;
         let mut bench = None;
+        let mut distil = None;
         if settings.share_community {
             let dir = swarm_dir.clone();
             match tokio::task::spawn_blocking(move || {
@@ -392,8 +428,23 @@ pub async fn reconcile(models_dir: PathBuf) {
                             record("bench-store-error");
                         }
                     }
-                    cfg.community =
-                        Some(crate::share_node::hook_with(Arc::clone(&st), bench.clone()));
+                    if let Some(sharing) = distil_on.clone() {
+                        let dir = swarm_dir.clone();
+                        distil = tokio::task::spawn_blocking(move || {
+                            crate::distil_swarm::open_store(&dir, &sharing.known)
+                        })
+                        .await
+                        .unwrap_or(Err("join".into()))
+                        .ok();
+                        if distil.is_none() {
+                            record("distil-store-error");
+                        }
+                    }
+                    cfg.community = Some(crate::share_node::hook_with(
+                        Arc::clone(&st),
+                        bench.clone(),
+                        distil.clone(),
+                    ));
                     share_store = Some(st);
                 }
                 Err(_) => record("share-store-error"),
@@ -415,6 +466,8 @@ pub async fn reconcile(models_dir: PathBuf) {
                     share_store,
                     bench,
                     bench_on: settings.share_community && settings.share_bench,
+                    distil,
+                    distil_on,
                     swarm_dir: swarm_dir.clone(),
                 });
             }

@@ -45,6 +45,7 @@ flowchart LR
 | Training and the keep-or-drop gate | `crates/nexus-runtime/src/distil_job.rs` |
 | One autonomous step | `crates/nexus-runtime/src/distil_auto.rs` |
 | Steps inside the server, routes | `crates/nexus-runtime/src/lessons.rs` |
+| Records between machines | `swarm.rs`, `crates/nexus-runtime/src/distil_swarm.rs` ([page](training-record-swarm.md)) |
 | Desktop card | `claude-ui/src/components/Lessons.tsx` |
 
 **Proof.** Both models must have answered the same questions under the same settings. The teacher must win clearly more
@@ -71,7 +72,8 @@ model, so a lesson can never raise the score of the plain model, and the choice 
 **Alone.** `nexus-runtime serve` takes these steps by itself while nobody asks it anything, and lets a lesson wait while it
 answers. NEXUS Desktop shows what it does ([inside the server](../commands/distil-auto.md#inside-the-server)).
 
-**Ledger.** Every signer keeps one chain of records. Machines exchange records in any order and end with the same state.
+**Ledger.** Every signer keeps one chain of records. Machines exchange records in any order and end with the same state,
+[by themselves](training-record-swarm.md) when you turn that on.
 Two records at the same place in a chain prove that a signer rewrote history; that signer stops counting.
 
 ## How it is secure
@@ -202,9 +204,8 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 
 ## Limitations
 
-- Runs on one machine. Exchanging records over the network (DST-9) and letting other machines train (LTS-3..6) are open.
-  The training data of a job can already be handed to one provider in encrypted form
-  ([lora-data-handover](lora-data-handover.md), LTS-2).
+- A lesson runs on one machine. Machines share the [records](training-record-swarm.md) of their lessons, and other machines can
+  train [LoRA jobs](lora-training-service.md) for you.
 - **A machine that trains for you can read your training data.** The plan (section 6.2) says what each placement protects.
 - **Kept is not proven better.** The answer check drops a lesson only on a clear loss. With 20 checked answers no lesson
   can be proven better (the rule needs 100), and showing a gain of 5 points takes about 500 to 1,100 held-out questions

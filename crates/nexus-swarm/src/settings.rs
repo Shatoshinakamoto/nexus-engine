@@ -129,6 +129,10 @@ pub struct SwarmSettings {
     /// Benchmark signer keys (64 lowercase hex) this person knows. The others together may fill at most half of the
     /// record store.
     pub bench_known_keys: Vec<String>,
+    /// Pass the signed training records of this computer's ledger on to other peers and collect those of the signers
+    /// it believes (DST-9; both come from `distil-auto.json`). Off by default; works only together with
+    /// `share_community`.
+    pub share_distil: bool,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -180,6 +184,7 @@ impl Default for SwarmSettings {
             share_ipfs: false,
             share_bench: false,
             bench_known_keys: Vec::new(),
+            share_distil: false,
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),

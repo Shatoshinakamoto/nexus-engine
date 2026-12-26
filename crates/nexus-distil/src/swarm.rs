@@ -130,15 +130,13 @@ pub fn exchange(
 ) -> Result<Moved, String> {
     let changed = || std::fs::metadata(ledger).and_then(|m| m.modified()).ok();
     let folder = changed();
-    // Arrival numbers start again when the store is opened again.
-    let from = if place.epoch == store.epoch() {
-        place.after
-    } else {
-        0
-    };
+    // Arrival numbers start again when the store is opened again, perhaps with other signers: then both are read whole.
+    let same = place.epoch == store.epoch();
+    let from = if same { place.after } else { 0 };
     let mut done = Moved::default();
     // A ledger folder that does not exist yet is not made for nothing.
-    if store.page(from, 1, None).is_empty() && (folder.is_none() || folder == place.folder) {
+    let still = folder.is_none() || (same && folder == place.folder);
+    if still && store.page(from, 1, None).is_empty() {
         return Ok(done);
     }
     let mut own = Store::open(ledger, policy)?;

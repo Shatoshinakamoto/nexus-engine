@@ -659,7 +659,7 @@ pub async fn serve_node_session_community(
                     Some(t) => t.handle(&peer, &req),
                     None => vec![Status::BadRequest as u8],
                 },
-                (crate::community::TYPE_BLOCK_HAVE..=crate::community::TYPE_BENCH_GET, _, _) => {
+                (crate::community::TYPE_BLOCK_HAVE..=crate::community::TYPE_DISTIL_GET, _, _) => {
                     match &community {
                         Some(c) => c.handle(&peer, &req),
                         None => vec![Status::BadRequest as u8],

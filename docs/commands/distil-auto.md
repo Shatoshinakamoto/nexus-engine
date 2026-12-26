@@ -31,7 +31,7 @@ nexus-runtime distil-auto --config FILE.json [--every-minutes N] [--growth-limit
 | `data` | yes | | Per skill: `train`, `heldout`, `benchmark` row files. A skill without rows is never trained |
 | `demand` | no | every skill 1 | Share of your requests per skill, 0..1 |
 | `demand_file` | no | | What a gateway is asked for most, written by `p2pai train demand` ([how](#what-a-gateway-is-asked-for-most)). A skill in `demand` goes before it |
-| `believe` | no | own key | Other signers whose finished runs count as done |
+| `believe` | no | own key | Other signers whose finished runs count as done, and whose records are taken from peers when [records are shared](../features/training-record-swarm.md) |
 | `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (Linux and Windows report it; other systems, such as macOS, do not) |
 | `idle_minutes` | no | 10 | 0..=1440. Only [inside the server](#inside-the-server): minutes without a request before a lesson may start. The command itself ignores it |
 | `max_minutes_per_day` | no | 240 | 1..=1440 per UTC day. Counts every minute from the start of a lesson, also of one that was stopped, failed or killed; a lesson that reaches the limit is stopped |
@@ -120,7 +120,7 @@ start in the folder in which the server was started.
 
 | Route | What it does |
 |---|---|
-| `GET /v1/nexus/training/lessons` | Level, limits, names of models and skills, the running lesson, the last 16 outcomes. No path |
+| `GET /v1/nexus/training/lessons` | Level, limits, names of models and skills, the running lesson, the last 16 outcomes, and in `sharing` the state of the [record exchange](../features/training-record-swarm.md#4-how-to-use-it). No path |
 | `POST /v1/nexus/training/lessons` | Needs the management token. `{"level": "off"}`, `{"level": "suggest"}` or `{"level": "local"}` changes that one key in the file. `{"run": true}` takes a step now without waiting for the idle time; every other limit stays |
 
 `POST` answers 202 when a step starts, 409 with `not_set_up`, `switched_off`, `training_already_running` or
@@ -180,5 +180,6 @@ DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-
 - If the file is damaged, for example after a full disk, the step counts the whole day as used and says
   `daily_budget_spent`; training goes on the next day by itself. To train earlier, delete the file. A link or a file over
   1 KiB in its place is refused and never replaced; remove it by hand.
-- `level: network` does not exist yet (plan row DST-9). To train jobs of other people, use
-  [`lora-provider`](lora-provider.md); with the same ledger folder both share one daily limit.
+- `level: network` does not exist: machines [share their records](../features/training-record-swarm.md), not their
+  work. To train jobs of other people, use [`lora-provider`](lora-provider.md); with the same ledger folder both share one
+  daily limit.

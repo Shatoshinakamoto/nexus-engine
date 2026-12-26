@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { levelBody, missingRuns, outcomeText, reasonText, runningText, type LessonsView } from "../src/lib/lessons.ts";
+import { levelBody, missingRuns, outcomeText, reasonText, runningText, sharingText, type LessonsView } from "../src/lib/lessons.ts";
 import { RUNTIME_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types.ts";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints.ts";
 
@@ -55,4 +55,18 @@ test("missing runs use names, once each, at most eight", () => {
   assert.equal(runs.length, 8);
   assert.equal(runs[0], "Small: gsm8k");
   assert.equal(runs[1], "bafkreiabcdefghi: b0");
+});
+
+test("shared training records: numbers, a waiting lesson, and records that are not genuine", () => {
+  const round = { peers: 2, quiet: 0, bad: 0, added: 3, skipped: 0, dropped: 0 };
+  const moved = { offered: 1, taken: 3, refused: 0 };
+  assert.equal(
+    sharingText({ records: 4, signers: 1, last: null }),
+    "Training records are shared with other computers: 4 held, from 1 signer you believe or are. The first round starts within a minute.",
+  );
+  const at = 1_797_930_060;
+  assert.match(sharingText({ records: 7, signers: 2, last: { at, round, moved } }), /2 reached, 3 new for this computer, 1 newly offered\.$/);
+  assert.match(sharingText({ records: 7, signers: 2, last: { at, round, moved, waiting: "ledger_in_use" } }), /A lesson is using the lessons folder/);
+  assert.match(sharingText({ records: 7, signers: 2, last: { at, round: { ...round, peers: 0 }, moved, waiting: "store_full" } }), /No other computer was reached.*Not finished: store full\.$/);
+  assert.match(sharingText({ records: 7, signers: 2, last: { at, round: { ...round, bad: 1 }, moved } }), /Of these, 1 sent records that are not genuine/);
 });

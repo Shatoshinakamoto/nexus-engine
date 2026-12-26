@@ -568,6 +568,8 @@ pub mod category_adapters;
 pub mod convert_repack;
 /// NBS-48 / NXDB-74: `decide` asks a second model once when the first is unsure (docs/commands/decide.md).
 pub mod decide_escalate;
+/// Training records between peers over community sessions (autonomous distillation plan, DST-9).
+pub mod distil_swarm;
 /// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).
 pub mod embodb_nxdb;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).

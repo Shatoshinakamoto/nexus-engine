@@ -185,6 +185,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/configuration/lora-provider-json.md`](./configuration/lora-provider-json.md) | The provider's configuration file: every key, default, limit and security effect. |
 | [`docs/commands/lora-accept.md`](./commands/lora-accept.md) | `nexus-runtime lora-accept`: measure a returned adapter on rows the provider never saw, sign the verdict, copy it only when it helps. |
 | [`docs/commands/lora-compare.md`](./commands/lora-compare.md) | `nexus-runtime lora-compare`: compare the adapters two machines trained for the same job and sign whether they agree. |
+| [`docs/features/training-record-swarm.md`](./features/training-record-swarm.md) | Training records between your machines without a server (DST-9): `share_distil`, request types 52/53, who is believed, what peers can read. |
 | [`docs/commands/nexus-distil.md`](./commands/nexus-distil.md) | `nexus-distil` CLI: pairs, plan, pilot, result, check, effect, audit, job, claims, release, repeat, share, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe. |
 | [`docs/commands/distil.md`](./commands/distil.md) | `nexus-runtime distil`: one model teaches another; the adapter is kept only when the student improves on held-out rows. |
 | [`docs/commands/distil-auto.md`](./commands/distil-auto.md) | `nexus-runtime distil-auto`: one autonomous step or a timer, and its configuration file. |

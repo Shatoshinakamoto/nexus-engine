@@ -63,6 +63,8 @@ export interface SwarmSettings {
   share_ipfs?: boolean;
   /** NBS-34: share benchmark records with peers (absent on older runtimes). */
   share_bench?: boolean;
+  /** DST-9: share training records with peers (absent on older runtimes). */
+  share_distil?: boolean;
   inference: { enabled: boolean; peers: "trusted" | "all" };
   training: { enabled: boolean; peers: "trusted" | "all" };
   stun_servers: string[];
@@ -91,6 +93,7 @@ export type SwarmSwitch =
   | "share_community"
   | "share_ipfs"
   | "share_bench"
+  | "share_distil"
   | "inference_enabled"
   | "training_enabled"
   | "grants_accept"

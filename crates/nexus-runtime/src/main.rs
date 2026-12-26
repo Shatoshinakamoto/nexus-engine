@@ -1464,7 +1464,7 @@ enum SwarmAction {
     /// Kill switch: off now and saved off.
     Kill,
     /// Change one switch: lan_listen, seed, share_nxn, share_nxu, share_diag, share_community, share_ipfs, share_bench,
-    /// inference, training (on/off),
+    /// share_distil, inference, training (on/off),
     /// inference_peers, training_peers (trusted/all), advert_work_bits, min_peer_work_bits (0-28, proof of work).
     Set { key: String, value: String },
     /// Add or remove a trusted peer (64-character node id).
@@ -1650,6 +1650,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 "share_community" => c.share_community = Some(on_off(&value)?),
                 "share_ipfs" => c.share_ipfs = Some(on_off(&value)?),
                 "share_bench" => c.share_bench = Some(on_off(&value)?),
+                "share_distil" => c.share_distil = Some(on_off(&value)?),
                 "inference" => c.inference_enabled = Some(on_off(&value)?),
                 "training" => c.training_enabled = Some(on_off(&value)?),
                 "inference_peers" => c.inference_peers = Some(scope(&value)?),

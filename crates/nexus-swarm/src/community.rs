@@ -6,7 +6,8 @@
 //          `share.community` switch, consent, kill switch and upload cap have been checked; and the client call a
 //          fetching node uses on a session. The block protocol itself (encoding, store, verification, fetch
 //          engine) lives in crate `nexus-share` (exchange.rs); this module never parses CIDs or touches files.
-//          Types 50 and 51 (benchmark records, crate `nexus-bench` swarm.rs, plan row NBS-34) take the same way.
+//          Types 50 and 51 (benchmark records, crate `nexus-bench` swarm.rs, plan row NBS-34) and 52 and 53 (training
+//          records, crate `nexus-distil` swarm.rs, plan row DST-9) take the same way.
 // Inputs:  requests from peers on authenticated sessions (untrusted bytes); the store adapter the runtime installs.
 // Outputs: answers to peers; raw answers for the fetch engine, which verifies every block against its CID.
 // Security controls:
@@ -35,6 +36,10 @@ pub const TYPE_BLOCK_GET: u8 = 49;
 pub const TYPE_BENCH_LIST: u8 = 50;
 /// Request type: benchmark records by id (nexus-bench `swarm::TYPE_GET`).
 pub const TYPE_BENCH_GET: u8 = 51;
+/// Request type: ids of training records held (nexus-distil `swarm::TYPE_LIST`, DST-9).
+pub const TYPE_DISTIL_LIST: u8 = 52;
+/// Request type: training records by id (nexus-distil `swarm::TYPE_GET`).
+pub const TYPE_DISTIL_GET: u8 = 53;
 /// Largest request passed to the store.
 pub const MAX_REQUEST: usize = 16 * 1024;
 /// Upload budget charged per block request (one UnixFS leaf).
@@ -106,8 +111,9 @@ impl CommunityServer {
         let access = if !self.slices.allows(&Capability::ShareCommunity, peer) {
             BlockAccess::Deny
         } else if (req[1] == TYPE_BLOCK_GET && !self.slices.take_upload(GET_CHARGE))
-            // One benchmark answer holds up to 512 KiB (NBS-34).
-            || (req[1] == TYPE_BENCH_GET && !self.slices.take_upload(2 * GET_CHARGE))
+            // One answer with records holds up to 512 KiB (NBS-34, DST-9).
+            || (matches!(req[1], TYPE_BENCH_GET | TYPE_DISTIL_GET)
+                && !self.slices.take_upload(2 * GET_CHARGE))
         {
             // SECURITY: shared upload cap (CWE-770).
             BlockAccess::Busy

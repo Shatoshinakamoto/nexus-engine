@@ -33,6 +33,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use nexus_bench::swarm::{self as bench, RecordStore};
+use nexus_distil::swarm as distil;
 use nexus_pq_sign::hybrid::Policy;
 use nexus_share::blocks::{Blocks, DiskBlocks};
 use nexus_share::exchange::{self, Access, BlockPeer, FetchLimits, FetchReport};
@@ -54,6 +55,8 @@ pub struct DiskAnswer {
     store: Arc<DiskBlocks>,
     /// Benchmark records, only while the person shares them (NBS-34).
     records: Option<Arc<RecordStore>>,
+    /// Training records, only while the person shares them (DST-9).
+    training: Option<Arc<RecordStore>>,
 }
 
 impl DiskAnswer {
@@ -62,12 +65,19 @@ impl DiskAnswer {
         Self {
             store,
             records: None,
+            training: None,
         }
     }
 
     /// Also answers benchmark record requests from `records` (NBS-34).
     pub fn with_records(mut self, records: Option<Arc<RecordStore>>) -> Self {
         self.records = records;
+        self
+    }
+
+    /// Also answers training record requests from `training` (DST-9).
+    pub fn with_training(mut self, training: Option<Arc<RecordStore>>) -> Self {
+        self.training = training;
         self
     }
 }
@@ -78,9 +88,14 @@ impl BlockAnswer for DiskAnswer {
     /// # Security
     /// A denied request is answered `denied` without touching the store (CWE-200); a busy one `busy`.
     fn answer(&self, req: &[u8], access: BlockAccess) -> Vec<u8> {
-        // NBS-34: without a record store (switch off) these types get the answer an older node gives.
-        if matches!(req.get(1), Some(&bench::TYPE_LIST | &bench::TYPE_GET)) {
-            return match &self.records {
+        // NBS-34, DST-9: without a record store (switch off) these types get the answer an older node gives.
+        let records = match req.get(1) {
+            Some(&bench::TYPE_LIST | &bench::TYPE_GET) => Some(&self.records),
+            Some(&distil::TYPE_LIST | &distil::TYPE_GET) => Some(&self.training),
+            _ => None,
+        };
+        if let Some(records) = records {
+            return match records {
                 Some(r) => r.serve(
                     req,
                     access != BlockAccess::Deny,
@@ -108,12 +123,19 @@ pub fn open_store(swarm_dir: &Path, max_bytes: u64) -> Result<Arc<DiskBlocks>, S
 
 /// The community hook for the swarm manager, serving `store`.
 pub fn hook(store: Arc<DiskBlocks>) -> CommunityHook {
-    hook_with(store, None)
+    hook_with(store, None, None)
 }
 
-/// As [`hook`], also serving benchmark records when `records` is given (NBS-34).
-pub fn hook_with(store: Arc<DiskBlocks>, records: Option<Arc<RecordStore>>) -> CommunityHook {
-    CommunityHook(Arc::new(DiskAnswer::new(store).with_records(records)))
+/// As [`hook`], also serving benchmark records (NBS-34) and training records (DST-9) when their stores are given.
+pub fn hook_with(
+    store: Arc<DiskBlocks>,
+    records: Option<Arc<RecordStore>>,
+    training: Option<Arc<RecordStore>>,
+) -> CommunityHook {
+    let answer = DiskAnswer::new(store)
+        .with_records(records)
+        .with_training(training);
+    CommunityHook(Arc::new(answer))
 }
 
 /// Adds every block of a package's `content.car` to the store so peers can fetch it (seeding).

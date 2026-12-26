@@ -88,6 +88,11 @@ const SWITCHES: { key: SwarmSwitch; label: string; hint: string }[] = [
     label: "Share benchmark results",
     hint: "Pass signed benchmark jobs, results and scores on to other computers and collect theirs. Needs \"Share community packages\".",
   },
+  {
+    key: "share_distil",
+    label: "Share training records",
+    hint: "Other computers can read every record in your training ledger: which model taught which, the results, and LoRA jobs, but no training data. This computer collects records only from signers you believe. Needs \"Share community packages\".",
+  },
   { key: "inference_enabled", label: "Help peers answer prompts", hint: "Peers may run parts of a model on this computer. They can see which of your GGUF models you offer for this." },
   { key: "training_enabled", label: "Help peers train", hint: "Peers may send training work to this computer. They can see which of your GGUF models you offer for this." },
   { key: "grants_accept", label: "Accept signed swarm grants", hint: "Let pinned gateway issuers authorize staged runs (off by default)." },

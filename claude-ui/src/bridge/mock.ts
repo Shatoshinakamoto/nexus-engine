@@ -1144,6 +1144,7 @@ export function createMockBridge(): Bridge {
             share_community: false,
             share_ipfs: false,
             share_bench: false,
+            share_distil: false,
             inference: { enabled: false, peers: "trusted" },
             training: { enabled: false, peers: "trusted" },
             stun_servers: [],

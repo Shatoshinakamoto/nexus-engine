@@ -48,6 +48,18 @@ export interface LessonOutcome {
   not_stored?: string;
 }
 
+/** Training records shared with other computers (DST-9). */
+export interface SharingView {
+  records: number;
+  signers: number;
+  last: {
+    at: number;
+    round: { peers: number; quiet: number; bad: number; added: number; skipped: number; dropped: number };
+    moved: { offered: number; taken: number; refused: number };
+    waiting?: string | null;
+  } | null;
+}
+
 /** The whole answer of the route. */
 export interface LessonsView {
   ok: boolean;
@@ -64,6 +76,8 @@ export interface LessonsView {
   models?: { cid: string; name: string }[];
   skills?: string[];
   recent: LessonOutcome[];
+  /** Null while training records are not shared; absent on older runtimes. */
+  sharing?: SharingView | null;
 }
 
 /** The body for a new level, or null for anything that is not a level. */
@@ -126,6 +140,17 @@ export function runningText(r: NonNullable<LessonsView["running"]>): string {
   const phase = Object.hasOwn(PHASES, r.phase) ? PHASES[r.phase] : r.phase.replaceAll("_", " ").slice(0, 60);
   const count = r.of > 0 ? ` ${r.step} of ${r.of}` : "";
   return `${phase}${count}${r.waiting ? " (waiting: the runtime is answering requests)" : ""}`;
+}
+
+/** What the sharing of training records with other computers does now. */
+export function sharingText(s: SharingView): string {
+  const held = `Training records are shared with other computers: ${s.records} held, from ${s.signers} ${s.signers === 1 ? "signer" : "signers"} you believe or are.`;
+  if (!s.last) return `${held} The first round starts within a minute.`;
+  const { round, moved, waiting } = s.last;
+  const met = round.peers === 0 ? "No other computer was reached in the last round." : `Last round: ${round.peers} reached, ${moved.taken} new for this computer, ${moved.offered} newly offered.`;
+  const wait = waiting === "ledger_in_use" ? " A lesson is using the lessons folder; the records follow after it." : waiting ? ` Not finished: ${reasonText(waiting)}.` : "";
+  const bad = round.bad > 0 ? ` Of these, ${round.bad} sent records that are not genuine; nothing of that was kept.` : "";
+  return `${held} ${met}${wait}${bad}`;
 }
 
 /** The benchmark runs that would help, with model names instead of ids; at most eight. */
