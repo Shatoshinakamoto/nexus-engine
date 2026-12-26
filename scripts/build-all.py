@@ -22,7 +22,7 @@ Stages (each independent; a failed stage does not stop the others):
     desktop    root/claude-ui/claude-rust `npm ci --ignore-scripts` (lockfile
                integrity, no lifecycle scripts), `npm run build` in claude-ui
                (typecheck + vite build), the two service programs with
-               `cargo build --release --locked -p nexus-proxy -p nexus-runtime`,
+               `cargo build --release --locked -p nexus-proxy -p nexus-runtime -p nexus-audit`,
                then `node claude-rust/scripts/package.mjs --out <dist folder>
                --bundles <per-OS default> --services target/release`, which
                builds the interface, bundles the gateway, verifies each service
@@ -199,7 +199,7 @@ def stage_desktop(report: Report, tools: dict, bundles: str | None) -> pathlib.P
         ("npm ci (claude-ui)", ["npm", "ci", "--ignore-scripts"], ROOT / "claude-ui"),
         ("npm ci (claude-rust)", ["npm", "ci", "--ignore-scripts"], ROOT / "claude-rust"),
         ("claude-ui build (typecheck + vite)", ["npm", "run", "build"], ROOT / "claude-ui"),
-        ("service programs", ["cargo", "build", "--release", "--locked", "-p", "nexus-proxy", "-p", "nexus-runtime"], ROOT),
+        ("service programs", ["cargo", "build", "--release", "--locked", "-p", "nexus-proxy", "-p", "nexus-runtime", "-p", "nexus-audit"], ROOT),
     ]
     for label, argv, cwd in steps:
         report.line(f"RUN   desktop: {label}")

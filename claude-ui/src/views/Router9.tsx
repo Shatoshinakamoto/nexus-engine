@@ -11,7 +11,7 @@
  *          llama.cpp, vLLM) and provider model lists.
  * Inputs: bridge proxy actions r9Status / r9ConfigGet / r9ConfigSet / r9Providers / r9Models / r9Test,
  *         r9Discover / r9ProviderModels, r9PoolGet / r9PoolPlan / r9PoolApply / r9PoolRelease,
- *         r9BenchGet / r9BenchStart / r9BenchStop.
+ *         r9BenchGet / r9BenchStart / r9BenchStop, r9Spend (components/Router9Spending.tsx).
  * Outputs: a new router config, confirmed by the person in the shell's native dialog (r9ConfigSet is sensitive);
  *          applying/releasing a pool and starting a benchmark are sensitive too (they load models, maybe on the GPU).
  * Security:
@@ -24,9 +24,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Select, Skeleton, Stat, Switch, TableWrap, Tabs, TextArea, fmtBytes, fmtDuration } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
+import { AppKeys, Spending, type SpendingConfig } from "../components/Router9Spending";
 import { formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
 
-type Strategy = "fallback" | "round-robin" | "smart" | "fusion" | "warm-first" | "swarm";
+type Strategy = "fallback" | "round-robin" | "smart" | "fusion" | "warm-first" | "swarm" | "lowest-cost" | "least-busy" | "lowest-latency";
 type Member = string | { model: string; tags?: string[] };
 interface Combo {
   name: string;
@@ -61,8 +62,10 @@ interface Settings {
   ollama_think: string;
   local_round_robin_warm_only: boolean;
   warm_first_everywhere: boolean;
+  /** ECO-REF-09: a model rests after this many failures in a row (0 = never). */
+  failure_limit: number;
 }
-interface Config {
+interface Config extends SpendingConfig {
   providers: Provider[];
   combos: Combo[];
   aliases: Record<string, string>;
@@ -111,12 +114,15 @@ const STRATEGIES: { value: Strategy; label: string }[] = [
   { value: "smart", label: "Smart switch" },
   { value: "fusion", label: "Fusion (panel + judge)" },
   { value: "warm-first", label: "Warm first (NEXUS)" },
+  { value: "lowest-cost", label: "Lowest cost first" },
+  { value: "least-busy", label: "Least busy first" },
+  { value: "lowest-latency", label: "Quickest to answer first" },
   { value: "swarm", label: "Swarm: lead + warm helpers (NEXUS)" },
 ];
 const memberName = (m: Member) => (typeof m === "string" ? m : m.model);
 const clip = (s: string, n = 256) => s.slice(0, n);
 
-type TabId = "live" | "combos" | "providers" | "pool" | "clients" | "settings";
+type TabId = "live" | "combos" | "providers" | "pool" | "clients" | "spending" | "settings";
 
 export function Router9View() {
   const bridge = useBridge();
@@ -225,6 +231,7 @@ export function Router9View() {
           { value: "providers", label: "Providers", count: cfg?.providers.length },
           { value: "pool", label: "Warm pool & benchmark" },
           { value: "clients", label: "Clients & aliases" },
+          { value: "spending", label: "Spending", count: cfg?.budgets?.length || undefined },
           { value: "settings", label: "Settings" },
         ]}
       />
@@ -233,6 +240,7 @@ export function Router9View() {
       {tab === "providers" && cfg ? <Providers cfg={cfg} catalog={catalog} keysSet={keysSet} edit={edit} fetchModels={fetchProviderModels} /> : null}
       {tab === "pool" && cfg ? <WarmPool cfg={cfg} models={allModels} onApplied={() => void loadAll()} /> : null}
       {tab === "clients" && cfg ? <Clients cfg={cfg} models={allModels} edit={edit} /> : null}
+      {tab === "spending" && cfg ? <Spending cfg={cfg} edit={(f) => edit((c) => ({ ...c, ...f(c), providers: c.providers }))} /> : null}
       {tab === "settings" && cfg ? <SettingsCard cfg={cfg} edit={edit} /> : null}
     </Page>
   );
@@ -910,6 +918,7 @@ function Clients({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (
           <Button variant="ghost" disabled={!cfg.combos.length} onClick={() => edit((c) => ({ ...c, aliases: { ...c.aliases, "claude-*": first } }))}>Claude Code preset</Button>
         </div>
       </Card>
+      <AppKeys cfg={cfg} edit={(f) => edit((c) => ({ ...c, ...f(c), providers: c.providers }))} />
       <Card title="Claude Code" subtitle="Anthropic Messages API">
         <CodeBlock label="Claude Code environment" code={`ANTHROPIC_BASE_URL=${base}\nANTHROPIC_AUTH_TOKEN=nexus-local   # or your NEXUS_ROUTER9_KEY\nANTHROPIC_MODEL=${first}\nANTHROPIC_DEFAULT_HAIKU_MODEL=${first}   # keep background calls on the same loaded model\nCLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`} />
       </Card>
@@ -939,6 +948,7 @@ function SettingsCard({ cfg, edit }: { cfg: Config; edit: (f: (c: Config) => Con
       <Field label="Thinking (Ollama)">
         <Select value={s.ollama_think} onChange={(e) => edit((c) => ({ ...c, settings: { ...c.settings, ollama_think: e.target.value } }))} options={[{ value: "request", label: "Only when the client asks" }, { value: "off", label: "Off (faster for agents)" }, { value: "on", label: "On" }]} />
       </Field>
+      <Field label="Rest a model after failures in a row" hint="It goes to the end of the order for a short time; 0 turns this off">{num("failure_limit", 0, 100)}</Field>
       <Switch label="Round robin rotates only among loaded local models (no reload per request)" checked={s.local_round_robin_warm_only} onChange={(v) => edit((c) => ({ ...c, settings: { ...c.settings, local_round_robin_warm_only: v } }))} />
       <Switch label="Prefer loaded models in every strategy" checked={s.warm_first_everywhere} onChange={(v) => edit((c) => ({ ...c, settings: { ...c.settings, warm_first_everywhere: v } }))} />
     </Card>

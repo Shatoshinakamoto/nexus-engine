@@ -41,7 +41,7 @@ and `pkg-config` (the cloud builds used Ubuntu 24.04 with WebKitGTK 2.52.6 and G
 (`/usr/bin/bwrap`) and `xdg-dbus-proxy` for WebKit's page sandbox, and a Secret Service keyring (GNOME Keyring or
 KWallet) for keys and the vault. On Windows, to build: the MSVC C++ build tools (the Windows builds used Visual
 Studio Community 2026); to run: the WebView2 runtime, which Windows 11 includes. The NEXUS services come from the
-repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`. To run the MCP gateway: Node.js 22.13 or
+repository root: `cargo build --release -p nexus-proxy -p nexus-runtime -p nexus-audit`. To run the MCP gateway: Node.js 22.13 or
 newer (23.4+ or 24+ also work) on `PATH`, or its full path in Settings › Services, because the gateway keeps its state
 with `node:sqlite`, which older releases have only behind a flag; the app asks `node --version` at every start of
 the gateway and refuses an older or unreadable one with a message. The gateway bundle itself comes from
@@ -356,7 +356,7 @@ node scripts/render-icons.mjs --check
 cargo run -p claude-rust --no-default-features -- --nexus-data-dir="$(mktemp -d)"
 
 # Advanced: release build and the end-to-end test on a Linux server, archived in HistoryTest.
-(cd .. && cargo build --release -p nexus-proxy -p nexus-runtime)
+(cd .. && cargo build --release -p nexus-proxy -p nexus-runtime -p nexus-audit)
 cargo build -p claude-rust --release
 node ../scripts/build-gateway-bundle.mjs target/release/gateway      # a new folder; the script never replaces one
 OUT="$(mktemp -d)"

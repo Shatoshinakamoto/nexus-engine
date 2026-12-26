@@ -80,7 +80,7 @@ jobs:
       # -p nexus-proxy also builds nexus-browse (Tools > Browser agent), which package.mjs adds to the Linux installers
       # and refuses to do without (claude-rust/scripts/service-programs.mjs).
       - name: Build the service programs
-        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime
+        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime -p nexus-audit
 
       - name: Tauri installers
         run: node claude-rust/scripts/package.mjs --out "$RUNNER_TEMP/out-tauri" --bundles deb,rpm --services target/release
@@ -124,7 +124,7 @@ jobs:
           npm --prefix claude-rust ci --ignore-scripts; if ($LASTEXITCODE) { exit 1 }
 
       - name: Build the service programs
-        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime
+        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime -p nexus-audit
 
       - name: Tauri installer
         run: node claude-rust/scripts/package.mjs --out "${{ runner.temp }}/out-tauri" --bundles nsis --services target/release
@@ -216,7 +216,7 @@ jobs:
       # NEXUS_PRODUCT_VERSION (set above) goes into the service programs' version resource
       # (scripts/build/windows_version_resource.rs).
       - name: Build the service programs
-        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime
+        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime -p nexus-audit
 
       # Unsigned on purpose: SignPath signs afterwards. package.mjs refuses to run if any signing setting is present.
       - name: Build the MSI installer (unsigned)

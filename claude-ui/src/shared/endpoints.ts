@@ -203,6 +203,7 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   r9Test: (b) => ({ method: "POST", path: "/r9/v1/chat/completions", body: { ...pick(obj(b), ["model", "messages", "max_tokens"]), stream: false } }),
   r9Discover: () => ({ method: "GET", path: "/r9/api/discover" }),
   r9ProviderModels: (b) => ({ method: "GET", path: `/r9/api/models?provider=${enc(param(obj(b).provider, "ollama-local"))}` }),
+  r9Spend: () => ({ method: "GET", path: "/r9/api/spend" }),
   r9PoolGet: () => ({ method: "GET", path: "/r9/api/pool" }),
   r9PoolPlan: (b) => ({ method: "POST", path: "/r9/api/pool/plan", body: pick(obj(b), ["target", "num_ctx", "models", "vram_gb", "use_cache"]) }),
   r9PoolApply: (b) => ({ method: "POST", path: "/r9/api/pool/apply", body: pick(obj(b), ["members", "combo", "vram_gb"]) }),

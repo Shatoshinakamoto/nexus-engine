@@ -512,7 +512,16 @@ impl Bridge {
             return Ok(bad_request("Another check is running. Wait for it to end."));
         }
         let _flag = RunFlag;
-        let mut cmd = tokio::process::Command::new(&c.argv[0]);
+        // AUDIT-SEC-09: `nexus-audit` ships in the app's bin/ folder, which is not on PATH. Only this fixed name is
+        // looked up there.
+        // SECURITY: absolute paths only (CWE-426); the approved arguments stay as they are.
+        let shipped = (c.argv[0] == "nexus-audit")
+            .then(|| super::fast_bridge::find_program("nexus-audit", self.bundled_bin()))
+            .flatten();
+        let mut cmd = match &shipped {
+            Some(p) => tokio::process::Command::new(p),
+            None => tokio::process::Command::new(&c.argv[0]),
+        };
         cmd.args(&c.argv[1..])
             .current_dir(&dir)
             .env_clear()

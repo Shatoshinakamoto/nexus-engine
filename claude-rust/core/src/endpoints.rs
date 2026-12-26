@@ -333,6 +333,7 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "r9Models" => EndpointCall::get("/r9/v1/models"),
         "r9Discover" => EndpointCall::get("/r9/api/discover"),
         "r9ProviderModels" => EndpointCall::get(format!("/r9/api/models?provider={}", enc(&param(o.get("provider"), "ollama-local"))?)),
+        "r9Spend" => EndpointCall::get("/r9/api/spend"),
         "r9PoolGet" => EndpointCall::get("/r9/api/pool"),
         // SECURITY: only the documented keys are forwarded (CWE-915); the router validates them again.
         "r9PoolPlan" => EndpointCall::post("/r9/api/pool/plan", Value::Object(pick_keys(&o, &["target", "num_ctx", "models", "vram_gb", "use_cache"]))),
