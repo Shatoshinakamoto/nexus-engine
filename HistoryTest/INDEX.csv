@@ -2926,3 +2926,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_190445Z_ci_31256c5,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,clippy over the whole workspace after the merge with #606
 2026-12-26_190445Z_ci_31256c5-2,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,End-to-end tiers 1 and 2 after the merge with #606
 2026-12-26_190739Z_ci_85ff3c7,2026-12-26T19:07:39Z,ci,85ff3c7,claude/project-thread-1v2ag8,cloud container,pass,336,0,6,The quick checks of the Actions run before the push
+2026-12-26_190946Z_desktop_083ad2e,2026-12-26T19:09:46Z,desktop,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,909,0,2,Desktop window tests after the merge with #592
+2026-12-26_191027Z_desktop_083ad2e,2026-12-26T19:10:27Z,desktop,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,445,0,0,The window in a real browser after the merge with #592
+2026-12-26_191028Z_ci_083ad2e,2026-12-26T19:10:28Z,ci,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,344,0,6,The quick checks of the Actions run after the merge with #592

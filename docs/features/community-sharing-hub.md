@@ -1278,6 +1278,12 @@ the signed test records (section 4h): the runtime already contained the readers 
     [2026-12-26_190331Z_share_31256c5](../../HistoryTest/runs/2026-12-26_190331Z_share_31256c5/RUN.md)
   - newer versions, keys and publishing on a real runtime: 112 checks:
     [2026-12-26_190333Z_share_31256c5](../../HistoryTest/runs/2026-12-26_190333Z_share_31256c5/RUN.md)
+  - after the merge with #592, desktop window: 909 passed:
+    [2026-12-26_190946Z_desktop_083ad2e](../../HistoryTest/runs/2026-12-26_190946Z_desktop_083ad2e/RUN.md)
+  - after that merge, the window in a real browser: 445 of 445 checks:
+    [2026-12-26_191027Z_desktop_083ad2e](../../HistoryTest/runs/2026-12-26_191027Z_desktop_083ad2e/RUN.md)
+  - after that merge, the quick checks of the Actions run: pass:
+    [2026-12-26_191028Z_ci_083ad2e](../../HistoryTest/runs/2026-12-26_191028Z_ci_083ad2e/RUN.md)
   - end-to-end tiers 1 and 2:
     [2026-12-26_190445Z_ci_31256c5-2](../../HistoryTest/runs/2026-12-26_190445Z_ci_31256c5-2/RUN.md)
   - clippy over the whole workspace, no warnings:
