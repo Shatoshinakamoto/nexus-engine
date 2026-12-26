@@ -1,3 +1,35 @@
+## 2026-12-26 - Browser agent: finds pages behind menus, remembers what it read, and an agent in chat can ask for a run (NTI-134, NTI-155, NTI-156, NTI-110)
+
+### Added
+- **Site scout** (`NTI-134`, [page](features/browser-agent.md#site-scout-reading-the-menus-first-nti-134)): before the
+  first model call the browser agent reads up to 60 pages of the start page's own site in a tab of its own, without the
+  model, and tells the model where the words of the task are. `nexus-browse --no-scout` and the desktop switch "Read the
+  site's menus first" turn it off.
+- **Page notes and a last question** (`NTI-156`, [page](features/browser-agent.md#page-notes-and-the-last-question-nti-156)):
+  the pages of one list stand together in the model's view, and a run that has to stop asks the model once more for an
+  answer from the pages it opened. Such an answer is marked (`late_answer`, exit code 3, "the run did not finish").
+- **Agents can ask for a browser run** (`NTI-110`, [page](features/browser-agent.md#agents-that-ask-for-a-run-nti-110)):
+  tools `browser_agent:run` and `browser_agent:result` and three routes under `/v1/nexus/browser-agent/`. A request only
+  waits; it runs after the person's Start in NEXUS Desktop, card **Requests from agents**. Off by default (setting
+  `agentBrowserRuns`, [page](configuration/claude-desktop-json.md)).
+- NEXUS Desktop, Tools › Browser agent: **Most minutes** (1 to 60, 15 when left alone; it was a fixed 5 minutes).
+- `nexus-browse --max-seconds` and `--model-timeout` accept more time, with new defaults of 900 and 600 seconds
+  ([page](commands/nexus-browse.md)).
+- A fourth set of ten unseen tasks for the browser agent's gate, on new pages of the test site.
+
+### Changed
+- A step that moved to another page names the page; typing into a tick box says that nothing changed and what to click;
+  after an approved form went out the step says that the data was sent.
+- A failed page load of the agent no longer ends the run (`NTI-155`): the tab goes back to the page it was on.
+
+### Fixed
+- A website's message box (`alert`, `confirm`, `prompt`, "leave this page?") stopped the page and every browser command
+  until the run's time was over (`NTI-155`). The broker now answers at once: an alert is closed, a question gets
+  **Cancel**, and the step tells the model what the box said.
+
+### Measured
+- GATES_PLACEHOLDER
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

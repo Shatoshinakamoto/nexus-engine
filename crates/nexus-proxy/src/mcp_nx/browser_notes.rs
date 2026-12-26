@@ -71,6 +71,28 @@ fn path_of(norm: &str) -> String {
     link_path(norm).unwrap_or_else(|| "/".into())
 }
 
+/// Whether a key and value of a query choose a page of a list.
+fn is_paging(kv: &str) -> bool {
+    let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
+    PAGING.contains(&k.to_ascii_lowercase().as_str())
+        && !v.is_empty()
+        && v.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// A normalized address without the part that chooses a page of its list; numbers of items stay.
+fn list_address(norm: &str) -> String {
+    let (path, query) = norm.split_once('?').unwrap_or((norm, ""));
+    let path = match path.rsplit_once("/page/") {
+        Some((p, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => p,
+        _ => path,
+    };
+    let rest: Vec<&str> = query
+        .split('&')
+        .filter(|kv| !kv.is_empty() && !is_paging(kv))
+        .collect();
+    format!("{path}?{}", rest.join("&"))
+}
+
 /// What the addresses of all pages of one list, or of all items of one kind, have in common: the address without its
 /// paging keys, with every number replaced. `/stores`, `/stores?page=2` and `/stores?page=3` are one list;
 /// `/product/12` and `/product/13` are one kind.
@@ -92,13 +114,7 @@ fn series(norm: &str) -> String {
     let path = path.strip_suffix("/page/#").unwrap_or(&path).to_string();
     let rest: Vec<String> = query
         .split('&')
-        .filter(|kv| {
-            let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
-            !(kv.is_empty()
-                || (PAGING.contains(&k.to_ascii_lowercase().as_str())
-                    && !v.is_empty()
-                    && v.bytes().all(|b| b.is_ascii_digit())))
-        })
+        .filter(|kv| !kv.is_empty() && !is_paging(kv))
         .map(numbers)
         .collect();
     if rest.is_empty() {
@@ -160,7 +176,25 @@ impl PageNotes {
         if looks_missing(state) {
             return;
         }
-        let now = text.unwrap_or(&state.text);
+        // Links to the other pages of the same list ("Next page", "2") are not content: with them in the text the 7B
+        // counted five stores where four were listed.
+        let list = list_address(&url);
+        let turns: BTreeSet<String> = state
+            .elements
+            .iter()
+            .filter(|e| e.tag == "a")
+            .filter(|e| {
+                normalize_url(&e.href).is_some_and(|u| u != url && list_address(&u) == list)
+            })
+            .map(|e| e.caption().trim().to_string())
+            .collect();
+        let now: String = text
+            .unwrap_or(&state.text)
+            .lines()
+            .filter(|l| !turns.contains(l.trim()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let now = now.as_str();
         if self.pages.is_empty() && self.first.is_empty() {
             self.first = lines(now).map(str::to_string).collect();
         }
@@ -287,6 +321,37 @@ mod tests {
             !same("/stores?page=1", "/press?page=1") && !same("/q?tag=a&page=1", "/q?tag=b&page=1")
         );
         assert!(!same("/stores/porto", "/stores/lisbon") && !same("/stores", "/stores?page=all"));
+    }
+
+    #[test]
+    fn links_to_the_other_pages_of_a_list_are_not_content() {
+        let link = |i: u32, text: &str, path: &str| super::super::browser_agent::Element {
+            i,
+            tag: "a".into(),
+            text: text.into(),
+            href: format!("{SITE}{path}"),
+            ..Default::default()
+        };
+        let mut one = page("/stores?page=1", "Stores", "Lisbon store\nNext\n2\nAbout");
+        one.elements = vec![
+            link(1, "Lisbon store", "/stores/lisbon"),
+            link(2, "Next", "/stores?page=2"),
+            link(3, "2", "/stores?page=2"),
+            link(4, "About", "/about?page=2"),
+        ];
+        let mut n = PageNotes::default();
+        n.see(&one, None);
+        assert_eq!(
+            n.last(&[]).unwrap(),
+            "/stores?page=1 \"Stores\": Lisbon store / About"
+        );
+        // Another item of the same kind is content, a page in the path is not.
+        assert_ne!(list_address("h/product/12"), list_address("h/product/13"));
+        assert_eq!(list_address("h/news/page/2"), list_address("h/news"));
+        assert_ne!(
+            list_address("h/q?tag=a&page=1"),
+            list_address("h/q?tag=b&page=1")
+        );
     }
 
     #[test]
