@@ -515,10 +515,9 @@ pub async fn handle_keep(
     };
     // The promise holds without the hub too, so a hub that does not answer is told and is no failure.
     let not_told = if req.announce {
-        match announce(&state, &sd, &item, &root, at, req.days).await {
-            Ok(()) => None,
-            Err(e) => Some(e),
-        }
+        announce(&state, &sd, &item, &root, at, req.days)
+            .await
+            .err()
     } else {
         None
     };
