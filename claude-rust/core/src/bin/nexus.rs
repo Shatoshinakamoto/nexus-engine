@@ -50,7 +50,9 @@ fn usage() -> &'static str {
      usage:\n  nexus --endpoint URL --model NAME [options] \"TASK\"\n\
      \x20 nexus --resume ID [options] [\"MORE INSTRUCTIONS\"]   continue a saved session\n\
      \x20 nexus sessions [list | show ID | compact ID | rm ID]\n\
-     \x20 nexus sessions held [--json] | resend ID [options] | drop ID   turns that were on their way when a program died;\n\
+     \x20 nexus sessions prompts ID | rewind ID [--before N] [--files] | fork ID [--agent NAME --excerpt FILE]\n\
+    \x20                                          go back to before a prompt, or try another way in a new worktree\n\
+    \x20 nexus sessions held [--json] | resend ID [options] | drop ID   turns that were on their way when a program died;\n\
      \x20                         nothing is sent again until you say so\n\
      \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
@@ -213,7 +215,7 @@ fn sessions_cmd(store: &SessionStore, turns: &TurnStore, rest: &[String], develo
             }
             ExitCode::SUCCESS
         }
-        _ => fail("sessions takes list, show ID, compact ID, rm ID, held, resend ID or drop ID"),
+        _ => fail("sessions takes list, show ID, prompts ID, rewind ID, fork ID, compact ID, rm ID, held, resend ID or drop ID"),
     }
 }
 
@@ -1474,6 +1476,11 @@ fn main() -> ExitCode {
         let Some(st) = &sessions else { return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH") };
         let mut rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
         let (Some(d), Some(tj)) = (&data_dir, &turns) else { return fail("no data folder") };
+        // SHP-9: list the prompts of a session, go back to before one, or fork it.
+        if let Some(sub @ ("prompts" | "rewind" | "fork")) = rest.first().map(String::as_str) {
+            let more: Vec<&str> = rest[1..].iter().map(String::as_str).collect();
+            return ExitCode::from(trees_cli::sessions_run(sub, &more, d, &mut io::stdout(), &mut io::stderr()));
+        }
         if rest.first().map(String::as_str) != Some("resend") {
             return sessions_cmd(st, tj, &rest, Some(&d.join("develop")));
         }
@@ -1599,8 +1606,11 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         }
     }
+    let prompt = task.clone().unwrap_or_default();
     let task = match (&meta, task) {
         // More instructions on resume are added to the task, so the model sees them first.
+        // SHP-9: a forked session, or one that went back to its start, has no task yet.
+        (Some(m), t) if m.task.is_empty() => t,
         (Some(m), Some(more)) => Some(format!("{}\n\nMORE FROM THE PERSON:\n{more}", m.task)),
         (Some(m), None) => Some(m.task.clone()),
         (None, t) => t,
@@ -1736,6 +1746,8 @@ fn main() -> ExitCode {
         eprintln!("budget {budget_id} (see: nexus-develop budget show {budget_id})");
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    // SHP-9: the session as it is before this prompt, so that the person can go back to it (`nexus sessions rewind`).
+    let task_before = meta.as_ref().map(|m| m.task.clone()).unwrap_or_default();
     let session = if no_save {
         None
     } else {
@@ -1754,6 +1766,7 @@ fn main() -> ExitCode {
     if let Some((_, m)) = &session {
         eprintln!("session {} (resume with: nexus --resume {})", m.id, m.id);
     }
+    let state_before = session.as_ref().map(|_| state.clone());
     // SHP-11: the journal of this session. SECURITY: what an earlier program left open is never sent again by itself, not
     // even by --resume (CWE-694); the person says so with `sessions resend`.
     let journal = match (&session, &turns) {
@@ -1813,7 +1826,13 @@ fn main() -> ExitCode {
         eprintln!("nexus: no data folder, so files are not locked against other agents in this folder");
     }
     // SHP-2: a checkpoint before this turn and one after it, when the person switched them on for this repository.
-    let _turn = TurnGuard::start(develop_dir.as_deref(), &root, &mut |s| eprintln!("nexus: {s}"));
+    let turn = TurnGuard::start(develop_dir.as_deref(), &root, &mut |s| eprintln!("nexus: {s}"));
+    if let (Some((store, m)), Some(old)) = (&session, state_before) {
+        let before = SessionMeta { task: task_before, ..m.clone() };
+        if let Err(e) = claude_rust_core::rewind_fork::record(store, &before, &old, &prompt, turn.id()) {
+            eprintln!("nexus: you cannot go back to before this prompt: {e}");
+        }
+    }
     let mut none = agent_cli::NoGuard;
     let guard: &mut dyn agent_cli::RunGuard = match locks.as_mut() {
         Some(l) => l,

@@ -27,6 +27,7 @@ import DevelopCliWorker from "./DevelopCliWorker";
 import DevelopCheckpoints from "./DevelopCheckpoints";
 import DevelopOverlap from "./DevelopOverlap";
 import DevelopWorktrees from "./DevelopWorktrees";
+import DevelopRuns from "./DevelopRuns";
 import DevelopMergeQueue from "./DevelopMergeQueue";
 import DevelopExplain from "./DevelopExplain";
 import type { DevPanelProps } from "../../views/Develop";
@@ -326,6 +327,8 @@ export default function DevelopQueue(props: DevPanelProps) {
       <DevelopWorktrees {...props} />
       {/* SHP-4: who plans to change what, and where it meets. */}
       <DevelopOverlap {...props} />
+      {/* SHP-9: saved runs of the terminal program: go back to before a prompt, or fork one. */}
+      <DevelopRuns {...props} />
       {/* NTI-112: hand an item to an external coding CLI on a copy of the project, with a token budget. */}
       <DevelopCliWorker {...props} />
       {/* NTI-108: where to look first in a large change (checked / reached / assumed / unexplained per symbol). */}

@@ -231,12 +231,12 @@ export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string; checkpoint?: string } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
   const content = text.slice(0, MAX_PROMPT_CHARS);
-  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content, ts: Date.now() };
+  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content, ts: Date.now(), ...(options.checkpoint ? { checkpoint: options.checkpoint } : {}) };
   const assistantTurn: ChatTurn = { id: newId("turn"), role: "assistant", content: "", ts: Date.now(), model: conv.model, streaming: true, receipt: null };
   update(convId, (c) => ({
     ...c,
@@ -298,12 +298,12 @@ export async function sendRemote(
   convId: string,
   text: string,
   remote: { connectionId: string; model: string },
-  options: { temperature?: number; systemPrompt?: string } = {},
+  options: { temperature?: number; systemPrompt?: string; checkpoint?: string } = {},
 ): Promise<boolean> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return false;
   const content = text.slice(0, MAX_PROMPT_CHARS);
-  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content, ts: Date.now() };
+  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content, ts: Date.now(), ...(options.checkpoint ? { checkpoint: options.checkpoint } : {}) };
   const assistantTurn: ChatTurn = { id: newId("turn"), role: "assistant", content: "", ts: Date.now(), model: `${remote.model} (${remote.connectionId})`, streaming: true, receipt: null };
   update(convId, (c) => ({
     ...c,

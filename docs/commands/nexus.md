@@ -52,6 +52,7 @@ Sessions (CLI-8):
 ```
 nexus --resume ID [options] ["MORE INSTRUCTIONS"]
 nexus sessions [list | show ID | compact ID | rm ID] [--nexus-data-dir=PATH]
+nexus sessions prompts ID | rewind ID [options] | fork ID [options]   # SHP-9: go back, or try another way
 nexus sessions held [--json] | resend ID [options] | drop ID   # SHP-11: turns held after a crash
 ```
 
@@ -504,6 +505,29 @@ always refuse.
 nexus worktree new builder --thread th_0123456789abcdef
 token=$(nexus worktree finish builder-0a1b2c3d --json | jq -r .token)
 nexus worktree remove builder-0a1b2c3d --yes --token "$token"
+```
+
+## Go back in a session, or fork it (SHP-9)
+
+A stopped session goes back to just before one of your prompts, or goes on in a new worktree with an excerpt you have read;
+see [rewind and fork](../features/rewind-and-fork.md). Needs git for `--files` and `fork`, no other rights.
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus sessions prompts ID [--json]` | The last 20 prompts, newest first; `files too` marks those with a checkpoint | Read only; shows your prompts |
+| `nexus sessions rewind ID [--before N]` | Puts the session back to just before prompt N (default: the newest) and prints that prompt | Refused while a program uses the session |
+| `... --files [--yes]` | Puts the files of the whole checkout back first; the state now is saved in a checkpoint | Asks for the words `rewind files`; `--yes` answers it for a script |
+| `nexus sessions rewind ID --undo` | Takes the last rewind back, until the next prompt | The session only, not the files |
+| `nexus sessions fork ID [--before N]` | Prints a draft excerpt: of all of it, or of what was before prompt N | Read only; secrets are masked as far as their shape is known |
+| `nexus sessions fork ID --agent NAME --excerpt FILE` | Makes the worktree `agent/NAME` and a session there that knows the text (at most 32 KiB; `-` reads standard input) | Runs nothing; keeps mode, model, check and budget |
+
+Exit codes: 0 done, 1 refused, 2 wrong usage. A command that an agent run started can list and draft, and is refused for
+the rest.
+
+```bash
+nexus sessions prompts 0123456789abcdef --json | jq -r '.prompts[] | "\(.n) \(.text)"'
+nexus sessions rewind 0123456789abcdef --files
+nexus --resume 0123456789abcdef "do it with the parser from lib/ instead"
 ```
 
 ## `nexus usage` (NTI-20)

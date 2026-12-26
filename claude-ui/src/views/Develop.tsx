@@ -83,7 +83,7 @@ export interface DevPanelProps {
    * `insertOnly` only put in the message box for the person to read, edit and send (NTI-PC-7: an Agents library
    * profile was sent at once, and with no model chosen it failed with an upstream 404).
    */
-  startThread: (kind: ThreadKind, title: string, parentId?: string | null, prompt?: string, opts?: { insertOnly?: boolean }) => Promise<void>;
+  startThread: (kind: ThreadKind, title: string, parentId?: string | null, prompt?: string, opts?: { insertOnly?: boolean; prepare?: (threadId: string) => Promise<boolean> }) => Promise<void>;
   /** The first message of a chat started from the project page, sent (or only inserted) when that chat opens. */
   pendingPrompt: { threadId: string; text: string; insertOnly?: boolean } | null;
   clearPending: () => void;
@@ -190,6 +190,11 @@ export function DevelopView() {
       const r = await act("threadCreate", { projectId, title: title.slice(0, 200) || "New chat", kind, parentId, conversationId, model: defaultModel });
       const v = r.value as { id?: string } | undefined;
       if (r.ok && v?.id) {
+        // SHP-9: a fork makes its worktree for this thread first; without one there is no fork and no empty chat.
+        if (opts?.prepare && !(await opts.prepare(v.id))) {
+          await act("threadRemove", { id: v.id });
+          return;
+        }
         if (prompt) setPendingPrompt({ threadId: v.id, text: prompt, insertOnly: !!opts?.insertOnly });
         setSelectedThread(v.id);
         setSection("chats");

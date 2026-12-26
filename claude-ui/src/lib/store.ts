@@ -66,6 +66,8 @@ export interface ChatTurn extends ChatMessage {
   nxdb?: NxdbSources | null;
   /** NXDB-PC-26: the reply stopped at its token limit (`done_reason: "length"`). */
   cutAtLimit?: boolean;
+  /** SHP-9: on a Develop message of the person: the checkpoint of the files taken when it was sent, if any. */
+  checkpoint?: string;
 }
 
 /** NXDB-PC-26: sources an NXDB store gave one reply; `n` is the `[n]` the reply may cite. */

@@ -258,6 +258,15 @@ export type DevelopAction =
   | "overlapAnnounce"
   | "overlapWithdraw"
   | "overlapClear"
+  // SHP-9: go back in a chat or a saved nexus run, or fork it (same file); person only.
+  | "rewindTurn"
+  | "rewindFiles"
+  | "rewindExcerpt"
+  | "rewindRuns"
+  | "rewindRun"
+  | "rewindUndo"
+  | "rewindDraft"
+  | "rewindFork"
   // FQK-42: share a project as a folder (claude-rust core/src/handoff.rs); only the person, never a model.
   | "handoffPreview"
   | "handoffExport"
@@ -468,6 +477,26 @@ export interface OverlapReport {
   hits: OverlapHit[];
   staged: OverlapHit[];
   more: boolean;
+}
+
+/** SHP-9: a prompt that a saved run can go back to before. `checkpoint`: of the files at that moment, or "". */
+export interface RunPrompt {
+  n: number;
+  /** Unix seconds. */
+  at: number;
+  text: string;
+  checkpoint: string;
+}
+
+/** SHP-9: a saved session of the terminal program `nexus` (rewindRuns). `task` and the prompts are untrusted text. */
+export interface SavedRun {
+  id: string;
+  task: string;
+  finished: boolean;
+  updated: number;
+  /** The last rewind can be taken back. */
+  undo: boolean;
+  prompts: RunPrompt[];
 }
 
 /** How many records of each kind. */

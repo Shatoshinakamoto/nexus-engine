@@ -11,25 +11,37 @@
 //! - SHP-4: `overlapReport {workspaceId}` (plans, where they meet, and the staged check), `overlapAnnounce {workspaceId,
 //!   path, symbol?}`, `overlapWithdraw {workspaceId}`, `overlapClear {workspaceId, key}` (crate::overlap).
 //!
+//! - SHP-9 (crate::rewind_fork). For a Develop chat, whose messages live in the window: `rewindTurn {workspaceId}` (the
+//!   checkpoint of a message that is about to be sent, when automatic ones are on), `rewindFiles {workspaceId, id, words}`
+//!   and `rewindExcerpt {workspaceId, text}` (checks an edited excerpt). For saved `nexus` sessions of the folder:
+//!   `rewindRuns {workspaceId}`, `rewindRun {workspaceId, id, before, words?}` (with words: the files too), `rewindUndo
+//!   {workspaceId, id}`, `rewindDraft {workspaceId, id, before?}`, `rewindFork {workspaceId, id, name, excerpt}`.
+//!
 //! The window attaches a worktree's folder with `workspace.attach`, which asks.
 //!
 //! Security controls:
 //! - A model never gets here, not even inside a Bypass window (NIST AC-6, CWE-862).
 //! - The window names a folder that the person attached, by its id, never a path (CWE-22, CWE-639).
+//! - A rewind of files needs the typed words, compared here and not only in the window, and then the dialog of a restore
+//!   (CWE-862). A session is reached only through the attached folder it worked in (CWE-639).
 //! - A restore asks in a native dialog that names folder, branch and checkpoint, and so does taking a file in whose
 //!   name looks like a secret (CWE-451). Removing a worktree asks with the report as the shell reads it, and only when
 //!   the window showed the same report (its token; CWE-367).
 //! - Every change but the plans, which are hints, goes to the hash-chained activity log, with ids and counts only
 //!   (NIST AU-2, CWE-532).
 //!
-//! Dependencies: crate::{checkpoints, agent_worktrees, overlap, describe, develop}.
+//! Dependencies: crate::{checkpoints, agent_worktrees, overlap, rewind_fork, describe, develop}.
 
 use super::*;
 use crate::agent_worktrees::AgentWorktrees;
-use crate::checkpoints::{is_checkpoint_id, Checkpoints};
+use crate::checkpoints::{is_checkpoint_id, Checkpoints, TURN_START};
 use crate::describe::{quote, ApprovalRequest};
 use crate::develop::Actor;
 use crate::overlap::{Overlaps, PERSON};
+use crate::rewind_fork::{clean_excerpt, Runs, CONFIRM_WORDS};
+
+/// Sessions of one folder that the window lists.
+const MAX_RUNS: usize = 20;
 
 fn bad(msg: impl Into<String>) -> Value {
     json!({ "ok": false, "error": msg.into(), "code": "E_BAD_REQUEST" })
@@ -161,6 +173,123 @@ impl Bridge {
                 })
                 .await
             }
+            _ => self.develop_rewind(action, folder, p).await,
+        }
+    }
+
+    /// The `rewind...` actions (SHP-9).
+    async fn develop_rewind(
+        &self,
+        action: &str,
+        folder: std::path::PathBuf,
+        p: &Value,
+    ) -> Result<Value, BridgeError> {
+        let id = text(p, "id");
+        let before = field(p, "before").and_then(Value::as_u64);
+        // The sessions are beside the board's folder; one of another folder is refused (CWE-639).
+        let runs = Runs::new(self.deps.develop_dir.parent().unwrap_or(&self.deps.develop_dir));
+        let said_words = text(p, "words") == CONFIRM_WORDS;
+        const NO_WORDS: &str = "Type the words \"rewind files\" first. Nothing was changed.";
+        match action {
+            "rewindTurn" => {
+                self.trees_run(move |dev| {
+                    // A folder without git, or with automatic checkpoints off, has none; that is no error.
+                    let id = match Checkpoints::open(&dev, &folder) {
+                        Ok(c) if c.auto() => c.create_or_same(TURN_START)?.id,
+                        _ => String::new(),
+                    };
+                    Ok(json!({ "checkpoint": id }))
+                })
+                .await
+            }
+            "rewindFiles" if !said_words => Ok(bad(NO_WORDS)),
+            "rewindFiles" => self.checkpoint_restore(folder, p).await,
+            "rewindExcerpt" => {
+                let t = text(p, "text");
+                self.trees_run(move |_| Ok(json!({ "text": clean_excerpt(&t)? })))
+                    .await
+            }
+            "rewindRuns" => {
+                self.trees_run(move |_| {
+                    let l = runs.of_folder(&folder).into_iter().take(MAX_RUNS);
+                    let l: Vec<Value> = l
+                        .map(|(m, done)| {
+                            json!({ "id": m.id, "task": crate::docs_kit::clean_max(&m.task, 120), "finished": done,
+                                "updated": m.updated, "undo": runs.can_undo(&m.id),
+                                "prompts": runs.prompts(&m.id).unwrap_or_default() })
+                        })
+                        .collect();
+                    Ok(json!({ "runs": l }))
+                })
+                .await
+            }
+            "rewindDraft" => {
+                self.trees_run(move |_| {
+                    runs.must_be_in(&id, &folder)?;
+                    Ok(json!({ "text": runs.draft(&id, before)? }))
+                })
+                .await
+            }
+            "rewindRun" => {
+                let Some(before) = before else {
+                    return Ok(bad("Name the prompt to go back to."));
+                };
+                let files = field(p, "words").is_some_and(|w| !w.is_null());
+                if files && !said_words {
+                    return Ok(bad(NO_WORDS));
+                }
+                if files {
+                    let (id, folder2) = (id.clone(), folder.clone());
+                    let data = Runs::new(self.deps.develop_dir.parent().unwrap_or(&self.deps.develop_dir));
+                    let found = self
+                        .trees_run(move |_| {
+                            data.must_be_in(&id, &folder2)?;
+                            let p = data.prompts(&id)?.into_iter().find(|p| p.n == before);
+                            Ok(json!(p.map(|p| p.checkpoint).unwrap_or_default()))
+                        })
+                        .await?;
+                    if found["ok"] != true {
+                        return Ok(found);
+                    }
+                    let checkpoint = found["value"].as_str().unwrap_or("").to_string();
+                    if let Some(no) = self.ask_restore(&folder, &checkpoint).await? {
+                        return Ok(no);
+                    }
+                }
+                let target = id.clone();
+                let r = self
+                    .trees_run(move |_| {
+                        runs.must_be_in(&id, &folder)?;
+                        Ok(json!(runs.rewind(&id, Some(before), files)?))
+                    })
+                    .await?;
+                self.trees_audit("rewindRun", &target, &r).await;
+                Ok(r)
+            }
+            "rewindUndo" => {
+                let target = id.clone();
+                let r = self
+                    .trees_run(move |_| {
+                        runs.must_be_in(&id, &folder)?;
+                        runs.undo(&id)?;
+                        Ok(json!({}))
+                    })
+                    .await?;
+                self.trees_audit("rewindUndo", &target, &r).await;
+                Ok(r)
+            }
+            "rewindFork" => {
+                let (name, excerpt) = (text(p, "name"), text(p, "excerpt"));
+                let r = self
+                    .trees_run(move |_| {
+                        runs.must_be_in(&id, &folder)?;
+                        Ok(json!(runs.fork(&id, &name, &excerpt)?))
+                    })
+                    .await?;
+                self.trees_audit("rewindFork", r["value"]["session"].as_str().unwrap_or(""), &r)
+                    .await;
+                Ok(r)
+            }
             _ => Ok(bad("Unknown action.")),
         }
     }
@@ -243,21 +372,39 @@ impl Bridge {
         p: &Value,
     ) -> Result<Value, BridgeError> {
         let id = text(p, "id");
-        if !is_checkpoint_id(&id) {
-            return Ok(bad("That is not a checkpoint."));
+        if let Some(no) = self.ask_restore(&folder, &id).await? {
+            return Ok(no);
         }
-        let (f2, id2) = (folder.clone(), id.clone());
+        let target = id.clone();
+        let r = self
+            .trees_run(move |dev| Ok(json!(Checkpoints::open(&dev, &folder)?.restore(&id)?)))
+            .await?;
+        self.trees_audit("checkpointRestore", &target, &r).await;
+        Ok(r)
+    }
+
+    /// Asks in the native dialog whether checkpoint `id` may go back into `folder`. None = yes; else the answer for the
+    /// window.
+    async fn ask_restore(
+        &self,
+        folder: &std::path::Path,
+        id: &str,
+    ) -> Result<Option<Value>, BridgeError> {
+        if !is_checkpoint_id(id) {
+            return Ok(Some(bad("That is not a checkpoint.")));
+        }
+        let (f2, id2) = (folder.to_path_buf(), id.to_string());
         let found = self
             .trees_run(move |dev| Ok(json!(Checkpoints::open(&dev, &f2)?.get(&id2)?)))
             .await?;
         if found["ok"] != true {
-            return Ok(found);
+            return Ok(Some(found));
         }
         let c = &found["value"];
         let show = |k: &str| quote(c[k].as_str().unwrap_or(""), 200);
         let req = ApprovalRequest {
             action: "develop.checkpointRestore".into(),
-            target: id.clone(),
+            target: id.to_string(),
             title: "Put the files back to this checkpoint?".into(),
             detail: vec![
                 format!("Folder: {}", quote(&folder.to_string_lossy(), 200)),
@@ -270,15 +417,12 @@ impl Bridge {
             allow_label: Some("Restore".into()),
         };
         let answer = self.deps.approvals.request(&req).await?;
-        let r = if answer.decision == Decision::Allowed {
-            let id = id.clone();
-            self.trees_run(move |dev| Ok(json!(Checkpoints::open(&dev, &folder)?.restore(&id)?)))
-                .await?
-        } else {
-            declined(answer.decision, "Nothing was restored.")
-        };
-        self.trees_audit("checkpointRestore", &id, &r).await;
-        Ok(r)
+        if answer.decision == Decision::Allowed {
+            return Ok(None);
+        }
+        let no = declined(answer.decision, "Nothing was restored.");
+        self.trees_audit("checkpointRestore", id, &no).await;
+        Ok(Some(no))
     }
 
     async fn worktree_new(

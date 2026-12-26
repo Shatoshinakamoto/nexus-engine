@@ -115,6 +115,7 @@ pub mod merge_queue_cli;
 pub mod agent_worktrees;
 pub mod checkpoints;
 pub mod overlap;
+pub mod rewind_fork;
 pub mod trees_cli;
 // NTI-108: opt-in mutation check of an explain outline ("prove the marks").
 pub mod explain_prove;

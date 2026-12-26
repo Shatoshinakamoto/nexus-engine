@@ -4670,6 +4670,70 @@ mod tests {
         assert_eq!(s.ok("develop.act", act("worktreeList", json!({}))).await["value"]["worktrees"], json!([]));
     }
 
+    /// SHP-9: rewind and fork: person only, only sessions of the attached folder, files only with the typed words and the
+    /// native dialog of a restore.
+    #[tokio::test]
+    async fn rewind_and_fork_need_words_a_dialog_and_the_right_folder() {
+        use crate::agent_cli::{AgentState, SessionMeta, SessionStore};
+        let s = setup("bridge-rewind", vec![]);
+        let repo = crate::git_run::testing::TestRepo::new(s.dir.join("repo"));
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": repo.dir.to_string_lossy()})).await["workspace"]["id"].as_str().unwrap().to_string();
+        let act = |a: &str, mut p: Value| {
+            p["workspaceId"] = json!(ws);
+            json!({"action": a, "payload": p})
+        };
+        // Automatic checkpoints are off, then on.
+        assert_eq!(s.ok("develop.act", act("rewindTurn", json!({}))).await["value"]["checkpoint"], "");
+        s.ok("develop.act", act("checkpointAuto", json!({"on": true}))).await;
+        let cp = s.ok("develop.act", act("rewindTurn", json!({}))).await["value"]["checkpoint"].clone();
+
+        let store = SessionStore::new(s.dir.join("cli/sessions"));
+        let meta = |id: &str, root: &std::path::Path| SessionMeta { id: id.into(), task: String::new(), root: root.to_string_lossy().into(), mode: "ask".into(), endpoint: "http://127.0.0.1:9/v1".into(), model: "m".into(), check: vec![], created: 1, updated: 1, budget: String::new() };
+        let (id, other) = ("0123456789abcdef", "00000000000000bb");
+        for (id, root) in [(id, repo.dir.as_path()), (other, s.dir.as_path())] {
+            let (m, st) = (meta(id, root), AgentState::default());
+            store.save(&m, &st).unwrap();
+            crate::rewind_fork::record(&store, &m, &st, "do it", cp.as_str()).unwrap();
+            store.save(&SessionMeta { task: "do it".into(), ..m }, &st).unwrap();
+        }
+        let asked = s.asked();
+        for a in ["rewindTurn", "rewindFiles", "rewindExcerpt", "rewindRuns", "rewindRun", "rewindUndo", "rewindDraft", "rewindFork"] {
+            let r = s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"workspaceId": ws, "id": id, "before": 1}})).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        for (a, p) in [
+            ("rewindFiles", json!({"id": cp, "words": "yes"})),
+            ("rewindRun", json!({"id": id, "before": 1, "words": ""})),
+            ("rewindRun", json!({"id": id})),
+            ("rewindRun", json!({"id": other, "before": 1})),
+            ("rewindDraft", json!({"id": other})),
+            ("rewindFork", json!({"id": other, "name": "x", "excerpt": "t"})),
+            ("rewindUndo", json!({"id": "../x"})),
+            ("rewindExcerpt", json!({"text": ""})),
+        ] {
+            let r = s.ok("develop.act", act(a, p.clone())).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a} {p}: {r}");
+        }
+        assert_eq!(s.asked(), asked, "no dialog for refused input");
+        let l = s.ok("develop.act", act("rewindRuns", json!({}))).await["value"]["runs"].clone();
+        assert_eq!((l.as_array().unwrap().len(), l[0]["prompts"][0]["text"].clone()), (1, json!("do it")), "{l}");
+
+        std::fs::write(repo.dir.join("new.txt"), "n\n").unwrap();
+        let files = act("rewindRun", json!({"id": id, "before": 1, "words": "rewind files"}));
+        s.answers(Some(false));
+        assert_eq!(s.ok("develop.act", files.clone()).await["declined"], true);
+        assert!(repo.dir.join("new.txt").exists() && store.load(id).unwrap().0.task == "do it", "nothing changed");
+        s.answers(Some(true));
+        let r = s.ok("develop.act", files).await;
+        assert!(r["value"]["prompt"] == "do it" && !repo.dir.join("new.txt").exists(), "{r}");
+        assert_eq!(s.asked(), asked + 2);
+        assert_eq!(s.ok("develop.act", act("rewindUndo", json!({"id": id}))).await["ok"], true);
+        let text = s.ok("develop.act", act("rewindDraft", json!({"id": id}))).await["value"]["text"].clone();
+        let r = s.ok("develop.act", act("rewindFork", json!({"id": id, "name": "idea", "excerpt": text}))).await;
+        assert_eq!(r["value"]["worktree"]["branch"], "agent/idea", "{r}");
+    }
+
     /// SHP-4: the Plans card: person only, attached folders only; it shows where plans meet and the staged check.
     #[tokio::test]
     async fn overlap_card_shows_plans_and_the_staged_check() {

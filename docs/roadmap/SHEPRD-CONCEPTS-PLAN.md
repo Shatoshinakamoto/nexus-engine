@@ -80,7 +80,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy) |
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
 | SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E built 2026-12-26 (`nexus rail`, Test rail side panel, `docs/features/test-rail.md`); open: PC check SHP-PC-E8 |
-| SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [~] I built incl. UI 2026-12-22 (Rewind and Fork in Agent chat; files only through the turn's start checkpoint with typed `rewind files`; fork excerpt is reviewed text, 32 KiB cap, no tool replay; removed messages kept for the session); E open |
+| SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [~] I built incl. UI 2026-12-22 (Rewind and Fork in Agent chat; files only through the turn's start checkpoint with typed `rewind files`; fork excerpt is reviewed text, 32 KiB cap, no tool replay; removed messages kept for the session); E built 2026-12-26 (`nexus sessions prompts, rewind, fork`, Go back and Fork in Develop chats, Runs of nexus card); open: Windows (SHP-PC-E9) |
 | SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [ ] |
 
 ### 4.3 Sessions that survive
@@ -268,6 +268,8 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   worktrees). Page: [agent worktrees](../features/agent-worktrees.md).
 * 2026-12-26: SHP-4 engine half built (`claude-rust/core/src/overlap.rs`, `nexus-develop overlap`, MCP tool `overlap`, Develop >
   Plan > Plans of agents). Page: [overlap reports](../features/overlap-reports.md).
+* 2026-12-26: SHP-9 engine half built (`claude-rust/core/src/rewind_fork.rs`, `nexus sessions prompts, rewind, fork`, Develop
+  chat and Develop > Plan > Runs of nexus). Page: [rewind and fork](../features/rewind-and-fork.md).
 
 ## 7. PC checks
 
@@ -337,6 +339,8 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   program" and change nothing. Also with a repository path over 200 characters and with `core.autocrlf=true`.
 * SHP-PC-E4: overlap reports on Windows (nexus-engine, SHP-4). Not run yet. Check: `cargo test -p claude-rust-core --lib
   overlap`; `src/A.rs` and `src/a.rs` must meet, and `report` must show folders without `\\?\`.
+* SHP-PC-E9: rewind and fork on Windows (nexus-engine, SHP-9). Not run yet. Check: `cargo test -p claude-rust-core --lib
+  rewind_fork` and `--test trees_cli`; in the app go back in a chat with a changed file open in an editor.
 * SHP-PC-E14: task budgets on Windows (nexus-engine, SHP-14). Not run yet. Check: the same test; `nexus
   --budget-turns 2` stops, and the two printed commands go on; in the window, Budgets: Pause works at once, Resume and
   Extend ask in a native dialog. Unknown there: replacing `budgets.json` while the window reads it.

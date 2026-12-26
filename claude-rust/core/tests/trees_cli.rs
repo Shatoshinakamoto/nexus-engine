@@ -2,7 +2,7 @@
 //!
 //! Purpose: the commands that work on whole checkouts, end to end with the real programs, real git repositories and a
 //! small OpenAI-compatible server in this test: `nexus checkpoint` and checkpoints around agent turns (SHP-2), agent
-//! worktrees (SHP-3) and overlap reports (SHP-4).
+//! worktrees (SHP-3), overlap reports (SHP-4), and going back in a session or forking it (SHP-9).
 //! Security: several processes lose no checkpoint (CWE-362), nothing is restored without a typed word or `--yes`
 //! (CWE-862), files that look like secrets are left out (CWE-538), hostile ids and folders are refused (CWE-20, CWE-22).
 //! Everything lives in a private folder under the system temp folder and is removed at the end.
@@ -321,4 +321,80 @@ fn overlap_reports_show_agents_in_other_checkouts_and_lose_no_plan() {
     for bad in [&["overlap", "announce", "../x"][..], &["overlap", "clear", "../../x"], &["overlap", "announce"], &["overlap"]] {
         assert_ne!(finish(f.spawn(DEVELOP, bad)).0, Some(0), "{bad:?}");
     }
+}
+
+#[test]
+fn a_stopped_session_goes_back_with_its_files_and_forks_into_a_worktree() {
+    let f = Fix::new("rewind");
+    f.ok(&["checkpoint", "auto", "on"]);
+    let url = model(&[WRITE, DONE]);
+    let (c, out, err) = f.run_agent(&url, &[], "change a.txt");
+    assert_eq!(c, Some(0), "{err}");
+    let run: Value = serde_json::from_str(out.lines().last().unwrap()).unwrap();
+    let id = run["session"].as_str().unwrap();
+    // A second turn; the model says DONE.
+    let (c, _, err) = f.nexus(&["--resume", id, "and now more"]);
+    assert_eq!(c, Some(0), "{err}");
+    let l = f.json(&["sessions", "prompts", id, "--json"]);
+    let said: Vec<_> = l["prompts"].as_array().unwrap().iter().map(|p| (p["text"].clone(), p["checkpoint"] != "")).collect();
+    assert_eq!(said, [(json!("and now more"), true), (json!("change a.txt"), true)]);
+
+    // The draft, then the fork with the text that the person read. Only DONE and names are in it.
+    let draft = f.ok(&["sessions", "fork", id]);
+    assert!(draft.contains("change a.txt") && draft.contains("--- Tool step (not run again): FILE: a.txt"), "{draft}");
+    let file = f.root.join("excerpt.txt");
+    std::fs::write(&file, &draft).unwrap();
+    let file = file.to_str().unwrap();
+    assert_eq!(f.nexus(&["sessions", "fork", id, "--agent", "idea"]).0, Some(2), "no fork without a reviewed excerpt");
+    assert!(f.ok(&["sessions", "fork", id, "--agent", "idea", "--excerpt", file]).contains("agent/idea"));
+    let w = f.json(&["worktree", "list", "--json"])["worktrees"][0].clone();
+    let there = PathBuf::from(w["folder"].as_str().unwrap());
+    assert_eq!(std::fs::read_to_string(there.join("a.txt")).unwrap(), "one\n", "no tool step ran again");
+
+    // Files need the typed words or --yes, and never an agent.
+    assert_eq!(f.nexus(&["sessions", "rewind", id, "--files"]).0, Some(1));
+    for args in [&["sessions", "rewind", id][..], &["sessions", "rewind", id, "--files", "--yes"], &["sessions", "rewind", id, "--undo"]] {
+        let o = Command::new(NEXUS)
+            .args(args)
+            .arg(format!("--nexus-data-dir={}", f.data.display()))
+            .env("NEXUS_AGENT_RUN", "1")
+            .current_dir(&f.repo)
+            .output()
+            .unwrap();
+        assert_eq!(o.status.code(), Some(1), "{args:?}");
+    }
+    assert_eq!(f.read("a.txt"), "two\n");
+    let said = f.ok(&["sessions", "rewind", id, "--before", "1", "--files", "--yes"]);
+    assert!(said.contains("change a.txt") && f.read("a.txt") == "one\n", "{said}");
+    // It has no task now, so it needs one.
+    assert_eq!(f.nexus(&["--resume", id]).0, Some(2));
+    f.ok(&["sessions", "rewind", id, "--undo"]);
+    assert_eq!(f.read("a.txt"), "one\n", "undo leaves files alone");
+    assert_eq!(f.json(&["sessions", "prompts", id, "--json"])["prompts"].as_array().unwrap().len(), 2);
+    for args in [&["sessions", "rewind", "../../x"][..], &["sessions", "prompts", "0000000000000000"], &["sessions", "rewind", id, "--before", "9"]] {
+        assert_eq!(f.nexus(args).0, Some(1), "{args:?}");
+    }
+}
+
+#[test]
+fn rewinds_at_once_take_back_one_prompt_each() {
+    let f = Fix::new("rewind-race");
+    let url = model(&["DONE: 1", "DONE: 2", "DONE: 3", "DONE: 4", "DONE: 5", "DONE: 6"]);
+    let (c, out, err) = f.run_agent(&url, &[], "p1");
+    assert_eq!(c, Some(0), "{err}");
+    let run: Value = serde_json::from_str(out.lines().last().unwrap()).unwrap();
+    let id = run["session"].as_str().unwrap();
+    for i in 2..=6 {
+        assert_eq!(f.nexus(&["--resume", id, &format!("p{i}")]).0, Some(0));
+    }
+    let all: Vec<Child> = (0..4).map(|_| f.spawn(NEXUS, &["sessions", "rewind", id])).collect();
+    let mut done = 0;
+    for c in all {
+        let (code, _, err) = finish(c);
+        // One that waited too long for the lock says so and changes nothing.
+        assert!(code == Some(0) || err.contains("in use"), "{err}");
+        done += usize::from(code == Some(0));
+    }
+    let l = f.json(&["sessions", "prompts", id, "--json"])["prompts"].clone();
+    assert!(done > 0 && l.as_array().unwrap().len() == 6 - done, "{done} {l}");
 }

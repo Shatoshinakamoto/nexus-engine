@@ -190,10 +190,11 @@ impl Bridge {
             "eventsWait" | "mergeQueueList" | "mergeQueueRun" | "mergeQueueLand" | "mergeQueueWithdraw" => {
                 self.develop_queue(&action, actor, &payload).await
             }
-            // SHP-2, SHP-3, SHP-4: checkpoints, agent worktrees and overlap reports; never a model's (rule inside develop_trees).
+            // SHP-2, SHP-3, SHP-4, SHP-9: checkpoints, agent worktrees, overlap reports, rewind and fork; never a model's (rule inside develop_trees).
             "checkpointList" | "checkpointTake" | "checkpointDiff" | "checkpointRestore" | "checkpointAuto" | "worktreeList"
             | "worktreeNew" | "worktreeReport" | "worktreeRemove" | "overlapReport" | "overlapAnnounce" | "overlapWithdraw"
-            | "overlapClear" => {
+            | "overlapClear" | "rewindTurn" | "rewindFiles" | "rewindExcerpt" | "rewindRuns" | "rewindRun" | "rewindUndo"
+            | "rewindDraft" | "rewindFork" => {
                 self.develop_trees(&action, actor, &payload).await
             }
             // The hand-off folder (plan row FQK-6), for the person only (rule inside develop_handoff).

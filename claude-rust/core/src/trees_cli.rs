@@ -3,7 +3,8 @@
 //! Purpose: the terminal face of the features that work on whole checkouts (docs/roadmap/SHEPRD-CONCEPTS-PLAN.md):
 //! `nexus checkpoint list|take|show|diff|restore|auto` (SHP-2, crate::checkpoints) and
 //! `nexus worktree new|list|finish|remove` (SHP-3, crate::agent_worktrees), `nexus-develop overlap
-//! announce|withdraw|report|staged|clear` and the MCP tool `overlap` (SHP-4, crate::overlap).
+//! announce|withdraw|report|staged|clear` and the MCP tool `overlap` (SHP-4, crate::overlap), and
+//! `nexus sessions prompts|rewind|fork` (SHP-9, crate::rewind_fork).
 //!
 //! Inputs: arguments and answers the person typed; file names, labels and patches from git (untrusted text).
 //! Outputs: text or JSON; exit codes 0 done, 1 refused or failed, 2 usage.
@@ -15,7 +16,7 @@
 //! - The MCP tool acts as the thread the program was started with, in the folders of that thread's project only
 //!   (CWE-639), and cannot drop the plans of others (NIST AC-6).
 //!
-//! Dependencies: crate::{checkpoints, agent_worktrees, overlap, guards_cli (argument parser), agent_cli}; no new crates.
+//! Dependencies: crate::{checkpoints, agent_worktrees, overlap, rewind_fork, guards_cli (argument parser), agent_cli}; no new crates.
 
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -27,6 +28,7 @@ use crate::agent_worktrees::{AgentWorktrees, Report, State, Worktree};
 use crate::checkpoints::{Checkpoint, Checkpoints, Names};
 use crate::guards_cli::{thread_folder, usage_err, Args, Stop};
 use crate::overlap::{Hit, Overlaps, MAX_PLANS, PERSON};
+use crate::rewind_fork::{Runs, CONFIRM_WORDS, MAX_EXCERPT};
 
 /// Help text of `nexus checkpoint`.
 pub const CHECKPOINT_USAGE: &str = "nexus checkpoint: save and bring back the files of a git checkout (SHP-2)\n\
@@ -70,6 +72,20 @@ pub const OVERLAP_USAGE: &str = "nexus-develop overlap: who plans to change what
     what they change by themselves. This is a hint: it never stops a write or a commit, and the exit code of report and\n\
     staged is 0 also when plans meet. --folder DIR names another checkout.\n";
 
+/// Help text of `nexus sessions prompts|rewind|fork`.
+pub const SESSIONS_USAGE: &str = "nexus sessions: go back in a stopped session, or fork it (SHP-9)\n\
+    \n\
+    usage:\n\
+    \x20 nexus sessions prompts ID [--json]              the prompts you can go back to, newest first\n\
+    \x20 nexus sessions rewind  ID [--before N]          put the session back to just before a prompt (default: the newest)\n\
+    \x20                        [--files [--yes]]        the files too: asks for the words rewind files\n\
+    \x20 nexus sessions rewind  ID --undo                take the last rewind back (the session, not the files)\n\
+    \x20 nexus sessions fork    ID [--before N]          print a draft excerpt; read it and change it as you like\n\
+    \x20 nexus sessions fork    ID --agent NAME --excerpt FILE   new worktree and session with that text (FILE - is stdin)\n\
+    \n\
+    Files can go back when a checkpoint was taken at that prompt (nexus checkpoint auto on). The files as they are now are\n\
+    saved first. A fork runs nothing until you give it a prompt.\n";
+
 /// Turns the end of a command into its exit code and prints its error. `name` is what the person typed.
 fn finish(name: &str, usage: &str, r: Result<(), Stop>, err: &mut dyn Write) -> u8 {
     match r {
@@ -99,16 +115,22 @@ fn wants_help(more: &[&str]) -> bool {
     more.iter().any(|a| matches!(*a, "-h" | "--help"))
 }
 
-/// Asks for a typed word unless `--yes` was given. Without a terminal there is nobody to ask, so the answer is no.
-///
-/// Security: deny by default (CWE-862). A command that an agent run started gets no, whatever it passes: the yes is
-/// the person's (NIST AC-6).
-fn confirm(yes: bool, word: &str, err: &mut dyn Write) -> Result<(), Stop> {
+/// Refuses a command that an agent run started (NIST AC-6).
+fn person_only() -> Result<(), Stop> {
     if std::env::var_os(crate::rail::AGENT_ENV).is_some() {
         return Err(Stop::Refused(
             "only the person can do that, not an agent's command; nothing was changed".into(),
         ));
     }
+    Ok(())
+}
+
+/// Asks for a typed word unless `--yes` was given. Without a terminal there is nobody to ask, so the answer is no.
+///
+/// Security: deny by default (CWE-862). A command that an agent run started gets no, whatever it passes: the yes is
+/// the person's (NIST AC-6).
+fn confirm(yes: bool, word: &str, err: &mut dyn Write) -> Result<(), Stop> {
+    person_only()?;
     if yes {
         return Ok(());
     }
@@ -428,6 +450,114 @@ fn at_path(p: &str) -> &str {
     } else {
         p
     }
+}
+
+/// `nexus sessions prompts|rewind|fork ...` as the person. `data_dir` is the NEXUS data folder.
+pub fn sessions_run(sub: &str, more: &[&str], data_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+    let r = sessions(sub, more, &Runs::new(data_dir), out, err);
+    finish("nexus sessions", SESSIONS_USAGE, r, err)
+}
+
+fn sessions(sub: &str, more: &[&str], runs: &Runs, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
+    let (valued, flags): (&[&str], &[&str]) = match sub {
+        "prompts" => (&[], &["--json"]),
+        "rewind" => (&["--before"], &["--files", "--yes", "--undo"]),
+        _ => (&["--before", "--agent", "--excerpt"], &[]),
+    };
+    let a = Args::parse(more, valued, flags).map_err(usage_err)?;
+    let [id] = a.rest.as_slice() else {
+        return Err(Stop::Usage("name one session (see: nexus sessions)".into()));
+    };
+    let before = match a.value("--before") {
+        None => None,
+        Some(n) => Some(
+            n.parse::<u64>()
+                .map_err(|_| Stop::Usage("--before takes the number of a prompt".into()))?,
+        ),
+    };
+    match sub {
+        "prompts" => {
+            let l = runs.prompts(id).map_err(Stop::Refused)?;
+            if a.has("--json") {
+                let v = json!({ "prompts": l, "undo": runs.can_undo(id) });
+                say(out, &serde_json::to_string_pretty(&v).unwrap_or_default());
+                return Ok(());
+            }
+            if l.is_empty() {
+                say(out, "no prompts to go back to");
+            }
+            for p in &l {
+                let text = match crate::docs_kit::clean_max(&p.text, 80) {
+                    t if t.is_empty() => "(went on without a new prompt)".into(),
+                    t => t,
+                };
+                let files = if p.checkpoint.is_empty() { "" } else { "  files too" };
+                say(out, &format!("{:>4}  {}{files}  {text}", p.n, when(p.at as f64 * 1000.0)));
+            }
+        }
+        "rewind" if a.has("--undo") => {
+            person_only()?;
+            if before.is_some() || a.has("--files") {
+                return Err(Stop::Usage("--undo goes alone".into()));
+            }
+            runs.undo(id).map_err(Stop::Refused)?;
+            say(out, "the session is as it was before the rewind; files were not changed");
+        }
+        "rewind" => {
+            person_only()?;
+            let files = a.has("--files");
+            if files {
+                let _ = writeln!(
+                    err,
+                    "The files of the whole checkout go back to that prompt, your own later changes too. The state now is saved first."
+                );
+                confirm(a.has("--yes"), CONFIRM_WORDS, err)?;
+            }
+            let r = runs.rewind(id, before, files).map_err(Stop::Refused)?;
+            say(out, &format!("the session is back to just before prompt {}", r.n));
+            if let Some(f) = &r.restored {
+                say(out, &format!("{} file(s) written, {} removed", f.written, f.removed));
+                if let Some(l) = names("left as they are now", &f.left) {
+                    say(out, &l);
+                }
+                say(out, &format!("the files before: nexus checkpoint restore {}", f.saved));
+            }
+            say(out, &format!("take it back: nexus sessions rewind {id} --undo"));
+            say(out, &format!("go on: nexus --resume {id} \"NEW PROMPT\"\nthe prompt was:\n{}", r.prompt));
+        }
+        _ => match (a.value("--agent"), a.value("--excerpt")) {
+            (None, None) => say(out, &runs.draft(id, before).map_err(Stop::Refused)?),
+            (Some(agent), Some(from)) => {
+                person_only()?;
+                if before.is_some() {
+                    return Err(Stop::Usage("--before is for the draft".into()));
+                }
+                let text = read_excerpt(from).map_err(Stop::Refused)?;
+                let f = runs.fork(id, agent, &text).map_err(Stop::Refused)?;
+                say(out, &worktree_line(&f.worktree));
+                say(out, &format!("nothing runs yet; go on there: nexus --resume {} \"PROMPT\"", f.session));
+            }
+            _ => return Err(Stop::Usage("a fork takes --agent and --excerpt together".into())),
+        },
+    }
+    Ok(())
+}
+
+/// The excerpt from a file, or from standard input for `-`; never more than one byte over the cap (CWE-400).
+fn read_excerpt(from: &str) -> Result<String, String> {
+    use std::io::Read;
+    let max = MAX_EXCERPT as u64 + 1;
+    let mut b = Vec::new();
+    let read = if from == "-" {
+        std::io::stdin().lock().take(max).read_to_end(&mut b)
+    } else {
+        std::fs::File::open(from).and_then(|f| f.take(max).read_to_end(&mut b))
+    };
+    read.map_err(|_| "the excerpt could not be read".to_string())?;
+    if b.len() > MAX_EXCERPT {
+        return Err(format!("the excerpt is longer than {} KiB", MAX_EXCERPT / 1024));
+    }
+    String::from_utf8(b).map_err(|_| "the excerpt is not UTF-8 text".into())
 }
 
 /// `nexus-develop overlap ...` as the person. `develop_dir` is `<data>/develop`.

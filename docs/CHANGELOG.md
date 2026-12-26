@@ -1,4 +1,4 @@
-## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports
+## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports, rewind and fork
 
 ### Added
 - **Turn checkpoints** (SHP-2): `nexus checkpoint list, take, show, diff, restore, auto` and the card Checkpoints in
@@ -10,8 +10,13 @@
 - **Overlap reports** (SHP-4): `nexus-develop overlap announce, withdraw, report, staged, clear`, the MCP tool `overlap` and
   the card Plans of agents. Agents in different worktrees see early where their work will meet. Page:
   [overlap reports](features/overlap-reports.md).
+- **Rewind and fork** (SHP-9): `nexus sessions prompts, rewind, fork`, the buttons Go back and Fork in a Develop chat, and the
+  card Runs of nexus in Develop, Plan. Go back to before a prompt, with the files if you type `rewind files`, or go on in a new
+  worktree with an excerpt that you read first. No step runs again. Page: [rewind and fork](features/rewind-and-fork.md).
 
 ### Changed
+- `nexus sessions rm ID` also deletes the session's remembered prompts.
+- With automatic checkpoints on, a message that you send in a Develop chat takes a checkpoint first.
 - `path_locks` and `merge_queue` without `folder` use the worktree that the thread owns, if it has one.
 
 ## 2026-12-26 - Texts, switches and pages say what the code does

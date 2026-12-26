@@ -1,3 +1,13 @@
+## 2026-12-26 — Rewind asks before files go back, and a fork runs nothing again (SHP-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862, CWE-362, CWE-694, CWE-116, CWE-312, CWE-639, CWE-770; OWASP LLM01, LLM06; NIST SP 800-53 AC-6, CP-9, CP-10
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{rewind_fork.rs,agent_cli.rs,trees_cli.rs,trees_bridge.rs}`, `claude-ui/src/lib/rewind.ts`
+- **What changed:** sessions remember what they were before each prompt; a person can go back or fork. The new file `<id>.rewind.json` holds the same private text as the session file.
+- **Why it is secure now:** files change only through a checkpoint restore after typed words (in the window also a native dialog), the session's lock keeps programs apart, agents are refused, the excerpt is text that the person reviewed and the redactor passed, and spent budgets stay spent.
+- **Residual risk:** an excerpt quotes a model, so it can still influence the next one; the redactor knows common shapes of secrets only.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Overlap reports are a hint that no permission depends on (SHP-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-345, CWE-362, CWE-639, CWE-200, CWE-400; NIST SP 800-53 AC-3, AC-6

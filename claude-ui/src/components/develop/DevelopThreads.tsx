@@ -100,6 +100,7 @@ import { ComparePane } from "./DevelopCompare";
 import { ChangesCard } from "./DevelopChanges";
 import { FILE_PROMPT, parseFileChanges, stripFileBlocks } from "../../lib/fileChanges";
 import { endCompare } from "../../lib/compare";
+import { ChatRewind, MoveButton, type Move } from "./ChatRewind";
 import { canRecord, speakPieces, speechPieces, startRecording, toBase64, type Recording, type Speaking } from "../../lib/voice";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
@@ -191,7 +192,7 @@ function useBranch(workspaceId: string | undefined, threadId: string | undefined
   return branch;
 }
 
-export default function DevelopThreads({ board, projectId, act, selectedThread, openThread, startThread, pendingPrompt, clearPending, workspaces }: DevPanelProps) {
+export default function DevelopThreads({ board, projectId, act, selectedThread, openThread, startThread, pendingPrompt, clearPending, workspaces, refreshWorkspaces }: DevPanelProps) {
   const bridge = useBridge();
   const conversations = useApp((s) => s.conversations);
   const defaultModel = useApp((s) => s.config?.chat.defaultModel) || "llama3.2";
@@ -525,8 +526,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
         connectors: ctools.connectors,
         sizes: { rulesChars: sys.rulesChars, boardChars: sys.boardChars, summaryChars: sys.summaryChars },
       });
+    // SHP-9: with automatic checkpoints on (Plan, Checkpoints) this message remembers the files as they are now.
+    const at = fromPerson && workspaces[0] ? await bridge.develop.act("rewindTurn", { workspaceId: workspaces[0].id }).catch(() => null) : null;
+    const checkpoint = at?.ok ? (at.value as { checkpoint: string }).checkpoint : "";
     if (remote) {
-      const p = sendRemote(bridge, convId, full, remote, { systemPrompt: sys.prompt, temperature: temp });
+      const p = sendRemote(bridge, convId, full, remote, { systemPrompt: sys.prompt, temperature: temp, checkpoint });
       follow();
       await p;
       persist(bridge);
@@ -535,6 +539,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     const p = sendMessage(bridge, convId, full, {
       systemPrompt: sys.prompt,
       temperature: temp,
+      checkpoint,
       // DEV-18: Think on a NEXUS runtime model also sets the runtime's thinking budget (MPX-7), so the model cannot
       // close its thinking early; other models get the Think prompt only.
       ...(thinking && runtimeModels.has(currentModel) ? { thinkTokens: THINK_BUDGET_TOKENS } : {}),
@@ -845,6 +850,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setEditFrom(i);
   };
 
+  // SHP-9: the message that the person wants to go back to, or to fork the chat after (ChatRewind.tsx).
+  const [move, setMove] = useState<Move | null>(null);
+
   // A chat started from the project home or a prompt card sends its first message once, when it opens; one started
   // from the Agents library only fills the message box (NTI-PC-7), so nothing goes to a model until the person
   // picks one and presses Send.
@@ -1094,6 +1102,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                       <span className="dev-turn-actions">
                         <Button size="sm" variant="ghost" icon="copy" label="Copy" onClick={() => void navigator.clipboard?.writeText(parts.answer)} />
                         {t.role === "user" && !streaming ? <Button size="sm" variant="ghost" icon="edit" label="Edit and resend" onClick={() => editTurn(t, i)} /> : null}
+                        {streaming ? null : <MoveButton turn={t} canFork={!!workspaces[0]} pick={setMove} />}
                         {t.role === "assistant" && t.id === lastAssistant?.id && !streaming ? <Button size="sm" variant="ghost" icon="refresh" label="Retry" onClick={() => void retry()} /> : null}
                         {t.role === "assistant" && t.id === lastAssistant?.id && !streaming && !remote && !t.error ? (
                           <Button size="sm" variant="ghost" icon="layers" label="Compare" aria-expanded={compareOpen} onClick={() => setCompareOpen((v) => !v)} />
@@ -1175,6 +1184,21 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             </div>
           ) : null}
         </div>
+        {conv ? (
+          <ChatRewind
+            conv={conv}
+            streaming={streaming}
+            workspaces={workspaces}
+            refreshWorkspaces={refreshWorkspaces}
+            startThread={startThread}
+            move={streaming ? null : move}
+            close={() => setMove(null)}
+            onText={(x) => {
+              setEditFrom(null);
+              setText(x);
+            }}
+          />
+        ) : null}
         {(compareOpen || compareId) && conv ? (
           <ComparePane
             convId={conv.id}

@@ -1,12 +1,12 @@
 /**
  * File: claude-ui/src/bridge/mockTrees.ts
  * Purpose: The browser preview's answers for features that work on whole checkouts (SHP-2 checkpoints, SHP-3 agent
- *          worktrees, SHP-4 overlap reports). Invented data in memory; no git runs. The real work is in claude-rust
- *          core/src/{checkpoints,agent_worktrees,overlap,trees_bridge}.rs.
+ *          worktrees, SHP-4 overlap reports, SHP-9 rewind and fork). Invented data in memory; no git runs. The real work is in claude-rust
+ *          core/src/{checkpoints,agent_worktrees,overlap,rewind_fork,trees_bridge}.rs.
  * Inputs: action, payload, whether a model asks. Outputs: a DevelopActResult, or null for an action of others.
  * Security: refuses a model like the shell does (NIST AC-6). No real folder names, no secrets.
  */
-import type { AgentWorktree, Checkpoint, DevelopActResult, OverlapHit, OverlapReport, WorktreeReport } from "./develop-types";
+import type { AgentWorktree, Checkpoint, DevelopActResult, OverlapHit, OverlapReport, SavedRun, WorktreeReport } from "./develop-types";
 
 const none = { count: 0, names: [] as string[] };
 const fail = (error: string): DevelopActResult => ({ ok: false, error, code: "E_BAD_REQUEST" }) as DevelopActResult;
@@ -69,13 +69,49 @@ function overlap(action: string, p: Record<string, unknown>): DevelopActResult {
   return done({ tree: MAIN, announcers: plans, hits, staged: [], more: false });
 }
 
-/** Handles the checkpoint, worktree and overlap actions. */
+const run: SavedRun = { id: "0123456789abcdef", task: "Add a retry limit", finished: true, updated: Date.now() / 1000 - 900, undo: false, prompts: [{ n: 1, at: Date.now() / 1000 - 900, text: "Add a retry limit", checkpoint: state.list[0]!.id }] };
+let taken: SavedRun["prompts"] = [];
+
+/** The rewind and fork actions: one saved run with one prompt. */
+function rewind(action: string, p: Record<string, unknown>): DevelopActResult {
+  const wordsOk = p.words === "rewind files";
+  const excerpt = String((action === "rewindFork" ? p.excerpt : p.text) ?? "").trim();
+  if (action === "rewindTurn") return done({ checkpoint: state.auto ? state.list[0]!.id : "" });
+  if (action === "rewindFiles") return wordsOk ? mockTreesAct("checkpointRestore", p, false)! : fail('Type the words "rewind files" first. Nothing was changed.');
+  if (action === "rewindRuns") return done({ runs: [run] });
+  if (action === "rewindExcerpt" || action === "rewindFork") {
+    if (!excerpt) return fail("The excerpt is empty.");
+    if (new TextEncoder().encode(excerpt).length > 32 * 1024) return fail("The excerpt is longer than 32 KiB. Shorten it.");
+    if (action === "rewindExcerpt") return done({ text: excerpt });
+  }
+  if (p.id !== run.id) return fail("No such session (or it is larger than 8 MiB).");
+  if (action === "rewindDraft") return done({ text: `--- You\n${run.task}\n\n--- Assistant\nDone: the limit is 3.` });
+  if (action === "rewindFork") {
+    const w = worktrees("worktreeNew", p);
+    return w.ok ? done({ session: "00000000000000f0", worktree: w.value }) : w;
+  }
+  if (action === "rewindUndo") {
+    if (!taken.length) return fail("There is no rewind to take back. It is possible until the next prompt.");
+    Object.assign(run, { prompts: taken, task: taken[0]!.text, undo: false });
+    taken = [];
+    return done({});
+  }
+  const at = run.prompts.find((x) => x.n === p.before);
+  if (!at) return fail(`There is no prompt ${String(p.before)} (see: nexus sessions prompts ID).`);
+  if (p.words !== undefined && !wordsOk) return fail('Type the words "rewind files" first. Nothing was changed.');
+  taken = run.prompts;
+  Object.assign(run, { prompts: [], task: "", undo: true });
+  return done({ n: at.n, prompt: at.text, restored: null });
+}
+
+/** Handles the checkpoint, worktree, overlap, rewind and fork actions. */
 export function mockTreesAct(action: string, p: Record<string, unknown>, model: boolean): DevelopActResult | null {
-  if (!action.startsWith("checkpoint") && !action.startsWith("worktree") && !action.startsWith("overlap")) return null;
+  if (!action.startsWith("checkpoint") && !action.startsWith("worktree") && !action.startsWith("overlap") && !action.startsWith("rewind")) return null;
   if (model) return fail("Only the person can do that.");
   if (typeof p.workspaceId !== "string" || !p.workspaceId) return fail("That folder is not attached.");
   if (action.startsWith("worktree")) return worktrees(action, p);
   if (action.startsWith("overlap")) return overlap(action, p);
+  if (action.startsWith("rewind")) return rewind(action, p);
   const one = state.list.find((c) => c.id === p.id);
   switch (action) {
     case "checkpointList":

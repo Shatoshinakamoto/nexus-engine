@@ -31,6 +31,9 @@ flowchart LR
   C -->|restore: the state now is saved first| F
 ```
 
+**Before a message in a Develop chat.** With the same switch on, each message you send there takes one, so that
+[rewind](rewind-and-fork.md) can put the files back.
+
 **Around agent turns.** `nexus checkpoint auto on` (or the switch in the window) is for one repository, with its
 worktrees. After that `nexus`, `nexus schedule` and `nexus-develop work` take a checkpoint at the start and at the end
 of each run. When nothing changed, no second one is made. A checkpoint that cannot be made never stops the run; the
