@@ -52,8 +52,9 @@ Request: `{"answer": "...", "checks": {"<name>": {inputs}}}`. Response: `{"ok": 
 
 `deep_op` runs one record of the IX-X deep-expansion engines (ops: mux, deriv, sat, regex, copy, contrast, split, ledger, cycles,
 bisect, sanitize, slop, ports, rat_units, hoare, copy_ast, type_trap, gate, unlearn) on the real primitive and then on its verifier.
-The eight copies of a deep topic differ only in the seed and settings inside the record, so each copy is reached by sending its
-record; no per-copy route exists.
+The eight copies of a deep topic differ only in the seed and settings inside the record. Under the owner rule of 2026-12-26 a route
+that only runs a grid cell does **not** make a row or a copy count as connected: a copy counts when a person can choose its setting
+on the real path and a test checks the result against something independent. `deep_op` is a developer tool for that, not a connection.
 
 ### Domain IX and X rows not connected here, and why
 Decode-time rows act inside the model's forward pass or sampler, not on a finished answer: 321/322 (typed heads and mid-pass
