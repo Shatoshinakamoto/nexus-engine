@@ -4118,6 +4118,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/verify/proof",
             post(crate::fourth_mode_routes::handle_verify_proof),
         )
+        // Fourth mode Domains IX/X/XI answer checks on a finished answer (2026-12-26): one POST, only the named
+        // checks run. Not on the open-writes list, so it is a management route (CWE-306).
+        .route(
+            "/v1/nexus/answer/check",
+            post(crate::answer_check::handle_answer_check),
+        )
         .route(
             "/v1/nexus/verify/key",
             get(crate::fourth_mode_routes::handle_verify_key),

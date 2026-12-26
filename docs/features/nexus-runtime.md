@@ -453,6 +453,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/contracts/trap` | fourth mode CAP-542: register a custom compute trap (management token) |
 | `POST` | `/v1/nexus/contracts/trap/invoke` | fourth mode CAP-542: run a registered trap, signed receipt (management token) |
 | `POST` | `/v1/nexus/verify/proof` | fourth mode CAP-548: standalone verification oracle with signed receipt (management token) |
+| `POST` | `/v1/nexus/answer/check` | fourth mode Domains IX/X/XI: named checks on a finished answer ([page](answer-check.md), management token) |
 | `GET` | `/v1/nexus/verify/key` | fourth mode CAP-548: public key that signs oracle receipts |
 | `GET` | `/v1/nexus/speech/contract` | v1 nexus speech contract |
 | `POST` | `/v1/nexus/speech/score` | v1 nexus speech score |

@@ -1,3 +1,8 @@
+## 2026-12-26 - Answer checks reachable through one route
+
+### Added
+- `POST /v1/nexus/answer/check` ([page](features/answer-check.md)): run named fourth-mode checks (diagrams, quotes, numbers, contradictions, requirements, calibration, request load, hidden characters, deep-grid records) on a finished answer. Test: `crates/nexus-runtime/tests/answer_check_route.rs`.
+
 ## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
 
 Items 81 to 89, 105 to 109, 121 to 126, 130, 131, 133, 135, 136, 139 and 140 of the review list. Every sentence that
