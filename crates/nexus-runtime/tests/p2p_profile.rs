@@ -486,3 +486,59 @@ async fn p2p_callers_get_no_database_text_and_no_long_replies() {
     stop(&mut shared);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// `--p2p-media` opens the video route and nothing else does: without the flag it is absent, with it the runtime's own
+/// checks answer (no video model here, so the answer is a refusal of the request, not "no such route"), and the token
+/// is required either way (CWE-306, CWE-862, NIST AC-3 deny by default).
+#[tokio::test]
+async fn the_video_route_is_served_only_with_p2p_media() {
+    let dir = std::env::temp_dir().join(format!("nexus-runtime-p2p-video-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("models")).unwrap();
+    // The random source of the operating system, on every platform (CWE-338).
+    let mut b = [0u8; 24];
+    getrandom::getrandom(&mut b).unwrap();
+    let token = hex::encode(b);
+    let token_file = dir.join("token");
+    std::fs::write(&token_file, &token).unwrap();
+    let c = nexus_tls::http_client();
+    for media in [false, true] {
+        let port = free_port();
+        let mut args = vec![
+            "--profile",
+            "p2p-ai",
+            "--p2p-token-file",
+            token_file.to_str().unwrap(),
+        ];
+        if media {
+            args.push("--p2p-media");
+        }
+        let mut rt = start(&args, &dir, port).await;
+        let url = format!("http://127.0.0.1:{port}/v1/nexus/video/generate");
+        let body = r#"{"task":"text-to-video","prompt":"a kite over a beach"}"#;
+        let ask = |auth: bool| {
+            let r = c
+                .post(&url)
+                .header("content-type", "application/json")
+                .body(body);
+            if auth {
+                r.header("authorization", format!("Bearer {token}"))
+            } else {
+                r
+            }
+            .send()
+        };
+        // An unlisted route is "not found" before the token is looked at; a listed one asks for the token.
+        let without = if media { 401 } else { 404 };
+        assert_eq!(ask(false).await.unwrap().status(), without, "media={media}");
+        let status = ask(true).await.unwrap().status().as_u16();
+        if media {
+            assert_eq!(
+                status, 400,
+                "served: the runtime refuses for want of a model"
+            );
+        } else {
+            assert_eq!(status, 404, "not served without --p2p-media");
+        }
+        stop(&mut rt);
+    }
+}

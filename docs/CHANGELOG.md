@@ -19,7 +19,7 @@
 
 ### Fixed
 - A runtime in the P2P-AI profile answered 404 to a provider node's picture, speech and music jobs. The new
-  `--p2p-media` switch serves those routes and the media tools ([profile page](features/p2p-ai-profile.md)).
+  `--p2p-media` switch serves those routes, the video route and the media tools ([profile page](features/p2p-ai-profile.md)).
 
 ## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
 
