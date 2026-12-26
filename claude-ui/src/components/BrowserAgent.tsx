@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { notHere, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
+import { MAX_TASK_CHARS, notHere, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
 import type { BrowseRun } from "../bridge/browse-types";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Switch, TableWrap, TextArea } from "./ui";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
@@ -91,7 +91,7 @@ export function BrowserAgent() {
         <div className="stack">
           {blocked ? <Callout tone="warn">{blocked}</Callout> : null}
           <Field label="Task" hint="What the agent should do, in plain words." htmlFor="browse-task">
-            <TextArea id="browse-task" rows={3} maxLength={2000} value={form.task} onChange={(e) => set("task", e.target.value)} placeholder="Find the shop's opening hours on Saturday." />
+            <TextArea id="browse-task" rows={3} maxLength={MAX_TASK_CHARS} value={form.task} onChange={(e) => set("task", e.target.value)} placeholder="Find the shop's opening hours on Saturday." />
           </Field>
           <Field label="Sites it may visit" hint="Up to 8, like example.com or *.example.com, separated by commas." htmlFor="browse-sites">
             <Input id="browse-sites" value={form.sites} maxLength={2000} onChange={(e) => set("sites", e.target.value)} placeholder="example.com" />

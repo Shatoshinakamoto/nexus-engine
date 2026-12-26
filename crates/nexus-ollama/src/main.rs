@@ -66,7 +66,7 @@ enum Commands {
         models_dir: Option<PathBuf>,
     },
 
-    /// List models downloaded by LM Studio (GGUF files, vision projectors, safetensors folders); read-only (MA-27)
+    /// List models downloaded by LM Studio (GGUF files, vision projectors, safetensors folders); read-only
     ListLmstudio {
         /// LM Studio models folder (defaults to LMSTUDIO_MODELS, ~/.lmstudio/models, ~/.cache/lm-studio/models)
         #[arg(long)]
@@ -83,7 +83,7 @@ enum Commands {
         models_dir: Option<PathBuf>,
     },
 
-    /// DBRT-NX-1: write any model the engine can run (.nexus, .nxm, .dbrt, .gguf, .safetensors file or folder,
+    /// Write any model the engine can run (.nexus, .nxm, .dbrt, .gguf, .safetensors file or folder,
     /// `ollama:<name:tag>`) as a `.dbrt` database-runtime container. Tensor bytes are copied unchanged; tensors the
     /// engine cannot run as stored (K-quants, BF16, ...) are transcoded with --transcode first
     DbrtPack {
@@ -100,7 +100,7 @@ enum Commands {
         models_dir: Option<PathBuf>,
     },
 
-    /// DBRT-NX-1: write a `.dbrt` model back out as a `.nexus` v1 file (same manifest and tensor bytes)
+    /// Write a `.dbrt` model back out as a `.nexus` v1 file (same manifest and tensor bytes)
     DbrtUnpack {
         /// Input `.dbrt` file
         input: PathBuf,
@@ -109,7 +109,7 @@ enum Commands {
         output: PathBuf,
     },
 
-    /// DBRT-NX-1: check a `.dbrt` model's header, extents, manifest and every tensor's SHA-256 (exit 1 on failure)
+    /// Check a `.dbrt` model's header, extents, manifest and every tensor's SHA-256 (exit 1 on failure)
     DbrtVerify {
         /// Input `.dbrt` file
         input: PathBuf,
@@ -128,8 +128,9 @@ enum Commands {
         #[arg(long)]
         models_dir: Option<PathBuf>,
 
-        /// Quantization policy: ternary-hybrid, ternary-all, q8_0, q4_0, f16
-        #[arg(long, default_value = "ternary-hybrid")]
+        /// Quantization policy: q8_0, q4_0, f16, ternary-hybrid, ternary-all.
+        /// The ternary policies suit only models that were trained for ternary weights
+        #[arg(long, default_value = "q8_0")]
         policy: String,
 
         /// Output container format: auto (by output extension), nexus-v1, or nxm-v2
@@ -149,41 +150,41 @@ enum Commands {
         #[arg(long)]
         mmproj: Option<PathBuf>,
 
-        /// DRV-15: stop before the drive holding the output would keep less than N GiB free (checked at the start,
+        /// Stop before the drive holding the output would keep less than N GiB free (checked at the start,
         /// before the final copy and every 4 GiB)
         #[arg(long)]
         min_free_gib: Option<u64>,
-        /// DRV-15: pause writes for 5 s when the write speed falls under half its early speed (cache full)
+        /// Pause writes for 5 s when the write speed falls under half its early speed (cache full)
         #[arg(long, default_value_t = false)]
         write_slowdown_pause: bool,
-        /// DRV-15: automatic throttle for long constant writes (80 % stepping toward 50 % of the learned peak,
+        /// Automatic throttle for long constant writes (80 % stepping toward 50 % of the learned peak,
         /// with full-speed bursts)
         #[arg(long, default_value_t = false)]
         auto_throttle: bool,
-        /// DRV-15: highest throttled level, percent of the learned peak (10..=95; default 80)
+        /// Highest throttled level, percent of the learned peak (10..=95; default 80)
         #[arg(long)]
         throttle_high_pct: Option<u8>,
-        /// DRV-15: lowest throttled level, percent of the learned peak (10..=95; default 50)
+        /// Lowest throttled level, percent of the learned peak (10..=95; default 50)
         #[arg(long)]
         throttle_low_pct: Option<u8>,
-        /// DRV-14: pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
+        /// Pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
         /// over 95 % busy, so other programs keep room
         #[arg(long, default_value_t = false)]
         resource_guard: bool,
-        /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
+        /// Free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
         #[arg(long)]
         min_free_ram_pct: Option<u8>,
-        /// DRV-14: also read GPU load and power for the report (driver counters only: no GPU device is created
+        /// Also read GPU load and power for the report (driver counters only: no GPU device is created
         /// and no GPU work is submitted). Off by default
         #[arg(long, default_value_t = false)]
         resource_gpu: bool,
-        /// DRV-14: with --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
+        /// With --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
         /// percent busy (50..=100; default: report only, never pause)
         #[arg(long)]
         max_gpu_pct: Option<u8>,
     },
 
-    /// Compile a text model into the native .nxm v2 8-segment container (UNX-CON-13).
+    /// Compile a text model into the native .nxm v2 8-segment container.
     /// SEG 2 stores per-tensor dual payloads: the native-quant encoded payload (P2
     /// executor decodes it) plus a dequantized F16 companion (HF-style readers
     /// decode it today). SEG 0 carries the honest fidelity report.
@@ -195,8 +196,9 @@ enum Commands {
         #[arg(short, long)]
         output: PathBuf,
 
-        /// Quantization policy: ternary-hybrid, ternary-all, q8_0, q4_0
-        #[arg(long, default_value = "ternary-hybrid")]
+        /// Quantization policy: q8_0, q4_0, ternary-hybrid, ternary-all.
+        /// The ternary policies suit only models that were trained for ternary weights
+        #[arg(long, default_value = "q8_0")]
         policy: String,
 
         /// SEG 2 column group size for 1.58-bit grouped ternary Absmean scaling
@@ -208,7 +210,7 @@ enum Commands {
         #[arg(long)]
         max_bytes: Option<u64>,
 
-        /// Optional fit card (`nexus-fit --card model ... --out card.json`, RTM-4) to embed in SEG 0 as `fit_card`.
+        /// Optional fit card (`nexus-fit --card model ... --out card.json`) to embed in SEG 0 as `fit_card`.
         /// Read with a 64 KiB cap; must be a `nexus-fit-card-v1` JSON object.
         #[arg(long)]
         fit_card: Option<PathBuf>,
@@ -225,18 +227,18 @@ enum Commands {
         output: PathBuf,
     },
 
-    /// DRV-8: print the temperature and health of the drive holding PATH as JSON (read-only; no administrator rights
+    /// Print the temperature and health of the drive holding PATH as JSON (read-only; no administrator rights
     /// are requested: readings Windows or Linux refuse say "not_permitted")
     DriveHealth {
         /// Any file or folder on the drive to read
         path: PathBuf,
     },
 
-    /// DRV-14/DIAG-2: print one reading of GPU load and power as JSON (Linux sysfs, nvidia-smi, Windows
+    /// Print one reading of GPU load and power as JSON (Linux sysfs, nvidia-smi, Windows
     /// performance counters). Reads driver counters only: no GPU device is created and no GPU work is submitted
     GpuRead,
 
-    /// DRV-16 follow-up: read FILES front to back in blocks, timing and hashing every read, to find drive stalls
+    /// Read FILES front to back in blocks, timing and hashing every read, to find drive stalls
     /// (reads at or over --stall-ms) and, with --compare, blocks that read differently from an earlier pass.
     /// Read-only. Use files larger than RAM or not read recently, so blocks come from the drive, not the cache
     DriveLatency {
@@ -259,7 +261,7 @@ enum Commands {
         files: Vec<PathBuf>,
     },
 
-    /// DRV-16 follow-up: write and check a seeded pattern in RAM from several threads, with no drive involved, to
+    /// Write and check a seeded pattern in RAM from several threads, with no drive involved, to
     /// test memory under the same kind of load as slice-run. Refuses a size that would page. Not a replacement
     /// for MemTest86/TestMem5 (user-mode, only memory this process gets)
     MemSoak {
@@ -277,7 +279,7 @@ enum Commands {
         out: Option<PathBuf>,
     },
 
-    /// DRV-10: re-check model files against a local SHA-256 ledger (first run records a baseline). Exits non-zero
+    /// Re-check model files against a local SHA-256 ledger (first run records a baseline). Exits non-zero
     /// when a file changed on the drive without being written, or a read came back different once
     IntegrityCheck {
         /// Ledger file (created when missing), e.g. A:\nexus-tests\integrity-ledger.json
@@ -291,7 +293,7 @@ enum Commands {
         files: Vec<PathBuf>,
     },
 
-    /// DIAG-2/3: run COMMAND and measure the CPU package energy it used (Linux RAPL; Windows and macOS report
+    /// Run COMMAND and measure the CPU package energy it used (Linux RAPL; Windows and macOS report
     /// "not_available"). Prints a JSON report to stderr and, with --out, writes it to a new file. Never asks for
     /// administrator rights: a root-only counter is reported as "not_permitted".
     EnergyMeasure {
@@ -364,48 +366,48 @@ enum Commands {
         /// Seconds to wait for free RAM when a slice is already at its smallest size
         #[arg(long, default_value_t = 30)]
         pressure_wait_s: u64,
-        /// Drive safeguard DRV-1: cap sustained reads at this many MiB/s (1..=65536; default: no cap)
+        /// Drive safeguard: cap sustained reads at this many MiB/s (1..=65536; default: no cap)
         #[arg(long)]
         read_rate_mib: Option<u64>,
-        /// Drive safeguard DRV-2: pause reads briefly when read speed falls under half of its early speed
+        /// Drive safeguard: pause reads briefly when read speed falls under half of its early speed
         #[arg(long)]
         slowdown_cooldown: bool,
-        /// Drive safeguard DRV-3: record a warning once a run has read this many GiB
+        /// Drive safeguard: record a warning once a run has read this many GiB
         #[arg(long)]
         read_volume_warn_gib: Option<u64>,
-        /// Drive safeguard DRV-4: use one ordered reader when the model is on a spinning disk (Linux and Windows detection)
+        /// Drive safeguard: use one ordered reader when the model is on a spinning disk (Linux and Windows detection)
         #[arg(long)]
         hdd_single_reader: bool,
-        /// Drive safeguard DRV-13: automatic throttle for long constant reads (80 % stepping toward 50 % of the
+        /// Drive safeguard: automatic throttle for long constant reads (80 % stepping toward 50 % of the
         /// learned peak, with full-speed bursts)
         #[arg(long)]
         auto_throttle: bool,
-        /// DRV-13: highest throttled level, percent of the learned peak (10..=95; default 80)
+        /// Highest throttled level, percent of the learned peak (10..=95; default 80)
         #[arg(long)]
         throttle_high_pct: Option<u8>,
-        /// DRV-13: lowest throttled level, percent of the learned peak (10..=95; default 50)
+        /// Lowest throttled level, percent of the learned peak (10..=95; default 50)
         #[arg(long)]
         throttle_low_pct: Option<u8>,
-        /// DRV-14: pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
+        /// Pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
         /// over 95 % busy, so other programs keep room
         #[arg(long, default_value_t = false)]
         resource_guard: bool,
-        /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
+        /// Free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
         #[arg(long)]
         min_free_ram_pct: Option<u8>,
-        /// DRV-14: also read GPU load and power for the report (driver counters only: no GPU device is created
+        /// Also read GPU load and power for the report (driver counters only: no GPU device is created
         /// and no GPU work is submitted). Off by default
         #[arg(long, default_value_t = false)]
         resource_gpu: bool,
-        /// DRV-14: with --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
+        /// With --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
         /// percent busy (50..=100; default: report only, never pause)
         #[arg(long)]
         max_gpu_pct: Option<u8>,
-        /// DRV-8: read the drive temperature every 30 s and pause while it is at or above --drive-hot-c
+        /// Read the drive temperature every 30 s and pause while it is at or above --drive-hot-c
         /// (opt-in; no administrator rights are requested)
         #[arg(long, default_value_t = false)]
         drive_health: bool,
-        /// DRV-8: temperature limit in °C for --drive-health (30..=100; default the drive's warning level - 5, else 70)
+        /// Temperature limit in °C for --drive-health (30..=100; default the drive's warning level - 5, else 70)
         #[arg(long)]
         drive_hot_c: Option<i32>,
         /// Component store root for a `.nxm` (default: its directory)
@@ -420,7 +422,7 @@ enum Commands {
         /// Write the full report JSON here (must not exist; stdout gets a summary)
         #[arg(long)]
         out: Option<PathBuf>,
-        /// BENCH-4: also write the standard benchmark metrics file here (must not exist)
+        /// Also write the standard benchmark metrics file here (must not exist)
         #[arg(long)]
         metrics_out: Option<PathBuf>,
     },
@@ -460,40 +462,40 @@ enum Commands {
         /// Write the full report JSON here (must not exist; stdout gets a summary)
         #[arg(long)]
         report: Option<PathBuf>,
-        /// DRV-7: stop before a shard (and every 4 GiB) when the output drive would keep less than N GiB free
+        /// Stop before a shard (and every 4 GiB) when the output drive would keep less than N GiB free
         #[arg(long)]
         min_free_gib: Option<u64>,
-        /// DRV-7: pause writes for 5 s when the write speed falls under half its early speed (cache full)
+        /// Pause writes for 5 s when the write speed falls under half its early speed (cache full)
         #[arg(long, default_value_t = false)]
         write_slowdown_pause: bool,
-        /// DRV-13: automatic throttle for long constant writes (80 % stepping toward 50 % of the learned peak,
+        /// Automatic throttle for long constant writes (80 % stepping toward 50 % of the learned peak,
         /// with full-speed bursts)
         #[arg(long, default_value_t = false)]
         auto_throttle: bool,
-        /// DRV-13: highest throttled level, percent of the learned peak (10..=95; default 80)
+        /// Highest throttled level, percent of the learned peak (10..=95; default 80)
         #[arg(long)]
         throttle_high_pct: Option<u8>,
-        /// DRV-13: lowest throttled level, percent of the learned peak (10..=95; default 50)
+        /// Lowest throttled level, percent of the learned peak (10..=95; default 50)
         #[arg(long)]
         throttle_low_pct: Option<u8>,
-        /// DRV-14: pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
+        /// Pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
         /// over 95 % busy, so other programs keep room
         #[arg(long, default_value_t = false)]
         resource_guard: bool,
-        /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
+        /// Free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
         #[arg(long)]
         min_free_ram_pct: Option<u8>,
-        /// DRV-14: also read GPU load and power for the report (driver counters only: no GPU device is created
+        /// Also read GPU load and power for the report (driver counters only: no GPU device is created
         /// and no GPU work is submitted). Off by default
         #[arg(long, default_value_t = false)]
         resource_gpu: bool,
-        /// DRV-14: with --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
+        /// With --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
         /// percent busy (50..=100; default: report only, never pause)
         #[arg(long)]
         max_gpu_pct: Option<u8>,
     },
 
-    /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads (`UNX-P2`)
+    /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads
     CompositeVerify {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -508,7 +510,7 @@ enum Commands {
         #[arg(long)]
         store: Option<PathBuf>,
         /// Approved root for linked components, as `alias=DIR` (repeatable).
-        /// Linked paths resolve only inside these directories (`UNX-SEC-02`, `CWE-22`).
+        /// Linked paths resolve only inside these directories (`CWE-22`).
         #[arg(long = "root", value_name = "ALIAS=DIR")]
         roots: Vec<String>,
     },
@@ -517,7 +519,7 @@ enum Commands {
     // Components are given as JSON files (see `ComponentAddInput`); composite
     // stores live in their own directory (`--store`). All operations are
     // non-destructive generation appends unless noted.
-    /// Create a `.nxm` v2.1 composite from a JSON components file (`UNX-CMP-02`)
+    /// Create a `.nxm` v2.1 composite from a JSON components file
     CompositeCreate {
         /// Output `.nxm` composite path
         #[arg(short, long)]
@@ -535,12 +537,12 @@ enum Commands {
         #[arg(long)]
         key_hex: Option<String>,
         /// Approved root for linked components, as `alias=DIR` (repeatable).
-        /// Linked paths resolve only inside these directories (`UNX-SEC-02`, `CWE-22`).
+        /// Linked paths resolve only inside these directories (`CWE-22`).
         #[arg(long = "root", value_name = "ALIAS=DIR")]
         roots: Vec<String>,
     },
 
-    /// Add a component generation to a `.nxm` v2.1 composite (`UNX-CMP-02`)
+    /// Add a component generation to a `.nxm` v2.1 composite
     CompositeAdd {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -554,12 +556,12 @@ enum Commands {
         #[arg(long)]
         key_hex: Option<String>,
         /// Approved root for linked components, as `alias=DIR` (repeatable).
-        /// Linked paths resolve only inside these directories (`UNX-SEC-02`, `CWE-22`).
+        /// Linked paths resolve only inside these directories (`CWE-22`).
         #[arg(long = "root", value_name = "ALIAS=DIR")]
         roots: Vec<String>,
     },
 
-    /// Remove a component in a new generation (`UNX-CMP-02`; bytes stay until compact)
+    /// Remove a component in a new generation (bytes stay until compact)
     CompositeRemove {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -574,7 +576,7 @@ enum Commands {
         key_hex: Option<String>,
     },
 
-    /// Replace a component (removal + addition in one generation, page 05 §6.4)
+    /// Replace a component (removal + addition in one generation)
     CompositeReplace {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -592,7 +594,7 @@ enum Commands {
         key_hex: Option<String>,
     },
 
-    /// Roll back to the previous generation non-destructively (`UNX-CMP-02`)
+    /// Roll back to the previous generation non-destructively
     CompositeRollback {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -604,7 +606,7 @@ enum Commands {
         key_hex: Option<String>,
     },
 
-    /// Rewrite the composite without unreferenced bytes (`UNX-CMP-02`)
+    /// Rewrite the composite without unreferenced bytes
     CompositeCompact {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -613,7 +615,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Write packed components back out with their original digests (no lock-in, page 05 §9)
+    /// Write packed components back out with their original digests (no lock-in)
     CompositeUnpack {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -625,7 +627,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Export the binding and pipeline tables as a JSON data file (`UNX-CMP-08`)
+    /// Export the binding and pipeline tables as a JSON data file
     CompositePipelinesExport {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -634,7 +636,7 @@ enum Commands {
         output: PathBuf,
     },
 
-    /// Import a pipeline export into a composite as a new generation (`UNX-CMP-08`)
+    /// Import a pipeline export into a composite as a new generation
     CompositePipelinesImport {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -649,7 +651,7 @@ enum Commands {
         key_hex: Option<String>,
     },
 
-    /// Report linked components as verified / missing / changed (`UNX-CMP-05`)
+    /// Report linked components as verified / missing / changed
     CompositeCheckLinks {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -658,7 +660,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// One-step import of a Hub / Diffusers folder as a composite (`UNX-CMP-04`)
+    /// One-step import of a Hub / Diffusers folder as a composite
     CompositeImportFolder {
         /// The model folder to import (top-level files are classified)
         #[arg(long)]
@@ -677,7 +679,7 @@ enum Commands {
         key_hex: Option<String>,
     },
 
-    /// Report the integrity state of any container file (`UNX-CON-04`)
+    /// Report the integrity state of any container file
     CompositeIntegrityState {
         /// Path to the container file (composite, `.nexus` v1 or anything else)
         path: PathBuf,
@@ -686,7 +688,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Enable the parity section for one packed blob (`UNX-CON-11`)
+    /// Enable the parity section for one packed blob
     CompositeParityEnable {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -698,7 +700,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Check the parity of one packed blob and report damage (`UNX-CON-11`)
+    /// Check the parity of one packed blob and report damage
     CompositeParityCheck {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -710,7 +712,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Repair damaged chunks of one packed blob from its parity (`UNX-CON-11`)
+    /// Repair damaged chunks of one packed blob from its parity
     CompositeParityRepair {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -722,7 +724,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Add a legacy `.nexus` v1 file as a bit-for-bit passthrough component (`UNX-CON-10`)
+    /// Add a legacy `.nexus` v1 file as a bit-for-bit passthrough component
     CompositeAddV1Passthrough {
         /// Path to the `.nxm` v2.1 composite container file
         path: PathBuf,
@@ -739,7 +741,7 @@ enum Commands {
         key_hex: Option<String>,
     },
 
-    /// Derive views onto parts of a safetensors blob (`UNX-CON-06`)
+    /// Derive views onto parts of a safetensors blob
     CompositeView {
         /// Path to the `.safetensors` blob file (single or sharded)
         path: PathBuf,
@@ -748,16 +750,16 @@ enum Commands {
         view: String,
     },
 
-    /// List the named encoding registry with size classes and passthrough rules (`UNX-FMT-12`)
+    /// List the named encoding registry with size classes and passthrough rules
     CompositeEncodingRegistry,
 
-    /// Report how a container format is stored (`UNX-CON-10`)
+    /// Report how a container format is stored
     CompositePassthrough {
         /// Path to the container file (composite, `.nexus` v1 or anything else)
         path: PathBuf,
     },
 
-    /// Begin a verified, resumable download into the store (`UNX-CMP-07`)
+    /// Begin a verified, resumable download into the store
     CompositeDownloadBegin {
         /// Expected sha256 of the complete download (64 lowercase hex)
         #[arg(long)]
@@ -770,7 +772,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Append a chunk file to an in-progress download (`UNX-CMP-07`)
+    /// Append a chunk file to an in-progress download
     CompositeDownloadAppend {
         /// Expected sha256 of the complete download (session key)
         #[arg(long)]
@@ -786,7 +788,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Verify and land a finished download into the store (`UNX-CMP-07`)
+    /// Verify and land a finished download into the store
     CompositeDownloadFinish {
         /// Expected sha256 of the complete download (session key)
         #[arg(long)]
@@ -799,7 +801,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// Abort a download and discard the partial bytes (`UNX-CMP-07`)
+    /// Abort a download and discard the partial bytes
     CompositeDownloadAbort {
         /// Expected sha256 of the complete download (session key)
         #[arg(long)]
@@ -812,7 +814,7 @@ enum Commands {
         store: PathBuf,
     },
 
-    /// One-step import of an Ollama model as a composite (`UNX-CMP-04`)
+    /// One-step import of an Ollama model as a composite
     CompositeImportOllama {
         /// The local Ollama store root (contains `manifests/` and `blobs/`)
         #[arg(long)]

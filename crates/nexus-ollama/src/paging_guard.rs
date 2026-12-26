@@ -130,7 +130,7 @@ pub fn allow_optional_copy(need: u64) -> bool {
                     Verdict::Fits => String::new(),
                 };
                 eprintln!(
-                    "[nexus] paging guard (DRV-9): skipped an optional {:.2} GiB weight copy ({why}); the run continues \
+                    "[nexus] paging guard: skipped an optional {:.2} GiB weight copy ({why}); the run continues \
                      on the plain path with the same output. NEXUS_PAGING_GUARD=0 turns this off.",
                     gib(need)
                 );

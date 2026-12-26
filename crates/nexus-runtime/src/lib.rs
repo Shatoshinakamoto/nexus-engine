@@ -32,14 +32,14 @@
     clippy::large_enum_variant
 )]
 
-/// ABLT-03 (Section A-5): format-agnostic model-variant adapter specs, re-quantization warnings, and activation capture.
+/// ABLT-03 (Section A-5): model-variant adapter specs, re-quantization warnings, activation rows (library, no caller yet).
 pub mod ablation_adapter;
-/// ABLT-05 (Section A-5): fail-closed promotion gate comparing base vs variant logits (KL, top-1, ppl drift).
+/// ABLT-05 (Section A-5): promotion gate comparing base vs variant logits (KL, top-1, ppl drift; library, no caller yet).
 pub mod ablation_eval;
 pub mod adapter_library;
 pub mod adapter_lifecycle;
 pub mod adapters;
-/// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing.
+/// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing (library, no caller yet).
 pub mod agent_prompt_guards;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
@@ -58,16 +58,16 @@ pub mod classical_quantum_math;
 pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
-/// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math core (immutable NTI-154 core untouched).
+/// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math (library, no caller yet).
 pub mod direction_ablate;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
-/// ALR-3: fail-closed external engine launch-spec allow-list validator.
+/// ALR-3: fail-closed external engine launch-spec allow-list validator (library, no caller yet).
 pub mod engine_allowlist;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
 /// real, freshness-bounded, hash-verified evidence before it may be reported as done.
 pub mod evidence_gate;
-/// MDC-15 / MDC-SR-7: link-latency/bandwidth farm pipeline placement, spot-check verifier, and local failover.
+/// MDC-15 / MDC-SR-7: farm pipeline placement, spot-check and fall-back decisions (library, no caller yet).
 pub mod farm_placement;
 /// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
@@ -75,7 +75,7 @@ pub mod fullstack_ecosystem_routes;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
 pub mod northpole_colibri_v2;
-/// MDC-3 / CCR-1: opt-in NUMA-aware worker-pool planner and P/E-core foreground isolation policy.
+/// MDC-3 / CCR-1: NUMA-aware worker-pool planner with P/E-core split (library, no caller yet).
 pub mod numa_pools;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
 pub mod ocr;
@@ -89,7 +89,7 @@ pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
 pub mod speculative_branch;
-/// RTM-13: opt-in superposed drafts cost gate and KV-budget planner (gated by RTM-6 width cost).
+/// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
 pub mod uacl_opt_in;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
@@ -98,9 +98,9 @@ pub mod universal_matrix;
 pub mod video_frames;
 pub mod video_produce;
 pub mod video_zero;
-/// RCR-9 (opt-in): draft-only width sub-model head/FFN mask planner with dynamic promotion.
+/// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).
 pub mod width_submodel;
-/// RTM-15: opt-in assembly-line workflow stations with Little's Law WIP sizing.
+/// RTM-15: assembly-line workflow stations with Little's Law WIP sizing (library, no caller yet).
 pub mod workflow_stations;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
@@ -302,6 +302,8 @@ pub mod handoff;
 pub mod hardware;
 /// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).
 pub mod licence_gate;
+/// The one rule for a file named by a caller: a plain file inside the models folder (CWE-22, CWE-73).
+mod models_folder_file;
 /// MDC-9 (MULTI-DEVICE-COMPUTE-PLAN): pure placement planner for N devices (pipeline/cpu+gpu split,
 /// per-device byte budgets, display-GPU refusal, rationale). No device is created.
 pub mod placement;
@@ -575,7 +577,7 @@ pub mod hands_presence_routes;
 pub mod heal_distil;
 /// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
 pub mod lessons_share;
-/// NXDB-96: held-out NLL + stop check sanity probe recorded as lineage evidence (`NXDB-73`).
+/// NXDB-96: held-out NLL + stop check sanity probe for merged models (`NXDB-73`; library, no caller yet).
 pub mod merge_probe;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
@@ -666,7 +668,7 @@ pub use fourth_mode_domains::{
 };
 pub use fourth_mode_safeguards::{
     default_safeguard_entries, SafeguardAuditRecord, SafeguardCategory, SafeguardCompactSummary,
-    SafeguardEntry, SafeguardEvaluationDecision, SafeguardEvaluationStatus,
+    SafeguardEnforcement, SafeguardEntry, SafeguardEvaluationDecision, SafeguardEvaluationStatus,
     SafeguardPolicyRegistry, SafeguardProfileId, SafeguardProfileSummary, SafeguardRiskTier,
 };
 pub use gpu_inference::{GpuQ8Device, GpuQ8Options};
@@ -766,9 +768,45 @@ pub fn matvec_parallel_min_elems() -> usize {
     })
 }
 
-/// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=64, or `topology` = physical cores minus one on
+/// The thread count from `nexus-runtime serve --cpu-threads N`, when it was given.
+static CLI_MATVEC_THREADS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+
+/// NED-10: fixes [`matvec_threads`] for the life of the process, ahead of `NEXUS_MATVEC_THREADS` and `NEXUS_ECO`
+/// (`serve --cpu-threads N`, the "CPU threads" field in NEXUS Desktop). Call it before the first model loads.
+/// `n`: 1..=256; more than [`MATVEC_MAX_THREADS`] counts as that maximum.
+/// Errors: `n` out of range, or a different count was already fixed.
+///
+/// Security: bounded (`CWE-400`, `CWE-20`); the value changes how many threads share one calculation, never its result.
+pub fn set_cli_matvec_threads(n: usize) -> std::result::Result<(), String> {
+    if !(1..=256).contains(&n) {
+        return Err(format!("--cpu-threads must be 1..=256, got {n}"));
+    }
+    let n = n.min(MATVEC_MAX_THREADS);
+    if *CLI_MATVEC_THREADS.get_or_init(|| n) != n {
+        return Err("--cpu-threads was already set to another value".into());
+    }
+    Ok(())
+}
+
+/// The thread count a person saved in the runtime settings, applied when the server starts.
+static SAVED_MATVEC_THREADS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+
+/// Uses the saved runtime setting `threads` as the default of [`matvec_threads`] for the life of the process.
+/// `serve --cpu-threads`, `NEXUS_MATVEC_THREADS` and `NEXUS_ECO=1` win over it. The server calls it once at the
+/// start, before any model loads; a value saved later counts from the next start.
+/// `n`: 1 or more; more than [`MATVEC_MAX_THREADS`] counts as that maximum.
+/// Returns `false`, and changes nothing, for 0 or when a saved value was already applied.
+///
+/// Security: bounded (`CWE-400`, `CWE-20`), because the state file can be edited by hand; the value changes how many
+/// threads share one calculation, never its result.
+pub fn set_saved_matvec_threads(n: usize) -> bool {
+    n >= 1 && SAVED_MATVEC_THREADS.set(n.min(MATVEC_MAX_THREADS)).is_ok()
+}
+
+/// Row-shard thread count for one matvec: `serve --cpu-threads` ([`set_cli_matvec_threads`]), else
+/// `NEXUS_MATVEC_THREADS` (1..=64, or `topology` = physical cores minus one on
 /// machines with more than 4, from [`cpu_topology`], MDC-2), else with `NEXUS_ECO=1` the bandwidth knee (RTM-14),
-/// else the CPU count capped at 8.
+/// else the count saved in the runtime settings ([`set_saved_matvec_threads`]), else the CPU count capped at 8.
 /// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
 ///
 /// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); the value only chooses how many threads share one
@@ -779,6 +817,9 @@ pub fn matvec_threads() -> usize {
     }
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
+        if let Some(n) = CLI_MATVEC_THREADS.get() {
+            return *n;
+        }
         let default = std::thread::available_parallelism()
             .map_or(1, |n| n.get())
             .min(8);
@@ -795,7 +836,8 @@ pub fn matvec_threads() -> usize {
                 .unwrap_or(default),
             // RTM-14 Eco: no explicit count -> threads at the measured bandwidth knee.
             None if energy::eco_enabled() => energy::eco_threads().clamp(1, MATVEC_MAX_THREADS),
-            None => default,
+            // The saved setting comes last, so what this start was given wins (NIST CM-6).
+            None => SAVED_MATVEC_THREADS.get().copied().unwrap_or(default),
         }
     })
 }

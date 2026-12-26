@@ -1,9 +1,10 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/engine_allowlist.rs
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
 // Purpose: ALR-3 — fail-closed external engine launch-spec validator enforcing
 //          command basename allow-listing, shell-free arguments, loopback-only
 //          bind hosts, secret-scrubbed environment keys, bounded restarts, and
-//          safe health-probe paths before a supervisor may spawn an engine.
+//          safe health-probe paths, for a supervisor that starts engines (none exists yet).
 // Security Controls (CWE-20, CWE-22, CWE-78, CWE-400, CWE-522, CWE-918):
 //   - Rejects shell interpreters, path traversal (`..`), shell metacharacters,
 //     non-loopback bind addresses, and credential-like env variable names.

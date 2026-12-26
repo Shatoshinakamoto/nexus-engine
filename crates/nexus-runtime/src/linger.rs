@@ -102,7 +102,8 @@ impl LingerStore {
     }
 
     /// Keeps `tokens` with their KV for `ttl` and returns the new id (hex), or `None` when lingering is off, the
-    /// session is larger than the whole budget, or the random source failed (fails closed).
+    /// session is larger than the whole budget, or the random source failed (fails closed). Ephemeral mode keeps
+    /// nothing.
     ///
     /// # Security
     /// TTL bounded by [`MAX_LINGER_SECS`]; count and total tokens bounded with oldest-first eviction (CWE-400).
@@ -112,7 +113,10 @@ impl LingerStore {
         kv: Vec<Option<KvLayerCache>>,
         ttl: Duration,
     ) -> Option<String> {
-        if self.max_entries == 0
+        // SECURITY: every hot session goes through this store, so ephemeral mode keeps none (CWE-524, NIST SC-4). The
+        // request still gets its answer; without an id in it the client knows that no session was kept.
+        if crate::fourth_mode_assurance::ephemeral_mode_enabled()
+            || self.max_entries == 0
             || tokens.is_empty()
             || tokens.len() > self.max_tokens
             || ttl.is_zero()

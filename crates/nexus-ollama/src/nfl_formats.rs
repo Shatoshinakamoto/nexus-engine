@@ -367,7 +367,7 @@ fn classify_json_metadata(text_lower: &str, report: &mut NflArtifactReport) {
         report.nfl_stage = "NFL-9".to_string();
         report
             .notes
-            .push("Detected Mamba/SSM or hybrid state-space architecture metadata (NFL-9).".into());
+            .push("Detected Mamba/SSM or hybrid state-space architecture metadata.".into());
     }
 
     // Spatial / Graph Neural Network models (NFL-10)
@@ -385,7 +385,7 @@ fn classify_json_metadata(text_lower: &str, report: &mut NflArtifactReport) {
         report.nfl_stage = "NFL-10".to_string();
         report
             .notes
-            .push("Detected spatial or graph neural network metadata (NFL-10).".into());
+            .push("Detected spatial or graph neural network metadata.".into());
     }
 
     // Tool-Calling / Agentic models (NFL-12)
@@ -399,9 +399,9 @@ fn classify_json_metadata(text_lower: &str, report: &mut NflArtifactReport) {
         report.tool_dialect = Some(detect_tool_call_dialect(text_lower));
         push_unique(&mut report.families, NflModelFamilyKind::ToolCallingAgent);
         push_unique(&mut report.modalities, NflModality::ToolCall);
-        report.notes.push(
-            "Detected native tool/function-calling template or schema metadata (NFL-12).".into(),
-        );
+        report
+            .notes
+            .push("Detected native tool/function-calling template or schema metadata.".into());
     }
 
     // Ternary / 1.58-bit BitNet models (NFL-13)
@@ -417,7 +417,7 @@ fn classify_json_metadata(text_lower: &str, report: &mut NflArtifactReport) {
         report.nfl_stage = "NFL-13".to_string();
         report
             .notes
-            .push("Detected 1.58-bit / 2-bit ternary quantization metadata (NFL-13).".into());
+            .push("Detected 1.58-bit / 2-bit ternary quantization metadata.".into());
     }
 
     // Any-to-Any / Omni Multimodal models (NFL-14)
@@ -454,7 +454,7 @@ fn classify_json_metadata(text_lower: &str, report: &mut NflArtifactReport) {
         report.nfl_stage = "NFL-14".to_string();
         report
             .notes
-            .push("Detected any-to-any / omni multimodal model metadata (NFL-14).".into());
+            .push("Detected any-to-any / omni multimodal model metadata.".into());
     }
 
     // Sparse MoE detection
@@ -519,7 +519,7 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
                 classify_json_metadata(&raw, &mut report);
                 report
                     .notes
-                    .push("NXDB-60 key-addressed Merkle partition model catalog detected.".into());
+                    .push("Key-addressed Merkle partition model catalog detected.".into());
                 return Ok(report);
             }
         }
@@ -633,8 +633,7 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         report.is_native_direct_ready = false;
         report.nfl_stage = "NFL-1".to_string();
         report.notes.push(
-            "Refused in-process pickle checkpoint (CWE-502, owner decision D5); convert in sandbox first."
-                .into(),
+            "Refused in-process pickle checkpoint (CWE-502); convert in sandbox first.".into(),
         );
         return Ok(report);
     }
@@ -688,9 +687,9 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         report.is_native_direct_ready = report.llamafile_gguf.is_some();
         report.nfl_stage = "NFL-15".to_string();
         push_unique(&mut report.modalities, NflModality::Text);
-        report.notes.push(
-            "Llamafile APE archive detected; map stored GGUF offset directly (NFL-5/15).".into(),
-        );
+        report
+            .notes
+            .push("Llamafile APE archive detected; map stored GGUF offset directly.".into());
         return Ok(report);
     }
 
@@ -704,7 +703,7 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         classify_json_metadata(&meta_lower, &mut report);
         report
             .notes
-            .push("ONNX ModelProto header verified (NFL-11).".into());
+            .push("ONNX ModelProto header recognised and read.".into());
         return Ok(report);
     }
 
@@ -716,7 +715,7 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         report.nfl_stage = "NFL-10".to_string();
         report
             .notes
-            .push("3D spatial / point-cloud / Gaussian-splat artifact detected (NFL-10).".into());
+            .push("3D spatial / point-cloud / Gaussian-splat artifact detected.".into());
         return Ok(report);
     }
 

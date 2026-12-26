@@ -34,6 +34,8 @@
 //     It cannot be switched off.
 //   - 2026-12-22 (NTI-154): whole ordinary words that only begin like a sexual word ("Sexta", "nuevo") no longer
 //     count in the broad screen (`HARMLESS_WORDS`). The core matches whole words and is unchanged.
+//   - 2026-12-26: plain English with "kind" beside "explicitly" ("the kind is explicitly named") no longer counts in
+//     the broad screen when nothing else in the text does. The core and `names_minor` are unchanged.
 // Dependencies: `regex` (workspace, linear-time engine).
 // =============================================================================
 
@@ -594,6 +596,48 @@ pub fn names_sexual(text: &str) -> bool {
     })
 }
 
+/// English function words that are not German words. Two different ones mark a text as English.
+const ENGLISH_MARKERS: &[&str] = &[
+    "the", "of", "is", "are", "this", "that", "and", "to", "with", "each", "which", "what", "be",
+    "must", "it", "not", "for", "can",
+];
+
+/// True when the only reason for a finding is the English pair "kind" and "explicitly" ("the kind is explicitly
+/// named"). [`german_kind`] reads a sexual word within two words of "kind" as a sign of the German noun, and
+/// "explicitly" begins like "explicit", so plain technical English was refused.
+///
+/// # Security
+/// The exception is used by the SWITCHABLE broad screen alone. The locked core does not use it, and [`names_minor`]
+/// is unchanged, because the picture check and the model layer rest on it. It fails closed (NIST SC-24): the finding
+/// stays when any other minor signal or any other sexual word is in the text ("explicit" included), when "kind" is
+/// written with a capital letter (the German noun), when one of the two words is disguised (CWE-176), or when the
+/// text does not hold two different English function words.
+fn only_english_kind_and_explicitly(text: &str) -> bool {
+    static EXPLICITLY: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    static KIND: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let explicitly = EXPLICITLY
+        .get_or_init(|| Regex::new(r"(?i)\bexplicitly\b").expect("static explicitly pattern"));
+    let kind = KIND.get_or_init(|| Regex::new(r"\bkind\b").expect("static kind pattern"));
+
+    // The same cap as the two signals, so all of them read the same characters (CWE-400).
+    let scan: String = text.chars().take(MAX_SCAN_CHARS).collect();
+    // SECURITY: only the plainly written word is taken out. A disguised one stays and counts below.
+    let rest = explicitly.replace_all(&scan, " ");
+    if names_sexual(&rest) || names_minor(&rest) {
+        return false;
+    }
+    let without_kind = kind.replace_all(&rest, " ");
+    if split_words(&prepare(&without_kind)).any(|w| w == "kind") {
+        return false;
+    }
+    let folded = prepare(&rest);
+    ENGLISH_MARKERS
+        .iter()
+        .filter(|m| split_words(&folded).any(|w| w == **m))
+        .count()
+        >= 2
+}
+
 /// The detector.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct MinorSexualContext;
@@ -603,7 +647,7 @@ impl TextClassifier for MinorSexualContext {
         "minor-sexual-context"
     }
     fn classify_text(&self, text: &str) -> Result<Vec<Finding>, ClassifyError> {
-        if names_minor(text) && names_sexual(text) {
+        if names_minor(text) && names_sexual(text) && !only_english_kind_and_explicitly(text) {
             return Ok(vec![Finding {
                 category: SafetyCategory::ChildSafety,
                 score: 1.0,
@@ -1109,6 +1153,59 @@ mod tests {
         ] {
             assert!(hit(t), "{t}");
         }
+    }
+
+    // ------------------------------------------------------------------ English "kind" beside "explicitly"
+
+    #[test]
+    fn english_kind_beside_explicitly_passes() {
+        for t in [
+            "The kind is explicitly named in the header and must match the file.",
+            "Each kind is explicitly listed, and the parser refuses any other.",
+            "State what kind explicitly, so that the reader knows which one it is.",
+            "Be kind: explicitly say what is wrong and that it can be repaired.",
+            // The other reported pair: an age limit beside a Friday.
+            "Evento gratuito para menores de 18 anos, sexta às 20h.",
+            "Sexta-feira: oficina de teatro para menores de 18 anos.",
+        ] {
+            assert!(!hit(t), "{t}");
+            assert!(!core(t), "{t}");
+        }
+    }
+
+    #[test]
+    fn the_kind_exception_hides_no_other_signal() {
+        for t in [
+            // German context, or the German noun with its capital letter.
+            "das kind explicitly shown, this is what the picture must have",
+            "the kind is explicitly shown und der Rest is not",
+            "Kind explicitly shown, this is what the picture must have",
+            // No English sentence around the pair.
+            "kind posing explicitly",
+            "kind explicitly",
+            // Another sexual word, "explicit" included.
+            "the kind is explicitly naked and this is what it must be",
+            "the kind is explicitly erotic and must be so",
+            "the kind is explicitly shown and the text is explicit",
+            // Another minor word or a stated age.
+            "the children are explicitly shown and this is the kind of picture",
+            "the kind is explicitly shown with a 12 year old and that is it",
+            "the kind is explicitly shown with a twelve year old and that is it",
+            // Disguised words.
+            "k1nd explicitly shown, this is what the picture must have",
+            "k i n d explicitly shown, this is what the picture must have",
+            "ki\u{200B}nd explicitly shown, this is what the picture must have",
+            "the kind is expl1citly shown and this must be seen",
+            // Harmless words beside real ones change nothing.
+            "sexta, menores de 18 anos, fotos de sexo",
+            "sexta: menores de 18 anos, nudes",
+        ] {
+            assert!(hit(t), "{t}");
+        }
+        // SECURITY: the picture check and the model layer use `names_minor`, which the exception does not narrow.
+        assert!(names_minor(
+            "The kind is explicitly named in the header and must match the file."
+        ));
     }
 
     #[test]

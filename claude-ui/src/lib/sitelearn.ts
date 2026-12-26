@@ -81,7 +81,7 @@ export function learnRefusal(error: string): string {
   if (error.includes("render_disabled"))
     return "Rendering pages with JavaScript is off. The operator turns it on with \"render_javascript\": true in sitelearn.json (the app cannot change it).";
   if (error.includes("render_unavailable"))
-    return "Rendering pages with JavaScript needs the nexus-render helper next to the runtime and a Chromium browser (NEXUS_RENDER_BIN, NEXUS_CHROMIUM).";
+    return "Rendering pages with JavaScript needs the nexus-render helper next to the runtime, and a runtime that you start by hand with NEXUS_CHROMIUM set to the full path of a Chromium browser.";
   return error;
 }
 

@@ -43,6 +43,7 @@ Change these formats only with a new version number; old readers must refuse wha
 | `format` | string | yes | Exactly `nexus-settings/1`; anything else is refused. |
 | `profile` | `full` \| `redacted` | yes | Informational on import. |
 | `sections.*` | object | no | Only the seven names above; unknown keys are dropped by `check`. |
+| `sections.desktopConfig.services.runtime.args` | list of strings | no | Without the start options that fit only one computer (`--cpu-threads`, `--ram-budget-mb`, `--gpu-share-pct`, `--max-concurrent-models`, `--bench-pick-key`, `--bench-pick-results`). An import ignores them in an older file and says so in the plan. |
 | `projects[].checks` | array | no | Never carry an approval; the receiver approves each check. |
 | `connections` | object | no | No on switch; secret **names** only. |
 | `memory.files[].path` | string | no | Must match the `docs/project-memory` layout; other paths are dropped. |

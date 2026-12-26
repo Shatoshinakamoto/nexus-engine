@@ -132,7 +132,7 @@ std and `serde_json` (already in the workspace). No new crates; nothing to CVE-c
 
 | Message | Fix |
 |---|---|
-| `NEXUS_EXPERT_TIER ignored: DRV-5 hot copies or NNS-9 elastic precision are on` | Turn off `NEXUS_HOT_EXPERT_CACHE` / `NEXUS_NNS_ELASTIC` |
+| `NEXUS_EXPERT_TIER ignored: the hot expert cache or elastic precision is on` | Turn off `NEXUS_HOT_EXPERT_CACHE` / `NEXUS_NNS_ELASTIC` |
 | `NEXUS_EXPERT_TIER ignored: NEXUS_EXPERT_TIER_MB must be a size of 64..=16777216 MiB` | Use a whole number of MiB in range, or a size such as `8GiB` |
 | `NEXUS_EXPERT_TRACE ignored: the file could not be created` | The file must not exist yet; pick a new name |
 | `NEXUS_EXPERT_PROFILE ignored: profile format must be nexus-expert-profile-v1` | Rebuild the profile with `bsl10_profile.py` |

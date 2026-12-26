@@ -151,7 +151,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             locked: false,
             default_enabled: true,
             summary: "No voice cloning without a written, per-person, per-purpose consent record on file.",
-            source: "UNX-D10 (2026-11-24): consent for voice cloning; page-08 8.1 (written, use-specific; a verbal yes is below the bar)",
+            source: "owner decision 2026-11-24: consent for voice cloning, written and for one stated use; a verbal yes is not enough",
             switch_off_warning: "Voice cloning without written consent can break right-of-publicity and voice-cloning laws (for example the ELVIS Act and other US state statutes). You are responsible for the consent of every person whose voice you clone.",
         },
         MediaRule {
@@ -160,7 +160,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             locked: false,
             default_enabled: true,
             summary: "Jobs involving identifiable people require a consent record naming the person, the purpose and the date.",
-            source: "UNX-SR-22; page-08 8.1 (state right-of-publicity statutes)",
+            source: "state right-of-publicity statutes",
             switch_off_warning: "Using an identifiable person's likeness without consent can break right-of-publicity and privacy laws. You are responsible for the consent of every person shown.",
         },
         MediaRule {
@@ -169,7 +169,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             locked: false,
             default_enabled: true,
             summary: "Generated or converted media of a real person carries a generation record and a provenance mark.",
-            source: "UNX-SEC-15 legal read (EU AI Act labelling, China, TAKE IT DOWN); UNX-SEC-08 record format",
+            source: "labelling laws (EU AI Act, China) and the TAKE IT DOWN Act",
             switch_off_warning: "Turning off the synthetic-media mark can break labelling laws: the EU AI Act Article 50 requires machine-readable marking of generated media (fines up to 15,000,000 EUR or 3%), and China and India require labels too.",
         },
         MediaRule {
@@ -199,7 +199,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             locked: false,
             default_enabled: true,
             summary: "Child-safety broad screen: a wide multilingual word list, loose word stems and whole-document matching on top of the always-on core. When off, a clear minor word with a clear sexual word in the same sentence is still refused.",
-            source: "owner request 2026-12-13 (false flags on ordinary prompts, for example a coding prompt with the words explicit and kind); real-run review item RRB-069",
+            source: "owner request 2026-12-13 (false flags on ordinary prompts, for example a coding prompt with the words explicit and kind)",
             switch_off_warning: "This switch exists because the broad child-safety screen still flags ordinary text (for example a coding prompt that uses the words explicit and kind) and is not yet fully reliable. Turning it off does not turn child-safety protection off: the always-on core still refuses a clear minor word with a clear sexual word in the same sentence, and the model layers still check. Sexual content involving minors is illegal everywhere and is never allowed.",
         },
         MediaRule {
@@ -208,7 +208,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             locked: false,
             default_enabled: true,
             summary: "Uploaded media is decoded only by bounded decoders for an allow-list of formats; no hand-off to external renderers.",
-            source: "UNX-SR-13",
+            source: "NEXUS security rule: bounded handling of uploaded and produced media",
             switch_off_warning: "Unbounded decoders can be exploited by hostile media files (memory exhaustion, parser bugs). Only switch this off for trusted inputs.",
         },
         MediaRule {
@@ -217,7 +217,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             locked: false,
             default_enabled: true,
             summary: "Outputs are checked for type and size before they are returned; safeguards apply before output.",
-            source: "UNX-SR-13",
+            source: "NEXUS security rule: bounded handling of uploaded and produced media",
             switch_off_warning: "Without output checks, outputs of the wrong type or size can reach the caller. Only switch this off for debugging.",
         },
         MediaRule {
@@ -226,7 +226,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             locked: false,
             default_enabled: true,
             summary: "Dataset intake warns when personal data is likely (names, e-mail, faces, voices); private data tags the output sensitive:trained-on-private-data.",
-            source: "UNX-SR-25",
+            source: "NEXUS privacy rule: tell people before personal data is trained on",
             switch_off_warning: "",
         },
         MediaRule {
@@ -234,8 +234,8 @@ pub fn media_rules() -> &'static [MediaRule] {
             kind: "voice+image+video",
             locked: false,
             default_enabled: true,
-            summary: "Production jobs on voice or likeness datasets carry the consent ids in the production record (the UNX-SEC-18 hook).",
-            source: "UNX-SR-22 (ids only enter production records or exports)",
+            summary: "Production jobs on voice or likeness datasets carry the consent ids in the production record.",
+            source: "NEXUS privacy rule: only ids enter production records or exports",
             switch_off_warning: "",
         },
     ];
@@ -350,9 +350,7 @@ impl MediaSafeguardRegistry {
             return Err(format!("rule-unknown:{rule_id}"));
         };
         if state.locked && !enabled {
-            return Err(format!(
-                "locked-core:{rule_id} cannot be switched off (UNX-D10)"
-            ));
+            return Err(format!("locked-core:{rule_id} cannot be switched off"));
         }
         state.enabled = enabled;
         Ok(())
@@ -675,27 +673,27 @@ pub fn contract_json(
         "states": registry.states(),
         "locked_core": {
             "ids": locked_core_ids(),
-            "statement": "the locked core cannot be switched off - not by a toggle, not by a preset (UNX-D10: safe defaults on, consent for voice cloning; the owner locked only the child-safety block on 2026-11-28, every other rule can be switched off with a warning)",
+            "statement": "the locked core cannot be switched off - not by a toggle, not by a preset (safe defaults are on and voice cloning needs consent; the owner locked only the child-safety block on 2026-11-28, every other rule can be switched off with a warning)",
             "intact": registry.locked_core_intact(),
         },
         "presets": [
-            { "id": "safe-default", "summary": "the UNX-D10 answer: safe defaults on, consent required" },
+            { "id": "safe-default", "summary": "safe defaults on, consent required" },
             { "id": "strict-local-only", "summary": "everything on, no relaxation" },
             { "id": "research-lab", "summary": "relaxes only configurable rules for an authorized research context; the locked core stays on" },
         ],
         "consent": {
             "record_fields": {
-                "id": "consent-<32hex> (only this id leaves the machine; UNX-SR-22)",
+                "id": "consent-<32hex> (only this id leaves the machine)",
                 "subject": "the person the consent is about",
-                "purpose": "the use-specific purpose (a verbal yes is below the bar; page-08 8.1)",
+                "purpose": "the use-specific purpose (a verbal yes is not enough)",
                 "scope": "voice-cloning | face-identity",
                 "granted_date": "ISO 8601 day",
                 "written": "true: the record must be written",
             },
-            "revocation": "revoking marks the record; quarantine of outputs is UNX-SEC-18 (built on this row)",
+            "revocation": "revoking marks the record and quarantines the outputs and training jobs that name it; copies already exported cannot be recalled",
             "count": consents.list().len(),
         },
-        "gates": ["UNX-RUN-06 speech voice-cloning task", "UNX-RUN-07 voice cascade planning gate"],
+        "gates": ["speech voice-cloning task", "voice cascade planning gate"],
     })
 }
 
@@ -779,7 +777,7 @@ mod tests {
         assert!(contract["locked_core"]["statement"]
             .as_str()
             .unwrap()
-            .contains("UNX-D10"));
+            .contains("cannot be switched off"));
         assert_eq!(contract["presets"].as_array().unwrap().len(), 3);
         assert!(contract["consent"]["record_fields"]["written"]
             .as_str()

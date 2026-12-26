@@ -86,6 +86,10 @@ listing diagnostic uses `log` 0.4.35 as a test-only dependency; it was already i
 ## 6. Limitations and known risks
 
 - WGPU cannot tell which adapter drives the screen, so NEXUS asks before any GPU work instead of guessing.
+- For the same reason the placement plan (desktop: Runtime, GPU, "Devices & placement plan";
+  `GET /v1/nexus/gpu/placement`) counts every adapter as one that draws the screen and gives it no layers. Until a
+  caller can prove that an adapter drives no screen, the plan keeps every layer on the CPU. The plan is only shown; no
+  model is moved by it.
 - A timeout on the CPU side cannot cancel a job already on the GPU; GS-3 keeps every job short so that never matters
   in practice.
 - Some drivers may still flicker when a new device is created; the confirmation says so.

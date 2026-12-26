@@ -649,7 +649,7 @@ fn header_evidence(
         }
         "bin" | "pt" | "pth" | "ckpt" | "pkl" => {
             notes.push(format!(
-                "{name}: pickle checkpoint never opened (UNX-SR-01); licence comes from the folder"
+                "{name}: pickle checkpoint never opened; licence comes from the folder"
             ));
             None
         }

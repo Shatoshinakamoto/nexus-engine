@@ -76,6 +76,12 @@ pub enum GateMode {
     TrainedPredict(f32),
 }
 
+/// Why `tpred` is refused as a setting: only code in this process can train its predictors
+/// (`NexusEngine::train_ffn_predictors`), and no command or route does that today.
+pub const TPRED_UNTRAINED: &str =
+    "this model has no trained predictors, so the tpred setting would do nothing; \
+     choose another gate setting";
+
 impl GateMode {
     /// The setting text for this mode, in the form [`ActivationGate::parse_mode`] accepts (`off`, `sffn=0.7`,
     /// `profile`, ...). `Calibrate` is internal and shows as `calibrate=<eps>`, which is not accepted as input.
@@ -175,6 +181,18 @@ impl ActivationGate {
         }
     }
 
+    /// [`Self::parse_mode`] for a setting that counts from the start of a model: `tpred` is refused too, because a
+    /// model that was just loaded never has trained predictors.
+    ///
+    /// # Errors
+    /// Those of [`Self::parse_mode`], and [`TPRED_UNTRAINED`] for `tpred=<f>`.
+    fn parse_start_mode(text: &str) -> Result<GateMode> {
+        match Self::parse_mode(text)? {
+            GateMode::TrainedPredict(_) => Err(RuntimeError::InvalidInput(TPRED_UNTRAINED.into())),
+            mode => Ok(mode),
+        }
+    }
+
     /// Reads `NEXUS_NNS_GATE` (mode) and `NEXUS_NNS_PROFILE` (`1` turns the profiler on).
     ///
     /// # Security
@@ -182,7 +200,7 @@ impl ActivationGate {
     /// can never silently change model output.
     pub fn from_env() -> Self {
         let mode = match std::env::var("NEXUS_NNS_GATE") {
-            Ok(v) => Self::parse_mode(&v).unwrap_or_else(|e| {
+            Ok(v) => Self::parse_start_mode(&v).unwrap_or_else(|e| {
                 eprintln!("[nexus-runtime] NEXUS_NNS_GATE ignored, gate stays off: {e}");
                 GateMode::Off
             }),
@@ -195,6 +213,24 @@ impl ActivationGate {
     /// True when the gate may skip blocks.
     pub fn is_on(&self) -> bool {
         !matches!(self.mode, GateMode::Off)
+    }
+
+    /// True for the settings that run from a second, input-major copy of the FFN weights (`sdown`, `sffn`,
+    /// `profile`, `pred`, `lpred`, `tpred`). For the others the engine gives those copies back (CWE-401).
+    pub fn uses_weight_copies(&self) -> bool {
+        match self.mode {
+            GateMode::SparseDown(_)
+            | GateMode::SparseFfn(_)
+            | GateMode::Profile
+            | GateMode::Predict(_)
+            | GateMode::LowRankPredict(_)
+            | GateMode::TrainedPredict(_) => true,
+            GateMode::Off
+            | GateMode::Keep(_)
+            | GateMode::Threshold(_)
+            | GateMode::KeepElements(_)
+            | GateMode::Calibrate(_) => false,
+        }
     }
 
     /// Chooses the active blocks of `x` (length a multiple of 32) into `active`, ascending.
@@ -946,6 +982,41 @@ mod tests {
                 ActivationGate::parse_mode(bad).is_err(),
                 "{bad} must be refused"
             );
+        }
+    }
+
+    #[test]
+    fn a_start_setting_that_would_do_nothing_is_refused() {
+        // `tpred` parses (tests train predictors and set it), but a freshly loaded model has none to use.
+        assert_eq!(
+            ActivationGate::parse_mode("tpred=0.5").unwrap(),
+            GateMode::TrainedPredict(0.5)
+        );
+        let e = ActivationGate::parse_start_mode("tpred=0.5").unwrap_err();
+        assert!(e.to_string().contains("no trained predictors"), "{e}");
+        assert_eq!(
+            ActivationGate::parse_start_mode("sffn=0.5").unwrap(),
+            GateMode::SparseFfn(0.5)
+        );
+        assert!(ActivationGate::parse_start_mode("keep=7").is_err());
+    }
+
+    #[test]
+    fn only_the_input_major_settings_use_weight_copies() {
+        let uses = |text: &str| {
+            ActivationGate {
+                mode: ActivationGate::parse_mode(text).unwrap(),
+                profile: false,
+            }
+            .uses_weight_copies()
+        };
+        for on in [
+            "sdown=1", "sffn=1", "profile", "pred=1", "lpred=1", "tpred=1",
+        ] {
+            assert!(uses(on), "{on}");
+        }
+        for off in ["off", "keep=1", "tau=1", "ekeep=1"] {
+            assert!(!uses(off), "{off}");
         }
     }
 

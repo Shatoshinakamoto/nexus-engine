@@ -159,7 +159,7 @@ multiply-adds. Hyper-parameters are range-checked and out-of-range values are re
 
 ## 4a. Fuse (added 2026-11-29)
 
-The desktop Model Workshop's "Fuse & merge" step used to print a JSON recipe marked `planned` and never called the
+The Merge step of the desktop's Model Workshop (called "Fuse & merge" then) used to print a JSON recipe marked `planned` and never called the
 runtime ([audit](../qa/mock-audit-2026-11-29.md) MA-05). `fuse_native.rs` and `POST /v1/nexus/jobs/fuse` make it real,
 and the Workshop now submits the job (bridge action `modelsFuse`, confirmed natively), polls it (`jobGet`, `jobResult`) and
 offers "Convert to .nxm" for the published model (evidence
