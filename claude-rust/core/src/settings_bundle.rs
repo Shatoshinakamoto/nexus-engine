@@ -1586,12 +1586,14 @@ mod tests {
         apply_board(&mut fresh, &b, 5.0).unwrap();
         assert!(fresh.projects[0].instructions.contains("<email>"));
         // A connector whose command or folders were hidden keeps yours, whole.
+        // The folder is absolute on the system the test runs on; a connector with another folder is not loaded at all.
+        let notes = crate::fsutil::test_os::abs("/srv/notes");
         let own = json!({ "v": 1, "items": [
-            { "id": "stdio-mem", "name": "Memory", "argv": ["mem"], "folders": ["/srv/notes"] }
+            { "id": "stdio-mem", "name": "Memory", "argv": ["mem"], "folders": [notes] }
         ] });
         let (v, done) = merge_local_connectors(&own, &b);
         assert_eq!(v["items"][0]["argv"], json!(["mem"]), "{done:?}");
-        assert_eq!(v["items"][0]["folders"], json!(["/srv/notes"]));
+        assert_eq!(v["items"][0]["folders"], json!([notes]));
         assert!(done[0].starts_with("skipped local connector Memory: "), "{done:?}");
     }
 

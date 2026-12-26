@@ -1795,6 +1795,8 @@ mod tests {
         let root = std::env::temp_dir().join(format!("nexus-acc1-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
+        // As in [`run`]: the file checks compare with the canonical folder, which Windows writes in another form.
+        let root = root.canonicalize().unwrap();
         std::fs::write(root.join("a.txt"), "orig").unwrap();
         let plan = vec![PlanItem { title: "a".into(), files: vec!["a.txt".into()], instructions: String::new() }];
         let ans = |t: &str| format!("FILE: a.txt\n```\n{t}\n```\n");

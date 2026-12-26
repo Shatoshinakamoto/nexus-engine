@@ -888,7 +888,14 @@ pub mod app_container {
     /// Hard cap on bytes kept from each stream before taking the tail (CWE-400).
     const STREAM_CAP_BYTES: usize = 4 << 20;
 
+    /// HRESULT E_UNEXPECTED (winerror.h).
+    const E_UNEXPECTED: i32 = 0x8000_FFFF_u32 as i32;
+    /// Wait before each try to make a profile, in milliseconds.
+    const PROFILE_WAITS_MS: [u64; 4] = [0, 50, 200, 500];
+
     static STAGE_LOCK: Mutex<()> = Mutex::new(());
+    /// Held while Windows makes a profile, see [`Profile::create`].
+    static PROFILE_LOCK: Mutex<()> = Mutex::new(());
 
     fn wide(s: &std::ffi::OsStr) -> Vec<u16> {
         s.encode_wide().chain(std::iter::once(0)).collect()
@@ -941,7 +948,35 @@ pub mod app_container {
         /// SECURITY: a name that exists already is an error and is never opened, so a run cannot start in a profile
         /// that something else prepared or used before (CWE-377, NIST SC-4). No random bytes means no profile, and
         /// the caller does not start the program (fail closed, CWE-636).
+        ///
+        /// Windows answered E_UNEXPECTED once on a real PC while many tests ran at the same time, and never when the
+        /// same call ran alone (2026-12-26). So the calls of this program go one after the other, and that one answer
+        /// is tried again a few times. Each try takes a new random name and first removes what the failed one may have
+        /// left. Every other answer is an error at once.
         fn create() -> Result<Profile, String> {
+            // A panic of another thread leaves nothing half done behind this lock, so a poisoned lock is still good.
+            let _one_at_a_time = PROFILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let mut last = E_UNEXPECTED;
+            for wait_ms in PROFILE_WAITS_MS {
+                std::thread::sleep(Duration::from_millis(wait_ms));
+                match Self::create_once()? {
+                    Ok(profile) => return Ok(profile),
+                    Err(E_UNEXPECTED) => last = E_UNEXPECTED,
+                    Err(other) => {
+                        last = other;
+                        break;
+                    }
+                }
+            }
+            Err(format!(
+                "AppContainer profile creation failed (0x{:08x})",
+                last as u32
+            ))
+        }
+
+        /// One try of [`Profile::create`] with a fresh random name.
+        /// @returns the profile, or the HRESULT that Windows gave; the outer error is a missing name or random source.
+        fn create_once() -> Result<Result<Profile, i32>, String> {
             let random =
                 crate::rng::random_hex(plan::PROFILE_RANDOM_BYTES).map_err(str::to_string)?;
             let name = plan::profile_name(std::process::id(), &random)
@@ -961,15 +996,17 @@ pub mod app_container {
                 )
             };
             if hr < 0 {
-                return Err(format!(
-                    "AppContainer profile creation failed (0x{:08x})",
-                    hr as u32
-                ));
+                if hr == E_UNEXPECTED {
+                    // Best effort: the name is random and only ours, so nothing of anybody else can be deleted.
+                    // SAFETY: a valid NUL-terminated UTF-16 string that lives across the call.
+                    let _ = unsafe { DeleteAppContainerProfile(name_w.as_ptr()) };
+                }
+                return Ok(Err(hr));
             }
-            Ok(Profile {
+            Ok(Ok(Profile {
                 name,
                 sid: Sid(sid),
-            })
+            }))
         }
     }
 
