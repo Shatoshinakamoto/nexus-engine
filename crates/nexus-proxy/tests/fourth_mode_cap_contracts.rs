@@ -20,6 +20,10 @@ use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache,
 use nexus_store::NexusStore;
 use serde_json::{json, Value};
 
+/// Throwaway management token of this test process (not a credential). One test switches it on for the whole process while
+/// the others run, and then every route of the proxy but the model calls needs it, so the others always send it.
+const TOKEN: &str = "fmv-db-token";
+
 fn state(store: Arc<NexusStore>) -> AppState {
     AppState {
         config: ProxyConfig {
@@ -86,6 +90,7 @@ async fn cap541_artifact_slice_modes_and_byte_pointers() {
         async move {
             let r = client
                 .get(format!("{base}/v1/nexus/artifacts/{id}/slice"))
+                .bearer_auth(TOKEN)
                 .query(&[("q", q)])
                 .send()
                 .await
@@ -329,7 +334,7 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
 
     std::env::set_var("NEXUS_SQLITE_NX", "1");
     std::env::remove_var("NEXUS_SQLITE_NX_PATH");
-    std::env::set_var("NEXUS_MANAGEMENT_TOKEN", "fmv-db-token");
+    std::env::set_var("NEXUS_MANAGEMENT_TOKEN", TOKEN);
     let app = build_router(state(Arc::new(NexusStore::open_in_memory().unwrap())));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -764,6 +769,7 @@ async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
         async move {
             let r = client
                 .post(url)
+                .bearer_auth(TOKEN)
                 .header("content-type", "application/octet-stream")
                 .body(body)
                 .send()
@@ -859,7 +865,13 @@ async fn cap555_context_pack_route_is_deterministic_with_prefix_hash() {
         let client = client.clone();
         let url = format!("{base}/v1/nexus/context/pack");
         async move {
-            let r = client.post(url).json(&body).send().await.unwrap();
+            let r = client
+                .post(url)
+                .bearer_auth(TOKEN)
+                .json(&body)
+                .send()
+                .await
+                .unwrap();
             let status = r.status().as_u16();
             (status, r.json::<Value>().await.unwrap_or(Value::Null))
         }

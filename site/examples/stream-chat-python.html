@@ -32,18 +32,18 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Look at your running runtime</a></li><li><a href="../examples/router-and-tuner.html">Tool search, guessed words and device advice</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Ask about a long text in a web page</a></li></ul></details>
 <details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html" aria-current="page">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>Stream a chat answer from Python</span></p>
 <article class="content prose">
 <h1 id="stream-a-chat-answer-from-python">Stream a chat answer from Python</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Tested on Linux against the runtime with a small model, in an archived run and again with a fresh build. Windows and Mac were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Tested on Linux with a small model, in an archived run and again with a fresh build. Windows and Mac were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>You type a question into a terminal, and the answer appears there piece by piece. The script is one file and needs
-nothing but Python. It is like a telephone to the model on your own computer.</p>
+nothing but Python. It is like a telephone to your model.</p>
 </div></aside>
 <h2 id="how-to-start-it">How to start it</h2>
 <p>You need <a href="https://www.python.org" rel="noopener noreferrer" class="ext">Python</a> 3.9 or newer, a <a href="../tutorials/run-the-runtime.html">running runtime with a model</a>
@@ -82,14 +82,14 @@ python3 site/examples/scripts/stream_chat.py --max-tokens 200 <span class="hljs-
 </tbody>
 </table></div>
 <h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
-<p>With the model Qwen2.5 0.5B, the first line gave this in an
+<p>With the model Qwen2.5 0.5B, the first question gave this in an
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md" rel="noopener noreferrer" class="src-link">archived run</a> on a cloud computer:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">In the heart of the city,
 Local AI whispers to the heart,
 AI in the heart of the city.
 
 [qwen2.5-0.5b-instruct-q4_k_m] first text after 2.50 s, 2 events, 2.50 s total</code></pre></div>
-<p>The newest version gave the same haiku. It is a poor one, because the model is very small. Its answer about the sea
+<p>The newest version gave the same haiku. The model is very small, and its answer about the sea
 was wrong.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -111,19 +111,24 @@ was wrong.</p>
 <td>1</td>
 </tr>
 <tr>
+<td>Runtime stopped midway</td>
+<td><code>the answer broke off ...</code></td>
+<td>1</td>
+</tr>
+<tr>
 <td><code>--base http://example.com</code></td>
 <td><code>use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;</code></td>
 <td>2</td>
 </tr>
 </tbody>
 </table></div>
-<p>Exit code 0 means there was an answer.</p>
+<p>Exit code 0 means the whole answer came.</p>
 <h2 id="how-it-works">How it works</h2>
 <ol>
 <li>It accepts only an address on your own computer (CWE-918), and goes around a web proxy (CWE-200).</li>
 <li>It asks <code>GET /v1/models</code> for the list, unless you named a model.</li>
 <li>It sends the question to <code>POST /v1/chat/completions</code> with <code>&quot;stream&quot;: true</code>.</li>
-<li>The answer comes as lines that begin with <code>data:</code>. <code>data: [DONE]</code> ends it.</li>
+<li>The answer comes in lines that begin with <code>data:</code>. <code>data: [DONE]</code> ends it.</li>
 <li>It removes control characters, so an answer cannot clear or rewrite your terminal (CWE-150).</li>
 </ol>
 <h2 id="the-source">The source</h2>
@@ -142,7 +147,7 @@ Usage
     --model       model name (default: the first model GET /v1/models lists)
     --max-tokens  1..4096, default 128
 
-Exit codes: 0 answered; 1 the runtime refused or could not be reached; 2 bad argument.
+Exit codes: 0 answered; 1 the runtime refused, could not be reached or broke off the answer; 2 bad argument.
 
 Trust boundary
     Talks only to a loopback runtime. The answer is untrusted model output and is printed as text.
@@ -153,9 +158,12 @@ Security controls
     - CWE-400: socket timeout on every request; --max-tokens is range-checked.
     - CWE-117, CWE-150: control characters other than newline and tab are removed from printed output so it
       cannot rewrite the terminal (escape sequences).
+    - CWE-754: an answer that ends without &quot;[DONE]&quot; (the runtime was stopped, for example) counts as an error, so
+      another program never takes half an answer for a whole one.
 Dependencies: Python 3.9+ standard library only.
 &quot;&quot;&quot;</span>
 <span class="hljs-keyword">import</span> argparse
+<span class="hljs-keyword">import</span> http.client
 <span class="hljs-keyword">import</span> json
 <span class="hljs-keyword">import</span> sys
 <span class="hljs-keyword">import</span> time
@@ -225,6 +233,8 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         t0 = time.monotonic()
         first = <span class="hljs-literal">None</span>
         events = <span class="hljs-number">0</span>
+        complete = <span class="hljs-literal">False</span>  <span class="hljs-comment"># True once &quot;[DONE]&quot; has come and the runtime reported no error</span>
+        failed = <span class="hljs-literal">False</span>
         <span class="hljs-comment"># SECURITY: the timeout applies to each socket read, so a stalled stream cannot hang forever (CWE-400).</span>
         <span class="hljs-keyword">with</span> OPENER.<span class="hljs-built_in">open</span>(req, timeout=<span class="hljs-number">300</span>) <span class="hljs-keyword">as</span> r:
             <span class="hljs-keyword">for</span> raw <span class="hljs-keyword">in</span> r:  <span class="hljs-comment"># the response is read line by line; SSE events are &quot;data: ...&quot; lines</span>
@@ -233,22 +243,28 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
                     <span class="hljs-keyword">continue</span>
                 data = line[<span class="hljs-number">5</span>:].strip()
                 <span class="hljs-keyword">if</span> data == <span class="hljs-string">&quot;[DONE]&quot;</span>:
+                    complete = <span class="hljs-keyword">not</span> failed
                     <span class="hljs-keyword">break</span>
                 chunk = json.loads(data)
                 events += <span class="hljs-number">1</span>
-                piece = chunk[<span class="hljs-string">&quot;choices&quot;</span>][<span class="hljs-number">0</span>].get(<span class="hljs-string">&quot;delta&quot;</span>, {}).get(<span class="hljs-string">&quot;content&quot;</span>)
+                choice = chunk[<span class="hljs-string">&quot;choices&quot;</span>][<span class="hljs-number">0</span>]
+                failed = failed <span class="hljs-keyword">or</span> choice.get(<span class="hljs-string">&quot;finish_reason&quot;</span>) == <span class="hljs-string">&quot;error&quot;</span>  <span class="hljs-comment"># the runtime could not go on</span>
+                piece = choice.get(<span class="hljs-string">&quot;delta&quot;</span>, {}).get(<span class="hljs-string">&quot;content&quot;</span>)
                 <span class="hljs-keyword">if</span> piece:
                     <span class="hljs-keyword">if</span> first <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
                         first = time.monotonic() - t0
                     sys.stdout.write(safe_text(piece))
                     sys.stdout.flush()
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> complete:
+            <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;\nstream_chat.py: the answer broke off before its end&quot;</span>, file=sys.stderr)
+            <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>
         total = time.monotonic() - t0
         <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;\n\n[<span class="hljs-subst">{model}</span>] first text after <span class="hljs-subst">{first <span class="hljs-keyword">or</span> total:<span class="hljs-number">.2</span>f}</span> s, <span class="hljs-subst">{events}</span> events, <span class="hljs-subst">{total:<span class="hljs-number">.2</span>f}</span> s total&quot;</span>, file=sys.stderr)
         <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>
     <span class="hljs-keyword">except</span> urllib.error.HTTPError <span class="hljs-keyword">as</span> e:
         <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;stream_chat.py: HTTP <span class="hljs-subst">{e.code}</span>: <span class="hljs-subst">{safe_text(e.read(<span class="hljs-number">300</span>).decode(<span class="hljs-string">&#x27;utf-8&#x27;</span>, <span class="hljs-string">&#x27;replace&#x27;</span>))}</span>&quot;</span>, file=sys.stderr)
         <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>
-    <span class="hljs-keyword">except</span> (urllib.error.URLError, TimeoutError, ConnectionError) <span class="hljs-keyword">as</span> e:
+    <span class="hljs-keyword">except</span> (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) <span class="hljs-keyword">as</span> e:
         <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;stream_chat.py: could not reach the runtime at <span class="hljs-subst">{base}</span>: <span class="hljs-subst">{e}</span>&quot;</span>, file=sys.stderr)
         <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>
 
@@ -265,7 +281,7 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/sweep.html"><span>Previous</span>Sweep a long document</a><a class="pager-next" href="../examples/inject-shell.html"><span>Next</span>Change a running answer from a shell script</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/sweep.html"><span>Previous</span>Ask about a long text in a web page</a><a class="pager-next" href="../examples/inject-shell.html"><span>Next</span>Change a running answer from a shell script</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>

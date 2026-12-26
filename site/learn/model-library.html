@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finding, downloading and keeping models · NEXUS Engine</title>
+<meta name="description" content="How NEXUS Desktop finds model files, checks each download, goes on after a stop and shows a short list of reviewed models. Also how long a model stays in memory, how to compare two models, and what was tried on Windows.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Finding, downloading and keeping models">
+<meta property="og:description" content="How NEXUS Desktop finds model files, checks each download, goes on after a stop and shows a short list of reviewed models. Also how long a model stays in memory, how to compare two models, and what was tried on Windows.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group" open><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html" aria-current="page">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Desktop, security and operations</span><span class="sep">/</span><span>Finding, downloading and keeping models</span></p>
+<article class="content prose">
+<h1 id="finding-downloading-and-keeping-models">Finding, downloading and keeping models</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Downloads from five sources ran against the real services in archived runs, one of them on Windows. No archived run clicks through Discover, My Models or the comparing views in the real app.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/fit-check.html">See it move: Will this model fit on this computer?</a><a class="pill" href="../reference/features/lm-studio-model-management.html">Full reference: LM Studio-style model management in NEXUS Desktop</a><a class="pill" href="../reference/features/desktop-native-runtime.html">Full reference: NEXUS Desktop on the native NEXUS runtime</a><a class="pill" href="../reference/features/idle-suspension.html">Full reference: Idle suspension of model weights (fourth mode CAP-421)</a><a class="pill" href="../reference/features/model-residency-budget.html">Full reference: One memory budget across loaded models</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A model is one big file, or a few of them. NEXUS Desktop treats models like a library treats books. You search the
+catalogue, ask for a copy, and the copy is checked before it goes on your shelf. A book lies on your desk only while you use
+it: a loaded model takes up memory, so you can have it put back by itself. If you cannot decide between two, let both
+answer the same question.</p>
+</div></aside>
+<p>NEXUS Desktop is not in the public download. You
+<a href="desktop-cogentic-and-safeguards.html">build it from the source</a>.</p>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shelf of 15 reviewed models</td>
+<td>Visible at once, also without a network</td>
+<td><strong>Models</strong>, tab <strong>Discover</strong></td>
+</tr>
+<tr>
+<td>Searching and downloading</td>
+<td>Off until you allow it</td>
+<td><strong>Settings</strong>, <strong>Privacy</strong>, <strong>Search model catalogs</strong></td>
+</tr>
+<tr>
+<td>Models for adults only (Civitai)</td>
+<td>Hidden</td>
+<td><strong>Settings</strong>, <strong>Privacy</strong>, <strong>Show mature (18+) models</strong></td>
+</tr>
+<tr>
+<td>Check of each download</td>
+<td>Always on, no switch</td>
+<td>Discover</td>
+</tr>
+<tr>
+<td>Unloading a model that nobody uses</td>
+<td>Off until you set it for a model</td>
+<td><strong>My Models</strong>, gear button, <strong>Unload after (minutes idle)</strong></td>
+</tr>
+<tr>
+<td>Giving back memory while nobody asks anything</td>
+<td>On, after 60 seconds</td>
+<td><code>NEXUS_IDLE_SUSPEND_SECS</code>, <code>0</code> turns it off</td>
+</tr>
+<tr>
+<td>One memory limit for all loaded models</td>
+<td>Off</td>
+<td><code>NEXUS_RESIDENCY_BUDGET_MB</code></td>
+</tr>
+<tr>
+<td>Comparing two models</td>
+<td>On</td>
+<td>Buttons at the top of <strong>Chat</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="finding-a-model">Finding a model</h2>
+<p>Discover can ask several places. Pick one with the buttons at the top:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Search</th>
+<th>Download in NEXUS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hugging Face</td>
+<td>Yes, or paste an address</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>ModelScope</td>
+<td>Yes, or paste an address</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Docker Hub</td>
+<td>Only Docker's own <code>ai/</code> models</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Ollama (by name)</td>
+<td>No, type the exact name</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Civitai (images)</td>
+<td>Image models</td>
+<td>Yes, safetensors files only</td>
+</tr>
+<tr>
+<td>LocalAI gallery</td>
+<td>Yes, in a copy inside the app</td>
+<td>Yes, from Hugging Face</td>
+</tr>
+<tr>
+<td>Cloud (OpenRouter)</td>
+<td>Yes, with prices</td>
+<td>No, these models run elsewhere</td>
+</tr>
+<tr>
+<td>Kaggle (search only)</td>
+<td>Yes</td>
+<td>No, on Kaggle itself</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>All sources</strong> asks Hugging Face, ModelScope and Docker Hub together. You can filter by licence, size, publisher and
+ability, and save a search.</p>
+<p>Each file shows a badge: it fits, it is tight, or it will not fit. The first badge uses only the size of the file. <strong>Check
+exact fit</strong> reads the start of the file, a few megabytes, and also counts the memory for the conversation. This can
+change the answer. For a 5.0 GB file of Qwen3 8B,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63/RUN.md" rel="noopener noreferrer" class="src-link">the check counted 8.7 GB</a> for the model alone.</p>
+<h3 id="the-shelf">The shelf</h3>
+<p>The shelf holds 15 models, from a 146 MB search model to a 20 GB chat model, all under Apache-2.0 or MIT licences. Each one
+is pinned: the app asks for one exact version and knows the fingerprint of the model file. A changed file is refused. The
+shelf also suggests sets for 8, 16, 32 and 64 GB of memory. It changes only with a new version of the app.</p>
+<h2 id="what-happens-during-a-download">What happens during a download</h2>
+<ol>
+<li>You press <strong>Download</strong>. A window of the app itself names the model, the size and the folder. Nothing starts before you
+agree. If Offline Mode is on, as it is when the runtime starts, the window says that this download is an exception.</li>
+<li>The app checks the free space. It keeps 2 GB in reserve.</li>
+<li>The file grows in a separate folder for unfinished files. Only one download runs at a time.</li>
+<li>The app computes the <strong>SHA-256</strong> of the file, a long number that works like a fingerprint. It must equal the one that the
+source lists. If not, the file is deleted.</li>
+<li>The file moves to its place, normally below <code>~/.cache/nexus/models</code>. You can choose another folder in <strong>Settings</strong>,
+<strong>Models</strong>, <strong>Model downloads folder</strong>.</li>
+</ol>
+<h3 id="stopping-and-going-on">Stopping and going on</h3>
+<ul>
+<li><strong>Pause</strong> and <strong>Resume</strong> go on where the file stopped. After a restart of the app, an unfinished download waits as paused.</li>
+<li>After a lost connection, press <strong>Retry</strong>. It also goes on where it stopped, if the server allows it.</li>
+<li><strong>Cancel</strong> removes the unfinished files.</li>
+</ul>
+<p>We have an archived test with the real Hugging Face:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md" rel="noopener noreferrer" class="src-link">a download was cut off, the program started again, and it went on</a>.
+A file with a wrong fingerprint was not kept. The same check of the fingerprint passed with real files from
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_062909Z_nti119-real-modelscope_6964edd/RUN.md" rel="noopener noreferrer" class="src-link">ModelScope</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_070003Z_nti120-real-ollama_b89fb1f/RUN.md" rel="noopener noreferrer" class="src-link">Ollama</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f/RUN.md" rel="noopener noreferrer" class="src-link">Docker Hub</a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_071110Z_nti122-real-civitai_1656613/RUN.md" rel="noopener noreferrer" class="src-link">Civitai</a>. A first try with Docker Hub
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065256Z_nti121-real-dockerhub_baa9159/RUN.md" rel="noopener noreferrer" class="src-link">failed</a>: Docker limits downloads without an
+account.</p>
+<h2 id="keeping-models">Keeping models</h2>
+<p><strong>My Models</strong> lists the models that the local programs offer, with <strong>Load</strong> and <strong>Eject</strong>. Press <strong>Refresh</strong> after a download
+from Hugging Face. <strong>Import files…</strong> adds files you already have: as a copy, by moving them, or as a link that needs no
+extra space.</p>
+<p>The gear button keeps settings for one model: a time limit, a system prompt (a fixed instruction), and, above the level
+<strong>Simple</strong>, temperature, top-p and the length for <strong>Estimate memory</strong>.</p>
+<p>How long does a loaded model stay in memory?</p>
+<ul>
+<li><strong>Without a setting:</strong> until you press <strong>Eject</strong> or the runtime stops.</li>
+<li><strong>With &quot;Unload after&quot;:</strong> until nobody has used it for that long, from 1 minute to 7 days. This counts only for models
+that you load with the <strong>Load</strong> button.</li>
+<li><strong>In between:</strong> after 60 quiet seconds the runtime gives back memory that holds an exact copy of the file. The model stays
+loaded. The next question reads the parts from the disk again, so it starts more slowly.</li>
+<li><strong>With a memory limit:</strong> a new model pushes out the one that was not used for the longest time.</li>
+</ul>
+<h2 id="comparing-two-models">Comparing two models</h2>
+<ul>
+<li><strong>Split view</strong> shows two models side by side, with their names. One message goes to both. Closing it deletes the chat of
+the second model.</li>
+<li><strong>Blind compare</strong> hides the names. Two local models answer as &quot;Model A&quot; and &quot;Model B&quot; in random order. You vote, and only
+then the names appear. Your votes become a score on this computer. A third model can vote too.</li>
+</ul>
+<p>Both models are normally loaded for this, so you need memory for two. A score from a few votes is a taste, not a
+measurement. For tests see <a href="benchmark-scores.html">the benchmark scores</a>.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>No programs inside model files.</strong> Discover offers GGUF, safetensors and NEXUS files. Pickle files can run code when they
+are opened (CWE-502), so they have no download button and cannot be imported.</li>
+<li><strong>Fixed servers.</strong> A download may only be forwarded to known servers of its source (CWE-918).</li>
+<li><strong>One exception.</strong> Hugging Face lists no fingerprint for small helper files such as <code>config.json</code>. They are accepted by
+their exact size, up to 16 MB, over an encrypted connection.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>Windows.</strong> The download program fetched
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_085458Z_docker-hub-models_1182c07/RUN.md" rel="noopener noreferrer" class="src-link">a 105 MB model from Docker Hub on Windows 11</a>,
+and the fingerprint was right. In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md" rel="noopener noreferrer" class="src-link">an older click-through</a>
+of the real app on Windows, all 15 steps passed: it converted a model file, chatted with it and opened every main
+view. Discover and My Models did not exist then. Comments in the code mention faults that were found on a PC on
+13 December 2026 and repaired, but no archived run shows these screens on Windows.</li>
+<li><strong>Giving back memory</strong> was measured on Linux only.</li>
+<li><strong>No models behind a login.</strong> Models that ask you to accept terms first cannot be downloaded in Discover.</li>
+<li><strong>Kaggle and NVIDIA NGC</strong> are for looking only. Cloud models need a connection to OpenRouter and your own key there.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>You can try the time limit without the app. With the <a href="../tutorials/run-the-runtime.html">runtime running</a>, put the name of
+one of your models in place of <code>my-model</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># load the model and let it go after 10 minutes without a question</span>
+curl http://127.0.0.1:11436/api/generate -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;my-model&quot;, &quot;nexus_ttl_secs&quot;: 600}&#x27;</span>
+<span class="hljs-comment"># see what is loaded, and until when (&quot;expires_at&quot;)</span>
+curl http://127.0.0.1:11436/api/ps
+<span class="hljs-comment"># unload it now</span>
+curl http://127.0.0.1:11436/api/generate -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;my-model&quot;, &quot;keep_alive&quot;: 0}&#x27;</span></code></pre></div>
+<p>We tried it on Linux with 60 seconds. After that time the model was no longer in the list.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Screens: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/ModelDiscover.tsx" rel="noopener noreferrer" class="src-link"><code>ModelDiscover.tsx</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/MyModels.tsx" rel="noopener noreferrer" class="src-link"><code>MyModels.tsx</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/ChatPlus.tsx" rel="noopener noreferrer" class="src-link"><code>ChatPlus.tsx</code></a></li>
+<li>Downloads: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/hub_downloads.rs" rel="noopener noreferrer" class="src-link"><code>hub_downloads.rs</code></a>, sources: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/model_sources.rs" rel="noopener noreferrer" class="src-link"><code>model_sources.rs</code></a>, shelf: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/hub_shelf.rs" rel="noopener noreferrer" class="src-link"><code>hub_shelf.rs</code></a></li>
+<li>Memory: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/model_ttl.rs" rel="noopener noreferrer" class="src-link"><code>model_ttl.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/idle_suspend.rs" rel="noopener noreferrer" class="src-link"><code>idle_suspend.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/residency.rs" rel="noopener noreferrer" class="src-link"><code>residency.rs</code></a></li>
+</ul>
+</div></aside>
+<p>Will it fit, and how fast: <a href="will-it-run.html">will this model run</a>. Which file formats run:
+<a href="direct-loading.html">running the files you already have</a>. Which licences allow what:
+<a href="licences-and-routing.html">licences and routing</a>. More about the app: <a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/sheets.html"><span>Previous</span>Plain text sheets for measured numbers</a><a class="pager-next" href="../learn/when-something-goes-wrong.html"><span>Next</span>When something goes wrong</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#finding-a-model">Finding a model</a></li><li class="toc-l3"><a href="#the-shelf">The shelf</a></li><li class="toc-l2"><a href="#what-happens-during-a-download">What happens during a download</a></li><li class="toc-l3"><a href="#stopping-and-going-on">Stopping and going on</a></li><li class="toc-l2"><a href="#keeping-models">Keeping models</a></li><li class="toc-l2"><a href="#comparing-two-models">Comparing two models</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

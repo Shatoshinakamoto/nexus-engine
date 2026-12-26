@@ -41,7 +41,7 @@
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The model runtime</span><span class="sep">/</span><span>Seeing and hearing</span></p>
@@ -153,7 +153,7 @@ cloud computer with four processor cores and no graphics card.</p>
 <tr>
 <td>Pictures in the desktop app</td>
 <td>On</td>
-<td><strong>Attach image</strong> in Chat, at most four. The app makes them smaller first</td>
+<td>The button <strong>Image</strong> under the message in <strong>Chat</strong>, at most four. The app makes large ones smaller first</td>
 </tr>
 <tr>
 <td>Cutting a wide picture into pieces (Gemma 3)</td>
@@ -179,7 +179,7 @@ cloud computer with four processor cores and no graphics card.</p>
 </table></div>
 <h2 id="how-a-question-about-a-picture-works">How a question about a picture works</h2>
 <ol>
-<li>The runtime finds the projector in the folder of the model file.</li>
+<li>The runtime finds the projector in the folder of the model file. In a converted model it is already inside.</li>
 <li>It unpacks the picture and scales it to the size the model expects.</li>
 <li>The projector turns the picture into a row of number lists, called <strong>soft tokens</strong>.</li>
 <li>They go into the question at the place of the picture. The language model then writes its answer as usual.</li>
@@ -216,18 +216,18 @@ models used WAV files only. In <a href="https://github.com/Shatoshinakamoto/nexu
 recognised. For a clip that was only red and blue, the model also named green, which was not there.</p>
 <h2 id="mirage-and-clip">Mirage and CLIP</h2>
 <p><strong>Mirage</strong> is a small picture model by Cactus Compute. It gives boxes around objects and reads text. NEXUS runs it with its
-own code. That code does not say <em>what</em> an object is.</p>
+own code. That code does not say <em>what</em> an object is; only the maker's own program does.</p>
 <ul>
 <li>On one street photo, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md" rel="noopener noreferrer" class="src-link">5 of 9 results passed a strict comparison</a>
 with the results of the maker's program.</li>
 <li>On five screenshots, NEXUS drew
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_193944Z_runtime-mirage_961fb4a/RUN.md" rel="noopener noreferrer" class="src-link">many more boxes on three of them</a>, for example 40
-instead of 9.</li>
+instead of 9. Only 14 of 70 results passed the strict comparison.</li>
 <li>On a Windows PC it needed <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_134431Z_runtime-mirage_b8e8264/RUN.md" rel="noopener noreferrer" class="src-link">164 to 186 thousandths of a second</a>
-to look at a picture.</li>
+to look at a picture (three pictures, one try each).</li>
 <li><code>NEXUS_MIRAGE_OFFICIAL=1</code> lets the route call the maker's program too. You install that yourself.</li>
 </ul>
-<p><strong>CLIP</strong> scores how well a picture fits up to 64 labels. The scores were
+<p><strong>CLIP</strong> scores how well a picture fits up to 64 labels. For four pictures the scores were
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_045600Z_vision-clip_dbe3544/RUN.md" rel="noopener noreferrer" class="src-link">the same as from the reference program</a>.</p>
 <h2 id="the-voice-channel">The voice channel</h2>
 <p>A program streams microphone sound to the runtime. The runtime notices when you stop, writes your words down with Whisper,

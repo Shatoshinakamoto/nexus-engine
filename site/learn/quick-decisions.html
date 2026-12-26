@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quick decisions: yes, no or a label · NEXUS Engine</title>
-<meta name="description" content="How a small model answers yes or no, picks a label or gives a score for many items at once, and how a larger model is asked only about the unsure ones.">
+<meta name="description" content="How a small model answers yes or no, picks a label or gives a score for a long list of items, and how a larger model is asked only about the unsure ones.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Quick decisions: yes, no or a label">
-<meta property="og:description" content="How a small model answers yes or no, picks a label or gives a score for many items at once, and how a larger model is asked only about the unsure ones.">
+<meta property="og:description" content="How a small model answers yes or no, picks a label or gives a score for a long list of items, and how a larger model is asked only about the unsure ones.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -41,13 +41,13 @@
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The model runtime</span><span class="sep">/</span><span>Quick decisions: yes, no or a label</span></p>
 <article class="content prose">
 <h1 id="quick-decisions-yes-no-or-a-label">Quick decisions: yes, no or a label</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The command has archived runs on Linux only, all without a graphics card. Asking a second model is newer than the public download.</span></p><p class="meta-links"><a class="pill" href="../reference/features/decision-primitives.html">Full reference: Decision primitives</a><a class="pill" href="../reference/commands/decide.html">Full reference: nexus-runtime decide</a><a class="pill" href="../reference/commands/compare-escalation.html">Full reference: compare_escalation.py: is a second model worth asking?</a><a class="pill" href="../tutorials/run-the-runtime.html">Follow along: Start the NEXUS runtime</a><a class="pill" href="../tutorials/first-chat.html">Follow along: Your first chat request</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The command has archived runs on Linux only, all without a graphics card. Asking a second model is newer than the public download.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/quick-decisions.html">See it move: Yes, no or not sure in one step</a><a class="pill" href="../reference/features/decision-primitives.html">Full reference: Decision primitives</a><a class="pill" href="../reference/commands/decide.html">Full reference: nexus-runtime decide</a><a class="pill" href="../reference/commands/compare-escalation.html">Full reference: compare_escalation.py: is a second model worth asking?</a><a class="pill" href="../tutorials/run-the-runtime.html">Follow along: Start the NEXUS runtime</a><a class="pill" href="../tutorials/first-chat.html">Follow along: Your first chat request</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>Picture a helper who sorts the morning post into trays: &quot;bill&quot;, &quot;complaint&quot;, &quot;advert&quot;. The helper need not write a letter
@@ -60,7 +60,7 @@ a slower and more experienced colleague can look at just that envelope.</p>
 <li><strong>Yes or no:</strong> &quot;Is this message about an invoice?&quot;</li>
 <li><strong>Pick one label:</strong> 2 to 255 answers that you write down yourself.</li>
 <li><strong>Give a score:</strong> a scale of 2 to 11 steps from low to high, for example &quot;bad, fair, good&quot;.</li>
-<li><strong>Work through a list:</strong> one file with up to 100,000 questions, one result line for each.</li>
+<li><strong>Work through a list:</strong> a file with up to 100,000 questions, one result line for each.</li>
 <li><strong>Ask twice:</strong> let a second, larger model look at the items where the first one was unsure.</li>
 </ul>
 <p>It helps when the answers are few and known, and when there are many items. It does not help when you need a reason, a
@@ -88,10 +88,10 @@ summary or an answer that you can't list beforehand. Use a <a href="../tutorials
 <tr>
 <td>Choosing the second model by its signed test score</td>
 <td>Off. Only in the source code</td>
-<td><code>--next-models-dir</code>, <code>--next-benchmark</code>, <code>--next-min</code> and a key file</td>
+<td>In addition <code>--next-models-dir</code>, <code>--next-benchmark</code>, <code>--next-min</code>, <code>--next-key</code> and <code>--next-results</code></td>
 </tr>
 <tr>
-<td>A route for other programs, a button in the desktop app</td>
+<td>A web address for other programs, a button in the desktop app</td>
 <td>Do not exist</td>
 <td></td>
 </tr>
@@ -103,13 +103,13 @@ summary or an answer that you can't list beforehand. Use a <a href="../tutorials
 <li><strong>The question is written once.</strong> NEXUS puts your answers below the question, each with a letter: A, B, C.</li>
 <li><strong>The model reads it once.</strong> Before writing, a model gives every possible next piece of text a probability. NEXUS looks
 only at the pieces for your letters, or at &quot;yes&quot; and &quot;no&quot;.</li>
-<li><strong>The highest one wins.</strong> Its share among your answers is the <strong>confidence</strong>. The model writes no text, so there is
-nothing to interpret.</li>
+<li><strong>The highest one wins.</strong> Its share among your answers is the <strong>confidence</strong>. The model writes no text.</li>
 <li><strong>A warning value comes along.</strong> <code>label_mass</code> says how much probability your answers received together. A low value means
 that the model wanted to say something else.</li>
 </ol>
 <p>With more than 26 answers NEXUS compares whole answers instead of letters. That takes longer. You can ask for it with
-<code>--mode sequence</code>.</p>
+<code>--mode sequence</code>, or with <code>&quot;mode&quot;:&quot;sequence&quot;</code> in a line of a list. The <a href="../lab/quick-decisions.html">lab</a> lets you play with
+the numbers.</p>
 <aside class="callout formula"><p class="callout-title">The confidence as a formula</p><div class="callout-body">
 <p>For the answers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>…</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">1 \dots n</annotation></semantics></math></span> with the raw probabilities <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>…</mo><msub><mi>p</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">p_1 \dots p_n</annotation></semantics></math></span>:</p>
 <div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>c</mi><mi>i</mi></msub><mo>=</mo><mfrac><msub><mi>p</mi><mi>i</mi></msub><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>+</mo><msub><mi>p</mi><mn>2</mn></msub><mo>+</mo><mo>⋯</mo><mo>+</mo><msub><mi>p</mi><mi>n</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">c_i = \frac{p_i}{p_1 + p_2 + \dots + p_n}</annotation></semantics></math></span></div>
@@ -120,15 +120,16 @@ confidence of &quot;yes&quot; is <span class="katex"><math xmlns="http://www.w3.
 <p>You name a threshold, for example 0.8. The first model answers everything. Then it leaves the memory, and the second
 model is loaded and answers only the items below the threshold. The two are never in memory together. The second answer
 is accepted when its confidence reaches the threshold. If not, the item is marked <code>uncertain</code>, so a person can look at it.
-The first answer stays in the result line under <code>first</code>.</p>
+The first answer stays in the result line under <code>first</code>. All lines are printed at the end, not one by one.</p>
 <p>A raw confidence is often too high. So you give a file with correction values, called temperatures (<code>--temps</code>), or
 you say with <code>--raw-confidence</code> that you accept the raw numbers. The file comes from the command <code>nxdb escalate fit</code> of
 the separate nexus-database project.</p>
 <h2 id="what-was-measured-a-trade-not-a-gain">What was measured: a trade, not a gain</h2>
 <p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md" rel="noopener noreferrer" class="src-link">One run</a> asked 300 questions with known answers: 200 school
 questions with several choices and 100 yes or no questions. The models were Qwen2.5 with 0.5 and with 1.5 billion
-parameters, on a rented Linux computer without a graphics card. Both models answered everything, and a script then
-worked out each threshold. The second answer counts here even when the second model was unsure too.</p>
+parameters (the learned numbers inside a model), on the processor of a rented Linux computer. Both models answered
+everything, and a script then worked out each threshold. The confidences were corrected with temperatures from 150 other
+questions. The second answer counts here even when the second model was unsure too.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -170,29 +171,29 @@ worked out each threshold. The second answer counts here even when the second mo
 </tr>
 <tr>
 <td>Large model alone</td>
-<td></td>
+<td>none</td>
 <td><strong>250 (83.3 %)</strong></td>
 </tr>
 </tbody>
 </table></div>
-<p>The pair never beat the large model. You give up some right answers and save some work of the large model. Three more
-things from the same run:</p>
+<p>The pair never beat the large model. You give up some right answers and save the large model some work. Also:</p>
 <ul>
-<li><strong>The choice of items matters.</strong> At 0.8 the pair had 246 right. Sending equally many random items would give
-about 232.</li>
+<li><strong>The choice of items matters.</strong> Sending equally many random items at 0.8 would give about 232 right, not 246.</li>
 <li><strong>The second model also breaks things.</strong> At 0.8 it corrected 63 wrong answers and turned 15 right ones into wrong ones.</li>
 <li><strong>For yes or no questions no benefit could be shown.</strong> The pair had 76 of 100 right, random sending about 73.5.</li>
 </ul>
-<p>Time is saved only if few items go on. In a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md" rel="noopener noreferrer" class="src-link">small run with 36 questions</a>
-the pair needed 152 seconds, the large model alone 174, the small one alone 45. The pair and the large model each had 31
-right, the small one 25.</p>
-<p>Is pointing better than writing? In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_141805Z_decision-primitives_3d006f9/RUN.md" rel="noopener noreferrer" class="src-link">an earlier run</a>
+<p>Little time is saved when many items go on. In a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md" rel="noopener noreferrer" class="src-link">small run</a>
+26 of 36 questions did. The pair needed 152 seconds, the large model alone 174, the small one alone 45. The pair and the
+large model each had 31 right, the small one 25. Nine items were still uncertain at the end.</p>
+<p>Is pointing better than writing? In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_141805Z_decision-primitives_3d006f9/RUN.md" rel="noopener noreferrer" class="src-link">another run</a>
 with the 0.5 billion model, 200 school questions came out about equal: 63.5 % right by pointing, 63.0 % by writing.
-Pointing took 646 milliseconds per question instead of 867 (the middle value).</p>
+Pointing took 646 milliseconds per question instead of 867 (the middle value). For 200 yes or no questions both had 71 %
+right, and pointing was hardly faster.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
-<li>The list file is checked before any model loads: its size, the number of lines, unknown fields and control characters
-(CWE-20, CWE-400).</li>
+<li>The list file is checked before any model loads: its size, the number of lines and unknown fields (CWE-20, CWE-400).
+Long questions and hidden control characters are refused too. With one model this happens item by item, so a bad line
+stops the command there.</li>
 <li>The model never sees the field <code>answer</code>, in which you can store the right solution. It is used only for counting.</li>
 <li>The program does not log your questions (CWE-532). A result line holds the <code>id</code> and your possible answers with their
 confidences, not the question.</li>
@@ -205,9 +206,10 @@ confidences, not the question.</li>
 people, money or safety.</li>
 <li><strong>Thinking models are a bad fit.</strong> They want to begin with their thoughts, not with a letter. Watch for a low
 <code>label_mass</code>.</li>
-<li><strong>The threshold has to be found.</strong> Without your own examples with known answers you can't tell which number is good.</li>
+<li><strong>The threshold has to be found.</strong> You need your own examples with known answers for that.</li>
 <li><strong>There is no batch gain.</strong> The items are answered one after another.</li>
-<li>Some models need several pieces for one label. Then the command stops and names <code>--mode sequence</code>.</li>
+<li>Some models need several pieces for one letter. Then the command stops and says &quot;use sequence mode&quot;. Yes or no
+questions have no such way out.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>
@@ -217,7 +219,8 @@ nexus-runtime decide ./models/small.gguf --items items.jsonl</code></pre></div>
 <p><code>items.jsonl</code> holds one question per line:</p>
 <div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;mail-1&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;yes_no&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;Is this about an invoice? Text: Please pay by Friday.&quot;</span><span class="hljs-punctuation">}</span>
 <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;mail-2&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;choice&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;Which team gets this? Text: My screen is black.&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;options&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">[</span><span class="hljs-string">&quot;Sales&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;Support&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;Billing&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span></code></pre></div>
-<p>With a second model, from a build of the source code:</p>
+<p>Don't be surprised: our very small test model sent the black screen to &quot;Billing&quot;, with a low confidence. With a second
+model, from a build of the source code:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime decide ./models/small.gguf --items items.jsonl \
   --escalate-below 0.8 --raw-confidence --next-model ./models/large.gguf</code></pre></div>
 <p><a href="../reference/commands/decide.html">The command page</a> lists every option. Which models answer well at all is a question for

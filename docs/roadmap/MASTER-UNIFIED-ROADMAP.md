@@ -337,6 +337,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
 - [Fourth mode Domain XIV: API-shape columns 1, 13 and 23](../features/fourth-mode-xiv-api-shape.md)
 - [Evidence gate](../features/evidence-gate.md)
+- [Local request gate: who may call the runtime, the proxy and the router](../features/local-request-gate.md)
 - [Guard override TTL](../features/guard-override-ttl.md)
 - [IQ quant dequant](../features/iq-quant-dequant.md)
 - [mDNS DNS-SD](../features/mdns-dns-sd.md)

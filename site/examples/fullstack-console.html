@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html" aria-current="page">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html" aria-current="page">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Look at your running runtime</a></li><li><a href="../examples/router-and-tuner.html">Tool search, guessed words and device advice</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Ask about a long text in a web page</a></li></ul></details>
 <details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
@@ -76,7 +76,7 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1<
 <tr>
 <td>Chat</td>
 <td><strong>Stream reply</strong></td>
-<td>The answer in portions, the time to the first text and the raw data</td>
+<td>The answer (a short one comes in one piece), the time to the first text, the raw data</td>
 </tr>
 <tr>
 <td>Chat</td>
@@ -106,10 +106,10 @@ missing service to exercise every panel.&quot; The chat needs only the runtime.<
 <figure class="diagram"><a class="only-dark" href="../diagrams/091d04020ab9fdcd-dark.svg" title="Open the diagram at full size"><img src="../diagrams/091d04020ab9fdcd-dark.svg" alt="The page sends chats and model lists to the runtime, and stored results and tool searches to the proxy" loading="lazy"></a><a class="only-light" href="../diagrams/091d04020ab9fdcd-light.svg" title="Open the diagram at full size"><img src="../diagrams/091d04020ab9fdcd-light.svg" alt="The page sends chats and model lists to the runtime, and stored results and tool searches to the proxy" loading="lazy"></a></figure>
 <ul>
 <li><strong>Two addresses, one rule.</strong> The page accepts only addresses at <code>127.0.0.1</code> or <code>localhost</code>
-(<code>LOOPBACK_RE</code>), so a typing mistake cannot send your text to another computer (CWE-918).</li>
+(<code>LOOPBACK_RE</code>), so a typing mistake cannot send text to another computer (CWE-918).</li>
 <li><strong>Stored results.</strong> The proxy keeps a long text in its database and returns a short note. With the number in it
 you ask for some lines, one field, or a search.</li>
-<li><strong>Only text.</strong> Everything that comes back is shown with <code>textContent</code>. HTML in an answer does not run (CWE-79).</li>
+<li><strong>Only text.</strong> All answers are shown with <code>textContent</code>. HTML in them does not run (CWE-79).</li>
 <li><strong>Limits.</strong> Every request has a time limit, and long texts are cut (CWE-400).</li>
 </ul>
 <p>The top of <code>app.js</code> lists the addresses it uses. More about them: <a href="../api/runtime.html">runtime</a>, <a href="../api/proxy.html">proxy</a>.</p>
@@ -1055,7 +1055,7 @@ $(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-t
 <ul>
 <li>The page measures the time to the first text it gets. The model's first word is earlier, because the runtime checks the
 text in portions before it sends them.</li>
-<li>A text that you put into <strong>Ingest into Airlock</strong> stays in the proxy's database file.</li>
+<li>A long text that you store with <strong>Ingest into Airlock</strong> stays in the proxy's database file.</li>
 <li>The tool panel only searches and lists. It cannot start a tool, and without a tool gateway the list is empty.</li>
 </ul>
 </div></aside>
@@ -1063,7 +1063,7 @@ text in portions before it sends them.</li>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/chat-stream.html"><span>Previous</span>Streaming chat window</a><a class="pager-next" href="../examples/runtime-inspector.html"><span>Next</span>Native runtime, direct-load, retrieval &amp; swarm inspector</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/chat-stream.html"><span>Previous</span>Streaming chat window</a><a class="pager-next" href="../examples/runtime-inspector.html"><span>Next</span>Look at your running runtime</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>

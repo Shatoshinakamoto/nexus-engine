@@ -41,7 +41,7 @@
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
-<details class="side-group" open><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html" aria-current="page">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group" open><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html" aria-current="page">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Desktop, security and operations</span><span class="sep">/</span><span>How NEXUS protects connections and files</span></p>
@@ -57,7 +57,7 @@ which of these protections always work, which you must switch on, and which exis
 </div></aside>
 <h2 id="what-you-get-from-it">What you get from it</h2>
 <ul>
-<li>A recorded download or search is hard to read, even later with a quantum computer.</li>
+<li>A recorded download is hard to read, even later with a quantum computer, if the server knows the new method too.</li>
 <li>A chat for a model on your computer does not wander to another machine by mistake.</li>
 <li>You can check who made a file, and whether somebody changed it.</li>
 </ul>
@@ -73,7 +73,7 @@ which of these protections always work, which you must switch on, and which exis
 <tbody>
 <tr>
 <td>Connections to the internet offer a key exchange for the time of quantum computers</td>
-<td>Always on in the programs written in Rust, also in the public download. Tried on Linux and Windows</td>
+<td>Always on in the programs written in Rust, also in the public download. Tried with real servers on Windows, on Linux inside a test, not on a Mac</td>
 <td>Nothing to do</td>
 </tr>
 <tr>
@@ -98,7 +98,7 @@ which of these protections always work, which you must switch on, and which exis
 </tr>
 <tr>
 <td>Two signatures on shared files</td>
-<td>On when such a file is made. Tried on Linux and Windows</td>
+<td>On when you make such a file with a command. Packs and lessons were tried on Linux and Windows</td>
 <td>Nothing to do</td>
 </tr>
 <tr>
@@ -109,7 +109,7 @@ which of these protections always work, which you must switch on, and which exis
 <tr>
 <td>Signed note &quot;made by an AI&quot; in pictures, clips and sound</td>
 <td>On</td>
-<td>The media rule <code>ms-synthetic-provenance-mark</code> switches it off</td>
+<td>Off with the media rule <code>ms-synthetic-provenance-mark</code>, then without Content Credentials too</td>
 </tr>
 <tr>
 <td>Content Credentials (C2PA) in the same files</td>
@@ -140,12 +140,12 @@ quantum computers. Together they are called <code>X25519MLKEM768</code>. Whoever
 </ol>
 <p>The <a href="peer-swarm.html">peer swarm</a> and models split between computers use the same offer. The MCP gateway is
 a Node.js program. What it offers depends on your Node.js version.</p>
-<p>Connections inside your computer are not encrypted. They never leave it.</p>
+<p>Most connections inside your computer are not encrypted, because they stay there. The next part says how.</p>
 <h2 id="the-rule-for-local-connections">The rule for local connections</h2>
 <p>Many parts of NEXUS talk to a helper on the same computer, for example a model server. Ordinary network code has two
 habits that are wrong for this. It obeys a <strong>proxy setting</strong> (many companies send all traffic through one machine), and
 it follows a <strong>redirect</strong>, an answer that says &quot;ask over there instead&quot;.</p>
-<figure class="diagram"><a class="only-dark" href="../diagrams/ccc1c9c6ed22c30f-dark.svg" title="Open the diagram at full size"><img src="../diagrams/ccc1c9c6ed22c30f-dark.svg" alt="A request goes to a local client without proxy and redirect when the address is on this computer, otherwise to the general client" loading="lazy"></a><a class="only-light" href="../diagrams/ccc1c9c6ed22c30f-light.svg" title="Open the diagram at full size"><img src="../diagrams/ccc1c9c6ed22c30f-light.svg" alt="A request goes to a local client without proxy and redirect when the address is on this computer, otherwise to the general client" loading="lazy"></a></figure>
+<figure class="diagram"><a class="only-dark" href="../diagrams/5081eb0868bae268-dark.svg" title="Open the diagram at full size"><img src="../diagrams/5081eb0868bae268-dark.svg" alt="A request goes to a local client without proxy and redirect when the address is on this computer, otherwise to the general client" loading="lazy"></a><a class="only-light" href="../diagrams/5081eb0868bae268-light.svg" title="Open the diagram at full size"><img src="../diagrams/5081eb0868bae268-light.svg" alt="A request goes to a local client without proxy and redirect when the address is on this computer, otherwise to the general client" loading="lazy"></a></figure>
 <p>&quot;On this computer&quot; means above all <code>localhost</code>, addresses that begin with <code>127.</code>, and <code>::1</code>. An address that only looks
 local does not count. Nor does a computer in your home network.</p>
 <p><strong>What changes for you:</strong> a local model server that you can reach only through a proxy, or that answers with a
@@ -179,8 +179,8 @@ does not know the signer.</p>
 connection fails (CWE-636).</li>
 <li><strong>Removing one signature does not help.</strong> A file made with two signatures is not accepted with one (CWE-757).</li>
 <li><strong>Mistyped switch.</strong> Any unknown value of <code>NEXUS_REQUIRE_PQ</code> counts as on.</li>
-<li><strong>Private keys</strong> lie in files that only your account may read. If others can read a signing key for shared files, it is
-refused (CWE-732).</li>
+<li><strong>Keys that sign shared files</strong> lie in files that only your account may read. A key that others can read is refused
+(CWE-732).</li>
 <li><strong>No own inventions.</strong> Encryption and signatures come from known libraries. No formal assessment was made.</li>
 </ul>
 </div></aside>
@@ -202,7 +202,7 @@ refused (CWE-732).</li>
 <tr>
 <td>Runtime with huggingface.co</td>
 <td>Windows PC</td>
-<td>The server <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_094857Z_pq-tls_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link">chose the new pair</a>. Two NEXUS programs could not be tried that day. A <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md" rel="noopener noreferrer" class="src-link">later report</a> says that they agreed on it too, but without full logs</td>
+<td>The server <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_094857Z_pq-tls_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link">chose the new pair</a>. Two NEXUS programs could not be tried in that run. A <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md" rel="noopener noreferrer" class="src-link">report two hours later</a> says that they chose it too, but holds no logs</td>
 </tr>
 <tr>
 <td>Two NEXUS ends, and one server without the new method</td>
@@ -212,10 +212,10 @@ refused (CWE-732).</li>
 <tr>
 <td>Local chat with a proxy setting, or with a redirect</td>
 <td>Linux</td>
-<td>In the public download the text <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md" rel="noopener noreferrer" class="src-link">went to the other address</a> in both cases. In the repaired version it did not</td>
+<td>In the public download the text <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md" rel="noopener noreferrer" class="src-link">went to the other address</a> in both cases, in the repaired version not</td>
 </tr>
 <tr>
-<td>Packs and lessons signed, changed keys</td>
+<td>Packs and lessons signed, keys that others can read refused</td>
 <td>Windows PC</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link">13 of 13 checks passed</a></td>
 </tr>
@@ -243,29 +243,29 @@ refused (CWE-732).</li>
 </table></div>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li><strong>NEXUS does not remember computers for you.</strong> The code for it would store the key of a computer at the first meeting
-and refuse a different key later. No program uses it. In the swarm, you add trusted computers by hand.</li>
-<li><strong>Model files are not encrypted.</strong> The finished code can lock single parts of an <code>.nxm</code> file and open them in blocks of
-4,096 bytes. Nothing in NEXUS calls it outside its tests.</li>
+<li><strong>NEXUS does not remember computers for you.</strong> Code that stores a computer's key at the first meeting and refuses a
+different one later exists, but no program uses it. In the swarm, you add trusted computers by hand.</li>
+<li><strong>Model files are not encrypted.</strong> The finished code can lock single parts of an <code>.nxm</code> file, but only its tests call it.</li>
 <li><strong>A local program can still pass your text on.</strong> If the server on your computer sends chats to a cloud, NEXUS cannot see that.</li>
-<li><strong>Lists of trusted publishers name only the common key.</strong> The second signature is checked but its key is not on the list.</li>
+<li><strong>Trust lists for packs, lessons and sites name only the common key.</strong> The second signature is checked, but against no list.</li>
+<li><strong>Sealed status messages for a companion device</strong> (routes under <code>/v1/nexus/notify/</code>) use the common method only.</li>
 <li><strong>The stores for several users are not a login.</strong> A program names the user itself. What you store there cannot be read
 back after the runtime restarts.</li>
-<li><strong>The programs of the public download are not signed.</strong> GitHub shows a fingerprint (SHA-256) for each file.</li>
+<li><strong>The programs of the public download are not signed.</strong> GitHub shows the SHA-256 of each file.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>
-<p><strong>You use the public download and a proxy setting.</strong> Start the proxy like this, so that local chats skip your company's
-machine. It does not stop redirects:</p>
+<p><strong>You use the public download and a proxy setting.</strong> Start <code>nexus-proxy</code> like this, so that local chats skip the proxy setting.
+It does not stop redirects. In PowerShell, type <code>$env:NO_PROXY=&quot;localhost,127.0.0.1,::1&quot;</code> first:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NO_PROXY=localhost,127.0.0.1,::1 nexus-proxy</code></pre></div>
 <p><strong>Sign a training update and check it.</strong> You need a base model in one <code>.safetensors</code> file and a small adapter for it:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime update sign --adapter a.safetensors --base base.safetensors --out u.nxu --<span class="hljs-built_in">arch</span> llama --alpha 16
 nexus-runtime update verify u.nxu --base base.safetensors --require-pq</code></pre></div>
 <p>The second command prints <code>&quot;ok&quot;: true</code>. If one byte of <code>u.nxu</code> was changed, it ends with a refusal. The keys are made at
-the first use.</p>
+the first use. An update is valid for 30 days.</p>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
 <ul>
-<li>Encryption for all Rust programs of the engine: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-tls/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>nexus-tls</code></a>, local rule: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-tls/src/local.rs" rel="noopener noreferrer" class="src-link"><code>local.rs</code></a></li>
+<li>Encryption: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-tls/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>nexus-tls</code></a>, local rule: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-tls/src/local.rs" rel="noopener noreferrer" class="src-link"><code>local.rs</code></a></li>
 <li>Two signatures: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-pq-sign/src/hybrid.rs" rel="noopener noreferrer" class="src-link"><code>hybrid.rs</code></a>, training updates: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs" rel="noopener noreferrer" class="src-link"><code>nxu.rs</code></a></li>
 <li>Notes in media: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/media_provenance.rs" rel="noopener noreferrer" class="src-link"><code>media_provenance.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/c2pa_manifest.rs" rel="noopener noreferrer" class="src-link"><code>c2pa_manifest.rs</code></a></li>
 <li>Library code only: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-swarm/src/mdns_discovery.rs" rel="noopener noreferrer" class="src-link"><code>mdns_discovery.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-swarm/src/tofu.rs" rel="noopener noreferrer" class="src-link"><code>tofu.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/nxm_segment_crypto.rs" rel="noopener noreferrer" class="src-link"><code>nxm_segment_crypto.rs</code></a></li>

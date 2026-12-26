@@ -3,8 +3,10 @@
 //! Purpose: standalone NEXUS 9router endpoint. Point Claude Code (ANTHROPIC_BASE_URL), Hermes / Codex / OpenCode
 //! (OpenAI base URL .../v1) at it.
 //! Usage: nexus-router9 [--host 127.0.0.1] [--port 20129] [--config PATH] [--print-default-config]
-//! Security: binds 127.0.0.1 by default; any other address needs NEXUS_ROUTER9_KEY set, so the endpoint is never
-//! open on a network without a key (NIST SC-7, AC-3; CWE-306).
+//! Security: binds 127.0.0.1 by default. Any other address needs NEXUS_ROUTER9_KEY (model calls) and
+//! NEXUS_MANAGEMENT_TOKEN (status, settings, warm pool, benchmark), so without a secret a network gets no more than
+//! /health and the built-in provider list (NIST SC-7, AC-3; CWE-306). Requests of web pages are refused (CWE-350,
+//! CWE-352).
 
 use clap::Parser;
 use std::net::IpAddr;
@@ -15,7 +17,7 @@ use std::net::IpAddr;
     about = "NEXUS 9router port: combos and fallback over local and cloud models"
 )]
 struct Args {
-    /// Address to listen on. Non-loopback needs NEXUS_ROUTER9_KEY.
+    /// Address to listen on. Non-loopback needs NEXUS_ROUTER9_KEY and NEXUS_MANAGEMENT_TOKEN.
     #[arg(long, default_value = "127.0.0.1")]
     host: String,
     /// Port (9router uses 20128; NEXUS uses 20129 so both can run side by side).
@@ -49,14 +51,15 @@ async fn main() {
             std::process::exit(2);
         }
     };
-    // SECURITY: refuse a network bind without a client key (CWE-306).
-    if !ip.is_loopback()
-        && std::env::var("NEXUS_ROUTER9_KEY")
-            .map(|k| k.len() < 16)
-            .unwrap_or(true)
-    {
-        eprintln!("refusing to listen on {ip} without NEXUS_ROUTER9_KEY (16+ characters)");
-        std::process::exit(2);
+    // SECURITY: refuse a network bind without both secrets (CWE-306). The key guards the model calls; the settings and
+    // the pool ask for the management token, and only when one is set, so without it they would be open to the network.
+    if !ip.is_loopback() {
+        for name in ["NEXUS_ROUTER9_KEY", "NEXUS_MANAGEMENT_TOKEN"] {
+            if std::env::var(name).map_or(true, |k| k.len() < 16) {
+                eprintln!("refusing to listen on {ip} without {name} (16+ characters)");
+                std::process::exit(2);
+            }
+        }
     }
     let path = a.config.unwrap_or_else(nexus_router9::default_config_path);
     let cfg = match nexus_router9::load_config(&path) {
@@ -67,7 +70,7 @@ async fn main() {
         }
     };
     let state = nexus_router9::AppState::new(cfg, Some(path.clone()));
-    let app = nexus_router9::build_router(state);
+    let app = nexus_router9::build_standalone_router(state);
     let listener = match tokio::net::TcpListener::bind((ip, a.port)).await {
         Ok(l) => l,
         Err(e) => {

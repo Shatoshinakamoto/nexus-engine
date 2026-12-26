@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Native runtime, direct-load, retrieval &amp; swarm inspector · NEXUS Engine</title>
-<meta name="description" content="A zero-build web inspector for nexus-runtime (:11436) covering /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings, /v1/nexus/swarm/status, and /v1/nexus/tune-for-device.">
+<title>Look at your running runtime · NEXUS Engine</title>
+<meta name="description" content="A web page that shows the version, the models, three groups of settings and the peer network of your own runtime, and works out whether a model of a given size could run on your computer.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Native runtime, direct-load, retrieval &amp; swarm inspector">
-<meta property="og:description" content="A zero-build web inspector for nexus-runtime (:11436) covering /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings, /v1/nexus/swarm/status, and /v1/nexus/tune-for-device.">
+<meta property="og:title" content="Look at your running runtime">
+<meta property="og:description" content="A web page that shows the version, the models, three groups of settings and the peer network of your own runtime, and works out whether a model of a given size could run on your computer.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,117 +32,73 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html" aria-current="page">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html" aria-current="page">Look at your running runtime</a></li><li><a href="../examples/router-and-tuner.html">Tool search, guessed words and device advice</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Ask about a long text in a web page</a></li></ul></details>
 <details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Native runtime, direct-load, retrieval &amp; swarm inspector</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Look at your running runtime</span></p>
 <article class="content prose">
-<h1 id="native-runtime-direct-load-retrieval--swarm-inspector">Native runtime, direct-load, retrieval &amp; swarm inspector</h1>
-<p>A standalone browser inspector for <code>nexus-runtime</code> (<code>http://127.0.0.1:11436</code>). It queries five live runtime
-inspection endpoints in parallel and includes an interactive non-mutating (<code>&quot;apply&quot;: false</code>) roofline preflight form
-for <code>POST /v1/nexus/tune-for-device</code> that surfaces both <code>FEASIBLE</code> recommendations and honest
-<code>NOT_FEASIBLE_ON_THIS_PROFILE</code> refusals with explicit hardware bottlenecks.</p>
-<p><a href="../examples/apps/runtime-inspector/">Open the page</a> (only talks to your runtime when served from your own computer;
-see <a href="./index.html#how-to-run-any-of-the-web-pages">how to run</a>) · API reference:
-<a href="../api/runtime.html">Runtime API</a></p>
-<h2 id="endpoints-inspected">Endpoints inspected</h2>
+<h1 id="look-at-your-running-runtime">Look at your running runtime</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Used in Chromium on Linux with a fresh build of the runtime. No archived run covers this page. Windows, Mac and other browsers were not tried.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Running a downloaded model file as it is</a><a class="pill pill-lab" href="../lab/fit-check.html">See it move: Will this model fit on this computer?</a><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a><a class="pill" href="../reference/features/direct-model-loading.html">Full reference: Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pill" href="../reference/configuration/retrieval-settings.html">Full reference: retrieval-settings.json</a><a class="pill" href="../api/runtime.html#family-v1-nexus-runtime">API routes: Runtime configuration</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Think of the dashboard of a car. It does not drive, it only shows what is going on. This page asks the runtime on your
+computer a few questions and shows the answers in tables: which version runs, which models it found, and what is switched
+on. At the end a calculator tells you whether a model of a certain size could work on your computer at all.</p>
+</div></aside>
+<p><a href="../examples/apps/runtime-inspector/">The page</a> opens here too, but it gets no answers on a public website. Start it from
+your own computer.</p>
+<h2 id="how-to-start-it">How to start it</h2>
+<ol>
+<li>Start the runtime: <a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a>.</li>
+<li>With the source code, go to the folder of the page. Without it, copy the source below into <code>index.html</code> and <code>app.js</code>
+in an empty folder, and save <a href="../examples/apps/runtime-inspector/style.css">style.css</a> beside them.</li>
+<li>Start a small web server there (on Windows, <code>py</code> in place of <code>python3</code>):</li>
+</ol>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/runtime-inspector
+python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<ol start="4">
+<li>Open <code>http://127.0.0.1:8080/</code>. The tables fill at once. <strong>Inspect all endpoints</strong> asks again.</li>
+</ol>
+<h2 id="what-it-asks">What it asks</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Section</th>
-<th>Real HTTP route</th>
-<th>What it returns</th>
+<th>Part of the page</th>
+<th>Request</th>
+<th>What you learn</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Version</td>
-<td><code>GET /api/version</code></td>
-<td>Semantic runtime version (<code>{&quot;version&quot;: &quot;0.1.0&quot;}</code>)</td>
+<td>Version and models</td>
+<td><code>GET /api/version</code>, <code>GET /api/tags</code></td>
+<td>Each model with its format and size</td>
 </tr>
 <tr>
-<td>Model inventory</td>
-<td><code>GET /api/tags</code></td>
-<td>Discovered native &amp; direct-load GGUF models, formats, sizes, and offline status</td>
-</tr>
-<tr>
-<td>Direct-load settings</td>
+<td>Direct load</td>
 <td><code>GET /v1/nexus/direct-load</code></td>
-<td>Whether direct GGUF/Ollama/LM Studio loading is on, transcode target (<code>q8_0</code>), and digest check</td>
+<td>Whether model files are opened without converting them. On by default</td>
 </tr>
 <tr>
-<td>Retrieval settings</td>
+<td>Retrieval</td>
 <td><code>GET /v1/nexus/retrieval/settings</code></td>
-<td>Persistence status, <code>allow_model_defaults</code>, and machine-wide retrieval overrides</td>
+<td>Your own defaults for reading long documents. Empty means: none</td>
 </tr>
 <tr>
-<td>Peer swarm status</td>
+<td>Peer swarm</td>
 <td><code>GET /v1/nexus/swarm/status</code></td>
-<td>Swarm state, networking status, <code>lan_listen</code>, peer count, and <code>kill_engaged</code> latch</td>
+<td>Whether your computer takes part in the network of peers. Off by default</td>
 </tr>
 <tr>
-<td>Roofline preflight</td>
+<td>Calculator</td>
 <td><code>POST /v1/nexus/tune-for-device</code></td>
-<td>Analytic feasibility verdict across all 4 modes × 4 tiers for your RAM GB, model scale, and target tok/s</td>
+<td>Whether a model size, a speed and an amount of memory go together</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="try-the-five-recorded-inspection-requests">Try the five recorded inspection requests</h2>
-<p>Every panel below carries a real response captured from <code>nexus-runtime</code>. Serve this site locally to re-run them
-against your own engine:</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/api/version&quot;,&quot;id&quot;:&quot;runtime-version&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/api/version" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · HTTP 200 in 2 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0.1.0&quot;</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/api/tags&quot;,&quot;id&quot;:&quot;runtime-tags&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/api/tags" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · HTTP 200 in 4 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;details&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf-direct&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;nexus_direct_label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;quantization_level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;source&quot;</span>
-      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">491400032</span>
-    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;details&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf-direct&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;nexus_direct_label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0.gguf&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;quantization_level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;source&quot;</span>
-      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">675710816</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;provider_declared_hidden_offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/direct-load&quot;,&quot;id&quot;:&quot;direct-load-settings&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/direct-load" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:21:11Z · engine commit 0b7c3a04 · HTTP 200 in 3 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;ok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;lmstudio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;max_transcoded_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;transcode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;q8_0&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;verify_ollama_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span>
-  <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/retrieval/settings&quot;,&quot;id&quot;:&quot;retrieval-settings&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/retrieval/settings" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:21:11Z · engine commit 0b7c3a04 · HTTP 200 in 1 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;ok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;persisted&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;allow_model_defaults&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;profile&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>You can also ask without the page:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/swarm/status</code></pre></div>
 <div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/swarm/status&quot;,&quot;id&quot;:&quot;swarm-status&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/swarm/status" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:21:11Z · engine commit 0b7c3a04 · HTTP 200 in 1 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;error&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;kill_engaged&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
@@ -156,23 +112,44 @@ against your own engine:</p>
   <span class="hljs-attr">&quot;state&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;off&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;swarms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span>
 <span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<h2 id="architecture">Architecture</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/c8a11bc02a242758-dark.svg" title="Open the diagram at full size"><img src="../diagrams/c8a11bc02a242758-dark.svg" alt="Runtime inspector flow against nexus-runtime on loopback" loading="lazy"></a><a class="only-light" href="../diagrams/c8a11bc02a242758-light.svg" title="Open the diagram at full size"><img src="../diagrams/c8a11bc02a242758-light.svg" alt="Runtime inspector flow against nexus-runtime on loopback" loading="lazy"></a></figure>
-<aside class="callout secure"><p class="callout-title">Preflight safety &amp;amp; loopback controls</p><div class="callout-body">
+<p><code>&quot;lan_listen&quot;: true</code> with <code>&quot;state&quot;: &quot;off&quot;</code> is no contradiction: it is a setting for later. While the state is <code>off</code>, nothing listens.</p>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>With nine models of different formats the page said &quot;All 5 runtime inspection endpoints succeeded&quot;. Then we tried both
+ready-made questions for the calculator, on a cloud computer with 4 processor cores and 16 GB of memory:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Preset: feasible</strong></td>
+<td>1 billion parameters (the numbers of a model), 10 tokens (pieces of words) per second, 8 GB</td>
+<td><code>FEASIBLE</code></td>
+</tr>
+<tr>
+<td><strong>Preset: refused</strong></td>
+<td>600 billion, 100 tokens per second, 4 GB</td>
+<td><code>NOT_FEASIBLE_ON_THIS_PROFILE</code>: too big for the memory, and the disk is far too slow</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>This is a calculation, no test.</strong> It runs no model. It compares the size of the model with the speed that memory and disk of
+your kind usually reach. The speeds in its table are upper limits, and real answers come slower. It does not look at your model
+files either: the way of running that it recommends may not fit the model you have. <a href="../learn/will-it-run.html">How well speed can be predicted</a>.</p>
+<h2 id="how-it-works">How it works</h2>
 <ul>
-<li><strong>Non-mutating preflight:</strong> the roofline form always sends <code>&quot;apply&quot;: false</code>, so running experiments never modifies
-the runtime's active config or persisted state.</li>
-<li><strong>Optional management token (<code>CWE-312</code>):</strong> <code>POST /v1/nexus/tune-for-device</code> is a management route. When
-<code>NEXUS_MANAGEMENT_TOKEN</code> is unset on loopback, leave the token box blank; when set, the token is read in memory into
-the <code>Authorization: Bearer</code> header and never persisted or logged.</li>
-<li><strong>Strict loopback allow-list (<code>CWE-918</code>, <code>NIST SC-7</code>):</strong> only <code>http://127.0.0.1[:port]</code> and <code>http://localhost[:port]</code>
-origins pass <code>checkedBase()</code>, and every request uses <code>credentials: 'omit'</code>, <code>redirect: 'error'</code>, and an
-<code>AbortController</code> timeout (<code>CWE-400</code>).</li>
-<li><strong>Zero <code>innerHTML</code> &amp; strict CSP (<code>CWE-79</code>, <code>ASVS V14.4</code>):</strong> every field from JSON responses is written through
-<code>textContent</code> / <code>createElement</code>, with zero inline scripts, inline styles, or <code>on*=</code> attributes.</li>
+<li>The page sends all five questions at the same time. If one fails, the others are still shown.</li>
+<li>The calculator always sends <code>&quot;apply&quot;: false</code>. Without that word nothing would change either. Only <code>&quot;apply&quot;: true</code> would
+store the recommendation in the runtime.</li>
+<li>If you started the runtime with a <code>NEXUS_MANAGEMENT_TOKEN</code>, only the calculator needs it. The page keeps it in memory and
+does not store it (CWE-312).</li>
+<li>It talks only to your own computer (CWE-918) and shows all answers as plain text (CWE-79).</li>
 </ul>
-</div></aside>
-<h2 id="the-page">The page</h2>
+<h2 id="the-source">The source</h2>
 <div class="code code-file" data-lang="html" data-title="examples/apps/runtime-inspector/index.html"><div class="code-title">examples/apps/runtime-inspector/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
 <span class="hljs-comment">&lt;!--
   NEXUS example app: &quot;runtime-inspector&quot; (native runtime, direct-load, retrieval &amp; swarm inspector).
@@ -325,7 +302,6 @@ origins pass <code>checkedBase()</code>, and every request uses <code>credential
 <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/runtime-inspector/index.html"><code>site/examples/apps/runtime-inspector/index.html</code></a>, read at build time.</p>
-<h2 id="the-javascript">The JavaScript</h2>
 <div class="code code-file" data-lang="javascript" data-title="examples/apps/runtime-inspector/app.js"><div class="code-title">examples/apps/runtime-inspector/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
  * File: site/examples/apps/runtime-inspector/app.js
  * Purpose: Standalone zero-build inspector for nexus-runtime (default http://127.0.0.1:11436)
@@ -795,21 +771,21 @@ $(<span class="hljs-string">&#x27;runTune&#x27;</span>).<span class="hljs-title 
 } <span class="hljs-keyword">else</span> {
   <span class="hljs-title function_">inspectAllRuntimeEndpoints</span>();
 }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/runtime-inspector/app.js"><code>site/examples/apps/runtime-inspector/app.js</code></a>, read at build time.</p>
-<h2 id="trying-feasible-vs-impossible-roofline-targets">Trying feasible vs. impossible roofline targets</h2>
-<p>Start <code>nexus-runtime</code> (<code>NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models</code>), serve
-<code>site/examples/apps/runtime-inspector</code> on <code>http://127.0.0.1:8080/</code>, and compare the two built-in presets:</p>
+<aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">
 <ul>
-<li><strong>Feasible preset (<code>1B @ 10 tok/s, 8 GB</code>):</strong> returns <code>verdict: &quot;FEASIBLE&quot;</code> and ranks candidate execution modes and
-quality tiers against your host's probed CPU cores, SIMD width, RAM, and storage bandwidth.</li>
-<li><strong>Refused preset (<code>600B @ 100 tok/s, 4 GB</code>):</strong> returns <code>verdict: &quot;NOT_FEASIBLE_ON_THIS_PROFILE&quot;</code> with <code>feasible: false</code>
-and explicit bottlenecks rather than guessing an impossible configuration.</li>
+<li>It changes nothing. Settings are changed with a command or in the desktop app: <a href="../learn/configuration-master-guide.html">all settings</a>.</li>
+<li>It does not refresh by itself.</li>
+<li>It does not show how busy the runtime is, only how it is set up.</li>
+<li>The words on the page are technical, for example &quot;roofline preflight&quot; for the calculator.</li>
 </ul>
+</div></aside>
+<p>Next: <a href="router-and-tuner.html">Tool search and device advice</a>, or <a href="../learn/will-it-run.html">Will this model run on my computer?</a></p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/fullstack-console.html"><span>Previous</span>Console for runtime and proxy</a><a class="pager-next" href="../examples/router-and-tuner.html"><span>Next</span>MCP tool router, speculative preview, and roofline tuner</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/fullstack-console.html"><span>Previous</span>Console for runtime and proxy</a><a class="pager-next" href="../examples/router-and-tuner.html"><span>Next</span>Tool search, guessed words and device advice</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#endpoints-inspected">Endpoints inspected</a></li><li class="toc-l2"><a href="#try-the-five-recorded-inspection-requests">Try the five recorded inspection requests</a></li><li class="toc-l2"><a href="#architecture">Architecture</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li><li class="toc-l2"><a href="#trying-feasible-vs-impossible-roofline-targets">Trying feasible vs. impossible roofline targets</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-it-asks">What it asks</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

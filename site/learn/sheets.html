@@ -41,13 +41,13 @@
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group" open><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html" aria-current="page">Plain text sheets for measured numbers</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Scores, sharing and licences</span><span class="sep">/</span><span>Plain text sheets for measured numbers</span></p>
 <article class="content prose">
 <h1 id="plain-text-sheets-for-measured-numbers">Plain text sheets for measured numbers</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The program passed its 13 automated tests in the Linux cloud. It exists only in the source code, no other part of NEXUS reads .nxs files yet, and there is no archived run on Windows or a Mac.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nxs-sheets.html">Full reference: .nxs sheets</a><a class="pill" href="../reference/files/nxs-sheet-format.html">Full reference: .nxs sheet format</a><a class="pill" href="../reference/commands/nexus-sheet.html">Full reference: nexus-sheet</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The program passed its 13 automated tests in the Linux cloud, but it exists only in the source code, no other part of NEXUS reads .nxs files yet, and there is no archived run on Windows or a Mac.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nxs-sheets.html">Full reference: .nxs sheets</a><a class="pill" href="../reference/files/nxs-sheet-format.html">Full reference: .nxs sheet format</a><a class="pill" href="../reference/commands/nexus-sheet.html">Full reference: nexus-sheet</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>A sheet is a table that calculates, like a spreadsheet. But it is a plain text file that any editor can open. Each number
@@ -143,7 +143,8 @@ sheet Summary
 | Bandwidth needed | 82 GB/s          |
 | Runs over target | 2                |
 </code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/examples/bench.expected#L1-L20"><code>crates/nexus-sheet/examples/bench.expected</code></a>, read at build time.</p>
-<p><code>21.3 ± 1.8 tok/s</code> means: the mean is 21.3, and it may well be off by 1.8. An automatic test
+<p><code>21.3 ± 1.8 tok/s</code> means: the mean is 21.3, and it may well be off by 1.8, its <strong>standard error</strong>. That is a common
+measure of how much a mean would change if you measured again. An automatic test
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md" rel="noopener noreferrer" class="src-link">compares the calculated tables with this stored result</a>.</p>
 <h2 id="how-it-calculates">How it calculates</h2>
 <ol>
@@ -151,8 +152,9 @@ sheet Summary
 <code>--exact</code> you see the fractions, and 1/3 + 1/6 gives 1/2.</li>
 <li><strong>Units take part.</strong> Tokens divided by seconds gives tokens per second. Known are units of time, of data, tokens
 and percent.</li>
-<li><strong>Uncertainty is passed on.</strong> You write <code>21.3 ± 1.8</code>, <code>21.3 +/- 1.8</code>, or <code>10.5(3)</code> for 10.5 ± 0.3. For a sum of
-independent values the program uses this rule:</li>
+<li><strong>Uncertainty is passed on.</strong> In a table cell you write <code>10.5(3)</code> for 10.5 ± 0.3. Only a formula also knows
+<code>= 21.3tok/s ± 1.8</code> or <code>+/-</code>, so a printed result with ± cannot be pasted back as a plain cell. In a formula the
+unit follows the number without a space. For a sum of independent values the program uses this rule:</li>
 </ol>
 <div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>u</mi><mo>=</mo><msqrt><mrow><msubsup><mi>u</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>u</mi><mn>2</mn><mn>2</mn></msubsup></mrow></msqrt></mrow><annotation encoding="application/x-tex">u = \sqrt{u_1^2 + u_2^2}</annotation></semantics></math></span></div>
 <p>Here <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">u_1</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">u_2</annotation></semantics></math></span> are the two uncertainties, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> is the one of the sum.</p>
@@ -202,13 +204,14 @@ calculated shows <code>#ERROR</code>.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li><strong>Formulas cannot run programs.</strong> They are read by a small language of their own that can only calculate (CWE-94).</li>
-<li><strong>Limits.</strong> A file may have 4 MiB, 64 sheets, 256 columns and 100,000 rows per sheet, and formulas may be nested only so deep
-(CWE-400, CWE-674).</li>
+<li><strong>Limits.</strong> A file may have 4 MiB, 64 sheets, 256 columns and 100,000 rows per sheet, and formulas may be nested 64 levels
+deep (CWE-400, CWE-674).</li>
 <li><strong>Text stays text.</strong> A <code>|</code> in a cell is marked in the output, so it cannot fake an extra column (CWE-116).</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>
-<p>You need the source code and Rust. In the folder <code>nexus-engine</code>:</p>
+<p>You need Rust and the source code of two repositories, <code>nexus-engine</code> and <code>nexus-database</code>, in folders side by side. In the
+folder <code>nexus-engine</code>:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p nexus-sheet
 ./target/debug/nexus-sheet lint crates/nexus-sheet/examples/bench.nxs     <span class="hljs-comment"># only look for mistakes</span>
 ./target/debug/nexus-sheet <span class="hljs-built_in">print</span> crates/nexus-sheet/examples/bench.nxs    <span class="hljs-comment"># calculate and show the tables</span>
@@ -221,8 +224,9 @@ calculated shows <code>#ERROR</code>.</p>
 <li><strong>No import.</strong> It does not read CSV or Excel files. You type or paste the table.</li>
 <li><strong>Uncertainty is a simple rule.</strong> It treats all values as independent of each other. If two values share the same
 error, the result is wrong. Comparisons such as <code>&gt;=</code> ignore the uncertainty.</li>
-<li><strong>Not everything is exact.</strong> Uncertainty, <code>stdev</code> and <code>stderr</code> are worked out with ordinary rounded numbers, and the
-output is rounded unless you use <code>--exact</code>.</li>
+<li><strong><code>estimate</code> looks only at how the values scatter.</strong> It ignores an uncertainty that the single cells carry.</li>
+<li><strong>Not everything is exact.</strong> Uncertainty, <code>stdev</code> and <code>stderr</code> are worked out with ordinary rounded numbers. The output
+is rounded unless you use <code>--exact</code>, and that leaves the uncertainty out.</li>
 <li><strong>Tried with small tables only.</strong> No archived run covers large ones.</li>
 </ul>
 </div></aside>
@@ -240,7 +244,7 @@ of NEXUS, see <a href="benchmark-scores.html">Benchmark scores</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/settings-share-codes.html"><span>Previous</span>Export, import and share your settings</a><a class="pager-next" href="../learn/when-something-goes-wrong.html"><span>Next</span>When something goes wrong</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/settings-share-codes.html"><span>Previous</span>Export, import and share your settings</a><a class="pager-next" href="../learn/model-library.html"><span>Next</span>Finding, downloading and keeping models</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#an-example">An example</a></li><li class="toc-l2"><a href="#how-it-calculates">How it calculates</a></li><li class="toc-l2"><a href="#what-it-refuses">What it refuses</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>

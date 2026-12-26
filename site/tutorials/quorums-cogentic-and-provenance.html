@@ -34,8 +34,8 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
 <details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html" aria-current="page">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html" aria-current="page">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Open a PyTorch model safely, and what the desktop app can do</a></li></ul></details>
 <details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
@@ -103,7 +103,8 @@ header <code>Authorization: Bearer</code> with that token.</p>
 <p>The weighted average is 0.903, and 0.67 is enough. Now the checker is against it:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ask /v1/nexus/quorums/evaluate <span class="hljs-string">&#x27;{&quot;quorum_id&quot;: &quot;red_blue_verifier_judge&quot;, &quot;prompt&quot;: &quot;May this change go in?&quot;, &quot;candidate_scores&quot;: {&quot;architect_builder&quot;: 0.95, &quot;red_team_hunter&quot;: 0.91, &quot;formal_verifier&quot;: 0.30, &quot;judge_synthesizer&quot;: 0.92}}&#x27;</span></code></pre></div>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{..."approved":false,"pass_ratio":0.719,"pass_threshold":0.67,..."veto_triggered_by":"formal_verifier",...}</code></pre></div>
-<p>The average would still be enough. But this seat has a <strong>veto</strong>: a number below 0.5 stops everything.</p>
+<p>The average would still be enough, although a number below 0.5 counts only half in it. But this seat has a <strong>veto</strong>: a
+number below 0.5 stops everything. Some of the other groups count seats instead: a yes is 0.5 or more.</p>
 <p><strong>No model votes here.</strong> The numbers must come from you: from people, tests, or answers of several models that your own
 program collected. Always send all of them. For a missing one the runtime makes up a number from the words of your text.</p>
 </div></section>
@@ -127,7 +128,8 @@ ask /v1/nexus/cogentic <span class="hljs-string">&#x27;{&quot;action&quot;: &quo
 <p>The plan contains <code>&quot;prior_failures&quot;:[&quot;round 1: drawing&quot;]</code>. The last answer holds the book of accepted steps:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"kind":"Lemma","receipt":"cgl_c5fde406917be3e6d8a59a83","source_attempt_id":"try-2","statement":"n*n + 2n + 1 = (n+1)*(n+1)","verified_in_round":2}</code></pre></div>
 <p><strong>The runtime checks the rules, not the mathematics.</strong> We also sent &quot;2 + 2 = 5&quot; with two yeses, and it was accepted. It
-calls no model and does not open the file named in <code>proof_ref</code>.</p>
+calls no model and does not open the file named in <code>proof_ref</code>. For proofs in the language Lean, <code>&quot;require_checker&quot;: true</code> in the
+problem also demands the receipt of a checking program. We did not try that.</p>
 </div></section>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Ask a safeguard first<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>A program that is about to do something risky can ask before it acts:</p>
@@ -193,9 +195,11 @@ record with a key that it made on this computer. Check it, with the <code>id</co
 </table></div>
 <aside class="callout honest"><p class="callout-title">What can go wrong</p><div class="callout-body">
 <ul>
-<li><strong>Proof sessions are gone after a restart.</strong> The runtime keeps at most 8 of them, in memory only.</li>
+<li><strong>Proof sessions are gone after a restart.</strong> The runtime keeps at most 8 of them, in memory only. When you start
+a ninth, one of the others is deleted.</li>
 <li><strong>A text carries no mark in itself.</strong> Copy it out of its folder and the record stays behind. PNG pictures and WAV sound
-carry the mark inside the file. Saving them in another format removes it.</li>
+carry the mark inside the file, and <code>POST /v1/nexus/production/verify-file</code> checks a copy of up to 1 MB. Saving them in
+another format removes the mark.</li>
 <li><strong>The signature says &quot;this installation&quot;, not a name.</strong> Others need your public key, from
 <code>GET /v1/nexus/production/signing-key</code>. It is not a C2PA certificate, the industry's standard for such marks. A build
 with that standard is <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md" rel="noopener noreferrer" class="src-link">tested</a>, but it is not

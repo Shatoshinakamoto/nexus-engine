@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sweep a long document · NEXUS Engine</title>
-<meta name="description" content="Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report.">
+<title>Ask about a long text in a web page · NEXUS Engine</title>
+<meta name="description" content="A web page that hands a text to the runtime piece by piece, asks one question and shows the answer, the sentence that proves it, and what every step read.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Sweep a long document">
-<meta property="og:description" content="Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report.">
+<meta property="og:title" content="Ask about a long text in a web page">
+<meta property="og:description" content="A web page that hands a text to the runtime piece by piece, asks one question and shows the answer, the sentence that proves it, and what every step read.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,21 +32,39 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html" aria-current="page">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Look at your running runtime</a></li><li><a href="../examples/router-and-tuner.html">Tool search, guessed words and device advice</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html" aria-current="page">Ask about a long text in a web page</a></li></ul></details>
 <details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Sweep a long document</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Ask about a long text in a web page</span></p>
 <article class="content prose">
-<h1 id="sweep-a-long-document">Sweep a long document</h1>
-<p>Small models read only a little at a time. A sweep cuts the document into slices, shows the model a few slices per
-cycle, and accepts an answer only if the quoted evidence is really in one of the slices it was shown. You get a
-grounded answer or an honest &quot;not found&quot;, never a confident invention.</p>
-<p><a href="../examples/apps/sweep/">Open the page</a> · tutorial: <a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a> ·
-visual: <a href="../lab/sweep-modes.html">Visual Lab: sweep modes</a></p>
+<h1 id="ask-about-a-long-text-in-a-web-page">Ask about a long text in a web page</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Used in Chromium on Linux in all four modes, with two small models. The archived run covers the step-by-step mode with the smaller one. Windows, Mac and other browsers were not tried.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sweep-modes.html">See it move: Reading a long document in parts, pass by pass</a><a class="pill" href="../reference/features/sweep-modes.html">Full reference: Sweep modes and configurable retrieval</a><a class="pill" href="../reference/commands/sweep.html">Full reference: nexus-runtime sweep</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>You look for one fact in a thick folder: you take out the few sheets that look right and stop when you have found it. This
+page lets a model work in the same way. The runtime cuts your text into pieces and shows the model a few at a time. This is
+called a <strong>sweep</strong>. The model must copy the sentence that proves its answer, and the runtime checks that this sentence is
+really in the text.</p>
+</div></aside>
+<p><a href="../examples/apps/sweep/">The page</a> opens here too, but it gets no answers on a public website. Start it from your own
+computer.</p>
+<h2 id="how-to-start-it">How to start it</h2>
+<ol>
+<li>Start the runtime with a model: <a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a>. A larger model
+works better, see below.</li>
+<li>With the source code, go to the folder of the page. Without it, copy the source below into <code>index.html</code> and <code>app.js</code> in an empty
+folder, and save <a href="../examples/apps/sweep/style.css">style.css</a> beside them.</li>
+<li>Start a small web server there (on Windows, <code>py</code> in place of <code>python3</code>):</li>
+</ol>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/sweep
+python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<ol start="4">
+<li>Open <code>http://127.0.0.1:8080/</code>, choose a model and press <strong>Run sweep</strong>.</li>
+</ol>
 <h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
-<p>A ten-paragraph staff handbook (1,830 characters, 5 slices of 400 characters) and the question &quot;What time does the
-Oslo office close on Fridays?&quot;. The answer, 16:30, is in slice <code>text#2</code>.</p>
+<p>The page brings its own text, an invented staff handbook. The question is &quot;What time does the Oslo office close on
+Fridays?&quot;, and the right answer is 16:30. The runtime made five pieces of the text and showed two at a time.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -57,34 +75,23 @@ Oslo office close on Fridays?&quot;. The answer, 16:30, is in slice <code>text#2
 </thead>
 <tbody>
 <tr>
-<td>Qwen2.5 0.5B q4_k_m</td>
-<td>until_answered, ranked, 2 slices per cycle</td>
-<td><code>exhausted</code>: 3 cycles, all <code>NOT FOUND</code>, 850 prompt tokens, 23.2 s</td>
+<td>Qwen2.5 0.5B</td>
+<td>all four</td>
+<td><strong>No answer.</strong> The right piece came first, but the model wrote &quot;NOT FOUND&quot; each time</td>
 </tr>
 <tr>
-<td>Qwen2.5 0.5B q4_k_m</td>
-<td>until_answered, ranked, 1 slice per cycle</td>
-<td><code>exhausted</code>: 5 cycles, all <code>NOT FOUND</code>, 32.8 s</td>
+<td>Qwen2.5 1.5B</td>
+<td><code>until_answered</code>, <code>incremental</code></td>
+<td>16:30, with the right sentence, after two of the five pieces</td>
 </tr>
 <tr>
-<td>Qwen2.5 0.5B q8_0</td>
-<td>until_answered, ranked, 1 slice per cycle</td>
-<td><code>exhausted</code>: 5 cycles, all <code>NOT FOUND</code>, 72.8 s</td>
-</tr>
-<tr>
-<td>Qwen2.5 0.5B q4_k_m in the page</td>
-<td>incremental, ranked, 2 per cycle</td>
-<td>two calls, <code>in_progress</code>, 80% coverage, no answer yet</td>
+<td>Qwen2.5 1.5B</td>
+<td><code>cycles</code> (two steps), <code>full</code></td>
+<td>16:30 too, but it read four and all five pieces</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout honest"><p class="callout-title">This small model does not find the answer, and the sweep says so</p><div class="callout-body">
-<p>Ranking worked (the Oslo slice was shown first) but the 0.5B model replied <code>NOT FOUND</code> to every slice. The sweep
-reported <code>exhausted</code> with <code>answer: null</code> and no unverified guess. That is the point of a grounded sweep: a weak model
-gives you &quot;not found&quot;, not a wrong time. With Llama 3.1 8B on the owner's PC the same sweep design answered 4 of 4
-questions correctly in the first cycle, with no wrong stops (run
-<code>HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a</code>, see <a href="../reference/features/sweep-modes.html">sweep modes</a>).</p>
-</div></aside>
+<p>This is the recorded answer of the smaller model:</p>
 <div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/v1/nexus/sweep/run</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;What time does the Oslo office close on Fridays?&quot;</span><span class="hljs-punctuation">,</span>
@@ -192,7 +199,19 @@ questions correctly in the first cycle, with no wrong stops (run
     <span class="hljs-punctuation">}</span>
   <span class="hljs-punctuation">}</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
-<h2 id="the-page">The page</h2>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md" rel="noopener noreferrer" class="src-link">An older run of the page</a> with this model, in <code>incremental</code> mode,
+had no answer after two steps either.</p>
+<h2 id="how-it-works">How it works</h2>
+<ul>
+<li>The page sends the whole text, the question and the choices in one request. By default the runtime sorts the pieces:
+those that share the most words with the question come first.</li>
+<li><code>until_answered</code> stops at the first answer with a proof. <code>cycles</code> and <code>full</code> go on, and the most frequent accepted answer wins.</li>
+<li><code>incremental</code> does one step for each click. The runtime returns a saved state, and <strong>Continue</strong> sends it back. If you change the text
+or the question in between, the runtime refuses the state.</li>
+<li>&quot;Not verified&quot; means: the model gave an answer, but its sentence is not in the text. It may still be right.</li>
+<li>The page talks only to your own computer (CWE-918) and shows all answers as plain text (CWE-79).</li>
+</ul>
+<h2 id="the-source">The source</h2>
 <div class="code code-file" data-lang="html" data-title="examples/apps/sweep/index.html"><div class="code-title">examples/apps/sweep/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
 <span class="hljs-comment">&lt;!--
   NEXUS example app 5: &quot;sweep&quot; (find an answer in a document longer than the model can read at once).
@@ -276,7 +295,6 @@ questions correctly in the first cycle, with no wrong stops (run
 <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/sweep/index.html"><code>site/examples/apps/sweep/index.html</code></a>, read at build time.</p>
-<h2 id="the-javascript">The JavaScript</h2>
 <div class="code code-file" data-lang="javascript" data-title="examples/apps/sweep/app.js"><div class="code-title">examples/apps/sweep/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
  * NEXUS example app 5: &quot;sweep&quot; — app.js
  *
@@ -437,14 +455,23 @@ $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title 
   <span class="hljs-title function_">say</span>(<span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>, $(<span class="hljs-string">&#x27;connStatus&#x27;</span>));
 }
 <span class="hljs-keyword">else</span> $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">click</span>();</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/sweep/app.js"><code>site/examples/apps/sweep/app.js</code></a>, read at build time.</p>
-<h2 id="how-a-sweep-decides">How a sweep decides</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/6e93cecb25a29f4f-dark.svg" title="Open the diagram at full size"><img src="../diagrams/6e93cecb25a29f4f-dark.svg" alt="Sweep decision flow" loading="lazy"></a><a class="only-light" href="../diagrams/6e93cecb25a29f4f-light.svg" title="Open the diagram at full size"><img src="../diagrams/6e93cecb25a29f4f-light.svg" alt="Sweep decision flow" loading="lazy"></a></figure>
+<aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">
+<ul>
+<li><strong>It does not promise a right answer.</strong> The check proves that the sentence exists, not that it answers your question.
+<a href="../tutorials/sweep-long-documents.html">The tutorial</a> shows a wrong answer that passed.</li>
+<li>It takes plain text up to 200,000 characters, no PDF.</li>
+<li>It waits ten minutes for one request. On a slow computer, choose <code>incremental</code> for a long text.</li>
+<li>You see nothing until a request is finished.</li>
+</ul>
+</div></aside>
+<p>Next: <a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a>, or
+<a href="../learn/sweep-modes.html">how sweeps work and how well</a>.</p>
 
 </article>
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/semantic-search.html"><span>Previous</span>Search notes by meaning</a><a class="pager-next" href="../examples/stream-chat-python.html"><span>Next</span>Stream a chat answer from Python</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li><li class="toc-l2"><a href="#how-a-sweep-decides">How a sweep decides</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

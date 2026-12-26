@@ -41,22 +41,21 @@
 <details class="side-group" open><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html" aria-current="page">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>More commands of the terminal program nexus</span></p>
 <article class="content prose">
 <h1 id="more-commands-of-the-terminal-program-nexus">More commands of the terminal program nexus</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All parts have automated tests on Linux. Only nexus schedule also has an archived run on a Windows PC, none was tried on a Mac, and no archived run measures how much plan files or roles help a real model.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-schedule.html">Full reference: nexus schedule: scheduled agent tasks, local only</a><a class="pill" href="../reference/features/nexus-usage.html">Full reference: nexus usage: token and cost ledger view</a><a class="pill" href="../reference/features/plan-files.html">Full reference: Plan files</a><a class="pill" href="../reference/features/agent-roster.html">Full reference: Agent roster: specialist roles imported as data</a><a class="pill" href="../reference/features/runbook-team-templates.html">Full reference: Runbook team templates</a><a class="pill" href="../reference/features/nexus-challenge.html">Full reference: nexus --challenge</a><a class="pill" href="../reference/features/lean-checker.html">Full reference: nexus lean: Lean 4 proof checker and Cogentic receipts</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All parts have automated tests on Linux, only nexus schedule also has an archived run on a Windows PC, none was tried on a Mac, and no archived run measures how much plan files or roles help a real model.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-schedule.html">Full reference: nexus schedule: scheduled agent tasks, local only</a><a class="pill" href="../reference/features/nexus-usage.html">Full reference: nexus usage: token and cost ledger view</a><a class="pill" href="../reference/features/plan-files.html">Full reference: Plan files</a><a class="pill" href="../reference/features/agent-roster.html">Full reference: Agent roster: specialist roles imported as data</a><a class="pill" href="../reference/features/runbook-team-templates.html">Full reference: Runbook team templates</a><a class="pill" href="../reference/features/nexus-challenge.html">Full reference: nexus --challenge</a><a class="pill" href="../reference/features/lean-checker.html">Full reference: nexus lean: Lean 4 proof checker and Cogentic receipts</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p><a href="terminal-agent.html"><code>nexus</code></a> is a program for the command line that lets a model on your own computer work in one
-folder. This page shows what else it can do. Think of a helper in a workshop: you can give the helper a timetable, a
-notebook, a job description, and an inspector who looks at the work before it counts as done. Nothing here runs until
-you ask for it.</p>
+folder. This page shows what else it can do. Think of a helper in a workshop: you can add a timetable, a notebook, a job
+description, and an inspector who looks at the work before it counts as done. Nothing here runs until you ask for it.</p>
 </div></aside>
-<p>You need the source code for all of it: the public download holds no <code>nexus</code>. How to build it stands in
-<a href="terminal-agent.html">the guide to the terminal agent</a>.</p>
+<p>You need the source code: the public download holds no <code>nexus</code>. <a href="terminal-agent.html">The guide to the terminal agent</a>
+shows how to build it.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -114,24 +113,25 @@ you ask for it.</p>
 <h2 id="jobs-at-set-times-nexus-schedule">Jobs at set times: nexus schedule</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus schedule add --every 1d --endpoint http://127.0.0.1:11436 --model NAME --root ./my-project <span class="hljs-string">&quot;List every TODO comment&quot;</span>
 nexus schedule run-due      <span class="hljs-comment"># runs what is due, then ends</span>
-nexus schedule <span class="hljs-built_in">log</span> ID       <span class="hljs-comment"># what happened</span></code></pre></div>
+nexus schedule <span class="hljs-built_in">log</span> ID       <span class="hljs-comment"># when it ran, how it ended, the session</span>
+nexus sessions show SESSION <span class="hljs-comment"># the answer itself</span></code></pre></div>
 <p><code>add</code> prints a short code, the ID. The time between two runs can be 5 minutes to 30 days. The first run comes after one
 such period, or at the next <code>run-due</code> with <code>--now</code>.</p>
-<p><strong>Something has to start the jobs.</strong> Either let the timer of your system (cron, a systemd timer, the Windows Task
-Scheduler) call <code>nexus schedule run-due</code> regularly, or leave <code>nexus schedule loop</code> running. It looks every minute.</p>
+<p><strong>Something has to start the jobs.</strong> Let the timer of your system (cron, a systemd timer, the Windows Task Scheduler)
+call <code>nexus schedule run-due</code> regularly, or leave <code>nexus schedule loop</code> running. It looks every minute.</p>
 <p>Nobody sits at the screen during such a run. So each question is answered with no and written into the log. You can go on
-by hand with <code>nexus --resume SESSION</code>. With <code>--mode auto-edit</code>, changes to files are made without a question. If
-several runs were missed while the computer was off, the job runs once, not several times. <code>pause ID</code>, <code>resume ID</code> and
-<code>rm ID</code> do what they say.</p>
+by hand with <code>nexus --resume SESSION</code>. Two things happen without a question, because you chose them beforehand: changes to
+files with <code>--mode auto-edit</code>, and your own test command after <code>--check</code>. If several runs were missed while the computer
+was off, the job runs once, not several times. <code>pause ID</code>, <code>resume ID</code> and <code>rm ID</code> do what they say.</p>
 <h2 id="tokens-and-cost-nexus-usage">Tokens and cost: nexus usage</h2>
 <p>A <strong>token</strong> is a piece of a word. <code>nexus usage</code> adds up the tokens of your saved runs, per model and per day, for the last
 30 days (<code>--days 0</code> for all). The answer is JSON, a text form for programs, and holds no text of your tasks.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">echo</span> <span class="hljs-string">&#x27;{&quot;currency&quot;:&quot;USD&quot;,&quot;models&quot;:{&quot;NAME&quot;:{&quot;input_per_mtok&quot;:3,&quot;output_per_mtok&quot;:15}}}&#x27;</span> &gt; prices.json
 nexus usage --days 7 --prices prices.json</code></pre></div>
-<p>The numbers in the file are prices for a million tokens. You write them yourself, NEXUS does not fetch any. A model
-without a price gets no cost, and <code>--local-free</code> counts it as free. Not counted are chats in the desktop, runs with <code>--no-save</code>, and
-servers that report no tokens. NEXUS Desktop shows the
-same runs in <strong>Develop</strong>, <strong>Agents &amp; swarm</strong>, card <strong>Usage</strong>. There, a model without a price counts as free.</p>
+<p>The numbers in the file are prices for a million tokens. You write them yourself. A model without a price gets no cost,
+and <code>--local-free</code> counts it as free. Not counted are chats in the desktop and runs with <code>--no-save</code>. Runs on a server
+that reports no tokens count as 0. NEXUS Desktop shows the same runs in <strong>Develop</strong>, <strong>Agents &amp; swarm</strong>, card <strong>Usage</strong>.
+There, a model without a price counts as free.</p>
 <h2 id="plan-files">Plan files</h2>
 <p>A model has a short memory: in a long run, old steps are cut away. With <code>--plan-files</code> the notes live in a folder
 <code>.nexus-plan</code> in your project:</p>
@@ -144,44 +144,48 @@ same runs in <strong>Develop</strong>, <strong>Agents &amp; swarm</strong>, card
 without asking you, even in the mode <code>plan</code>. <code>--resume</code> finds the folder again and goes on with it.</p>
 <h2 id="roles-and-teams">Roles and teams</h2>
 <p>A <strong>role</strong> is a text that says &quot;you are a specialist for this&quot;. The source code holds 283 of them, from the open project
-agency-agents. Import them once, from the folder <code>nexus-engine</code> (Linux paths):</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p ~/.local/share/dev.nexusengine.nexus-desktop/roles
-nexus-catdb --db roles.catdb roles import --from third_party/agency-agents \
+agency-agents. Import them once, from the folder <code>nexus-engine</code>. The first line needs the folder <code>nexus-database</code> beside
+it (Linux paths):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-catdb
+<span class="hljs-built_in">mkdir</span> -p ~/.local/share/dev.nexusengine.nexus-desktop/roles
+./target/release/nexus-catdb --db roles.catdb roles import --from third_party/agency-agents \
   --out ~/.local/share/dev.nexusengine.nexus-desktop/roles/roster.json
 nexus agents engineering                                <span class="hljs-comment"># list the roles of one division</span>
-nexus-catdb --db roles.catdb roles pick <span class="hljs-string">&quot;plan our product launch&quot;</span>   <span class="hljs-comment"># suggestions</span></code></pre></div>
-<p>The file named after <code>--out</code> must not exist yet. Then add <code>--agent NAME</code> to a task. The role is only text in front of the instructions. It cannot give the model more
-tools or fewer questions.</p>
+./target/release/nexus-catdb --db roles.catdb roles pick <span class="hljs-string">&quot;plan our product launch&quot;</span>   <span class="hljs-comment"># suggestions</span></code></pre></div>
+<p>The file named after <code>--out</code> must not exist yet. Then add <code>--agent NAME</code> to a task, and again after <code>--resume</code>. The role
+is only text in front of the instructions. It cannot give the model more tools or fewer questions.</p>
 <p>Choose the role yourself. In a test with 184 tasks the built-in search
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md" rel="noopener noreferrer" class="src-link">named the right division for 123, about 67 %</a>. The goal
-was 80 %, so nothing is assigned automatically.</p>
+was 80 %, so NEXUS never picks one for you.</p>
 <p>A <strong>team</strong> is a plan with several roles. Four are included: <code>startup-mvp</code>, <code>enterprise-feature</code>, <code>incident-response</code> and
-<code>marketing-campaign</code>. In the folder <code>nexus-engine</code>, <code>nexus team show startup-mvp</code> prints one. <code>nexus team deploy startup-mvp --project ID</code> puts one item
-per stage on the board of the <a href="develop-and-coordinator.html">Develop view</a>. It starts no agent. For agents that really
-work side by side, see <a href="teams.html">Agents that work as a team</a>.</p>
+<code>marketing-campaign</code>. In the folder <code>nexus-engine</code>, <code>nexus team show startup-mvp</code> prints one.
+<code>nexus team deploy startup-mvp --project ID</code> puts one item per stage on the board of the
+<a href="develop-and-coordinator.html">Develop view</a>, which also shows the ID of your project. It starts no agent. For agents that
+work side by side, see <a href="teams.html">teams</a>.</p>
 <h2 id="independent-check-nexus---challenge">Independent check: nexus --challenge</h2>
-<p>A model can say &quot;done&quot; when it is not. It can also change the test instead of the program. A <strong>challenge</strong> is a small
-file that guards against both:</p>
+<p>A model can say &quot;done&quot; too early, or change the test instead of the program. A <strong>challenge</strong> is a small file that guards
+against both:</p>
 <div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
  <span class="hljs-attr">&quot;frozen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;spec.md&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;tests/test_api.py&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
  <span class="hljs-attr">&quot;checkers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unit&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;argv&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;pytest&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;-q&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;tests&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span></code></pre></div>
 <ol>
-<li><strong>Frozen files</strong> cannot be edited by the model. If one has changed all the same when the model says &quot;done&quot;, the run is refused.</li>
+<li><strong>Frozen files</strong> cannot be edited by the model. If one has changed all the same when the model says &quot;done&quot;, the run is
+refused.</li>
 <li><strong>Checkers</strong> are your commands, at most eight. When the model says &quot;done&quot;, all of them run.</li>
 <li>If one fails, the model gets its output and goes on working. The report names each result.</li>
 </ol>
 <p>A checker is not told which model did the work, and it gets none of the keys in your environment variables.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus --endpoint http://127.0.0.1:11436 --model NAME --challenge challenge.json <span class="hljs-string">&quot;Make the API tests pass&quot;</span></code></pre></div>
-<p>Freeze the checking script too: a script that the model may edit is not independent. After <code>--resume</code> you must name the
-challenge again.</p>
+<p>Freeze the checking script too, or the model may edit it. After <code>--resume</code>, name the challenge again.</p>
 <h2 id="checking-a-proof-nexus-lean">Checking a proof: nexus lean</h2>
-<p><a href="https://lean-lang.org" rel="noopener noreferrer" class="ext">Lean</a> is a program that checks mathematical proofs step by step. You write the statement, with the word <code>sorry</code>
-where the proof belongs. A model or a person writes the solution.</p>
+<p><a href="https://lean-lang.org" rel="noopener noreferrer" class="ext">Lean</a> is a program that checks mathematical proofs step by step. You write the statement, with the
+word <code>sorry</code> where the proof belongs. A model or a person writes the solution.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus lean check --challenge challenge.lean --solution solution.lean</code></pre></div>
-<p>NEXUS lets Lean compile both, compares each statement, and has Lean's <strong>kernel</strong>, its small trusted core, go through the
-whole proof again. Only Lean's three standard basic assumptions are allowed. A solution that still says <code>sorry</code>, adds an
-assumption or proves something weaker is refused. The result is kept with fingerprints of both files. It says that a
-machine checked the proof, not that a person did.</p>
+<p>NEXUS lets Lean compile both and compares your theorems and definitions with those of the solution. Then Lean's
+<strong>kernel</strong>, its small trusted core, checks everything again that the solution adds. Libraries such as Mathlib are trusted
+as they are. Only Lean's three standard basic assumptions are allowed. A solution is refused if it still says <code>sorry</code>,
+adds an assumption or proves a theorem that differs from yours. The result is kept with fingerprints of both files. It
+says that a machine checked the proof, not that a person did.</p>
 <p><code>nexus lean mcp</code> offers the same check to other agents as a tool.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
@@ -211,7 +215,7 @@ without one (NIST SC-39).</li>
 <tr>
 <td><code>run-due</code> started by the Windows Task Scheduler</td>
 <td>Windows 11 PC</td>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link">8 of 8 checks passed</a></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link">8 of 8 checks passed</a>, but <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed/NOTES.md" rel="noopener noreferrer" class="src-link">the list of jobs was open to other accounts</a></td>
 </tr>
 <tr>
 <td>Proof check with the large library Mathlib</td>
@@ -227,11 +231,15 @@ without one (NIST SC-39).</li>
 </table></div>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li><strong>Windows has no sandbox for these commands.</strong> <code>nexus lean</code> refuses there unless you allow it with <code>--sandbox off</code>.
-Checkers of a challenge run with your own rights, and <code>nexus</code> says so before it starts.</li>
+<li><strong>No sandbox on Windows, nor on Linux without bubblewrap.</strong> <code>nexus lean</code> refuses there unless you allow it with
+<code>--sandbox off</code>. Checkers of a challenge run with your own rights, and <code>nexus</code> says so before it starts. The sandbox on
+a Mac is untested.</li>
+<li><strong>The list of jobs on Windows.</strong> Other accounts could change it when the data folder lay on a second drive. NEXUS now
+locks the file, but no archived run shows that on Windows yet. Keep the folder where only you can write.</li>
+<li><strong>Your own types in a Lean challenge are not compared in detail.</strong> Use types from Lean or its library.</li>
 <li><strong>Scheduled runs are plain.</strong> They use no roles, plan files, challenges or tools of other programs, and the desktop has no
 view for them.</li>
-<li><strong>Benefit not measured.</strong> No archived run shows that plan files or roles make a real model's work better.</li>
+<li><strong>Benefit not measured.</strong> No archived run shows that plan files or roles help a real model.</li>
 <li><strong>A check is as good as you write it.</strong> If your tests miss a fault, the challenge misses it too.</li>
 </ul>
 </div></aside>

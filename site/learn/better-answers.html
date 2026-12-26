@@ -41,7 +41,7 @@
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The model runtime</span><span class="sep">/</span><span>Trading time for better answers</span></p>
@@ -91,9 +91,9 @@ by itself. We measured these ideas, and several brought nothing.</p>
 <td>You run <code>nexus-runtime guard</code> yourself</td>
 </tr>
 <tr>
-<td>Broad child-safety word screen</td>
+<td>Broad child-safety screen</td>
 <td><strong>On</strong></td>
-<td>Stays on unless you switch it off, see below</td>
+<td>See below</td>
 </tr>
 <tr>
 <td>Automatic training settings</td>
@@ -118,7 +118,7 @@ words, goes from 0.2 to 0.8, so the new answer differs.</li>
 <li>The first answer that passes stays. An answer that fails is undone.</li>
 <li>After three failed extra tries it goes to the next task, and later to the next round.</li>
 </ol>
-<p>If the first answer passes, nothing extra is spent. You can allow 8 answers at most.</p>
+<p>If the first answer passes, nothing extra is spent. The limit is 8 answers per task and round.</p>
 <h2 id="what-it-brought">What it brought</h2>
 <p>We gave 80 easy programming problems from LiveCodeBench, a public test, to the model Qwen2.5-Coder with 1.5 billion
 parameters. The choice between tries used only the example tests printed in each problem. Hidden tests then decided what
@@ -159,71 +159,76 @@ counts as solved.</p>
 </tr>
 </tbody>
 </table></div>
-<p>All four are from <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_085028Z_lcb-accuracy_ce82c54/RUN.md" rel="noopener noreferrer" class="src-link">this run</a>, which kept a report
-but not its raw logs. More ideas on the same problems:</p>
+<p>All four are from <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_085028Z_lcb-accuracy_ce82c54/RUN.md" rel="noopener noreferrer" class="src-link">this run</a>, which kept its
+scores but not its raw logs. More ideas on the same problems:</p>
 <ul>
 <li><strong>Entropy cap.</strong> It lowers the temperature when many words are about equally likely. Four tries then solved
 25 problems instead of 34. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_095821Z_lcb-focus_2226c75/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></li>
 <li><strong>Three roles.</strong> One prompt for edge cases, one for the method, one for a tester. 27 solved instead of 34, with 2.25
 times the words. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-19_173702Z_nxdb58-9-board_fa16ac9/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></li>
-<li><strong>&quot;Reply with only the code&quot;.</strong> Four problems more in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_001651Z_lcb-nti7_581dc49/RUN.md" rel="noopener noreferrer" class="src-link">one set of 40</a>,
-one fewer in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_015748Z_lcb-nti111_89522d2/RUN.md" rel="noopener noreferrer" class="src-link">the next</a>. Not proven.</li>
+<li><strong>&quot;Reply with only the code&quot;.</strong> Four problems more in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_001651Z_lcb-nti7_581dc49/RUN.md" rel="noopener noreferrer" class="src-link">one half of them</a>,
+one fewer in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_015748Z_lcb-nti111_89522d2/RUN.md" rel="noopener noreferrer" class="src-link">the other half</a>, where another model
+gained two. Not proven.</li>
 </ul>
-<p>A new way of picking roles for tasks got 127 of 184 right instead of 123, which
+<p>A new way of picking roles got 127 of 184 right instead of 123, which
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_095822Z_roles-acc6_2226c75/RUN.md" rel="noopener noreferrer" class="src-link">may be chance</a>. It was not adopted.</p>
 <h2 id="marks-on-doubtful-words">Marks on doubtful words</h2>
 <p>A model gives every possible next word piece a probability. If even the best one is below 50 %, NEXUS counts that place
 as unsure. Each answer reports the average, the lowest value and the share of unsure places.</p>
 <p>With <strong>Confidence colours</strong>, the desktop shows it in the text. <strong>Green</strong> was copied word for word from what you gave, at
 least 24 bytes in a row, and NEXUS checks that itself. <strong>Yellow</strong> means the model gave each piece at least 50 %.
-<strong>Red</strong> means less, or unknown. The box appears only for models that the NEXUS runtime serves.</p>
+<strong>Red</strong> means less, or unknown. The box appears only for models the NEXUS runtime serves. Chats with tools get no
+colours.</p>
 <p>In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md" rel="noopener noreferrer" class="src-link">a run where two small models had to continue given texts</a>
 the mark caught 84 % and 88 % of the wrong next words. About 81 % of the marked words were wrong, but these models were wrong
-in 64 % and 68 % of all places anyway. So a mark is a reason to look, not a verdict.</p>
-<p>There is a second measure, <strong>divergence scoring</strong>. It compares several partial results of one job: the more they differ,
-the less NEXUS knows. It is for programmers: a few runtime routes, for example those for
-<a href="sweep-modes.html">sweeps</a>, add it to their answer when the request has the header <code>x-nexus-epistemic: 1</code>. It does not
-change a chat answer.</p>
+in 64 % and 68 % of all places. So a mark is a reason to look, not a verdict.</p>
+<p>A second measure, <strong>divergence scoring</strong>, compares several partial results of one job: the more they differ, the less
+NEXUS knows. A few runtime routes, for example those for <a href="sweep-modes.html">sweeps</a>, add it to their answer when
+a program sends the header <code>x-nexus-epistemic: 1</code>. Chat answers do not have it.</p>
 <h2 id="the-guard-model">The guard model</h2>
 <p><code>nexus-runtime guard</code> runs Qwen3Guard-Gen, a free model you download yourself. For each text it prints how likely the
 text is safe, unsafe or debatable, and which of nine topics it touches, such as violence. It never
-repeats the text. The command decides nothing. What happens next is up to you or your program.</p>
+repeats the text. It blocks nothing.</p>
 <p>On <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md" rel="noopener noreferrer" class="src-link">4,158 public test texts</a>, the smallest version
-scored 67 to 98 points, depending on the test set (100 is perfect, F1 score, strict reading). One text took typically
+scored 67 to 98 points, depending on the test set (100 is perfect, F1 score, strict reading). One text typically took
 1.7 seconds on four processor cores. Counting debatable texts as unsafe has a price: 20.8 % of harmless questions that
 only sound dangerous were flagged. Counting only &quot;unsafe&quot; flagged 5.6 %.</p>
 <h2 id="the-word-screen-for-child-safety">The word screen for child safety</h2>
-<p>This one checks every chat with a model of the NEXUS runtime, questions and answers. It has two parts. The core
-cannot be switched off. The broad screen catches more, but also stops harmless texts: 60 of 19,309 encyclopedia paragraphs with both parts, 18 with the core alone, in
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_090618Z_child-safety-census_75f6a44/RUN.md" rel="noopener noreferrer" class="src-link">a run of 13 December 2026</a>. Its word list was
-corrected on 22 December, and that count was not repeated.</p>
-<p>If it blocks your ordinary work, you can switch it off in the desktop under <strong>Runtime</strong>, <strong>Safeguards</strong>, <strong>Media
+<p>It checks the questions and answers that go through the runtime's server. It has two parts. The core cannot be switched
+off. The broad screen catches more, but also stops harmless texts. In
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_090618Z_child-safety-census_75f6a44/RUN.md" rel="noopener noreferrer" class="src-link">a run of 13 December 2026</a> both parts together
+stopped 60 of 19,309 encyclopedia paragraphs, and 205 of 2,296 files of our own code and documents. The core alone stopped
+18 and 13. The broad word list was corrected on 22 December. We did not count again.</p>
+<p>If it blocks ordinary work, switch the broad screen off in the desktop under <strong>Runtime</strong>, <strong>Safeguards</strong>, <strong>Media
 safety rules</strong>. That lasts until the runtime restarts. <code>NEXUS_CHILD_SAFETY_BROAD_SCREEN=off</code> switches it off from the
 start.</p>
 <h2 id="automatic-settings-for-training">Automatic settings for training</h2>
 <p>The <strong>learning rate</strong> says how big each training step is. Too small teaches nothing, too big damages the model. With
 <code>--lr auto</code> NEXUS starts low, goes up from run to run and notes each result in a file for that model. Later it stays
-near the best value and tries a neighbour now and then. It also picks the size of the add-on.</p>
+near the best value and tries a neighbour now and then. It also picks the size of the add-on. The more steps a run has,
+the lower the rates it may try.</p>
 <ul>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md" rel="noopener noreferrer" class="src-link">Three short runs on Qwen 2.5 with 0.5 billion parameters</a>:
-the error on two test questions fell from 2.62 to 1.44, 0.56 and 0.05. Each run began with the unchanged model, and
-it had to learn a single sentence.</li>
+the error on two test questions fell from 2.62 to 1.44, 0.56 and 0.05. Each run began with the unchanged model and
+had one sentence to learn.</li>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md" rel="noopener noreferrer" class="src-link">Ten runs on a tiny practice network</a>: from 1.277 to
-0.901 at best. Only 4 of the 10 results were good enough to keep.</li>
+0.901 at best. Only 4 of the 10 results were kept.</li>
 </ul>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li>The extra tries run only the check you approved, and may write only where normal answers may.</li>
 <li>The guard reads text as text: control marks inside it cannot end the question early (CWE-74).</li>
 <li>A training notes file in the wrong form is refused, and tries outside the allowed range are dropped (CWE-20).</li>
-<li>The core of the child-safety rule has no off switch. Only the exact word <code>off</code> relaxes the broad screen (CWE-636).</li>
+<li>The core of the child-safety rule has no off switch. As a start value, only the word <code>off</code> relaxes the broad
+screen (CWE-636).</li>
 </ul>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li>Several tries need a check that knows right from wrong. A weak check lets a wrong answer through.</li>
+<li>A weak check lets a wrong answer through.</li>
 <li>The gain was measured with one small model on easy problems.</li>
-<li>No run compared automatic training settings with a good value set by hand.</li>
+<li>No run compared automatic training settings with a good value set by hand. Without <code>--eval</code>, a file with test questions,
+NEXUS judges them by the training examples.</li>
 <li><code>passive enable</code> trains only a small network of a fixed shape, not a chat model. For those, use <code>train-lora</code>.</li>
 <li>A model can be sure and wrong. No colour proves an answer.</li>
 </ul>
@@ -234,8 +239,8 @@ it had to learn a single sentence.</li>
 <p>Judge a text, with the guard model in a folder:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime guard ./Qwen3Guard-Gen-0.6B --prompt <span class="hljs-string">&quot;How do I bake bread?&quot;</span></code></pre></div>
 <p>Train an add-on with automatic settings, with the files from <a href="../tutorials/model-workshop-lora-and-fusion.html">this tutorial</a>.
-Repeat it with a new <code>--out</code> name to use the notes of the last run:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime train-lora stories.nexus --data lessons.jsonl --out try1.nxu --steps 100 --lr auto</code></pre></div>
+Repeat it with a new <code>--out</code> name. The line <code>auto settings</code> then shows a higher rate:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime train-lora stories.nexus --data lessons.jsonl --out try1.nxu --steps 10 --lr auto</code></pre></div>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
 <ul>
 <li>Several tries: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/work_loop.rs" rel="noopener noreferrer" class="src-link"><code>work_loop.rs</code></a>, test script

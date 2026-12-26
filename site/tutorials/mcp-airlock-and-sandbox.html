@@ -34,8 +34,8 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
 <details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html" aria-current="page">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Open a PyTorch model safely, and what the desktop app can do</a></li></ul></details>
 <details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
@@ -57,7 +57,7 @@ from a chat answer in a closed box.</p>
 <li>Three terminals. No model is needed: here you play its part and ask for the tools yourself.</li>
 </ul>
 <p>The commands are for Linux and should work on a Mac. On Windows, NEXUS Desktop does steps 1 and 2
-<a href="../learn/tool-calls.html">with buttons</a>.</p>
+<a href="../learn/tool-calls.html">with buttons</a>. It is not in the public download either.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -107,7 +107,8 @@ export NEXUS_MCP_APPROVAL_TOOLS=files:write_file
 export NEXUS_ALLOW_WRITE_TOOLS=files:write_file
 END</span></code></pre></div>
 <p>Two secrets are made. The first lets the proxy ask the gateway. The second, in <code>approver.txt</code>, is for saying yes and
-is not in the settings that the proxy gets. The file tool brings more tools, but only the two on the list may run.</p>
+is not in the settings that the proxy gets. The file tool brings more tools, but only the two on the list may run. The
+last line of the settings allows the one that writes. Without it the proxy refuses it.</p>
 </div></section>
 <section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Start the gateway and the proxy<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p><strong>Terminal 1</strong>, in the folder <code>nexus-engine</code>. The first two lines are needed only once:</p>
@@ -116,7 +117,8 @@ npm run build --workspace @nexus-engine/mcp-gateway
 . ~/nexus-tools/settings.sh
 NEXUS_MCP_APPROVER_TOKEN=$(<span class="hljs-built_in">cat</span> ~/nexus-tools/approver.txt) npm run start --workspace @nexus-engine/mcp-gateway</code></pre></div>
 <p>It prints <code>NEXUS MCP Gateway listening on 127.0.0.1:11437; 1 configured server(s)</code>.</p>
-<p><strong>Terminal 2</strong>, in the same folder. The proxy passes the calls on and stores long results:</p>
+<p><strong>Terminal 2</strong>, in the same folder. The proxy passes the calls on and stores long results. If a proxy from another
+tutorial still runs, stop it first:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-proxy --bin nexus-proxy
 . ~/nexus-tools/settings.sh
 ./target/release/nexus-proxy --db-path ~/nexus-tools/state.db</code></pre></div>
@@ -171,9 +173,10 @@ line 1235: step finished</code></pre></div>
 <p><code>tail:2</code> gives the last two lines.</p>
 </div></section>
 <section class="step" id="step-7" data-step="7"><h3 class="step-title"><span class="step-num">7</span>Run code from a chat answer in a box<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Save an answer that contains a Python block as <code>answer.md</code>. Build the program <code>nexus</code> in the folder
-<code>nexus-engine/claude-rust</code>, then run the block:</p>
+<p>Build the program <code>nexus</code> in the folder <code>nexus-engine/claude-rust</code>. The second line makes a small answer with a Python
+block, in place of a real one from a model. The third runs the block:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p claude-rust-core --release --bin nexus
+<span class="hljs-built_in">printf</span> <span class="hljs-string">&#x27;Try this:\n\n```python\nprint(6 * 7)\n```\n&#x27;</span> &gt; ~/nexus-tools/answer.md
 ./target/release/nexus run-code ~/nexus-tools/answer.md</code></pre></div>
 <p>It shows the code, asks &quot;Run this code block in the sandbox?&quot;, and runs it only after your yes, in an empty folder that is
 deleted afterwards and without network. We did not repeat this step for this page.</p>
@@ -211,7 +214,8 @@ computer without a box.</p>
 <ul>
 <li>The file tool itself runs with your rights, without a box. The gateway only decides which calls reach it. Use tools
 you trust.</li>
-<li>A result that comes through the gateway is stored as one long line. There <code>lines:</code> and <code>regex:</code> do not help; <code>bytes:0-2000</code> does.</li>
+<li>A result that comes through the gateway is stored as one long line, so <code>lines:</code> and <code>regex:</code> give back all of it.
+<code>bytes:0-2000</code> gives the beginning, and <code>jsonpath:$.content[0].text</code> the plain text.</li>
 <li>Stored results have no end date here. They stay in the database <code>state.db</code> until you delete the folder <code>nexus-tools</code>.</li>
 <li>The waiting call speaks of NEXUS Desktop. Without it you answer as in step 4.</li>
 <li>On Windows, archived runs cover <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md" rel="noopener noreferrer" class="src-link">the link between proxy and gateway</a>, not these steps.</li>

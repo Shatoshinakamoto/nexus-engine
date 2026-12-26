@@ -90,6 +90,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/memory-and-learning.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/mid-prompt-injection.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/model-detection-and-unx.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/model-library.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/model-production-growth-and-dp.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/native-backends-and-backports.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/network-training.html</loc></url>
@@ -246,6 +247,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lmstudio-api.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-diagnostics.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-only-http.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-request-gate.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lora-data-handover.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-nx.html</loc></url>

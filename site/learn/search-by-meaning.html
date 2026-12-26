@@ -41,7 +41,7 @@
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The model runtime</span><span class="sep">/</span><span>Search by meaning</span></p>
@@ -103,7 +103,7 @@ the tutorial <a href="../tutorials/semantic-search.html">Search your own notes b
 <tr>
 <td>Embeddings through the proxy, <code>127.0.0.1:11435</code></td>
 <td>On</td>
-<td>Only <code>POST /api/embed</code>. The proxy hands it to the address in <code>--ollama-url</code>, normally Ollama and not the NEXUS runtime</td>
+<td>Only <code>POST /api/embed</code>. It goes on to the address in <code>--ollama-url</code>, normally Ollama and not the runtime</td>
 </tr>
 </tbody>
 </table></div>
@@ -156,14 +156,14 @@ runtime reads it as it is.</p>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132945Z_runtime-rerank_f151346/RUN.md" rel="noopener noreferrer" class="src-link">Compared with a second program</a></td>
 </tr>
 <tr>
-<td>nomic-embed-text v2, Jina v2 and ModernBERT for embeddings</td>
+<td>Jina v2 (English) and ModernBERT for embeddings</td>
 <td>Embeddings</td>
 <td>The code reads them. No archived run with a real file</td>
 </tr>
 <tr>
-<td>jina-bert-v3, neo-bert, T5 encoders</td>
-<td>Embeddings</td>
-<td>Refused by name</td>
+<td>bge-m3, bge-reranker-v2-m3, nomic-embed-text v2, Qwen3-Reranker, jina-bert-v3, neo-bert, T5 encoders</td>
+<td>Both kinds</td>
+<td>Refused with an error</td>
 </tr>
 </tbody>
 </table></div>
@@ -174,7 +174,8 @@ runtime reads it as it is.</p>
 <code>&quot;prompt_variant&quot;: &quot;query&quot;</code> for questions. The runtime then writes the words that the model expects.
 <code>/api/embed</code> treats every text as a passage.</li>
 <li><strong>The text is cut into tokens</strong> (words or parts of words). A text that is too long for the model is cut off.</li>
-<li><strong>The whole model reads it</strong>, and its results for all tokens become one list of numbers.</li>
+<li><strong>The whole model reads it.</strong> One list of numbers comes out: the average over all tokens, or, with Qwen3-Embedding, the
+result for the last token.</li>
 <li><strong>The list is scaled to length 1</strong>, so that two lists are compared by their direction only.</li>
 </ol>
 <p><strong>Sorting</strong></p>
@@ -183,24 +184,28 @@ runtime reads it as it is.</p>
 <li>The model gives one number for the pair. Higher means a better fit.</li>
 <li>The answer lists the texts from best to worst. <code>top_n</code> limits how many you get.</li>
 </ol>
-<p>Embeddings are quick, because the texts are embedded once and only the question is new. A reranker has to read every text
-again for every question. So let embeddings pick a few dozen texts, then let the reranker sort those.</p>
+<p>Your texts are embedded only once. A reranker has to read every text again for every question. So let embeddings pick a few
+dozen texts, then let the reranker sort those.</p>
 <aside class="callout formula"><p class="callout-title">The number from a reranker</p><div class="callout-body">
 <p>The score <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> is not a percentage. It can be negative, and each model has its own range. A program that wants a value
 between 0 and 1 can compute it itself:</p>
 <div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>p</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>s</mi></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">p = \frac{1}{1 + e^{-s}}</annotation></semantics></math></span></div>
 </div></aside>
-<p>The answer says how the scores were made. The field <code>nexus.method</code> is <code>cross-encoder</code> for a reranker and
-<code>bi-encoder-cosine</code> for the comparison of two embeddings.</p>
+<p>In the answer, the field <code>nexus.method</code> is <code>cross-encoder</code> for a reranker and <code>bi-encoder-cosine</code> for the comparison of
+two embeddings.</p>
 <div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_BATCH_TEXTS</code></td><td><code>128</code></td><td>Maximum number of texts in one embeddings/rerank call (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/embed_rerank.rs#L41"><code>nexus-runtime/src/embed_rerank.rs</code></a></td></tr><tr><td><code>MAX_TEXT_BYTES</code></td><td><code>32 * 1024</code></td><td>Maximum bytes for one text input (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/embed_rerank.rs#L43"><code>nexus-runtime/src/embed_rerank.rs</code></a></td></tr></tbody></table></div>
-<p>One sorting call takes one text less than the first number, because the question counts too.</p>
+<p>One sorting call takes one text less than the first number, because the question counts too. The second number holds for
+embeddings. A reranker accepts texts of up to 128 KiB, but reads only as many tokens as the model can take.</p>
 <h2 id="how-good-it-is">How good it is</h2>
 <p>All runs were made on a cloud computer with 4 processor cores and no graphics card.</p>
 <p><strong>Does it find the right text?</strong> In a small test with 16 questions and 16 texts,
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md" rel="noopener noreferrer" class="src-link">EmbeddingGemma and Qwen3-Embedding</a> and
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link">nomic-embed-text and MiniLM</a> put the right text first every
-time. A chat model, Gemma 3 4B, did so 11 times. A chat model does not really run here: NEXUS only averages the stored
-numbers of its tokens. Sixteen easy questions show that the models work, not which one is best.</p>
+time. The chat model Gemma 3 4B did so 11 times. A chat model does not really run here: NEXUS only averages the stored
+numbers of its tokens.</p>
+<p>A harder test went worse. For 50 tasks, a program had to pick the fitting department from a long list of roles.
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_155753Z_roster-routing_6451bb0/RUN.md" rel="noopener noreferrer" class="src-link">nomic-embed-text was right 28 times</a>, a plain word search
+32 times. Try both on your own texts.</p>
 <p><strong>Does it compute the same as the reference program?</strong></p>
 <div class="table-wrap"><table>
 <thead>
@@ -248,7 +253,7 @@ numbers of its tokens. Sixteen easy questions show that the models work, not whi
 <ul>
 <li><strong>Model files are not trusted.</strong> In the MiniLM, nomic, Jina and ModernBERT files, every part is compared by name and
 size with a fixed list before the model runs. An unknown part is refused and not skipped (CWE-20).</li>
-<li><strong>Work is limited.</strong> The number of texts and the size of each are capped (CWE-400).</li>
+<li><strong>Work is limited.</strong> The number of texts and the size of each have a limit (CWE-400).</li>
 <li><strong>Broken numbers are not returned.</strong> When such a model computes something that is not a number, you get an error and
 not a wrong place in the list (CWE-754).</li>
 <li><strong>Nothing is sent away.</strong> The runtime computes everything itself. By default it answers only on your own computer.</li>
@@ -258,10 +263,9 @@ not a wrong place in the list (CWE-754).</li>
 <ul>
 <li><strong>Many ready-made reranker files are refused.</strong> On 26 December 2026 we tried five files from Hugging Face. Only the
 file of jina-reranker-v1-tiny-en from gpustack loaded. The others, copies of ms-marco-MiniLM and
-gte-reranker-modernbert, name, store or leave out a part in another way than NEXUS expects. For the runs above, the
-files of these two models were made with the converter of the llama.cpp project.</li>
-<li><strong>The Jina file scores differently from the published model.</strong> The converter leaves out one layer. NEXUS computes the
-file exactly as it is.</li>
+gte-reranker-modernbert, name, store or leave out a part in another way than NEXUS expects. For the runs above, we made
+the files of these two models with the converter of llama.cpp, another program for local models.</li>
+<li><strong>The Jina file scores differently from the published model</strong>, because the converter leaves out one layer.</li>
 <li><strong><code>/v1/rerank</code> also accepts a chat model</strong> and answers with rough scores. Look at <code>nexus.method</code>.</li>
 <li><strong>Long texts are cut without a warning in the embedding answer.</strong> MiniLM reads 512 tokens. The sorting route
 counts cut pairs in <code>nexus.truncated_pairs</code>.</li>
@@ -270,7 +274,6 @@ another.</li>
 <li><strong>On Windows</strong>, EmbeddingGemma and Qwen3-Embedding 8B were
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_104224Z_local-models-pc_cea255c/RUN.md" rel="noopener noreferrer" class="src-link">converted</a> and refused a chat, as they should. No archived
 run computes an embedding there. The sorting route has no archived run with a real reranker on any system.</li>
-<li>An embedding model or a reranker cannot chat. NEXUS refuses such a question.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>
@@ -294,8 +297,8 @@ curl http://127.0.0.1:11436/v1/rerank -H <span class="hljs-string">&quot;Content
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/tests/rerank_real.rs" rel="noopener noreferrer" class="src-link"><code>rerank_real.rs</code></a></li>
 </ul>
 </div></aside>
-<p>More detail: <a href="../reference/features/native-embeddings.html">embeddings</a> and
-<a href="../reference/features/native-rerank.html">rerankers</a>. All routes are on the <a href="../api/runtime.html">API page</a>.</p>
+<p>More detail: <a href="../reference/features/native-embeddings.html">embeddings</a>,
+<a href="../reference/features/native-rerank.html">rerankers</a> and <a href="../api/runtime.html">all routes</a>.</p>
 
 </article>
 

@@ -34,8 +34,8 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
 <details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html" aria-current="page">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html" aria-current="page">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Open a PyTorch model safely, and what the desktop app can do</a></li></ul></details>
 <details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
@@ -123,7 +123,8 @@ still running with <strong>Ctrl+C</strong>.</li>
 <span class="hljs-variable">$jobs</span> | <span class="hljs-built_in">Receive-Job</span> <span class="hljs-literal">-Wait</span> | <span class="hljs-built_in">ForEach-Object</span> { <span class="hljs-variable">$_</span>.choices[<span class="hljs-number">0</span>].message.content }
 <span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/api/<span class="hljs-built_in">ps</span> | <span class="hljs-built_in">ConvertTo-Json</span> <span class="hljs-literal">-Depth</span> <span class="hljs-number">5</span></code></pre></div>
 </div>
-<p>Five answers arrive, not all at once. On Linux and macOS, <code>/api/ps</code> was asked in the middle. The part <code>batching</code> looked like this:</p>
+<p>Five answers arrive as long lines of text, not all at once. On Linux and macOS, <code>/api/ps</code> was asked in the middle. If it
+says <code>{&quot;models&quot;:[]}</code>, the model was still being loaded: send the questions once more. The part <code>batching</code> looked like this:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"batching": {"admitted": 2, ..., "finished": 0, ..., "max_running": 2, "peak_running": 2, ..., "refused": 0, "running": 2, ...}</code></pre></div>
 <p>After the last answer:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"batching": {"admitted": 5, ..., "finished": 5, ..., "max_running": 2, "peak_running": 2, ..., "refused": 0, "running": 0, ...}</code></pre></div>
@@ -195,7 +196,8 @@ appeared earlier, perhaps the same ones follow again. The model then only checks
 <p>The first ten guesses were right, the next ten wrong: half of all guesses.</p>
 </div></section>
 <section class="step" id="step-7" data-step="7"><h3 class="step-title"><span class="step-num">7</span>Switch real guessing on<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Guessing runs only without batching and at temperature 0. Try it with one single question:</p>
+<p>Guessing runs only without batching and at temperature 0. Try it with one single question. The command <code>run</code> loads the
+model by itself, so you can stop the runtime first:</p>
 <div class="tabs" data-tabs>
 <p>@tab Linux or macOS</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_SPECULATIVE=prompt-lookup ./bin/nexus-runtime run ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt <span class="hljs-string">&quot;Repeat this list twice: red, green, blue.&quot;</span> --max-tokens 40</code></pre></div>
@@ -203,13 +205,16 @@ appeared earlier, perhaps the same ones follow again. The model then only checks
 <div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$env:NEXUS_SPECULATIVE</span> = <span class="hljs-string">&quot;prompt-lookup&quot;</span>
 .\bin\nexus<span class="hljs-literal">-runtime</span>.exe run <span class="hljs-variable">$HOME</span>\models\qwen2.<span class="hljs-number">5</span><span class="hljs-literal">-0</span>.<span class="hljs-number">5</span>b<span class="hljs-literal">-instruct-q4_k_m</span>.gguf <span class="hljs-literal">--prompt</span> <span class="hljs-string">&quot;Repeat this list twice: red, green, blue.&quot;</span> <span class="hljs-literal">--max-tokens</span> <span class="hljs-number">40</span></code></pre></div>
 </div>
-<p>The text is the same as without the variable: &quot;Sure, here is the list twice: red, green, blue, ...&quot;. Only the time can differ. In
+<p>The text is the same as without the variable: &quot;Sure, here is the list twice: red, green, blue, ...&quot;. Only the time can differ. On
+Windows, close this window afterwards, or guessing stays on. In
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md" rel="noopener noreferrer" class="src-link">tests on a Windows PC</a> prompt lookup was between
 0.92 and 1.58 times as fast as no guessing, depending on the text. So it can also be slower.</p>
 </div></section>
 <h2 id="does-batching-help">Does batching help?</h2>
-<p>In total, yes. For a single person, no. On a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">Windows PC with 12 cores</a>
-and Llama 3.2 1B, one chat got 10.5 tokens per second. Eight chats got 33.4 together, so about 4 each.</p>
+<p>With more chats you get more text in total, but each single chat becomes slower. On a
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">Windows PC with 12 cores</a>
+and Llama 3.2 1B, one chat got 10.5 tokens per second. Eight chats got 33.4 together, so about 4 each. Batching was on
+in both cases. No archived run compares the same load with batching on and off.</p>
 <aside class="callout honest"><p class="callout-title">What to keep in mind</p><div class="callout-body">
 <ul>
 <li><strong>The runtime counts requests, not people.</strong> Whoever sends the most gets the most places.</li>
@@ -217,7 +222,7 @@ and Llama 3.2 1B, one chat got 10.5 tokens per second. Eight chats got 33.4 toge
 <li><strong>Limits for graphics cards</strong> (<code>gpu:0</code>) are only noted. No model load is checked against them.</li>
 <li><strong>The runtime answers only your own computer.</strong> To let other people in, you need a program in front of it that
 checks who they are.</li>
-<li>With <code>NEXUS_MANAGEMENT_TOKEN</code> set, the memory and preview routes ask for that token: add the header
+<li>With <code>NEXUS_MANAGEMENT_TOKEN</code> set, the limit, the planner and the preview ask for that token: add the header
 <code>Authorization: Bearer ...</code>.</li>
 <li><strong>Windows and macOS:</strong> we did not try these steps there in this form.</li>
 </ul>
