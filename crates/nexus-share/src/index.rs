@@ -2039,10 +2039,7 @@ mod tests {
             ix.publisher(&"0".repeat(64)).unwrap(),
             PublisherFacts::default()
         );
-        assert_eq!(
-            ix.publisher("' OR 1=1 --").unwrap_err(),
-            "bad_publisher"
-        );
+        assert_eq!(ix.publisher("' OR 1=1 --").unwrap_err(), "bad_publisher");
         ix.remove_publisher(&k).unwrap();
         assert_eq!(ix.publisher(&k).unwrap(), PublisherFacts::default());
     }

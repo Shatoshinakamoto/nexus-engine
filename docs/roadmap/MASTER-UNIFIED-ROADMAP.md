@@ -543,6 +543,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Community hub files](../files/share-hub-files.md)
 - [Fit check files](../files/share-fit-files.md)
 - [Community items in use: files and folders](../files/share-use-files.md)
+- [Trusted publishers and votes of the community hub: files](../files/share-people-files.md)
 - [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 

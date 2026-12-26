@@ -1,3 +1,19 @@
+## 2026-12-26 - Community hub: publishers you trust, a page per publisher, and "It works here" votes (CSH-43, 50, 54, 57)
+
+### Added
+- **"Publishers you trust"**: put a publisher key on your own list, see what is new from it, and search only its items.
+  Trusting never fetches or uses anything.
+- **Publisher page**: every listed item of one key, when it was first seen here, withdrawals, and versions signed twice.
+- **"It works here" / "It does not work here"** after you used an item: one signed, public vote on your hub, shown in full before it
+  is sent. "Does it work?" shows counts that your computer checked itself.
+- Fit grade "Reported working" now uses real reports for the pair of adapter and model file.
+- Routes `share/publishers`, `share/publisher`, `share/votes`, `share/vote` and the search filter `trusted=true`.
+- The gate `scripts/real/csh_hub_check.sh` also checks pack scores, publishers and votes
+  ([page](commands/csh-hub-check.md)).
+
+Feature page: [sections 4j and 4k](features/community-sharing-hub.md#4j-publishers-you-trust-and-the-page-of-a-publisher-csh-54-csh-57).
+Files: [share-people-files](files/share-people-files.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
 ## 2026-12-26 - Community hub: a newer version of an installed item is announced, and you see what it changes first (CSH-47)
 
 ### Added

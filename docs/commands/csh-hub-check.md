@@ -1,8 +1,8 @@
-# `csh_hub_check.sh`: the community hub client against a real hub (CSH-10, CSH-18)
+# `csh_hub_check.sh`: the community hub client against a real hub (CSH-10, 18, 43, 50, 54, 57)
 
 `scripts/real/csh_hub_check.sh` starts two real `nexus-runtime` processes and one real P2P-AI gateway run as a hub,
 and takes a package from one computer to the other through the hub (see
-[features/community-sharing-hub.md](../features/community-sharing-hub.md), section 4b). Security references:
+[features/community-sharing-hub.md](../features/community-sharing-hub.md), sections 4b, 4j and 4k). Security references:
 CWE-306, CWE-347, CWE-352, CWE-522, CWE-732, CWE-918, NIST SC-7.
 
 ## Synopsis
@@ -20,12 +20,12 @@ stand-in master's signing keys are random, made for the run and never printed.
 | Name | Type | Default | Allowed | What it does | Security note |
 |---|---|---|---|---|---|
 | `NEXUS_RUNTIME_BIN` | path | required | a built `nexus-runtime` (debug is fine) | started twice, as computer A (publisher) and computer B (reader) | loopback only |
-| `P2P_GATEWAY_BIN` | path | required | a gateway built from nexus-p2p-network (`go build -o gateway ./cmd/gateway` in `P2P-AI-Gateways/Go`) | run as the hub with `GATEWAY_HUB=on` and file mirroring on | loopback only; its data folder is in the temporary folder |
+| `P2P_GATEWAY_BIN` | path | required | a gateway built from nexus-p2p-network (`go build -o gateway ./cmd/gateway` in `P2P-AI-Gateways/Go`) | run as the hub with `GATEWAY_HUB=on`, file mirroring and the pack commons on | loopback only; its data folder is in the temporary folder |
 
 The script takes no flags and reads no environment variables of its own. It needs `bash`, `curl`, `python3`
 (standard library only) and `openssl` (used only to make the stand-in master's Ed25519 keys and signatures).
 
-## What it checks (36 `ok` lines in a full run)
+## What it checks (NLINES `ok` lines in a full run)
 
 1. **Settings and access**: saving a hub works while Offline Mode is on, and a sync is then refused; the routes need
    the management token and refuse another origin; a private-network address and the cloud metadata address are
@@ -34,9 +34,16 @@ The script takes no flags and reads no environment variables of its own. It need
 3. **Read**: computer B, with the peer swarm off, fails cleanly with a wrong key, then pulls the listings, finds the
    package in its own search, downloads the hub's copy and installs it; the installed file is the signed one. A
    reader key cannot upload files.
-4. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
+4. **Packs** (CSH-43): a real signed pack goes to the hub's commons, another key reports a measured replay, and computer B
+   sees that score in its own search. A pack takes no vote.
+5. **Publishers** (CSH-54, CSH-57): computer B trusts the key of A, is told what is new, finds only the items of trusted
+   keys, and opens the page of the key. A wrong key is refused, and the list is readable for its owner only.
+6. **Votes** (CSH-50): no vote before the item was used; after that one signed vote is counted, a second one replaces it,
+   and A sees it. A cannot vote for the own item, a call without the token or from another origin is refused, and the
+   public vote holds no path.
+7. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
    download and a new listing, and the status names the copy that is already installed.
-5. **Removal**: an empty hub address forgets the hub.
+8. **Removal**: an empty hub address forgets the hub.
 
 ## Exit codes and output
 
@@ -65,6 +72,7 @@ python3 scripts/history_test.py run --area share --kind integration --machine cl
 
 - A port between 18441 and 18444 is in use: stop the other program, or wait for an earlier run to end.
 - `FAIL ... did not start`: one of the three programs did not come up; run that binary by hand to see its error.
+- `hub_refused:429`: the hub takes one listing per 2 seconds from a key; the script waits 2.1 seconds between them.
 - The gateway does not build: use the Go toolchain version that nexus-p2p-network's `go.mod` names.
 
 Test evidence: [`2026-12-22_095821Z_share_253c1e4`](../../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md)

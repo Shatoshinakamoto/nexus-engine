@@ -1,3 +1,13 @@
+## 2026-12-26 - Votes and trusted publishers of the community hub give away and allow no more than the person chose (CSH-50, CSH-54, CSH-57)
+- **Type:** hardening (new functions with their controls)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-359, CWE-200, CWE-352, CWE-862, CWE-20, CWE-400, CWE-636, CWE-732; OWASP API6
+- **Severity:** not rated; new functions, no known attack. KEV: no
+- **Affected:** `crates/nexus-runtime/src/{share_vote,share_publishers,share_fit,share_use,share_routes}.rs`, `crates/nexus-share/src/{hub,index}.rs`, `claude-ui` (`SharePublisher.tsx`, `ShareVotes.tsx`), `claude-rust/core/src/describe_share.rs`
+- **What changed:** a person can vote on an item they used and keep a list of trusted publisher keys.
+- **Why it is secure now:** a vote is public, so the desktop shows it in full and asks before it is sent; NEXUS never votes by itself (NIST AC-3). It holds no path, file name or model name. The hub is not believed: every vote is verified and counted on this computer, one per key (NIST SI-7). Votes are taken only for items used here, not for the own item, a withdrawn item or a pack. Votes never open "Use" for an adapter that does not fit. Trust belongs to the whole key, stays on this computer and skips no check. Both files are owner-only; a damaged file is an error and is never written over with an empty list.
+- **Residual risk:** keys are free, so one person can vote with several. A stolen key stays trusted until it is removed or withdrawn. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
+- **Verification:** RUNS_VOTE
+
 ## 2026-12-26 - A newer version of a community item is never taken without a look at what it changes (CSH-47)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-829, CWE-494, CWE-345, CWE-451, CWE-150, CWE-400

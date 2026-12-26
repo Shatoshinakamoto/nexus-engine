@@ -595,10 +595,10 @@ pub mod share_publishers;
 pub mod share_routes;
 /// Newer versions of installed community items, and what they change (CSH-47).
 pub mod share_update;
-/// "It worked here" and "it did not": signed votes for community items, and what others voted (CSH-50).
-pub mod share_vote;
 /// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
 pub mod share_use;
+/// "It worked here" and "it did not": signed votes for community items, and what others voted (CSH-50).
+pub mod share_vote;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;

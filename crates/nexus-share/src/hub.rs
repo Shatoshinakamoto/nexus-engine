@@ -432,7 +432,9 @@ mod tests {
             crate::cid::Cid::of(0x55, b"other"),
         );
         let text = |k: &ring::signature::Ed25519KeyPair, c: &crate::cid::Cid, works: bool| {
-            let b = Vote::new(c, works, None, None, NOW).sign(k, None, NOW).unwrap();
+            let b = Vote::new(c, works, None, None, NOW)
+                .sign(k, None, NOW)
+                .unwrap();
             String::from_utf8(b).unwrap()
         };
         let (a, b, publisher) = (key(), key(), key());

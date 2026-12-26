@@ -763,6 +763,71 @@ Errors: 400 for an unknown or missing parameter; 422 `bad_cid`, `not_an_update`;
 
 The gate [csh-update-check](../commands/csh-update-check.md) checks this section with a real runtime.
 
+### 4j. Publishers you trust, and the page of a publisher (CSH-54, CSH-57)
+
+Every listing is signed, so a publisher is a key. Names in listings are only words that the publisher typed.
+
+- **"About the publisher"** under a listing shows what your computer knows about that key: its listed items, how many
+  versions, when the first one was seen here, whether the master withdrew the key, and versions that the key signed
+  twice with different content (a warning sign).
+- **"Trust this publisher"** puts the key on your own list, with a name that you choose. The card "Publishers you trust"
+  then says what is new from each of them since you last looked.
+- The search switch **"Only publishers I trust"** shows only their items.
+
+**What trusting changes, and what it does not.** You find the items of the key more easily. Nothing is fetched, installed
+or used by itself, and every check stays the same: signature, withdrawal, files, fit and your own confirmation. The list
+stays on your computer; no hub and no peer learns whom you trust.
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/publishers` | `trusted[]`: `key`, `name`, `since`, `items`, `new[]` (at most 5), `new_total`, `withdrawn` (`null` when the list of withdrawals cannot be read) |
+| `POST /v1/nexus/swarm/share/publishers` | `{"key", "action": "trust", "forget" or "seen", "name"}`; `name` only with `trust`, at most 60 characters |
+| `GET /v1/nexus/swarm/share/publisher?key=` | the page of one key: `facts` (first seen, items, versions, `conflicts[]`), `listings[]` (at most 100), `trusted`, `name`, `withdrawn` |
+| `GET /v1/nexus/swarm/share/search?trusted=true` | the search filter; it cannot be combined with `publisher` |
+
+Errors: 422 `bad_key`, `bad_name`; 404 `not_trusted`; 409 `too_many_publishers` (256), `publishers_unreadable`.
+The file: [share-people-files](../files/share-people-files.md).
+
+### 4k. "It works here": votes for community items (CSH-50)
+
+**"Does it work?"** at an item on "My community items" shows what others reported ("Ask my hub for votes"). After you used
+the item, **"It works here"** or **"It does not work here"** sends one signed vote of your own to your hub.
+
+1. You can vote only for an item that was used on this computer. For an adapter you choose the model you used it
+   with, because a vote for an adapter is about that pair.
+2. Before it is sent, a confirmation shows the whole vote. **A vote is public.** It holds the address of the item, worked
+   or not, for an adapter the SHA-256 of the model file, your optional note (280 characters), the time and your publisher
+   key. It holds no file name, no model name and no path.
+3. A second vote replaces your first one. You cannot vote for your own item.
+4. Packs take no votes. Their one score comes from replays that a program measured (CSH-37); the hub refuses such votes
+   too.
+
+The hub is not believed: your computer checks the signature of every vote and counts again, one vote per key. For an
+adapter the counts for exactly your model file also feed the fit grade **"Reported working"**: at least three reports,
+and the lower end of the 95 percent range at 50 percent or more. This grade only sorts and informs. It never makes "Use"
+possible for an adapter whose layers do not fit.
+
+```mermaid
+flowchart LR
+  U["item used here"] --> V["you: It works here / It does not"]
+  V --> C["confirmation shows the whole vote"]
+  C -->|signed with your publisher key| H[("hub")]
+  H -->|"signed votes"| N["checked and counted on your computer"]
+  N --> S["Does it work?"]
+  N -->|"adapter + your exact model file"| G["fit grade: Reported working"]
+```
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/votes?cid=` | what is known here, no network: `tried[]` (`with`, `label`), `given[]` (`works`, `with`, `at`), `counts[]` (`with`, `works`, `broken`), `asked`, `why_not` |
+| `POST /v1/nexus/swarm/share/votes` `{"cid"}` | asks the hub, counts here, answers like the GET |
+| `POST /v1/nexus/swarm/share/vote` `{"cid", "works", "with", "note"}` | signs one vote and sends it |
+
+`why_not` and the errors use the same codes: `not_used_here`, `own_item`, `scored_by_replays`, `withdrawn`, `bad_with`,
+`bad_note`, `no_identity`, `not_listed`, `votes_unreadable`, and the hub codes of section 4b.
+
+The gate [csh-hub-check](../commands/csh-hub-check.md) checks sections 4j and 4k with two real runtimes and a real hub.
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -858,6 +923,11 @@ the signed test records (section 4h): the runtime already contained the readers 
   adapter is in use, so the person who measures has to give the right id.
 - Older NEXUS builds refuse an adapter package that holds test records (`file_not_allowed`). A model package that used a
   folder `evidence/` for other files is refused by this version; name the folder differently.
+- A trusted publisher (section 4j) is a key, not a person. A key that was stolen stays on your list until you remove it or
+  the master withdraws it. The "verified" badge that a hub can show for a publisher is not part of the publisher page.
+- Votes (section 4k) are opinions of keys. Keys are free, so one person can vote with several of them; the counts are a
+  hint, not a measurement. A vote also links your publisher key to an item you used. Do not vote if that is too much.
+- Trusting publishers and voting have no terminal commands yet; use the desktop or the routes.
 - The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
   still be described as a model without the layer.
 
@@ -933,6 +1003,12 @@ the signed test records (section 4h): the runtime already contained the readers 
   [nexus-distil](../commands/nexus-distil.md) and [nexus-bench](../commands/nexus-bench.md) (the numbers do not fit
   together).
 - "You can read them when the item is on this computer": the records are inside the package. Get the item first.
+- No vote buttons: use the item first (`not_used_here`). Items that were used and stopped before this version have to be
+  used once more. For an adapter, only models it was really used with are offered (`bad_with`).
+- `no_identity` when voting: this computer has no publisher key yet. It is made when you publish for the first time.
+- `hub_refused:429` right after another vote or listing: the hub limits how fast one key may write. Wait a few seconds.
+- `publishers_unreadable` or `votes_unreadable`: the file was changed by hand or is damaged. See
+  [share-people-files](../files/share-people-files.md#repair).
 - `bad_proof:<file>:<why>` or `proof_of_another_file:<file>` when you pack: this record is changed, unsigned, or about
   another file. An adapter that was converted or signed again is another file with another id: measure that one.
 - `proof_of_another_base:<file>` when you publish from the desktop: the training result is about another base model than
@@ -965,6 +1041,8 @@ the signed test records (section 4h): the runtime already contained the readers 
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-28, CSH-37, CSH-43, CSH-47, CSH-50, CSH-54 and CSH-57 (2026-12-26): EVIDENCE_1226
 
 - CSH-46, CSH-48 and CSH-60, items in use and adapters on every served model (commit `45dc2be5`, 2026-12-22):
   - A real runtime with the final program and three real public adapters, one after another: the model with the adapter

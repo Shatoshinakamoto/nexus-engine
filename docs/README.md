@@ -172,6 +172,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/community-sharing-hub.md`](./features/community-sharing-hub.md) | Community sharing hub: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7). |
 | [`docs/files/share-hub-files.md`](./files/share-hub-files.md) | Community hub settings, sync position and held revocation list of the desktop runtime. |
 | [`docs/files/share-fit-files.md`](./files/share-fit-files.md) | Remembered model hashes and the optional lineage graph behind the desktop's adapter fit grades (CSH-44). |
+| [`docs/files/share-people-files.md`](./files/share-people-files.md) | The trusted publisher keys (`publishers.json`) and the votes (`votes.json`) of the community hub (CSH-50, CSH-54). |
 | [`docs/files/share-use-files.md`](./files/share-use-files.md) | What community items in use leave on disk: the record `used.json`, kept listings, skill copies and the adapter generations (CSH-46, CSH-48). |
 | [`docs/files/share-package-format.md`](./files/share-package-format.md) | The `nexus-share-v1` manifest, canonical JSON, signature domain, CID and CAR layout. |
 | [`docs/commands/nexus-share-cli.md`](./commands/nexus-share-cli.md) | `nexus share` (CSH-11, CSH-46, CSH-48): community status, seed and fetch, and use, stop and remove of installed items through the runtime; other share commands through the nexus-share tool. |
