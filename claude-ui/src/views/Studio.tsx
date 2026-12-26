@@ -9,6 +9,8 @@
  *          runtime's stored output record.
  * OGEC-14 (2026-12-07): an Image card (SD-Turbo) with the decoder choice: "Quick preview" (TAESD tiny decoder, about
  *          3x faster per 512 px picture end to end on a cloud CPU, lower detail) or "Full quality".
+ * LTX-D1 / LTX-E7 (2026-12-26): the recipe gallery (components/StudioRecipes.tsx) at the top, and the memory plan in the
+ *          Image card: a size that does not fit is greyed out with its numbers, a tight one asks first.
  * Security:
  *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
  *    labels the stream AI-generated and stores a signed, marked WAV (EU AI Act Art. 50, OGEC-SR-5); this page shows
@@ -22,6 +24,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Segmented, TextArea } from "../components/ui";
+import { PlanLine, sizeOptions, StudioRecipes, TightDialog, useSizePlans } from "../components/StudioRecipes";
+import { planWords, type SizePlan } from "../lib/mediaStudio";
 import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
 import {
   audioParts,
@@ -331,9 +335,18 @@ function ImageGenerator() {
   const running = task.view?.state === "running";
   const picture = imagePart(task.chunks);
   const out = picture?.output ?? {};
+  // LTX-E7: what the planner says about each size (nothing while its route is off, which is the default).
+  const plans = useSizePlans(runtimeUp ? "sd-turbo" : null, IMAGE_SIDES, Number(steps.trim()) || 1, decode === "preview", task.view?.state);
+  const plan = plans[side];
+  const [tight, setTight] = useState<SizePlan | null>(null);
 
   const go = () => {
     if (problem) return;
+    if (plan && !tight && planWords(plan).ask) {
+      setTight(plan);
+      return;
+    }
+    setTight(null);
     const seedN = /^\d{1,15}$/.test(seed.trim()) ? Number(seed.trim()) : undefined;
     void task.start("imageStart", imageBody(prompt, side, decode, steps, seedN), "Image");
   };
@@ -364,7 +377,7 @@ function ImageGenerator() {
           label="Size"
           value={String(side)}
           onChange={(v) => setSide(Number(v))}
-          options={IMAGE_SIDES.map((n) => ({ value: String(n), label: `${n} px` }))}
+          options={sizeOptions(IMAGE_SIDES, plans)}
         />
         <div className="grid cols-2">
           <Field label="Steps (optional)" htmlFor="studio-image-steps" hint="1 to 4; empty is 1">
@@ -375,8 +388,10 @@ function ImageGenerator() {
           </Field>
         </div>
         {problem ? <span className="small muted">{problem}</span> : null}
+        <PlanLine plan={plan} />
+        <TightDialog plan={tight} onYes={go} onClose={() => setTight(null)} />
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Button variant="primary" icon="play" busy={task.busy} disabled={!runtimeUp || !!problem || running} onClick={go}>
+          <Button variant="primary" icon="play" busy={task.busy} disabled={!runtimeUp || !!problem || running || (plan ? planWords(plan).blocked : false)} onClick={go}>
             Make picture
           </Button>
           <Button icon="refresh" disabled={running || !picture || picture.decode !== "preview" || picture.seed === null} onClick={redoFull}>
@@ -413,6 +428,7 @@ export function StudioView() {
         (scripts/real/fetch_models.py fetches them under their licences). Pictures need sd-turbo plus the image safety classifier, and taesd for
         the quick preview. Without them the runtime says so and makes nothing.
       </Callout>
+      <StudioRecipes />
       <Generator kind="music" />
       <Generator kind="speech" />
       <ImageGenerator />

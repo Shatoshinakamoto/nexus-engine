@@ -1,4 +1,4 @@
-# Media job planner: will this picture run here, and how long will it take? (experimental, `LTX-E1`..`LTX-E4`, `LTX-E28`..`LTX-E30`, `LTX-E32`, `LTX-E33`)
+# Media job planner: will this picture run here, and how long will it take? (experimental, `LTX-E1`..`LTX-E4`, `LTX-E28`..`LTX-E30`, `LTX-E32`, `LTX-E33`; `LTX-E6`)
 
 ## 1. Overview
 
@@ -28,9 +28,11 @@ The planner is **experimental and opt-in**, in two separate switches:
   request, and around every [Sana-Sprint](native-sana.md) picture (`LTX-E33`, section 2l). It picks the decoder where there
   is a choice, refuses a job that would not fit before anything is loaded, and learns from every finished job (section 2i).
 
+A job that is refused only because idle engines hold the memory gets a second chance first (`LTX-E6`, section 2m).
+
 With both switches off, which is the default, no planner code runs and a picture request takes the path it always
 took. The code lives in `crates/nexus-runtime/src/media_plan.rs` (the logic), `media_plan_route.rs` (the route) and
-`media_plan_hook.rs` (the hook, called from two branches in `image_produce.rs`).
+`media_plan_hook.rs` (the hook, called from two branches in `image_produce.rs`), and `media_room.rs` (section 2m).
 
 This page also covers the three engine changes the measurements led to. They work with or without the planner:
 
@@ -229,7 +231,7 @@ picture gate, the mark and the record after it are the same as always.
 2. Ask for the **full** decoder: the same pixels, faster up to 640 pixels and about equal at 768. The planner falls back to banded
    when full does not fit. A decoder named with `NEXUS_SD_DECODE` is respected, and a preview request asks for the
    tiny decoder.
-3. Not admitted: answer **503** with `media-plan-refused:<verdict>` and, when a smaller square would fit,
+3. Not admitted: drop what is idle and ask again (section 2m). Still not admitted: answer **503** with `media-plan-refused:<verdict>` and, when a smaller square would fit,
    `:fits-<side>`. Nothing was loaded.
 4. Admitted: open an attempt in the state file, load the engine without a decoder if it is not loaded, load the one
    chosen decoder, make the picture.
@@ -361,6 +363,42 @@ The hook treats a Sana-Sprint request like an SD-Turbo one (section 2i) with les
 kernel. So a job fits or it does not, and a refusal can name the largest square that would fit. The engine loads all its
 parts together.
 
+### 2m. Make room once before refusing (`LTX-E6`)
+
+The runtime keeps every engine and chat model loaded after use, because the next request is then much faster. The price
+is that a picture can be refused although most of the memory is held by something nobody is using. So, before a
+refusal counts, the hook does this:
+
+```mermaid
+flowchart LR
+  P[planner] -->|admitted| G[make the picture]
+  P -->|refused| E[drop idle picture, music and speech engines]
+  E --> P2[planner again]
+  P2 -->|admitted| G
+  P2 -->|refused, and allowed by the operator| M[unload idle chat models, least recently used first]
+  M --> P3[planner again]
+  P3 -->|admitted| G
+  P3 -->|refused| R[503 with the last verdict]
+```
+
+* **Each step runs once per request.** A job that does not fit cannot make the server load and drop in a circle.
+* **Nothing that works is touched.** An engine is dropped only when its own lock is free. A chat model is unloaded only
+  when no request holds it and it is not named in `NEXUS_RESIDENCY_PIN`.
+* **Chat models stay by default**, because loading one again can take a minute. `NEXUS_MEDIA_PLAN_FREE_MODELS=1` allows
+  it, for a machine that has to do both with little memory. They go one by one, only as many as needed, and none goes
+  when even all of them together would not be enough.
+* **What was dropped loads again** when it is asked for; the server's log names it.
+
+LTX Desktop's rule is "on an allocation failure free the residents and try once more". A program in Rust is ended by the
+system when memory runs out and cannot catch that, so here the planner's refusal, before anything is loaded, is the
+moment to act.
+
+@@E6@@
+
+**Found on the way and fixed:** the release of idle engines (`OGEC-7`, on by default) never covered two engines, SDXL
+and InstructPix2Pix. Once used, they stayed in memory until the runtime was restarted. Both now follow
+`NEXUS_GEN_IDLE_SECS` and `NEXUS_GEN_FREE_FLOOR_MB` like the others, with or without the planner.
+
 ## 3. How it is secure
 
 Trust boundary: the job description comes from a client and is untrusted. The memory reading and the state file
@@ -374,6 +412,8 @@ come from this machine.
 | The request is echoed back in an error | A body that does not parse gets the fixed text `invalid request body`; range errors name the limit, never the request text | CWE-209, CWE-116 |
 | The route is an unexpected attack surface | Off unless `NEXUS_MEDIA_PLAN_ROUTE=1` (404); read-only | NIST CM-7 |
 | A web page on another origin calls the route through the user's browser | The path is under the runtime's management guard (`/v1/nexus/media/`): a foreign `Origin` gets 403, a foreign `Host` is refused when no token is set, and the management token is required when one is configured | CWE-352, CWE-346, CWE-306, NIST AC-3 |
+| Requests that do not fit make the server load and drop models without end | Each step of section 2m runs at most once per request, and chat models go only when that is enough for the job | CWE-400, CWE-770, NIST SP 800-53 SC-6 |
+| An engine or chat model is dropped while a request uses it | Engines are taken only while their own lock is held and free (never waited for); chat models are counted and removed under the write lock every request has to pass | CWE-362 |
 | A changed picture is produced without consent | The tiny decoder is used only with `allow_preview: true`, sliced attention only with `allow_sliced: true` (hook: `NEXUS_MEDIA_PLAN_ALLOW_SLICED`); `exact` and `closeness` report it | fail closed |
 | A planned job quietly runs another way than planned | The engine refuses a decoder or kernel it cannot serve (`tiny-decoder-missing`, `sliced-attention-unavailable`) and never substitutes one | fail closed, NIST SC-24 |
 | The hook weakens the picture gates | It replaces only the generation call; the prompt gate runs before it and the picture gate, the mark and the record after it, unchanged. The end-to-end test checks this on a real picture | NIST AC-3, OWASP ASVS V1 |
@@ -516,6 +556,9 @@ or changed.
   memory was never more than 0.4 % off.
 * **The estimate assumes a quiet machine.** In the first grid, three cells measured while another build was running were up to 40 %
   slower in single stages and were measured again.
+* **A media request can unload chat models** when the operator allows it (section 2m). The next chat then waits for the
+  load. On a server for several people leave the switch off or pin the models that must stay.
+* **Room is only made for planned pictures** (the hook's two engines), not for SDXL, music or clips.
 * **Brave can still fail.** That is its meaning. A failure is recorded and the same job is then refused.
 
 ## 7. Troubleshooting
@@ -526,7 +569,7 @@ or changed.
 | 400 `invalid request body` | unknown field, wrong type, or the job is not inside `"job": {...}` | send exactly the fields of section 4 |
 | 400 naming a limit | size, frames or steps outside the engine's limits | use a multiple of 64 inside the table in 2a |
 | `wont_fit` on a cold start although the picture is small | loading the engine alone needs about 5.01 GiB (SD-Turbo) or 5.79 GiB (Sana-Sprint) | free memory, or keep the engine loaded and ask with `resident: true` |
-| 503 `media-plan-refused:wont_fit` (or `over_budget`) from a picture request | the hook is on and the job does not fit in the memory that is free now | free memory, ask for the size after `fits-`, set `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1`, or switch the hook off |
+| 503 `media-plan-refused:wont_fit` (or `over_budget`) from a picture request | the hook is on and the job does not fit in the memory that is free now, not even after idle engines were dropped | free memory, let idle chat models go with `NEXUS_MEDIA_PLAN_FREE_MODELS=1`, ask for the size after `fits-`, set `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1`, or switch the hook off |
 | `sliced-attention-unavailable` | sliced attention was asked for while `NEXUS_SD_LOAD=buffered` is set | unset `NEXUS_SD_LOAD` |
 | `unmeasured` | the engine has no law | Brave with `confirmed: true`, or measure it with the cells script |
 | A job is refused with `failed_here` that should work now | an old failure with as much free memory as now | run it once in Brave mode; a success removes the failure. Or delete the state file |

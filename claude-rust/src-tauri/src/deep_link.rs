@@ -24,16 +24,16 @@ use crate::{window, EVENT_NAME};
 /// A cold start's link waits this long so the window's event listener is in place.
 const COLD_START_DELAY: Duration = Duration::from_millis(2500);
 
-/// Sends one link to the window when it is an add-MCP link; shows the window.
+/// Sends one link to the window when it is an add-MCP or a studio link; shows the window.
 fn forward<R: Runtime>(handle: &AppHandle<R>, link: &str) {
     match os_link_event(link) {
         Some(event) => {
             window::reveal(handle);
             let _ = handle.emit_to(EventTarget::webview_window(window::MAIN), EVENT_NAME, event);
             // SECURITY: the link text is not logged (it may carry a configuration, CWE-532).
-            log_line("link", "Opened an Add to NEXUS link for review");
+            log_line("link", "Opened a nexus:// link in the window");
         }
-        None => log_line("link", "Ignored a link that is not nexus://add_mcp"),
+        None => log_line("link", "Ignored a link that is neither nexus://add_mcp nor nexus://studio/<recipe>"),
     }
 }
 

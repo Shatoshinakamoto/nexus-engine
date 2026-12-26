@@ -17,6 +17,7 @@ use std::time::Duration;
 
 use nexus_runtime::jobs::{JobKind, JobSpec, JobState};
 use nexus_runtime::media_content_gate::{ContentGate, LabelledStubClassifier};
+use nexus_runtime::media_output_registry::StoreArgs;
 use nexus_runtime::server::{build_router, RuntimeAppState};
 use serde_json::{json, Value};
 
@@ -306,6 +307,61 @@ async fn recipes_details_and_an_assistants_jobs() {
         "{:?}",
         r.error
     );
+
+    // LTX-D1: one job with its finished file, for a client that reads JSON only.
+    let stored = nexus_runtime::media_output_registry::store_output(
+        &root,
+        StoreArgs {
+            media: "image",
+            ext: "png",
+            payload: b"\x89PNG\r\n\x1a\nnot a real picture".to_vec(),
+            model: "m",
+            model_sha256: "00",
+            backend: "test",
+            consent_id: None,
+            provenance_on: false,
+        },
+    )
+    .unwrap();
+    let (job, _) = state
+        .jobs
+        .create_in_turn(
+            "t5",
+            "s",
+            "s",
+            JobKind::Image,
+            "quick-picture",
+            serde_json::from_value(json!({ "image": { "task": "text-to-image", "prompt": "a" } }))
+                .unwrap(),
+        )
+        .unwrap();
+    let first = "/v1/nexus/jobs/media-turn?turn=t5&number=1";
+    let v: Value = get(first).await.unwrap().json().await.unwrap();
+    assert_eq!(
+        (&v["number"], &v["result"]),
+        (&json!(1), &Value::Null),
+        "nothing yet"
+    );
+    state
+        .jobs
+        .finish_completed_with_output(&job.id, 1, 1, &stored.id)
+        .unwrap();
+    let v: Value = get(first).await.unwrap().json().await.unwrap();
+    assert_eq!(
+        (&v["state"], &v["result"]["media_type"]),
+        (&json!("completed"), &json!("image/png"))
+    );
+    assert!(v["result"]["base64"]
+        .as_str()
+        .unwrap()
+        .starts_with("iVBORw0KGgo"));
+    let other = get("/v1/nexus/jobs/media-turn?turn=t5&number=2").await;
+    assert_eq!(other.unwrap().status(), 404);
+    // A file that was changed on disk is not given out (NIST SI-7).
+    let file = root.join("produced-outputs").join(&stored.id).join(&stored.file_name);
+    std::fs::write(file, b"\x89PNG\r\n\x1a\nsomething else").unwrap();
+    let v: Value = get(first).await.unwrap().json().await.unwrap();
+    assert_eq!(v["result"], json!({ "error": "output-digest-mismatch" }));
 
     // The cap, and the view of a turn.
     for i in 0..11 {

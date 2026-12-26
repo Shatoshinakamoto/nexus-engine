@@ -99,6 +99,17 @@ function taskId(b: unknown): string {
   return id;
 }
 
+/** The path that reads a media turn, or one of its jobs (LTX-E14, LTX-D1). */
+function mediaTurnPath(b: unknown): string {
+  const o = obj(b);
+  // SECURITY: the runtime's own id shape, so nothing here can add another query field (CWE-20, CWE-74).
+  if (typeof o.turn !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(o.turn)) throw new Error("Invalid turn");
+  const n = o.number;
+  if (n === undefined) return `/v1/nexus/jobs/media-turn?turn=${o.turn}`;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 64) throw new Error("Invalid number");
+  return `/v1/nexus/jobs/media-turn?turn=${o.turn}&number=${n}`;
+}
+
 function wfJobId(b: unknown): string {
   const id = param(obj(b).job_id, "");
   // SECURITY: workflow-v1 job id must be one safe path segment without dots or slashes (CWE-22).
@@ -727,6 +738,22 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/tasks/image",
     body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
   }),
+  // Studio recipes and the memory plan (docs/features/studio-recipes.md, LTX-D1, LTX-E7). SECURITY: documented keys only
+  // (CWE-915), also inside `ask` and `job`; the runtime checks every value again. A plan is a question: the keys that
+  // would allow a Brave job (`mode`, `confirmed`) are not passed on, because the window never starts a job with them.
+  mediaRecipes: () => ({ method: "GET", path: "/v1/nexus/media/recipes" }),
+  mediaTurnQueue: (b) => {
+    const body = pick(obj(b), ["turn", "key", "recipe", "ask", "from"]);
+    body.ask = pick(obj(body.ask), ["prompt", "avoid", "seed", "strength", "settings"]);
+    return { method: "POST", path: "/v1/nexus/jobs/media-turn", body };
+  },
+  mediaTurnGet: (b) => ({ method: "GET", path: mediaTurnPath(b) }),
+  mediaPlan: (b) => {
+    const body = pick(obj(b), ["job", "resident", "allow_preview", "allow_sliced"]);
+    body.job = pick(obj(body.job), ["engine", "width", "height", "steps", "frames", "decode", "attention"]);
+    return { method: "POST", path: "/v1/nexus/media/plan", body };
+  },
+  generatorsGet: () => ({ method: "GET", path: "/v1/nexus/generators" }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
     const id = taskId(b);

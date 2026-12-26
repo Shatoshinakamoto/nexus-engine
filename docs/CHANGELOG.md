@@ -1,3 +1,37 @@
+## 2026-12-26 - Media recipes, a media queue for the assistant, licence checks for media models, and room for a picture before it is refused (LTX-E6, E12 to E15, E26, E34)
+
+### Added
+- **Media recipes** (`NEXUS_MEDIA_STUDIO=1`): eight ways to make a picture, a clip or music as data
+  (`registry/media-recipes.json`, own recipes in the models folder). A recipe names the engine, good numbers, an optional
+  adapter with its trigger words and the licences; the list says what is ready and what is missing
+  ([page](features/media-recipes.md), LTX-E12).
+- **A media queue for the assistant** (same switch): `nexus --media URL` lists recipes, queues jobs and shows their state.
+  Jobs are numbered per turn, the same call sent twice returns the first job, a turn has a limit, and a job can wait for
+  the picture of another one ([page](features/media-assistant-queue.md), LTX-E14).
+@@E13@@
+- **Room before a refusal** (LTX-E6): with `NEXUS_MEDIA_PLAN_HOOK=1` a picture that does not fit makes the runtime drop idle
+  picture, music and speech engines first and ask the planner again; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` also idle chat
+  models. Each step runs once per request ([section 2m](features/media-job-planner.md)).
+- Licence ids `ltx-2-community` and `ltx-2x-community`, names from model cards (`aliases`), and a sentence about revenue and
+  user limits (`notice`) that NEXUS Desktop shows before a licence is ticked or a model is downloaded (LTX-E26).
+
+### Changed
+- **The operator's list of accepted licences now holds for media models too** (LTX-E34): pictures, clips, music, speech,
+  transcription, vision, text recognition and adapters. With `NEXUS_LICENCE_ACCEPTED` set, a media model outside the list
+  answers 403. Without it nothing changes. Safety models are not checked, on purpose
+  ([page](features/licence-detection-and-pools.md)).
+- **An adapter that this engine can apply only in part is refused** with the number and kind of the layers
+  (`adapter-layers-unsupported:`). Before, the usable layers were applied and nobody was told (LTX-E15,
+  [page](features/native-image-editing-and-adapters.md)).
+
+### Fixed
+- The LTX-2.x licence was read as Apache-2.0 and Kimi K2's modified MIT licence as MIT. A text that adds limits of its own is
+  never read as a plain licence any more.
+- SDXL and InstructPix2Pix stayed in memory until the runtime was restarted. They are now released after
+  `NEXUS_GEN_IDLE_SECS` like the other engines.
+
+Run: `@@RUN@@`. Security log: [2026-12-26](SECURITY-LOG.md).
+
 ## 2026-12-26 - Sana-Sprint, a native picture model for 1,024 pixels; faster loading of models that are copied to 8 bits; Gemma and Llama 2 folders are read with the right word list (LTX-E31 and LTX-E33, opt-in)
 
 ### Added

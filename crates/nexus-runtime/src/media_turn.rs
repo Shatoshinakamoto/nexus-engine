@@ -5,8 +5,10 @@
 //          typed request per job and never waits inside the answer. Every request belongs to a turn (one message of
 //          the person) and has a key (the tool call's id). The jobs of a turn are numbered from 1, a repeated request
 //          returns the job it made before, an edit can name the number of the job it builds on, and a turn has a cap.
-// Routes:  `POST /v1/nexus/jobs/media-turn` queues one job, `GET /v1/nexus/jobs/media-turn?turn=...` lists a turn
-//          (manual: docs/features/media-assistant-queue.md). 404 unless `NEXUS_MEDIA_STUDIO=1`.
+// Routes:  `POST /v1/nexus/jobs/media-turn` queues one job, `GET /v1/nexus/jobs/media-turn?turn=...` lists a turn, and
+//          with `&number=...` gives one job with its finished file, for a client that reads JSON only (the recipe
+//          gallery of NEXUS Desktop, LTX-D1). Manual: docs/features/media-assistant-queue.md. 404 unless
+//          `NEXUS_MEDIA_STUDIO=1`.
 // Trust boundary: the request is written by a language model, so it is untrusted input like any other. The model can
 //          pick a recipe, words, a seed and numbers inside the engine's limits; it can't name a file, an address, a
 //          licence or a consent record.
@@ -14,7 +16,8 @@
 //   - CWE-20: unknown fields are refused, ids are allow-listed, every number is checked before the job is queued.
 //   - CWE-362: `JobRegistry::create_in_turn` finds, numbers and creates under one lock, so a retry never makes a
 //     second job, also after a restart (the turn is stored with the job).
-//   - CWE-400: 12 jobs per turn; the queue's own caps apply on top.
+//   - CWE-400: 12 jobs per turn; the queue's own caps apply on top. A file in an answer has at most 5 MiB.
+//   - NIST SI-7: a file is given out only when it still has the digest of its record; its kind is read from its bytes.
 //   - NIST AC-3: management token required (`/v1/nexus/jobs/` is a management path); every gate of the picture, clip
 //     and music routes decides again when the job runs. An outside picture needs a consent record, which a job does
 //     not carry, so an edit can only start from a picture made here.
@@ -45,6 +48,9 @@ pub const LIMITS: &[&str] = &[
     "It can't change a job that is queued already. Cancel it and queue a new one with a new key.",
     "It can't show or judge a result. It gives the output id of a finished job.",
 ];
+
+/// Largest file in an answer. The desktop's bridge takes answers up to 8 MiB, and base64 adds a third.
+const MAX_RESULT_BYTES: usize = 5 << 20;
 
 /// The picture an edit starts from.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -254,9 +260,49 @@ pub async fn handle_turn_post(
 #[serde(deny_unknown_fields)]
 pub struct TurnQuery {
     pub turn: String,
+    /// Only the job with this number, with its file once it is done.
+    #[serde(default)]
+    pub number: Option<u32>,
 }
 
-/// `GET /v1/nexus/jobs/media-turn?turn=...`: the jobs of a turn by number, the cap and what the queue can't do.
+/// The media type of a stored picture, clip or sound, from its first bytes; `None` for anything else.
+fn media_type(bytes: &[u8]) -> Option<&'static str> {
+    match bytes {
+        [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
+        [b'G', b'I', b'F', b'8', ..] => Some("image/gif"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'A', b'V', b'E', ..] => Some("audio/wav"),
+        _ => None,
+    }
+}
+
+/// The finished file of a job, as `{media_type, base64}` or `{error}`; null while there is none.
+///
+/// # Security
+/// The id comes from the job's own record, never from the request (CWE-639); `read_output` refuses a file that was
+/// changed or put in quarantine (NIST SI-7).
+async fn result(state: &RuntimeAppState, record: &JobRecord) -> Value {
+    let Some(id) = record.output_id.clone() else {
+        return Value::Null;
+    };
+    let models = state.models_dir.clone();
+    let read = tokio::task::spawn_blocking(move || {
+        let bytes = crate::media_output_registry::read_output(&models, &id)?.1;
+        if bytes.len() > MAX_RESULT_BYTES {
+            return Err("result-too-large".to_string());
+        }
+        let kind = media_type(&bytes).ok_or("result-kind-unknown")?;
+        Ok(json!({ "media_type": kind, "base64": crate::image_produce::base64_encode(&bytes) }))
+    })
+    .await;
+    match read {
+        Ok(Ok(v)) => v,
+        Ok(Err(e)) => json!({ "error": e }),
+        Err(_) => json!({ "error": "result-unreadable" }),
+    }
+}
+
+/// `GET /v1/nexus/jobs/media-turn?turn=...`: the jobs of a turn by number, the cap and what the queue can't do. With
+/// `&number=...` one job and its `result`; 404 when the turn has no job with that number.
 pub async fn handle_turn_get(
     State(state): State<Arc<RuntimeAppState>>,
     query: Result<Query<TurnQuery>, QueryRejection>,
@@ -264,10 +310,23 @@ pub async fn handle_turn_get(
     if !enabled() {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let Some(turn) = query.ok().map(|q| q.0.turn).filter(|t| valid_id(t)) else {
+    let Some(TurnQuery { turn, number }) = query.ok().map(|q| q.0).filter(|q| valid_id(&q.turn))
+    else {
         return error(StatusCode::BAD_REQUEST, "turn-or-key-invalid");
     };
-    let jobs: Vec<Value> = state.jobs.turn_jobs(&turn).iter().map(view).collect();
+    let jobs = state.jobs.turn_jobs(&turn);
+    if let Some(n) = number {
+        let job = jobs
+            .iter()
+            .find(|r| r.turn.as_ref().is_some_and(|t| t.number == n));
+        let Some(job) = job else {
+            return error(StatusCode::NOT_FOUND, "no job of this turn has that number");
+        };
+        let mut v = view(job);
+        v["result"] = result(&state, job).await;
+        return Json(v).into_response();
+    }
+    let jobs: Vec<Value> = jobs.iter().map(view).collect();
     Json(json!({ "turn": turn, "jobs": jobs, "most_jobs": MAX_TURN_JOBS, "limits": LIMITS }))
         .into_response()
 }

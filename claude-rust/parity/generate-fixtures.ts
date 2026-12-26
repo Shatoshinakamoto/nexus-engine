@@ -662,6 +662,11 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "musicStart",
   "speechStart",
   "imageStart",
+  "mediaRecipes",
+  "mediaTurnQueue",
+  "mediaTurnGet",
+  "mediaPlan",
+  "generatorsGet",
   "tasksList",
   "taskGet",
   "taskCancel",
@@ -741,6 +746,12 @@ const POST_FREEZE_BODIES: unknown[] = [
   { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
   // Neural firing bodies (CAP-114): booleans pass, anything else for `enabled` is refused; extra keys are dropped.
   { enabled: false }, { enabled: "true" }, { enabled: 1 }, { enabled: true, after: 5, path: "/etc/passwd" },
+  // Studio bodies (LTX-D1, LTX-E7): extra keys dropped at both levels, a wrong `ask` and `job`, turn ids and numbers of the
+  // wrong shape refused.
+  { turn: "studio-1", key: "job-1", recipe: "quick-picture", ask: { prompt: "a", seed: 1, consent_id: "c" }, details: { model: "m" }, path: "/x" },
+  { turn: "studio-1", ask: ["a"], from: { output: "out_00" } }, { turn: "studio-1", number: 3 }, { turn: "a&number=2" }, { turn: "x", number: 0 },
+  { turn: "x", number: 1.5 }, { turn: "x", number: "1" }, { turn: "x", number: 65 }, { turn: "t".repeat(65) }, { turn: 7 }, { turn: "x", number: null },
+  { job: { engine: "sd-turbo", width: 512, height: 512, steps: 1, path: "/x" }, mode: "brave", confirmed: true, resident: true }, { job: "x" },
   // Media safety rule bodies: the switchable broad screen, the locked core (the runtime refuses it, the bridge passes
   // it), refused ids (traversal, upper case, no ms- prefix, too long, non-string) and extra keys that must be dropped.
   { rule_id: "ms-child-safety-broad-screen", enabled: false }, { rule_id: "ms-child-safety-broad-screen", enabled: true, path: "/x" },

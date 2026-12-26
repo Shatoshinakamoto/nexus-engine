@@ -419,6 +419,12 @@ pub const RUNTIME_ACTIONS: [&str; 195] = [
     "musicStart",
     "speechStart",
     "imageStart",
+    // Studio recipes and the memory plan (LTX-D1, LTX-E7).
+    "mediaRecipes",
+    "mediaTurnQueue",
+    "mediaTurnGet",
+    "mediaPlan",
+    "generatorsGet",
     "tasksList",
     "taskGet",
     "taskCancel",
