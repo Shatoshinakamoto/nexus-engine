@@ -503,6 +503,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/training/passive` | turn a listed model's passive training on or off (management token) |
 | `GET` | `/v1/nexus/training/lessons` | lessons between the models of this machine: level, limits, running lesson, last outcomes, no paths ([command page](../commands/distil-auto.md#inside-the-server)) |
 | `POST` | `/v1/nexus/training/lessons` | change the level of lessons or take one step now (management token) |
+| `GET` | `/v1/nexus/training/orders` | LoRA jobs for other machines: states, offers, outcomes, own key, exchange folder (management token; [feature page](lora-training-service.md#from-nexus-desktop)) |
+| `POST` | `/v1/nexus/training/orders` | one change by `op`: `key`, `order`, `release` (needs `confirmed`), `check`, `forget` (management token). `order` and `check` answer 202 with a task |
 | `GET` | `/v1/nexus/training/runs` | last 32 passive training outcomes |
 | `GET` | `/v1/nexus/image/contract` | image contract get |
 | `POST` | `/v1/nexus/image/generate` | image generate post (real SD-Turbo text-to-image when installed) |

@@ -343,6 +343,13 @@ export const RUNTIME_ACTIONS = [
   "networkTrainingSet",
   "lessonsGet",
   "lessonsSet",
+  // LoRA jobs for other machines (LTS-8): the list, the own key, and order, release, check and forget.
+  "loraOrders",
+  "loraOrderKey",
+  "loraOrderNew",
+  "loraOrderRelease",
+  "loraOrderCheck",
+  "loraOrderForget",
   "generationsGet",
   "generationsSet",
   // Category database for .dbrt / NEXUS models (docs/features/catdb-context.md): switch, list, operations.
@@ -503,6 +510,11 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "networkTrainingSet",
   // Lessons train models of this computer while it is idle and sign the results with its key (DST-7).
   "lessonsSet",
+  // LTS-8: signs a job, sends the person's data to another machine, judges its work, removes an order.
+  "loraOrderNew",
+  "loraOrderRelease",
+  "loraOrderCheck",
+  "loraOrderForget",
   "generationsSet",
   // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
   "catdbConfigSet",

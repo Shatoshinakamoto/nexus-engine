@@ -125,6 +125,7 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_PASSIVE_TRAINING` | `nexus-runtime passive`, runtime server loop | unset (per-user `passive-training.json`) | passive training policy ([`passive-training.md`](passive-training.md)) | nothing enabled by default; a broken file trains nothing (fail closed) |
 | `NEXUS_UPDATE_KEY` | `nexus-runtime update sign`, `passive`, server loop | unset (`update-signing/ed25519.pk8` next to the growth limits) | Ed25519 key that signs `.nxu` updates | private key: keep the file private, never commit it |
+| `NEXUS_LORA_ORDERS` | runtime server | unset (`lora-orders` in the per-user settings folder) | folder of LoRA jobs for other machines: key, records, exchange folder ([layout](../features/lora-training-service.md#from-nexus-desktop)) | made owner-only on first use; holds a signing key, so do not put it on a shared drive. Only its `exchange` part is meant to be carried |
 | `NEXUS_DISTIL_AUTO` | runtime server loop | unset (per-user `distil-auto.json`) | file for lessons between models ([`distil-auto`](../commands/distil-auto.md#inside-the-server)) | nothing runs without a file; a broken file trains nothing (fail closed) |
 | `NEXUS_PASSIVE_SCHEDULER` | runtime server at start | unset (loop on) | `0` turns the background training loop off | the loop trains only listed and enabled models anyway |
 | `NEXUS_PASSIVE_TICK_SECONDS` | runtime server at start | `60` | loop tick, 5 to 3600 (other values fall back to 60) | one run at a time (CWE-400) |

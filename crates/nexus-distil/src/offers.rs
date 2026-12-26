@@ -12,15 +12,18 @@
 //! Offers of providers for a LoRA job, and the choice among them.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use ring::signature::Ed25519KeyPair;
 use serde::Serialize;
 
+use nexus_bench::decentral::unix_secs;
 use nexus_pq_sign::hybrid::Policy;
+use nexus_pq_sign::PqSigningKey;
 
 use crate::claim::{claim_holds, job_of, pick_claim, Pick, MAX_CLAIMS};
-use crate::handover::{open_statement, KeyStatement};
-use crate::ledger::Ledger;
+use crate::handover::{open_statement, seal_file, KeyStatement, Receipt};
+use crate::ledger::{Ledger, Store};
 use crate::record::{open, Body, Entry};
 use crate::replay::already_trained;
 use crate::scores::{json_files, Scores, MAX_FILE};
@@ -56,6 +59,26 @@ pub struct Chosen {
     pub claim: Vec<u8>,
     /// The signed data key statement the package is sealed to.
     pub statement: Vec<u8>,
+}
+
+/// The data of a job on its way to one provider.
+#[derive(Clone, Copy)]
+pub struct Parcel<'a> {
+    /// The own signed job record.
+    pub job: &'a [u8],
+    /// The claim the person agreed to. When another provider would get the data by now, nothing is sent.
+    pub agreed: Option<&'a str>,
+    pub data: &'a Path,
+    /// The package to write; must not exist.
+    pub out: &'a Path,
+}
+
+/// A sealed package and the choice behind it.
+#[derive(Debug, Clone)]
+pub struct Sent {
+    pub receipt: Receipt,
+    pub pick: Pick,
+    pub refused: Vec<Refused>,
 }
 
 /// Verified files of providers.
@@ -174,6 +197,46 @@ impl Offers {
             })
         });
         (chosen, refused)
+    }
+
+    /// Chooses the provider, seals the data of the job to its key and keeps its claim in the ledger, where the check of
+    /// the returned adapter looks it up.
+    ///
+    /// The caller must have the person's yes for this one job (NIST AC-4).
+    ///
+    /// # Errors
+    /// `choice_changed` when another claim than `s.agreed` would win now, and the codes of [`Offers::choose`],
+    /// [`seal_file`] and [`Store::import`].
+    ///
+    /// # Security
+    /// The person's yes counts for the machine they saw, not for one that came later (CWE-367). Without the claim in the
+    /// ledger there is no package either (fails closed).
+    pub fn release(
+        &self,
+        s: &Parcel<'_>,
+        store: &mut Store,
+        r: &Rules,
+        (ed, pq): (&Ed25519KeyPair, Option<&PqSigningKey>),
+        now: &str,
+        policy: Policy,
+    ) -> Result<Sent, String> {
+        let job = open(s.job, policy)?;
+        let secs = unix_secs(now).ok_or("bad_clock")?;
+        let (chosen, refused) = self.choose(&job, &store.ledger, r, secs);
+        let c = chosen?;
+        if s.agreed.is_some_and(|cid| cid != c.pick.claim_cid) {
+            return Err("choice_changed".into());
+        }
+        let receipt = seal_file(s.job, &c.statement, s.data, s.out, ed, pq, now, policy)?;
+        if let Err(e) = store.import(&c.claim) {
+            let _ = std::fs::remove_file(s.out);
+            return Err(e);
+        }
+        Ok(Sent {
+            receipt,
+            pick: c.pick,
+            refused,
+        })
     }
 }
 
