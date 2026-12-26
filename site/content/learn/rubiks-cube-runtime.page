@@ -92,7 +92,9 @@ with one worker for each, sometimes came close but did not win.
   Windows PC it was [about four times slower](repo:HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md).
 - **A model far larger than memory.** For DeepSeek 671B, read from disk on a PC with 96 GB, reading the question in
   shared passes took [423 seconds instead of 200 to 210](repo:HistoryTest/runs/2026-12-01_095500Z_runtime-deepseek-671b_aff73b8/RUN.md).
-  So a model larger than half of the memory now reads a question token by token.
+  That question was short. Since 26 December the length decides, in code newer than the public download: a model of that
+  size reads a question in shared passes from 52 tokens on, because one pass then reads at most half as much from the disk.
+  A 10 GB model with 6 GB of memory [read 289 tokens in 17 seconds](repo:HistoryTest/runs/RUN_MEASURE/RUN.md) this way.
 - **Going back is exact.** After an added message was undone, three models
   [wrote the same 40 tokens](repo:HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md) as without it.
 
@@ -111,7 +113,8 @@ layers. Two guesses cost almost two full passes, and the check comes on top.
 - Each chat has its own memory. A saved point of one loaded model is refused by another (CWE-664).
 - Slices must run in order, each exactly once. Token numbers and positions are checked before the model is read
   (CWE-20, CWE-125).
-- One pass holds at most 128 tokens, and at most 64 chats can be set with `--max-sessions` (CWE-400).
+- One pass holds at most 128 tokens of several chats, or 512 of one chat. At most 64 chats can be set with
+  `--max-sessions` (CWE-400).
 - An adapter must pass a check of its signature and its base model before a request can name it (CWE-345).
 :::
 

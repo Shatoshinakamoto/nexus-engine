@@ -33,6 +33,8 @@ takes time. For checking or merging such files it carries only a few pieces at a
 | Running from the disk | On, for formats the engine reads in place | Just load the file. A split file is opened by its first part, `...-00001-of-0000N.gguf` |
 | Checking and merging | Ready to use, starts only when you ask | Desktop: **Models › Model Workshop**, step **Big models**. By hand: `nexus-ollama` with `slice-plan`, `slice-run` or `slice-fuse` |
 | Using a packed file in place when its rewritten copy would not fit in memory | On since 22 December, newer than the public download | Nothing to do. `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway |
+| Reading a long question in a few passes over the file (see below) | On since 26 December, newer than the public download | Nothing to do. `NEXUS_BATCHED_FORWARD=0` goes back to one token at a time |
+| Reading the next weights ahead, for a model larger than half of the memory | On since 26 December on Linux, newer than the public download. Off on Windows until it is measured there | `NEXUS_ORDERED_READER=1` or `0` |
 | Keeping smaller Q4_K to Q6_K and BF16 files in place | Off, because this has not been shown to be faster on a desktop PC. It saves memory | `NEXUS_KQUANT_NATIVE=1` |
 | Keeping smaller Q3_K and IQ files in place | Off, for the same reason | `NEXUS_LOWBIT_NATIVE=1` |
 | Smaller 2-bit copies of rarely used parts, only for mixture-of-experts models (see below) | Off, experimental. The copies are rougher, so answers can change | `nexus-runtime elastic sidecar` writes them to a file. `NEXUS_NNS_ELASTIC=budget=8` (GiB of memory) and `NEXUS_NNS_ELASTIC_SIDECAR` (that file) use them |
@@ -49,6 +51,18 @@ graphics card used. A **token** is a word or a piece of a word.
 | DeepSeek, 404 GB (Q4_K_M) | [Read completely, twice](repo:HistoryTest/runs/2026-11-29_200000Z_ollama_df7b3cf/RUN.md) | All 206 pieces the same both times, with 19.8 GB in memory at the peak |
 | Two DeepSeek models | [Merged into one](repo:HistoryTest/runs/2026-11-30_033000Z_ollama_df7b3cf/RUN.md) | 2.5 GB of memory at the peak. Two attempts failed first: different file layouts, then a full disk. The result is the model in the first row |
 | 21 smaller models, 612 billion parameters together | [Listed in one linking file and read](repo:HistoryTest/runs/2026-11-29_050000Z_ollama_df7b3cf/RUN.md) | Every byte checked, 8.7 GB of memory at the peak. It is a collection, not one model that answers |
+
+**Long questions, on a Linux cloud computer.** Here smaller models got less memory than they need, on purpose
+([run](repo:HistoryTest/runs/RUN_MEASURE/RUN.md), 4 virtual cores, a disk with about 0.9 GB per second). The table shows the seconds until
+the first word:
+
+| Model and memory | Question | One token at a time | In one pass |
+|---|---|---|---|
+| Qwen3 0.6B, a file of 0.64 GB, 0.45 GB of memory | 32 tokens | 40.3 | 1.5 |
+| DeepSeek Coder V2 Lite, a file of 10.4 GB, 6 GB of memory | 69 tokens | 54.6 | 22.0 |
+| The same | 289 tokens | about 225, worked out from the 69 tokens | 16.6, with reading ahead |
+
+Writing got faster with reading ahead too: 1.5 instead of 1.3 tokens per second. The 671B model was not measured again.
 
 **Disk reads can be wrong.** In a [later test](repo:HistoryTest/runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md)
 the 404 GB file was read three times with four readers. In 10 of 242 comparisons a piece came back different, and a second read was
@@ -77,6 +91,11 @@ $$37 \times 10^9 \times \frac{18}{32}\ \text{bytes} \approx 20.8\ \text{GB}.$$
 The chosen experts change with every token, and 96 GB of memory cannot hold all 378 GB. So part of these 20.8 GB comes from
 the disk each time.
 :::
+
+5. **Read a long question in few passes.** The numbers come from the disk again for each pass. So the program reads up to 512
+   tokens of your question in one pass, as soon as that at least halves the reading. A model without experts does so from
+   2 tokens on, DeepSeek with 671 billion numbers from 52. The answer is the same.
+6. **Read ahead.** While one layer is being calculated, a helper already fetches the next one from the disk.
 
 ## How checking and merging works
 
@@ -111,10 +130,10 @@ need the same tables of the same size.
 - **A Q4_K_M file of this size has not been tried.** Newer builds use such a file in place when its copy would not fit. That
   was [tested with a model of 15.7 billion numbers](repo:HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md) on a machine with
   15.7 GiB of memory. It wrote 5.6 tokens per second. Making the copy ended in a crash there.
-- **Tricks to read ahead did not help.** Reading ahead with many threads
-  [made the first token later](repo:HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md), and a single
-  ordered reader [did so too](repo:HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md), in one run on a
-  day when the disk was slow anyway. Both are off.
+- **Reading ahead did not help on the Windows PC.** With many threads it
+  [made the first token later](repo:HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md), and with a single
+  reader [it did so too](repo:HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md), in one run on a
+  day when the disk was slow anyway. The single reader helped on the Linux cloud computer. So it is on there and off on Windows.
 - **Long reading can slow a disk down.** The three full reads above took 646, 6,041 and 1,660 seconds. The desktop pauses
   a check for a moment when the disk gets slow. By hand, add `--slowdown-cooldown`. `--drive-health` also pauses while the
   disk is hot.
