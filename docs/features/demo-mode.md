@@ -68,4 +68,4 @@ None added.
 
 ## 8. Test evidence
 
-`claude-ui/tests/demo-mode.test.ts`; run @RUN@. Windows is not tested yet (SHP-PC-E23).
+`claude-ui/tests/demo-mode.test.ts`; run [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows is not tested yet (SHP-PC-E23).

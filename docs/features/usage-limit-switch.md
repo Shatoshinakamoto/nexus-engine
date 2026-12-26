@@ -89,5 +89,5 @@ None added.
 ## 8. Test evidence
 
 `claude-rust/core/src/usage_limit.rs`, `turn_journal_tests.rs`, `claude-rust/core/tests/shp15_usage_limit.rs` (the real
-program with two servers that count requests and keep the headers), `claude-ui/tests/usage-limit.test.ts`; run @RUN@.
+program with two servers that count requests and keep the headers), `claude-ui/tests/usage-limit.test.ts`; run [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md).
 Windows is not tested yet (SHP-PC-E15).

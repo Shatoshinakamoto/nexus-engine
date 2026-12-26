@@ -90,6 +90,6 @@ Git, which must be installed. No new packages.
 
 ## 8. Test evidence
 
-RUNLINK: the unit tests of `overlap` and the bridge, `core/tests/trees_cli.rs` (eight processes that announce at the same time, a
+[`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md): the unit tests of `overlap` and the bridge, `core/tests/trees_cli.rs` (eight processes that announce at the same time, a
 run in a worktree that the staged check finds), `core/tests/{merge_queue_cli,develop_channel_cli}.rs` (the MCP tool, also
 read-only) and `claude-ui/tests/develop-trees.test.ts`.

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c06f2167b637ee90c848f4eaf3e804f9f81f63dc1501c16850893c17f569a93e",
+   "size": 1529
+  },
+  "artifacts/replay.sh": {
+   "sha256": "5e47f8e4879847b60a76b979f67d8882e3349bfbc440645d03d5e2225dcd3f7e",
+   "size": 3440
+  },
+  "artifacts/replay2.sh": {
+   "sha256": "c24a9b3afc7e21d3c0284fee713a46348bba5fd33243a909d8892545f532a13b",
+   "size": 1702
+  },
+  "command.txt": {
+   "sha256": "52efbe464200794596ac2497187654ccdc4179be109ed290302e1bc571544b0c",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "1cd00a667cf4fc51eac2b3052198ecc3c2868e3d7424afc73eeaccc6396b1e7a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "1c0b3f700a6ac3f5db534a44a04af50891d313037b93cbdf906ad70757c74016",
+   "size": 379400
+  },
+  "results/summary.txt": {
+   "sha256": "a4f34d4244a02081e72f15d34260982474b9770a3d5c421cc87f82a3962ea9f4",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "48e62e9056d313b86d16499938a2cc63af3d391d61c90b53ecee51ecb02a2056",
+  "run_id": "2026-12-26_191132Z_claude-rust_33ff8a7"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ba9fe5ba1fcc21cf1c2f64ff7ec909971b7609c6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T20:00:27Z",
+  "dirty": false,
+  "duration_s": 663.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_200027Z_claude-rust_ba9fe5b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 346,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sheprd rows SHP-1 to 25 (22 engine rows) joined: full local replay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

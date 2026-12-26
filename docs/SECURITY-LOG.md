@@ -6,7 +6,7 @@
 - **What changed:** texts that threads wrote can become memory notes, picked by rules or by a model.
 - **Why it is secure now:** notes wait for the person one by one and never replace an accepted note or an agent's proposal; the model must run on this computer; secrets are masked before it reads and refused when it writes; agents cannot start or set it; one capped call, paid from a budget if one is named.
 - **Residual risk:** an accepted note steers later threads, so a wrong or planted one that the person overlooks has effect.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — The index of agent sessions is masked before it is written (SHP-16)
 - **Type:** hardening
@@ -16,7 +16,7 @@
 - **What changed:** messages of agent sessions are kept a second time in the data folder, to search them. Session files of Claude Code and Codex can be read too.
 - **Why it is secure now:** the redactor runs before every write and tool results are left out; other programs are off until the person says yes for each; models and agents' commands are refused; links are not followed; sizes are capped; everything can be deleted.
 - **Residual risk:** a second copy of private text exists; the redactor knows common shapes of secrets only.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Findings of outside reviewers wait for the person (SHP-10)
 - **Type:** hardening
@@ -26,7 +26,7 @@
 - **What changed:** two MCP tools read the Quality hub and take in findings. Channels can be allowed them by name.
 - **Why it is secure now:** no tool starts a program; findings are marked and stay in Triage, where `develop::apply` refuses changes by a model; secrets and paths outside the project are refused; counts and calls are capped.
 - **Residual risk:** an allowed channel reaches all projects. A finding that the person queues is read by models.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Review notes are never taken for an answer to an agent's question (SHP-6)
 - **Type:** hardening
@@ -36,7 +36,7 @@
 - **What changed:** notes on diff lines are collected and put into the message box of a chat, or printed in a terminal.
 - **Why it is secure now:** the shell itself checks that the chat does not wait for the person, and refuses models; quoted lines are fenced and named as file text; lines of files with secret names are not read.
 - **Residual risk:** a quoted line is still read by the model. The redactor knows common shapes of secrets only.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Agents propose repository notes, the person saves them (SHP-5)
 - **Type:** hardening
@@ -46,7 +46,7 @@
 - **What changed:** notes about a repository can go into prompts. They are kept in the data folder, or in the notes folder of P2P-AI-IDE when that exists.
 - **Why it is secure now:** off by default; a model's note waits until the person has read and accepted that very text; `MEMORY.md` cannot be proposed; text with a secret is refused when saved and masked when sent; notes are fenced and named as data.
 - **Residual risk:** an accepted note influences later models. Over a Connection the notes leave the computer with the message. The redactor knows common shapes of secrets only.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Rewind asks before files go back, and a fork runs nothing again (SHP-9)
 - **Type:** hardening
@@ -56,7 +56,7 @@
 - **What changed:** sessions remember what they were before each prompt; a person can go back or fork. The new file `<id>.rewind.json` holds the same private text as the session file.
 - **Why it is secure now:** files change only through a checkpoint restore after typed words (in the window also a native dialog), the session's lock keeps programs apart, agents are refused, the excerpt is text that the person reviewed and the redactor passed, and spent budgets stay spent.
 - **Residual risk:** an excerpt quotes a model, so it can still influence the next one; the redactor knows common shapes of secrets only.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Overlap reports are a hint that no permission depends on (SHP-4)
 - **Type:** hardening
@@ -66,7 +66,7 @@
 - **What changed:** agents and the person write down which paths they plan to change, shared by the worktrees of a repository.
 - **Why it is secure now:** names follow allow-lists on writing and on reading, a file counts only for its own holder and checkout, a bound model acts only as its own thread, and read-only servers refuse changes.
 - **Residual risk:** any program of the same user can write or delete plans, so nothing may rely on them.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Agent worktrees are removed only after a report and a yes to that report (SHP-3)
 - **Type:** hardening
@@ -76,7 +76,7 @@
 - **What changed:** an agent can have a checkout of its own in the data folder. Removing it needs the token of a report that covers every file and commit that would be lost.
 - **Why it is secure now:** the yes is bound to what was shown; anything newer stops the removal. The folder is computed from a checked id and must still be a worktree of the repository. Commands of an agent run are refused, and the window asks in a native dialog.
 - **Residual risk:** edits hidden with `git update-index` are not in the report. The check and the deletion are two steps, so a program that uses no path locks and writes in that moment can lose that write.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Turn checkpoints keep secrets out and lose no work on a restore (SHP-2)
 - **Type:** hardening
@@ -86,7 +86,7 @@
 - **What changed:** the files of a checkout can be saved as hidden git refs and put back. New files whose names look like secrets are left out unless the person names them. Git runs without hooks, filters and network.
 - **Why it is secure now:** a restore saves the present state first and never touches a file that this copy does not hold. It needs a typed word, `--yes` or a native dialog, and no model tool leads to it (AC-6).
 - **Residual risk:** secrets are recognised by file name only. `--yes` can be given by any program that runs as the person. `git push --mirror` sends checkpoints too.
-- **Verification:** RUNLINK
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
@@ -138,7 +138,7 @@
 - **What changed:** the preview's fake backend can run inside the desktop shell when the person starts the demo.
 - **Why it is secure now:** the shell's bridge is not loaded in that page. localStorage is a memory object and fetch, sockets and window.open are refused (SC-7). When the wall cannot be built, the app does not start (CWE-636). The label shows only on the fake backend (CWE-451). Keys and saved chats are not in the journal (CWE-532).
 - **Residual risk:** the shell's own channel object stays in the page and is not used; the wall covers this app's code, not code injected into the page.
-- **Verification:** @RUN@. Windows: not run yet.
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows: not run yet.
 
 ## 2026-12-26 — UI mods are data and name catalog commands only (SHP-21)
 - **Type:** hardening (new feature)
@@ -148,7 +148,7 @@
 - **What changed:** a file from outside can add texts and buttons to the window.
 - **Why it is secure now:** the format is closed and bounded and has no code, HTML, link or style (CWE-94, CWE-79). A button opens the form or panel of a catalog command and gives no right (CWE-749, AC-3). On is bound to the SHA-256 of the file (CM-5).
 - **Residual risk:** a mod can give a command a misleading label. The dialog, the tooltip and the form name the real command.
-- **Verification:** @RUN@. Windows: not run yet.
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows: not run yet.
 
 ## 2026-12-26 — One list of what needs the person, without new rights (SHP-19)
 - **Type:** hardening (new feature)
@@ -158,7 +158,7 @@
 - **What changed:** open questions of all stores are shown together and can be answered there.
 - **Why it is secure now:** an answer is the existing action of the store that asked, with its own checks and dialogs (AC-3). Agents can look but not answer (AC-6). Notifications carry a number only (AC-11, CWE-200).
 - **Residual risk:** the refusal for agents rests on environment variables that a program started without a sandbox could remove.
-- **Verification:** @RUN@. Windows: not run yet.
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows: not run yet.
 
 ## 2026-12-26 — A usage limit is typed, and a key stays with its provider (SHP-15)
 - **Type:** hardening (new feature)
@@ -168,7 +168,7 @@
 - **What changed:** a refused question with a known usage-limit code is held as not sent. Only the person can send it to another model. Gap closed: `sessions resend ID --no-save` sent a held turn without recording the decision, so it could be sent again.
 - **Why it is secure now:** a closed list of codes decides, not the provider's text (CWE-20). `NEXUS_API_KEY` goes only to the address the session had (CWE-522). The held turns are checked again under the session's lock (CWE-367, CWE-694).
 - **Residual risk:** the new provider sees the whole saved context; the person is told before.
-- **Verification:** @RUN@. Windows: not run yet.
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows: not run yet.
 
 ## 2026-12-26 — Automations run only as approved, within required limits (SHP-20)
 - **Type:** hardening (new feature)
@@ -178,7 +178,7 @@
 - **What changed:** a person can plan pull, check and agent steps. The approval is the SHA-256 of the definition, asked in a terminal or a native dialog. Every run has its own budget and a clock. Agents and scripts can only leave a question.
 - **Why it is secure now:** there is no interpreter, so the text that is approved is all that can happen. The hash is compared again under the store's lock when a run starts, a check needs its own approval, and nobody answers yes for the person (AC-3, CM-5).
 - **Residual risk:** an approved check is a program without a sandbox. The refusal for agents rests on environment variables that a program started without a sandbox could remove; approving still needs a terminal. Another program of the same user can edit the store file.
-- **Verification:** @RUN@. Windows: not run yet.
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows: not run yet.
 
 ## 2026-12-26 — One table of commands, compared with the rights of the stores (SHP-22)
 - **Type:** hardening
@@ -188,7 +188,7 @@
 - **What changed:** the actions that a model is not offered over MCP were listed a second time in the MCP server, beside the list of the store. Both now come from one table, and a test compares the table with the rights that the stores enforce. The palette can start board and coordinator commands through a form.
 - **Why it is secure now:** the table gives no right; the stores and the bridge check every call as before (AC-3). The palette and the forms accept only names and fields of the table (CWE-749, CWE-915).
 - **Residual risk:** the form acts as the person, so somebody at the unlocked desktop can use it like the buttons.
-- **Verification:** @RUN@
+- **Verification:** [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md)
 
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch

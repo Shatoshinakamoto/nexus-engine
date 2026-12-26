@@ -99,6 +99,6 @@ Git, which must be installed. No new packages.
 
 ## 8. Test evidence
 
-RUNLINK: the unit tests of `agent_worktrees` and the bridge, `core/tests/trees_cli.rs` (an agent run in a worktree, twelve processes
+[`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md): the unit tests of `agent_worktrees` and the bridge, `core/tests/trees_cli.rs` (an agent run in a worktree, twelve processes
 that make worktrees at the same time, refused removals), `core/tests/merge_queue_cli.rs` (a thread's own worktree) and
 `claude-ui/tests/develop-trees.test.ts`.

@@ -2877,3 +2877,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
 2026-12-26_191132Z_claude-rust_33ff8a7,2026-12-26T19:11:32Z,claude-rust,33ff8a7,,cloud container,fail,346,0,4,Sheprd rows of both waves (17 rows) joined with main (#592): local replay of the GitHub jobs
+2026-12-26_200027Z_claude-rust_ba9fe5b,2026-12-26T20:00:27Z,claude-rust,ba9fe5b,,cloud container,pass,346,0,4,Sheprd rows SHP-1 to 25 (22 engine rows) joined: full local replay

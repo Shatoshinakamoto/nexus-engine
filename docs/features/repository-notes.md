@@ -87,7 +87,7 @@ Git, which must be installed. No new packages.
 
 ## 8. Test evidence
 
-RUNLINK: the unit tests of `repo_notes`, `agent_cli` and the bridge, `core/tests/mind_cli.rs` (a run with and without
+[`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md): the unit tests of `repo_notes`, `agent_cli` and the bridge, `core/tests/mind_cli.rs` (a run with and without
 notes, eight processes at once, refused input) and `claude-ui/tests/develop-mind.test.ts`.
 
 The idea is from Sheprd ([CREDITS.md](../../CREDITS.md)); no code was copied.

@@ -81,6 +81,6 @@ Git for `--old` only. No new packages.
 
 ## 8. Test evidence
 
-RUNLINK: the unit tests of `review_notes` and the bridge, `core/tests/mind_cli.rs` and `claude-ui/tests/develop-mind.test.ts`.
+[`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md): the unit tests of `review_notes` and the bridge, `core/tests/mind_cli.rs` and `claude-ui/tests/develop-mind.test.ts`.
 
 The idea is from Sheprd ([CREDITS.md](../../CREDITS.md)); no code was copied.

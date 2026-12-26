@@ -74,4 +74,4 @@ None added.
 ## 8. Test evidence
 
 `claude-rust/core/src/needs_you_tests.rs`, `claude-rust/core/tests/shp19_needs_you.rs` (the real program, eight at once),
-`claude-ui/tests/needs-you.test.ts`; run @RUN@. Windows is not tested yet (SHP-PC-E19).
+`claude-ui/tests/needs-you.test.ts`; run [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows is not tested yet (SHP-PC-E19).

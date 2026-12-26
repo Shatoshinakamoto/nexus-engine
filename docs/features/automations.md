@@ -100,4 +100,4 @@ None added. Pull needs `git` on PATH.
 ## 8. Test evidence
 
 `claude-rust/core/src/automations_tests.rs`, `claude-rust/core/tests/shp20_automations.rs` (the real program, eight at
-once, and a fake model server), `claude-ui/tests/automations.test.ts`; run @RUN@. Windows is not tested yet (SHP-PC-E20).
+once, and a fake model server), `claude-ui/tests/automations.test.ts`; run [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows is not tested yet (SHP-PC-E20).

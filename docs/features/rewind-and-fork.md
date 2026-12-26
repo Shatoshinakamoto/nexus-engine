@@ -109,5 +109,5 @@ Git, which must be installed. No new packages.
 
 ## 8. Test evidence
 
-RUNLINK: the unit tests of `rewind_fork` and the bridge, `core/tests/trees_cli.rs` (real programs: rewind with files, fork,
+[`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md): the unit tests of `rewind_fork` and the bridge, `core/tests/trees_cli.rs` (real programs: rewind with files, fork,
 four rewinds at the same time) and `claude-ui/tests/develop-trees.test.ts`.

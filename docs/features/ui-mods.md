@@ -68,4 +68,4 @@ None added.
 ## 8. Test evidence
 
 `claude-rust/core/src/ui_mods_tests.rs`, `claude-rust/core/tests/shp21_ui_mods.rs` (the real program, eight at once),
-`claude-ui/tests/ui-mods.test.ts`; run @RUN@. Windows is not tested yet (SHP-PC-E21).
+`claude-ui/tests/ui-mods.test.ts`; run [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md). Windows is not tested yet (SHP-PC-E21).

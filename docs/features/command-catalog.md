@@ -74,4 +74,4 @@ None added.
 ## 8. Test evidence
 
 `claude-rust/core/src/command_catalog.rs` (unit tests), `claude-rust/core/tests/command_catalog_cli.rs` (the real program),
-`claude-ui/tests/command-catalog.test.ts`; run @RUN@.
+`claude-ui/tests/command-catalog.test.ts`; run [`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md).

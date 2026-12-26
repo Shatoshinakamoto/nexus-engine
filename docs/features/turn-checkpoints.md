@@ -113,6 +113,6 @@ Git, which must be installed. No new packages.
 
 ## 8. Test evidence
 
-RUNLINK: the unit tests of `checkpoints` and the bridge, `core/tests/trees_cli.rs` with the real programs (an agent run with
+[`2026-12-26_200027Z_claude-rust_ba9fe5b`](../../HistoryTest/runs/2026-12-26_200027Z_claude-rust_ba9fe5b/RUN.md): the unit tests of `checkpoints` and the bridge, `core/tests/trees_cli.rs` with the real programs (an agent run with
 the switch off and on, eight processes that take checkpoints at the same time, hostile input), and
 `claude-ui/tests/develop-trees.test.ts`.
