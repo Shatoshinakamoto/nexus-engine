@@ -8,6 +8,15 @@
 - **Residual risk:** `lean`, its libraries and the folders that the person adds are trusted as found. The run that turns the solution's compiled file into text loads that file, and only the sandbox holds a file that attacks Lean's loader; with `--sandbox off` nothing does. The verdict says nothing about whether the task states what a person meant. Receipts of older versions (`nexus-lean-check/1`) should be checked again.
 - **Verification:** [`2026-12-26_203320Z_claude-desktop_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) with Lean 4.22.0: changed meanings, forged compiled files, imports by path and hidden open statements refused, unchanged tasks with own types passed.
 
+## 2026-12-26 — Optional environment line in chat prompts
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-20, CWE-117; NIST SP 800-53 CM-7, SI-10
+- **Severity:** not scored; the switch is off by default.
+- **Affected:** `crates/nexus-runtime/src/{env_register.rs,server.rs}`
+- **What changed:** with `NEXUS_ENV_CONTEXT=1`, chat requests carry the operating system, shell family, time zone, locale and time of this computer. The workspace path is replaced by a short hash.
+- **Why it is secure now:** every value is allow-listed or bounded, and it goes only to the model this server runs.
+- **Verification:** `cargo test -p nexus-runtime --test env_context_chat` passed.
+
 ## 2026-12-26 — Commands and some routes went around the content check
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-693; NIST SP 800-53 AC-3, SI-10

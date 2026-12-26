@@ -86,6 +86,12 @@ was corrected was compared with the code first.
 ### Security
 - `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
 
+## 2026-12-26 - Fourth mode Domain XI on the live path
+
+### Added
+- `NEXUS_ENV_CONTEXT=1` (off by default): chat requests get one line about this computer (CAP-434). Measured on one
+  small model; see [the page](features/domain-xi-live.md).
+
 ## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
 
 ### Added
