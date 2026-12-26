@@ -811,7 +811,8 @@ impl Bridge {
         let ended = self.browse_finish(&id, ended_by, err);
         // NTI-110: the agent that asked gets the answer. Nothing is lost for the person when the proxy is gone.
         if let Some((request, state, run)) = ended {
-            self.tell_agent(&request, state, super::browse_requests_bridge::outcome(&run)).await;
+            self.tell_agent(&request, state, super::browse_requests_bridge::outcome(&run))
+                .await;
         }
     }
 
@@ -970,7 +971,11 @@ mod tests {
         let wide = check_start(&json!({"task": "x", "hosts": ["*.a.example", "b.example", "*.b.example"]})).unwrap();
         let w = browse_args(&wide, "http://127.0.0.1:11436", "m-1", Path::new("/opt/chrome"), false);
         let allowed: Vec<&str> = w.iter().filter_map(|x| x.strip_prefix("--allow=")).collect();
-        assert_eq!(allowed, ["*.a.example", "a.example", "b.example", "*.b.example"], "a wildcard covers its own name");
+        assert_eq!(
+            allowed,
+            ["*.a.example", "a.example", "b.example", "*.b.example"],
+            "a wildcard covers its own name"
+        );
         let a = browse_args(&plan, "http://127.0.0.1:11436", "m-1", Path::new("/opt/chrome"), false);
         assert_eq!(a[0], "--approval-pipe");
         // The task is always the value of --task, never read as a flag.

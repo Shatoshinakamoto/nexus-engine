@@ -1,6 +1,7 @@
 /**
  * File: claude-ui/src/bridge/browse-types.ts
- * Purpose: types of the browser agent bridge methods (plan NTI-78): `browse.start`, `browse.status`, `browse.stop`.
+ * Purpose: types of the browser agent bridge methods (plan NTI-78): `browse.start`, `browse.status`, `browse.stop`,
+ *          and (NTI-110) `browse.requests` and `browse.decline` for the runs that an agent asks for.
  *          The core (claude-rust/core/src/browse_bridge.rs) starts `nexus-browse --approval-pipe` only after the
  *          person's "Start" in a native dialog, and shows every risky action in its own native dialog.
  * Inputs/outputs: type declarations only.
@@ -26,6 +27,26 @@ export interface BrowseStartRequest {
   maxSteps?: number;
   /** NTI-134: false turns off the agent's own reading of the site's menu pages before its first step. */
   readMenus?: boolean;
+}
+
+/**
+ * NTI-110: `browse.start` for a run that an agent asked for. Only the request's id and the person's options travel: the
+ * core reads the task and the page from the agent's request, and refuses this form when it carries any of them.
+ */
+export interface BrowseRequestStart {
+  requestId: string;
+  model?: string;
+  maxSteps?: number;
+  readMenus?: boolean;
+}
+
+/** NTI-110: one request of an agent that waits for the person (its texts are the agent's words: untrusted). */
+export interface BrowseAgentRequest {
+  id: string;
+  task: string;
+  startUrl: string;
+  /** Milliseconds since 1970; the request is dropped then. */
+  expiresAt: number;
 }
 
 /** One step of the agent's report (nexus-proxy browser_agent::StepLog). `approval` is [kind, allowed]. */
@@ -74,6 +95,8 @@ export interface BrowseRun {
   approvalsAllowed: number;
   report: BrowseReport | null;
   error: string | null;
+  /** NTI-110: true when an agent asked for this run (absent from older cores). */
+  byAgent?: boolean;
 }
 
 export interface BrowseFail {
@@ -86,3 +109,6 @@ export interface BrowseFail {
 export type BrowseStartResult = { ok: true; run: BrowseRun } | BrowseFail;
 export type BrowseStatusResult = { ok: true; run: BrowseRun | null } | BrowseFail;
 export type BrowseStopResult = { ok: true } | BrowseFail;
+/** `enabled` is the setting "Agents may ask for browser runs". */
+export type BrowseRequestsResult = { ok: true; enabled: boolean; requests: BrowseAgentRequest[] } | BrowseFail;
+export type BrowseDeclineResult = { ok: true } | BrowseFail;

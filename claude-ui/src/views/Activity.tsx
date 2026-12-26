@@ -58,6 +58,9 @@ const ACTION_LABELS: Record<string, string> = {
   "app.diagnostics": "Saved diagnostics",
   "gateway.approve": "Approved a held tool call",
   "gateway.decline": "Declined a held tool call",
+  "browse.start": "Started the browser agent",
+  "browse.approve": "Answered a browser agent action",
+  "browse.decline": "Declined an agent's browser request",
 };
 
 const DECISIONS: Record<AuditEntry["decision"], { label: string; tone: Tone }> = {

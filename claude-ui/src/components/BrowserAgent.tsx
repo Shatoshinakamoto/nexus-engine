@@ -8,6 +8,7 @@
  *          and at the end the agent's answer and every step with its outcome, approval and refused writes.
  *          NTI-134: a switch "Read the site's menus first" (on by default) lets the agent read the start site's
  *          menu pages itself before its first step; the report then lists every page it read that way.
+ *          NTI-110: the card above the form (BrowserRequests.tsx) lists the runs that agents ask for.
  * Inputs: the person's typing; `browse.status` (polled while a run goes).
  * Outputs: `browse.start` and `browse.stop` calls.
  * Security:
@@ -26,6 +27,7 @@ import { toast } from "../lib/store";
 import { notHere, scoutNote, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
 import type { BrowseRun } from "../bridge/browse-types";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, SettingRow, Switch, TableWrap, TextArea } from "./ui";
+import { BrowserRequests } from "./BrowserRequests";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 const EMPTY: BrowseForm = { task: "", sites: "", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, readMenus: true };
@@ -88,6 +90,7 @@ export function BrowserAgent() {
 
   return (
     <div className="stack">
+      <BrowserRequests options={form} blocked={blocked} going={going} onChanged={() => void refresh()} />
       <Card
         title="Browser agent"
         subtitle="A local model drives a private, throw-away browser on the sites you list. Other sites stay blocked."
@@ -163,7 +166,7 @@ export function BrowserAgent() {
           <div className="stack">
             <KeyValues
               items={[
-                ["Task", run.task],
+                [run.byAgent ? "Task, written by an agent" : "Task", run.task],
                 ["Sites", run.hosts.join(", ")],
                 ["Model", run.model],
                 ["Approvals", `${run.approvalsAllowed} allowed of ${run.approvalsAsked} asked`],

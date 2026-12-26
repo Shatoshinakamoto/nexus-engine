@@ -393,6 +393,9 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.browse.start({ task: "Find the opening hours", hosts: ["example.com"] }),
     bridge.browse.status(),
     bridge.browse.stop(),
+    // NTI-110: browser runs that agents ask for.
+    bridge.browse.requests(),
+    bridge.browse.decline("0123456789abcdef0123456789abcdef"),
     bridge.docs.get("ws_0123456789abcdef"),
     bridge.docs.act("ws_0123456789abcdef", "pj_0123456789abcdef", "index"),
     bridge.quality.plan("ws_0123456789abcdef"),

@@ -6775,6 +6775,210 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
         assert!(log.contains("Declined in Activity"), "{log}");
     }
 
+    /// NTI-110: the switch "Agents may ask for browser runs" on, and a proxy that this session started.
+    fn agents_may_ask(s: &Setup) {
+        let cfg = validate_config(&json!({ "agentBrowserRuns": true })).unwrap();
+        s.config.save(&cfg.to_value()).unwrap();
+        *s.services.proxy_approver.lock().unwrap() = Some("p".repeat(64));
+    }
+
+    /// The proxy's list with one waiting request.
+    fn agents_ask(task: &str, start_url: &str) -> Reply {
+        reply(
+            200,
+            json!({"count": 1, "requests": [{"id": HELD_ID, "task": task, "start_url": start_url, "created_at": 1, "expires_at": 9}]}),
+        )
+    }
+
+    /// The state changes that the shell sent to the proxy, in order.
+    fn told(s: &Setup) -> Vec<Value> {
+        let sent = s.http.sent.lock().unwrap();
+        sent.iter()
+            .filter(|r| r.path == "/v1/nexus/browser-agent/requests/update")
+            .map(|r| r.body.clone().unwrap())
+            .collect()
+    }
+
+    /// NTI-110: the list is read only when the switch is on, with the proxy's own approver token, and every problem is
+    /// said in plain words. A "no" goes to the proxy and into the activity log without the task's words.
+    #[tokio::test]
+    async fn agents_browser_requests_are_listed_and_declined() {
+        let s = setup("bridge-browse-asks", vec![]);
+        // Off (the default): nothing is asked of the proxy, and neither a yes nor a no does anything.
+        assert_eq!(
+            s.ok("browse.requests", json!({})).await,
+            json!({"ok": true, "enabled": false, "requests": []})
+        );
+        for (method, p) in [("browse.start", json!({"requestId": HELD_ID})), ("browse.decline", json!({"id": HELD_ID}))] {
+            assert_eq!(code(&s.ok(method, p).await), "E_UNAVAILABLE", "{method}");
+        }
+        assert!(s.http.sent.lock().unwrap().is_empty());
+
+        agents_may_ask(&s);
+        // SECURITY: words that could reorder or hide text are cleaned (CWE-451); markup stays plain text.
+        s.http.replies.lock().unwrap().push_back(agents_ask("Read\u{202e} the <b>hours</b>", "https://shop.example/"));
+        let l = s.ok("browse.requests", json!({})).await;
+        assert_eq!(
+            l,
+            json!({"ok": true, "enabled": true, "requests": [
+                {"id": HELD_ID, "task": "Read  the <b>hours</b>", "startUrl": "https://shop.example/", "expiresAt": 9.0}
+            ]})
+        );
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(
+                (sent[0].port, sent[0].method, sent[0].path.as_str()),
+                (21435, "GET", "/v1/nexus/browser-agent/requests")
+            );
+            assert_eq!(
+                sent[0].headers,
+                vec![("authorization".to_string(), format!("Bearer {}", "p".repeat(64)))]
+            );
+        }
+
+        for (answer, words) in [
+            (reply(404, json!({})), "Restart the NEXUS proxy"),
+            (reply(401, json!({})), "earlier session"),
+            (reply(500, json!({})), "HTTP 500"),
+            (reply(200, json!({"requests": [{"id": "../x"}]})), "could not be read"),
+        ] {
+            s.http.replies.lock().unwrap().push_back(answer);
+            let r = s.ok("browse.requests", json!({})).await;
+            assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
+            assert!(r["error"].as_str().unwrap().contains(words), "{r}");
+        }
+
+        // A no: only for a request that waits, told to the proxy, with a record of the site.
+        s.http.replies.lock().unwrap().push_back(agents_ask("my secret plan", "https://shop.example/a"));
+        assert_eq!(code(&s.ok("browse.decline", json!({"id": "f".repeat(32)})).await), "E_UNAVAILABLE");
+        assert!(told(&s).is_empty());
+        s.http.replies.lock().unwrap().push_back(agents_ask("my secret plan", "https://shop.example/a"));
+        assert_eq!(s.ok("browse.decline", json!({"id": HELD_ID})).await, json!({"ok": true}));
+        assert_eq!(told(&s), vec![json!({"id": HELD_ID, "state": "declined"})]);
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(log.contains("browse.decline") && log.contains("shop.example"), "{log}");
+        assert!(!log.contains("secret plan"), "the task's words stay out of the log (CWE-532): {log}");
+        assert_eq!(s.asked(), 0, "a no needs no dialog");
+
+        // No proxy, or a shell that holds no token for it.
+        *s.services.proxy_approver.lock().unwrap() = None;
+        assert_eq!(code(&s.ok("browse.requests", json!({})).await), "E_UNAVAILABLE");
+        s.services.list.lock().unwrap()[0].state = ServiceState::Stopped;
+        let down = s.ok("browse.requests", json!({})).await;
+        assert!(down["error"].as_str().unwrap().contains("not running"), "{down}");
+    }
+
+    /// NTI-110: an agent's request starts a run only after the person's "Start", with the agent's own task and page
+    /// (never the window's), once; the agent then gets the answer and three counts.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_agents_browser_request_runs_only_after_start() {
+        let _g = BROWSE_LOCK.lock().await;
+        let s = setup("bridge-browse-agent", vec![]);
+        agents_may_ask(&s);
+        let d = s.dir.to_string_lossy().into_owned();
+        let bin = fake_browse(
+            &s.dir,
+            "agent-nexus-browse",
+            &format!(
+                r#"printf '%s\n' "$@" > '{d}/args.txt'
+echo '{{"type":"approval","n":1,"kind":"form_submit","url":"http://localhost:9/contact","element":"[3] button Send","detail":"POST /contact","card":"abcd1234"}}'
+read -r a1
+echo '{{"type":"report","report":{{"stop":"done","answer":"open until 5","steps":[{{"n":1,"action":"navigate http://localhost:9/private"}},{{"n":2}}]}}}}'
+"#
+            ),
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &bin);
+        std::env::set_var(super::browse_bridge::CHROMIUM_ENV, &bin);
+        let ask = || agents_ask("Send the contact form", "http://localhost:9/shop");
+        let queue = |r: Vec<Reply>| {
+            s.http.sent.lock().unwrap().clear();
+            *s.http.replies.lock().unwrap() = r.into();
+        };
+        let started = |s: &Setup| s.dir.join("args.txt").exists();
+
+        // SECURITY: the window cannot put its own task or site under an agent's request (CWE-345).
+        for extra in [json!({"task": "other"}), json!({"hosts": ["evil.example"]}), json!({"startUrl": "https://evil.example/"})] {
+            let mut p = json!({"requestId": HELD_ID});
+            p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            queue(vec![ask()]);
+            assert_eq!(code(&s.ok("browse.start", p).await), "E_BAD_REQUEST", "{extra}");
+        }
+        // A request that is gone.
+        queue(vec![ask()]);
+        assert_eq!(code(&s.ok("browse.start", json!({"requestId": "f".repeat(32)})).await), "E_UNAVAILABLE");
+        assert_eq!(s.asked(), 0, "nothing reached the dialog");
+
+        // Cancel: nothing runs, and the agent learns the no at once.
+        s.answers(Some(false));
+        queue(vec![ask()]);
+        let no = s.ok("browse.start", json!({"requestId": HELD_ID, "model": "m"})).await;
+        assert_eq!(no["declined"], true, "{no}");
+        assert_eq!(told(&s), vec![json!({"id": HELD_ID, "state": "declined"})]);
+        assert!(!started(&s));
+        {
+            let asked = s.dialog.asked.lock().unwrap();
+            assert!(asked[0].message.starts_with("An agent asks for a browser run."), "{}", asked[0].message);
+            for want in [
+                "wrote the task below",
+                "The answer goes back to that agent",
+                "Send the contact form",
+                "http://localhost:9/shop",
+                "localhost = 127.0.0.1:9",
+            ] {
+                assert!(asked[0].detail.contains(want), "{want}: {}", asked[0].detail);
+            }
+        }
+
+        // Start, but the request ran out while the dialog was open: nothing runs.
+        s.answers(Some(true));
+        queue(vec![ask(), reply(409, json!({"error": "conflict"}))]);
+        let late = s.ok("browse.start", json!({"requestId": HELD_ID, "model": "m"})).await;
+        assert_eq!(code(&late), "E_UNAVAILABLE", "{late}");
+        assert!(!started(&s));
+        assert_eq!(s.ok("browse.status", json!({})).await["run"]["state"], "failed");
+
+        // Start: the run begins once, asks for its form, and its end goes to the agent.
+        s.dialog.queue.lock().unwrap().extend([true, false]);
+        queue(vec![ask()]);
+        let go = s.ok("browse.start", json!({"requestId": HELD_ID, "model": "m", "maxSteps": 5, "readMenus": false})).await;
+        assert_eq!(go["ok"], true, "{go}");
+        let run = browse_wait(&s).await;
+        assert_eq!((&run["state"], &run["byAgent"]), (&json!("done"), &json!(true)), "{run}");
+        for _ in 0..200 {
+            if told(&s).len() == 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(
+            told(&s),
+            vec![
+                json!({"id": HELD_ID, "state": "running"}),
+                json!({"id": HELD_ID, "state": "done", "answer": "open until 5", "stop": "done", "steps": 2,
+                       "approvals_asked": 1, "approvals_allowed": 0}),
+            ]
+        );
+        let args = std::fs::read_to_string(s.dir.join("args.txt")).unwrap();
+        for want in [
+            "--task=Send the contact form",
+            "--allow=localhost",
+            "--start=http://localhost:9/shop",
+            "--private=localhost=127.0.0.1:9",
+            "--allow-http",
+            "--max-steps=5",
+            "--no-scout",
+        ] {
+            assert!(args.lines().any(|l| l == want), "{want} missing in {args}");
+        }
+        // A run of the person's own says nothing to the proxy.
+        s.answers(Some(true));
+        queue(vec![]);
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        assert_eq!(browse_wait(&s).await["byAgent"], false);
+        assert!(told(&s).is_empty());
+    }
+
     /// A tiny HTTP/1.1 server on loopback for the NTI-78 real test: `answer(method, path, body)` gives the reply
     /// (content type, body). One request per connection.
     #[cfg(unix)]

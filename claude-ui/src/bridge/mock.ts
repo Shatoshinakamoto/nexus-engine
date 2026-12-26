@@ -2229,6 +2229,9 @@ export function createMockBridge(): Bridge {
       start: () => delay({ ok: false as const, error: "The browser preview cannot run the browser agent. Use NEXUS Desktop.", code: "E_UNAVAILABLE" }),
       status: () => delay({ ok: true as const, run: null }),
       stop: () => delay({ ok: false as const, error: "No browser agent run is going.", code: "E_UNAVAILABLE" }),
+      // NTI-110: no agent and no proxy here, so nothing ever waits.
+      requests: () => delay({ ok: true as const, enabled: config.agentBrowserRuns === true, requests: [] }),
+      decline: () => delay({ ok: false as const, error: "This request ran out or was answered already.", code: "E_UNAVAILABLE" }),
     },
     docs: {
       async get(id, projectId) {

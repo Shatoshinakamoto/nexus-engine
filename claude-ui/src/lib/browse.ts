@@ -1,7 +1,8 @@
 /**
  * File: claude-ui/src/lib/browse.ts
  * Purpose: pure helpers of the Tools › Browser agent panel (plan NTI-78): turn the person's typing (task, sites, start
- *          page, private addresses) into a `browse.start` request, and turn a run report into rows to show.
+ *          page, private addresses) into a `browse.start` request, and turn a run report into rows to show; for a run
+ *          that an agent asks for (NTI-110), the start request with the person's options only.
  * Inputs: form text typed by the person; run reports from the core (page- and model-derived text, untrusted).
  * Outputs: a checked request or a plain-words problem; view rows.
  * Security:
@@ -14,7 +15,7 @@
  * Dependencies: bridge/browse-types.ts.
  */
 
-import type { BrowseReport, BrowseStartRequest, BrowseState } from "../bridge/browse-types";
+import type { BrowseReport, BrowseRequestStart, BrowseStartRequest, BrowseState } from "../bridge/browse-types";
 
 export const MAX_TASK_CHARS = 2000;
 export const MAX_SITES = 8;
@@ -122,6 +123,30 @@ export function startRequest(f: BrowseForm): { ok: true; req: BrowseStartRequest
   // NTI-134: on is the default, so only "off" is sent.
   if (!f.readMenus) req.readMenus = false;
   return { ok: true, req };
+}
+
+/** The form's options that also apply to a run an agent asked for (NTI-110). */
+export type BrowseOptions = Pick<BrowseForm, "model" | "maxSteps" | "readMenus">;
+
+/**
+ * NTI-110: the `browse.start` request for an agent's request: its id and the person's options, never a task or a site
+ * (the core reads those from the agent's request, CWE-345). A step count the form would refuse is left out, so the
+ * core's default applies.
+ */
+export function requestStart(id: string, o: BrowseOptions): BrowseRequestStart {
+  const req: BrowseRequestStart = { requestId: id };
+  const model = o.model.trim();
+  if (model) req.model = model.slice(0, 128);
+  if (Number.isInteger(o.maxSteps) && o.maxSteps >= 1 && o.maxSteps <= 50) req.maxSteps = o.maxSteps;
+  if (!o.readMenus) req.readMenus = false;
+  return req;
+}
+
+/** NTI-110: how long a request still waits, in plain words. */
+export function waitsFor(expiresAt: number, now: number): string {
+  const min = Math.ceil((expiresAt - now) / 60_000);
+  if (!Number.isFinite(min) || min <= 0) return "It has run out.";
+  return min === 1 ? "Less than a minute more" : `About ${min} more minutes`;
 }
 
 /** Plain-words label and tone of a run state. */

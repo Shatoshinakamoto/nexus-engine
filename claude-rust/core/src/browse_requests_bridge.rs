@@ -95,7 +95,10 @@ pub(crate) fn start_payload(r: &AgentRequest, p: &Value) -> Result<Value, &'stat
         return Err("Unknown field in the request.");
     }
     let url = Url::parse(&r.start_url).map_err(|_| "The agent's request has no usable start page.")?;
-    let host = url.domain().ok_or("The agent's request has no usable start page.")?.to_string();
+    let host = url
+        .domain()
+        .ok_or("The agent's request has no usable start page.")?
+        .to_string();
     let mut out = json!({
         "task": r.task,
         "startUrl": r.start_url,
@@ -112,7 +115,11 @@ pub(crate) fn start_payload(r: &AgentRequest, p: &Value) -> Result<Value, &'stat
             None => format!("www.{host}"),
         };
         // `www.example` without a second dot would leave a twin that is no site name.
-        out["hosts"] = if twin.contains('.') { json!([host, twin]) } else { json!([host]) };
+        out["hosts"] = if twin.contains('.') {
+            json!([host, twin])
+        } else {
+            json!([host])
+        };
     }
     for k in OPTIONS {
         if let Some(v) = sent.get(k) {
@@ -256,7 +263,12 @@ mod tests {
     const ID: &str = "0123456789abcdef0123456789abcdef";
 
     fn request(url: &str) -> AgentRequest {
-        AgentRequest { id: ID.into(), task: "Read the hours".into(), start_url: url.into(), expires_at: 5.0 }
+        AgentRequest {
+            id: ID.into(),
+            task: "Read the hours".into(),
+            start_url: url.into(),
+            expires_at: 5.0,
+        }
     }
 
     #[test]
@@ -287,17 +299,33 @@ mod tests {
         };
         let id = json!({"requestId": ID});
         let a = plan("https://shop.example/hours?day=6", id.clone()).unwrap();
-        assert_eq!((a.task.as_str(), a.hosts), ("Read the hours", vec!["shop.example".to_string(), "www.shop.example".into()]));
+        assert_eq!(
+            (a.task.as_str(), a.hosts),
+            (
+                "Read the hours",
+                vec!["shop.example".to_string(), "www.shop.example".into()]
+            )
+        );
         assert_eq!(a.start_url.as_deref(), Some("https://shop.example/hours?day=6"));
         assert!(!a.allow_http && a.private.is_empty() && a.read_menus);
-        let b = plan("https://www.shop.example/", json!({"requestId": ID, "model": "m-1", "maxSteps": 7, "readMenus": false})).unwrap();
+        let b = plan(
+            "https://www.shop.example/",
+            json!({"requestId": ID, "model": "m-1", "maxSteps": 7, "readMenus": false}),
+        )
+        .unwrap();
         assert_eq!(b.hosts, vec!["www.shop.example".to_string(), "shop.example".into()]);
         assert_eq!((b.model.as_deref(), b.max_steps, b.read_menus), (Some("m-1"), 7, false));
-        assert_eq!(plan("https://www.example/", id.clone()).unwrap().hosts, vec!["www.example"]);
+        assert_eq!(
+            plan("https://www.example/", id.clone()).unwrap().hosts,
+            vec!["www.example"]
+        );
         // This computer: exactly the port in the address.
         let c = plan("http://localhost:5173/cart", id.clone()).unwrap();
         assert_eq!(c.hosts, vec!["localhost"]);
-        assert_eq!(c.private, vec![("localhost".to_string(), "127.0.0.1:5173".parse().unwrap())]);
+        assert_eq!(
+            c.private,
+            vec![("localhost".to_string(), "127.0.0.1:5173".parse().unwrap())]
+        );
         assert!(c.allow_http);
         // An address without a site name is refused.
         assert!(plan("http://192.168.0.1/", id).is_err());

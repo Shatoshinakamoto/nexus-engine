@@ -3,7 +3,8 @@
  * Purpose: NTI-78 checks for the Tools › Browser agent helpers (src/lib/browse.ts) and wiring: the form turns into a
  *          `browse.start` request only with plain site names, a start page on a listed site and private addresses for
  *          an exact listed site; report rows keep page text as capped plain strings; the panel's only bridge calls are
- *          `browse.start`, `browse.status` and `browse.stop` (no approval method exists).
+ *          `browse.start`, `browse.status` and `browse.stop` (no approval method exists). NTI-110: for a run that an
+ *          agent asks for, the window sends the request's id and the person's options, never a task or a site.
  * Security: CWE-918 (no address ranges from a typed site), CWE-20 (allow-list), CWE-79 (text only), CWE-862 (no
  *           approve call from the window).
  * Dependencies: node:test, node:assert (run with tsx, see package.json "test").
@@ -11,7 +12,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { notHere, parseSites, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, type BrowseForm } from "../src/lib/browse";
+import { notHere, parseSites, requestStart, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, waitsFor, type BrowseForm } from "../src/lib/browse";
+import { createMockBridge } from "../src/bridge/mock";
 
 const base: BrowseForm = { task: "Find the hours", sites: "example.com", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, readMenus: true };
 
@@ -109,4 +111,31 @@ test("the panel only asks, reads and stops; it renders report text as text", () 
   assert.ok(!/"browse\.(approve|allow|decide)"/.test(methods));
   // NTI-134: the switch for the agent's own page reading is on the form, with words a person can read.
   assert.ok(src.includes("Read the site's menus first") && src.includes('set("readMenus", v)'));
+});
+
+test("NTI-110: a start for an agent's request carries its id and the person's options only", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  // Whatever the person typed in the form for a run of their own never goes under an agent's request (CWE-345).
+  const typed: BrowseForm = { ...base, task: "my own words", sites: "other.example", startUrl: "https://other.example/", allowHttp: true, privateLines: "other.example=127.0.0.1:80", model: " m-1 ", maxSteps: 7, readMenus: false };
+  assert.deepEqual(requestStart(id, typed), { requestId: id, model: "m-1", maxSteps: 7, readMenus: false });
+  assert.deepEqual(requestStart(id, base), { requestId: id, maxSteps: 15 });
+  for (const n of [0, 51, 1.5, Number.NaN]) assert.deepEqual(requestStart(id, { ...base, maxSteps: n }), { requestId: id }, String(n));
+  assert.equal(waitsFor(600_000, 0), "About 10 more minutes");
+  assert.equal(waitsFor(60_000, 1), "Less than a minute more");
+  for (const past of [0, -5, Number.NaN]) assert.equal(waitsFor(past, 0), "It has run out.");
+});
+
+test("NTI-110: the card of agents' requests starts nothing by itself and shows their words as text", async () => {
+  const src = readFileSync(new URL("../src/components/BrowserRequests.tsx", import.meta.url), "utf8");
+  const calls = [...src.matchAll(/bridge\.([a-zA-Z]+)\.([a-zA-Z]+)\(/g)].map((m) => `${m[1]}.${m[2]}`);
+  assert.deepEqual([...new Set(calls)].sort(), ["browse.decline", "browse.requests", "browse.start", "config.set", "services.restart"]);
+  // SECURITY: an agent may have copied text from a hostile page into its task (CWE-79, CWE-601).
+  assert.ok(!src.includes("dangerouslySetInnerHTML") && !src.includes("href="));
+  // The person can always switch it off, also where the browser agent cannot run; on Windows it cannot be switched on.
+  assert.ok(src.includes("(blocked !== null && !on)"));
+  // The preview has no agent: off by default, nothing waits, and a decline has nothing to answer.
+  const b = createMockBridge();
+  assert.deepEqual(await b.browse.requests(), { ok: true, enabled: false, requests: [] });
+  assert.equal((await b.browse.decline("0123456789abcdef0123456789abcdef")).ok, false);
+  assert.equal((await b.config.get()).agentBrowserRuns, undefined);
 });
