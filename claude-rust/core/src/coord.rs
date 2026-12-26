@@ -2004,6 +2004,24 @@ impl CoordStore {
         })
     }
 
+    /// Posts messages from NEXUS itself (trust `system`) to threads: pairs of (thread id, text). Threads without a role
+    /// have no inbox and are skipped. Callers pass fixed words and ids only, never text a model or a commit wrote
+    /// (OWASP LLM01): a reader trusts `system` messages more than a model's.
+    pub(crate) fn system_notes(&self, notes: &[(String, String)]) -> R<()> {
+        self.update_told(|c, now| {
+            let mut project = String::new();
+            for (thread, t) in notes {
+                if let Some(p) = role_of(c, thread).map(|r| r.project_id.clone()) {
+                    let t = text(Some(&json!(t)), "text", MAX_TEXT, false, true)?;
+                    post(c, now, &p, "system", thread, "note", "system", t, Vec::new(), None, None)?;
+                    project = p;
+                }
+            }
+            Ok(((), Draft { action: "notify".into(), project, who: "system".into(), ids: Vec::new() }))
+        })
+        .map(|_| ())
+    }
+
     /// Delivers a thread's new messages (and releases expired leases). Cheap when there is nothing new: it only
     /// reads the file and does not write. This is the "wake" a thread gets with every tool result.
     pub fn take_inbox(&self, thread: &str) -> R<Vec<Message>> {

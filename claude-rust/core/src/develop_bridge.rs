@@ -1122,7 +1122,6 @@ impl Bridge {
         .await?;
         let store = self.develop_store();
         let r = blocking(move || {
-            // (the project id is taken out of the closure's way first)
             let pj = project.clone();
             Ok(store.update_as(Actor::Person, "importWorkflows", &pj, |b, now| {
                 let mut added = 0usize;

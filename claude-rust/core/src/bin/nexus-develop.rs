@@ -21,6 +21,8 @@
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b]
 //!                      [--limit N] [--timeout S] [--json]    changes of the stores, without polling (crate::event_log)
+//!   nexus-develop queue offer|list|run|land|withdraw ...    local merge queue (crate::merge_queue, SHP-24); land
+//!                                                          never pushes, it prints the push command
 //!   nexus-develop docs ...                                 the documenter and summaries (crate::docs_cli, plan DOC)
 //!   nexus-develop audit plan|prompt|links                  security/optimization/latency auditor plans (crate::audit_kit, QAH)
 //!   nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once]
@@ -98,6 +100,7 @@ fn usage() -> &'static str {
      \n\
      usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]\n\
+       \x20\x20nexus-develop queue offer|list|run|land|withdraw ...   (nexus-develop queue prints its options)\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
@@ -225,6 +228,14 @@ fn main() -> ExitCode {
                 more.extend(["--thread", t]);
             }
             ExitCode::from(claude_rust_core::event_log::cli(&more, store.dir(), &mut io::stdout(), &mut io::stderr()))
+        }
+        ["queue", more @ ..] => {
+            // `--thread=ID` (taken out above) names the thread an offer is made for.
+            let mut more = more.to_vec();
+            if let Some(t) = thread.as_deref() {
+                more.extend(["--thread", t]);
+            }
+            ExitCode::from(claude_rust_core::merge_queue_cli::cli(&more, &store, &mut io::stdout(), &mut io::stderr()))
         }
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
         ["work", more @ ..] => work_cmd(&store, &cstore, more),
@@ -415,6 +426,7 @@ fn tools(bound: bool) -> Value {
                 "additionalProperties": false
             }
         }));
+        a.push(claude_rust_core::merge_queue_cli::tool_definition());
     }
     list
 }
@@ -572,6 +584,15 @@ fn handle_inner(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>,
                 }
                 "coord_read" | "coord_act" if thread.is_some() => {
                     coord_tool(store, cstore, thread.unwrap_or_default(), name, &args, &id)
+                }
+                "merge_queue" if thread.is_some() => {
+                    let t = thread.unwrap_or_default();
+                    match bound_project(store, cstore, t)
+                        .and_then(|p| claude_rust_core::merge_queue_cli::tool(store, &p, t, &args))
+                    {
+                        Ok(v) => reply(&id, tool_text(v.to_string(), false)),
+                        Err(e) => reply(&id, tool_text(e, true)),
+                    }
                 }
                 "events_wait" if thread.is_some() => {
                     let t = thread.unwrap_or_default();

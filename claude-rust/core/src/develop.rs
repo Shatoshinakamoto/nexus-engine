@@ -108,7 +108,8 @@ pub struct Project {
     pub name: String,
     #[serde(default)]
     pub description: String,
-    /// Folder paths (display and matching only; the app still asks before it reads any folder).
+    /// Folder paths, set by the person only. The app still asks before it reads any folder; the merge queue lets a
+    /// model offer commits only from repositories listed here (crate::merge_queue, SHP-24).
     #[serde(default)]
     pub workspaces: Vec<String>,
     /// Where generated docs go inside the first workspace, e.g. `docs/develop`.
@@ -995,10 +996,13 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
                 check_workdir(&text(p.get("docsFolder"), "docsFolder", 200, false, false)?)?;
             // SECURITY: instructions and knowledge steer every later thread; only the person sets them (NIST AC-6).
             if actor == Actor::Model
-                && (has(p, "instructions") || has(p, "knowledge") || has(p, "repos"))
+                && (has(p, "instructions")
+                    || has(p, "knowledge")
+                    || has(p, "repos")
+                    || has(p, "workspaces"))
             {
                 return Err(bad(
-                    "Only the person can set project instructions, knowledge and repositories.",
+                    "Only the person can set project instructions, knowledge, repositories and folders.",
                 ));
             }
             let pr = Project {
@@ -1068,10 +1072,13 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
                 && (has(p, "instructions")
                     || has(p, "knowledge")
                     || has(p, "archived")
-                    || has(p, "repos"))
+                    || has(p, "repos")
+                    // A model that could add a folder could offer commits from any repository of this computer to
+                    // the merge queue (CWE-639).
+                    || has(p, "workspaces"))
             {
                 return Err(bad(
-                    "Only the person can change project instructions, knowledge, repositories or archiving.",
+                    "Only the person can change project instructions, knowledge, repositories, folders or archiving.",
                 ));
             }
             let repos = match p.get("repos") {
@@ -3088,6 +3095,13 @@ mod tests {
             1.0
         )
         .is_err());
+        for (action, p) in [
+            ("projectUpdate", json!({"id": pj, "workspaces": ["/"]})),
+            ("projectCreate", json!({"name": "X", "workspaces": ["/"]})),
+        ] {
+            let e = apply(&mut b, Actor::Model, action, &p, 1.0).unwrap_err();
+            assert!(e.contains("Only the person"), "{e}");
+        }
         assert!(apply(
             &mut b,
             Actor::Model,

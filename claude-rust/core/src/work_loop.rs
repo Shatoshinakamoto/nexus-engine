@@ -886,6 +886,9 @@ pub fn project_map(root: &Path, query: &str, skip: &[String], budget: usize) -> 
     out
 }
 
+/// The only variables of this process that a check sees (CWE-526); crate::merge_queue uses the same list.
+pub(crate) const CHECK_ENV: [&str; 6] = ["PATH", "HOME", "LANG", "SYSTEMROOT", "TEMP", "TMP"];
+
 /// Runs the approved check without a shell, in its work folder, with a cleared environment and a time limit.
 /// Returns (passed, exit code, output tail).
 /// Security: CWE-78 (argv only, no shell), CWE-400 (time limit, output cap), CWE-214/CWE-526 (environment cleared).
@@ -926,7 +929,7 @@ pub fn run_command_with(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    for k in ["PATH", "HOME", "LANG", "SYSTEMROOT", "TEMP", "TMP"] {
+    for k in CHECK_ENV {
         if let Some(v) = std::env::var_os(k) {
             cmd.env(k, v);
         }
