@@ -303,7 +303,7 @@ pub fn locks_tool() -> Value {
                 "paths": { "type": "array", "items": { "type": "string" }, "maxItems": crate::path_locks::MAX_PATHS },
                 "minutes": { "type": "integer", "minimum": 1, "maximum": MAX_MINUTES },
                 "wait": { "type": "boolean" },
-                "folder": { "type": "string", "description": "only when the project has several folders: one of them" }
+                "folder": { "type": "string", "description": "default: the worktree you own, else the project's first folder; `list` says which one it is" }
             },
             "required": ["op"],
             "additionalProperties": false
@@ -353,7 +353,10 @@ pub fn locks_call(
         }
     };
     match args.get("op").and_then(Value::as_str) {
-        Some("list") => table.view(),
+        Some("list") => table.view().map(|mut v| {
+            v["folder"] = json!(folder);
+            v
+        }),
         Some("claim") => {
             let minutes = match args.get("minutes") {
                 None | Some(Value::Null) => 0,
@@ -401,7 +404,8 @@ pub fn locks_news(develop_dir: &Path, folders: &[String], thread: &str) -> Optio
     })
 }
 
-/// The folders of the project a thread belongs to (its coordinator role, else its Develop thread).
+/// The folders of the project a thread belongs to (its coordinator role, else its Develop thread). A worktree that
+/// the thread owns comes first (SHP-3), so it is the folder meant when a call names none.
 pub fn folders_of_thread(
     store: &crate::develop::DevelopStore,
     cstore: &crate::coord::CoordStore,
@@ -422,11 +426,15 @@ pub fn folders_of_thread(
             .find(|t| t.id == thread)
             .map(|t| t.project_id.clone())
     });
-    b.projects
+    let folders = b
+        .projects
         .iter()
         .find(|p| Some(&p.id) == project.as_ref())
         .map(|p| p.workspaces.clone())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let mut all = crate::agent_worktrees::folders_of(store.dir(), &folders, thread);
+    all.extend(folders);
+    all
 }
 
 /// Help text of `nexus-develop budget`.

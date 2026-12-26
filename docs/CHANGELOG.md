@@ -1,9 +1,15 @@
-## 2026-12-26 - Agents on whole checkouts: checkpoints
+## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees
 
 ### Added
 - **Turn checkpoints** (SHP-2): `nexus checkpoint list, take, show, diff, restore, auto` and the card Checkpoints in
   Develop, Plan. They save the files of a git checkout by hand or before and after every agent turn, and put them back. The state
   before a restore is saved first. Page: [turn checkpoints](features/turn-checkpoints.md).
+- **Agent worktrees** (SHP-3): `nexus worktree new, list, finish, remove`, `nexus --worktree ID` and the card Agent worktrees
+  in Develop, Plan. An agent gets a checkout of its own on its own branch, and a Develop thread can own one. Page:
+  [agent worktrees](features/agent-worktrees.md).
+
+### Changed
+- `path_locks` and `merge_queue` without `folder` use the worktree that the thread owns, if it has one.
 
 ## 2026-12-26 - Texts, switches and pages say what the code does
 

@@ -1,11 +1,12 @@
 /**
  * File: claude-ui/src/bridge/mockTrees.ts
- * Purpose: The browser preview's answers for features that work on whole checkouts (SHP-2 checkpoints). Invented data in
- *          memory; no git runs. The real work is in claude-rust core/src/{checkpoints,trees_bridge}.rs.
+ * Purpose: The browser preview's answers for features that work on whole checkouts (SHP-2 checkpoints, SHP-3 agent
+ *          worktrees). Invented data in memory; no git runs. The real work is in claude-rust
+ *          core/src/{checkpoints,agent_worktrees,trees_bridge}.rs.
  * Inputs: action, payload, whether a model asks. Outputs: a DevelopActResult, or null for an action of others.
  * Security: refuses a model like the shell does (NIST AC-6). No real folder names, no secrets.
  */
-import type { Checkpoint, DevelopActResult } from "./develop-types";
+import type { AgentWorktree, Checkpoint, DevelopActResult, WorktreeReport } from "./develop-types";
 
 const none = { count: 0, names: [] as string[] };
 const fail = (error: string): DevelopActResult => ({ ok: false, error, code: "E_BAD_REQUEST" }) as DevelopActResult;
@@ -19,11 +20,36 @@ const checkpoint = (label: string, at: number): Checkpoint => {
 };
 const state = { auto: false, secrets: [".env"], list: [checkpoint("agent turn start", Date.now() - 600_000)] };
 
-/** Handles the checkpoint actions. */
+const trees: AgentWorktree[] = [];
+
+/** The worktree actions; a new one has one commit and one ignored file, so that the report shows something. */
+function worktrees(action: string, p: Record<string, unknown>): DevelopActResult {
+  if (action === "worktreeList") return done({ worktrees: trees });
+  if (action === "worktreeNew") {
+    const agent = String(p.name ?? "").trim().slice(0, 80);
+    const slug = agent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "agent";
+    if (!agent) return fail("Give the worktree a name, for example the agent's.");
+    if (trees.some((w) => w.branch === `agent/${slug}`)) return fail(`The branch agent/${slug} exists already. Choose another name or --branch.`);
+    const id = `${slug}-${(++seq).toString(16).padStart(8, "0")}`;
+    const w: AgentWorktree = { id, agent, branch: `agent/${slug}`, base: HEAD, createdMs: Date.now(), thread: String(p.threadId ?? ""), folder: `/home/you/.local/share/nexus/develop/agent-worktrees/0123456789abcdef/${id}`, state: "ready" };
+    trees.unshift(w);
+    return done(w);
+  }
+  const w = trees.find((x) => x.id === p.id);
+  if (!w) return fail("There is no such agent worktree (see: nexus worktree list).");
+  const report: WorktreeReport = { worktree: w, uncommitted: none, ignored: { count: 1, names: ["node_modules/"] }, onlyHere: { count: 1, names: ["1f2e3d4 Add the retry limit"] }, detached: none, token: `token of ${w.id}` };
+  if (action === "worktreeReport") return done(report);
+  if (p.token !== report.token) return fail("Something changed there since you looked. Read the new report first.");
+  trees.splice(trees.indexOf(w), 1);
+  return done({ branchDeleted: p.deleteBranch === true, branch: w.branch });
+}
+
+/** Handles the checkpoint and worktree actions. */
 export function mockTreesAct(action: string, p: Record<string, unknown>, model: boolean): DevelopActResult | null {
-  if (!action.startsWith("checkpoint")) return null;
+  if (!action.startsWith("checkpoint") && !action.startsWith("worktree")) return null;
   if (model) return fail("Only the person can do that.");
   if (typeof p.workspaceId !== "string" || !p.workspaceId) return fail("That folder is not attached.");
+  if (action.startsWith("worktree")) return worktrees(action, p);
   const one = state.list.find((c) => c.id === p.id);
   switch (action) {
     case "checkpointList":

@@ -31,6 +31,7 @@ import { followEvents, needsBoard } from "../lib/developEvents";
 import { newThreadKind, type DevSection } from "../lib/develop";
 import { localProxyAddress } from "../lib/localProxy";
 import { navigate, toast, useApp } from "../lib/store";
+import { useOwnFirst } from "../lib/threadFolder";
 import DevelopRail from "../components/develop/DevelopRail";
 import { SubPanelHub } from "../components/SubPanelHub";
 import { ensureConversation } from "./developConversation";
@@ -134,6 +135,8 @@ export function DevelopView() {
   // SHP-13: one waiting call instead of asking again and again. `bridge.develop.act` directly: the helper below would
   // refresh and show a toast after every wait.
   const [changeTick, setChangeTick] = useState(0);
+  // SHP-3: the worktree that the open chat's thread owns comes first, so that chat works there.
+  const ordered = useOwnFirst(workspaces, section === "chats" ? selectedThread : null, changeTick);
   useEffect(
     () =>
       followEvents(
@@ -258,7 +261,7 @@ export function DevelopView() {
         projectId: project.id,
         refresh,
         act,
-        workspaces,
+        workspaces: ordered,
         refreshWorkspaces,
         openThread,
         openTab: (t) => openSection(TAB_TO_SECTION[t]),

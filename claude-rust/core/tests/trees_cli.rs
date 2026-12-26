@@ -1,7 +1,8 @@
 //! File: claude-rust/core/tests/trees_cli.rs
 //!
 //! Purpose: the commands that work on whole checkouts, end to end with the real programs, real git repositories and a
-//! small OpenAI-compatible server in this test: `nexus checkpoint` and checkpoints around agent turns (SHP-2).
+//! small OpenAI-compatible server in this test: `nexus checkpoint` and checkpoints around agent turns (SHP-2), agent
+//! worktrees (SHP-3).
 //! Security: several processes lose no checkpoint (CWE-362), nothing is restored without a typed word or `--yes`
 //! (CWE-862), files that look like secrets are left out (CWE-538), hostile ids and folders are refused (CWE-20, CWE-22).
 //! Everything lives in a private folder under the system temp folder and is removed at the end.
@@ -214,4 +215,67 @@ fn processes_that_take_checkpoints_at_once_lose_none() {
     labels.sort_unstable();
     assert_eq!(labels, ["n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7"]);
     assert_eq!(f.git(&["status", "--porcelain"]), "M a.txt", "the person's index is untouched");
+}
+
+const THREAD: &str = "th_00000000000000aa";
+
+#[test]
+fn an_agent_works_in_its_own_checkout_and_finishing_needs_a_yes() {
+    let f = Fix::new("worktree");
+    let said = f.ok(&["worktree", "new", "builder", "--thread", THREAD]);
+    let w = f.json(&["worktree", "list", "--json"])["worktrees"][0].clone();
+    let (id, folder) = (w["id"].as_str().unwrap(), PathBuf::from(w["folder"].as_str().unwrap()));
+    assert!(said.contains(id) && w["branch"] == "agent/builder", "{said} {w}");
+
+    // The run changes the file there, by worktree id or by the thread that owns it, and leaves the checkout alone.
+    let url = model(&[WRITE, DONE]);
+    let (c, _, err) = f.run_agent(&url, &["--worktree", id], "change a.txt");
+    assert_eq!(c, Some(0), "{err}");
+    let there = std::fs::read_to_string(folder.join("a.txt")).unwrap();
+    assert_eq!((there.as_str(), f.read("a.txt").as_str()), ("two\n", "one\n"));
+    let (c, _, err) = f.run_agent(&url, &["--worktree", "th_00000000000000bb"], "change a.txt");
+    assert!(c == Some(2) && err.contains("owns no worktree"), "{err}");
+
+    let rep = f.json(&["worktree", "finish", id, "--json"]);
+    assert_eq!(rep["uncommitted"]["names"], json!(["a.txt"]));
+    let token = rep["token"].as_str().unwrap();
+    // No word, no token, an old token, an agent's command: nothing is removed.
+    for args in [
+        &["worktree", "remove", id][..],
+        &["worktree", "remove", id, "--yes"],
+        &["worktree", "remove", id, "--yes", "--token", "0"],
+        &["worktree", "remove", "../../repo", "--yes", "--token", token],
+    ] {
+        assert_eq!(f.nexus(args).0, Some(1), "{args:?}");
+    }
+    let o = Command::new(NEXUS)
+        .args(["worktree", "remove", id, "--yes", "--token", token])
+        .arg(format!("--nexus-data-dir={}", f.data.display()))
+        .env("NEXUS_AGENT_RUN", "1")
+        .current_dir(&f.repo)
+        .output()
+        .unwrap();
+    assert!(!o.status.success() && folder.join("a.txt").is_file());
+    f.ok(&["worktree", "remove", id, "--yes", "--token", token]);
+    assert!(!folder.exists());
+    assert_eq!(f.git(&["branch", "--list", "agent/*"]), "agent/builder", "the branch stays");
+}
+
+#[test]
+fn processes_that_make_worktrees_at_once_keep_the_rules() {
+    let f = Fix::new("worktree-race");
+    // One thread asks six times under different names: it gets one.
+    let all: Vec<Child> = (0..6)
+        .map(|i| f.spawn(NEXUS, &["worktree", "new", &format!("n{i}"), "--thread", THREAD]))
+        .collect();
+    let won = all.into_iter().map(|c| finish(c).0).filter(|c| *c == Some(0)).count();
+    // The same name six times without an owner: git lets one have the branch, and nothing of the others stays.
+    let all: Vec<Child> = (0..6).map(|_| f.spawn(NEXUS, &["worktree", "new", "same"])).collect();
+    let same = all.into_iter().map(|c| finish(c).0).filter(|c| *c == Some(0)).count();
+    let l = f.json(&["worktree", "list", "--json"]);
+    assert_eq!((won, same, l["worktrees"].as_array().unwrap().len()), (1, 1, 2), "{l}");
+    assert_eq!(f.git(&["worktree", "list"]).lines().count(), 3);
+    for w in l["worktrees"].as_array().unwrap() {
+        assert_eq!(w["state"], "ready", "{w}");
+    }
 }

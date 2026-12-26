@@ -264,6 +264,43 @@ fn offer_run_and_land_from_the_command_line_and_as_a_model() {
     }
 }
 
+/// SHP-3: a thread that owns a worktree means that folder when it names none, for offers and for path locks.
+#[test]
+fn a_thread_with_its_own_worktree_offers_and_locks_there() {
+    let f = Fix::new("own", "true\n");
+    let o = Command::new(env!("CARGO_BIN_EXE_nexus"))
+        .args(["worktree", "new", "builder", "--thread", A])
+        .arg(format!("--nexus-data-dir={}", f.d.display()))
+        .current_dir(&f.repo)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let wt = claude_rust_core::agent_worktrees::folders_of(
+        &f.d.join("develop"),
+        &[f.repo.to_string_lossy().into()],
+        A,
+    );
+    assert_eq!(wt.len(), 1);
+    std::fs::write(Path::new(&wt[0]).join("own.txt"), "x\n").unwrap();
+    for args in [&["add", "-A"][..], &["commit", "-q", "-m", "own"]] {
+        f.git(&[&["-C", &wt[0]], args].concat());
+    }
+    let own = f.git(&["-C", &wt[0], "rev-parse", "HEAD"]);
+    let bound = format!("--thread={A}");
+    let r = f.mcp(
+        &[&bound, "mcp"],
+        json!({"action": "offer", "commit": "HEAD", "title": "own"}),
+    );
+    assert_eq!(text(&r)["offer"]["commit"], own.as_str(), "{r}");
+    let store = DevelopStore::new(f.d.join("develop"));
+    let folders = claude_rust_core::guards_cli::folders_of_thread(
+        &store,
+        &claude_rust_core::coord::CoordStore::new(f.d.join("develop")),
+        A,
+    );
+    assert_eq!(folders, [wt[0].clone(), f.repo.to_string_lossy().into_owned()]);
+}
+
 #[test]
 fn processes_that_offer_at_once_lose_nothing_and_only_one_runs() {
     let f = Fix::new("race", "sleep 2\n");

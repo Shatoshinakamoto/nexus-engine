@@ -25,6 +25,7 @@ import { Badge, Button, Card, Input, Select, TextArea } from "../ui";
 import DevelopConverge from "./DevelopConverge";
 import DevelopCliWorker from "./DevelopCliWorker";
 import DevelopCheckpoints from "./DevelopCheckpoints";
+import DevelopWorktrees from "./DevelopWorktrees";
 import DevelopMergeQueue from "./DevelopMergeQueue";
 import DevelopExplain from "./DevelopExplain";
 import type { DevPanelProps } from "../../views/Develop";
@@ -320,6 +321,8 @@ export default function DevelopQueue(props: DevPanelProps) {
       <DevelopMergeQueue {...props} />
       {/* SHP-2: save, compare and restore the files of an attached checkout. */}
       <DevelopCheckpoints {...props} />
+      {/* SHP-3: a checkout of its own for an agent. */}
+      <DevelopWorktrees {...props} />
       {/* NTI-112: hand an item to an external coding CLI on a copy of the project, with a token budget. */}
       <DevelopCliWorker {...props} />
       {/* NTI-108: where to look first in a large change (checked / reached / assumed / unexplained per symbol). */}

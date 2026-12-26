@@ -1,3 +1,13 @@
+## 2026-12-26 — Agent worktrees are removed only after a report and a yes to that report (SHP-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-367, CWE-22, CWE-59, CWE-862, CWE-639, CWE-829; NIST SP 800-53 AC-3, AC-6, AU-2, CP-9
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{agent_worktrees.rs,trees_cli.rs,trees_bridge.rs,guards_cli.rs,merge_queue_cli.rs}`, `claude-ui/src/components/develop/DevelopWorktrees.tsx`
+- **What changed:** an agent can have a checkout of its own in the data folder. Removing it needs the token of a report that covers every file and commit that would be lost.
+- **Why it is secure now:** the yes is bound to what was shown; anything newer stops the removal. The folder is computed from a checked id and must still be a worktree of the repository. Commands of an agent run are refused, and the window asks in a native dialog.
+- **Residual risk:** edits hidden with `git update-index` are not in the report. The check and the deletion are two steps, so a program that uses no path locks and writes in that moment can lose that write.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Turn checkpoints keep secrets out and lose no work on a restore (SHP-2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-538, CWE-59, CWE-22, CWE-829, CWE-862, CWE-400; NIST SP 800-53 AC-3, AC-6, AU-2, CP-10

@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/tests/develop-trees.test.ts
- * Purpose: Tests of the Develop cards that work on a whole checkout: Checkpoints (SHP-2). Pure parts, a rendering with
- *          hostile text, and the browser preview's flow.
+ * Purpose: Tests of the Develop cards that work on a whole checkout: Checkpoints (SHP-2) and Agent worktrees
+ *          (SHP-3). Pure parts, renderings with hostile text, and the browser preview's flows.
  * Security: labels and file names render as text (CWE-79); a model gets none of the actions (NIST AC-6); files whose
  *          names look like secrets are named, not saved, unless the person ticks them (CWE-538).
  * Dependencies: node:test, node:assert, react-dom/server.
@@ -11,9 +11,11 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { Checkpoint, CheckpointList, DevelopAction } from "../src/bridge/develop-types";
+import type { AgentWorktree, Checkpoint, CheckpointList, DevelopAction, WorktreeReport } from "../src/bridge/develop-types";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
 import { CheckpointRow, someNames } from "../src/components/develop/DevelopCheckpoints";
+import { ReportView } from "../src/components/develop/DevelopWorktrees";
+import { ownFirst } from "../src/lib/threadFolder";
 
 const EVIL = "<img src=x onerror=alert(1)>";
 const ws = "ws_0123456789abcdef";
@@ -52,5 +54,43 @@ describe("Checkpoints card (SHP-2)", () => {
     value("checkpointAuto", { workspaceId: ws, on: true });
     assert.equal(list().auto, true);
     assert.equal(mockDevelopAct("checkpointRestore", { workspaceId: ws, id: "x" }).ok, false);
+  });
+});
+
+describe("Agent worktrees card (SHP-3)", () => {
+  const tree = (over: Partial<AgentWorktree> = {}): AgentWorktree => ({ id: "x-00000001", agent: "x", branch: "agent/x", base: "a".repeat(40), createdMs: 1, thread: "th_1", folder: "/data/x", state: "ready", ...over });
+
+  it("puts the thread's own attached folder first and adds none", () => {
+    const all = [{ id: "ws_1", name: "main", path: "/repo" }, { id: "ws_2", name: "x", path: "/data/x" }];
+    const order = (w: AgentWorktree, th: string | null) => ownFirst(all, [w], th).map((x) => x.id);
+    assert.deepEqual(order(tree(), "th_1"), ["ws_2", "ws_1"]);
+    assert.deepEqual(order(tree(), "th_2"), ["ws_1", "ws_2"]);
+    assert.deepEqual(order(tree(), null), ["ws_1", "ws_2"]);
+    assert.deepEqual(order(tree({ state: "damaged" }), "th_1"), ["ws_1", "ws_2"]);
+    assert.deepEqual(order(tree({ folder: "/not/attached" }), "th_1"), ["ws_1", "ws_2"]);
+    const win = [{ id: "ws_1", name: "m", path: "C:\\r" }, { id: "ws_2", name: "x", path: "\\\\?\\C:\\x" }];
+    assert.equal(ownFirst(win, [tree({ folder: "C:\\x" })], "th_1")[0]!.id, "ws_2");
+  });
+
+  it("shows what would be lost as text", () => {
+    const names = { count: 1, names: [EVIL] };
+    const r: WorktreeReport = { worktree: tree({ branch: "agent/x" }), uncommitted: names, ignored: names, onlyHere: names, detached: names, token: "t" };
+    const html = renderToStaticMarkup(createElement(ReportView, { r, busy: false, onRemove: () => {} }));
+    assert.doesNotMatch(html, /<img/);
+    assert.equal(html.split("&lt;img").length - 1, 4, html);
+    assert.match(html, /git merge agent\/x/);
+  });
+
+  it("makes one, reports and removes it in the preview; a model gets nothing", () => {
+    for (const a of ["worktreeList", "worktreeNew", "worktreeReport", "worktreeRemove"] as const) {
+      assert.equal(mockDevelopAct(a, { workspaceId: ws, name: "x" }, "model").ok, false, a);
+    }
+    assert.equal(mockDevelopAct("worktreeNew", { workspaceId: ws, name: " " }).ok, false);
+    const w = value<AgentWorktree>("worktreeNew", { workspaceId: ws, name: "Builder one" });
+    assert.equal(w.branch, "agent/builder-one");
+    assert.equal(mockDevelopAct("worktreeRemove", { workspaceId: ws, id: w.id, token: "old" }).ok, false, "needs the report's token");
+    const r = value<WorktreeReport>("worktreeReport", { workspaceId: ws, id: w.id });
+    value("worktreeRemove", { workspaceId: ws, id: w.id, token: r.token });
+    assert.deepEqual(value<{ worktrees: AgentWorktree[] }>("worktreeList", { workspaceId: ws }).worktrees, []);
   });
 });

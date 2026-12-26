@@ -132,7 +132,7 @@ job claims with spin-then-yield waits (`crates/nexus-runtime/src/spin_pool_epoch
 [Sheprd](https://github.com/sheprd-labs/sheprd), a native workspace for running coding agents in parallel, by Fabien
 Penso and contributors (Apache-2.0; parts adapted from Herdr, also Apache-2.0). Its public design documents informed
 the SHP plan ([`docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`](docs/roadmap/SHEPRD-CONCEPTS-PLAN.md)): agent path locks with
-deadlock refusal, turn checkpoints as hidden Git refs, review notes, durable turns, task budgets, machine leases with
+deadlock refusal, turn checkpoints as hidden Git refs, agent worktrees, overlap reports, rewind and fork, review notes, durable turns, task budgets, machine leases with
 the person first, and the personal-fleet rows for nexus-p2p-network. Ideas only, written clean-room; no Sheprd code is
 copied.
 

@@ -248,6 +248,11 @@ export type DevelopAction =
   | "checkpointDiff"
   | "checkpointRestore"
   | "checkpointAuto"
+  // SHP-3: a checkout of its own for an agent (same file); person only.
+  | "worktreeList"
+  | "worktreeNew"
+  | "worktreeReport"
+  | "worktreeRemove"
   // FQK-42: share a project as a folder (claude-rust core/src/handoff.rs); only the person, never a model.
   | "handoffPreview"
   | "handoffExport"
@@ -411,6 +416,31 @@ export interface CheckpointRestored {
   removed: number;
   left: SomeNames;
   moved: boolean;
+}
+
+/** SHP-3: one agent worktree (claude-rust core/src/agent_worktrees.rs). */
+export interface AgentWorktree {
+  id: string;
+  agent: string;
+  branch: string;
+  base: string;
+  createdMs: number;
+  /** The Develop thread that owns it, or "". */
+  thread: string;
+  folder: string;
+  state: "ready" | "missing" | "damaged" | "leftover";
+}
+
+/** worktreeReport value: what a removal would delete. `token` stands for exactly this report. */
+export interface WorktreeReport {
+  worktree: AgentWorktree;
+  uncommitted: SomeNames;
+  ignored: SomeNames;
+  /** Commits on no other branch; they stay unless the branch is deleted too. */
+  onlyHere: SomeNames;
+  /** Commits on no branch at all. */
+  detached: SomeNames;
+  token: string;
 }
 
 /** How many records of each kind. */

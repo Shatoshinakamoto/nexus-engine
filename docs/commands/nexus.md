@@ -31,6 +31,8 @@ nexus agents [DIVISION] [--roster FILE]              # NTI-57: list the imported
 nexus rail run [--format NAME] [--lines WHAT] -- COMMAND ARGS...   # SHP-8: a test command with its tests beside it
 nexus rail list | show [ID] [--json]
 nexus checkpoint list | take [LABEL] | show ID | diff ID [ID] | restore ID | auto [on|off]   # SHP-2: save and bring back files
+nexus worktree new NAME | list | finish ID | remove ID       # SHP-3: a checkout of its own for an agent
+nexus [options] --worktree ID "TASK"                         # SHP-3: work in that checkout
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
 nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
@@ -479,6 +481,29 @@ Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
 ```bash
 nexus checkpoint take "before the refactor"
 nexus checkpoint restore "$(nexus checkpoint list --json | jq -r '.checkpoints[0].id')" --yes
+```
+
+## `nexus worktree` (SHP-3)
+
+A checkout of its own for an agent, on its own branch. Details: [features/agent-worktrees.md](../features/agent-worktrees.md).
+Needs git and write access to the repository, no special rights.
+
+| Form | What it does | Security |
+|---|---|---|
+| `nexus worktree new NAME [--branch B] [--from REV] [--thread ID]` | Makes a checkout. `--branch`: name of the new branch (default `agent/NAME`); `--from`: branch or full commit id to start at (default: the current commit); `--thread`: the Develop thread that owns it | Runs no hooks |
+| `nexus worktree list [--json]` | The worktrees of this repository | Read only |
+| `nexus worktree finish ID [--json]` | What removing it would delete, and the merge command | Read only |
+| `nexus worktree remove ID [--delete-branch] [--yes --token TOKEN]` | Shows the report and deletes the folder. `--delete-branch` deletes the branch and the commits that are only there | Asks for the word `remove`. `--yes` needs the token of the present report from `finish --json`, so a script cannot say yes to work that it has not seen |
+
+`--folder DIR` names another repository (default: the current folder), `--nexus-data-dir=PATH` (absolute) the data folder.
+`nexus --worktree ID "TASK"` runs in the checkout; ID is a worktree id or the id of the thread that owns it. Exit codes:
+0 done, 1 refused or failed, 2 wrong usage. In the commands of an agent run, `worktree remove` and `checkpoint restore`
+always refuse.
+
+```bash
+nexus worktree new builder --thread th_0123456789abcdef
+token=$(nexus worktree finish builder-0a1b2c3d --json | jq -r .token)
+nexus worktree remove builder-0a1b2c3d --yes --token "$token"
 ```
 
 ## `nexus usage` (NTI-20)

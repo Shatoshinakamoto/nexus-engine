@@ -74,7 +74,7 @@ pub struct Names {
 }
 
 impl Names {
-    fn of(all: &[String]) -> Names {
+    pub(crate) fn of(all: &[String]) -> Names {
         Names {
             count: all.len(),
             names: all.iter().take(MAX_NAMES).cloned().collect(),

@@ -1,17 +1,18 @@
 //! File: claude-rust/core/src/trees_cli.rs
 //!
 //! Purpose: the terminal face of the features that work on whole checkouts (docs/roadmap/SHEPRD-CONCEPTS-PLAN.md):
-//! `nexus checkpoint list|take|show|diff|restore|auto` (SHP-2, crate::checkpoints).
+//! `nexus checkpoint list|take|show|diff|restore|auto` (SHP-2, crate::checkpoints) and
+//! `nexus worktree new|list|finish|remove` (SHP-3, crate::agent_worktrees).
 //!
 //! Inputs: arguments and answers the person typed; file names, labels and patches from git (untrusted text).
 //! Outputs: text or JSON; exit codes 0 done, 1 refused or failed, 2 usage.
 //!
 //! Security controls:
 //! - Unknown options are refused (CWE-20); text that others wrote is cleaned before it reaches the terminal (CWE-150).
-//! - What replaces or deletes files needs a typed word in a terminal, or `--yes` in a script (NIST CP-10, CWE-862). An
-//!   agent cannot give that word: its commands run without a terminal, and each asks the person first.
+//! - What replaces or deletes files needs a typed word in a terminal, or `--yes` in a script (NIST CP-10, CWE-862). A
+//!   program that an agent run started is refused, also with `--yes` (NIST AC-6).
 //!
-//! Dependencies: crate::{checkpoints, guards_cli (argument parser), agent_cli}; no new crates.
+//! Dependencies: crate::{checkpoints, agent_worktrees, guards_cli (argument parser), agent_cli}; no new crates.
 
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -19,6 +20,7 @@ use std::path::{Path, PathBuf};
 use serde_json::json;
 
 use crate::agent_cli::terminal_safe;
+use crate::agent_worktrees::{AgentWorktrees, Report, State, Worktree};
 use crate::checkpoints::{Checkpoint, Checkpoints, Names};
 use crate::guards_cli::{usage_err, Args, Stop};
 
@@ -36,6 +38,20 @@ pub const CHECKPOINT_USAGE: &str = "nexus checkpoint: save and bring back the fi
     --folder DIR works on another checkout. New files whose names look like secrets are left out and named; take one in\n\
     with --include FILE. Ignored files are never saved or changed. The newest 50 of each branch are kept.\n";
 
+/// Help text of `nexus worktree`.
+pub const WORKTREE_USAGE: &str = "nexus worktree: a checkout of its own for an agent (SHP-3)\n\
+    \n\
+    usage:\n\
+    \x20 nexus worktree new NAME [--branch B] [--from REV] [--thread ID]   branch agent/NAME at the current commit\n\
+    \x20 nexus worktree list   [--json]\n\
+    \x20 nexus worktree finish ID [--json]                 what removing it would delete, and how to merge; changes nothing\n\
+    \x20 nexus worktree remove ID [--delete-branch]        shows the report, then asks for the word remove\n\
+    \x20                          [--yes --token TOKEN]    for scripts: TOKEN is from finish --json\n\
+    \n\
+    Let an agent work there: nexus --worktree ID --endpoint URL --model NAME \"TASK\". With --thread the Develop thread\n\
+    owns it: its path locks and merge queue offers use that folder. --folder DIR names another repository. The branch\n\
+    stays unless you pass --delete-branch.\n";
+
 /// Runs one command of this file and prints its error. `name` is what the person typed, for messages.
 fn finish(name: &str, usage: &str, r: Result<(), Stop>, err: &mut dyn Write) -> u8 {
     match r {
@@ -51,6 +67,12 @@ fn finish(name: &str, usage: &str, r: Result<(), Stop>, err: &mut dyn Write) -> 
     }
 }
 
+/// `--folder DIR`, or the current folder, as a real path.
+fn folder_arg(a: &Args) -> Result<PathBuf, Stop> {
+    std::fs::canonicalize(a.value("--folder").unwrap_or("."))
+        .map_err(|_| Stop::Refused("that folder does not exist".into()))
+}
+
 fn say(out: &mut dyn Write, s: &str) {
     let _ = writeln!(out, "{}", terminal_safe(s));
 }
@@ -61,8 +83,14 @@ fn wants_help(more: &[&str]) -> bool {
 
 /// Asks for a typed word unless `--yes` was given. Without a terminal there is nobody to ask, so the answer is no.
 ///
-/// Security: deny by default (CWE-862).
+/// Security: deny by default (CWE-862). A command that an agent run started gets no, whatever it passes: the yes is
+/// the person's (NIST AC-6).
 fn confirm(yes: bool, word: &str, err: &mut dyn Write) -> Result<(), Stop> {
+    if std::env::var_os(crate::rail::AGENT_ENV).is_some() {
+        return Err(Stop::Refused(
+            "only the person can do that, not an agent's command; nothing was changed".into(),
+        ));
+    }
     if yes {
         return Ok(());
     }
@@ -144,10 +172,7 @@ fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut 
     if a.rest.len() > max {
         return Err(Stop::Usage("too many words; put a label in quotes".into()));
     }
-    let folder = a.value("--folder").map_or(PathBuf::from("."), PathBuf::from);
-    let folder = std::fs::canonicalize(&folder)
-        .map_err(|_| Stop::Refused("that folder does not exist".into()))?;
-    let cp = Checkpoints::open(develop_dir, &folder).map_err(Stop::Refused)?;
+    let cp = Checkpoints::open(develop_dir, &folder_arg(&a)?).map_err(Stop::Refused)?;
     let id = || {
         a.rest
             .first()
@@ -232,6 +257,127 @@ fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut 
             }
             Some(_) => return Err(Stop::Usage("auto takes on or off".into())),
         },
+    }
+    Ok(())
+}
+
+fn worktree_line(w: &Worktree) -> String {
+    let state = match w.state {
+        State::Ready => "",
+        State::Missing => "  (the folder is gone)",
+        State::Damaged => "  (the folder is something else now)",
+        State::Leftover => "  (partly removed; remove deletes the rest)",
+    };
+    let owner = if w.thread.is_empty() {
+        String::new()
+    } else {
+        format!("  owned by {}", w.thread)
+    };
+    format!("{}  {}  {}{owner}{state}", w.id, w.branch, w.folder.display())
+}
+
+/// The report as lines for a person.
+fn report_lines(r: &Report) -> Vec<String> {
+    let mut v = vec![worktree_line(&r.worktree)];
+    v.extend(names("in no commit, would be deleted", &r.uncommitted));
+    v.extend(names("ignored by git, would be deleted", &r.ignored));
+    v.extend(names("commits on no branch, would be lost", &r.detached));
+    v.extend(names(
+        &format!("commits only on {}, kept with the branch", r.worktree.branch),
+        &r.only_here,
+    ));
+    if r.is_clean() {
+        v.push("Nothing would be lost with the folder.".into());
+    }
+    v
+}
+
+/// `nexus worktree ...` as the person. `develop_dir` is `<data>/develop`.
+pub fn worktree_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+    if wants_help(more) {
+        let _ = write!(out, "{WORKTREE_USAGE}");
+        return 0;
+    }
+    let r = worktree(more, develop_dir, out, err);
+    finish("worktree", WORKTREE_USAGE, r, err)
+}
+
+fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
+    let Some((sub, more)) = more.split_first() else {
+        return Err(Stop::Usage("say what to do".into()));
+    };
+    let (valued, flags, words): (&[&str], &[&str], usize) = match *sub {
+        "new" => (&["--folder", "--branch", "--from", "--thread"], &[], 1),
+        "list" => (&["--folder"], &["--json"], 0),
+        "finish" => (&["--folder"], &["--json"], 1),
+        "remove" => (&["--folder", "--token"], &["--yes", "--delete-branch"], 1),
+        _ => return Err(Stop::Usage("unknown command".into())),
+    };
+    let a = Args::parse(more, valued, flags).map_err(usage_err)?;
+    if a.rest.len() != words {
+        return Err(Stop::Usage(format!("{sub} takes {words} name(s)")));
+    }
+    let wt = AgentWorktrees::open(develop_dir, &folder_arg(&a)?).map_err(Stop::Refused)?;
+    let pretty = |v: serde_json::Value| serde_json::to_string_pretty(&v).unwrap_or_default();
+    let id = a.rest.first().map_or("", String::as_str);
+    match *sub {
+        "new" => {
+            let w = wt
+                .create(id, a.value("--branch"), a.value("--from"), a.value("--thread"))
+                .map_err(Stop::Refused)?;
+            say(out, &worktree_line(&w));
+            say(out, &format!("let an agent work there: nexus --worktree {} ... \"TASK\"", w.id));
+        }
+        "list" => {
+            let l = wt.list();
+            if a.has("--json") {
+                say(out, &pretty(json!({ "worktrees": l })));
+            } else if l.is_empty() {
+                say(out, "No agent worktrees of this repository. Make one: nexus worktree new NAME");
+            }
+            if !a.has("--json") {
+                for w in &l {
+                    say(out, &worktree_line(w));
+                }
+            }
+        }
+        "finish" => {
+            let r = wt.report(id).map_err(Stop::Refused)?;
+            if a.has("--json") {
+                say(out, &pretty(json!(r)));
+                return Ok(());
+            }
+            for l in report_lines(&r) {
+                say(out, &l);
+            }
+            if r.only_here.count > 0 {
+                say(out, &format!("to merge it, in your checkout: git merge {}", r.worktree.branch));
+            }
+            say(out, &format!("to remove the folder: nexus worktree remove {}", r.worktree.id));
+        }
+        _ => {
+            let r = wt.report(id).map_err(Stop::Refused)?;
+            for l in report_lines(&r) {
+                let _ = writeln!(err, "{}", terminal_safe(&l));
+            }
+            let drop = a.has("--delete-branch");
+            if drop && r.only_here.count > 0 {
+                let _ = writeln!(err, "The branch goes too, so its {} commit(s) would be lost.", r.only_here.count);
+            }
+            // SECURITY: a script says yes to a report it has read, not to whatever is there now (CWE-367).
+            if a.has("--yes") && a.value("--token") != Some(r.token.as_str()) {
+                return Err(Stop::Refused(
+                    "--yes needs --token with the token of the present report (nexus worktree finish ID --json)".into(),
+                ));
+            }
+            confirm(a.has("--yes"), "remove", err)?;
+            let gone = wt.remove(id, &r.token, drop).map_err(Stop::Refused)?;
+            say(out, &match (drop, gone) {
+                (_, true) => format!("removed, with the branch {}", r.worktree.branch),
+                (false, _) => format!("removed; the branch {} is still there", r.worktree.branch),
+                _ => format!("removed; git kept the branch {}", r.worktree.branch),
+            });
+        }
     }
     Ok(())
 }

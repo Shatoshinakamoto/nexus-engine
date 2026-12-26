@@ -218,7 +218,7 @@ fn short(oid: &str) -> &str {
 }
 
 /// The queue key of a repository: 16 hex characters from its shared git folder.
-fn key_of(repo: &Repo) -> String {
+pub(crate) fn key_of(repo: &Repo) -> String {
     sha256_hex_bytes(repo.common.to_string_lossy().as_bytes())[..16].to_string()
 }
 

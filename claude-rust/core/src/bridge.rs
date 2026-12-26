@@ -2216,7 +2216,7 @@ mod cli_worker_bridge;
 // SHP-13/SHP-24: the Develop "Merge queue" card and live refresh; remove with its match arm in develop_bridge.
 #[path = "queue_bridge.rs"]
 mod queue_bridge;
-// SHP-2: checkpoints of an attached checkout; remove with its match arm in develop_bridge.
+// SHP-2, SHP-3: checkpoints and agent worktrees of an attached checkout; remove with its match arm in develop_bridge.
 #[path = "trees_bridge.rs"]
 mod trees_bridge;
 
@@ -4619,6 +4619,55 @@ mod tests {
         s.ok("develop.act", act("checkpointAuto", json!({"on": true}))).await;
         let l = s.ok("develop.act", act("checkpointList", json!({}))).await["value"].clone();
         assert_eq!((l["auto"].clone(), l["checkpoints"].as_array().unwrap().len()), (json!(true), 2), "{l}");
+    }
+
+    /// SHP-3: the Agent worktrees card: person only; a removal needs the report the window showed and a native yes.
+    #[tokio::test]
+    async fn agent_worktrees_card_asks_with_the_report_before_it_removes() {
+        let s = setup("bridge-worktrees", vec![]);
+        let repo = crate::git_run::testing::TestRepo::new(s.dir.join("repo"));
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": repo.dir.to_string_lossy()})).await["workspace"]["id"].as_str().unwrap().to_string();
+        let act = |a: &str, mut p: Value| {
+            p["workspaceId"] = json!(ws);
+            json!({"action": a, "payload": p})
+        };
+        let asked = s.asked();
+        for a in ["worktreeList", "worktreeNew", "worktreeReport", "worktreeRemove"] {
+            let r = s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"workspaceId": ws, "name": "x"}})).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        for (a, p) in [
+            ("worktreeNew", json!({"name": ""})),
+            ("worktreeNew", json!({"name": "x", "branch": "--force"})),
+            ("worktreeNew", json!({"name": "x", "threadId": "th_0123456789abcdef"})),
+            ("worktreeReport", json!({"id": "../repo"})),
+            ("worktreeRemove", json!({"id": "x-00000000", "token": ""})),
+        ] {
+            let r = s.ok("develop.act", act(a, p.clone())).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a} {p}: {r}");
+        }
+        let w = s.ok("develop.act", act("worktreeNew", json!({"name": "builder"}))).await["value"].clone();
+        let folder = std::path::PathBuf::from(w["folder"].as_str().unwrap_or_else(|| panic!("{w}")));
+        std::fs::write(folder.join("new.txt"), "n\n").unwrap();
+        let rep = s.ok("develop.act", act("worktreeReport", json!({"id": w["id"]}))).await["value"].clone();
+        assert_eq!(rep["uncommitted"]["names"], json!(["new.txt"]));
+        std::fs::write(folder.join("later.txt"), "n\n").unwrap();
+        let r = s.ok("develop.act", act("worktreeRemove", json!({"id": w["id"], "token": rep["token"]}))).await;
+        assert!(r["error"].as_str().unwrap().contains("changed"), "{r}");
+        assert_eq!(s.asked(), asked, "no dialog for refused input");
+        let there = s.ok("workspace.attach", json!({"path": folder.to_string_lossy()})).await;
+        assert_eq!(there["ok"], true, "{there}");
+        let rep = s.ok("develop.act", act("worktreeReport", json!({"id": w["id"]}))).await["value"].clone();
+        let gone = act("worktreeRemove", json!({"id": w["id"], "token": rep["token"], "deleteBranch": true}));
+        s.answers(Some(false));
+        assert_eq!(s.ok("develop.act", gone.clone()).await["declined"], true);
+        assert!(folder.join("new.txt").exists());
+        s.answers(Some(true));
+        let r = s.ok("develop.act", gone).await;
+        assert!(r["value"]["branchDeleted"] == true && !folder.exists(), "{r}");
+        assert_eq!(s.ok("workspace.list", Value::Null).await["workspaces"].as_array().unwrap().len(), 1, "its folder is detached");
+        assert_eq!(s.ok("develop.act", act("worktreeList", json!({}))).await["value"]["worktrees"], json!([]));
     }
 
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a

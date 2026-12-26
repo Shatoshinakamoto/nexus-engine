@@ -218,6 +218,15 @@ fn command(
     }
 }
 
+/// The worktree the thread owns in one of the project's repositories (crate::agent_worktrees).
+fn own_folder(store: &DevelopStore, project: &str, thread: &str) -> Option<String> {
+    let b = store.load().ok()?;
+    let p = b.projects.iter().find(|p| p.id == project)?;
+    crate::agent_worktrees::folders_of(store.dir(), &p.workspaces, thread)
+        .into_iter()
+        .next()
+}
+
 /// The MCP tool `merge_queue` for `thread`, whose project (read from the stores by the caller) is `project`.
 pub fn tool(
     store: &DevelopStore,
@@ -233,7 +242,12 @@ pub fn tool(
     };
     match word("action")?.unwrap_or("list") {
         "offer" => {
-            let repo = Queues::repo_for_model(store, project, word("folder")?)?;
+            // SHP-3: a thread with a worktree of its own means that one.
+            let own = match word("folder")? {
+                Some(f) => Some(f.to_string()),
+                None => own_folder(store, project, thread),
+            };
+            let repo = Queues::repo_for_model(store, project, own.as_deref())?;
             let n = NewOffer {
                 project,
                 thread: Some(thread),
@@ -272,7 +286,7 @@ pub fn tool_definition() -> Value {
                 "commit": { "type": "string", "description": "commit id, branch name or HEAD in `folder`" },
                 "title": { "type": "string" },
                 "target": { "type": "string", "description": "local branch it is for (default main or master)" },
-                "folder": { "type": "string", "description": "absolute path of your checkout or worktree (default: the project's first folder)" },
+                "folder": { "type": "string", "description": "absolute path of your checkout or worktree (default: the worktree you own, else the project's first folder)" },
                 "offerId": { "type": "string" }
             },
             "required": ["action"],

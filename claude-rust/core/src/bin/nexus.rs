@@ -18,12 +18,14 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
+use claude_rust_core::agent_worktrees::AgentWorktrees;
 use claude_rust_core::coord::CoordStore;
 use claude_rust_core::develop::{self, DevelopStore};
 use claude_rust_core::roster;
 use claude_rust_core::checkpoints::TurnGuard;
 use claude_rust_core::guards_cli;
 use claude_rust_core::task_budget::with_budget;
+use claude_rust_core::trees_cli;
 use claude_rust_core::turn_journal::{self, Entry, Origin, State, TurnStore};
 use claude_rust_core::work_loop::HttpModel;
 
@@ -72,6 +74,8 @@ fn usage() -> &'static str {
      \x20                         its tests live, here and in the desktop's Test rail panel (nexus rail --help)\n\
      \x20 nexus checkpoint list|take|show|diff|restore|auto   save and bring back the files of a git checkout, by hand or\n\
      \x20                         around every agent turn (nexus checkpoint --help)\n\
+     \x20 nexus worktree new|list|finish|remove   a checkout of its own for an agent; run one there with --worktree ID\n\
+     \x20                         (nexus worktree --help)\n\
      \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
      \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -1127,7 +1131,7 @@ fn run_locks(data_dir: &std::path::Path, root: &std::path::Path) -> Result<claud
     TurnLocks::for_run(PathLocks::open(&data_dir.join("develop"), root)?, "")
 }
 
-/// SHP-2: the commands of claude_rust_core::trees_cli, which work on the person's checkouts.
+/// SHP-2, SHP-3: the commands of claude_rust_core::trees_cli, which work on the person's checkouts.
 fn trees_cmd(cmd: &str, rest: &[String]) -> ExitCode {
     let data_dir = rest.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
     let Some(d) = data_dir.filter(|d| d.is_absolute()) else {
@@ -1136,7 +1140,10 @@ fn trees_cmd(cmd: &str, rest: &[String]) -> ExitCode {
     };
     let rest: Vec<&str> = rest.iter().map(String::as_str).filter(|a| !a.starts_with("--nexus-data-dir=")).collect();
     let (dev, out, err) = (d.join("develop"), &mut io::stdout(), &mut io::stderr());
-    ExitCode::from(claude_rust_core::trees_cli::checkpoint_run(&rest, &dev, out, err))
+    ExitCode::from(match cmd {
+        "worktree" => trees_cli::worktree_run(&rest, &dev, out, err),
+        _ => trees_cli::checkpoint_run(&rest, &dev, out, err),
+    })
 }
 
 /// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
@@ -1439,8 +1446,8 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("rail") {
         std::process::exit(claude_rust_core::rail::cli_main(&args[1..], default_data_dir()));
     }
-    // SHP-2: `nexus checkpoint ...`; it handles its own --help.
-    if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint")) {
+    // SHP-2, SHP-3: `nexus checkpoint ...` and `nexus worktree ...`; they handle their own --help.
+    if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint" | "worktree")) {
         return trees_cmd(cmd, &args[1..]);
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
@@ -1500,7 +1507,7 @@ fn main() -> ExitCode {
         return agents_cmd(&args[1..], data_dir.as_deref());
     }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster", "--budget", "--budget-turns", "--budget-tokens", "--budget-seconds"];
+    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster", "--budget", "--budget-turns", "--budget-tokens", "--budget-seconds", "--worktree"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
@@ -1613,7 +1620,16 @@ fn main() -> ExitCode {
     else {
         return fail("--max-steps is 1..60, --max-tokens 64..8192, --command-timeout 1..3600");
     };
-    let root = match from("--root", |m| m.root.clone()) {
+    // SHP-3: --worktree ID (or the thread that owns it) of the repository in --root or the current folder.
+    if let Some(id) = opts.get("--worktree") {
+        let Some(d) = &data_dir else { return fail("--worktree needs the NEXUS data folder; pass --nexus-data-dir=PATH") };
+        let here = std::fs::canonicalize(opts.get("--root").map_or(".", String::as_str)).map_err(|_| "the project folder does not exist".to_string());
+        match here.and_then(|h| AgentWorktrees::open(&d.join("develop"), &h)?.folder_of(id)) {
+            Ok(f) => opts.insert("--root", f.to_string_lossy().into_owned()),
+            Err(e) => return fail(&e),
+        };
+    }
+    let root = match opts.get("--root").cloned().or_else(|| meta.as_ref().map(|m| m.root.clone()).filter(|v| !v.is_empty())) {
         Some(r) => PathBuf::from(r),
         None => match std::env::current_dir() {
             Ok(d) => d,

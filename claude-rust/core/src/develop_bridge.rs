@@ -190,8 +190,9 @@ impl Bridge {
             "eventsWait" | "mergeQueueList" | "mergeQueueRun" | "mergeQueueLand" | "mergeQueueWithdraw" => {
                 self.develop_queue(&action, actor, &payload).await
             }
-            // SHP-2: checkpoints of a checkout; never a model's (rule inside develop_trees).
-            "checkpointList" | "checkpointTake" | "checkpointDiff" | "checkpointRestore" | "checkpointAuto" => {
+            // SHP-2, SHP-3: checkpoints and agent worktrees; never a model's (rule inside develop_trees).
+            "checkpointList" | "checkpointTake" | "checkpointDiff" | "checkpointRestore" | "checkpointAuto" | "worktreeList"
+            | "worktreeNew" | "worktreeReport" | "worktreeRemove" => {
                 self.develop_trees(&action, actor, &payload).await
             }
             // The hand-off folder (plan row FQK-6), for the person only (rule inside develop_handoff).

@@ -5,17 +5,22 @@
 //! - SHP-2: `checkpointList {workspaceId}`, `checkpointTake {workspaceId, label?, include?}`,
 //!   `checkpointDiff {workspaceId, id, to?}`, `checkpointRestore {workspaceId, id}`,
 //!   `checkpointAuto {workspaceId, on}` (crate::checkpoints).
+//! - SHP-3: `worktreeList {workspaceId}`, `worktreeNew {workspaceId, name, branch?, threadId?}`,
+//!   `worktreeReport {workspaceId, id}`, `worktreeRemove {workspaceId, id, token, deleteBranch?}`
+//!   (crate::agent_worktrees). The window attaches a worktree's folder with `workspace.attach`, which asks.
 //!
 //! Security controls:
 //! - A model never gets here, not even inside a Bypass window (NIST AC-6, CWE-862).
 //! - The window names a folder that the person attached, by its id, never a path (CWE-22, CWE-639).
 //! - A restore asks in a native dialog that names folder, branch and checkpoint, and so does taking a file in whose
-//!   name looks like a secret (CWE-451).
-//! - Take, restore and the switch go to the hash-chained activity log, with ids and counts only (NIST AU-2, CWE-532).
+//!   name looks like a secret (CWE-451). Removing a worktree asks with the report as the shell reads it, and only when
+//!   the window showed the same report (its token; CWE-367).
+//! - Every change goes to the hash-chained activity log, with ids and counts only (NIST AU-2, CWE-532).
 //!
-//! Dependencies: crate::{checkpoints, describe, develop}.
+//! Dependencies: crate::{checkpoints, agent_worktrees, describe, develop}.
 
 use super::*;
+use crate::agent_worktrees::AgentWorktrees;
 use crate::checkpoints::{is_checkpoint_id, Checkpoints};
 use crate::describe::{quote, ApprovalRequest};
 use crate::develop::Actor;
@@ -103,6 +108,22 @@ impl Bridge {
                     .await;
                 Ok(r)
             }
+            "worktreeList" => {
+                self.trees_run(move |dev| {
+                    let w = AgentWorktrees::open(&dev, &folder)?;
+                    Ok(json!({ "worktrees": w.list() }))
+                })
+                .await
+            }
+            "worktreeNew" => self.worktree_new(folder, p).await,
+            "worktreeReport" => {
+                let id = text(p, "id");
+                self.trees_run(move |dev| {
+                    Ok(json!(AgentWorktrees::open(&dev, &folder)?.report(&id)?))
+                })
+                .await
+            }
+            "worktreeRemove" => self.worktree_remove(folder, p).await,
             _ => Ok(bad("Unknown action.")),
         }
     }
@@ -220,6 +241,113 @@ impl Bridge {
             declined(answer.decision, "Nothing was restored.")
         };
         self.trees_audit("checkpointRestore", &id, &r).await;
+        Ok(r)
+    }
+
+    async fn worktree_new(
+        &self,
+        folder: std::path::PathBuf,
+        p: &Value,
+    ) -> Result<Value, BridgeError> {
+        let (name, branch, thread) = (text(p, "name"), text(p, "branch"), text(p, "threadId"));
+        let store = self.develop_store();
+        let r = self
+            .trees_run(move |dev| {
+                if !thread.is_empty() && !store.load()?.threads.iter().any(|t| t.id == thread) {
+                    return Err("There is no such thread.".into());
+                }
+                let some = |s: &str| (!s.is_empty()).then(|| s.to_string());
+                let w = AgentWorktrees::open(&dev, &folder)?.create(
+                    &name,
+                    some(&branch).as_deref(),
+                    None,
+                    some(&thread).as_deref(),
+                )?;
+                Ok(json!(w))
+            })
+            .await?;
+        self.trees_audit("worktreeNew", r["value"]["id"].as_str().unwrap_or(""), &r)
+            .await;
+        Ok(r)
+    }
+
+    async fn worktree_remove(
+        &self,
+        folder: std::path::PathBuf,
+        p: &Value,
+    ) -> Result<Value, BridgeError> {
+        let (id, token) = (text(p, "id"), text(p, "token"));
+        let drop_branch = field(p, "deleteBranch")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let (f2, id2) = (folder.clone(), id.clone());
+        let found = self
+            .trees_run(move |dev| Ok(json!(AgentWorktrees::open(&dev, &f2)?.report(&id2)?)))
+            .await?;
+        if found["ok"] != true {
+            return Ok(found);
+        }
+        let rep = &found["value"];
+        // SECURITY: the person decides on what the window showed; anything newer starts again (CWE-367).
+        if rep["token"] != token.as_str() {
+            return Ok(bad(
+                "Something changed there since you looked. Read the new report first.",
+            ));
+        }
+        let at = rep["worktree"]["folder"].as_str().unwrap_or("").to_string();
+        let branch = rep["worktree"]["branch"].as_str().unwrap_or("").to_string();
+        let mut detail = vec![format!("Folder: {}", quote(&at, 300))];
+        for (key, what) in [
+            ("uncommitted", "in no commit"),
+            ("ignored", "ignored by git"),
+            ("detached", "commits on no branch"),
+        ] {
+            let n = rep[key]["count"].as_u64().unwrap_or(0);
+            if n > 0 {
+                let first = rep[key]["names"].as_array().into_iter().flatten().take(5);
+                let first: Vec<&str> = first.filter_map(Value::as_str).collect();
+                detail.push(format!(
+                    "Will be deleted, {what}: {n} ({})",
+                    quote(&first.join(", "), 200)
+                ));
+            }
+        }
+        let commits = rep["onlyHere"]["count"].as_u64().unwrap_or(0);
+        detail.push(if drop_branch {
+            format!(
+                "The branch {} is deleted too, with {commits} commit(s) that are on no other branch.",
+                quote(&branch, 200)
+            )
+        } else {
+            format!("The branch {} and its commits stay.", quote(&branch, 200))
+        });
+        let req = ApprovalRequest {
+            action: "develop.worktreeRemove".into(),
+            target: id.clone(),
+            title: "Remove this worktree?".into(),
+            detail,
+            body: json!({ "id": id, "token": token, "deleteBranch": drop_branch }),
+            allow_label: Some("Remove".into()),
+        };
+        let answer = self.deps.approvals.request(&req).await?;
+        let r = if answer.decision == Decision::Allowed {
+            let id = id.clone();
+            self.trees_run(move |dev| {
+                let gone = AgentWorktrees::open(&dev, &folder)?.remove(&id, &token, drop_branch)?;
+                Ok(json!({ "branchDeleted": gone, "branch": branch }))
+            })
+            .await?
+        } else {
+            declined(answer.decision, "Nothing was removed.")
+        };
+        if r["ok"] == true {
+            // The folder is gone, so it is no longer an attached one.
+            let gone = |w: &Workspace| crate::git_run::plain_path(&w.root) == std::path::Path::new(&at);
+            for w in self.workspaces.list().iter().filter(|w| gone(w)) {
+                self.workspaces.remove(&w.id);
+            }
+        }
+        self.trees_audit("worktreeRemove", &id, &r).await;
         Ok(r)
     }
 }
