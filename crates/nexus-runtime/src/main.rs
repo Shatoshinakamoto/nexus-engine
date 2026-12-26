@@ -513,6 +513,32 @@ enum Commands {
         pq: bool,
     },
 
+    /// Compare the adapters that two providers trained for the same job (LTS-7) and sign whether they agree. The second
+    /// job comes from `nexus-distil repeat`; see docs/commands/lora-compare.md.
+    LoraCompare {
+        /// Record id of the accepted result that is checked.
+        #[arg(long)]
+        first: String,
+        /// The adapter (.nxu) that this result names.
+        #[arg(long)]
+        first_adapter: PathBuf,
+        /// Record id of the other provider's accepted result.
+        #[arg(long)]
+        second: String,
+        /// The adapter (.nxu) that the other result names.
+        #[arg(long)]
+        second_adapter: PathBuf,
+        /// Your ledger folder.
+        #[arg(long)]
+        ledger: PathBuf,
+        /// Folder of your ledger key.
+        #[arg(long)]
+        key_dir: PathBuf,
+        /// Also sign the comparison with ML-DSA-65.
+        #[arg(long)]
+        pq: bool,
+    },
+
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
     Serve {
         /// Directory containing `.nexus` model files.
@@ -3954,6 +3980,30 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 },
                 &nexus_share::publish::now_utc(),
                 &|| None,
+            )
+            .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
+            print_json(&report)
+        }
+
+        Commands::LoraCompare {
+            first,
+            first_adapter,
+            second,
+            second_adapter,
+            ledger,
+            key_dir,
+            pq,
+        } => {
+            use nexus_runtime::lora_compare::{compare, Pair};
+            let report = compare(
+                &Pair {
+                    first: (&first, &first_adapter),
+                    second: (&second, &second_adapter),
+                    ledger: &ledger,
+                    keys: &key_dir,
+                    pq,
+                },
+                &nexus_share::publish::now_utc(),
             )
             .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
             print_json(&report)

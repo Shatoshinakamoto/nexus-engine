@@ -32,9 +32,11 @@ use nexus_share::cid::{Cid, CODEC_RAW};
 use nexus_share::lora::inspect_adapter;
 
 use crate::claim::{result_fits, Loss};
+use crate::effect::{Change, Effect};
 use crate::ledger::{Ledger, Store};
 use crate::licence::{decide, name_ok, own_adapter, Decision, Duty, Scope, Side};
 use crate::record::{ensure, text_ok, Answers, Body, Entry, Plan, Settings};
+use crate::replay::{repeated, Repeated};
 use crate::service::DataClass;
 
 /// Largest adapter file: the limit of the runtime's own adapter readers.
@@ -114,6 +116,8 @@ pub struct Facts {
     service: bool,
     /// Other signers who measured the lesson again: how many agree and how many do not.
     checks: (usize, usize),
+    /// The newest own benchmark comparison without and with the adapter.
+    effect: Option<Effect>,
 }
 
 /// Letters, digits and the signs that model names use.
@@ -161,8 +165,8 @@ fn licence(plan: Option<&Plan>, l: &Listing<'_>) -> Result<(String, Decision), S
 /// * `own` - Ed25519 key of this machine's ledger, lowercase hex.
 ///
 /// # Errors
-/// `result_unknown`, `not_a_result`, `not_kept`, `not_your_job`, `no_verdict`, `not_accepted`, `plan_unknown`, the codes of
-/// [`result_fits`], `bad_title`, `bad_base_name`, `base_licence_needed`, `licence_differs`, `licence_<reason>` when the
+/// `result_unknown`, `not_a_result`, `not_kept`, `not_your_job`, `no_verdict`, `not_accepted`, `repeat_disagrees`, `plan_unknown`, the
+/// codes of [`result_fits`], `bad_title`, `bad_base_name`, `base_licence_needed`, `licence_differs`, `licence_<reason>` when the
 /// terms do not allow sharing, `title_needs_llama`, `leak_needs_yes`.
 pub fn facts(ledger: &Ledger, cid: &str, own: &str, l: &Listing<'_>) -> Result<Facts, String> {
     ensure(title_ok(l.title), "bad_title")?;
@@ -183,6 +187,16 @@ pub fn facts(ledger: &Ledger, cid: &str, own: &str, l: &Listing<'_>) -> Result<F
     // SECURITY: asked last, so the person says yes to an adapter that could really be published (CWE-200, AC-4).
     ensure(l.leak_ok || !f.origin.needs_yes(), "leak_needs_yes")?;
     f.teacher = plan.map(|p| p.teacher.name.clone());
+    let mine = ledger.all_held().filter(|e| e.key == own);
+    f.effect = mine
+        .filter_map(|e| match &e.body {
+            Body::Effect(x) if x.result_cid == cid && x.adapter_cid == f.adapter_cid => {
+                Some((e.chain.seq, x.clone()))
+            }
+            _ => None,
+        })
+        .max_by_key(|(seq, _)| *seq)
+        .map(|(_, x)| x);
     f.title = l.title.into();
     f.base_name = l.base_name.into();
     f.licence = licence;
@@ -213,6 +227,10 @@ fn service_facts(ledger: &Ledger, result: &Entry, own: &str) -> Result<Facts, St
         .collect();
     let (entry, v) = mine.first().ok_or("no_verdict")?;
     ensure(mine.iter().all(|(_, v)| v.accepted), "not_accepted")?;
+    // SECURITY: a second machine got another adapter from the same data, so this one may hold something that was not
+    // ordered. It is not given to others until a third machine agrees with it (CWE-636).
+    let repeat = repeated(ledger, &result.cid, own);
+    ensure(repeat != Repeated::Disputed, "repeat_disagrees")?;
     let mut records = Vec::new();
     if let Some(d) = &j.distil {
         records.push(("plan.json".to_string(), d.plan_cid.clone()));
@@ -233,6 +251,7 @@ fn service_facts(ledger: &Ledger, result: &Entry, own: &str) -> Result<Facts, St
         teacher: None,
         service: true,
         checks: (0, 0),
+        effect: None,
         title: String::new(),
         base_name: String::new(),
         licence: String::new(),
@@ -287,6 +306,7 @@ fn lesson_facts(ledger: &Ledger, result: &Entry, own: &str) -> Result<Facts, Str
         teacher: None,
         service: false,
         checks: counts,
+        effect: None,
         title: String::new(),
         base_name: String::new(),
         licence: String::new(),
@@ -380,6 +400,10 @@ impl Facts {
             );
         }
 
+        if let Some(x) = &self.effect {
+            t.push_str(&benchmarks(x));
+        }
+
         let s = &self.settings;
         let _ = write!(
             t,
@@ -450,6 +474,42 @@ impl Facts {
         .map(String::from)
         .to_vec()
     }
+}
+
+/// The part of the README about public benchmarks. Axis and benchmark names come from fixed lists.
+fn benchmarks(x: &Effect) -> String {
+    let mut t = String::from(
+        "\n## Public benchmarks\n\nThe same questions, answered without and with this adapter.\n\n\
+         | Skill | Benchmarks | Questions | Now better | Now worse | What that shows |\n|---|---|---|---|---|---|\n",
+    );
+    for (i, a) in [&x.taught].into_iter().chain(&x.others).enumerate() {
+        let names: Vec<&str> = a.runs.iter().map(|r| r.benchmark.as_str()).collect();
+        let _ = write!(
+            t,
+            "| {}{} | {} | {} | {} | {} | {} |\n",
+            a.axis,
+            if i == 0 { " (taught)" } else { "" },
+            names.join(", "),
+            a.items,
+            a.wins,
+            a.losses,
+            match a.change {
+                Change::Better => "better",
+                Change::Worse => "worse",
+                Change::NoClearDifference => "no clear difference",
+            }
+        );
+    }
+    t.push_str("\nSigned runs with the adapter:");
+    for r in [&x.taught]
+        .into_iter()
+        .chain(&x.others)
+        .flat_map(|a| &a.runs)
+    {
+        let _ = write!(t, " {}", r.after_result);
+    }
+    t.push_str(".\n");
+    t
 }
 
 /// A name from an own record, without signs that start markup.

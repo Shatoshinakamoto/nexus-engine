@@ -8,7 +8,7 @@
 //          LoRA training on another machine (docs/features/lora-training-service.md): `service` describes the job,
 //          `handover` seals its data for one provider key, `claim` holds claim, result, verdict and the choice of a
 //          provider, `offers` reads what providers sent, `scores` checks the benchmark proof of their hardware,
-//          `advert` is what a provider signs for a training board.
+//          `advert` is what a provider signs for a training board, `replay` repeats a job on a second machine.
 // Inputs / trust boundaries: benchmark results and distillation records come from peers (UNTRUSTED until signature
 //          and shape checks pass); the benchmark registry and licence table are compiled in.
 // Security controls: CWE-347 / NIST SI-7 (signed canonical records), CWE-345 (choices recomputed from evidence, no
@@ -22,6 +22,7 @@ pub mod advert;
 pub mod answers;
 pub mod auto;
 pub mod claim;
+pub mod effect;
 pub mod files;
 pub mod handover;
 pub mod keys;
@@ -32,6 +33,7 @@ pub mod overlap;
 pub mod priority;
 pub mod publish;
 pub mod record;
+pub mod replay;
 pub mod scores;
 pub mod select;
 pub mod service;

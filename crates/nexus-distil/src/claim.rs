@@ -26,6 +26,7 @@ use nexus_share::vote::wilson_lower;
 use crate::ledger::Ledger;
 use crate::record::{answers_ok, cid_ok, code_ok, ensure, gate, loss_ok, text_ok, Answers};
 use crate::record::{Body, Entry};
+use crate::replay::{states, Repeated};
 use crate::service::LoraJob;
 
 /// Longest time between a claim and the moment the data must have arrived: seven days.
@@ -257,6 +258,8 @@ pub fn result_fits<'a>(
 pub struct Standing {
     pub accepted: u64,
     pub rejected: u64,
+    /// Accepted at first, but a second machine got another adapter from the same training (`replay`).
+    pub disputed: u64,
 }
 
 impl Standing {
@@ -267,13 +270,15 @@ impl Standing {
 }
 
 /// Counts the verdicts on `provider`'s results. Only requesters in `believed` count, each for its own jobs, and one
-/// verdict per result.
+/// verdict per result. An accepted result whose repeat disagrees counts neither for nor against the provider: nobody
+/// knows which of the two machines was wrong.
 ///
 /// # Security
 /// Keys are free: without `believed` a provider could ask itself for jobs and accept them all (Sybil, CWE-345).
 pub fn standing(l: &Ledger, provider: &str, believed: &BTreeSet<String>) -> Standing {
     let mut seen = BTreeSet::new();
     let mut s = Standing::default();
+    let repeats = states(l, believed);
     for e in l.counted() {
         let Body::Verdict(v) = &e.body else { continue };
         if !believed.contains(&e.key) || e.key == provider {
@@ -290,10 +295,10 @@ pub fn standing(l: &Ledger, provider: &str, believed: &BTreeSet<String>) -> Stan
         // The verdict must come from the one who asked for the job.
         let asked = l.held(&r.job_cid).is_some_and(|j| j.key == e.key);
         if result.key == provider && asked && seen.insert(&v.result_cid) {
-            if v.accepted {
-                s.accepted += 1;
-            } else {
-                s.rejected += 1;
+            match (v.accepted, repeats.get(v.result_cid.as_str())) {
+                (false, _) => s.rejected += 1,
+                (true, Some(Repeated::Disputed)) => s.disputed += 1,
+                (true, _) => s.accepted += 1,
             }
         }
     }
@@ -312,8 +317,8 @@ pub struct Pick {
 
 /// Picks one of `claims` for `job` at `now`: the provider whose earlier jobs were accepted most reliably.
 ///
-/// Order: Wilson bound of the accepted share, then fewer rejections (a new provider goes before one that only ever
-/// failed), then the rendezvous rank of `nexus-bench`, which follows from the job's id and the key, so every reader gets
+/// Order: Wilson bound of the accepted share, then fewer rejected or disputed results (a new provider goes before one
+/// that only ever failed), then the rendezvous rank of `nexus-bench`, which follows from the job's id and the key, so every reader gets
 /// the same answer. `proven` are the keys that showed the score a job asks for (`nexus_bench::host::check_host`); it is
 /// only read when the job asks for one. `admitted` limits an open job to keys the requester lets in.
 ///
@@ -346,7 +351,7 @@ pub fn pick_claim(
     good.sort_by_cached_key(|(c, s)| {
         (
             -s.bound_micro(),
-            s.rejected,
+            s.rejected + s.disputed,
             claim_rank(&job.cid, 0, "primary", &c.key),
             c.cid.clone(),
         )

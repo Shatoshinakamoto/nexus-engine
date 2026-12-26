@@ -74,12 +74,17 @@ fn cid(tag: &str) -> String {
 
 /// A signed 100-item GSM8K result with `right` right answers.
 fn bench(dir: &Path, model: &str, right: usize) {
+    bench_of(dir, model, &cid(model), "gsm8k", right);
+}
+
+/// The same for any benchmark, and for a model whose content id is known.
+fn bench_of(dir: &Path, model: &str, model_cid: &str, benchmark: &str, right: usize) {
     let items: Vec<i64> = (0..100).map(|i| i64::from(i < right) * 1_000_000).collect();
     let mut r = ResultRecord {
         format: RESULT_FORMAT.into(),
-        model_cid: cid(model),
+        model_cid: model_cid.into(),
         model_name: model.into(),
-        benchmark: "gsm8k".into(),
+        benchmark: benchmark.into(),
         benchmark_version: "1".into(),
         data_sha256: "ab".repeat(32),
         config: RunConfig {
@@ -105,7 +110,7 @@ fn bench(dir: &Path, model: &str, right: usize) {
     let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(
-        dir.join(format!("{model}.json")),
+        dir.join(format!("{model}-{benchmark}.json")),
         r.sign(&key, None).unwrap(),
     )
     .unwrap();
@@ -755,7 +760,7 @@ fn claims_decide_which_provider_gets_the_data() {
 
 /// LTS-5: the requester turns an accepted adapter into a folder for the community hub; nobody gets there by accident.
 #[test]
-fn an_accepted_adapter_is_prepared_for_the_hub_only_on_a_second_yes() {
+fn an_accepted_adapter_is_repeated_measured_and_shared_only_on_a_second_yes() {
     use nexus_distil::claim::{LoraClaim, LoraResult, LoraVerdict, Loss};
     use nexus_distil::ledger::Store;
     use nexus_distil::record::Body;
@@ -782,12 +787,16 @@ fn an_accepted_adapter_is_prepared_for_the_hub_only_on_a_second_yes() {
         .unwrap()
         .0;
     let provider_key = nexus_distil::handover::key_hex(&provider);
+    let other = nexus_distil::keys::load(Path::new(&d.path("other")), false);
+    let other_key = nexus_distil::handover::key_hex(&other.unwrap().0);
+    let mut both = [provider_key, other_key.clone()];
+    both.sort();
     let spec = d.write(
         "job.json",
         &json!({
             "base_cid": cid("base"),
             "data": {"sha256": "ab".repeat(32), "bytes": 1000, "rows": 20, "class": "trusted", "heldout_rows": 4},
-            "placement": "trusted", "providers": [provider_key],
+            "placement": "trusted", "providers": both,
             "settings": {"steps": 10, "batch": 4, "rank": 8, "alpha_milli": 16000, "lr_nano": 100000,
                          "max_seq": 512, "seed": 1, "top_k": 0},
             "needs": {"ram_mb": 64, "vram_mb": 0, "disk_mb": 1, "max_hours": 1},
@@ -889,5 +898,54 @@ fn an_accepted_adapter_is_prepared_for_the_hub_only_on_a_second_yes() {
     assert_eq!(
         std::fs::read(Path::new(&out).join("adapter.nxu")).unwrap(),
         adapter
+    );
+
+    // LTS-7: the first job of a new provider is always repeated, by the machine that is left; one repeat at a time.
+    let repeat = |more: &[&str]| {
+        let mut args = vec!["repeat", &result, "--ledger", &ledger, "--key-dir", &me];
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    assert_eq!(repeat(&["--share-permille", "1001"]).0, 2);
+    let (_, v, _) = repeat(&["--share-permille", "0"]);
+    assert_eq!((&v["drawn"], &v["job_cid"]), (&json!(false), &Value::Null));
+    let (code, v, err) = repeat(&[]);
+    assert_eq!((code, &v["drawn"]), (0, &json!(true)), "{err}");
+    let file = Path::new(&ledger).join(format!("{}.json", v["job_cid"].as_str().unwrap()));
+    let second: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    assert_eq!(second["body"]["providers"], json!([other_key]));
+    assert_eq!(repeat(&[]).2.trim(), "error: repeat_is_open");
+
+    // DST-8: the same questions without and with the adapter, on two skills.
+    let (runs, made) = (d.0.join("runs"), Cid::of(CODEC_RAW, &adapter).to_string());
+    for (benchmark, before, after) in [("gsm8k", 40, 60), ("bbh", 50, 50)] {
+        bench_of(&runs, "before", &cid("base"), benchmark, before);
+        bench_of(&runs, "after", &made, benchmark, after);
+    }
+    let (runs, own) = (d.path("runs"), ["--ledger", &ledger, "--key-dir", &me]);
+    let effect = |more: &[&str]| {
+        let mut args = vec!["effect", &runs, "--result", &result];
+        args.extend(own);
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    // A job without a teacher does not say what was taught.
+    assert_eq!(effect(&[]).2.trim(), "error: axis_needed");
+    assert_eq!(effect(&["--axis", "magic"]).2.trim(), "error: bad_axis");
+    let (code, v, err) = effect(&["--axis", "math"]);
+    assert_eq!((code, &v["effect"]["improved"]), (0, &json!(true)), "{err}");
+    let id = v["effect_cid"].as_str().unwrap();
+    ok(&["audit", &runs, "--effect", id, "--ledger", &ledger]);
+    let one = d.path("runs/after-bbh.json");
+    refused(
+        &["audit", &one, "--effect", id, "--ledger", &ledger],
+        "evidence_missing",
+    );
+    std::fs::remove_dir_all(&out).unwrap();
+    assert_eq!(share(&me, &["--leak-yes"]).0, 0);
+    let readme = std::fs::read_to_string(Path::new(&out).join("README.md")).unwrap();
+    assert!(
+        readme.contains("| math (taught) | gsm8k | 100 | 20 | 0 | better |"),
+        "{readme}"
     );
 }

@@ -1,9 +1,10 @@
 // =============================================================================
 // File: crates/nexus-distil/src/bin/nexus-distil.rs
-// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1, LTS-2, LTS-4,
-//          LTS-5): list who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, choose the
-//          provider of a job and hand it the training data in encrypted form, prepare an accepted adapter for the
-//          community hub, and keep, merge and audit the ledger.
+// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, DST-8, LTS-1, LTS-2,
+//          LTS-4, LTS-5, LTS-7): list who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, choose the
+//          provider of a job and hand it the training data in encrypted form, let another machine repeat a job, prepare
+//          an accepted adapter for the community hub, record what an adapter did to benchmark scores, and keep, merge and
+//          audit the ledger.
 //          The training itself is `nexus-runtime distil` and `nexus-runtime lora-provider`. Docs: docs/commands/nexus-distil.md.
 // Inputs / trust boundaries: arguments and model list (the local person); benchmark and ledger records from anywhere
 //          (UNTRUSTED until verified).
@@ -28,6 +29,7 @@ use nexus_bench::profile::AXES;
 use nexus_bench::registry::Registry;
 use nexus_distil::answers::rows_needed;
 use nexus_distil::auto::{candidates, pilot_group, Candidate, ModelInfo, Options};
+use nexus_distil::effect::{self, audit_effect};
 use nexus_distil::handover;
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
@@ -36,6 +38,7 @@ use nexus_distil::overlap::{overlapping, read_questions, Items};
 use nexus_distil::priority::{best_pilot, default_ladder};
 use nexus_distil::publish::{self, Listing, LEAK_WARNING};
 use nexus_distil::record::{audit_plan, gate, Body, Check, Mode, Outcome, Plan, Reach, Run};
+use nexus_distil::replay;
 use nexus_distil::select::{self, findings, read_capped, Evidence, Finding, Verdict};
 use nexus_distil::service::LoraJob;
 use nexus_pq_sign::hybrid::Policy;
@@ -49,12 +52,16 @@ const USAGE: &str = "usage:
   nexus-distil pilot RUN...
   nexus-distil result --plan CID --run FILE --ledger DIR --key-dir DIR [--pq]
   nexus-distil check --result CID --run FILE --ledger DIR --key-dir DIR [--pq]
+  nexus-distil effect RESULT... --result CID --ledger DIR --key-dir DIR [--axis AXIS] [--signature t2t] [--pq]
+                     [--require-pq]
   nexus-distil audit RESULT... --plan CID --ledger DIR [--share-yes] [--require-pq]
+  nexus-distil audit RESULT... --effect CID --ledger DIR [--signature t2t] [--require-pq]
   nexus-distil job SPEC --ledger DIR --key-dir DIR [--pq]
   nexus-distil claims JOB OFFER... --ledger DIR [--key-dir DIR] [--believe HEX,...] [--admitted HEX,...]
-                     [--providers HEX,...] [--require-pq]
+                     [--providers HEX,...] [--again] [--require-pq]
   nexus-distil release JOB OFFER... --data FILE --out FILE --ledger DIR --key-dir DIR --release-yes
                      [options of claims] [--pq]
+  nexus-distil repeat RESULT-CID --ledger DIR --key-dir DIR [--share-permille N] [--pq] [--require-pq]
   nexus-distil share RESULT-CID --adapter FILE --title TEXT --base-name NAME --out DIR --ledger DIR --key-dir DIR
                      [--base-licence ID] [--licence-file FILE] [--leak-yes] [--share-yes] [--no-records] [--require-pq]
   nexus-distil show --ledger DIR [--admitted HEX,...] [--require-pq]
@@ -80,6 +87,7 @@ const SWITCHES: &[&str] = &[
     "--release-yes",
     "--leak-yes",
     "--no-records",
+    "--again",
 ];
 /// Every option with a value; anything else is a usage error, so a mistyped safety flag never passes silently.
 const VALUES: &[&str] = &[
@@ -116,6 +124,8 @@ const VALUES: &[&str] = &[
     "--base-name",
     "--base-licence",
     "--licence-file",
+    "--share-permille",
+    "--effect",
 ];
 /// Largest JSONL file `overlap` reads.
 const MAX_JSONL: u64 = 512 << 20;
@@ -378,8 +388,39 @@ fn check(a: &Args) -> Out {
     Ok(json!({"check_cid": cid, "same_outcome": same}))
 }
 
+/// Records what an adapter did to the benchmark scores of its base model.
+fn effect(a: &Args) -> Out {
+    let result = a.req("--result")?;
+    let mut store = a.store()?;
+    let made = effect::made(&store.ledger, result)?;
+    // The plan says what was taught; only a job without a plan needs the person's word.
+    let axis = match (&made.axis, a.get("--axis")) {
+        (Some(p), Some(x)) if p != x => return Err("other_axis".into()),
+        (Some(x), _) => x.as_str(),
+        (None, Some(x)) if AXES.contains(&x) => x,
+        (None, Some(_)) => return Err("bad_axis".into()),
+        (None, None) => return Err("axis_needed".into()),
+    };
+    let signature = made.signature.as_deref();
+    let signature = signature.or(a.get("--signature")).unwrap_or("t2t");
+    let (evidence, refused) = load_results(a)?;
+    let reg = Registry::builtin();
+    let x = effect::effect(&reg, signature, &evidence, result, &made, axis)?;
+    let cid = append(a, &mut store, &Body::Effect(x.clone()))?;
+    Ok(json!({"effect_cid": cid, "effect": x, "refused_records": refused}))
+}
+
 fn audit(a: &Args) -> Out {
     let store = a.store()?;
+    if let Some(cid) = a.get("--effect") {
+        let Some(Body::Effect(x)) = store.ledger.held(cid).map(|e| &e.body) else {
+            return Err("effect_unknown".into());
+        };
+        let (evidence, refused) = load_results(a)?;
+        let signature = a.get("--signature").unwrap_or("t2t");
+        audit_effect(&Registry::builtin(), &store.ledger, x, &evidence, signature)?;
+        return Ok(json!({"effect_holds": true, "refused_records": refused}));
+    }
     let plan = find_plan(&store, a.req("--plan")?)?;
     let (evidence, refused) = load_results(a)?;
     audit_plan(&Registry::builtin(), plan, &evidence, a.has("--share-yes"))?;
@@ -474,6 +515,17 @@ fn show(a: &Args) -> Out {
                     v["result_cid"] = json!(d.result_cid);
                     v["accepted"] = json!(d.accepted);
                     v["reason"] = json!(d.reason);
+                }
+                Body::Replay(r) => {
+                    v["result_cid"] = json!(r.result_cid);
+                    v["second_cid"] = json!(r.second_cid);
+                    v["agrees"] = json!(r.agrees);
+                    v["distance_micro"] = json!(r.distance_micro);
+                }
+                Body::Effect(x) => {
+                    v["result_cid"] = json!(x.result_cid);
+                    v["adapter_cid"] = json!(x.adapter_cid);
+                    v["improved"] = json!(x.improved);
                 }
             }
             v
@@ -737,6 +789,7 @@ fn offered(a: &Args, store: &Store) -> Result<Offered, Failed> {
             .has("--providers")
             .then(|| a.keys("--providers"))
             .transpose()?,
+        again: a.has("--again"),
     };
     let folders: Vec<PathBuf> = folders.iter().map(PathBuf::from).collect();
     let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
@@ -757,6 +810,29 @@ fn claims(a: &Args) -> Out {
         Err(e) => (None, Some(e)),
     };
     Ok(json!({"pick": pick, "none_because": why, "refused": o.refused}))
+}
+
+/// Decides by a draw whether an accepted result is trained again on another machine, and signs that second job.
+fn repeat(a: &Args) -> Out {
+    let [cid] = &a.pos[..] else {
+        return Err(Failed::Usage);
+    };
+    let share = a
+        .get("--share-permille")
+        .map(|s| s.parse::<u32>().ok().filter(|n| *n <= 1000))
+        .map(|n| n.ok_or(Failed::Usage))
+        .transpose()?;
+    let (ed, _) = keys::load(Path::new(a.req("--key-dir")?), false)?;
+    let mut store = a.store()?;
+    let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
+    let r = replay::repeat(&store.ledger, cid, &ed, share, now)?;
+    let job_cid = r
+        .job
+        .map(|j| append(a, &mut store, &Body::Job(j)))
+        .transpose()?;
+    Ok(
+        json!({"provider": r.provider, "share_permille": r.share_permille, "drawn": r.drawn, "job_cid": job_cid}),
+    )
 }
 
 /// Requester: chooses the provider, seals the data to its key and keeps its claim in the ledger.
@@ -841,10 +917,12 @@ fn main() {
         "pilot" => pilot(&a),
         "result" => result(&a),
         "check" => check(&a),
+        "effect" => effect(&a),
         "audit" => audit(&a),
         "job" => job(&a),
         "claims" => claims(&a),
         "release" => release(&a),
+        "repeat" => repeat(&a),
         "share" => share(&a),
         "show" => show(&a),
         "lineage" => lineage(&a),

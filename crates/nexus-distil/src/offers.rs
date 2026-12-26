@@ -22,6 +22,7 @@ use crate::claim::{claim_holds, job_of, pick_claim, Pick, MAX_CLAIMS};
 use crate::handover::{open_statement, KeyStatement};
 use crate::ledger::Ledger;
 use crate::record::{open, Body, Entry};
+use crate::replay::already_trained;
 use crate::scores::{json_files, Scores, MAX_FILE};
 use crate::select::read_capped;
 
@@ -34,6 +35,9 @@ pub struct Rules {
     pub measurers: BTreeSet<String>,
     /// When set, only these providers may get the data.
     pub providers: Option<BTreeSet<String>>,
+    /// A provider that already sent an adapter for the same training may get it again, for example because the first
+    /// adapter has expired. Such a repeat proves nothing (`replay::comparable` refuses it).
+    pub again: bool,
 }
 
 /// A claim that was left out, and why.
@@ -132,8 +136,15 @@ impl Offers {
         now: i64,
     ) -> (Result<Chosen, String>, Vec<Refused>) {
         let (mut good, mut refused) = (Vec::new(), Vec::new());
+        // SECURITY: a machine that already sent an adapter for this training would only have to send it again, and the
+        // repeat would prove nothing (CWE-345, `replay`).
+        let trained = already_trained(ledger, job);
         for (e, _) in self.claims.values() {
-            match self.usable(job, e, r, now) {
+            let usable = self.usable(job, e, r, now).and_then(|b| {
+                let ok = r.again || !trained.contains(&e.key);
+                ok.then_some(b).ok_or("trained_it_before".into())
+            });
+            match usable {
                 Ok(_) => good.push(e.clone()),
                 Err(reason) if reason == "other_job" => {}
                 Err(reason) => refused.push(Refused {
