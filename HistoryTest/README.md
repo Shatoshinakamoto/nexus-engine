@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-26 14:57:48 | ci | `0afaa7d` | pass | [End-to-end tiers 1 and 2 of the Actions workflow, run locally](runs/2026-12-26_145748Z_ci_0afaa7d/RUN.md) |
+| 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
 | 2026-12-26 14:49:42 | runtime | `5231bc4` | pass | [The two test programs that failed for lack of disk space, with more free space](runs/2026-12-26_144942Z_runtime_5231bc4/RUN.md) |
 | 2026-12-26 14:39:13 | runtime | `5231bc4` | fail | [Server and lab tests around the community routes](runs/2026-12-26_143913Z_runtime_5231bc4/RUN.md) |
 | 2026-12-26 14:37:48 | ci | `5231bc4` | pass | [Quick checks of the Actions workflow, run locally (CSH-28, 47, 50, 54, 57)](runs/2026-12-26_143748Z_ci_5231bc4/RUN.md) |

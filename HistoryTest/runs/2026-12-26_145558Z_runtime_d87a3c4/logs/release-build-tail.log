@@ -1,0 +1,15 @@
+   Compiling nexus-sitelearn v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-sitelearn)
+   Compiling x509-parser v0.18.1
+   Compiling nexus-swarm v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-swarm)
+   Compiling nexus-distil v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-distil)
+   Compiling ciborium v0.2.2
+   Compiling wat v1.264.0
+   Compiling xts-mode v0.5.1
+   Compiling aes v0.8.4
+   Compiling nexus-gpu-backends v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-gpu-backends)
+   Compiling nexus-p2pg v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-p2pg)
+   Compiling nexus-p2p-core v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-p2p-core)
+   Compiling hmac v0.12.1
+   Compiling minijinja v3.1.0
+   Compiling nexus-ir v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-ir)
+    Finished `release` profile [optimized] target(s) in 13m 45s
