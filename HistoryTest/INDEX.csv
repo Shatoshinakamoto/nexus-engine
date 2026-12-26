@@ -2824,4 +2824,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_140628Z_claude-rust_909f86b,2026-12-26T14:06:28Z,claude-rust,909f86b,,cloud container,pass,51,0,0,"Desktop CI job, step by step"
 2026-12-26_141411Z_runtime_909f86b,2026-12-26T14:14:11Z,runtime,909f86b,,cloud container,fail,4274,14,136,"Runtime and proxy tests, fmt and clippy"
 2026-12-26_141425Z_e2e_909f86b,2026-12-26T14:14:25Z,e2e,909f86b,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
 2026-12-26_151123Z_runtime_909f86b,2026-12-26T15:11:23Z,runtime,909f86b,,cloud container,pass,102,0,3,"Runtime tests that need free disk, run again"

@@ -839,7 +839,7 @@ function DistributedWorkflowsV1() {
 
   const authHint = (msg: string) =>
     msg.toLowerCase().includes("management token")
-      ? `${msg} — store your proxy bearer token in Settings -> Keys under name 'nexus_workflow_token'.`
+      ? `${msg} — save the proxy's token in Settings › Keys under the name nexus_workflow_token.`
       : msg;
 
   const submitJob = async () => {

@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-26 15:11:23 | runtime | `909f86b` | pass | [Runtime tests that need free disk, run again](runs/2026-12-26_151123Z_runtime_909f86b/RUN.md) |
+| 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
 | 2026-12-26 14:14:25 | e2e | `909f86b` | pass | [End-to-end tiers 1 and 2](runs/2026-12-26_141425Z_e2e_909f86b/RUN.md) |
 | 2026-12-26 14:14:11 | runtime | `909f86b` | fail | [Runtime and proxy tests, fmt and clippy](runs/2026-12-26_141411Z_runtime_909f86b/RUN.md) |
 | 2026-12-26 14:06:28 | claude-rust | `909f86b` | pass | [Desktop CI job, step by step](runs/2026-12-26_140628Z_claude-rust_909f86b/RUN.md) |
