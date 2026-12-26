@@ -20,6 +20,8 @@
 //!   only its output tail (control characters stripped by develop::tail_text) goes back to the models.
 //! - Workers act as `Who::Model { thread }` in the coordinator store, so a worker cannot speak for another thread
 //!   or take person-only actions; the coordinator thread is set by the person who runs the command (NIST AC-6).
+//! - SHP-1: a worker locks its item's files (crate::path_locks) before it reads them for the prompt and again before it
+//!   writes, so another agent in the same folder is not overwritten (CWE-362). Locked files are left for a later round.
 //! - Bounded (CWE-400, CWE-770): at most 6 items, 4 workers, 5 rounds, 48 KiB of file text per prompt.
 //!
 //! Dependencies: crate::develop, crate::coord, crate::fsutil, reqwest + tokio (already in this crate) for
@@ -35,6 +37,7 @@ use serde_json::{json, Value};
 use crate::coord::{self, CoordStore, Who};
 use crate::develop::{self, Actor, DevelopStore};
 use crate::fsutil::write_file_atomic;
+use crate::path_locks::{PathLocks, TurnLocks, Who as LockHolder};
 use crate::rng::random_hex;
 
 /// Most items one plan may hold.
@@ -1021,6 +1024,7 @@ fn try_candidates(
     round: usize,
     model: &mut dyn Model,
     check: &mut dyn FnMut() -> Result<(bool, Option<i32>, String), String>,
+    locks: &mut [TurnLocks],
     rep: &mut WorkReport,
     log: &mut dyn Write,
 ) -> Result<Option<(bool, Option<i32>, String)>, String> {
@@ -1029,6 +1033,10 @@ fn try_candidates(
     let mut notes = std::collections::HashMap::new();
     for (i, it) in plan.iter().enumerate() {
         let Some(user) = prompts.get(i) else { break };
+        // SHP-1: an item whose files another agent held this round has no prompt; its files are not touched.
+        if user.is_empty() {
+            continue;
+        }
         let w = &workers[i % workers.len().max(1)];
         let saved = snapshot_files(root, &it.files);
         for k in 1..=extra {
@@ -1036,6 +1044,9 @@ fn try_candidates(
             rep.candidate_calls += 1;
             let seed = (round as u64) * 1000 + (i as u64) * 10 + k as u64;
             let ans = model.chat_sample(w, WORK_SYSTEM, user, temp, seed)?;
+            if !claim_item(locks, i, it, rep) {
+                break;
+            }
             apply_answer(root, it, protected, spec.whole_files, &ans, i, &mut notes, rep);
             let res = check()?;
             let _ = writeln!(log, "round {round}: item {} candidate {} check {}", i + 1, k + 1,
@@ -1048,6 +1059,25 @@ fn try_candidates(
         }
     }
     Ok(None)
+}
+
+/// Locks (or renews) the files of item `i` for its worker; the refusal goes to the report. `locks` holds one entry per
+/// worker, in worker order; an empty slice means no locks (unit tests).
+fn claim_item(locks: &mut [TurnLocks], i: usize, it: &PlanItem, rep: &mut WorkReport) -> bool {
+    if locks.is_empty() {
+        return true;
+    }
+    for l in locks.iter_mut() {
+        l.keep_alive();
+    }
+    let n = locks.len();
+    match locks[i % n].claim(&it.files) {
+        Ok(()) => true,
+        Err(e) => {
+            rep.refused_writes.push(format!("{}: not written, {e}", it.files.join(", ")));
+            false
+        }
+    }
 }
 
 /// The item's files as they are now (`None` = missing), for [`restore_files`]. Only regular files are read, at most
@@ -1336,6 +1366,14 @@ pub fn run(
     }
     rep.items = plan.clone();
 
+    // SHP-1: each worker locks its own item's files; everything is given back when `locks` goes out of scope, also on
+    // an error. A damaged lock table stops the loop here, before any file is written.
+    let table = PathLocks::open(dstore.dir(), &root)?;
+    let mut locks = rep
+        .workers
+        .iter()
+        .map(|w| TurnLocks::new(table.clone(), LockHolder::Agent(w.clone()), "work loop"))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut failure: Option<String> = None;
     let mut edit_notes: std::collections::HashMap<usize, String> = std::collections::HashMap::new();
     // AR-15 receipts: (digest of every project file, round, check result).
@@ -1348,6 +1386,14 @@ pub fn run(
         for (i, it) in plan.iter().enumerate() {
             let w = rep.workers[i % workers].clone();
             let me = Who::Model { thread: w.clone() };
+            // SHP-1: locked before the files are read for the prompt, so the answer is about what is on disk.
+            if !claim_item(&mut locks, i, it, &mut rep) {
+                let why = rep.refused_writes.last().cloned().unwrap_or_default();
+                let _ = writeln!(log, "round {round}: item {} skipped: {why}", i + 1);
+                cstore.act(&me, "statusSet", &json!({"status": "waiting", "waitingOn": "files another agent has locked"}))?;
+                prompts.push(String::new());
+                continue;
+            }
             cstore.act(
                 &me,
                 "statusSet",
@@ -1392,7 +1438,10 @@ pub fn run(
             }
             rep.model_calls += 1;
             let ans = model.chat_slot(&w, WORK_SYSTEM, &user)?;
-            apply_answer(&root, it, &protected, spec.whole_files, &ans, i, &mut edit_notes, &mut rep);
+            // The model may have needed longer than a lock lasts: claim again, and write only when that works.
+            if claim_item(&mut locks, i, it, &mut rep) {
+                apply_answer(&root, it, &protected, spec.whole_files, &ans, i, &mut edit_notes, &mut rep);
+            }
             prompts.push(user.clone());
             cstore.act(
                 &me,
@@ -1434,7 +1483,7 @@ pub fn run(
         let (passed, code, tail) = if !passed && spec.candidates > 1 {
             let mut check_fn = || run_check(&root, &check);
             match try_candidates(&root, &plan, &prompts, &rep.workers.clone(), &protected, spec, round, model,
-                                 &mut check_fn, &mut rep, log)? {
+                                 &mut check_fn, &mut locks, &mut rep, log)? {
                 Some(res) => res,
                 None => (passed, code, tail),
             }
@@ -1695,6 +1744,47 @@ mod tests {
         }
     }
 
+    /// SHP-1: a whole run with a scripted model. Another agent holds one item's file: that file is left alone, the other
+    /// item is written, and the run gives its own locks back.
+    #[test]
+    fn a_worker_leaves_files_alone_that_another_agent_has_locked() {
+        let d = crate::fsutil::test_dir("work-locks");
+        let root = d.join("proj");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("held.txt"), "theirs\n").unwrap();
+        let store = DevelopStore::new(d.join("develop"));
+        let cstore = CoordStore::new(d.join("develop"));
+        let id = |v: &Value| v["id"].as_str().unwrap().to_string();
+        let pj = id(&store.act(Actor::Person, "projectCreate", &json!({"name": "P"})).unwrap().0);
+        let ck = id(&store.act(Actor::Person, "checkAdd", &json!({"projectId": pj, "name": "c", "argv": ["cargo", "--version"]})).unwrap().0);
+        store
+            .update(|b, _| {
+                let c = b.checks.iter_mut().find(|c| c.id == ck).unwrap();
+                c.approved_digest = Some(develop::check_digest(&c.argv, &c.workdir));
+                Ok(())
+            })
+            .unwrap();
+        let table = PathLocks::open(store.dir(), &root).unwrap();
+        let mut other = TurnLocks::for_run(table.clone(), "other").unwrap();
+        other.claim(&["held.txt".into()]).unwrap();
+        let plan = r#"{"items":[{"title":"one","files":["held.txt"],"instructions":""},{"title":"two","files":["free.txt"],"instructions":""}]}"#;
+        let mut m = Seq(vec![plan.into(), "FILE: free.txt\n```\nours\n```\n".into()], vec![]);
+        let spec = WorkSpec {
+            project_id: pj,
+            goal: "g".into(),
+            check: CheckSpec { id: ck, argv: vec![], workdir: String::new(), timeout_secs: 0 },
+            workers: 2,
+            ..acc_spec(&root, 1)
+        };
+        let rep = run(&spec, &mut m, &store, &cstore, &mut std::io::sink()).unwrap();
+        assert!(m.0.is_empty() && rep.model_calls == 2, "no model call for the item that is held");
+        assert!(rep.refused_writes[0].contains("held by nexus run"), "{:?}", rep.refused_writes);
+        assert_eq!(std::fs::read_to_string(root.join("held.txt")).unwrap(), "theirs\n");
+        assert_eq!(std::fs::read_to_string(root.join("free.txt")).unwrap(), "ours\n");
+        assert_eq!(table.load().unwrap().leases.len(), 1, "only the other agent's lock is left");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     #[test]
     fn candidates_keep_the_first_passing_answer_and_roll_back_failures() {
         let root = std::env::temp_dir().join(format!("nexus-acc1-{}", std::process::id()));
@@ -1711,7 +1801,7 @@ mod tests {
         let r2 = root.clone();
         let mut check = move || Ok::<_, String>((pass(&r2), Some(0), String::new()));
         let got = try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 4), 1, &mut m,
-                                 &mut check, &mut rep, &mut std::io::sink()).unwrap();
+                                 &mut check, &mut [], &mut rep, &mut std::io::sink()).unwrap();
         assert!(got.unwrap().0);
         assert_eq!(std::fs::read_to_string(root.join("a.txt")).unwrap().trim(), "good");
         assert_eq!((rep.candidate_calls, rep.candidate_wins), (2, 1));
@@ -1725,7 +1815,7 @@ mod tests {
         let r2 = root.clone();
         let mut check = move || Ok::<_, String>((pass(&r2), Some(1), String::new()));
         let got = try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 3), 1, &mut m,
-                                 &mut check, &mut rep, &mut std::io::sink()).unwrap();
+                                 &mut check, &mut [], &mut rep, &mut std::io::sink()).unwrap();
         assert!(got.is_none());
         assert_eq!(std::fs::read_to_string(root.join("a.txt")).unwrap(), "orig");
         assert_eq!((rep.candidate_calls, rep.candidate_wins), (2, 0));
@@ -1737,7 +1827,7 @@ mod tests {
         let r2 = root.clone();
         let mut check = move || Ok::<_, String>((pass(&r2), Some(1), String::new()));
         assert!(try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 2), 1, &mut m,
-                               &mut check, &mut rep, &mut std::io::sink()).unwrap().is_none());
+                               &mut check, &mut [], &mut rep, &mut std::io::sink()).unwrap().is_none());
         assert!(!root.join("a.txt").exists());
         assert!(!root.parent().unwrap().join("escape.txt").exists());
         assert_eq!(rep.refused_writes.len(), 1);
@@ -1747,7 +1837,7 @@ mod tests {
         let mut rep = WorkReport::default();
         let mut check = || Ok::<_, String>((false, Some(1), String::new()));
         assert!(try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 1), 1, &mut m,
-                               &mut check, &mut rep, &mut std::io::sink()).unwrap().is_none());
+                               &mut check, &mut [], &mut rep, &mut std::io::sink()).unwrap().is_none());
         assert_eq!(rep.candidate_calls, 0);
         let _ = std::fs::remove_dir_all(&root);
     }

@@ -720,6 +720,8 @@ impl Bridge {
             "coord.get" => self.coord_get(&p).await,
             "coord.act" => self.coord_act(&p).await,
             "coord.export" => self.coord_export(&p).await,
+            "guards.get" => self.guards_get(&p).await,
+            "guards.act" => self.guards_act(&p).await,
             // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
@@ -1568,6 +1570,11 @@ impl Bridge {
         {
             return Ok(json!({ "ok": true, "unchanged": true, "sha256": proposal.current_sha256 }));
         }
+        // SHP-1: a file that an agent has locked is not overwritten from the window; the person can unlock it first.
+        let lock = match self.lock_for_save(&w.root, &rel).await? {
+            Ok(l) => l,
+            Err(e) => return Ok(json!({ "ok": false, "error": e, "code": "E_PATH_LOCKED" })),
+        };
         let new_sha = crate::audit::sha256_hex_bytes(content.as_bytes());
         let folder = w.root.to_string_lossy().into_owned();
         // DEV-3: folders the save will make are named first in the confirmation, so the person sees them.
@@ -1587,16 +1594,22 @@ impl Bridge {
         );
         let answer = self.deps.approvals.request(&req).await?;
         if answer.decision != Decision::Allowed {
+            blocking(move || {
+                drop(lock);
+                Ok(())
+            })
+            .await?;
             return Ok(declined(answer.decision, "The file was not changed."));
         }
         let (root, r2) = (w.root.clone(), rel.clone());
         let saved = blocking(move || {
-            Ok(crate::workspace::save(
-                &root,
-                &r2,
-                &content,
-                expected.as_deref(),
-            ))
+            // Claimed again: the dialog may have been open for longer than a lock lasts. `save` still refuses when the
+            // file is no longer the reviewed version (CWE-367).
+            let mut lock = lock;
+            Ok(lock.claim(&[r2.replace('\\', "/")]).and_then(|()| {
+                crate::workspace::save(&root, &r2, &content, expected.as_deref())
+                    .map_err(str::to_string)
+            }))
         })
         .await?;
         let target = utf16_prefix(&format!("{folder}/{rel}"), 200);
@@ -2124,6 +2137,9 @@ mod cli_worker_bridge;
 // Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
 #[path = "coord_bridge.rs"]
 mod coord_bridge;
+// SHP-1 and SHP-14: path locks and task budgets in the Coordinator view; remove with its two match arms to drop it.
+#[path = "guards_bridge.rs"]
+mod guards_bridge;
 // NTI-56: Agents library (roster.get), read-only.
 #[path = "roster_bridge.rs"]
 mod roster_bridge;
@@ -5989,6 +6005,59 @@ mod tests {
         assert!(log.contains("mcp.signIn") && log.contains("mcp.call") && !log.contains("at-1") && !log.contains("bug"));
         assert_eq!(s.ok("mcp.signOut", json!({"id": "lin"})).await["removed"], true);
         assert_eq!(code(&s.ok("mcp.tools", json!({"id": "lin"})).await), "E_SIGN_IN");
+    }
+
+    /// SHP-1: a file an agent has locked is not saved from the window; only a yes in the native dialog unlocks it, and
+    /// only for the project's own folders.
+    #[tokio::test]
+    async fn path_locks_hold_back_saves_until_the_person_unlocks_in_the_dialog() {
+        use crate::path_locks::{ClaimReq, PathLocks, Who};
+        let s = setup("bridge-guards", vec![]);
+        let folder = s.dir.join("repo");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("a.txt"), "one\n").unwrap();
+        let path = folder.to_string_lossy().into_owned();
+        let make = |ws: Value| json!({"action": "projectCreate", "payload": {"name": "P", "workspaces": ws}});
+        let pj = s.ok("develop.act", make(json!([path]))).await["value"]["id"].as_str().unwrap().to_string();
+        let other = s.ok("develop.act", make(json!([]))).await["value"]["id"].as_str().unwrap().to_string();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": path})).await["workspace"]["id"].as_str().unwrap().to_string();
+        let sha = s.ok("workspace.read", json!({"id": ws, "path": "a.txt"})).await["sha256"].clone();
+        let save = || json!({"id": ws, "path": "a.txt", "content": "two\n", "expectedSha256": sha});
+        let locks = PathLocks::open(&s.dir.join("develop"), &folder).unwrap();
+        let agent = Who::Agent("run_00000000000000aa".into());
+        locks.claim(&agent, &ClaimReq { paths: vec!["a.txt".into()], ..Default::default() }).unwrap();
+
+        let asked = s.asked();
+        let r = s.ok("workspace.apply", save()).await;
+        assert_eq!(code(&r), "E_PATH_LOCKED", "{r}");
+        assert!(r["error"].as_str().unwrap().contains("run_00000000000000aa"));
+        assert_eq!(s.asked(), asked, "no question about a save that cannot be made");
+        let view = s.ok("guards.get", json!({"projectId": pj})).await;
+        let lease = view["locks"][0]["leases"][0]["id"].as_str().unwrap().to_string();
+        assert_eq!(view["locks"][0]["folder"], path.as_str());
+
+        let unlock = |pj: &str, f: &str, l: &str| json!({"action": "unlock", "payload": {"projectId": pj, "folder": f, "lease": l}});
+        for bad in [
+            unlock(&other, &path, &lease),
+            unlock(&pj, &s.dir.to_string_lossy(), &lease),
+            unlock(&pj, &path, "lk_0000000000000000"),
+            unlock("../x", &path, &lease),
+            json!({"action": "reset"}),
+            json!({"action": "unlock", "payload": [1]}),
+        ] {
+            assert_eq!(code(&s.ok("guards.act", bad.clone()).await), "E_BAD_REQUEST", "{bad}");
+        }
+        assert_eq!(code(&s.ok("guards.get", json!({"projectId": 7})).await), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), asked, "a wrong request asks nothing");
+        s.answers(Some(false));
+        assert_eq!(s.ok("guards.act", unlock(&pj, &path, &lease)).await["declined"], true);
+        assert_eq!(locks.load().unwrap().leases.len(), 1);
+        s.answers(Some(true));
+        assert_eq!(s.ok("guards.act", unlock(&pj, &path, &lease)).await["ok"], true);
+        assert_eq!(s.ok("workspace.apply", save()).await["ok"], true);
+        assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "two\n");
+        assert!(locks.load().unwrap().leases.is_empty(), "the save gave its own lock back");
     }
 
     /// CWF-9 export button: needs an attached folder, asks first, writes only docs/project-memory/, refuses links.

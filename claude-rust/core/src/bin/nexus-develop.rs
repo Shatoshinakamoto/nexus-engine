@@ -19,6 +19,7 @@
 //!   nexus-develop coord export --project ID --to DIR [--privacy public|private]
 //!                                                          project memory in the shared docs/project-memory layout
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
+//!   nexus-develop locks show|claim|release|unlock|reset    path locks between agents (crate::path_locks, SHP-1)
 //!   nexus-develop docs ...                                 the documenter and summaries (crate::docs_cli, plan DOC)
 //!   nexus-develop audit plan|prompt|links                  security/optimization/latency auditor plans (crate::audit_kit, QAH)
 //!   nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once]
@@ -63,6 +64,7 @@ use std::process::ExitCode;
 use claude_rust_core::coord::{self, CoordStore, Who};
 use claude_rust_core::develop::{self, Actor, DevelopStore};
 use claude_rust_core::develop_channel::{self as channel, Channels, RateLimit};
+use claude_rust_core::guards_cli;
 use claude_rust_core::paths::data_dir_from_args;
 use serde_json::{json, Value};
 
@@ -95,6 +97,7 @@ fn usage() -> &'static str {
     "nexus-develop: the NEXUS Develop board from a terminal or an MCP client\n\
      \n\
      usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
+       \x20\x20nexus-develop locks show|claim|release|unlock|reset [--folder DIR] ...   (nexus-develop locks --help)\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
@@ -109,6 +112,10 @@ fn main() -> ExitCode {
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
         println!("nexus-develop {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
+    if args.first().map(String::as_str) == Some("locks") && args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{}", guards_cli::LOCKS_USAGE);
         return ExitCode::SUCCESS;
     }
     if args.iter().any(|a| a == "-h" || a == "--help") || args.is_empty() {
@@ -216,6 +223,7 @@ fn main() -> ExitCode {
         },
         ["channel", more @ ..] => channel_cmd(&chans, more),
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
+        ["locks", more @ ..] => ExitCode::from(guards_cli::locks_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["work", more @ ..] => work_cmd(&store, &cstore, more),
         ["runner", more @ ..] => runner_cmd(&cstore, &root, more),
         _ => {
@@ -387,6 +395,7 @@ fn tools(bound: bool) -> Value {
                     "additionalProperties": false
                 }
             }));
+            a.push(guards_cli::locks_tool());
         }
     }
     list
@@ -450,6 +459,12 @@ pub fn handle(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>, m
     let mut answer = handle_inner(store, cstore, thread, msg)?;
     // The wake: new messages for the bound thread ride along with every tool result, so a model never polls.
     if let (Some(t), Some("tools/call")) = (thread, msg.get("method").and_then(Value::as_str)) {
+        // SHP-1: a path lock the thread waited for arrives the same way.
+        if let Some(news) = guards_cli::locks_news(store.dir(), &guards_cli::folders_of_thread(store, cstore, t), t) {
+            if let Some(content) = answer.pointer_mut("/result/content").and_then(Value::as_array_mut) {
+                content.push(json!({ "type": "text", "text": news }));
+            }
+        }
         if let Ok(msgs) = cstore.take_inbox(t) {
             if !msgs.is_empty() {
                 if let Some(content) = answer
@@ -545,6 +560,14 @@ fn handle_inner(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>,
                 }
                 "coord_read" | "coord_act" if thread.is_some() => {
                     coord_tool(store, cstore, thread.unwrap_or_default(), name, &args, &id)
+                }
+                // SECURITY: the thread comes from this program's own arguments, never from the call (CWE-639).
+                "path_locks" if thread.is_some() => {
+                    let t = thread.unwrap_or_default();
+                    match guards_cli::locks_call(store.dir(), &guards_cli::folders_of_thread(store, cstore, t), t, &args) {
+                        Ok(v) => reply(&id, tool_text(v.to_string(), false)),
+                        Err(e) => reply(&id, tool_text(e, true)),
+                    }
                 }
                 _ => rpc_error(&id, -32602, "Unknown tool."),
             }

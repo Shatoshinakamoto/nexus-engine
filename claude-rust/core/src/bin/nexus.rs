@@ -1047,6 +1047,12 @@ fn team_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
     }
 }
 
+/// SHP-1: the path locks of one run in `root` (claude_rust_core::path_locks), kept in the Develop data folder.
+fn run_locks(data_dir: &std::path::Path, root: &std::path::Path) -> Result<claude_rust_core::path_locks::TurnLocks, String> {
+    use claude_rust_core::path_locks::{PathLocks, TurnLocks};
+    TurnLocks::for_run(PathLocks::open(&data_dir.join("develop"), root)?, "")
+}
+
 /// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
 ///
 /// Security: nobody is at the terminal during a scheduled run, so every question is answered no and recorded
@@ -1114,7 +1120,12 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
                 let _ = sessions.save(m, st);
             }
         };
-        let out = agent_cli::run_state_tools(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None);
+        // SHP-1: a scheduled run locks what it changes, like a run by hand.
+        let mut locks = match run_locks(d, &spec.root) {
+            Ok(l) => l,
+            Err(e) => return rec(None, false, 0, vec![], Some(e)),
+        };
+        let out = agent_cli::run_state_guarded(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None, &mut locks);
         rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
     };
     match sub {
@@ -1607,6 +1618,19 @@ fn main() -> ExitCode {
         },
     };
     let tools_ref = tools.as_mut().map(|t| t as &mut dyn claude_rust_core::agent_tools::ToolGateway);
+    // SHP-1: files are locked before they are changed and given back when the run ends, also after an error.
+    let mut locks = match data_dir.as_deref().map(|d| run_locks(d, &root)).transpose() {
+        Ok(l) => l,
+        Err(e) => return fail(&e),
+    };
+    if locks.is_none() {
+        eprintln!("nexus: no data folder, so files are not locked against other agents in this folder");
+    }
+    let mut none = agent_cli::NoGuard;
+    let guard: &mut dyn agent_cli::RunGuard = match locks.as_mut() {
+        Some(l) => l,
+        None => &mut none,
+    };
     let outcome = if live {
         use std::io::IsTerminal;
         if !std::io::stdin().is_terminal() {
@@ -1619,9 +1643,9 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         };
         let mut ap = claude_rust_core::agent_stream::LineApprover { lines: &lines };
-        agent_cli::run_state_tools(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
+        agent_cli::run_state_guarded(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard)
     } else {
-        agent_cli::run_state_tools(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
+        agent_cli::run_state_guarded(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard)
     };
     match outcome {
         Ok(()) => {

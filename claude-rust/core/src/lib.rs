@@ -85,6 +85,9 @@ pub mod develop_channel;
 pub mod develop_converge;
 pub mod develop_import;
 pub mod work_loop;
+// SHP-1: path locks between cooperating agents, and their terminal and MCP face.
+pub mod guards_cli;
+pub mod path_locks;
 // NTI-40: fast-anything bridge for the `nexus` CLI (`nexus fast`, task "-" on stdin); remove to drop it.
 pub mod agent_fast;
 // NTI-41: pure helpers of the Develop "Speed up this project" card (fast-anything argument vectors, port digests).
