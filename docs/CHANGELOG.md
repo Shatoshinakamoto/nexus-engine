@@ -35,6 +35,194 @@
 ### Measured
 - GATES_PLACEHOLDER
 
+## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
+
+### Added
+- [Hand-off folder](features/handoff-folder.md): NEXUS Desktop writes one Develop project as a plain folder, `<project>.nexus-handoff`, and imports such a folder after a preview. The card **Share this project** in the
+  IDE / ADE tab does both. It shows every text that the import would add or change, asks about every record that
+  differs, and says afterwards what was done.
+- [Format page](files/nexus-handoff-format.md) for `nexus-handoff/v1` and its board `develop-export/v2`. Any program may read and write the format.
+- Actions `handoffPreview`, `handoffExport`, `handoffOpen` and `handoffApply` of `develop.act`, for the person only.
+- Items, checks and notes have a revision, a mark when their text came from a file, and room for fields of another program. Deleted records leave an id without any text ([board file](files/develop-board.md)).
+
+### Changed
+- For a model, imported items and checks stand in a block marked as imported data, not instructions. The full JSON of the board starts with a sentence that says which records are imported.
+- A model can no longer approve a check that came from an imported file, not even with [Bypass permissions](features/develop-tab.md#bypass-permissions). The person approves it in Checks.
+- The approval window says when a check came from an imported file.
+- Records imported with `boardImport` (`develop-export/v1`) are marked as imported. The import itself gives the same result as before.
+
+## 2026-12-26 - Outside agents: read-only switch, notes that wait for you, and a secret check (FQK-7, FQK-13)
+
+### Added
+- `nexus-develop mcp --read-only`: offers only the read tools and refuses every change (FQK-7). It is a guard rail, not a wall: an agent that can start programs can still run `nexus-develop act`.
+- `budgetTokens` (32 to 32000) for `develop_read` and `coord_read` (FQK-7). Whole lines are shown, and the last line says how many were left out. Only a line longer than its whole share is cut, at a word, with `[...]`.
+- `coord act memoryAccept` and `memoryDecline`; `coord show` lists the rules and notes that wait for you, with the whole text of a note and its hash. `memoryAccept` needs that hash, so you accept the text you read.
+- The help text and the command page explain how to use the NEXUS board from any IDE or terminal.
+- The Coordinator tab lists the memory notes of outside agents that wait, with the whole text and Accept and Decline. A
+  suggested rule shows where it came from.
+
+### Changed
+- Rule suggestions and memory notes that an agent sends over MCP wait for the person and are in no prompt and no export until accepted. At most 50 of each wait per project, and 3 MiB in all projects together.
+- A thread title that an agent sets over MCP is no longer in that thread's prompt.
+- The coordinator refuses a text that holds a key, a token or a password, and does not repeat it in the answer (FQK-13).
+- One list of secret shapes in `nexus-redact` for the coordinator, exports, the settings share and share packages (`nxred3`). It knows more token kinds, tokens in pasted logs and links, keys without an end line, and passwords in links, tables and Markdown.
+- At most 60 changes a minute over MCP and 20 for one channel, counted on disk.
+- `coord export` cleans private exports too, and `manifest.json` names the rules that ran.
+- Project instructions that are too long for a prompt now end with `[...]` instead of in the middle of a word.
+
+### Fixed
+- Many suggestions or notes in one project can no longer block another project or the person's own rules.
+- A damaged rate-limit file or a clock that goes back no longer lifts the limit.
+- On Windows, `git checkout` with a path such as `/etc/hosts` now counts as a command that can lose work, as on Linux.
+- `ui-smoke` knows the new tab names and checks that sandboxed runs are off until the person switches them on.
+
+Runs of the three entries of this day: [Linux](../HistoryTest/runs/2026-12-26_152115Z_claude-rust_28b1a30/RUN.md), [the window](../HistoryTest/runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md), Windows PC
+[1](../HistoryTest/runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md),
+[2](../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c/RUN.md) and
+[3](../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c-2/RUN.md).
+
+## 2026-12-26 - NEXUS Desktop: choose your IDE
+
+### Added
+- The **IDE / ADE** tab has a page [Choose your IDE](features/ide-chooser.md) (plan row FQK-3). It shows which IDE NEXUS
+  opens for you, says whether the program is on this computer, and starts it after your yes. It looks in one fixed place
+  for each system, or at the file that you pick in the system's file dialog.
+- `ide-choice.json` ([page](configuration/ide-choice-json.md)): your choice, the picked file and the program that you
+  allowed. Only the page writes it, and only after a system pop-up. A settings import, a share code, an agent or a tool
+  cannot change it.
+- Builds made for testing (Cargo feature `experimental-external-ide`) have a switch for a second tile: Kairos, a separate
+  program by haelyra under AGPL-3.0-only (FQK-4). NEXUS cannot open it yet. Public builds do not have the switch.
+- The rules of the [external IDE contract](files/external-ide-contract.md) that do not depend on Windows, with tests that
+  compare the code with the page (FQK-43). No IDE is registered, so nothing uses them yet.
+- Two test programs: `fqk_ide_start` starts a stand-in program and checks its arguments, environment and folder on Linux
+  and Windows; `fqk_external_ide` fails when a normal build shows the switch for other IDEs.
+
+### Changed
+- The tab is no longer marked "Soon" and now also shows at the Power level. The Simple level still hides it. The panel that connects an IDE to workspaces and
+  endpoints is now at the end of the page.
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): status of the rows, the owner's decision of 2026-12-26, how the
+  first version came about, and launch rule 7 (our own IDE needs more names in its environment).
+
+## 2026-12-26 - LoRA training on another machine: a provider that works by its owner's limits, a requester that measures itself
+
+### Added
+- `nexus-runtime lora-provider` ([page](commands/lora-provider.md), [configuration](configuration/lora-provider-json.md)):
+  a machine whose owner switched it on claims signed LoRA jobs, trains them inside its limits and returns a signed adapter,
+  its replay receipt and a signed result. Off by default; named requesters, or strangers with public data only.
+- `nexus-distil claims` and `release` ([page](commands/nexus-distil.md#choosing-a-provider)): choose one provider among the
+  claims by accepted earlier work, and by a proven benchmark score on its own hardware when the job asks for one; then seal
+  the data for that provider alone.
+- `nexus-runtime lora-accept` ([page](commands/lora-accept.md)): checks the returned files, measures the adapter on rows the
+  provider never saw, optionally compares answers row by row, signs the verdict and copies the adapter only when it helps.
+- Records `nexus-lora-claim-v1`, `nexus-lora-result-v1`, `nexus-lora-verdict-v1`, and the optional job field
+  `data.heldout_rows` ([formats](files/distil-record-formats.md)). Programs from before this change refuse them: update every
+  program that shares a ledger folder.
+- Feature page [LoRA training on another machine](features/lora-training-service.md); gate `scripts/real/lts_service_real.sh`
+  ([page](commands/lts-service-real.md)).
+
+- Offer for a training board (LTS-6, engine side): with a `board` section in its [file](configuration/lora-provider-json.md)
+  the provider keeps a signed `nexus-lora-offer-v1` in its outbox, renews it and removes it with the switch. The board and
+  the programs that carry the files are in nexus-p2p-network (`p2pai train`).
+
+### Changed
+- The minutes per day are counted in one place for `distil-auto` and `lora-provider`; with the same ledger folder both stay
+  under one limit together.
+- Held-out loss in LoRA training is measured in parts of 32 rows, so that a stop takes effect in between.
+- `registry/unx-license-flags.json`: Llama 3.3 and Llama 4 carry `output-naming`, as Llama 3.1 and 3.2 do. Their licences have
+  the same clause 1.b.i.
+
+### Fixed
+- The test `dp_training_learns_and_signs_its_epsilon` failed by chance in about 1 run of 16. Its settings and its limit now
+  come from 600 measured runs, and it also shows that noise alone does not pass. The noise in the shipped code is unchanged.
+
+### Tests
+- Gate with a real model: `HistoryTest/runs/2026-12-26_134434Z_lora-service_b736f35` (pass; the loss fell, the answers did not get better).
+- `nexus-runtime`, whole package: `HistoryTest/runs/2026-12-26_142417Z_runtime_e692ed2` (3,642 passed, 19 failed: the test
+  machine's disk was nearly full and five tests lacked their models). Those programs again with space and models:
+  `HistoryTest/runs/2026-12-26_144923Z_runtime_1f7120b` (102 passed) and `HistoryTest/runs/2026-12-26_145318Z_runtime_6bc547f` (5 passed).
+- `nexus-distil`: `HistoryTest/runs/2026-12-26_142415Z_distil_e692ed2` (86 passed), and on Windows
+  `HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447` (74 passed). Privacy training, 600 measured runs:
+  `HistoryTest/runs/2026-12-26_125713Z_lora-dp_d22ddcc` (pass).
+
+## 2026-12-26 - Public site: 22 guides written again from the code
+
+### Added
+- Guide "Workflows and missions" (`site/content/learn/workflows.page`): chained tool calls, missions with checks, macros, and
+  the job records under `/v1/nexus/workflows`, with what is not there yet. Every command was run against a real proxy
+  ([run](../HistoryTest/runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md)). The home page links it instead of
+  explaining the operator routes.
+
+### Changed
+- 21 older guides are written again in plain words from the code of 26 December: what each part does, whether it is on, how
+  to switch it on, what was measured and what does not work yet. A second reader checked each one against the code.
+- `site/tools/ecosystem.mjs`: `unlinkUnlisted` takes the link off repositories that are not on the list of public ones; the
+  same file is used on all four NEXUS sites ([files/site-ecosystem.md](files/site-ecosystem.md)).
+- `tests/test_image_build_commands.py`: the image job of the CI has its own test. It must check the build folder first and
+  then build through Compose; a plain build command in that file must still pass the folder (CWE-427).
+
+### Tested
+- The end-to-end job of the CI was run on a cloud machine: suite check, Track 2 tests and all four tiers, 234 of 234
+  ([run](../HistoryTest/runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md)).
+- Every page was opened in Chromium at desktop and phone size
+  ([run](../HistoryTest/runs/2026-12-26_130632Z_site_e4d55fb/RUN.md)). The guides, the home page and the lists have no
+  problem ([run](../HistoryTest/runs/2026-12-26_131103Z_site_e4d55fb/RUN.md)); 15 older Visual Labs have labels that
+  overlap on a phone, and one drawing does not run. They are replaced next.
+
+## 2026-12-22 - A browser check for the documentation sites
+
+### Added
+- `site/tools/browse.mjs`: opens every page of the site in Chromium, at desktop and at phone size, and reports errors, files
+  that do not load, pages wider than the screen, pictures without a description, layout marks left in the text, Visual Labs
+  that do not run or whose labels overlap, and a search, menu or theme button that does nothing. With `--live` it looks at a
+  public site. Command page: [`commands/site-browse.md`](commands/site-browse.md). Tests: `site/tools/browse.test.mjs`.
+
+### Changed
+- `site/tools/serve.mjs` is now also a module, follows the named parts of redirects (`:path*`), and hides everything
+  that `site/.vercelignore` keeps off the public site. It is the same file in the four repositories that publish a site.
+
+### Fixed
+- Found by the new check: five example apps (`fullstack-console`, `router-and-tuner`, `runtime-inspector`, `sweep` and the
+  shared layout of the others) were wider than a phone screen, and a formula in
+  `docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md` was shown as source text.
+
+## 2026-12-22 - The image job builds through Docker Compose
+
+### Changed
+- `.github/workflows/ci.yml`, job "Container build & health smoke test": it builds the image with `docker compose build`,
+  as the README tells people to do it, and first checks that `docker-compose.yml` names the `nexus-database` folder. Before,
+  only this job passed the folder by hand, so the gap in the compose file was never seen.
+- The credits page of the site has a row for Kairos-IDE: plans only, nothing of it is built, no code copied.
+
+### Fixed
+- `site/tools/check-pages.mjs` no longer takes the licence name `AGPL-3.0` for a plan row.
+
+## 2026-12-26 - One check for who may call the local services, in front of every route
+
+### Added
+- [Who may call the local services](features/local-request-gate.md): `nexus-proxy`, `nexus-runtime` and `nexus-router9`
+  ask two questions about every request before a route sees it. Does it come from a program or page of this computer?
+  And, when you set `NEXUS_MANAGEMENT_TOKEN`, does it carry that token? A new route is covered without a list.
+- `NEXUS_ALLOWED_HOSTS`: more names of this computer, for a reverse proxy or a tunnel that you run.
+- Tests that read the routes of each program from its source and call every one of them.
+
+### Changed
+- `nexus-proxy` with `NEXUS_MANAGEMENT_TOKEN` set: every route needs the token, but for the model calls of the Ollama
+  and OpenAI APIs and the routes with a secret of their own. Before, only some routes looked at it. For
+  `nexus agent --tools`, put it in `NEXUS_TOOLS_KEY`.
+- `nexus-runtime` with a token set: every write needs it, but for model calls and calculations that store nothing.
+  New among them are `/v1/nexus/documents/*`, `/v1/nexus/auto-configure`, `/v1/nexus/governor/config`,
+  `/v1/nexus/slices/configure`, `/v1/nexus/dialects`, `/v1/nexus/capabilities/execute` and `/v1/nexus/speech/reports`.
+- `nexus-router9 --host` with an address other than loopback needs `NEXUS_MANAGEMENT_TOKEN` as well as
+  `NEXUS_ROUTER9_KEY`.
+- NEXUS Desktop sends the saved key `nexus_workflow_token` with every call to the proxy, not only with the shared
+  workflow jobs. Services that the app starts itself have no token, so nothing changes there.
+
+### Fixed
+- [`nexus-router9`](commands/nexus-router9.md): the page said that `/api/providers` needs the token. It is the built-in
+  provider list and is open.
+
+Run: [`2026-12-26_145558Z_runtime_d87a3c4`](../HistoryTest/runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md)
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

@@ -1467,11 +1467,15 @@ pub fn validate_convert_source(source: &str) -> Result<()> {
 /// runtime configuration. OpenAI/Ollama-compatible inference routes
 /// (`/v1/chat/completions`, `/v1/completions`, `/api/*`) are never
 /// management: clients keep working unchanged.
+///
+/// SECURITY: deny by default (NIST AC-3, CWE-306). A write is management unless it is on one of the two lists below, so
+/// a new route is covered before anybody thinks of it. Reads that show stored data are listed one by one.
 pub fn is_management_request(method: &Method, path: &str) -> bool {
-    if method == Method::POST {
-        return MANAGEMENT_PREFIXES.iter().any(|p| path.starts_with(p));
+    if method == Method::OPTIONS {
+        // A preflight reaches no handler.
+        return false;
     }
-    if method == Method::GET {
+    if method == Method::GET || method == Method::HEAD {
         // Production read routes (`UNX-API-16`): job status/result, events,
         // the job list, the dataset ledger and the production records.
         // These reads are state-bearing and require the management token
@@ -1479,12 +1483,85 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         return MANAGEMENT_READ_PREFIXES.iter().any(|p| path.starts_with(p))
             || MANAGEMENT_READ_EXACT.contains(&path);
     }
-    false
+    // The named families win over the open lists, so opening a route by mistake does not open one of them.
+    MANAGEMENT_PREFIXES.iter().any(|p| path.starts_with(p))
+        || !(OPEN_WRITES.contains(&path) || OPEN_WRITE_PREFIXES.iter().any(|p| path.starts_with(p)))
 }
+
+/// Writes that need no management token: they run a model on the caller's own input, or calculate something, and change
+/// nothing that is kept. Whole paths; every other write is management.
+const OPEN_WRITES: &[&str] = &[
+    // The APIs of Ollama, LM Studio, OpenAI, Anthropic and the image web UI; their programs know no such token.
+    "/api/chat",
+    "/api/embed",
+    "/api/generate",
+    "/api/show",
+    "/api/v1/chat",
+    "/sdapi/v1/txt2img",
+    "/v1/assistants",
+    "/v1/audio/speech",
+    "/v1/audio/transcriptions",
+    "/v1/audio/translations",
+    "/v1/chat/completions",
+    "/v1/completions",
+    "/v1/embeddings",
+    "/v1/images/generations",
+    "/v1/messages",
+    "/v1/rerank",
+    "/v1/responses",
+    "/v1/threads",
+    // Two tools, chat and the model list; off until the owner switches the dialect on.
+    "/mcp",
+    // 404 outside the P2P-AI profile, whose own token they need inside it (nexus-p2p-profile).
+    "/api/pull",
+    "/nexus/p2p/swarm/generate",
+    "/nexus/p2p/swarm/grant",
+    "/nexus/p2p/swarm/revoke",
+    // Model runs of NEXUS's own API.
+    "/v1/nexus/audio/generate",
+    "/v1/nexus/audio/generate/stream",
+    "/v1/nexus/audio/vad",
+    "/v1/nexus/image/generate",
+    "/v1/nexus/ocr",
+    "/v1/nexus/realtime/channel",
+    "/v1/nexus/speech/generate/stream",
+    "/v1/nexus/speech/score",
+    "/v1/nexus/sweep/run",
+    "/v1/nexus/sweep/stream",
+    "/v1/nexus/tokens/count",
+    "/v1/nexus/video/generate",
+    "/v1/nexus/vision/embed",
+    "/v1/nexus/vision/mirage",
+    "/v1/nexus/vision/zero-shot",
+    "/v1/nexus/voice/cascade/run",
+    // Calculations: the answer is a plan or a verdict, and nothing is stored or started.
+    "/v1/nexus/auto-plan",
+    "/v1/nexus/av/plan",
+    "/v1/nexus/backends/install-plan",
+    "/v1/nexus/backends/load-plan",
+    "/v1/nexus/governor/evaluate",
+    "/v1/nexus/grow/determined-size",
+    "/v1/nexus/ports/evaluate",
+    "/v1/nexus/retrieval/resolve",
+    "/v1/nexus/voice/cascade",
+];
+
+/// Families of writes whose path holds a secret or a name that the handler checks itself.
+const OPEN_WRITE_PREFIXES: &[&str] = &[
+    // The session or author id is a random secret of the program that opened the stream (inject_routes.rs).
+    "/v1/nexus/sessions/",
+    "/v1/nexus/authors/",
+    // Messages and runs of an OpenAI-style thread, by its id.
+    "/v1/threads/",
+    // Databases that the owner made public (catdb_snapshot_routes.rs); a query changes nothing.
+    "/v1/nexus/public/catdb/",
+];
 
 /// The production read route families that require the management token
 /// (`UNX-API-16`).
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    // SECURITY: document search and counts show the text that the person stored (CWE-200, 2026-12-26).
+    "/v1/nexus/documents/",
     // SECURITY: slice telemetry reports process and host memory (CWE-200).
     "/v1/nexus/slices/telemetry",
     "/v1/nexus/convert/",
@@ -1586,7 +1663,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/open-knowledge/sources",
 ];
 
-/// The POST management route families (`UNX-API-06`).
+/// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
+/// route needs no entry here; the list says why these are, and keeps them out of reach of a mistake in `OPEN_WRITES`.
 const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: LM Studio-compatible load, unload and download (NTI-14) change which models sit in memory or
     // on disk (CWE-306, CWE-400). `/api/v1/chat` is inference and stays outside this list, like /v1/chat/completions.
@@ -1797,6 +1875,32 @@ pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     diff == 0
 }
 
+/// True when the request carries `expected`, as `Authorization: Bearer` or `X-Nexus-Management-Token`; compared in
+/// constant time (CWE-208).
+fn carries_token(headers: &axum::http::HeaderMap, expected: &str) -> bool {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .or_else(|| {
+            headers
+                .get("x-nexus-management-token")
+                .and_then(|v| v.to_str().ok())
+        })
+        .is_some_and(|t| constant_time_eq(t.as_bytes(), expected.as_bytes()))
+}
+
+/// Records a refusal of the outer gate: one line a minute in the log, and an entry in the security events (NIST AU-2).
+fn gate_refused(service: &'static str, cause: &'static str) {
+    nexus_p2p_profile::local_gate::log_refusal(service, cause);
+    crate::security_events::record(
+        crate::security_events::EventKind::Refusal,
+        "http-gate",
+        cause,
+        "",
+    );
+}
+
 /// Management-route guard (`UNX-API-06`): management requests are refused
 /// with 403 when they carry a foreign `Origin`, and with 401 when a
 /// management token is configured and the call does not present it
@@ -1827,41 +1931,10 @@ async fn management_guard_middleware(
                 .into_response();
         }
     }
-    // SECURITY: DNS-rebinding guard (audit 2026-12-05 AUD-NEX-01, CWE-350/CWE-346). A web page whose
-    // name was rebound to 127.0.0.1 is "same origin", so a GET carries no Origin header; its Host
-    // header still names the attacker's domain. Without a management token, the loopback bind is the
-    // only protection, so a management call must name a local host. With a token the token decides
-    // (the P2P-AI profile may be reached by a real host name).
-    if state.management_token.is_none() {
-        if let Some(host) = req.headers().get(header::HOST) {
-            let ok = host.to_str().map(is_local_host_header).unwrap_or(false);
-            if !ok {
-                return (
-                    StatusCode::FORBIDDEN,
-                    axum::Json(serde_json::json!({
-                        "error": "management call with a non-local Host refused",
-                        "code": "foreign_host_refused"
-                    })),
-                )
-                    .into_response();
-            }
-        }
-    }
+    // The `Host` check against DNS rebinding (audit 2026-12-05 AUD-NEX-01) stands in front of every route since
+    // 2026-12-26: `nexus_p2p_profile::local_gate`, the outer layer of `build_router_with_limit`.
     if let Some(expected) = state.management_token.as_deref() {
-        let provided = req
-            .headers()
-            .get(header::AUTHORIZATION)
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.strip_prefix("Bearer "))
-            .or_else(|| {
-                req.headers()
-                    .get("x-nexus-management-token")
-                    .and_then(|v| v.to_str().ok())
-            });
-        let ok = provided
-            .map(|t| constant_time_eq(t.as_bytes(), expected.as_bytes()))
-            .unwrap_or(false);
-        if !ok {
+        if !carries_token(req.headers(), expected) {
             return (
                 StatusCode::UNAUTHORIZED,
                 axum::Json(serde_json::json!({
@@ -1875,62 +1948,18 @@ async fn management_guard_middleware(
     next.run(req).await
 }
 
-/// Checks whether an HTTP `Origin` header belongs to a safe local origin (`NIST SC-7`).
+/// Checks whether an HTTP `Origin` header belongs to a safe local origin (`NIST SC-7`). One rule for all local
+/// services: [`nexus_p2p_profile::local_gate::is_local_origin`].
 pub fn is_allowed_localhost_origin(origin: &str) -> bool {
-    if matches!(
-        origin,
-        "tauri://localhost"
-            | "http://tauri.localhost"
-            | "https://tauri.localhost"
-            | "http://localhost"
-            | "http://127.0.0.1"
-    ) {
-        return true;
-    }
-    for prefix in ["http://localhost:", "http://127.0.0.1:"] {
-        if let Some(port_str) = origin.strip_prefix(prefix) {
-            if !port_str.is_empty() && port_str.bytes().all(|b| b.is_ascii_digit()) {
-                return port_str.parse::<u16>().is_ok();
-            }
-        }
-    }
-    false
+    nexus_p2p_profile::local_gate::is_local_origin(origin, &[])
 }
 
-/// Checks whether an HTTP `Host` header value names this computer: `localhost`,
-/// `127.0.0.1`, `[::1]` or `tauri.localhost`, with an optional numeric port.
+/// Checks whether an HTTP `Host` header value names this computer, with or without a port.
 ///
-/// Security: used by the management guard against DNS rebinding (CWE-350);
-/// anything else, including look-alikes such as `127.0.0.1.evil.com`, is refused.
+/// Security: against DNS rebinding (CWE-350); look-alikes such as `127.0.0.1.evil.com` are refused. One rule for all
+/// local services: [`nexus_p2p_profile::local_gate::is_local_host`].
 pub fn is_local_host_header(host: &str) -> bool {
-    let host = host.trim().to_ascii_lowercase();
-    let name = if let Some(rest) = host.strip_prefix("[::1]") {
-        if rest.is_empty() {
-            return true;
-        }
-        match rest.strip_prefix(':') {
-            Some(port) => {
-                return !port.is_empty()
-                    && port.bytes().all(|b| b.is_ascii_digit())
-                    && port.parse::<u16>().is_ok()
-            }
-            None => return false,
-        }
-    } else {
-        match host.rsplit_once(':') {
-            Some((name, port)) => {
-                if port.is_empty()
-                    || !port.bytes().all(|b| b.is_ascii_digit())
-                    || port.parse::<u16>().is_err()
-                {
-                    return false;
-                }
-                name.to_string()
-            }
-            None => host.clone(),
-        }
-    };
-    matches!(name.as_str(), "localhost" | "127.0.0.1" | "tauri.localhost")
+    nexus_p2p_profile::local_gate::is_local_host(host, &[])
 }
 
 /// Axum middleware enforcing localhost-restricted CORS headers (`NIST SC-7`).
@@ -2170,6 +2199,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
     // Domain XIV qualities 8/19: the runtime is the savepoint participant; the canary suite comes from the operator.
     crate::xiv_engine_host::install(&state);
     let shape = Arc::clone(&state.xiv_api_shape);
+    // SECURITY: the outermost check of every request, see the layer near the end of this function.
+    let token = state.management_token.clone();
+    let local_gate = Arc::new(
+        nexus_p2p_profile::local_gate::LocalGate::from_env("nexus-runtime", move |headers| {
+            token.as_deref().is_some_and(|t| carries_token(headers, t))
+        })
+        .on_refusal(gate_refused),
+    );
     let app = Router::new()
         .route("/health", get(handle_health))
         // P2P-AI profile (backend idea 13): handshake, version and pull; 404 / plain answers while it is off.
@@ -4155,6 +4192,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware))
         // SECURITY: the P2P-AI profile's gate (token, allow-listed routes, limits); a no-op when it is off.
         .layer(middleware::from_fn(nexus_p2p_profile::profile_middleware))
+        // SECURITY: no request of a web page gets further than this (DNS rebinding CWE-350, cross-site requests
+        // CWE-352), whatever route it names; until 2026-12-26 only management routes looked at `Host`. A request with
+        // the management token may name any host, because no web page knows the token.
+        .layer(middleware::from_fn_with_state(
+            local_gate,
+            nexus_p2p_profile::local_gate::local_request_gate,
+        ))
         // SECURITY: fourth mode CAP-383 zero-retention mode refuses every non-inference route first (outermost).
         .layer(middleware::from_fn(
             crate::fourth_mode_assurance::ephemeral_guard_middleware,
@@ -14900,13 +14944,49 @@ mod tests {
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }
+        // Deny by default (2026-12-26): a write that nobody listed is management, and so are these, which were not.
+        for path in [
+            "/v1/nexus/some/route/of/tomorrow",
+            "/",
+            "/v1/nexus/auto-configure",
+            "/v1/nexus/governor/config",
+            "/v1/nexus/slices/configure",
+            "/v1/nexus/dialects",
+            "/v1/nexus/capabilities/execute",
+            "/v1/nexus/documents/ingest",
+            "/v1/nexus/documents/remember",
+            "/v1/nexus/speech/reports",
+            // Only the whole path is open.
+            "/api/chat/x",
+            "/v1/messages/batches",
+        ] {
+            for method in [&post, &Method::PUT, &Method::PATCH, &Method::DELETE] {
+                assert!(is_management_request(method, path), "{method} {path}");
+            }
+        }
+        assert!(is_management_request(&get, "/v1/nexus/documents/search"));
+        assert!(is_management_request(&Method::HEAD, "/v1/nexus/jobs"));
+        assert!(!is_management_request(&Method::OPTIONS, "/v1/nexus/jobs"));
+        // The P2P-AI profile checks its own token on its routes; asking for a second one would lock the node out.
+        let reads = [
+            "/health",
+            "/nexus/p2p/profile",
+            "/nexus/p2p/swarm",
+            "/api/version",
+            "/api/tags",
+            "/v1/models",
+        ];
+        assert!(reads.iter().all(|r| P2P_ROUTES.contains(r)));
+        for path in P2P_ROUTES {
+            let method = if reads.contains(path) { &get } else { &post };
+            assert!(!is_management_request(method, path), "{method} {path}");
+        }
         // Inference and dialect routes are never management.
         for path in [
             "/api/chat",
             "/api/generate",
             "/v1/chat/completions",
             "/v1/completions",
-            "/v1/models",
         ] {
             assert!(
                 !is_management_request(&post, path),

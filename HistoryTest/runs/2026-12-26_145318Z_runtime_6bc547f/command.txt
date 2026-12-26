@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --locked --release -p nexus-runtime --test fourth_mode_ix_x_real

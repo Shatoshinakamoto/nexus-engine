@@ -341,37 +341,10 @@ async fn not_found_handler() -> impl IntoResponse {
     )
 }
 
-/// Checks whether an HTTP `Origin` header belongs to a safe local UI origin (`NIST SC-7`).
+/// Checks whether an HTTP `Origin` header belongs to a safe local UI origin (`NIST SC-7`). One rule for all local
+/// services: [`nexus_p2p_profile::local_gate::is_local_origin`].
 pub fn is_allowed_localhost_origin(origin: &str) -> bool {
-    if matches!(
-        origin,
-        "tauri://localhost"
-            | "http://tauri.localhost"
-            | "https://tauri.localhost"
-            | "http://localhost"
-            | "https://localhost"
-            | "http://127.0.0.1"
-            | "https://127.0.0.1"
-            | "http://[::1]"
-            | "https://[::1]"
-    ) {
-        return true;
-    }
-    for prefix in [
-        "http://localhost:",
-        "https://localhost:",
-        "http://127.0.0.1:",
-        "https://127.0.0.1:",
-        "http://[::1]:",
-        "https://[::1]:",
-    ] {
-        if let Some(port_str) = origin.strip_prefix(prefix) {
-            if !port_str.is_empty() && port_str.bytes().all(|b| b.is_ascii_digit()) {
-                return port_str.parse::<u16>().is_ok_and(|p| p > 0);
-            }
-        }
-    }
-    false
+    nexus_p2p_profile::local_gate::is_local_origin(origin, &[])
 }
 
 fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&HeaderValue>) {
@@ -781,11 +754,22 @@ pub fn build_router(state: AppState) -> Router {
         // SECURITY: the db routes keep their management gate OUTSIDE the quality layer too, so a dry run or a replayed
         // idempotent answer is never served to a caller without the token (CWE-306); the inner gate still runs.
         .layer(middleware::from_fn(db_outer_guard))
+        // SECURITY: with NEXUS_MANAGEMENT_TOKEN set every route needs it, but for a short list of model calls and of
+        // routes with a secret of their own (request_gate.rs). Outside the quality layer for the same reason as above.
+        .layer(middleware::from_fn(
+            crate::request_gate::management_token_gate,
+        ))
         // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
         .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
         // Column 23: OpenAI / Ollama / MCP client headers and error shapes (outermost: maps `x-api-key` to the bearer form).
-        .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware));
+        .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware))
+        // SECURITY: outermost: no request of a web page gets further than this (DNS rebinding CWE-350, cross-site
+        // requests CWE-352), whatever route it names (request_gate.rs).
+        .layer(middleware::from_fn_with_state(
+            crate::request_gate::local_gate(),
+            nexus_p2p_profile::local_gate::local_request_gate,
+        ));
     // Column 13: the WebSocket multiplexer dispatches each frame through this same router.
     api_shape.set_router(app.clone());
     app

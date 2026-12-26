@@ -1,0 +1,228 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a6e58d75b59bd7d87fbee8607dcec719d8786ecf366bd01349fa129497e271c",
+   "size": 5632
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "86929e8e512ec2a9da17f23cb6152091494b5c84fb6035856beb1623447c7ef2",
+   "size": 126
+  },
+  "logs/clippy-tail.log": {
+   "sha256": "4f7ec60073f4eb510f6af961181fe2e841e74fb3055277513f256ea15a4a012e",
+   "size": 2393
+  },
+  "logs/desktop-and-ui.log": {
+   "sha256": "d96d06902955f929b458b3951977930c644559e5a77aea720584ba738ccdfdb7",
+   "size": 231077
+  },
+  "logs/engine-first-run-fourth_mode_cap_contracts-9092314a97b0fd65.log": {
+   "sha256": "bfa531931d8b539db870072e5af7126ac5cfbc142c151ddc4470ad68086b0ca5",
+   "size": 6788
+  },
+  "logs/engine-first-run-fourth_mode_ix_x_real-aa3f19258700776b.log": {
+   "sha256": "2fb3959658e3590e5bd82ed8275a30ec599d8fc60578ada3cca41b417c86f9e4",
+   "size": 2440
+  },
+  "logs/engine-first-run-nexus_runtime-8be25e98516ec45e.log": {
+   "sha256": "5a3043b4daba65e07a168d877ebd4c716701a39cfb57736e0795a7a281e73744",
+   "size": 135672
+  },
+  "logs/engine-first-run-runtime_integration-398ca86dbab9885d.log": {
+   "sha256": "514346f26843956a1360363f9190487314714d67b2a4314a1827c9c0a313f2aa",
+   "size": 5612
+  },
+  "logs/engine-tests-summary.txt": {
+   "sha256": "2faf70e7fefa9971383c4b989c412c4a3a8200b9e59d6ad3fb4506aed84f465e",
+   "size": 29005
+  },
+  "logs/fourth_mode_mcp_nx_more_caps-5ac27203fa728192.log": {
+   "sha256": "16d3874f6c4ab48faa63b5ab1e0fbc3912d60e707504272ab130e0294279b8ed",
+   "size": 1363
+  },
+  "logs/proxy-tests-summary.txt": {
+   "sha256": "57a60f2975cb65db7d6c63c577b4f6bad3a331e787676cfc1cd4647ce4dc0442",
+   "size": 4178
+  },
+  "logs/real-model-tests.log": {
+   "sha256": "674086dc6ff594fd75a2ca2c80835bfc1bd86c98612c815c59395f7fe4c9c1a1",
+   "size": 3625
+  },
+  "logs/release-build-tail.log": {
+   "sha256": "11670cef09deb792dabfd650a4ba86f293adf53076cdb89f40db4a762dee936a",
+   "size": 822
+  },
+  "logs/repeat-of-failed-tests.log": {
+   "sha256": "e24eb3c9be112fb4d36ab5d4cd6c08d41bae7e7028bc29bb0e4c5885246f962c",
+   "size": 17118
+  },
+  "logs/repository-checks/bridge.log": {
+   "sha256": "ce0fd699f7ace73ebb310e3e80a0a1e219683b105b8ecf5f98d0aae6cdf5a2e2",
+   "size": 1868
+  },
+  "logs/repository-checks/build.log": {
+   "sha256": "844c26e3ab018e97d1ad66759c34b181fe105e362d0dfda0adf9c261d23671f9",
+   "size": 503
+  },
+  "logs/repository-checks/coverage.log": {
+   "sha256": "cca4d69de96fff2bfdaf324d04459e5f4f4a19883dc6b1386de9ba132c492b2c",
+   "size": 80
+  },
+  "logs/repository-checks/fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/repository-checks/fourth.log": {
+   "sha256": "6ff19272c7486c84d001c2bd9916dca39f3e968055adbca39e9453fa0fa35c5d",
+   "size": 107
+  },
+  "logs/repository-checks/js-baseline-runner.log": {
+   "sha256": "511919c51ddf6c18b86da206ddb7104b92c95dff6898c4eb119fbb65ab7a2f99",
+   "size": 2034
+  },
+  "logs/repository-checks/js-mcp-gateway.log": {
+   "sha256": "dcde1e77b9cfde4dfcedeb8199210b47398fe166de9668c8350b9d9fc9a612f6",
+   "size": 30813
+  },
+  "logs/repository-checks/js-nexus-cli.log": {
+   "sha256": "3825aa4e320db9e513c8f644dd46a5227261f386ea2b35012c13889b935398c7",
+   "size": 7304
+  },
+  "logs/repository-checks/js-nexus-desktop.log": {
+   "sha256": "8171633f1321622be38a005db5014ea5948a0a46dc16cd21374a4186eed773c2",
+   "size": 10644
+  },
+  "logs/repository-checks/local-http.log": {
+   "sha256": "330b68bd7f67ef7973c09acff79314c78cde63fb7e8b073f670b562583061da5",
+   "size": 52
+  },
+  "logs/repository-checks/markers.log": {
+   "sha256": "1dd5b2c4b554e6f25d488397e8af6fbe4f9727a8a6c085ee5cbf41d34d831fd8",
+   "size": 46
+  },
+  "logs/repository-checks/py-unit.log": {
+   "sha256": "61a8b1692bb2a81c6c5305f741febca8fc7b7c96d1ea005caa812bc68bfbe88b",
+   "size": 2958
+  },
+  "logs/repository-checks/tier1.log": {
+   "sha256": "8bfb7a778cc3c5a93aba934f5c902e9dbd42424ce55ac2fd47c1d1e3d708ddb4",
+   "size": 11824
+  },
+  "logs/repository-checks/tier2.log": {
+   "sha256": "d3b1073615b114f8bdecb6624029f1966a5b4c03410e470fe1785cb25b379093",
+   "size": 11956
+  },
+  "logs/repository-checks/validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "logs/request_gate-58c87f0b2bbe0448.log": {
+   "sha256": "2f0fa6caf409e1d2fd70510e433a1e053e86afa9a7560c38c864efd5aba41062",
+   "size": 228
+  },
+  "logs/tier1.log": {
+   "sha256": "ed1f2a9e7efb011eb7e9eae41399638cdfcf0168ff537c98c21126b4f34beee3",
+   "size": 11758
+  },
+  "logs/tier2.log": {
+   "sha256": "23e389cb66a78241e5ee0ddb11245ccc1dda54d4392e91b77af8e7ab01a9b2cd",
+   "size": 11893
+  },
+  "logs/tier3.log": {
+   "sha256": "7153999750bb84b0d57ddf8f7045d3d2ce2179bfbb98e07112d04418cba5ee6f",
+   "size": 3111
+  },
+  "logs/tier4.log": {
+   "sha256": "8a39a115d83baf1f044f4000b91a3468170294c4055329d1d31ac7ed78e37c2f",
+   "size": 1838
+  },
+  "results/results/tier1.json": {
+   "sha256": "dc08539bfa2d6153442ea32c5ff12b3cf14f81b29a0c4e3a4763f7b80c7c10c0",
+   "size": 29410
+  },
+  "results/results/tier2.json": {
+   "sha256": "6079fbb250ff6b1aaf898dbd93944dc2153fb6057f2b2bcea783b5f5a18c5022",
+   "size": 29556
+  },
+  "results/results/tier3.json": {
+   "sha256": "e662a63c46381b961819b876094beecfca2bd9852b9aefd75b3ce751d0cdeae3",
+   "size": 8258
+  },
+  "results/results/tier4.json": {
+   "sha256": "a0cdf3ba56e219390327ba339b77e7a535fd968c52decac7751100d5b3baa472",
+   "size": 5502
+  },
+  "results/summary.txt": {
+   "sha256": "5063aacb775371cedc4c45f904af2f28c76c28d188c8046094ab862e4425f13b",
+   "size": 352
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/local-request-gate-17982918919",
+  "collected_utc": "2026-12-26T14:55:59Z",
+  "commit": "d87a3c4f8a92e861003a7b5aba402444a27cf04b",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:55:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_145558Z_runtime_d87a3c4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4527,
+  "record": "imported",
+  "redactions": {
+   "logs/clippy-tail.log": {
+    "hostname": 21
+   },
+   "logs/desktop-and-ui.log": {
+    "hostname": 26,
+    "secret": 1
+   },
+   "logs/engine-first-run-nexus_runtime-8be25e98516ec45e.log": {
+    "secret": 54
+   },
+   "logs/real-model-tests.log": {
+    "hostname": 20
+   },
+   "logs/release-build-tail.log": {
+    "hostname": 7
+   },
+   "logs/repeat-of-failed-tests.log": {
+    "hostname": 7,
+    "secret": 2
+   },
+   "logs/repository-checks/js-mcp-gateway.log": {
+    "hostname": 11
+   },
+   "logs/repository-checks/js-nexus-cli.log": {
+    "hostname": 2
+   },
+   "logs/repository-checks/py-unit.log": {
+    "hostname": 3
+   }
+  },
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 136,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests",
+  "verdict": "pass",
+  "verdict_reason": "Every test passed at least on the final code; each earlier failure has a known cause that is not the change."
+ },
+ "schema": 1
+}

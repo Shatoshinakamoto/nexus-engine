@@ -107,7 +107,7 @@ is printed when the run starts and is also in the JSON report.
 | Variable | What it does |
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
-| `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one. Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one: the value of `NEXUS_MANAGEMENT_TOKEN` that nexus-proxy was started with ([page](../features/local-request-gate.md)). Same rules as `NEXUS_API_KEY`. |
 | `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes

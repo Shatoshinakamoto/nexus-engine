@@ -158,6 +158,12 @@ export const BRIDGE_METHODS = [
   // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
   "gatewayApprovals.list",
   "gatewayApprovals.decide",
+  // "Choose your IDE" (plan FQK-3, FQK-4): the tiles, the choice, the program's place, and Open.
+  "ide.get",
+  "ide.select",
+  "ide.setShowOther",
+  "ide.pickPath",
+  "ide.open",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

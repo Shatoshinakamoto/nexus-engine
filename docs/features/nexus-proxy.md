@@ -96,6 +96,7 @@ as a framed user turn; `extend_tokens` raises `options.num_predict` of the next 
 
 ## 3. How It Is Secure
 
+- **Who may call** (2026-12-26, CWE-350, CWE-352, CWE-306): every route refuses requests of web pages, and with `NEXUS_MANAGEMENT_TOKEN` set, every route but the model calls needs it. Both checks stand in front of the whole router ([page](local-request-gate.md)).
 - **Loopback Binding & Local CORS**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`), and `localhost_cors_middleware` allows only local UI origins while exposing `x-nexus-*` telemetry headers.
 - **Side-Effect Gating**: Trusted operator policy controls write/destructive tool grants. Side-effecting calls carrying an idempotency key are rejected before execution in both local and Gateway paths: no durable idempotency is implemented. Calls without a key can still execute and retries can repeat side effects. Readonly keys do not provide idempotency. Unsafe active-subgoal deduplication has been removed.
 - **Provenance Verification**: Some fact-update paths check provenance; this is not an ownership or authenticity guarantee.
@@ -147,6 +148,8 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 
 - **Error: `Address already in use (os error 98)`**:
   - Another process is bound to port 11435. Use `--port <free_port>` to specify an alternative port.
+- **403 `foreign_host_refused` or `cross_origin_refused`, 401 `management token missing or invalid`**:
+  - See [who may call the local services](local-request-gate.md#7-troubleshooting).
 - **Error: `Upstream Ollama unreachable`**:
   - Verify that upstream Ollama is running on the target URL or run with `--mock-ollama`.
 
