@@ -33,6 +33,7 @@ nexus-develop [--nexus-data-dir=PATH] budget extend ID [--turns N] [--tokens N] 
 nexus-develop [--nexus-data-dir=PATH] budget pause|resume|close ID
 nexus-develop [--nexus-data-dir=PATH] events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
 nexus-develop [--nexus-data-dir=PATH] queue offer|list|run|land|withdraw ...
+nexus-develop commands [--area board|coord|window|guards|program] [--json | --file]
 nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
 nexus-develop docs changes --base=REV [--write] [--json]
 nexus-develop docs memory-verify DIR
@@ -58,6 +59,7 @@ the board lives in your own data folder.
 | `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?, budgetTokens?}` and `coord_act {action, payload}`. New messages for the thread are appended to every tool result (no polling), except to answers with a budget. | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). A rule it suggests or a memory note it writes waits for you and is in no prompt until you accept it. Messages are shown with `trust` first; only `trust="person"` is the person. |
 | `--class=automation` (with `mcp --thread=ID`) | `agent`, `automation` | `agent` | This session queues for shared resources as automation, behind people and agents, whatever the model asks for. Use it for scheduled or unattended models (SHP-17). | Can only lower the class; `human` is refused. |
 | `actions` | – | – | Lists the action names. | – |
+| `commands` | `--area A`, `--json`, `--file` | all areas, text | Every command with its arguments and where it is ([below](#commands-the-command-catalog-shp-22)). | Read-only; opens no store. |
 | `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
 | `channel list` | – | – | Lists allowed channels and their actions. | Read-only. |
 | `channel allow NAME [--actions=a,b]` | name; actions from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate` | `itemAdd,noteAdd` | Allows a channel (at most 16). Running it again replaces the action list. | Person right: run it yourself. Any other action name is refused; remove/approve/routing are never possible from a channel. |
@@ -204,6 +206,26 @@ MCP (`mcp --thread=ID` only): `merge_queue {action: offer|list|withdraw, commit?
 model sees and withdraws only its own offers and can offer only from repositories in the project's folders. It cannot run
 or land (NIST AC-6).
 
+## `commands`: the command catalog (SHP-22)
+
+Lists every Develop, Coordinator and guard-rail command: title, arguments, whether only the person may use it, and where
+it is in the terminal, over MCP and in the desktop's palette. A place without the command shows the reason.
+See [features/command-catalog.md](../features/command-catalog.md).
+
+| Option | Values | Default | What it does |
+|---|---|---|---|
+| `--area A` | `board`, `coord`, `window`, `guards`, `program` | all | Only this part. |
+| `--json` | – | off | `{"version":1,"commands":[...]}` instead of text. |
+| `--file` | – | off | The desktop's copy of the whole table (`claude-ui/src/shared/command-catalog.json`); `--area` has no effect. |
+
+Exit codes: 0, or 2 for an unknown option or area. No environment variables. In the text, `[name: kind]` may be left out.
+
+```bash
+nexus-develop commands --area coord
+nexus-develop commands --json | jq -r '.commands[] | select(.personOnly) | .id'
+nexus-develop commands --file > claude-ui/src/shared/command-catalog.json
+```
+
 ## `docs`: the documenter and summaries
 
 Added 2026-12-07 (plan [`DOC-8`](../roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md), feature page
@@ -314,6 +336,8 @@ offered over `mcp`.
 `noteUpdate`, `noteRemove`, `itemAdd`, `itemUpdate`, `itemMove`, `itemRemove`, `checkAdd`, `checkUpdate`,
 `checkRemove`, `checkRevoke`, `creditAdd`, `creditUpdate`, `creditRemove`, `routingSet`, `activityClear`.
 Fields of each are in [the board file reference](../files/develop-board.md).
+
+`nexus-develop commands --area board` lists them with their arguments, and `nexus-develop --help` names them all.
 
 `boardImport` (G-20, 2026-12-08, person only, not offered over MCP) reads the P2P-AI IDE Agent workspace's export
 (`develop-export/v1`, "Share with NEXUS Develop") into a project. Pass the export as the JSON, optionally with a

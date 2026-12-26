@@ -10,6 +10,8 @@
 //!   nexus-develop channel allow NAME [--actions=a,b] | revoke NAME | list
 //!                                                  the person's switch for channels (crate::develop_channel)
 //!   nexus-develop actions                          list the actions
+//!   nexus-develop commands [--area A] [--json]     every command, its arguments and where it is (crate::command_catalog,
+//!                                                  SHP-22); --file prints the desktop's copy of the table
 //!   nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
 //!                                                  NTI-82: compare the folder with the project's acceptance lines
 //!                                                  and add a "Left: ..." item for each item not built (read only)
@@ -73,6 +75,7 @@ use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use claude_rust_core::command_catalog as catalog;
 use claude_rust_core::coord::{self, CoordStore, Who};
 use claude_rust_core::develop::{self, Actor, DevelopStore};
 use claude_rust_core::develop_channel::{self as channel, Channels};
@@ -106,14 +109,38 @@ fn default_data_dir() -> Option<PathBuf> {
     base.is_absolute().then(|| base.join(BUNDLE))
 }
 
-/// The help text. docs/commands/nexus-develop.md explains every option in full; keep both in step.
-fn usage() -> &'static str {
-    r#"nexus-develop: the NEXUS Develop board from a terminal or an MCP client
+/// The help text with the action names of the command catalog (SHP-22), so a new action is in it by itself.
+/// docs/commands/nexus-develop.md explains every option in full; keep both in step.
+fn usage() -> String {
+    use claude_rust_core::command_catalog::{of, Area};
+    let list = |area: Area| {
+        let mut out = String::new();
+        let mut width = usize::MAX;
+        for c in of(area) {
+            if width.saturating_add(c.id.len() + 2) > 110 {
+                out.push_str("\n  ");
+                width = 2;
+            }
+            out.push_str(c.id);
+            out.push(' ');
+            width += c.id.len() + 1;
+        }
+        out
+    };
+    format!(
+        "{USAGE}\nactions of act:{}\n\nactions of coord act:{}\n",
+        list(Area::Board),
+        list(Area::Coord)
+    )
+}
+
+const USAGE: &str = r#"nexus-develop: the NEXUS Develop board from a terminal or an MCP client
 
 usage:
   nexus-develop show [--project ID] [--json]
   nexus-develop act ACTION 'JSON'          one board action as the person (- reads the JSON from stdin)
   nexus-develop actions                    list the board actions
+  nexus-develop commands [--area board|coord|window|guards|program] [--json]   every command, its arguments, and where it is
   nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
   nexus-develop mcp [--read-only] [--thread=ID | --channel=NAME]
   nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list
@@ -157,8 +184,7 @@ use the board from any IDE or terminal:
   2. For writes, use --thread=ID (a thread from `nexus-develop show --json`), or `channel allow NAME` and --channel=NAME.
 
 exit codes: 0 ok, 1 refused or failed, 2 wrong usage
-"#
-}
+"#;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -240,11 +266,12 @@ fn main() -> ExitCode {
     let chans = Channels::new(&root.join("develop"));
     match rest.as_slice() {
         ["actions"] => {
-            for a in develop::ACTIONS {
-                println!("{a}");
+            for c in catalog::of(catalog::Area::Board) {
+                println!("{}", c.id);
             }
             ExitCode::SUCCESS
         }
+        ["commands", more @ ..] => ExitCode::from(catalog::cli(more, &mut io::stdout(), &mut io::stderr())),
         ["show", more @ ..] => show(&store, more),
         ["converge", more @ ..] => converge_cmd(&store, more),
         ["act", action, payload] => {
@@ -511,11 +538,7 @@ fn read_board(store: &DevelopStore, args: &Value, per_project: usize, full_allow
 fn tools(bound: bool, read_only: bool) -> Value {
     let mut list = board_tools(read_only);
     if bound {
-        let model_actions: Vec<&str> = coord::ACTIONS
-            .iter()
-            .copied()
-            .filter(|a| !coord::is_person_only(a))
-            .collect();
+        let model_actions = catalog::mcp_actions("coord_act");
         if let Some(a) = list.as_array_mut() {
             a.push(json!({
                 "name": "coord_read",
@@ -572,16 +595,7 @@ fn tools(bound: bool, read_only: bool) -> Value {
 
 /// The board tools.
 fn board_tools(read_only: bool) -> Value {
-    let model_actions: Vec<&str> = develop::ACTIONS
-        .iter()
-        .copied()
-        .filter(|a| {
-            !matches!(
-                *a,
-                "projectRemove" | "routingSet" | "activityClear" | "checkRevoke" | "boardImport"
-            )
-        })
-        .collect();
+    let model_actions = catalog::mcp_actions("develop_act");
     let mut arr = vec![json!({
         "name": "develop_read",
         "description": "Read the NEXUS Develop board: projects, threads, notes, plan/todo/goal/roadmap items, checks and credits. Default is a short summary; budgetTokens limits its size, full=true gives JSON.",

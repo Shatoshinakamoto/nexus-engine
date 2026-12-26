@@ -109,7 +109,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-20 | B | E, T | **Capped automations.** Declarative steps (pull, run check, start agent with prompt) with required token and time caps, approval bound to the SHA-256 of the script revision (same idea as Develop checks), last 50 run records, secret-filtered logs. Start declarative (TOML/JSON, no interpreter); an embedded sandboxed language only if declarative proves too small (owner decision) | [ ] |
 | SHP-21 | C | E | **Declarative UI mods.** A folder of JSON describing status items, side panels and palette commands, drawn in the app theme; no code runs; size caps. Same panel JSON as SHP-8 rails | [ ] |
-| SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [ ] |
+| SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [~] E built 2026-12-26 (`command_catalog.rs`, `nexus-develop commands`, MCP action lists, palette section Develop with forms); open: PC check SHP-PC-E22, the commands of `nexus` itself |
 | SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [ ] |
 | SHP-24 | B | E | **Local merge queue for many threads.** Threads *offer* commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's "prove CI locally before push" rule | [~] E built 2026-12-26 (`nexus-develop queue`, MCP `merge_queue`, Merge queue card; one approved check per group, halving, Land by compare-and-swap, never pushes); open: Windows (SHP-PC-14) |
 | SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [ ] |
@@ -262,6 +262,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   and tested once per group; the breaker goes back with its output, a conflict with its files; the person lands and gets
   the push command. A model can no longer change a project's folders. Pages: [events](../features/develop-events.md),
   [merge queue](../features/merge-queue.md). Run `2026-12-26_142517Z_develop-queue_4d7f852` (769 Rust and 737 UI tests, 0 failed).
+* 2026-12-26: SHP-22 built in nexus-engine (`claude-rust/core/src/command_catalog.rs`): one table feeds the help text, the
+  MCP action lists and the command palette; tests fail when one of them misses an action without a reason. Page:
+  [command catalog](../features/command-catalog.md).
 
 ## 7. PC checks
 
@@ -344,3 +347,5 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   with a space: offer three commits (one conflicts, one breaks the check), Run and Land from the card. The dialog must say
   that there is no sandbox. Also: a file longer than 260 characters; Land while a changed file is open in an editor; a
   check that never ends (its child programs must be gone too); a second run at the same time (refused).
+* SHP-PC-E22: command palette on Windows (nexus-engine, SHP-22). Not run yet. Ctrl+K, type "goal", fill in the form with a
+  project and a title, Run: the item is in Develop > Plan. Then "Run a check": Develop > Checks opens.

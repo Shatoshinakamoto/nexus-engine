@@ -30,7 +30,7 @@ import { useBridge } from "../lib/bridge-context";
 import { followEvents, needsBoard } from "../lib/developEvents";
 import { newThreadKind, type DevSection } from "../lib/develop";
 import { localProxyAddress } from "../lib/localProxy";
-import { navigate, toast, useApp } from "../lib/store";
+import { navigate, setState, toast, useApp } from "../lib/store";
 import DevelopRail from "../components/develop/DevelopRail";
 import { SubPanelHub } from "../components/SubPanelHub";
 import { ensureConversation } from "./developConversation";
@@ -145,6 +145,18 @@ export function DevelopView() {
       ),
     [bridge, refresh],
   );
+  // SHP-22: a command from the palette changed the board, or asks for one of the panels here.
+  const developRev = useApp((s) => s.developRev);
+  useEffect(() => {
+    if (developRev) void refresh();
+  }, [developRev, refresh]);
+  const wanted = useApp((s) => s.developSection);
+  useEffect(() => {
+    if (!wanted) return;
+    if (wanted === "chats") setSelectedThread(null);
+    setSection(wanted as DevSection);
+    setState({ developSection: null });
+  }, [wanted]);
   // An answer that ended may have changed the board, also one of a chat that is not open (developReplies.ts).
   useEffect(() => onBoardChanged(() => void refresh()), [refresh]);
 

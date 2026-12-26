@@ -1,3 +1,13 @@
+## 2026-12-26 — One table of commands, compared with the rights of the stores (SHP-22)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-749, CWE-915, CWE-79, CWE-20; NIST SP 800-53 AC-3, AC-6
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-rust/core/src/{command_catalog.rs,develop.rs}`, `claude-rust/core/src/bin/nexus-develop.rs`, `claude-ui/src/{lib/commandCatalog.ts,components/CommandForm.tsx,layout/CommandPalette.tsx}`
+- **What changed:** the actions that a model is not offered over MCP were listed a second time in the MCP server, beside the list of the store. Both now come from one table, and a test compares the table with the rights that the stores enforce. The palette can start board and coordinator commands through a form.
+- **Why it is secure now:** the table gives no right; the stores and the bridge check every call as before (AC-3). The palette and the forms accept only names and fields of the table (CWE-749, CWE-915).
+- **Residual risk:** the form acts as the person, so somebody at the unlocked desktop can use it like the buttons.
+- **Verification:** @RUN@
+
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-862, CWE-522, CWE-346, CWE-613, CWE-451; NIST SP 800-53 AC-5, AC-3

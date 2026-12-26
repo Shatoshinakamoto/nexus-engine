@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
-import { navigate, openP2pPage, setState, toast, useApp } from "../lib/store";
+import { paletteCommands } from "../lib/commandCatalog";
+import { navigate, openCommand, openP2pPage, setState, toast, useApp } from "../lib/store";
 import { p2pPaletteEntries } from "../p2p/model";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
 import { NAV } from "./nav";
@@ -19,7 +20,7 @@ import type { ServiceId } from "../bridge/types";
 
 interface Command {
   id: string;
-  section: "Go to" | "Actions" | "Services" | "Conversations";
+  section: "Go to" | "Actions" | "Develop" | "Services" | "Conversations";
   label: string;
   hint?: string;
   icon: IconName;
@@ -79,6 +80,9 @@ export function CommandPalette({ onNewChat, onTheme }: { onNewChat: () => void; 
     for (const c of conversations.slice(0, 30)) {
       list.push({ id: `conv-${c.id}`, section: "Conversations", label: c.title, icon: "chat", run: () => setState({ view: "chat", activeConversation: c.id }) });
     }
+    // SHP-22: every board, coordinator and guard-rail command, from the same table as the terminal and MCP. Last, so
+    // that the short list without a query stays what it was.
+    for (const c of paletteCommands()) list.push({ id: `cmd-${c.id}`, section: "Develop", label: c.title, icon: "layers", run: () => void openCommand(c.id) });
     return list;
   }, [services, conversations, bridge, onNewChat, onTheme, p2pRole]);
 

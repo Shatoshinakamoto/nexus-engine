@@ -47,6 +47,8 @@ const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ 
 // VIEWS entries to drop the feature.
 const DevelopView = lazy(() => import("./views/Develop").then((m) => ({ default: m.DevelopView })));
 const IdeView = lazy(() => import("./views/IdeChooser").then((m) => ({ default: m.IdeChooserView })));
+// SHP-22: the form of a command that was picked in the palette.
+const CommandForm = lazy(() => import("./components/CommandForm"));
 const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
 const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
 // The first-run wizard is shown once, so it loads only when needed.
@@ -216,6 +218,9 @@ export function App() {
         </ErrorBoundary>
       </Shell>
       <CommandPalette onNewChat={onNewChat} onTheme={onTheme} />
+      <Suspense fallback={null}>
+        <CommandForm />
+      </Suspense>
     </>
   );
 }

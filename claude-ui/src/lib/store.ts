@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
 import type { Receipt } from "../shared/stream";
+import { findCommand, palettePlace } from "./commandCatalog";
 import { isP2pPage, readRole, resolveP2pPage, type P2pPageId, type P2pRole } from "../p2p/model";
 
 export type ViewId =
@@ -122,6 +123,12 @@ export interface AppState {
   pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
   routeQuery: string | null;
+  /** SHP-22: the command whose form is open (components/CommandForm.tsx), with values a UI mod filled in. */
+  commandForm: { id: string; preset?: Record<string, unknown> } | null;
+  /** SHP-22: a section of the Develop tab that the palette asked for; the tab takes it once. */
+  developSection: string | null;
+  /** Goes up when something outside the Develop tab changed the board, so the tab reads it again. */
+  developRev: number;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
   setupOpen: boolean;
   /**
@@ -164,6 +171,9 @@ let state: AppState = {
   pendingLink: null,
   pendingConnection: null,
   routeQuery: null,
+  commandForm: null,
+  developSection: null,
+  developRev: 0,
   setupOpen: false,
   offlineRev: 0,
 };
@@ -245,6 +255,22 @@ export function navigate(view: ViewId): void {
   // Going to a NEXUS view always returns to the NEXUS workspace (X5), so a palette entry or shell link never lands
   // on a hidden menu.
   setState({ view, workspace: "nexus", paletteOpen: false });
+}
+
+/**
+ * SHP-22: starts a command of the command table, from the palette or a UI mod: opens its form, or the panel of the
+ * Develop tab where its button is. SECURITY: names outside the table do nothing (CWE-749).
+ */
+export function openCommand(id: string, preset?: Record<string, unknown>): boolean {
+  const c = findCommand(id);
+  const place = c ? palettePlace(c) : null;
+  if (!c || !place) return false;
+  if (place === "form") setState({ commandForm: { id: c.id, preset }, paletteOpen: false });
+  else {
+    navigate("develop");
+    setState({ developSection: place });
+  }
+  return true;
 }
 
 /** Opens a P2P-AI Network page (X5). SECURITY: the id is allow-listed and must exist for the current role (CWE-20). */

@@ -1,3 +1,15 @@
+## 2026-12-26 - One command catalog for Develop (SHP-22)
+
+### Added
+- `nexus-develop commands [--area A] [--json]` ([page](features/command-catalog.md)) lists every Develop, Coordinator and
+  guard-rail command with its arguments, who may use it, and where it is in the terminal, over MCP and in the desktop.
+- The command palette of the desktop (Ctrl+K) has all of them in a section Develop. Board and coordinator commands open a
+  form; the others open their panel.
+
+### Changed
+- The action lists of `nexus-develop --help` and of the MCP tools `develop_act` and `coord_act` are made from the same
+  table. Tests fail when an action is missing in one place without a reason. Who may do what has not changed.
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

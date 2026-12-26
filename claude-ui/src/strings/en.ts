@@ -17,6 +17,18 @@
  * together with the code that used it (the check script enforces that nothing is left unused).
  */
 export const EN_STRINGS = {
+  // SHP-22: the form of a command from the palette (components/CommandForm.tsx).
+  "command.cancel": "Cancel",
+  "command.choose": "Choose",
+  "command.done": "Done. The Develop tab shows the result.",
+  "command.failed": "That did not work. Nothing was changed.",
+  "command.hint.ids": "Ids, separated by commas",
+  "command.hint.json": "JSON",
+  "command.hint.list": "One entry per line",
+  "command.noArgs": "This command needs nothing more. Press Run.",
+  "command.run": "Run",
+  "command.terminal": "In a terminal: {words}",
+  "command.wrongField": "Check this field: {field}",
   // SHP-11: turns held after a crash (components/develop/HeldTurns.tsx).
   "held.drop": "Drop",
   "held.dropped": "Dropped. Nothing was sent.",

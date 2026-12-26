@@ -75,6 +75,7 @@ pub mod crypto;
 // FQK-13: made-up secrets and harmless sentences for the tests of the stores and exports.
 #[cfg(test)]
 pub(crate) mod canaries;
+pub mod command_catalog;
 pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
