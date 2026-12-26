@@ -3,6 +3,8 @@
 ### Added
 - `nexus-runtime` opens the `.nexus` text model packed in a `.nxm` v2.1 composite, in place (`RRB-013`,
   [page](features/unx-composite-and-production.md)).
+- NEXUS Desktop, first-run setup: an app that you built yourself suggests the engine built in the same checkout, and the
+  checkout can be chosen in a folder dialog (PRC-77). Nothing in that folder runs before you confirm its exact path.
 - PC results of 2026-12-26 are archived in `HistoryTest/`.
 - The roadmap totals count 12 more plans (382 rows: 123 done, 74 partial, 185 open), so the engine's feature plans have
   1,023 rows now: 638 done, 119 partial, 266 open. "Built" without a test counts as partial

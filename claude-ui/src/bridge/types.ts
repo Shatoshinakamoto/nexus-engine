@@ -862,6 +862,11 @@ export interface SetupFindResult {
   skippedPathEntries: number;
   /** The checkout folder that was searched (null when none was named); `exists` is false when it is not a folder. */
   checkout: { path: string; exists: boolean } | null;
+  /**
+   * The NEXUS checkout that this app was built in, when an engine was built there too (PRC-77). It was not searched:
+   * the person has to say so first. Null in an installed app and while a folder is named.
+   */
+  suggestedCheckout: string | null;
   /** Settings the wizard can import, when their files exist: NEXUS Studio's and the other NEXUS Desktop variant's. */
   imports: { studio: string | null; other: { path: string; app: string } | null };
 }

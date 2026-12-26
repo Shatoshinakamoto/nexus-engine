@@ -321,7 +321,20 @@ function ProgramsStep(props: {
 }) {
   const { find, draft, saved, checks, onCheck, onKeep, onLook } = props;
   const [checkout, setCheckout] = useState(find.result?.checkout?.path ?? "");
+  const bridge = useBridge();
   const r = find.result;
+  /** Opens the system's folder dialog and searches the chosen folder (CCR-3: a picker beside every path field). */
+  const choose = async () => {
+    try {
+      const picked = await bridge.dialog.pickFolder();
+      const folder = picked.paths[0];
+      if (picked.cancelled || !folder) return;
+      setCheckout(folder);
+      onLook(folder);
+    } catch (e) {
+      toast("danger", "Could not open the folder dialog", msg(e));
+    }
+  };
   return (
     <div className="stack">
       {SETUP_SERVICES.map((service) => {
@@ -395,8 +408,29 @@ function ProgramsStep(props: {
       })}
       <Card title="Built NEXUS yourself?" subtitle="Name the folder of your NEXUS checkout to look in its target/release folder.">
         <div className="stack">
+          {r?.suggestedCheckout ? (
+            // SECURITY: a suggestion only. The folder is searched after this click, and each program still needs the
+            // native confirmation before it runs (CWE-426).
+            <Callout title="This app was built in a NEXUS checkout.">
+              An engine was built in <span className="mono">{r.suggestedCheckout}</span>. Look there only if this is your own folder.{" "}
+              <Button
+                size="sm"
+                icon="search"
+                busy={find.busy}
+                onClick={() => {
+                  setCheckout(r.suggestedCheckout ?? "");
+                  onLook(r.suggestedCheckout);
+                }}
+              >
+                Look there
+              </Button>
+            </Callout>
+          ) : null}
           <div className="row">
             <Input aria-label="NEXUS checkout folder" placeholder="~/src/nexus-engine" value={checkout} maxLength={1024} spellCheck={false} onChange={(e) => setCheckout(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLook(checkout.trim() || null)} style={{ flex: 1 }} />
+            <Button icon="folder" onClick={() => void choose()}>
+              Choose folder…
+            </Button>
             <Button icon="search" busy={find.busy} onClick={() => onLook(checkout.trim() || null)}>
               Look again
             </Button>

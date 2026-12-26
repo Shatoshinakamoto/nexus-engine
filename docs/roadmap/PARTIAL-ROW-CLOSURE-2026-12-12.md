@@ -556,7 +556,7 @@ Found while the sandboxes were made stricter and the release files were repaired
 - [ ] PRC-76 (PC) run the speech and voice helpers in the `GpuHelper` sandbox with a real program. Only test programs have
   run in it so far. Linux on x86-64, because the filter exists only there. Done when a real transcription and a real
   spoken answer come out right, and no call that they need is refused.
-- [ ] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
+- [x] PRC-77 (BUILD, done 2026-12-26: `suggestedCheckout` of `setup.find`, "Look there") first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
   the person confirms. Never start a program from that folder without the confirmation.
 
 ## Modules that nothing calls (added 2026-12-26)

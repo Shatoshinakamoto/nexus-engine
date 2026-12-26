@@ -1888,7 +1888,7 @@ export function createMockBridge(): Bridge {
         // The demo "finds" the proxy on PATH and both programs in a named checkout.
         const { paths, skippedPathEntries } = candidatePaths({ bundledDir: null, checkout: folder, pathValue: "/usr/local/bin:/usr/bin:.", windows: false });
         const present = paths.filter((c) => c.source === "checkout" || (c.service === "proxy" && c.path === "/usr/local/bin/nexus-proxy"));
-        return delay({ ok: true as const, programs: present, skippedPathEntries, checkout: folder ? { path: folder, exists: true } : null, imports: { studio: "~/.nexus-studio/studio-settings.json", other: null } }, 250);
+        return delay({ ok: true as const, programs: present, skippedPathEntries, suggestedCheckout: folder ? null : "/home/demo/nexus-engine", checkout: folder ? { path: folder, exists: true } : null, imports: { studio: "~/.nexus-studio/studio-settings.json", other: null } }, 250);
       },
       async checkProgram(service, path) {
         // The same path rule as the shells, so the demo refuses what they refuse, with the same words.

@@ -485,6 +485,12 @@ async function setupFinish(browser, theme) {
   await page.getByRole("button", { name: "Use these settings" }).click();
 
   await step("Find the NEXUS programs", "Find NEXUS");
+  // PRC-77: the engine that was built beside the app is offered; its programs are listed only after the click.
+  check(`${name("Find NEXUS")}: the checkout is only suggested`, (await shows(page.getByText("This app was built in a NEXUS checkout."))) && !(await page.getByText("nexus-engine/target/release/nexus-runtime").count()));
+  await axe(page, name("Find NEXUS with a suggestion"));
+  await page.getByRole("button", { name: "Look there" }).click();
+  check(`${name("Find NEXUS")}: after the click its programs are listed`, await shows(page.getByText("nexus-engine/target/release/nexus-runtime").first()));
+  check(`${name("Find NEXUS")}: a folder can be chosen in a dialog`, await shows(page.getByRole("button", { name: "Choose folder…" })));
   await page.getByRole("button", { name: "Check and use" }).first().click();
   check(`${name("Find NEXUS")}: a checked program is chosen`, await shows(page.getByText("Chosen").first()));
   await next();

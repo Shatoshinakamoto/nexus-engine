@@ -269,7 +269,9 @@ flowchart LR
 4. **Find NEXUS** (`setup.find`, `setup.checkProgram`): the shell lists `nexus-proxy` and `nexus-runtime` in the
    bundled `bin/` folder (packaged builds), the `target/release` folder of a checkout the person names, and the
    absolute entries of `PATH`. "Check and use" runs `<path> --version` only after a native confirmation that names
-   the exact path, and keeps the path only when the answer names that program.
+   the exact path, and keeps the path only when the answer names that program. An app that a person built themselves
+   suggests the checkout it was built in when an engine was built there too (PRC-77). That folder is searched only after
+   "Look there" is pressed, and an installed app never suggests one. "Choose folder…" opens the system's folder dialog.
 5. **Ollama and Models** (`setup.ollama`, `models.pull`): the shell asks the person's Ollama on the saved loopback
    port; the wizard picks a default model and offers to pull `llama3.2:1b` through the usual confirmed download.
 6. **Skip setup** (first run) saves only `setupDone: true` and then starts what starts with the app. The wizard can
