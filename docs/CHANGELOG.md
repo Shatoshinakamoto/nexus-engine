@@ -1,3 +1,10 @@
+## 2026-12-26 - Agents on whole checkouts: checkpoints
+
+### Added
+- **Turn checkpoints** (SHP-2): `nexus checkpoint list, take, show, diff, restore, auto` and the card Checkpoints in
+  Develop, Plan. They save the files of a git checkout by hand or before and after every agent turn, and put them back. The state
+  before a restore is saved first. Page: [turn checkpoints](features/turn-checkpoints.md).
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

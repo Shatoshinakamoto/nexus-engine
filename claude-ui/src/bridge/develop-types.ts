@@ -242,6 +242,12 @@ export type DevelopAction =
   | "mergeQueueRun"
   | "mergeQueueLand"
   | "mergeQueueWithdraw"
+  // SHP-2: checkpoints of an attached checkout (claude-rust core/src/trees_bridge.rs); person only.
+  | "checkpointList"
+  | "checkpointTake"
+  | "checkpointDiff"
+  | "checkpointRestore"
+  | "checkpointAuto"
   // FQK-42: share a project as a folder (claude-rust core/src/handoff.rs); only the person, never a model.
   | "handoffPreview"
   | "handoffExport"
@@ -364,6 +370,47 @@ export interface QueueLanded {
   to: string;
   offers: string[];
   push: string;
+}
+
+/** Some file names and how many there are in all. */
+export interface SomeNames {
+  count: number;
+  names: string[];
+}
+
+/** SHP-2: one checkpoint (claude-rust core/src/checkpoints.rs). `label`, `branch` and the names are untrusted text. */
+export interface Checkpoint {
+  id: string;
+  commit: string;
+  /** The commit that was checked out. */
+  head: string;
+  branch: string;
+  label: string;
+  createdMs: number;
+  /** New files left out because their names look like secrets. */
+  skipped: SomeNames;
+  included: SomeNames;
+  by: "nexus" | "ide";
+}
+
+/** checkpointList value: the checkpoints of the branch that is checked out, newest first. */
+export interface CheckpointList {
+  root: string;
+  branch: string;
+  /** Checkpoints around every agent turn are on. */
+  auto: boolean;
+  checkpoints: Checkpoint[];
+  /** New files that a checkpoint leaves out unless the person ticks them. */
+  secrets: string[];
+}
+
+/** checkpointRestore value. `saved`: the checkpoint that holds the files from before. */
+export interface CheckpointRestored {
+  saved: string;
+  written: number;
+  removed: number;
+  left: SomeNames;
+  moved: boolean;
 }
 
 /** How many records of each kind. */

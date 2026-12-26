@@ -245,6 +245,9 @@ pub struct Git {
     net: Net,
     /// Extra `key=value` settings, fixed by callers (never from untrusted input).
     settings: Vec<String>,
+    /// Name and mail address of the commits this git makes.
+    who: (&'static str, &'static str),
+    limit: Duration,
 }
 
 impl Git {
@@ -256,6 +259,9 @@ impl Git {
             index: None,
             net: Net::Off,
             settings: Vec::new(),
+            // A neutral identity: commits the app makes are not signed off as the person.
+            who: ("NEXUS merge queue", "merge-queue@nexus.invalid"),
+            limit: GIT_LIMIT,
         }
     }
 
@@ -286,6 +292,18 @@ impl Git {
     /// Adds a fixed `key=value` setting; it wins over the pinned ones.
     pub fn setting(mut self, kv: String) -> Self {
         self.settings.push(kv);
+        self
+    }
+
+    /// Fixed author and committer of the commits this git makes.
+    pub fn identity(mut self, name: &'static str, mail: &'static str) -> Self {
+        self.who = (name, mail);
+        self
+    }
+
+    /// Longest run of one command (default [`GIT_LIMIT`]).
+    pub fn limit(mut self, d: Duration) -> Self {
+        self.limit = d;
         self
     }
 
@@ -369,11 +387,10 @@ impl Git {
             ("GIT_NO_REPLACE_OBJECTS", "1"),
             ("GIT_LITERAL_PATHSPECS", "1"),
             ("LC_ALL", "C"),
-            // A neutral identity: commits the app makes are not signed off as the person.
-            ("GIT_AUTHOR_NAME", "NEXUS merge queue"),
-            ("GIT_AUTHOR_EMAIL", "merge-queue@nexus.invalid"),
-            ("GIT_COMMITTER_NAME", "NEXUS merge queue"),
-            ("GIT_COMMITTER_EMAIL", "merge-queue@nexus.invalid"),
+            ("GIT_AUTHOR_NAME", self.who.0),
+            ("GIT_AUTHOR_EMAIL", self.who.1),
+            ("GIT_COMMITTER_NAME", self.who.0),
+            ("GIT_COMMITTER_EMAIL", self.who.1),
         ] {
             cmd.env(k, v);
         }
@@ -396,7 +413,7 @@ impl Git {
         let r = run_capped(
             &mut self.command(args),
             &Limits {
-                time: GIT_LIMIT,
+                time: self.limit,
                 output: GIT_OUTPUT,
                 log: false,
                 group: false,
@@ -492,6 +509,15 @@ impl Repo {
     /// Errors (fixed texts): not a repository, a submodule, a shallow clone, or a config that git should not be
     /// started with. Security: see the module header.
     pub fn open(dir: &Path) -> R<Repo> {
+        let r = Repo::find(dir)?;
+        if r.common.join("shallow").exists() {
+            return Err("This is a shallow clone, so merges cannot be worked out. Run `git fetch --unshallow` first.".into());
+        }
+        Ok(r)
+    }
+
+    /// [`Repo::open`] without the refusal of shallow clones, for features that do not merge (checkpoints, worktrees).
+    pub fn find(dir: &Path) -> R<Repo> {
         if !dir.is_absolute() {
             return Err("Give the repository's folder as an absolute path.".into());
         }
@@ -522,7 +548,7 @@ impl Repo {
                 .map_err(|_| odd())?;
             // Submodules have no `commondir`; they are their own repository and not handled here.
             let up = line(&git_dir.join("commondir"))
-                .ok_or("This folder is a submodule; it has no queue of its own.")?;
+                .ok_or("This folder is a submodule; NEXUS works with its main repository only.")?;
             let common = real(&git_dir.join(up)).map_err(|_| odd())?;
             // SECURITY: the git folder must point back to this checkout, so a planted gitfile cannot borrow another
             // repository (CWE-59, CWE-441).
@@ -543,9 +569,6 @@ impl Repo {
                 "NEXUS does not run git here: .git/config sets `{k}`, which can make git start a program."
             ),
         })?;
-        if common.join("shallow").exists() {
-            return Err("This is a shallow clone, so merges cannot be worked out. Run `git fetch --unshallow` first.".into());
-        }
         Ok(Repo {
             root,
             git_dir,

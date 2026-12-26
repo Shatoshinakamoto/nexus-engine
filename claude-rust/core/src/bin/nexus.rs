@@ -21,6 +21,7 @@ use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, Se
 use claude_rust_core::coord::CoordStore;
 use claude_rust_core::develop::{self, DevelopStore};
 use claude_rust_core::roster;
+use claude_rust_core::checkpoints::TurnGuard;
 use claude_rust_core::guards_cli;
 use claude_rust_core::task_budget::with_budget;
 use claude_rust_core::turn_journal::{self, Entry, Origin, State, TurnStore};
@@ -69,6 +70,8 @@ fn usage() -> &'static str {
      \x20                         every question is answered no and listed (nexus schedule --help)\n\
      \x20 nexus rail run [options] -- COMMAND ARGS... | rail list | rail show [ID]   run a test command unchanged and see\n\
      \x20                         its tests live, here and in the desktop's Test rail panel (nexus rail --help)\n\
+     \x20 nexus checkpoint list|take|show|diff|restore|auto   save and bring back the files of a git checkout, by hand or\n\
+     \x20                         around every agent turn (nexus checkpoint --help)\n\
      \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
      \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -1124,6 +1127,18 @@ fn run_locks(data_dir: &std::path::Path, root: &std::path::Path) -> Result<claud
     TurnLocks::for_run(PathLocks::open(&data_dir.join("develop"), root)?, "")
 }
 
+/// SHP-2: the commands of claude_rust_core::trees_cli, which work on the person's checkouts.
+fn trees_cmd(cmd: &str, rest: &[String]) -> ExitCode {
+    let data_dir = rest.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
+    let Some(d) = data_dir.filter(|d| d.is_absolute()) else {
+        eprintln!("nexus {cmd}: cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH (absolute)");
+        return ExitCode::from(2);
+    };
+    let rest: Vec<&str> = rest.iter().map(String::as_str).filter(|a| !a.starts_with("--nexus-data-dir=")).collect();
+    let (dev, out, err) = (d.join("develop"), &mut io::stdout(), &mut io::stderr());
+    ExitCode::from(claude_rust_core::trees_cli::checkpoint_run(&rest, &dev, out, err))
+}
+
 /// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
 ///
 /// Security: nobody is at the terminal during a scheduled run, so every question is answered no and recorded
@@ -1202,6 +1217,7 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
             Err(e) => return rec(None, false, 0, vec![], Some(e)),
         };
         save(&state);
+        let _turn = TurnGuard::start(Some(&d.join("develop")), &spec.root, &mut |s| eprintln!("nexus schedule: {s}"));
         let out = turn_journal::with(journal, || agent_cli::run_state_guarded(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None, &mut locks));
         rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
     };
@@ -1422,6 +1438,10 @@ fn main() -> ExitCode {
     // that command (its --help too), so it is dispatched before the agent's help check. The exit code is the command's.
     if args.first().map(String::as_str) == Some("rail") {
         std::process::exit(claude_rust_core::rail::cli_main(&args[1..], default_data_dir()));
+    }
+    // SHP-2: `nexus checkpoint ...`; it handles its own --help.
+    if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint")) {
+        return trees_cmd(cmd, &args[1..]);
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", usage());
@@ -1776,6 +1796,8 @@ fn main() -> ExitCode {
     if locks.is_none() {
         eprintln!("nexus: no data folder, so files are not locked against other agents in this folder");
     }
+    // SHP-2: a checkpoint before this turn and one after it, when the person switched them on for this repository.
+    let _turn = TurnGuard::start(develop_dir.as_deref(), &root, &mut |s| eprintln!("nexus: {s}"));
     let mut none = agent_cli::NoGuard;
     let guard: &mut dyn agent_cli::RunGuard = match locks.as_mut() {
         Some(l) => l,

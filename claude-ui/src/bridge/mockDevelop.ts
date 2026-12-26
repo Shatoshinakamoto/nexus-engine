@@ -10,6 +10,7 @@
 
 import { normalizeRepo } from "../lib/develop";
 import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, HeldTurn, MergeQueue, NoteFormat, QueueOffer, RoutingPolicy } from "./develop-types";
+import { mockTreesAct } from "./mockTrees";
 
 const NOTE_FORMATS: readonly NoteFormat[] = ["markdown", "code", "text", "json", "mermaid", "csv"];
 
@@ -351,6 +352,9 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     ];
     return { ok: true, value: { runs: [run], run: { ...run, tests, tail: "test result: FAILED\n" } } } as unknown as DevelopActResult;
   }
+  // SHP-2: checkpoints (bridge/mockTrees.ts).
+  const trees = mockTreesAct(action, p, model);
+  if (trees) return trees;
   // SHP-13/SHP-24: live refresh and the merge queue (mock: a fixed queue whose run returns one offer; the real work
   // is in claude-rust merge_queue.rs).
   if (action === "eventsWait" || action.startsWith("mergeQueue")) {

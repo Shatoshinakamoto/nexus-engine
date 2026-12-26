@@ -200,6 +200,30 @@ export const EN_STRINGS = {
   "guards.budget.extended": "The budget was extended.",
   "guards.budget.add": "Add {kind}",
   "guards.budget.save": "Add to the budget",
+  // Cards that work on a whole checkout (SHP-2 and later).
+  "trees.andMore": "{names} and {n} more",
+  "trees.attachFirst": "Attach the project's folder first (Chat, Workspace).",
+  "trees.folder": "Folder",
+  // SHP-2: checkpoints (components/develop/DevelopCheckpoints.tsx).
+  "checkpoints.title": "Checkpoints",
+  "checkpoints.subtitle": "Save the files of a git checkout as they are now, see what changed since, and put them back. They are kept beside the branch, not in its history.",
+  "checkpoints.auto": "Save before and after every nexus agent turn in this repository",
+  "checkpoints.label": "Name of the checkpoint (optional)",
+  "checkpoints.take": "Take a checkpoint",
+  "checkpoints.secrets": "Left out, because the names look like secrets. Tick one to save it too.",
+  "checkpoints.list": "Checkpoints of {branch}",
+  "checkpoints.none": "No checkpoints of {branch} yet.",
+  "checkpoints.noLabel": "(no name)",
+  "checkpoints.fromIde": "from the IDE",
+  "checkpoints.diff": "Changes since",
+  "checkpoints.restore": "Restore",
+  "checkpoints.skipped": "Left out: {files}",
+  "checkpoints.restored": "{written} file(s) written, {removed} removed. The state before is in a new checkpoint.",
+  "checkpoints.left": "Left as they are now: {files}",
+  "checkpoints.patch": "Changes from that checkpoint to the files now:",
+  "checkpoints.patchCut": "Changes from that checkpoint to the files now (cut at 2 MiB):",
+  "checkpoints.patchLabel": "Changed lines",
+  "checkpoints.same": "Nothing changed since that checkpoint.",
 } as const;
 
 export type StringKey = keyof typeof EN_STRINGS;

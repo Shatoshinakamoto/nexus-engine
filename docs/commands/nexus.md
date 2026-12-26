@@ -30,6 +30,7 @@ nexus [options] --plan-files "TASK"                   # NTI-49: keep .nexus-plan
 nexus agents [DIVISION] [--roster FILE]              # NTI-57: list the imported roster
 nexus rail run [--format NAME] [--lines WHAT] -- COMMAND ARGS...   # SHP-8: a test command with its tests beside it
 nexus rail list | show [ID] [--json]
+nexus checkpoint list | take [LABEL] | show ID | diff ID [ID] | restore ID | auto [on|off]   # SHP-2: save and bring back files
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
 nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
@@ -455,6 +456,29 @@ usage. `list` and `show`: 0, 1 (no such run), 2.
 nexus rail run -- pytest -q
 nexus rail run --lines all --format cargo -- make test
 nexus rail show --json | jq '.tests[] | select(.state == "failed")'
+```
+
+## `nexus checkpoint` (SHP-2)
+
+Saves the files of a git checkout as they are now and brings them back. Details:
+[features/turn-checkpoints.md](../features/turn-checkpoints.md). Needs git and write access to the checkout, no
+special rights.
+
+| Form | What it does | Security |
+|---|---|---|
+| `nexus checkpoint list [--all] [--json]` | Checkpoints of the branch that is checked out, newest first; `--all`: of every branch | Read only |
+| `nexus checkpoint take [LABEL] [--include FILE]...` | Saves the files now. New files whose names look like secrets are left out and named; `--include` takes one in | `--include` copies that file into `.git` |
+| `nexus checkpoint show ID [--json]` | One checkpoint and the files it changed | Read only |
+| `nexus checkpoint diff ID [ID]` | Changed lines to a second checkpoint, or to the files now (cut at 2 MiB) | Shows file contents |
+| `nexus checkpoint restore ID [--yes]` | Puts branch and files back; the state now is saved first | Asks for the word `restore`; `--yes` answers it for a script |
+| `nexus checkpoint auto [on \| off]` | Checkpoints around every agent turn in this repository; without a word it prints the state. Default: off | A setting in your data folder, not in the repository |
+
+`--folder DIR` (default: the current folder) works on another checkout, `--nexus-data-dir=PATH` (absolute) names the data folder.
+Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
+
+```bash
+nexus checkpoint take "before the refactor"
+nexus checkpoint restore "$(nexus checkpoint list --json | jq -r '.checkpoints[0].id')" --yes
 ```
 
 ## `nexus usage` (NTI-20)

@@ -108,6 +108,9 @@ pub mod pack;
 pub mod explain_diff;
 /// SHP-24: one hardened way to run git, and the local merge queue on top of it.
 pub mod git_run;
+/// SHP-2: checkpoints of a checkout as hidden git refs, and the terminal face of checkpoints, worktrees and plans.
+pub mod checkpoints;
+pub mod trees_cli;
 pub mod merge_queue;
 pub mod merge_queue_cli;
 // NTI-108: opt-in mutation check of an explain outline ("prove the marks").

@@ -1202,6 +1202,8 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
         candidates,
         candidate_temperature,
     };
+    // SHP-2: a checkpoint before and after the loop, when the person switched them on for this repository.
+    let _turn = claude_rust_core::checkpoints::TurnGuard::start(Some(store.dir()), &spec.root, &mut |s| eprintln!("nexus-develop: {s}"));
     // SHP-14: every model call of the coordinator and the workers is paid from `--budget ID`, or from the budget of the
     // run that started this one.
     let paid = guards_cli::budget_for_develop(opt("--budget").as_deref(), store.dir()).and_then(|purse| {

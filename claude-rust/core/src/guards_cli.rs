@@ -45,14 +45,14 @@ pub const LOCKS_USAGE: &str = "nexus-develop locks: which agent is changing whic
     The locks are an agreement between agents, not protection: a program that does not ask can still write.\n";
 
 /// Splits arguments into `--name value` options, flags and the rest. Err names what is not known.
-struct Args {
+pub(crate) struct Args {
     values: Vec<(String, String)>,
     flags: Vec<String>,
-    rest: Vec<String>,
+    pub(crate) rest: Vec<String>,
 }
 
 impl Args {
-    fn parse(more: &[&str], valued: &[&str], flags: &[&str]) -> Result<Args, String> {
+    pub(crate) fn parse(more: &[&str], valued: &[&str], flags: &[&str]) -> Result<Args, String> {
         let mut a = Args {
             values: vec![],
             flags: vec![],
@@ -79,32 +79,40 @@ impl Args {
         }
         Ok(a)
     }
-    fn value(&self, name: &str) -> Option<&str> {
+    pub(crate) fn value(&self, name: &str) -> Option<&str> {
         self.values
             .iter()
             .rev()
             .find(|(k, _)| k == name)
             .map(|(_, v)| v.as_str())
     }
-    fn number(&self, name: &str, default: u64, lo: u64, hi: u64) -> Result<u64, String> {
+    /// Every value of an option that may be given more than once.
+    pub(crate) fn all(&self, name: &str) -> Vec<String> {
+        self.values
+            .iter()
+            .filter(|(k, _)| k == name)
+            .map(|(_, v)| v.clone())
+            .collect()
+    }
+    pub(crate) fn number(&self, name: &str, default: u64, lo: u64, hi: u64) -> Result<u64, String> {
         match self.value(name).map(str::parse::<u64>) {
             None => Ok(default),
             Some(Ok(n)) if (lo..=hi).contains(&n) => Ok(n),
             Some(_) => Err(format!("{name} takes {lo}..{hi}")),
         }
     }
-    fn has(&self, name: &str) -> bool {
+    pub(crate) fn has(&self, name: &str) -> bool {
         self.flags.iter().any(|f| f == name)
     }
 }
 
 /// An error with its exit code: 2 for a wrong command line, 1 for a refusal.
-enum Stop {
+pub(crate) enum Stop {
     Usage(String),
     Refused(String),
 }
 
-fn usage_err(e: String) -> Stop {
+pub(crate) fn usage_err(e: String) -> Stop {
     Stop::Usage(e)
 }
 

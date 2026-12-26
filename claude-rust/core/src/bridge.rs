@@ -2216,6 +2216,9 @@ mod cli_worker_bridge;
 // SHP-13/SHP-24: the Develop "Merge queue" card and live refresh; remove with its match arm in develop_bridge.
 #[path = "queue_bridge.rs"]
 mod queue_bridge;
+// SHP-2: checkpoints of an attached checkout; remove with its match arm in develop_bridge.
+#[path = "trees_bridge.rs"]
+mod trees_bridge;
 
 // Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
 #[path = "coord_bridge.rs"]
@@ -4561,6 +4564,61 @@ mod tests {
         assert_eq!(s.asked(), asked + 2, "Land always asks");
         assert_eq!(r["value"]["to"], repo.git(&["rev-parse", "main"]).as_str(), "{r}");
         assert!(r["value"]["push"].as_str().unwrap().contains("push origin"));
+    }
+
+    /// SHP-2: the Checkpoints card: person only, attached folders only; a restore and a saved secret always ask.
+    #[tokio::test]
+    async fn checkpoints_card_is_person_only_and_restore_asks() {
+        let s = setup("bridge-checkpoints", vec![]);
+        let repo = crate::git_run::testing::TestRepo::new(s.dir.join("repo"));
+        std::fs::write(repo.dir.join(".env"), "A=1\n").unwrap();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": repo.dir.to_string_lossy()})).await["workspace"]["id"].as_str().unwrap().to_string();
+        let act = |a: &str, mut p: Value| {
+            if p["workspaceId"].is_null() {
+                p["workspaceId"] = json!(ws);
+            }
+            json!({"action": a, "payload": p})
+        };
+        let asked = s.asked();
+        let id = "1800000000000-00000001";
+        for a in ["checkpointList", "checkpointTake", "checkpointDiff", "checkpointRestore", "checkpointAuto"] {
+            let r = s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"workspaceId": ws, "id": id, "on": true}})).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+            let r = s.ok("develop.act", act(a, json!({"workspaceId": "ws_ffffffffffffffff", "id": id, "on": true}))).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        for (a, p) in [
+            ("checkpointRestore", json!({"id": "../../x"})),
+            ("checkpointRestore", json!({"id": id})),
+            ("checkpointDiff", json!({"id": id})),
+            ("checkpointTake", json!({"include": "all"})),
+            ("checkpointAuto", json!({"on": "yes"})),
+        ] {
+            let r = s.ok("develop.act", act(a, p.clone())).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a} {p}: {r}");
+        }
+        assert_eq!(s.asked(), asked, "no dialog for refused input");
+
+        let c = s.ok("develop.act", act("checkpointTake", json!({"label": "first"}))).await["value"].clone();
+        assert_eq!((c["label"].clone(), c["skipped"]["names"][0].clone()), (json!("first"), json!(".env")), "{c}");
+        s.answers(Some(false));
+        let r = s.ok("develop.act", act("checkpointTake", json!({"include": [".env"]}))).await;
+        assert_eq!((r["declined"].clone(), s.asked()), (json!(true), asked + 1));
+
+        std::fs::write(repo.dir.join("new.txt"), "new\n").unwrap();
+        let d = s.ok("develop.act", act("checkpointDiff", json!({"id": c["id"]}))).await["value"]["text"].to_string();
+        assert!(d.contains("new.txt") && !d.contains("A=1"), "{d}");
+        let r = s.ok("develop.act", act("checkpointRestore", json!({"id": c["id"]}))).await;
+        assert!(r["declined"] == true && repo.dir.join("new.txt").exists(), "{r}");
+        s.answers(Some(true));
+        let r = s.ok("develop.act", act("checkpointRestore", json!({"id": c["id"]}))).await;
+        assert!(r["value"]["removed"] == 1 && !repo.dir.join("new.txt").exists(), "{r}");
+        assert_eq!(s.asked(), asked + 3, "a restore always asks");
+        assert!(repo.dir.join(".env").exists());
+        s.ok("develop.act", act("checkpointAuto", json!({"on": true}))).await;
+        let l = s.ok("develop.act", act("checkpointList", json!({}))).await["value"].clone();
+        assert_eq!((l["auto"].clone(), l["checkpoints"].as_array().unwrap().len()), (json!(true), 2), "{l}");
     }
 
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a

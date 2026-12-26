@@ -1,3 +1,13 @@
+## 2026-12-26 — Turn checkpoints keep secrets out and lose no work on a restore (SHP-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-538, CWE-59, CWE-22, CWE-829, CWE-862, CWE-400; NIST SP 800-53 AC-3, AC-6, AU-2, CP-10
+- **Severity:** not scored; a new feature, switched off for agent turns by default.
+- **Affected:** `claude-rust/core/src/{checkpoints.rs,git_run.rs,trees_cli.rs,trees_bridge.rs}`, `claude-ui/src/components/develop/DevelopCheckpoints.tsx`
+- **What changed:** the files of a checkout can be saved as hidden git refs and put back. New files whose names look like secrets are left out unless the person names them. Git runs without hooks, filters and network.
+- **Why it is secure now:** a restore saves the present state first and never touches a file that this copy does not hold. It needs a typed word, `--yes` or a native dialog, and no model tool leads to it (AC-6).
+- **Residual risk:** secrets are recognised by file name only. `--yes` can be given by any program that runs as the person. `git push --mirror` sends checkpoints too.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-862, CWE-522, CWE-346, CWE-613, CWE-451; NIST SP 800-53 AC-5, AC-3

@@ -69,7 +69,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
 | SHP-1 | A | I, then E, T | **Agent path locks.** Path-scoped advisory leases (a path conflicts with itself and its component-prefix ancestors only: `src/foo` vs `src/foobar` do not conflict), atomic multi-path claim, idle expiry (15 min default), FIFO waiters so a big claim is not starved, **exact wait-for-graph cycle check** that refuses a deadlocking wait at once, turn-scoped locks released at turn end, force-unlock only by the person. Agent tools check the lock before each write | [~] I built incl. UI 2026-12-22 (Path locks panel, person-only force unlock; the chat agent claims before each proposal and on Accept, releases at turn end); E built 2026-12-26 (`nexus`, `work`, `schedule`, window saves, MCP tool `path_locks`, `nexus-develop locks`, Locked paths card); T and Windows (SHP-PC-E1) open |
-| SHP-2 | A | I, E | **Turn checkpoints as hidden Git refs** (`refs/nexus/checkpoints/<branch>/<n>`): a temporary index captures tracked + untracked non-ignored files without touching the person's index; newest 50 per branch; diff between two; restore saves the current state first and refuses during merge/rebase | [~] I built incl. UI 2026-12-22 (Checkpoints in Source Control; automatic checkpoints around agent turns, opt-in per folder; likely secrets left out, restore never touches an unsaved file); E open |
+| SHP-2 | A | I, E | **Turn checkpoints as hidden Git refs** (`refs/nexus/checkpoints/<branch>/<n>`): a temporary index captures tracked + untracked non-ignored files without touching the person's index; newest 50 per branch; diff between two; restore saves the current state first and refuses during merge/rebase | [~] I built incl. UI 2026-12-22 (Checkpoints in Source Control; automatic checkpoints around agent turns, opt-in per folder; likely secrets left out, restore never touches an unsaved file); E built 2026-12-26 (`nexus checkpoint`, switch for `nexus`, `schedule` and `work` turns, Checkpoints card, reads the IDE's checkpoints); open: Windows (SHP-PC-E2), the IDE does not read `refs/nexus/checkpoints` yet |
 | SHP-3 | B | I, E | **Agent worktrees.** "New worktree for this agent / mission" (git worktree add under the app's data folder, never inside the repo), one branch per agent, cleanup on finish; Develop threads and IDE missions can each own one | [~] I built incl. UI 2026-12-22 (Source Control > Agent worktrees; removal only after a report and a second click); Missions wiring and E open |
 | SHP-4 | B | I, E | **Overlap reports ("pods").** Each agent announces `plan PATH [SYMBOL]`; the store reports other agents (other worktrees, and via swarm other machines) touching the same path or symbol; `staged` check before commit. Hint only, never permission | [~] I built incl. UI 2026-12-22 (plans shared by a repository's worktrees, staged check, chat agent announces its proposed paths); other machines over swarm, Missions and E open |
 | SHP-5 | B | E, I | **Repository memory shared across worktrees.** Markdown is the source of truth, SQLite FTS index rebuildable; scoped reads (an unscoped query is refused); `MEMORY.md` injected with its own character budget and per-turn recall with a *separate* budget (Sheprd's notes on Moltis's bug: recall pushed out by a long MEMORY.md). Reuse catdb / NXDB as the index | [~] I built incl. UI 2026-12-22 (Agent workspace > Repository memory; notes shared by all worktrees; assistant use off by default, two separate budgets, propose-then-accept; keyword index rebuilt in memory from the Markdown, no SQLite); E half, plain chat and Missions open |
@@ -262,6 +262,8 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   and tested once per group; the breaker goes back with its output, a conflict with its files; the person lands and gets
   the push command. A model can no longer change a project's folders. Pages: [events](../features/develop-events.md),
   [merge queue](../features/merge-queue.md). Run `2026-12-26_142517Z_develop-queue_4d7f852` (769 Rust and 737 UI tests, 0 failed).
+* 2026-12-26: SHP-2 engine half built (`claude-rust/core/src/{checkpoints,trees_cli,trees_bridge}.rs`, `nexus checkpoint`,
+  Develop > Plan > Checkpoints), written new, same record as the IDE. Page: [turn checkpoints](../features/turn-checkpoints.md).
 
 ## 7. PC checks
 
@@ -323,6 +325,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   --test guard_rails_cli`; two `nexus --mode auto-edit` runs in one folder at the same time; `locks claim SRC\A.PY` and
   `locks claim src/a.py` are the same path; in the window, Develop, Coordinator, Locked paths: Unlock asks in a native
   dialog and a save of a locked file says who has it. Unknown there: how the lock file behaves on a network drive.
+* SHP-PC-E2: turn checkpoints on Windows (nexus-engine, SHP-2). Not run yet. Check: `cargo test -p claude-rust-core
+  --test trees_cli`; then in a checkout with `core.autocrlf=true`, a path with spaces and a CRLF file: `nexus checkpoint
+  take`, change files, restore while one of them is open in an editor.
 * SHP-PC-E14: task budgets on Windows (nexus-engine, SHP-14). Not run yet. Check: the same test; `nexus
   --budget-turns 2` stops, and the two printed commands go on; in the window, Budgets: Pause works at once, Resume and
   Extend ask in a native dialog. Unknown there: replacing `budgets.json` while the window reads it.
