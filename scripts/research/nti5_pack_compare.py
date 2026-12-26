@@ -1,6 +1,6 @@
 """File: scripts/research/nti5_pack_compare.py
 
-Purpose: NTI-5 gate for `nexus pack`. Packs (a) a generated fixture folder with planted FAKE secrets and
+Purpose: gate for `nexus pack`. Packs (a) a generated fixture folder with planted FAKE secrets and
 injection text and (b) a real source tree, with NEXUS and, for comparison only, with Repomix (MIT; a study tool
 run outside the product from a throwaway npm folder). It scores: planted secrets that reach the output, whether
 the same tree gives the same bytes twice, run time, files packed, output size, and how close NEXUS's
@@ -13,8 +13,8 @@ digests, sizes and counts are recorded.
 
 Security: the planted secrets are fake and built from pieces at run time, so this file holds no secret-shaped
 string (secret scanners stay quiet on the repository). Fixed argv lists, no shell (CWE-78). Each tool writes to
-its own new temp folder; outputs are read with a 256 MiB cap (CWE-400). Repomix is a study tool only (rule NTI-59:
-no telemetry; it has none) and nothing from it ships. Run with `python3 -I`.
+its own new temp folder; outputs are read with a 256 MiB cap (CWE-400). Repomix is a study tool only (it must have
+no telemetry, and it has none) and nothing from it ships. Run with `python3 -I`.
 Dependencies: Python 3.11+ standard library.
 """
 import hashlib

@@ -131,6 +131,10 @@ curl -L --create-dirs -o ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf https://hugg
 <td><code>status</code></td>
 <td><code>answered</code>; <code>exhausted</code>: all read, no answer; <code>cycle_limit</code>: stopped earlier; <code>in_progress</code>: you can go on</td>
 </tr>
+<tr>
+<td><code>stopped_early</code></td>
+<td>Only when the limit of 32 or 256 steps ended the sweep: a sentence that says how many pieces were not read. New on the main branch since 26 December 2026</td>
+</tr>
 </tbody>
 </table></div>
 <p>One piece was enough: those that share rare words with your question come first.</p>
@@ -174,7 +178,7 @@ piece, the answer stayed wrong and the cost doubled. Two pieces at once helped (
 </tr>
 <tr>
 <td><code>full</code></td>
-<td>Everything, 256 steps at most. The most frequent accepted answer wins</td>
+<td>Everything, 256 steps at most (about 1.5 million characters). The most frequent accepted answer wins</td>
 <td>Skipping nothing</td>
 </tr>
 </tbody>
@@ -200,7 +204,8 @@ second is right, but the model copied no sentence. So nothing was accepted.</p>
   "question": "When does the shop close on Fridays?",
   "text": "Our shop opens at eight in the morning. On Fridays we close at four in the afternoon, so that everybody gets home early."
 }</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>The answer came with its sentence: &quot;On Fridays we close at four in the afternoon, ...&quot;.</p>
+<p>The answer came with its sentence: &quot;On Fridays we close at four in the afternoon, ...&quot;. A server built from the main branch
+since 26 December 2026 takes up to 8 MiB of text in one request, like the command. The public download takes 4 MiB.</p>
 </div></section>
 <aside class="callout honest"><p class="callout-title">What does not work well</p><div class="callout-body">
 <ul>

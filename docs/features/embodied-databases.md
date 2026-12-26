@@ -72,7 +72,7 @@ flowchart LR
 | A skill clicking on the wrong screen | screen checked after every step; mismatch ends the run and replans | OWASP LLM08 (excessive agency) |
 | Voice cloning without consent | speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes | NIST AC-3, SI-7, CWE-347 |
 | Pixels or audio at rest | only 64-bit hashes and 32-bit band masks stored; tests scan the files | CWE-359, NIST SC-28 |
-| The model, its logs or packs see the person's private facts (EMB-17) | the model only gets field names and writes `{vault:<name>}` handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name as associated data, separate key file); MCP has no fill tool; `vault-fill` is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare `vault:` look-alikes refused; use log holds no values; `vault-scan` proves a text holds none | CWE-200, CWE-312, CWE-359, OWASP LLM02/LLM06, NIST SC-28, AC-3 |
+| The model, its logs or packs see the person's private facts (EMB-17) | the model only gets field names and writes `{vault:<name>}` handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name and rules as associated data, separate key file), so rules changed in the file make the field unusable instead of wider; MCP has no fill tool; `vault-fill` is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare `vault:` look-alikes refused; use log holds no values; `vault-scan` proves a text holds none | CWE-200, CWE-312, CWE-345, CWE-359, OWASP LLM02/LLM06, NIST SC-28, SI-7, AC-3 |
 | A model approves its own irreversible action (EMB-18/18b) | MCP `saga_record` refuses `approved_by_person` from the model; the file journal binds an approval to the saga and the SHA-256 of the exact intent, grants it only in the person's CLI and uses it once | OWASP LLM06, CWE-862, NIST AC-3 |
 | Undo destroys the person's later change | per-step SHA-256 precondition; undo stops at the first changed step; settings undo per key | CWE-367 |
 | SQL injection; crafted database files | every value bound; `trusted_schema=OFF`; `meta.kind` checked; files 0600; symlinked files refused | CWE-89, CWE-732, CWE-59 |
@@ -141,9 +141,10 @@ switch asks for confirmation and is audited), and shows a summary, the task chec
 (competence advice) and the tools they see. The window never runs a tool.
 
 ```bash
-curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/config \
-  -d '{"enabled":true,"allow_write":true}'
-curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/tool \
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -H 'Content-Type: application/json' \
+  localhost:PORT/v1/nexus/embodb/config -d '{"enabled":true,"allow_write":true}'
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -H 'Content-Type: application/json' \
+  localhost:PORT/v1/nexus/embodb/tool \
   -d '{"name":"task_add","arguments":{"title":"Save the report"}}'
 ```
 
@@ -195,6 +196,20 @@ The person's facts (address, phone, card, date of birth) live in an encrypted va
 writing handles such as `{vault:address.home.street}`; the executor fills them just before typing, for one target
 app or site. Each field lists where it may go, can need the person's approval every time, and has a daily cap. The
 fill is all or nothing, so a form never gets half the data.
+
+The rules of a field are sealed together with its value: a program that can write the vault file but does not have the
+key cannot add a site, remove the approval or raise the cap. A field whose rules were changed that way is refused.
+A field that a version before 2026-12-26 stored has no such seal and is refused until you state its rules yourself:
+
+```sh
+nexus-embodb vault-rules --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
+  --name address.home.street --allow site:shop.example --max-per-day 20 --ask-first
+```
+
+The value stays; you do not have to type it again. State every rule that the field should have: without `--ask-first`
+it does not ask you, and without `--max-per-day` the limit is 20. The command prints the old and the new rules. If the
+field asked first or had a lower limit before, it changes nothing until you add `--loosen`, so a forgotten option cannot
+open a field.
 
 ```sh
 # Store a fact (value on stdin, not in the shell history):
@@ -251,9 +266,12 @@ advisories for getrandom 0.2.17.
 - `code_replace` keeps an all-CRLF file CRLF and an all-LF file LF; a file that already mixes endings gets the
   text as sent. Undo always restores the exact bytes (checked on Windows, EMB-PC-3).
 - Vault (EMB-17): the key file sits next to the person's other keys; anyone who can read both the key and the vault
-  file reads every value (no OS keychain yet). `vault-scan` finds values of 4+ characters as plain substrings only,
-  not reformatted ones (a card number without spaces). The executor must pass the real target; a lying executor
-  defeats the allow-list.
+  file reads every value (no OS keychain yet). `vault-scan` finds values of 4+ bytes as plain substrings only,
+  not reformatted ones (a card number without spaces); it names the fields with shorter values under `too_short_fields`. The executor must pass the real target; a lying executor
+  defeats the allow-list. The use log is not sealed: a program that can write the vault file can delete uses, so that
+  the daily cap starts again, or delete fields. It can also put an older state back, the whole file or a single field:
+  a value and its rules that were valid once are valid again. If you tightened the rules of a field because you no
+  longer trust a target, change the value itself too where you can (a new password, a new card).
 - Spans do not include doc comments or attributes above a symbol.
 - The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
   (by design, for privacy). Picture hashes for apps with no tree exist in the library only (`Atlas::observe_pixels`):
@@ -272,6 +290,12 @@ advisories for getrandom 0.2.17.
 | `bad_lease` | wrong token, or the lease expired and was recovered; `task_next` and start again |
 | `cycle` / `ancestor_dependency` | the dependency would make steps wait on each other forever |
 | `not_allowed` / `needs_approval` / `rate_limited` | a vault field may not go to this target, needs `--approved`, or hit its daily cap; nothing was filled |
+| `rules_not_sealed` | the field was stored by a version before 2026-12-26, which did not protect its rules; state them again with `vault-rules` |
+| `crypto` (vault) | the value or the rules of the field were changed in the file, or the key is another one; nothing was filled. Store the field again with `vault-put` |
+| `rules_would_loosen` | the new rules of `vault-rules` or `vault-put` drop `--ask-first` or raise the daily limit, or the old rules cannot be read; nothing was changed. Add the missing option, or `--loosen` if you want it |
+| `fields_leaked` | `vault-scan` found the values of the fields it names under `leaked_fields` in the file; do not pass the file on |
+| `fields_not_checked` | `vault-scan` could not open the fields it names under `unchecked_fields`, so the file may still hold their values; see `rules_not_sealed` and `crypto` |
+| `key_not_private` | another account can read or change the key file, or owns it, so it may have been copied. Delete it and store the facts again (packs: publish the new key). Only if you are sure that nobody used the access, lock it: Unix `chmod 600 KEY`, Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"` |
 | `unknown_field` / `malformed_handle` | a handle names no stored field, or the template has a bare `vault:` without braces |
 | `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
 

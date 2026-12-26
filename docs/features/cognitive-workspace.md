@@ -39,7 +39,7 @@ flowchart LR
 ## 4. How to use it
 
 ```bash
-T="Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"; U=http://127.0.0.1:11434/v1/nexus/state
+T="Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"; U=http://127.0.0.1:11436/v1/nexus/state
 curl -sH "$T" -X POST $U/workspace/enable
 curl -sH "$T" -H 'content-type: application/json' -d '{"sql":"CREATE TABLE facts (id INTEGER PRIMARY KEY, v TEXT)"}' $U/db/execute
 curl -sH "$T" -H 'content-type: application/json' -d '{"tokens":[1,2,3]}' $U/context

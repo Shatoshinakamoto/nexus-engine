@@ -58,7 +58,7 @@ export default {
   title: 'A closed space for code from a chat',
   summary: 'You can run a block of code from an answer in a sandbox, a closed-off space. Unless you allow it, the code has no network. It cannot read the documents in your home folder and must end in time. You see the end of its output. A second guard, the airlock, checks what tools send back to the model.',
   status: 'opt-in',
-  statusNote: 'Code runs only with the command nexus run-code or the button Run in sandbox in NEXUS Desktop, and each run needs your yes. The airlock for tool answers is on by default in nexus-proxy.',
+  statusNote: 'Code runs only with nexus run-code or the button Run in sandbox in NEXUS Desktop, after your yes. The present form for Windows has not run on a Windows computer yet. The airlock for tool answers is on by default in nexus-proxy.',
   sources: [
     { path: 'claude-rust/core/src/code_runner.rs', symbols: ['MAX_CODE_BYTES', 'MAX_OUTPUT', 'run', 'preflight', 'network_word', 'jail_untrusted'] },
     { path: 'claude-rust/core/src/bin/nexus.rs', symbols: ['run_code_cmd'] },

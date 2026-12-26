@@ -25,7 +25,7 @@ like practising on a toy house. Do not expect a clever model at the end.
 | Part | State | How to use it |
 |---|---|---|
 | Growing | Runs only when you start it | `nexus-runtime grow` |
-| Limits for growing | Keep 10 GiB free. No other limit | `nexus-runtime growth-limits` shows and sets them |
+| Limits for growing, since 26 December 2026 (main branch) also for merging | Keep 10 GiB free. No other limit | `nexus-runtime growth-limits` shows and sets them |
 | Training an add-on | Runs only when you start it, on the processor | `nexus-runtime train-lora` |
 | An add-on in the server | Off until you enable one | `nexus-runtime generations add` with `--enable` |
 
@@ -118,8 +118,9 @@ text file with Notepad:
 echo '{"prompt": "Tell me about the robot.", "answer": "The robot is named Nexo. Nexo lived in a red box and ate green pancakes."}' > lessons.jsonl
 ```
 
-`--policy f16` keeps the numbers nearly exact. Always name a policy: without it `compile` packs the model so tightly that
-its answers suffer.
+`--policy f16` keeps the numbers nearly exact. Always name a policy if you use the public download: without it `compile` packs
+the model so tightly that its answers suffer. On the main branch since 26 December 2026 the choice without a policy is `q8_0`,
+which keeps them close.
 ::::
 
 ::::step Train the add-on
@@ -186,11 +187,13 @@ The server now applies the add-on whenever it loads `stories`. Ask it as in [You
 | **Convert** | Make the `.nexus` file |
 | **Grow** | **Scan**, choose **Depth**, **Widen** or **Experts**, then **Grow model** |
 | **Merge (was Fuse)** | Blend two to eight models of the same shape. Not used on this page |
-| **Train LoRA** | Choose the model and the lesson file, **Start training**, then **Use in chat** |
+| **Train LoRA** | Leave **Where to train** on **This computer** (main branch since 26 December 2026; the others [send your data away](../learn/training-on-other-computers.html)). Choose the model and the lesson file, **Start training**, then **Use in chat** |
 | **Growth limits** | Set the largest size and the disk space to keep free |
 
 :::honest What this does not show
 - **One sentence is a toy.** A useful add-on needs many good examples, a better model and a second file for testing (`--eval`).
+- **A lower loss is not a better model.** A longer lesson with a real model lowered the loss by 14 %, and the model then [answered 38 of 100
+  maths questions right instead of 51](repo:HistoryTest/runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md).
 - **Growing does not check quality.** It finishes also when the new model writes badly. Ask it questions first.
 - **Models that are too different** are refused for growing.
 - Training works for a few model families. With a real model it takes much longer.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-129 gate: real `nexus get` downloads with digest checks, plus the refusals.
+"""Gate: real `nexus get` downloads with digest checks, plus the refusals.
 
 Purpose: end-to-end check for plan row NTI-129 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md, `nexus get`):
   1. `nexus get nomic-ai/nomic-embed-text-v1.5-GGUF@Q2_K --yes` downloads the Q2_K GGUF into a throwaway home's

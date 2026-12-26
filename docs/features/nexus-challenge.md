@@ -53,7 +53,7 @@ Challenge file (JSON, 64 KiB cap):
 
 ```bash
 sha=$(sha256sum challenge.json | cut -d' ' -f1)
-nexus --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode auto-edit \
+nexus --endpoint http://127.0.0.1:11434 --model qwen2.5-coder --mode auto-edit \
   --challenge challenge.json --challenge-sha256 "$sha" "make the API tests pass"
 ```
 

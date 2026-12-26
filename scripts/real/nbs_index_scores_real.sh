@@ -98,4 +98,4 @@ print(f"index: {loaded['models']} scored models loaded, {loaded['listed']} liste
       f"{sc['best_type']} {sc['best_type_score']}, universal {sc.get('universal')}, "
       f"network-only {sc.get('universal_network')}, value {sc.get('score_per_gib')}")
 PY
-echo "NBS-26 index scores gate: PASS"
+echo "Index scores gate: PASS"

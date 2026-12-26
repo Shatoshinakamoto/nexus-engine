@@ -46,7 +46,7 @@ pub struct CliArgs {
 
     /// Optional native NEXUS runtime base URL (for example http://127.0.0.1:11436). When set, chat for the models
     /// the runtime lists goes to the runtime and `/api/tags` lists both upstreams. Same rules as --ollama-url:
-    /// HTTP(S), no credentials, loopback unless NEXUS_ALLOW_REMOTE_OLLAMA=1.
+    /// HTTP(S), no credentials, loopback unless NEXUS_ALLOW_REMOTE_OLLAMA=1 (then other computers over HTTPS).
     #[arg(long, env = "NEXUS_RUNTIME_URL")]
     pub runtime_url: Option<String>,
 
@@ -147,16 +147,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     nexus_tls::install_default_provider();
     let args = CliArgs::parse();
     if let Some(raw_engines) = &args.registered_engines {
-        let allow_remote = nexus_proxy::engine_registry::allow_remote_from_env();
-        nexus_proxy::engine_registry::EngineRegistry::from_command_line(raw_engines, allow_remote)
+        let remote = nexus_proxy::engine_registry::RemoteUpstreams::from_env();
+        nexus_proxy::engine_registry::EngineRegistry::from_command_line(raw_engines, remote)
             .map_err(|e| format!("invalid --registered-engines: {e}"))?;
         nexus_proxy::engine_registry::EngineRegistry::install_cli_override(
             args.registered_engines.clone(),
         );
     } else {
         // A broken list stops the start here too, not only the first request that needs it.
-        nexus_proxy::engine_registry::EngineRegistry::from_env()
-            .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES: {e}"))?;
+        nexus_proxy::engine_registry::EngineRegistry::from_env()?;
     }
     if args.router9 {
         nexus_proxy::server::turn_on_router9();

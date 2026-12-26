@@ -165,6 +165,17 @@ pub async fn handle_v1_nexus_repro_pack(
         Ok(p) => p,
         Err(e) => return crate::server::api_error_response(e),
     };
+    // SECURITY: question and answer pass the content check of the chat routes. The capsule holds the answer as token
+    // ids, which anybody with the model can turn back into text (CWE-693). The question is checked before the model is loaded.
+    if let Err(e) = crate::server::gate_chat_text(
+        &state,
+        &req.prompt,
+        crate::media_content_gate::Stage::Prompt,
+    )
+    .await
+    {
+        return e.into_response();
+    }
     let engine = match state.get_or_load_engine(&req.model).await {
         Ok(e) => e,
         Err(e) => return crate::server::api_error_response(e),
@@ -190,6 +201,12 @@ pub async fn handle_v1_nexus_repro_pack(
         Ok(Err(e)) => return crate::server::api_error_response(e),
         Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "repro step failed"),
     };
+    if let Err(e) =
+        crate::server::gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output)
+            .await
+    {
+        return e.into_response();
+    }
     let bytes = match cap.to_bytes() {
         Ok(b) => b,
         Err(e) => return crate::server::api_error_response(e),

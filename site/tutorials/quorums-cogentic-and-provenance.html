@@ -75,7 +75,7 @@ write down, look up and stamp. The page says for each one what it checks and wha
 </tr>
 <tr>
 <td>Safeguards</td>
-<td>A list of switches. The runtime obeys a few of them by itself, the others only answer questions</td>
+<td>A list of 24 entries. The runtime enforces 12 by itself and has one built in. The other 11 are recorded only: they answer questions</td>
 <td><code>/v1/nexus/safeguards</code></td>
 </tr>
 <tr>
@@ -132,11 +132,13 @@ problem also demands the receipt of a checking program. We did not try that.</p>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Ask a safeguard first<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>A program that is about to do something risky can ask before it acts:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ask /v1/nexus/safeguards/evaluate <span class="hljs-string">&#x27;{&quot;safeguard_id&quot;: &quot;destructive_fs_and_infra&quot;, &quot;action_summary&quot;: &quot;Delete the folder old-photos&quot;}&#x27;</span></code></pre></div>
-<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"safeguard_id":"destructive_fs_and_infra","status":"requires_confirmation","permitted":false,"enabled":true,...}</code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"safeguard_id":"destructive_fs_and_infra","status":"requires_confirmation","permitted":false,"enabled":true,...,"enforcement":"recorded_only"}</code></pre></div>
 <p>With <code>&quot;confirmed&quot;: true</code> in the same request the answer becomes <code>&quot;status&quot;:&quot;allowed_with_audit&quot;,&quot;permitted&quot;:true</code>. Nothing was
-deleted and nothing was blocked: this is an answer, and the asking program must obey it. The word &quot;confirmed&quot; comes from
+deleted and nothing was blocked: this is an answer, and the asking program must obey it. The field <code>enforcement</code> says so.
+It is on the main branch since 26 December 2026, not in the download, and has three values: <code>enforced</code>, <code>recorded_only</code> and
+<code>built_in</code>. The word &quot;confirmed&quot; comes from
 that program too. No window asks you.</p>
-<p>Other entries work by themselves. This one pauses long runs when memory or processor are nearly full. It is off at first:</p>
+<p>Entries with <code>enforced</code> work by themselves. This one pauses long runs when memory or processor are nearly full. It is off at first:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ask /v1/nexus/safeguards/toggle <span class="hljs-string">&#x27;{&quot;id&quot;: &quot;resource_guard&quot;, &quot;enabled&quot;: true}&#x27;</span>
 ask /v1/nexus/safeguards/toggle <span class="hljs-string">&#x27;{&quot;id&quot;: &quot;resource_guard&quot;, &quot;enabled&quot;: false}&#x27;</span></code></pre></div>
 <p><code>&quot;enabled_count&quot;</code> goes from 17 to 18 and back, of 24. One entry cannot be switched off, and trying it gives an error:

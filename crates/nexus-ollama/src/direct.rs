@@ -61,6 +61,10 @@ pub struct DirectLoadOptions {
     /// (default) for conversions, whose output must keep the types older readers know (CWE-704). The two environment
     /// switches work either way.
     pub measured_defaults: bool,
+    /// Most bytes a private copy may take before the tensors that can run as they are stored stay in the file
+    /// (with `measured_defaults` only). Never a refusal, unlike `max_transcoded_bytes`. `None` = what the installed
+    /// memory can hold. The runtime passes the budget its loaded models share.
+    pub copy_limit: Option<u64>,
 }
 
 impl Default for DirectLoadOptions {
@@ -71,6 +75,7 @@ impl Default for DirectLoadOptions {
             max_transcoded_bytes: None,
             verify_digest: false,
             measured_defaults: false,
+            copy_limit: None,
         }
     }
 }
@@ -84,16 +89,19 @@ impl DirectLoadOptions {
         }
     }
 
+    /// The copy plan of a load that runs the model; `None` when nothing is to be chosen.
+    fn copy_plan(&self) -> Option<CopyPlan> {
+        // Without zero copy every tensor is copied, so there is no choice to make.
+        (self.measured_defaults && self.zero_copy).then(|| {
+            let limits = [self.max_transcoded_bytes, self.copy_limit];
+            CopyPlan::here(self.transcode, limits.into_iter().flatten().min())
+        })
+    }
+
     /// The types of `gguf` that stay in place, decided over the tensors of all its shards.
     fn native_weights(&self, gguf: &GgufFile) -> NativeWeights {
-        let tensors = gguf
-            .tensors
-            .iter()
-            .map(|t| (t.ggml_type_id, t.num_elements as u64));
-        // Without zero copy every tensor is copied, so there is no choice to make.
-        let run = (self.measured_defaults && self.zero_copy)
-            .then(|| CopyPlan::here(self.transcode, self.max_transcoded_bytes));
-        let native = NativeWeights::for_file(tensors, run);
+        let run = self.copy_plan();
+        let native = NativeWeights::for_file(types_and_sizes(gguf), run);
         if let (Some(copy), Some(limit)) = (native.oversized_copy, run.and_then(|r| r.limit)) {
             // Sizes only; no path or model name (CWE-532).
             let gib = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
@@ -107,6 +115,23 @@ impl DirectLoadOptions {
         }
         native
     }
+}
+
+/// `(GGML type id, number of weights)` of every tensor.
+fn types_and_sizes(gguf: &GgufFile) -> impl Iterator<Item = (u32, u64)> + '_ {
+    gguf.tensors
+        .iter()
+        .map(|t| (t.ggml_type_id, t.num_elements as u64))
+}
+
+/// Bytes of private memory that loading the GGUF file at `path` with `opts` would copy its weights into; `None` when
+/// the header cannot be read. Reads the header only.
+///
+/// Security: the same bounded header reader as the load; the result is an estimate and guards nothing (CWE-20).
+pub fn planned_copy_bytes(path: &Path, opts: &DirectLoadOptions) -> Option<u64> {
+    let gguf = GgufFile::open(path).ok()?;
+    let native = NativeWeights::for_file(types_and_sizes(&gguf), opts.copy_plan());
+    Some(native.planned_copy(types_and_sizes(&gguf), opts.transcode))
 }
 
 /// What kind of foreign source a path is, decided by content and layout (never by name alone).

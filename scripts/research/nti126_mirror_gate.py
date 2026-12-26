@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-126 gate: `nexus get` and word search through a Hugging Face mirror (HF_ENDPOINT), same SHA-256 checks.
+"""Gate: `nexus get` and word search through a Hugging Face mirror (HF_ENDPOINT), same SHA-256 checks.
 
 Purpose: end-to-end check for plan row NTI-126 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md):
   1. HF_ENDPOINT=https://hf-mirror.com `nexus get nomic-ai/nomic-embed-text-v1.5-GGUF@Q2_K --yes`: the tool says it

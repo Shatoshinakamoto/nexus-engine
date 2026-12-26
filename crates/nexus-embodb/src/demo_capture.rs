@@ -103,6 +103,18 @@ pub struct DemoCapture {
     con: Connection,
 }
 
+/// Names of the vault fields whose value stands in `text`.
+///
+/// SECURITY: fails closed. A field that cannot be opened might stand in the text, and a recording is kept, so nothing is
+/// recorded until the field is stored again or removed (CWE-312, CWE-636).
+fn secrets_in(v: &Vault, text: &str) -> Result<Vec<String>, EmbError> {
+    let found = v.leak_scan(text)?;
+    if !found.unchecked.is_empty() {
+        return Err(EmbError("fields_not_checked"));
+    }
+    Ok(found.leaked)
+}
+
 impl DemoCapture {
     /// Opens or creates a demo-capture database (0600, symlinks refused).
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EmbError> {
@@ -169,7 +181,7 @@ impl DemoCapture {
                     param_idx += 1;
                     // Check if the caller passed raw vault text: convert single match to a vault handle or refuse!
                     if let Some(v) = vault {
-                        let hits = v.leak_scan(raw)?;
+                        let hits = secrets_in(v, raw)?;
                         if hits.len() == 1 {
                             let handle = format!("{{vault:{}}}", hits[0]);
                             replay_args.insert(param_name.clone(), handle.clone());
@@ -202,7 +214,7 @@ impl DemoCapture {
 
         let json = serde_json::to_string(&sanitized).map_err(|_| EmbError("store"))?;
         if let Some(v) = vault {
-            if !v.leak_scan(&json)?.is_empty() {
+            if !secrets_in(v, &json)?.is_empty() {
                 return Err(EmbError("raw_secret_detected"));
             }
         }

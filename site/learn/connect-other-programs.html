@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -112,7 +112,7 @@ for LM Studio. The other service must not run at the same time.</p>
 <li><strong>11436 is the runtime.</strong> It calculates the answer. Start here.</li>
 <li><strong>11435 is the proxy.</strong> It understands the OpenAI and the Ollama form, <a href="engine.html">shortens long chats</a> and adds a short text
 about its own tools. Start it with <code>--runtime-url http://127.0.0.1:11436</code>. Otherwise every question goes to Ollama.</li>
-<li><strong><code>/r9</code> is the 9router</strong>, a part of the proxy that is off until you start it with <code>NEXUS_ROUTER9=1</code>. It accepts the OpenAI,
+<li><strong><code>/r9</code> is the 9router</strong>, a part of the proxy that is off until you switch it on (see below). It accepts the OpenAI,
 Anthropic, Responses and Gemini forms. If a model fails, it <a href="licences-and-routing.html">moves on to the next</a>. Programs for
 OpenAI use <code>http://127.0.0.1:11435/r9/v1</code>.</li>
 </ul>
@@ -191,7 +191,9 @@ OpenAI use <code>http://127.0.0.1:11435/r9/v1</code>.</li>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -X POST http://127.0.0.1:11436/v1/nexus/dialects -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
   -d <span class="hljs-string">&#x27;{&quot;adapter&quot;:&quot;anthropic-messages&quot;,&quot;enable&quot;:true}&#x27;</span></code></pre></div>
 <p><strong>LM Studio.</strong> Start the runtime with <code>NEXUS_LMSTUDIO_API=1</code>.</p>
-<p><strong>9router.</strong> Write a small file <code>~/.nexus/router9.json</code>, then start the proxy with <code>NEXUS_ROUTER9=1</code>:</p>
+<p><strong>9router.</strong> Write a small file <code>~/.nexus/router9.json</code>, then start the proxy with <code>--router9</code>. In the desktop app the switch is
+<strong>Settings › Services › NEXUS Proxy › 9router endpoint</strong>; save and restart the proxy. The option and the switch are on the main
+branch since 26 December 2026. Older builds, the public download too, need <code>NEXUS_ROUTER9=1</code> and a proxy started by hand.</p>
 <div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;providers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ollama&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;base_url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;max_output_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4096</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;combos&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;strategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fallback&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;nexus/my-model&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
@@ -200,6 +202,17 @@ OpenAI use <code>http://127.0.0.1:11435/r9/v1</code>.</li>
 <p><code>my-model</code> stands for a name from your model list. Your program uses the model name <code>local</code>; the last line does this for all
 names that begin with <code>claude-</code>. Keep <code>max_output_tokens</code>: Claude Code asks for longer answers than the runtime allows, and
 without this limit it is refused. In the desktop app the page <strong>9router</strong> has texts to copy.</p>
+<p><strong>Another model server beside NEXUS.</strong> The proxy can pass questions on to other servers on this computer, by model name:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-proxy --runtime-url http://127.0.0.1:11436 \
+  --registered-engines <span class="hljs-string">&#x27;[{&quot;label&quot;:&quot;box2&quot;,&quot;url&quot;:&quot;http://127.0.0.1:19360&quot;,&quot;models&quot;:[&quot;tiny-one&quot;]}]&#x27;</span></code></pre></div>
+<p><code>/v1/models</code> and <code>/api/tags</code> of the proxy then list <code>tiny-one</code> too. The runtime has the first word, then these servers, then
+Ollama. The proxy does not translate: the other server must understand the form of your program. If it needs a key, put the list
+with a field <code>token</code> into the variable <code>NEXUS_REGISTERED_ENGINES</code>; the option refuses a key, because other users of the
+computer can read command lines. In the desktop app the list stands under <strong>Settings › Services › NEXUS Proxy</strong>, without
+keys. The app's own chat asks in the Ollama form, so there only a server that understands <code>/api/chat</code> can answer.</p>
+<p><strong>A name of your own for this computer.</strong> The three programs answer only to local names. If you reach them under another name, for
+example through a reverse proxy on the same computer, add it: <code>NEXUS_ALLOWED_HOSTS=&quot;nexus.home.example&quot;</code>. Without it the answer
+is error 403 with the code <code>foreign_host_refused</code>. Add only names that you control.</p>
 <p>With <code>&quot;format&quot;: &quot;openai&quot;</code> (address <code>http://127.0.0.1:11436/v1</code>) the router reported 0 used tokens in our try. The public
 download still needs that form if your program uses tools.</p>
 <h2 id="what-is-different">What is different</h2>
@@ -235,7 +248,8 @@ thoughts stand in the answer text, not in a field of their own.</li>
 </ul>
 <p><strong>The 9router with Gemini</strong> passes on text and function calls, but no pictures, no files and none of Google's own tools. Gemini CLI
 reads the address from <code>GOOGLE_GEMINI_BASE_URL</code>. Start it with <code>-m local</code>. With a Google model name it sends other instructions,
-and the runtime's content check refused them.</p>
+and on 13 December the runtime's content check refused them. One word rule of that check is looser since 26 December; we did not
+try again.</p>
 <h2 id="what-was-tried">What was tried</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -285,7 +299,8 @@ and the runtime's content check refused them.</p>
 <li>Web pages from the internet can't use the three programs, so a chat page on a website can't ask your model (CWE-350, CWE-352,
 CWE-1385). The check on every route is newer than the public download.</li>
 <li>Other programs on your computer can ask freely. With <code>NEXUS_MANAGEMENT_TOKEN</code> set, chat still works without that secret, but
-the switch above and LM Studio's loading and unloading need it. <code>NEXUS_ROUTER9_KEY</code> gives the 9router a key for chat.</li>
+the switch above and LM Studio's loading need it. With the 9router on, every program on this computer can use the services in
+its file. <code>NEXUS_ROUTER9_KEY</code> gives it a key, for a proxy that you start by hand.</li>
 </ul>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
@@ -298,7 +313,7 @@ the switch above and LM Studio's loading and unloading need it. <code>NEXUS_ROUT
 <h2 id="try-it">Try it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ./models
 curl http://127.0.0.1:11436/v1/models
-NEXUS_ROUTER9=1 nexus-proxy
+nexus-proxy --router9
 ANTHROPIC_BASE_URL=http://127.0.0.1:11435/r9 ANTHROPIC_AUTH_TOKEN=unused claude</code></pre></div>
 <p>Use one terminal window for each program. The last two lines need the file above and are written for Linux and Mac. More:
 <a href="../tutorials/first-chat.html">your first chat</a>.</p>
