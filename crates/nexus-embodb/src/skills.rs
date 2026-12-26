@@ -32,7 +32,7 @@ use std::path::Path;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::atlas::{Action, Atlas};
+use crate::atlas::{Action, Atlas, TypingDetour};
 use crate::irreversible::target_irreversible;
 use crate::store::{now_ms, open_db, open_memory, random_token, sha256_hex, sq, EmbError};
 
@@ -150,7 +150,7 @@ pub enum Typing {
     #[default]
     Ask,
     /// Put it into the skill, on its screen, in the order in which it was first recorded (a step that a pack brought
-    /// first keeps the place it got there); each gets a parameter. Text that opened another screen, from which a step
+    /// first keeps the place it got there); each gets a parameter. Text that opened another screen, from which steps
     /// led back (a list of suggestions), cannot be put in: it is named in [`Compiled::left_out`].
     Include,
     /// Leave it out and name it in [`Compiled::left_out`].
@@ -243,19 +243,22 @@ fn beside(
     atlas: &Atlas,
     from: &str,
     own: &Action,
-) -> Result<(Vec<(Action, i64, i64)>, Vec<(Action, String)>), EmbError> {
+) -> Result<(Vec<(Action, i64, i64)>, Vec<TypingDetour>), EmbError> {
     let mut loops = atlas.local_loops(from)?;
     loops.retain(|(a, ..)| a != own);
     let mut detours = atlas.local_typing_detours(from)?;
-    detours.retain(|(a, _)| a != own && !loops.iter().any(|(l, ..)| l == a));
+    detours.retain(|d| d.action != *own && !loops.iter().any(|(l, ..)| *l == d.action));
     Ok((loops, detours))
 }
 
 /// Whether text was typed on screen `from` that a route with the step `own` there does not hold: [`Typing::Ask`]
 /// refuses then.
+///
+/// Text with a longer way back than one step does not count here: a search that opened its results, from which the agent
+/// came back later, looks the same, and nearly every screen has such a field. The compile names it instead.
 pub(crate) fn text_beside(atlas: &Atlas, from: &str, own: &Action) -> Result<bool, EmbError> {
     let (loops, detours) = beside(atlas, from, own)?;
-    Ok(!detours.is_empty() || loops.iter().any(|(a, ..)| a.kind == "type"))
+    Ok(detours.iter().any(|d| d.straight_back) || loops.iter().any(|(a, ..)| a.kind == "type"))
 }
 
 /// Skill names: 1..64 of `A-Z a-z 0-9 . _ -`. Errors: `bad_name`.
@@ -420,12 +423,12 @@ impl SkillLibrary {
                 return Err(EmbError("typing_left_out"));
             }
             let (loops, detours) = beside(atlas, &s.from, &s.action)?;
-            for (action, to) in detours {
+            for d in detours {
                 if left_out.len() < MAX_STEPS {
                     left_out.push(LeftOut {
                         state: s.from.clone(),
-                        action,
-                        to: Some(to),
+                        action: d.action,
+                        to: Some(d.to),
                     });
                 }
             }

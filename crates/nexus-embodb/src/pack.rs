@@ -63,7 +63,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::atlas::{Atlas, AtlasImport, AtlasSegment};
-use crate::skills::SkillLibrary;
+use crate::skills::{Skill, SkillLibrary};
 use crate::store::{now_ms, sha256_hex, EmbError};
 
 /// Format label.
@@ -304,8 +304,46 @@ pub(crate) fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
     v.try_into().ok()
 }
 
+/// Whether every screen of `s` belongs to one of `apps`, as far as `atlas` knows the screens. Only an `open` step leads from
+/// one app to another ([`Atlas::record`] refuses any other), so a skill without one stays in its own app even when its
+/// screens are not in the map.
+///
+/// Security: the pack then names no screen of an app that the person did not choose (CWE-200).
+fn stays_in(atlas: Option<&Atlas>, s: &Skill, apps: &[String]) -> Result<bool, EmbError> {
+    let ends = [&s.start_state, &s.goal_state].into_iter();
+    let on_the_way = s.steps.iter().flat_map(|x| [&x.expect_from, &x.expect_to]);
+    let mut all_known = true;
+    for id in ends.chain(on_the_way) {
+        match atlas.map_or(Ok(None), |a| a.app_of(id))? {
+            Some(app) if !apps.contains(&app) => return Ok(false),
+            Some(_) => {}
+            None => all_known = false,
+        }
+    }
+    Ok(all_known || s.steps.iter().all(|x| x.action.kind != "open"))
+}
+
+/// The skills of this machine for `apps` that [`export`] leaves out, by name: they touch a screen of an app that is not in
+/// `apps`, or open an app while the map that says which one is missing. No import could use them without that screen.
+///
+/// Errors: `store`.
+pub fn skills_left_out(
+    atlas: Option<&Atlas>,
+    skills: &SkillLibrary,
+    apps: &[String],
+) -> Result<Vec<String>, EmbError> {
+    let mut names = Vec::new();
+    for s in skills.list(None)? {
+        if apps.contains(&s.app) && !skills.is_peer(&s.name)? && !stays_in(atlas, &s, apps)? {
+            names.push(s.name);
+        }
+    }
+    Ok(names)
+}
+
 /// Builds and signs a pack for `apps` from what THIS machine learned (imported states, edges and skills are left
-/// out, so nothing is re-published under this machine's key).
+/// out, so nothing is re-published under this machine's key). A skill that touches a screen of another app stays here too
+/// ([`skills_left_out`]), as the step into it does.
 ///
 /// * `atlas` - source of the atlas segment (`None` leaves it out).
 /// * `skills` - source of the skills segment; only skills of `apps` are packed (`None` leaves it out).
@@ -339,8 +377,9 @@ pub fn export(
         let mut out = SkillsSegment::default();
         for app in apps {
             for s in lib.list(Some(app))? {
-                // SECURITY: only skills compiled here; a peer's skill is never re-published under this key.
-                if lib.is_peer(&s.name)? {
+                // SECURITY: only skills compiled here; a peer's skill is never re-published under this key. And none
+                // that names a screen of an app that was not chosen (CWE-200).
+                if lib.is_peer(&s.name)? || !stays_in(atlas, &s, apps)? {
                     continue;
                 }
                 out.skills.push(lib.export(&s.name)?);

@@ -507,3 +507,138 @@ fn the_tools_ask_and_name_what_is_left_out() {
     .unwrap();
     assert_eq!(next["action"]["target"], "button:New");
 }
+
+/// The way back from the text can have more than one step (pick from a list, then confirm). The compile does not stop
+/// then, because a search that opened its results looks the same, but it names the text.
+#[test]
+fn text_that_comes_back_after_more_steps_is_named() {
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    let see = |title: &str| a.observe_tree("mail", &screen(title, &["Go"])).unwrap().id;
+    let (list, picked, found) = (see("People"), see("Picked"), see("Found"));
+    let (to, search) = (act("type", "edit:To"), act("type", "edit:Search"));
+    for _ in 0..3 {
+        a.record(&ids[1], &to, &list, true).unwrap();
+        a.record(&list, &act("click", "row:Ann"), &picked, true)
+            .unwrap();
+        a.record(&picked, &act("click", "button:OK"), &ids[1], true)
+            .unwrap();
+        a.record(&ids[1], &act("click", "button:Send"), &ids[2], true)
+            .unwrap();
+        // Text that nothing led back from is another way, not a part of this one.
+        a.record(&ids[1], &search, &found, true).unwrap();
+    }
+    // A way back that did not work is none.
+    a.record(&found, &act("click", "button:Back"), &ids[1], false)
+        .unwrap();
+    let c = SkillLibrary::memory()
+        .unwrap()
+        .compile_with(&a, "send", &ids[1], &ids[2], 3, None, Typing::Ask)
+        .unwrap();
+    assert_eq!(c.skill.steps.len(), 1);
+    assert_eq!(
+        serde_json::to_value(&c).unwrap()["left_out"],
+        serde_json::json!([{"state": ids[1], "action": to, "to": list}])
+    );
+}
+
+/// The person chooses which apps a pack shows (CWE-200). A skill that goes into another app would name a screen of it, and
+/// no import could use it without that screen.
+#[test]
+fn a_skill_that_touches_an_app_that_was_not_chosen_stays_here() {
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    let web = a.observe_tree("web", &screen("Page", &[])).unwrap().id;
+    for _ in 0..3 {
+        a.record(&ids[0], &act("click", "button:New"), &ids[1], true)
+            .unwrap();
+        a.record(&ids[1], &act("open", "app:web"), &web, true)
+            .unwrap();
+        a.record(&web, &act("open", "app:mail"), &ids[2], true)
+            .unwrap();
+    }
+    let lib = SkillLibrary::memory().unwrap();
+    lib.compile(&a, "write", &ids[0], &ids[1], 3).unwrap();
+    lib.compile(&a, "look-up", &ids[0], &web, 3).unwrap();
+    // The other app is only on the way: it begins and ends in the mail.
+    lib.compile(&a, "round", &ids[0], &ids[2], 3).unwrap();
+    let k = key();
+    let skills = |atlas: Option<&Atlas>, apps: &[&str]| {
+        let apps: Vec<String> = apps.iter().map(|s| s.to_string()).collect();
+        let p = pack::export(atlas, Some(&lib), &apps, false, &k, None).unwrap();
+        let text = p.segments["skills"].clone();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let names: Vec<String> = v["skills"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["skill"]["name"].as_str().unwrap().to_string())
+            .collect();
+        (names, text.contains(&web))
+    };
+    assert_eq!(
+        skills(Some(&a), &["mail"]),
+        (vec!["write".to_string()], false)
+    );
+    assert_eq!(skills(Some(&a), &["mail", "web"]).0.len(), 3);
+    // Without the map nobody can say where an `open` step leads: such a skill stays here too.
+    assert_eq!(skills(None, &["mail"]), (vec!["write".to_string()], false));
+}
+
+/// Names of screens are a person's words (CWE-359): one that came from another machine is not shared under this
+/// machine's key, whatever `include_labels` says, until the person here names the screen.
+#[test]
+fn a_name_that_a_peer_gave_is_not_shared() {
+    let first = Atlas::memory().unwrap();
+    let ids = mail(&first);
+    first.label(&ids[0], "anns-inbox").unwrap();
+    first.label(&ids[1], "write").unwrap();
+    let apps = ["mail".to_string()];
+    let k = key();
+    let p = pack::export(Some(&first), None, &apps, true, &k, None).unwrap();
+    assert!(p.segments["atlas"].contains("anns-inbox"));
+
+    let dir = scratch("labels");
+    let path = dir.join("atlas.db");
+    let here = Atlas::open(&path).unwrap();
+    let trusted = [pack::public_key_hex(&k)];
+    let got = pack::import(&p, &trusted, None, Some(&here), None, None).unwrap();
+    assert_eq!(got.atlas.unwrap().labels_added, 2);
+    // This machine then sees the same screens itself, so it shares them, but not with the other person's words.
+    mail(&here);
+    here.label(&ids[2], "my-sent").unwrap();
+    let share = |a: &Atlas| {
+        let p = pack::export(Some(a), None, &apps, true, &k, None).unwrap();
+        p.segments["atlas"].clone()
+    };
+    let out = share(&here);
+    assert!(
+        out.contains("my-sent") && !out.contains("anns-inbox"),
+        "{out}"
+    );
+    // Named here, with the same word or another one, it is this person's name.
+    here.label(&ids[1], "write").unwrap();
+    assert!(share(&here).contains("\"write\""));
+
+    // A file in which an older version took names from others does not say whose they are: none of them is shared, and
+    // nothing is deleted.
+    drop(here);
+    let con = rusqlite::Connection::open(&path).unwrap();
+    con.execute_batch(
+        "DROP TABLE IF EXISTS peer_labels;
+         INSERT INTO states VALUES('00000000000000000000000000000000','mail','tree',NULL,1,NULL,0,1,1);",
+    )
+    .unwrap();
+    drop(con);
+    let here = Atlas::open(&path).unwrap();
+    let out = share(&here);
+    assert!(
+        !out.contains("my-sent") && !out.contains("anns-inbox"),
+        "{out}"
+    );
+    assert_eq!(here.labels("mail").unwrap().len(), 3);
+    here.label(&ids[2], "my-sent").unwrap();
+    assert!(share(&here).contains("my-sent"));
+    drop(here);
+    let _ = std::fs::remove_dir_all(&dir);
+}

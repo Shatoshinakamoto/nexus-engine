@@ -84,6 +84,16 @@ const PEER_SCHEMA: &str =
     "CREATE TABLE IF NOT EXISTS peer_edges(from_id TEXT NOT NULL, action TEXT NOT NULL,
   to_id TEXT NOT NULL, PRIMARY KEY(from_id, action, to_id));";
 
+/// Screens whose name came from a peer pack. Such a name is another person's word and is never shared under this machine's
+/// key (CWE-359). In a file of an older version that holds traces of an import, nobody can say who gave a name, so every
+/// name there counts as a peer's until the person gives it again; nothing is deleted. One transaction, so a program that is
+/// stopped here leaves either the old file or the marked one.
+const PEER_LABELS_SCHEMA: &str = "BEGIN IMMEDIATE;
+CREATE TABLE IF NOT EXISTS peer_labels(id TEXT PRIMARY KEY);
+INSERT OR IGNORE INTO peer_labels(id) SELECT id FROM states WHERE label IS NOT NULL
+  AND (EXISTS(SELECT 1 FROM peer_edges) OR EXISTS(SELECT 1 FROM states WHERE seen=0));
+COMMIT;";
+
 /// One node of an accessibility tree, as an agent sends it.
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct UiNode {
@@ -164,6 +174,17 @@ pub struct Route {
     pub steps: Vec<Step>,
     /// Product of the step reliabilities: the estimated chance the whole route works.
     pub probability: f64,
+}
+
+/// Text that was typed on a screen and opened another one, from which steps led back ([`Atlas::local_typing_detours`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypingDetour {
+    /// The `type` step.
+    pub action: Action,
+    /// The screen that it opened.
+    pub to: String,
+    /// One step led back from there; otherwise the way back has more steps.
+    pub straight_back: bool,
 }
 
 /// Counts for a status display.
@@ -387,9 +408,17 @@ impl Atlas {
         })
     }
 
-    /// Adds the EMB-15 `peer_edges` table (edges that came from a peer pack) to new and older files alike.
+    /// Adds the EMB-15 tables `peer_edges` and `peer_labels` (what came from a peer pack) to new and older files alike.
     fn with_peer_table(a: Atlas) -> Result<Self, EmbError> {
         a.con.execute_batch(PEER_SCHEMA).map_err(sq)?;
+        let marked = a
+            .con
+            .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='peer_labels'")
+            .and_then(|mut st| st.exists([]))
+            .map_err(sq)?;
+        if !marked {
+            a.con.execute_batch(PEER_LABELS_SCHEMA).map_err(sq)?;
+        }
         Ok(a)
     }
 
@@ -553,6 +582,10 @@ impl Atlas {
         }
         self.con
             .execute("UPDATE states SET label=?2 WHERE id=?1", params![id, label])
+            .map_err(sq)?;
+        // Given here, so it is this person's own name. Last on purpose: stopped before it, the name is not shared.
+        self.con
+            .execute("DELETE FROM peer_labels WHERE id=?1", [id])
             .map_err(sq)?;
         Ok(())
     }
@@ -774,39 +807,89 @@ impl Atlas {
         rows.collect::<Result<Vec<_>, _>>().map_err(sq)
     }
 
-    /// Texts that THIS machine typed on screen `from` with success and that opened another screen, from which a step of
-    /// this machine led straight back (a list of suggestions under a field): the action and that other screen, each
-    /// action once, in the order of [`Atlas::local_loops`]. A route passes over them in the same way, because it reaches
-    /// its goal without them.
+    /// Texts that THIS machine typed on screen `from` with success and that opened another screen, from which steps of
+    /// this machine led back (a list of suggestions under a field), each action once, in the order of
+    /// [`Atlas::local_loops`]. A route passes over them in the same way, because it reaches its goal without them. Text
+    /// that nothing led back from is not listed: it is another way, not a part of one that goes on from `from`.
     ///
-    /// Security: what only a peer has shown is not listed (EMB-15, CWE-345).
-    pub fn local_typing_detours(&self, from: &str) -> Result<Vec<(Action, String)>, EmbError> {
+    /// Security: what only a peer has shown is not listed, neither the text nor the way back (EMB-15, CWE-345).
+    pub fn local_typing_detours(&self, from: &str) -> Result<Vec<TypingDetour>, EmbError> {
         let mut st = self
             .con
             .prepare(
-                "SELECT e.action, e.to_id FROM edges e
+                "SELECT e.action, e.to_id,
+                        EXISTS(SELECT 1 FROM edges b WHERE b.from_id=e.to_id AND b.to_id=?1 AND b.ok>0
+                               AND NOT EXISTS(SELECT 1 FROM peer_edges q
+                                              WHERE q.from_id=b.from_id AND q.action=b.action AND q.to_id=b.to_id))
+                 FROM edges e
                  WHERE e.from_id=?1 AND e.to_id<>?1 AND e.ok>0 AND e.action LIKE 'type|%'
                    AND NOT EXISTS(SELECT 1 FROM peer_edges p
                                   WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)
-                   AND EXISTS(SELECT 1 FROM edges b WHERE b.from_id=e.to_id AND b.to_id=?1 AND b.ok>0
-                              AND NOT EXISTS(SELECT 1 FROM peer_edges q
-                                             WHERE q.from_id=b.from_id AND q.action=b.action AND q.to_id=b.to_id))
                  ORDER BY e.rowid",
             )
             .map_err(sq)?;
         let rows = st
             .query_map([from], |r| {
-                Ok((Action::from_key(&r.get::<_, String>(0)?), r.get(1)?))
+                Ok(TypingDetour {
+                    action: Action::from_key(&r.get::<_, String>(0)?),
+                    to: r.get(1)?,
+                    straight_back: r.get(2)?,
+                })
             })
             .map_err(sq)?;
-        let mut found: Vec<(Action, String)> = Vec::new();
+        let mut found: Vec<TypingDetour> = Vec::new();
+        // The screens that have a way back of any length: looked up once, and only when a text needs it.
+        let mut with_way_back: Option<HashSet<String>> = None;
         for row in rows {
-            let (action, to) = row.map_err(sq)?;
-            if !found.iter().any(|(a, _)| *a == action) {
-                found.push((action, to));
+            let one = row.map_err(sq)?;
+            if !one.straight_back {
+                if with_way_back.is_none() {
+                    with_way_back = Some(self.local_ways_to(from)?);
+                }
+                if !with_way_back.as_ref().is_some_and(|w| w.contains(&one.to)) {
+                    continue;
+                }
+            }
+            // The same field can open several screens: the one with the short way back says the most.
+            match found.iter_mut().find(|d| d.action == one.action) {
+                None => found.push(one),
+                Some(d) if one.straight_back && !d.straight_back => *d = one,
+                Some(_) => {}
             }
         }
         Ok(found)
+    }
+
+    /// The screens from which steps of this machine that worked lead to screen `goal`, over any number of steps. Every
+    /// edge is read once and every screen is entered once, so a circle ends.
+    ///
+    /// Security: a peer's claim is no way back (EMB-15, CWE-345).
+    fn local_ways_to(&self, goal: &str) -> Result<HashSet<String>, EmbError> {
+        let mut st = self
+            .con
+            .prepare(
+                "SELECT DISTINCT e.to_id, e.from_id FROM edges e WHERE e.ok>0
+                   AND NOT EXISTS(SELECT 1 FROM peer_edges p
+                                  WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)",
+            )
+            .map_err(sq)?;
+        let rows = st
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .map_err(sq)?;
+        let mut into: HashMap<String, Vec<String>> = HashMap::new();
+        for row in rows {
+            let (to, from) = row.map_err(sq)?;
+            into.entry(to).or_default().push(from);
+        }
+        let (mut seen, mut next) = (HashSet::new(), vec![goal.to_string()]);
+        while let Some(at) = next.pop() {
+            for from in into.remove(&at).unwrap_or_default() {
+                if seen.insert(from.clone()) {
+                    next.push(from);
+                }
+            }
+        }
+        Ok(seen)
     }
 
     /// The app of a state, `None` when unknown.
@@ -850,7 +933,8 @@ impl Atlas {
     /// holds both ends of every step, or every import refuses it as a whole.
     ///
     /// Security: ids, picture hashes, node counts and action selectors only (screen text is never stored, CWE-359).
-    /// Labels are the person's own words, so they go only when `include_labels` is set. Typed text is never in
+    /// Labels are the person's own words, so they go only when `include_labels` is set, and never one that came from a
+    /// peer or whose origin an older file does not say ([`Atlas::labels_not_own`]). Typed text is never in
     /// the atlas (a `type` action names only the field), so none can leave (CWE-200).
     ///
     /// Errors: `bad_app`, `too_large`, `store`.
@@ -865,7 +949,10 @@ impl Atlas {
             let mut st = self
                 .con
                 .prepare(
-                    "SELECT id, source, dhash, nodes, label FROM states WHERE app=?1 AND seen>0 ORDER BY id",
+                    // SECURITY: another person's word is left out here, whatever the caller asks for (CWE-359).
+                    "SELECT id, source, dhash, nodes,
+                            CASE WHEN id IN (SELECT id FROM peer_labels) THEN NULL ELSE label END
+                     FROM states WHERE app=?1 AND seen>0 ORDER BY id",
                 )
                 .map_err(sq)?;
             let rows = st
@@ -923,6 +1010,26 @@ impl Atlas {
             return Err(EmbError("too_large"));
         }
         Ok(seg)
+    }
+
+    /// How many names of screens [`Atlas::export_peer`] leaves out for `apps` although labels are shared, because they came
+    /// from other machines or the file does not say who gave them. Naming a screen again makes the name this person's own.
+    ///
+    /// Errors: `store`.
+    pub fn labels_not_own(&self, apps: &[String]) -> Result<usize, EmbError> {
+        let mut st = self
+            .con
+            .prepare(
+                "SELECT COUNT(*) FROM states WHERE app=?1 AND seen>0 AND label IS NOT NULL
+                   AND id IN (SELECT id FROM peer_labels)",
+            )
+            .map_err(sq)?;
+        let apps: HashSet<&String> = apps.iter().collect();
+        let mut n = 0i64;
+        for app in apps {
+            n += st.query_row([app], |r| r.get::<_, i64>(0)).map_err(sq)?;
+        }
+        Ok(usize::try_from(n).unwrap_or(0))
     }
 
     /// Merges a verified peer atlas segment (EMB-14/15). Everything is checked before anything is written, and
@@ -1012,6 +1119,11 @@ impl Atlas {
                         params![s.id, l, s.app],
                     )
                     .map_err(sq)?;
+                if n == 1 {
+                    // SECURITY: never shared again under this machine's key (CWE-359).
+                    tx.execute("INSERT OR IGNORE INTO peer_labels(id) VALUES(?1)", [&s.id])
+                        .map_err(sq)?;
+                }
                 out.labels_added += n;
             }
         }
