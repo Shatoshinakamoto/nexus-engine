@@ -623,19 +623,6 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/open-knowledge/sql-check",
     body: pick(obj(b), ["query"]),
   }),
-  // KNOW-15..21 (Section A-8): the open library. SECURITY: documented keys only (CWE-20, CWE-915) and an allow-list
-  // of operations; the runtime is off until the person turns it on (libraryConfigSet is sensitive), starts every
-  // download from the source's own record (a caller cannot send an item or a link, CWE-345, CWE-918) and checks
-  // every value again.
-  libraryConfig: () => ({ method: "GET", path: "/v1/nexus/library/config" }),
-  libraryConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/library/config", body: pick(obj(b), LIBRARY_CONFIG_KEYS) }),
-  librarySources: () => ({ method: "GET", path: "/v1/nexus/library/sources" }),
-  libraryItems: () => ({ method: "GET", path: "/v1/nexus/library/items" }),
-  libraryOp: (b) => {
-    const o = obj(b);
-    if (typeof o.op !== "string" || !LIBRARY_OPS.includes(o.op)) throw new Error("Invalid library operation");
-    return { method: "POST", path: "/v1/nexus/library/op", body: pick(o, LIBRARY_KEYS) };
-  },
   // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
   sharePack: (b) => ({
     method: "POST",
@@ -780,6 +767,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     const o = obj(b);
     if (typeof o.op !== "string" || !CATDB_OPS.includes(o.op)) throw new Error("Invalid catdb operation");
     return { method: "POST", path: "/v1/nexus/catdb/op", body: pick(o, CATDB_KEYS) };
+  },
+  // KNOW-15..21 (Section A-8): the open library. SECURITY: documented keys only (CWE-20, CWE-915) and an allow-list
+  // of operations; the runtime is off until the person turns it on (libraryConfigSet is sensitive), starts every
+  // download from the source's own record (a caller cannot send an item or a link, CWE-345, CWE-918) and checks
+  // every value again.
+  libraryConfig: () => ({ method: "GET", path: "/v1/nexus/library/config" }),
+  libraryConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/library/config", body: pick(obj(b), LIBRARY_CONFIG_KEYS) }),
+  librarySources: () => ({ method: "GET", path: "/v1/nexus/library/sources" }),
+  libraryItems: () => ({ method: "GET", path: "/v1/nexus/library/items" }),
+  libraryOp: (b) => {
+    const o = obj(b);
+    if (typeof o.op !== "string" || !LIBRARY_OPS.includes(o.op)) throw new Error("Invalid library operation");
+    return { method: "POST", path: "/v1/nexus/library/op", body: pick(o, LIBRARY_KEYS) };
   },
   // Site learning (docs/features/site-learning.md). SECURITY: an allow-list of operations and documented keys only
   // (CWE-20, CWE-915); settings go to the runtime's narrow merge route, which cannot touch private-host exceptions,

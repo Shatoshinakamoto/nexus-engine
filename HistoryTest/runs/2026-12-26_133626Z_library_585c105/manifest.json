@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3945c006a36b79438f3c8aed3538f05e64e034727d052742de2408f856a4a32a",
+   "size": 1783
+  },
+  "command.txt": {
+   "sha256": "93bfb0db443eae11b7b3007668260ef7210abb50d6c38338a6dcbd4aad5743d8",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "0d9d4174680a91870ea2c97b34016aaafd133d6772d2f1ecad15576d9a6698f4",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "09701595f0a280ec3e857161d0bcc6432d497ee11c1a53dc81b9603bfbf853f5",
+   "size": 1217
+  },
+  "results/summary.txt": {
+   "sha256": "5295ec194abe57d9c40c3ee6c71914b6a55be910d3a8c585bb65e0a696c6f4ac",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "claude/project-thread-68pavo",
+  "collected_utc": "",
+  "commit": "585c10539903afa0b87abc03a7cd2ff3c9b5d3d0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T13:36:26Z",
+  "dirty": false,
+  "duration_s": 412.5,
+  "exit_code": 101,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_133626Z_library_585c105",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 736,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Build a public book and dataset library",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Open library: unit, lint, desktop and docs checks (KNOW-13..23)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
