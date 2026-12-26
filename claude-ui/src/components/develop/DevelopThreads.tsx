@@ -1439,6 +1439,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             type="file"
             multiple
             className="sr-only"
+            tabIndex={-1}
             aria-label="Attach files"
             accept="image/*,.md,.txt,.rs,.ts,.tsx,.js,.jsx,.mjs,.py,.json,.toml,.yaml,.yml,.csv,.html,.css,.sh,.ps1,.go,.java,.c,.h,.cpp,.hpp,.sql,.xml,.log"
             onChange={(e) => {

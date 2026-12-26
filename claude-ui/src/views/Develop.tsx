@@ -280,7 +280,8 @@ export function DevelopView() {
         star={(what, id, starred) => void act(what === "project" ? "projectUpdate" : "threadUpdate", { id, starred })}
       />
       ) : null}
-      <main className="dev-stage">
+      {/* Not a second <main>: the shell has the one of the page (screen readers jump to it). */}
+      <section aria-label="Open tab" className="dev-stage">
         <div className="dev-stagebar row small">
           <Button size="sm" variant="ghost" icon="panel" aria-pressed={railOpen} label={railOpen ? "Hide sidebar (Ctrl+B)" : "Show sidebar (Ctrl+B)"} onClick={() => setRailOpen((v) => !v)} />
           <span style={{ flex: 1 }} />
@@ -351,7 +352,7 @@ export function DevelopView() {
             <Badge tone="neutral">Routing</Badge> appears when a P2P-AI gateway connection is on (Connections) or you turn on dev-orchestrator mode in the project&apos;s Settings.
           </p>
         ) : null}
-      </main>
+      </section>
     </div>
   );
 }

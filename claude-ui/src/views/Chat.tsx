@@ -883,6 +883,7 @@ export function ChatView() {
               accept="image/*"
               multiple
               className="sr-only"
+              tabIndex={-1}
               aria-label="Attach image"
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []).slice(0, MAX_IMAGES_PER_MESSAGE);

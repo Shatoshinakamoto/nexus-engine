@@ -41,10 +41,24 @@ a {
   color: var(--accent-text);
 }
 
+/* The line is an outline, not only a shadow: a card or a filled button has a shadow of its own that wins over this one, and
+   Windows high contrast removes every shadow (WCAG 2.4.7, 1.4.11; found by tests/keyboard-walk.mjs). */
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
   box-shadow: var(--focus);
   border-radius: var(--r-sm);
+}
+
+@media (forced-colors: active) {
+  /* These fields draw their ring with a shadow and a border color, which high contrast mode replaces. */
+  .input:focus-visible,
+  .select:focus-visible,
+  .textarea:focus-visible,
+  .combo:focus-within,
+  .composer-box:focus-within {
+    outline: 2px solid Highlight;
+  }
 }
 
 ::selection {
@@ -2117,10 +2131,6 @@ button.unstyled {
   overflow: auto;
 }
 
-.help-article:focus {
-  outline: none;
-}
-
 .doc {
   max-width: 78ch;
   line-height: 1.65;
@@ -2312,7 +2322,7 @@ button.unstyled {
 }
 
 /* The step heading takes focus only so a screen reader announces the new step (WCAG 2.4.3). It is not a
-   control and is not in the tab order, so it shows no focus ring (the ring is a box-shadow, see :focus-visible). */
+   control and is not in the tab order, so it shows no focus ring (see :focus-visible). */
 .wizard-title h2:focus {
   outline: none;
   box-shadow: none;

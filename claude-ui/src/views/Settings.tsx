@@ -1347,6 +1347,7 @@ function Backup() {
               type="file"
               accept="application/json,.json"
               className="sr-only"
+              tabIndex={-1}
               aria-label="Settings file"
               onChange={(e) => {
                 const f = e.target.files?.[0];
