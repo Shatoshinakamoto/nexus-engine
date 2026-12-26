@@ -25,7 +25,7 @@ like practising on a toy house. Do not expect a clever model at the end.
 | Part | State | How to use it |
 |---|---|---|
 | Growing | Runs only when you start it | `nexus-runtime grow` |
-| Limits for growing | Keep 10 GiB free. No other limit | `nexus-runtime growth-limits` shows and sets them |
+| Limits for growing, since 26 December 2026 (main branch) also for merging | Keep 10 GiB free. No other limit | `nexus-runtime growth-limits` shows and sets them |
 | Training an add-on | Runs only when you start it, on the processor | `nexus-runtime train-lora` |
 | An add-on in the server | Off until you enable one | `nexus-runtime generations add` with `--enable` |
 
@@ -118,8 +118,9 @@ text file with Notepad:
 echo '{"prompt": "Tell me about the robot.", "answer": "The robot is named Nexo. Nexo lived in a red box and ate green pancakes."}' > lessons.jsonl
 ```
 
-`--policy f16` keeps the numbers nearly exact. Always name a policy: without it `compile` packs the model so tightly that
-its answers suffer.
+`--policy f16` keeps the numbers nearly exact. Always name a policy if you use the public download: without it `compile` packs
+the model so tightly that its answers suffer. On the main branch since 26 December 2026 the choice without a policy is `q8_0`,
+which keeps them close.
 ::::
 
 ::::step Train the add-on

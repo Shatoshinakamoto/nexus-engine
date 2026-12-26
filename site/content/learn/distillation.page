@@ -29,7 +29,7 @@ Distillation means that a small model learns from the answers of a stronger one.
 |---|---|---|
 | One lesson by hand | Runs only when you call it | `nexus-runtime distil` |
 | Automatic lessons | Off by default, experimental | `nexus-runtime distil-auto --config FILE` with `level` set to `suggest` (only says what is next) or `local` (trains). It does one step, or repeats with `--every-minutes N` |
-| Automatic training on Windows and macOS | Stops with `power_unknown`, not tested | Set `require_ac_power` to `false` in the same file |
+| Automatic training on Windows and macOS | Not tested. On macOS it stops with `power_unknown`, in the download on Windows too. The main branch since 26 December 2026 reads the power state of Windows, so it should start there on mains power | To skip the check, set `require_ac_power` to `false` in the same file |
 | Check of real answers after a lesson | Off by default | `--check-answers N`, or `check_answers` in the settings |
 | Signed records | Written only when you call it, or by automatic lessons | `nexus-distil plan` and `nexus-distil result` |
 | Using a new adapter | Off until you name it | `--adapter FILE` with `nexus-runtime run` |

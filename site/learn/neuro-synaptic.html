@@ -122,6 +122,8 @@ runtime restarts.</p>
 </tr>
 </tbody>
 </table></div>
+<p>The documents also name <code>tpred</code>, a level with trained predictors. No model has them. On the main branch since 26 December 2026
+<code>tpred</code> is refused with that reason, before that it was accepted and did nothing.</p>
 <h2 id="how-it-works-step-by-step">How it works, step by step</h2>
 <ol>
 <li>For each word, the runtime compares the inputs of the multiplication by size and keeps the largest share.</li>
@@ -274,8 +276,9 @@ measurably worse.</li>
 <li>It is not made for long prompts. With the gate or expert mass on, the feed-forward part of a prompt is calculated one
 word piece at a time, without the grouping that normally speeds this up.</li>
 <li>It is not a copy of a brain. The name describes the idea of quiet neurons and nothing more.</li>
-<li>It does not make a model smaller. The second copy of the weights needs <strong>more</strong> memory, and it stays until the model
-is unloaded, also after you switch the gate off.</li>
+<li>It does not make a model smaller. The second copy of the weights needs <strong>more</strong> memory. On the main branch since
+26 December 2026 it is given back when you switch the gate off, and built again when you switch it on, which makes the
+first words slower. In the public download it stays until the model is unloaded.</li>
 <li>The perplexity texts were short, from about 200 to 1,024 word pieces. Test with your own questions.</li>
 <li>No archived run covers <code>sffn</code>, <code>sdown</code> or <code>pred</code> for an ordinary model on Windows.</li>
 </ul>

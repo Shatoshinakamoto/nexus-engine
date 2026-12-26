@@ -88,6 +88,11 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 <td><a href="../api/runtime.html">HTTP API</a></td>
 </tr>
 <tr>
+<td>AppContainer</td>
+<td>A cage that Windows itself offers for a program. A program in it cannot, for example, read your personal files. On Windows, NEXUS uses it for Python and JavaScript code blocks and for the document converter (main branch since 25 December 2026)</td>
+<td><a href="sandbox-and-mcp-security.html">Sandbox guide</a></td>
+</tr>
+<tr>
 <td>Archived run</td>
 <td>A test whose description and results are kept in the folder <code>HistoryTest/runs</code> of the source code. The numbers on this site link to such runs</td>
 <td><a href="benchmark-scores.html">Benchmark scores</a></td>
@@ -124,7 +129,7 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 </tr>
 <tr>
 <td>Content gate</td>
-<td>A check of prompts and answers in the runtime. Its rule against sexual content about minors cannot be switched off. Streamed text is checked before it is sent</td>
+<td>A check of the prompts and answers that go through the web addresses of the runtime. Its rule against sexual content about minors cannot be switched off. Streamed text is checked before it is sent</td>
 <td><a href="../tutorials/streaming-chat.html">Streaming</a></td>
 </tr>
 <tr>
@@ -350,7 +355,7 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 <tbody>
 <tr>
 <td>Offline Mode</td>
-<td>A switch of the runtime. While it is on, the runtime refuses its own searches and downloads on the internet. It is on again after every start of the runtime</td>
+<td>A switch of the runtime. While it is on, the runtime refuses its own searches and downloads on the internet. It is on again after every start of the runtime. While the safety switch <strong>Strict Offline Mode</strong> is on, it cannot be switched off (main branch since 26 December 2026)</td>
 <td><a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a></td>
 </tr>
 <tr>
@@ -431,6 +436,11 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 </thead>
 <tbody>
 <tr>
+<td>Safeguard</td>
+<td>A rule in a list of 24 in the runtime, most with a switch. The runtime acts on some of them by itself. Others it only stores, to answer a program that asks</td>
+<td><a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a></td>
+</tr>
+<tr>
 <td>safetensors</td>
 <td>A file format that holds only numbers and no program code. Models on Hugging Face often use it</td>
 <td><a href="file-formats.html">File formats</a></td>
@@ -472,7 +482,7 @@ bottom: look up a word when you meet it. Words in <code>this type</code> are fil
 </tr>
 <tr>
 <td>Swarm</td>
-<td>Computers that share pieces of the same model with each other. Off by default</td>
+<td>Computers that share pieces of the same model with each other or work on it together. Off by default. Offering your own model files has a switch of its own</td>
 <td><a href="peer-swarm.html">Peer swarm</a></td>
 </tr>
 <tr>

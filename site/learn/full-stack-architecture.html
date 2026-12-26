@@ -114,7 +114,7 @@ so when nobody does.</p>
 <td><code>nexus-router9</code></td>
 <td><code>127.0.0.1:20129</code>, or another that you choose</td>
 <td>You</td>
-<td>Optional. The same code can run inside the proxy with <code>NEXUS_ROUTER9=1</code></td>
+<td>Optional. The same code can run inside the proxy with <code>NEXUS_ROUTER9=1</code>, or with <code>--router9</code> on the main branch since 26 December 2026</td>
 </tr>
 <tr>
 <td><code>nexus-stuns</code></td>
@@ -173,7 +173,7 @@ builds. &quot;Used by&quot; names other crates that call it, not tests.</p>
 <td><code>gpu-backends</code></td>
 <td>Lists graphics cards and computes on them</td>
 <td><code>nexus-gpu-bench</code></td>
-<td>runtime. It lists cards in every build, and computes through this crate only with the build feature <code>gpu-backends</code></td>
+<td>runtime, only to list the cards. With the build feature <code>gpu-backends</code> it also contains code that computes through this crate, but nothing calls that code yet</td>
 </tr>
 <tr>
 <td><code>nxdb</code></td>
@@ -349,7 +349,7 @@ builds. &quot;Used by&quot; names other crates that call it, not tests.</p>
 <td><code>pq-sign</code></td>
 <td>Signatures with two methods, one made for quantum computers</td>
 <td>none</td>
-<td>runtime, share, bench, distil, catdb, embodb, swarm, sitelearn</td>
+<td>runtime, share, bench, distil, catdb, embodb, swarm, sitelearn, and mesh for writing its key files</td>
 </tr>
 </tbody>
 </table></div>

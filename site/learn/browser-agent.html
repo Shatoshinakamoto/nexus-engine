@@ -112,14 +112,15 @@ this page is a separate switch, &quot;I'm here&quot;. It tells a remote-control 
 </tr>
 </tbody>
 </table></div>
-<p>No chat tool and no web route starts the browser agent. A program can only ask for a run, and only if you started the
+<p>No chat tool and no web route starts the browser agent. A program can only ask, and only if you started the
 NEXUS proxy by hand with <code>NEXUS_BROWSER_AGENT=1</code>. The route <code>POST /v1/nexus/browser-agent/run</code> and the tool
-<code>browser_agent:run</code> then check the task and the start address, and answer that a person must press <strong>Start</strong> in the
-desktop. The request does not reach the desktop, so you fill in the form there yourself. This has unit tests, but no
-archived run.</p>
+<code>browser_agent:run</code> then check the task and the start address, start nothing and pass nothing on. The answer is error 501
+with the code <code>not_started</code>. It says that a person has to type the task and the start page into <strong>Tools › Browser
+agent</strong> and press <strong>Start</strong> there. A build from before 26 December 2026 answers as if a request were waiting in the
+desktop, which was never the case.</p>
 <h2 id="how-the-browser-agent-works">How the browser agent works</h2>
 <ol>
-<li><strong>You give a task and a list of sites.</strong> Up to 8 sites in the desktop.</li>
+<li><strong>You give a task and a list of sites.</strong> The task may have up to 4,000 characters. Up to 8 sites in the desktop.</li>
 <li><strong>An empty browser starts.</strong> It is Chromium with a fresh profile: no cookies, no saved passwords, none of your tabs.
 Chromium is not part of NEXUS. Install it yourself.</li>
 <li><strong>The model sees the page as text.</strong> Links, buttons and fields are numbered, at most 150 of them (<code>MAX_ELEMENTS</code>),
@@ -239,7 +240,7 @@ your path. If it finds none, set <code>NEXUS_CHROMIUM</code> to the browser's fu
 <ul>
 <li>The agent and its limits: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/mcp_nx/browser_agent.rs" rel="noopener noreferrer" class="src-link"><code>browser_agent.rs</code></a></li>
 <li>The browser, the site filter and the lock on sending: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/mcp_nx/browser.rs" rel="noopener noreferrer" class="src-link"><code>browser.rs</code></a></li>
-<li>The route that only takes requests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/routes/mcp_nx.rs" rel="noopener noreferrer" class="src-link"><code>mcp_nx.rs</code></a></li>
+<li>The route that only checks requests and starts nothing: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/routes/mcp_nx.rs" rel="noopener noreferrer" class="src-link"><code>mcp_nx.rs</code></a></li>
 <li>The command: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/bin/nexus-browse.rs" rel="noopener noreferrer" class="src-link"><code>nexus-browse.rs</code></a>, the desktop side: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/browse_bridge.rs" rel="noopener noreferrer" class="src-link"><code>browse_bridge.rs</code></a></li>
 <li>The switch: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/hands_presence_routes.rs" rel="noopener noreferrer" class="src-link"><code>hands_presence_routes.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/RemoteHands.tsx" rel="noopener noreferrer" class="src-link"><code>RemoteHands.tsx</code></a></li>
 </ul>

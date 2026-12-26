@@ -62,6 +62,7 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 <li>Let a small model train in the background while the runtime has nothing to answer (<strong>passive training</strong>).</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<p>Parts marked <strong>new</strong> are on the main branch since 26 December 2026 and not in the download.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -74,7 +75,7 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 <tr>
 <td>Make and check <code>.nxu</code> files by hand</td>
 <td>Ready to use, no network</td>
-<td><code>nexus-runtime update</code> with <code>sign</code>, <code>verify</code>, <code>inspect</code> or <code>aggregate</code></td>
+<td><code>nexus-runtime update</code> with <code>sign</code>, <code>verify</code>, <code>inspect</code> or <code>aggregate</code>. For <code>aggregate</code> the base model may also be a <code>.nexus</code> file (new)</td>
 </tr>
 <tr>
 <td>Receive and combine updates</td>
@@ -135,8 +136,9 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 text. So by default only updates made with <a href="model-production-growth-and-dp.html">noise for privacy</a>, with an epsilon of at
 most 8, are accepted and sent.</p>
 <aside class="callout warn"><p class="callout-title">Two switches next to it do more</p><div class="callout-body">
-<p><strong>Share model slices I have</strong> is on as soon as the swarm is on. It offers the GGUF models in your models folder to
-other NEXUS computers. <strong>Help peers train</strong> is off. It lets others send training work to your computer, and whoever
+<p><strong>Share model slices I have</strong> offers the GGUF models in your models folder to other NEXUS computers. It is off (new). In the
+download it is on as soon as the swarm is on, and a settings file that was saved with it on keeps it on.
+<strong>Help peers train</strong> is off. It lets others send training work to your computer, and whoever
 computes for somebody can see the data involved.</p>
 </div></aside>
 <h2 id="how-it-works-step-by-step">How it works, step by step</h2>
@@ -147,7 +149,8 @@ to exactly that model file. Only <code>.nexus</code> models work here.</li>
 shape, only normal numbers, and a change of at most 5 percent.</li>
 <li><strong>Wait.</strong> Good files wait in an inbox, one per signer and 32 in all.</li>
 <li><strong>Combine.</strong> With at least three files, and at most once an hour, the runtime joins them. The default is the
-trimmed mean, which drops the highest and lowest values.</li>
+trimmed mean, which drops the highest and lowest values, always at least one at each end (new). With three or four
+files the result withstands one bad file, not two.</li>
 <li><strong>Store.</strong> The result is signed by your computer and stored <strong>switched off</strong>. The model file is never changed.</li>
 </ol>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
@@ -158,6 +161,8 @@ swarm refuses it until the runtime restarts. A file that is only out of date, or
 to flood a group with made-up members.</li>
 <li>Files that you make with the <code>nexus-runtime</code> commands carry two signatures: Ed25519, and ML-DSA-65, which is made to
 withstand quantum computers. The setting <code>require_pq</code>, off by default, refuses files without the second one.</li>
+<li><code>require_pq</code> accepts the second signature of any key. The list <code>trusted_pq_keys</code> in <code>network-training.json</code> names the
+keys you accept (new, CWE-347). An empty list accepts nobody, and an older NEXUS refuses a settings file with this list.</li>
 <li>The kill switch of the swarm stops all sharing at once.</li>
 </ul>
 </div></aside>
@@ -179,11 +184,12 @@ trick. You can choose another method in the settings file.</li>
 <li><strong>Nothing measures if a combined update is better.</strong></li>
 <li><strong>The privacy value is only the sender's word.</strong> The file cannot prove it.</li>
 <li><strong>A new group is easy to steer.</strong> While fewer than three signers are known, whoever sends first shapes the result.
-For a closed group, list the allowed keys in <code>trusted_signers</code>.</li>
+For a closed group, list the allowed keys in <code>trusted_signers</code>, and their second keys in <code>trusted_pq_keys</code>.</li>
 <li><strong>Patient attackers can earn trust</strong> with normal updates.</li>
-<li><strong>Passive training does not train language models yet.</strong> On Windows and macOS it does not start by itself with the
-default settings, because the program cannot read the power state there. Set <code>require_ac_power</code> to <code>false</code> in
-<code>passive-training.json</code>, or start one run with <code>nexus-runtime passive run-once</code>.</li>
+<li><strong>Passive training does not train language models yet.</strong> With the default settings it starts only when the computer is
+plugged in. The program reads that on Linux and on Windows. The Windows part is new and has not been checked on a real
+Windows computer. On macOS, and on Windows with the download, the state is unknown, so nothing starts. Set
+<code>require_ac_power</code> to <code>false</code> in <code>passive-training.json</code>, or start one run with <code>nexus-runtime passive run-once</code>.</li>
 <li><strong>On Windows the firewall may ask</strong> when the swarm starts. If you close that window, Windows blocks calls from other
 computers in public networks.</li>
 </ul>
@@ -193,9 +199,15 @@ computers in public networks.</li>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime network-training status
 nexus-runtime update inspect update.nxu
 nexus-runtime update verify update.nxu --base model.nexus</code></pre></div>
-<p>A refused file ends with a short reason such as <code>bad_signature</code>, <code>wrong_base</code> or <code>norm_too_large</code>.</p>
-<p>To take part, first read what the swarm shows to others. The second line keeps your model files to yourself. Give the
-model name without its ending:</p>
+<p>A refused file ends with a short reason such as <code>bad_signature</code>, <code>wrong_base</code> or <code>norm_too_large</code>. To accept only the key
+of one person, ask that person for the value <code>pq_key_sha256</code> that <code>update inspect</code> prints, and check with it (new):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime update verify update.nxu --base model.nexus --trusted-pq-key SHA256</code></pre></div>
+<p>When a model in passive training does not start, ask why (new). <code>waiting_for</code> then says <code>on_battery</code>,
+<code>power_unknown</code>, <code>daily_budget_spent</code>, <code>generation_limit</code> or <code>model_disabled</code>. The desktop shows the reason in plain words
+under <strong>Models › Model Workshop › Passive training</strong>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime passive status</code></pre></div>
+<p>To take part, first read what the swarm shows to others. The second line keeps your model files to yourself. You need it
+with the download, or when an older settings file is there. Give the model name without its ending:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime swarm consent
 nexus-runtime swarm <span class="hljs-built_in">set</span> seed off
 nexus-runtime swarm <span class="hljs-built_in">set</span> share_nxu on

@@ -110,7 +110,7 @@ check passes.</p>
 <tr>
 <td>MCP tools</td>
 <td>Off</td>
-<td><code>--tools URL</code> of a NEXUS proxy. Every call asks you</td>
+<td><code>--tools URL</code> of a NEXUS proxy. Every call asks you. A call that the proxy or its gateway holds is shown as waiting, with its number, and is sent again only after your next yes</td>
 </tr>
 <tr>
 <td><code>nexus explain</code></td>
@@ -119,7 +119,7 @@ check passes.</p>
 </tr>
 <tr>
 <td><code>nexus run-code</code></td>
-<td>On where a sandbox is found. On Windows it uses a sandbox of its own, which has no archived run yet</td>
+<td>On where a sandbox is found. On Windows it uses a sandbox of its own, whose present form has not run there yet</td>
 <td>Runs one code block from a chat after your yes</td>
 </tr>
 <tr>
@@ -252,8 +252,10 @@ failed 4 of 9 checks: a code block could read and write outside its folder and o
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>run-code</code> refused there</a>. The newest source runs
 Python and JavaScript blocks in an <strong>AppContainer</strong>, a closed box that Windows builds around one program. By its
 design a block has no network there without <code>--allow-net</code>, cannot open your own files, gets an empty folder to write
-in, cannot start other programs and gets at most 1 GiB of memory. Python packages you installed are missing, and
-shell blocks are refused. No archived Windows run covers this box yet.</li>
+in, cannot start other programs and gets at most 1 GiB of memory. Each block gets a new box, deleted afterwards.
+Python packages you installed are missing, and shell blocks are refused. When Python or Node.js is missing, you hear
+it before the question. The version before, with one box for all blocks, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">held in two tries by hand</a>
+on a Windows 11 PC on 26 December 2026. The present one has not run there yet, and no archived run covers either.</li>
 <li><strong>The Mac sandbox</strong> has not been tried on a real Mac. It does not make <code>.git</code> read-only.</li>
 <li><strong>Without bubblewrap</strong> on Linux, <code>--sandbox auto</code> runs commands with no isolation. The question and each result say so.</li>
 <li><strong>Saved sessions</strong> hold file contents. Remove one with <code>nexus sessions rm ID</code>.</li>

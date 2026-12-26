@@ -56,6 +56,8 @@ environment variable names. It lists <strong>630 names</strong>. A name that onl
 second column is the code comment directly above the first use, so it is as good as that comment.</p>
 <p>For the meaning, the default and the security impact of the variables that matter to an operator, read the hand-written
 page <a href="configuration/environment-variables.html">Environment variables</a>.</p>
+<p>These variables work for programs that you start in a terminal. NEXUS Desktop does not pass the <code>NEXUS_</code> variables of its
+own environment on to the programs that it starts. Use its <a href="../learn/configuration-master-guide.html">settings</a> there.</p>
 <aside class="callout secure"><p class="callout-title">Security</p><div class="callout-body">
 <p>Only names are collected. The builder never reads the value of an environment variable.</p>
 </div></aside>

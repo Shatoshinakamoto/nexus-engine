@@ -23,8 +23,9 @@ is, what the most common ones mean, and which files you can show to somebody who
 2. **Open Activity, then Service output.** Here you find the lines of all programs together. **Problems** hides the
    normal output. What stays is the error output of the programs and the app's own notes about starts, stops and crashes.
    The app also keeps the lines in the folder `logs` of its data folder. **Help**, **About** shows where that is.
-3. **In a terminal, read the last line**, not the first. The runtime prints `listening on ...` a moment before it takes the
-   port. If it cannot have the port, the error stands below.
+3. **In a terminal, read the last line**, not the first. The runtime prints `listening on ...` once it has its port. If this
+   line is missing, the error stands in its place. (The public download prints the line a moment earlier, so there an
+   error can still follow.)
 4. **Ask the programs whether they run:**
 
 ```bash
@@ -45,7 +46,9 @@ come from the server (`serve`), some from a single run with `nexus-runtime run F
 | `Address already in use` | Another program has the port, often a second runtime. Stop it, or start with `--port 11446` |
 | `Model not found: model 'NAME' not found in models directory` | The name is not in the list of `/v1/models`. Copy it from there |
 | A model is not in the list | The server leaves out, without a message: files in another folder, links to a place outside the folder, GGUF files whose content is not GGUF, and models in several parts with a part missing. Or direct loading is off |
-| `... direct loading is turned off` | GGUF and safetensors files need it. Remove `NEXUS_DIRECT_LOAD=0`, or switch it on in the desktop. See [Direct loading](direct-loading.html) |
+| `no listed model has this name` (400) | You named a file by its path, and it is not in the list. Use a name from `/v1/models` |
+| `Strict Offline Mode is on, so Offline Mode stays on` (409) | A request to go online while [Strict Offline Mode](desktop-cogentic-and-safeguards.html) is on. Switch that off first |
+| `... direct loading is turned off` | GGUF and safetensors files need it. It is on at first, so somebody switched it off. Remove `NEXUS_DIRECT_LOAD=0`, or switch it on in the desktop. See [Direct loading](direct-loading.html) |
 | `tensor '...' range [...] exceeds file size ...` | The file is cut off, often a broken download. Fetch it again |
 | `unknown container magic` (`serve`) or `unknown or unsupported native container magic` (`run`) | This is no model file, whatever its name says |
 | `shard missing: ...` (`run`) | A model in several parts is incomplete. All parts must lie in one folder and keep the names they were published with |
@@ -53,7 +56,7 @@ come from the server (`serve`), some from a single run with `nexus-runtime run F
 | `model needs ~... MiB but the residency budget is ...` * | The limit `NEXUS_RESIDENCY_BUDGET_MB` is too small, or other models are in use |
 | `chat prompt exceeds safety limit` | The whole chat is longer than 128 KiB. Start a new chat or send less text |
 | `prompt length (... tokens) exceeds model max_seq_len (...)` * | The text is longer than this model can take |
-| `this is an embedding model ... and cannot chat` * | Such a model turns text into numbers for [searching](search-by-meaning.html). Choose another one for chats |
+| `this is an embedding model ... and cannot chat` | Such a model turns text into numbers for [searching](search-by-meaning.html). Choose another one for chats |
 | `... is a vision projector (mmproj), not a language model` * | You picked the picture part of a model. Choose the main file |
 
 When you call the runtime with a program of your own:
@@ -73,10 +76,11 @@ When you call the runtime with a program of your own:
 
 | Message | Cause and fix |
 |---|---|
-| `Upstream Ollama unreachable`, `Ollama model catalog service unavailable` or `Upstream OpenAI chat endpoint unreachable` (502) | Nobody answers behind the proxy. Start Ollama, or start the proxy with `--runtime-url http://127.0.0.1:11436` and see that the runtime runs. The message names Ollama even when it is the runtime that is missing or the model name is wrong |
+| `Upstream Ollama unreachable`, `Ollama model catalog service unavailable`, `Upstream model catalog service unavailable` or `Upstream OpenAI chat endpoint unreachable` (502) | Nobody answers behind the proxy. Start Ollama, or start the proxy with `--runtime-url http://127.0.0.1:11436` and see that the runtime runs. The message names Ollama even when it is the runtime that is missing or the model name is wrong |
 | `Upstream ollama /api/chat returned HTTP 404` or `Upstream OpenAI chat endpoint returned HTTP 404` * | Ollama runs but does not have this model. Check the name, or choose or download a model |
 | `AddrInUse`, `Address already in use` | A proxy is already running. Stop it or use `--port` |
-| `Upstream ollama_url must target loopback` | Ollama is on another computer. This needs `NEXUS_ALLOW_REMOTE_OLLAMA=1`. Use an address with https, otherwise your chats travel through the network in readable form |
+| `Upstream ollama_url must target loopback` | Ollama is on another computer. This needs `NEXUS_ALLOW_REMOTE_OLLAMA=1`. Use an address with https |
+| `invalid --registered-engines: an entry holds a token` | Other users of the computer can read the options of a program. Replace the token at the engine, and put the list into the variable `NEXUS_REGISTERED_ENGINES` |
 | `binds only to loopback` (runtime too) | You asked for a `--host` that other computers can reach. That is refused without the [profile for sharing](doc:docs/features/p2p-ai-profile.md) |
 
 If the runtime starts after the proxy, wait a moment. The proxy asks for the list of models again after 5 seconds.
@@ -84,12 +88,15 @@ Do not use `--mock-ollama` as a cure: with it the proxy gives made-up answers fo
 
 ## Messages of the desktop app
 
-These three were looked up in the code.
+These four were looked up in the code.
 
 - `... is not running. Start it on Home first.` Go to Home and press **Start** on that card.
 - `Ollama is not running. Start Ollama, then try again.` NEXUS cannot start it for you.
 - `This call is no longer waiting (it ran out of time or was answered).` You answered a question about a tool too late. Let the
   model ask again.
+- `Shared folders must be full paths (not the top of a drive) without . or .. parts.` Give a local connector one folder. On
+  Windows, a saved connector with a whole drive or a whole network share is gone from the list since 26 December 2026. Add it
+  again with one folder.
 
 ## A report you can hand to others
 
@@ -98,9 +105,9 @@ In the desktop open **Help**, then **About**, and press **Save diagnostics**. Th
 
 | In the file | Not in the file |
 |---|---|
-| Versions of the app and its programs, system and processor type | Chats, prompts, memories, results of tools |
+| Versions of the app (with the commit it was built from) and of its programs, system and processor type | Chats, prompts, memories, results of tools |
 | State and last error of each program | Keys, only whether the key store works |
-| Your settings, with the start commands of your tool servers | Values of the variables of tool servers, a system prompt of your own |
+| Your settings | A system prompt of your own |
 | The last 500 lines that each program printed, whatever they say | |
 
 Before writing, the app masks tokens, passwords, e-mail addresses, user names in paths and private network addresses.
@@ -161,8 +168,6 @@ computer, as always in that network.
 :::honest What does not work yet
 - **No program finds the cause for you.** You read the messages yourself.
 - **Without the desktop app no error log is saved.** Runtime and proxy then only print to their window.
-- **Treat the log as readable for other programs on your computer.** `NEXUS_MANAGEMENT_TOKEN` closes only the way through
-  the runtime, not the file.
 - **The 16-character code is no secret.** Whoever guesses the model's name can compute it and compare.
 - **Windows shows other texts for system errors**, for example `os error 10048` for a port that is taken.
 :::

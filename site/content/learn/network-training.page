@@ -26,9 +26,11 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 
 ## What is on and what is off
 
+Parts marked **new** are on the main branch since 26 December 2026 and not in the download.
+
 | Part | State | How to switch it on |
 |---|---|---|
-| Make and check `.nxu` files by hand | Ready to use, no network | `nexus-runtime update` with `sign`, `verify`, `inspect` or `aggregate` |
+| Make and check `.nxu` files by hand | Ready to use, no network | `nexus-runtime update` with `sign`, `verify`, `inspect` or `aggregate`. For `aggregate` the base model may also be a `.nexus` file (new) |
 | Receive and combine updates | Off | Three steps: turn on the [peer swarm](peer-swarm.html), turn on its switch **Share model updates (.nxu)**, and enable the model |
 | Send updates | Off | The **Share** switch per model, or `--publish`. It sends the add-on of your own that you have enabled for that model, and every combined result. An add-on you took from the [community hub](community-hub.html) is not sent |
 | Use a combined update | Off | You enable it by hand under **Model Workshop › Passive training** |
@@ -51,8 +53,9 @@ text. So by default only updates made with [noise for privacy](model-production-
 most 8, are accepted and sent.
 
 :::warn Two switches next to it do more
-**Share model slices I have** is on as soon as the swarm is on. It offers the GGUF models in your models folder to
-other NEXUS computers. **Help peers train** is off. It lets others send training work to your computer, and whoever
+**Share model slices I have** offers the GGUF models in your models folder to other NEXUS computers. It is off (new). In the
+download it is on as soon as the swarm is on, and a settings file that was saved with it on keeps it on.
+**Help peers train** is off. It lets others send training work to your computer, and whoever
 computes for somebody can see the data involved.
 :::
 
@@ -64,7 +67,8 @@ computes for somebody can see the data involved.
    shape, only normal numbers, and a change of at most 5 percent.
 3. **Wait.** Good files wait in an inbox, one per signer and 32 in all.
 4. **Combine.** With at least three files, and at most once an hour, the runtime joins them. The default is the
-   trimmed mean, which drops the highest and lowest values.
+   trimmed mean, which drops the highest and lowest values, always at least one at each end (new). With three or four
+   files the result withstands one bad file, not two.
 5. **Store.** The result is signed by your computer and stored **switched off**. The model file is never changed.
 
 :::secure How it is kept safe
@@ -74,6 +78,8 @@ computes for somebody can see the data involved.
   to flood a group with made-up members.
 - Files that you make with the `nexus-runtime` commands carry two signatures: Ed25519, and ML-DSA-65, which is made to
   withstand quantum computers. The setting `require_pq`, off by default, refuses files without the second one.
+- `require_pq` accepts the second signature of any key. The list `trusted_pq_keys` in `network-training.json` names the
+  keys you accept (new, CWE-347). An empty list accepts nobody, and an older NEXUS refuses a settings file with this list.
 - The kill switch of the swarm stops all sharing at once.
 :::
 
@@ -94,11 +100,12 @@ computes for somebody can see the data involved.
 - **Nothing measures if a combined update is better.**
 - **The privacy value is only the sender's word.** The file cannot prove it.
 - **A new group is easy to steer.** While fewer than three signers are known, whoever sends first shapes the result.
-  For a closed group, list the allowed keys in `trusted_signers`.
+  For a closed group, list the allowed keys in `trusted_signers`, and their second keys in `trusted_pq_keys`.
 - **Patient attackers can earn trust** with normal updates.
-- **Passive training does not train language models yet.** On Windows and macOS it does not start by itself with the
-  default settings, because the program cannot read the power state there. Set `require_ac_power` to `false` in
-  `passive-training.json`, or start one run with `nexus-runtime passive run-once`.
+- **Passive training does not train language models yet.** With the default settings it starts only when the computer is
+  plugged in. The program reads that on Linux and on Windows. The Windows part is new and has not been checked on a real
+  Windows computer. On macOS, and on Windows with the download, the state is unknown, so nothing starts. Set
+  `require_ac_power` to `false` in `passive-training.json`, or start one run with `nexus-runtime passive run-once`.
 - **On Windows the firewall may ask** when the swarm starts. If you close that window, Windows blocks calls from other
   computers in public networks.
 :::
@@ -113,10 +120,23 @@ nexus-runtime update inspect update.nxu
 nexus-runtime update verify update.nxu --base model.nexus
 ```
 
-A refused file ends with a short reason such as `bad_signature`, `wrong_base` or `norm_too_large`.
+A refused file ends with a short reason such as `bad_signature`, `wrong_base` or `norm_too_large`. To accept only the key
+of one person, ask that person for the value `pq_key_sha256` that `update inspect` prints, and check with it (new):
 
-To take part, first read what the swarm shows to others. The second line keeps your model files to yourself. Give the
-model name without its ending:
+```bash
+nexus-runtime update verify update.nxu --base model.nexus --trusted-pq-key SHA256
+```
+
+When a model in passive training does not start, ask why (new). `waiting_for` then says `on_battery`,
+`power_unknown`, `daily_budget_spent`, `generation_limit` or `model_disabled`. The desktop shows the reason in plain words
+under **Models › Model Workshop › Passive training**:
+
+```bash
+nexus-runtime passive status
+```
+
+To take part, first read what the swarm shows to others. The second line keeps your model files to yourself. You need it
+with the download, or when an older settings file is there. Give the model name without its ending:
 
 ```bash
 nexus-runtime swarm consent

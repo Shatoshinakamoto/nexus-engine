@@ -241,6 +241,8 @@ their exact size, up to 16 MB, over an encrypted connection.</li>
 and the fingerprint was right. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md" rel="noopener noreferrer" class="src-link">An older click-through</a>
 of the real app on Windows passed all 15 steps, but Discover and My Models did not exist then. Comments in the code
 mention faults that were found on a PC on 13 December 2026 and repaired. No archived run shows these screens on Windows.</li>
+<li><strong>An empty shelf on Windows.</strong> An app built on Windows before 26 December 2026 can show an empty shelf, because Git may
+change the line ends of its source files there. Get the current main branch and build the app again.</li>
 <li><strong>Models from Docker Hub</strong> are saved, but <strong>My Models</strong> and <strong>Chat</strong> do not show them yet. Add the file with
 <strong>Import files…</strong>. It lies in the folder <code>dockerhub</code> of your downloads folder.</li>
 <li><strong>Giving back memory</strong> was measured on Linux only.</li>

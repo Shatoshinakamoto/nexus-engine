@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Teams view, one leading agent and its helpers · NEXUS Engine</title>
-<meta name="description" content="What the Teams view of the Develop tab does today: helper chats beside a leading chat, three ways to run them, your approval before joining, and which controls are only labels or plans.">
+<meta name="description" content="What the Teams view of the Develop tab does today: helper chats beside a main chat, who is answering, what waits for your decision, and a chat that brings the files of finished helpers together.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="The Teams view, one leading agent and its helpers">
-<meta property="og:description" content="What the Teams view of the Develop tab does today: helper chats beside a leading chat, three ways to run them, your approval before joining, and which controls are only labels or plans.">
+<meta property="og:description" content="What the Teams view of the Develop tab does today: helper chats beside a main chat, who is answering, what waits for your decision, and a chat that brings the files of finished helpers together.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -47,137 +47,147 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>The Teams view, one leading agent and its helpers</span></p>
 <article class="content prose">
 <h1 id="the-teams-view-one-leading-agent-and-its-helpers">The Teams view, one leading agent and its helpers</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The view opens helper chats and collects your approvals, but the running order, extra computers, tool route and joining are only labels or plans. No archived run covers this view.</span></p><p class="meta-links"><a class="pill" href="../reference/features/develop-tab.html">Full reference: Develop tab</a><a class="pill" href="../reference/features/coordinator-workflows.html">Full reference: Coordinator workflows (Experimental)</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The view shows the chats of a project, opens new helper chats and prepares a chat that merges their files. It does not hand out work or start anything by itself. It was checked in a browser with demo data, not on Windows.</span></p><p class="meta-links"><a class="pill" href="../reference/features/develop-teams.html">Full reference: Develop › Teams: a project's chats at a glance</a><a class="pill" href="../reference/features/develop-tab.html">Full reference: Develop tab</a><a class="pill" href="../reference/features/coordinator-workflows.html">Full reference: Coordinator workflows (Experimental)</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>Think of a notice board on a building site: one card for the foreman and one for each worker. The <strong>Teams</strong> view is such
-a board. It shows a leading chat with its helper chats, and it can open a new helper chat. It does not hand out work,
-start helpers or put their files together. You do that, or a separate program does.</p>
+a board. It shows a main chat with its helper chats, opens a new helper chat, and prepares a last chat that brings the
+files of the finished ones together. It does not hand out work or start helpers. You do that, or a separate program does.</p>
 </div></aside>
 <p>An <strong>agent</strong> here is a chat in which a model works on a task. The screen calls a helper a <strong>subthread</strong> and the
-leading chat the <strong>orchestrator</strong>.</p>
+main chat the <strong>orchestrator</strong>.</p>
 <h2 id="what-you-can-do-with-it">What you can do with it</h2>
 <ul>
-<li><strong>See the crew:</strong> each chat with its model, state and progress.</li>
+<li><strong>See the crew:</strong> each chat with its model, its state and its progress.</li>
+<li><strong>See what needs you:</strong> a chat that holds changes to the plan or tool calls for your yes is marked.</li>
 <li><strong>Open a helper</strong> and give it a task.</li>
-<li><strong>Tick off helpers</strong> before a last chat joins their work.</li>
+<li><strong>Bring files together</strong> in one more chat, when helpers are finished.</li>
 </ul>
 <p>In NEXUS Desktop, open <strong>Develop</strong> and a project, then the tab <strong>Work · Teams · Plan · Ideas · Agents · Coordinator</strong>
-and <strong>Teams · Mission Control</strong>. The app is only in the source, not in the public download.</p>
+and <strong>Teams · Mission Control</strong>. The app is only in the source, not in the public download. This page describes the main
+branch since 26 December 2026. Before that, the view also had menus for a running order, other computers and a sandbox.
+They changed nothing and are gone.</p>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Part</th>
 <th>State</th>
-<th>How to switch it on</th>
+<th>What to know</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Cards and <strong>Spawn subthread</strong></td>
+<td>Cards, <strong>New subthread</strong>, <strong>Open chat</strong></td>
 <td>On, inside the experimental Develop tab</td>
 <td>Open the view</td>
 </tr>
 <tr>
-<td>Live state, progress and &quot;Waiting on&quot;</td>
-<td>Needs data from the <a href="develop-and-coordinator.html">coordinator</a></td>
+<td>&quot;answering&quot;</td>
+<td>On, always current</td>
+<td>Shown while a model writes in that chat</td>
+</tr>
+<tr>
+<td>Steps and &quot;Waiting on&quot;</td>
+<td>Need notes of the <a href="develop-and-coordinator.html">coordinator</a></td>
 <td>Give a chat a role with <code>nexus-develop coord act roleSet</code></td>
 </tr>
 <tr>
-<td><strong>Execution mode</strong></td>
-<td>Preview. Changes only this screen</td>
-<td>The menu. It always starts at Sequential</td>
+<td><strong>Start a merge chat</strong></td>
+<td>On, when a helper is finished</td>
+<td>Prepares a message. You send it</td>
 </tr>
 <tr>
-<td><strong>Allow dynamic P2P peer scaling</strong></td>
-<td>Off. Preview: no other computer is asked</td>
-<td>The tick box, also in Settings</td>
-</tr>
-<tr>
-<td>Tool route, containment, sandbox environment, approved local tools</td>
-<td>Preview: shown, but no program reads them</td>
-<td>Menus and a text box</td>
-</tr>
-<tr>
-<td><strong>Apply approved diffs</strong></td>
-<td>Preview: opens a chat with a prepared request</td>
-<td>Tick every finished helper</td>
+<td>Helpers on other people's computers, a spending cap, a choice of sandbox, a fixed running order</td>
+<td>Not built</td>
+<td>The view says so itself</td>
 </tr>
 <tr>
 <td>Windows</td>
 <td>Not tried</td>
-<td>No archived run anywhere</td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="how-it-works-step-by-step">How it works, step by step</h2>
 <ol>
-<li><strong>The leading card</strong> is the chat with the coordinator role. Without one it is the first ordinary chat of the project
-that does not belong to another chat.</li>
-<li><strong>Spawn subthread</strong> makes an empty helper chat and opens it. No model runs yet. You write the task and press Enter,
+<li><strong>The main card</strong> is the chat with the coordinator role. Without one it is the first chat of the project that does
+not belong to another chat.</li>
+<li><strong>New subthread</strong> makes an empty chat below it and opens it. No model runs yet. You write the task and press Enter,
 and the chat's model answers.</li>
-<li><strong>The helper's card</strong> shows its state. Without a role it says &quot;waiting&quot; and 0 %, even while the model is answering,
-until you set the chat to &quot;done&quot;. With a role it shows working, waiting, blocked, review or done, and the share of
-finished steps (50 % for a working helper without a list of steps).</li>
-<li><strong>Refresh</strong> reads the coordinator data again. That also happens when you open the view, not in between.</li>
-<li><strong>Steer thread</strong> opens the helper's chat.</li>
+<li><strong>The helper's card</strong> says &quot;answering&quot; while its model writes. Otherwise it shows working, waiting, blocked, review
+or done. Without notes of the coordinator it says &quot;waiting&quot;, until you set the chat to &quot;done&quot; in its header.</li>
+<li><strong>The second line</strong> names the model and what answers: &quot;This computer's engine&quot;, or a saved connection by its id. A
+run of <code>nexus-develop work</code> from a terminal has a card too, with &quot;No messages in this app&quot;.</li>
+<li><strong>The share of finished steps</strong> appears when the chat keeps a list of steps. A chat that is &quot;done&quot; shows 100%. Else
+the main card says &quot;No list of steps yet&quot;, and a helper's card shows no number.</li>
+<li><strong>Refresh</strong> reads the coordinator notes again. That also happens when you open the view, not in between.</li>
 </ol>
-<h2 id="the-three-ways-to-run-helpers">The three ways to run helpers</h2>
-<p>The menu starts, stops and orders nothing:</p>
+<p>At most 4 answers of local models run at once (<code>MAX_CHAT_STREAMS</code>), and they share the speed of the computer.</p>
+<p>These programs really hand out work (see <a href="develop-and-coordinator.html">the Develop guide</a>):</p>
+<ul>
+<li><strong>Hand to a CLI worker</strong>, in the part <strong>Plan</strong>, gives one item to a coding tool.</li>
+<li><code>nexus-develop work</code>, in a terminal, lets its workers write one after the other, until a check that you approved
+passes or the rounds are used up. It saves files straight into the project folder, without asking for each one.</li>
+<li><code>nexus-develop runner</code> lets a model take a thread's next turn when a message arrives for it.</li>
+</ul>
+<h2 id="when-an-answer-ends-while-the-chat-is-closed">When an answer ends while the chat is closed</h2>
+<p>You can look at Teams, or at any other page, while a model answers. What happens at the end depends on the mode of
+that chat:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Choice</th>
-<th>The idea</th>
-<th>What you do today</th>
+<th>In the answer</th>
+<th>What happens</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Sequential (in-order)</td>
-<td>One after the other</td>
-<td>Wait for one helper, then write to the next</td>
+<td>Changes to the plan, mode <strong>Auto</strong> or <strong>Bypass</strong></td>
+<td>Applied once, to the project of that chat</td>
 </tr>
 <tr>
-<td>Parallel Rapid-Fire (out-of-order)</td>
-<td>At the same time</td>
-<td>Send a message in several chats. At most 4 answers of local models run at once (<code>MAX_CHAT_STREAMS</code>), and they share the computer's speed</td>
+<td>Changes to the plan, mode <strong>Plan</strong></td>
+<td>They wait in the chat for you</td>
 </tr>
 <tr>
-<td>Sync &amp; Merge (finalizer)</td>
-<td>A last helper joins the work</td>
-<td>Open the prepared chat, read its request and send it</td>
+<td>Changes to the plan, mode <strong>Ask</strong></td>
+<td>Ignored, as always</td>
+</tr>
+<tr>
+<td>Calls of a connector's tools</td>
+<td>They wait. The chat offers <strong>Ask me for each call</strong> and <strong>Do not run them</strong></td>
+</tr>
+<tr>
+<td>Proposed files</td>
+<td>They wait in the chat for <strong>Keep</strong> or <strong>Discard</strong></td>
 </tr>
 </tbody>
 </table></div>
-<p>These really hand out work (see <a href="develop-and-coordinator.html">the Develop guide</a>):</p>
+<p>When changes to the plan or calls wait, the card says &quot;Waits for your decision&quot;, and the chat has an exclamation mark in
+the list at the side. Proposed files alone give no such mark. A change that names another project is skipped and listed.</p>
+<h2 id="bringing-the-files-together">Bringing the files together</h2>
+<p>A helper is <strong>Finished</strong> when it is &quot;done&quot; or in &quot;review&quot;. That says nothing about tests. <strong>Start a merge chat</strong> opens a
+new chat called &quot;Sync &amp; Merge&quot; with a long message in its box. The message holds:</p>
 <ul>
-<li><strong>Hand to a CLI worker</strong>, in the part <strong>Plan</strong>, gives one item to a coding tool.</li>
-<li><code>nexus-develop work</code>, in a terminal, lets its workers write one after the other, until a check that you approved
-passes or the rounds are used up. It saves files straight into the project folder, without asking for each one. Its
-own coordinator and workers have no card here.</li>
-<li><code>nexus-develop runner</code> lets a model take a thread's next turn when a message arrives for it.</li>
+<li>the names of the finished chats,</li>
+<li>the files that more than one of them proposed,</li>
+<li>the newest whole version of every proposed file, up to 60,000 characters in all. A file that does not fit is named,
+not cut.</li>
 </ul>
-<h2 id="joining-the-work-conflicts-and-your-yes">Joining the work: conflicts and your yes</h2>
-<p>A helper whose state is &quot;done&quot; or &quot;review&quot; is marked <strong>Merge ready</strong> and listed under <strong>Sync &amp; Merge Finalizer</strong> with
-the box <strong>Approve for apply</strong>. <strong>Apply approved diffs</strong> stays grey until all are ticked. It then opens a new chat with
-one prepared sentence in the message box. Nothing is sent. The sentence names only the number of
-helpers: add what to join. In the last two modes, <strong>Open Sync &amp; Merge</strong> opens a similar chat without any tick.</p>
-<p>The code has a warning for two helpers that changed the same file. It cannot appear yet, because the view gets no lists
-of files: each helper shows &quot;0 file(s)&quot;.</p>
-<p>So the ticks alone protect nothing. The working protection is in each helper's own chat. With a project folder attached,
-a model can propose up to 8 whole files per answer (<code>MAX_FILES</code>):</p>
+<p>Nothing is sent. Read the message, <strong>check which model the chat uses</strong>, and press Send. If the model belongs to a
+connection, the files of all finished chats go to that service, also those of chats that ran on your computer.</p>
+<p>The answer proposes files like any other chat, up to 8 whole files (<code>MAX_FILES</code>). The project folder must be attached:</p>
 <ol>
 <li>You see the changed lines of each file, with <strong>Keep</strong> and <strong>Discard</strong>.</li>
 <li><strong>Keep</strong> asks once more in a system dialog, then saves.</li>
 <li>If the file changed after you were shown the lines, saving is refused.</li>
 </ol>
-<p>When two helpers change the same file, the second chat can show the first helper's lines as removed. Read before you
-press <strong>Keep</strong>.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li><strong>The buttons only make or open chats.</strong> None sends a message, starts a command or changes a project file.</li>
+<li><strong>Files in the merge message are marked as data</strong> and kept in a closed block, so that text inside them is less likely to be
+read as an order (OWASP LLM01).</li>
 <li><strong>Only you name the coordinator.</strong> A model cannot give itself that role.</li>
 <li><strong>Saving stays in the attached folder</strong> (CWE-22), and is refused when the file changed in between (CWE-367).</li>
 <li><strong>All names and texts are shown as plain text</strong> (CWE-79).</li>
@@ -185,14 +195,16 @@ press <strong>Keep</strong>.</p>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li><strong>The menus promise more than happens.</strong> &quot;Peer Sandbox Only&quot; and &quot;Bubblewrap&quot; are stored choices. They lock nothing in,
-here or in the Chat view, which shows the same badge. See <a href="sandbox-and-mcp-security.html">what really limits tools</a>.</li>
-<li><strong>Stay in a chat until its answer has ended.</strong> If you open Teams earlier, its text and proposed files are kept, but
-its plan changes and tool calls are not carried out.</li>
-<li><strong>No other computer helps.</strong> Free or paid peers, the peer cap and a peer ID change labels or nothing. No money is
-spent. To use another computer, pick a model of a saved connection in a helper's chat. Your messages and a summary of
-the project then leave yours. The app asks first, once per connection each time it starts.</li>
-<li>Your ticks are forgotten when you leave the view.</li>
+<li><strong>The model does the merging, and nothing tests the result.</strong> Run your checks yourself.</li>
+<li><strong>Only files that chats proposed in this app are in the message.</strong> Files written by a command, an outside tool or
+<code>nexus-develop work</code> are missing.</li>
+<li><strong>All helpers work in one folder.</strong> Two chats that change the same file can undo each other's work. Read the lines
+before you press <strong>Keep</strong>.</li>
+<li><strong>Changes to the plan and calls that wait for you are lost when you close the app.</strong> The answer itself stays in the chat.</li>
+<li><strong>No other computer helps.</strong> To use one, pick a model of a saved connection in a helper's chat. Your messages and a
+summary of the project then leave your computer. The app asks first, once per connection each time it starts.</li>
+<li><strong>Tried only with demo data.</strong> A <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md" rel="noopener noreferrer" class="src-link">browser run on Linux</a>
+checked the view in light and dark. Nobody has clicked through it in the real window yet.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>
@@ -206,7 +218,7 @@ npm run preview        <span class="hljs-comment"># then open http://127.0.0.1:4
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
 <ul>
 <li>The view: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/develop/DevelopTeams.tsx" rel="noopener noreferrer" class="src-link"><code>DevelopTeams.tsx</code></a>, its rules: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/lib/teams.ts" rel="noopener noreferrer" class="src-link"><code>teams.ts</code></a>, tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/tests/teams.test.ts" rel="noopener noreferrer" class="src-link"><code>teams.test.ts</code></a></li>
-<li>Tool route and containment texts: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/lib/mcpRouting.ts" rel="noopener noreferrer" class="src-link"><code>mcpRouting.ts</code></a>, stored choices: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/lib/layoutPrefs.ts" rel="noopener noreferrer" class="src-link"><code>layoutPrefs.ts</code></a></li>
+<li>Answers of closed chats: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/views/developReplies.ts" rel="noopener noreferrer" class="src-link"><code>developReplies.ts</code></a>, tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/tests/develop-replies.test.ts" rel="noopener noreferrer" class="src-link"><code>develop-replies.test.ts</code></a></li>
 <li>Proposed files: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/develop/DevelopChanges.tsx" rel="noopener noreferrer" class="src-link"><code>DevelopChanges.tsx</code></a>, saving: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/workspace.rs" rel="noopener noreferrer" class="src-link"><code>workspace.rs</code></a></li>
 <li>Terminal commands: <a href="../reference/commands/nexus-develop.html">nexus-develop</a></li>
 </ul>
@@ -216,7 +228,7 @@ npm run preview        <span class="hljs-comment"># then open http://127.0.0.1:4
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/develop-and-coordinator.html"><span>Previous</span>The Develop tab and coordinator workflows</a><a class="pager-next" href="../learn/browser-agent.html"><span>Next</span>The browser agent and remote hands</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#the-three-ways-to-run-helpers">The three ways to run helpers</a></li><li class="toc-l2"><a href="#joining-the-work-conflicts-and-your-yes">Joining the work: conflicts and your yes</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#when-an-answer-ends-while-the-chat-is-closed">When an answer ends while the chat is closed</a></li><li class="toc-l2"><a href="#bringing-the-files-together">Bringing the files together</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

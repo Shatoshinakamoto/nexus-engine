@@ -179,7 +179,7 @@ ask for the list again, <code>curl</code> can no longer connect.</p>
 <td>The program needs this part of Windows. Install the free <a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist" rel="noopener noreferrer" class="ext">Visual C++ Redistributable</a> from Microsoft</td>
 </tr>
 <tr>
-<td><code>Address already in use</code> after the &quot;listening&quot; line (on Windows: <code>os error 10048</code>)</td>
+<td><code>Address already in use</code> (on Windows: <code>os error 10048</code>). The download first writes the &quot;listening&quot; line, newer builds do not</td>
 <td>A runtime is already running. Stop it, or add <code>--port 11446</code> and use that number in every address</td>
 </tr>
 <tr>

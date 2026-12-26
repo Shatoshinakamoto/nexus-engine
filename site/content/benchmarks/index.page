@@ -1,12 +1,14 @@
 ---
 title: Benchmarks
-description: Real measured throughput, latency, memory-budget slicing, Rubik's Cube concurrency, middleware token savings, conformance suites, and hardware roofline bounds from benchmarks/ and HistoryTest/.
+description: Real measured throughput, latency, memory-budget slicing, Rubik's Cube concurrency, tool output shortening, and hardware roofline bounds from benchmarks/ and HistoryTest/.
 group: Overview
 order: 1
 ---
 # Benchmarks
 
-Every chart and table in this section comes directly from the repository's `benchmarks/` harnesses (`baseline-runner`, `cube_bench_matrix.sh`, `cube_bench_report.sh`), the archived JSON/JSONL benchmark artifacts in `HistoryTest/runs/` (`w4-benchmarks`, `size-ladder`, `ogec-tts-pc`, `runtime-cube`, `runtime-nns-elastic-real`, `fuse-36b`, `fuse-671b`), `docs/qa/real-run/w5-cap-trace.csv`, and `docs/reports/20261201-rubiks-cube-benchmarks.md`.
+Every chart and table in this section comes directly from runs of the repository's `benchmarks/` scripts (`cube_bench_matrix.sh`, `cube_bench_report.sh`), the archived JSON/JSONL benchmark artifacts in `HistoryTest/runs/` (`w4-benchmarks`, `size-ladder`, `ogec-tts-pc`, `runtime-cube`, `runtime-nns-elastic-real`, `fuse-36b`, `fuse-671b`), `docs/qa/real-run/w5-cap-trace.csv`, and `docs/reports/20261201-rubiks-cube-benchmarks.md`.
+
+The folder `benchmarks/` also holds `baseline-runner`. It is a simulation with made-up speeds, so none of its numbers are used here. [What it does](middleware-and-airlock.html).
 
 See the raw parsed JSONL/CSV deep dive on [Omnimodal TTS, Cube JSONL, Elastic Precision & Model Fusion](omnimodal-elastic-and-fusion.html).
 

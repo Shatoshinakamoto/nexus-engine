@@ -61,8 +61,9 @@ takes time. For checking or merging such files it carries only a few pieces at a
 <li><strong>Check</strong> a huge file: read every byte, compare repeated reads, and test a sample of the numbers for damage
 (<code>--spot-elements 0</code> tests all of them).</li>
 <li><strong>Merge</strong> two huge models with a few gigabytes of memory. That makes sense only if both come from the same base model.</li>
-<li><strong>Convert</strong> a model file with <code>nexus-ollama compile</code>, which works on one table of numbers after another. Name the format,
-for example <code>--policy q8_0</code>. Without it the command packs most numbers very tightly (1.58 bits), and that changes the answers.</li>
+<li><strong>Convert</strong> a model file with <code>nexus-ollama compile</code>, which works on one table of numbers after another. It writes Q8_0 (about
+one byte for each number) unless you name another format. The public download is different: without <code>--policy q8_0</code> it packs
+most numbers very tightly (1.58 bits), and that spoils the answers.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
 <div class="table-wrap"><table>
@@ -182,6 +183,9 @@ need the same tables of the same size.</p>
 stopped merge (<code>--resume</code>).</li>
 <li>Every slice gets a SHA-256 fingerprint. A failed check ends the command with an error.</li>
 <li>From the desktop a merge stops before the disk has less than 16 GB free. By hand, add <code>--min-free-gib</code>.</li>
+<li>On the main branch since 26 December 2026, a merge from the desktop also obeys your
+<a href="../reference/features/growth-limits.html">growth limits</a> for size and free disk space, before it writes anything. The
+command <code>nexus-ollama slice-fuse</code> does not read them.</li>
 </ul>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work well</p><div class="callout-body">

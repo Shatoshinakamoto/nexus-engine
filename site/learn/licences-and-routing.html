@@ -65,6 +65,7 @@ result as a hint and read the licence itself.</p>
 <li>Give several models one name and choose how they share the work.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<p>Parts marked <strong>new</strong> are on the main branch since 26 December 2026 and not in the download.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -87,7 +88,7 @@ result as a hint and read the licence itself.</p>
 <tr>
 <td>Refusing to load other licences</td>
 <td>Off</td>
-<td>Start the runtime with <code>NEXUS_LICENCE_ACCEPTED=mit,apache-2.0</code></td>
+<td>Start the runtime with <code>NEXUS_LICENCE_ACCEPTED=mit,apache-2.0</code>. New: <code>nexus-runtime run</code> follows it too</td>
 </tr>
 <tr>
 <td>Loading models with an unknown licence while that check is on</td>
@@ -95,9 +96,14 @@ result as a hint and read the licence itself.</p>
 <td><code>NEXUS_LICENCE_ALLOW_UNKNOWN=1</code></td>
 </tr>
 <tr>
-<td>9router endpoint</td>
+<td>9router endpoint (the tab uses it)</td>
 <td>Off, Experimental</td>
-<td>Start <code>nexus-proxy</code> with <code>NEXUS_ROUTER9=1</code> (the tab uses this one), or start <code>nexus-router9</code> by itself (not in the public download: build it with cargo)</td>
+<td>New: Settings, Services, NEXUS Proxy, <strong>9router endpoint</strong>, then restart the proxy; or <code>nexus-proxy --router9</code>. In the download: start <code>nexus-proxy</code> in a terminal with <code>NEXUS_ROUTER9=1</code></td>
+</tr>
+<tr>
+<td><code>nexus-router9</code>, the same router as a program of its own</td>
+<td>Not in the public download</td>
+<td>Build it with cargo and start it</td>
 </tr>
 <tr>
 <td>Warm pool (keeps chosen models loaded)</td>
@@ -111,7 +117,7 @@ result as a hint and read the licence itself.</p>
 </tr>
 <tr>
 <td>OmniRoute view</td>
-<td>An empty form, Experimental</td>
+<td>Only a plan for a comparison, Experimental</td>
 <td>Nothing to switch on</td>
 </tr>
 </tbody>
@@ -119,8 +125,10 @@ result as a hint and read the licence itself.</p>
 <p>The names in capitals are environment variables. Set them in a terminal and start the program there: programs that the desktop app
 starts do not get them. The app then uses the program that already runs.</p>
 <p>The tick boxes are a <strong>search filter</strong>. They don't stop a model that is already on your disk. Only the setting
-<code>NEXUS_LICENCE_ACCEPTED</code> does that, for the models that <code>nexus-runtime serve</code> loads. A model that the separate Ollama
-program or a cloud provider runs is not checked. The 9router starts with Ollama as its only provider.</p>
+<code>NEXUS_LICENCE_ACCEPTED</code> does that, for the models that <code>nexus-runtime</code> loads with <code>serve</code> and <code>run</code>, and for those that
+<code>nexus-runtime decide --next-models-dir</code> finds in a folder. A model that you name to <code>decide</code> yourself is not checked, nor are
+<code>bench</code>, <code>train-lora</code>, and models that the separate Ollama program or a cloud provider runs. The 9router starts with
+Ollama as its only provider.</p>
 <h2 id="how-a-licence-is-read">How a licence is read</h2>
 <p>NEXUS checks these places, strongest first:</p>
 <ol>
@@ -141,6 +149,8 @@ set of parts that your accepted licences allow:</p>
 <li>only optional parts don't fit: they are left out, and the answer says which ones;</li>
 <li>a required part doesn't fit: the whole model is refused.</li>
 </ul>
+<p><strong>The step Merge in the Model Workshop is something else:</strong> it mixes the numbers of two or more models into one. It writes
+down the licences it finds, but it does not refuse models whose licences conflict. Check them before you merge.</p>
 <p>The command <code>nexus-runtime grow</code> builds a bigger model from several sources. It reports <strong>all</strong> their licences together and
 writes them into the <code>.nxm</code> file you add the result to. One source with an unknown licence makes the whole result unknown.</p>
 <h2 id="routing-combos-and-fallback">Routing: combos and fallback</h2>
@@ -189,18 +199,23 @@ seconds if it names no time, 300 at most). The &quot;Live&quot; section shows ea
 With a limit of 24 word pieces, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md" rel="noopener noreferrer" class="src-link">a small thinking model stopped there and answered</a> (cloud).</p>
 <p><strong>A combo has no field for a minimum score.</strong> The card &quot;Score on
 this computer&quot; on the Swarm &amp; Graph page names the smallest installed model that reaches a score you choose, and
-<code>GET /v1/nexus/bench/pick</code> tells programs the same. Both are off until you set <code>NEXUS_BENCH_PICK_KEY</code> and
-<code>NEXUS_BENCH_PICK_RESULTS</code> for the runtime.</p>
+<code>GET /v1/nexus/bench/pick</code> tells programs the same. Both are off until the runtime knows your public
+benchmark key and the folder with your signed results. New: two fields under Settings, Services, NEXUS Runtime, or the options
+<code>--bench-pick-key</code> and <code>--bench-pick-results</code>. Before, only the variables <code>NEXUS_BENCH_PICK_KEY</code> and <code>NEXUS_BENCH_PICK_RESULTS</code> set them.</p>
 <h2 id="more-model-programs-without-the-9router">More model programs without the 9router</h2>
 <p><code>nexus-proxy</code> itself can also pass a chat on to other programs. You list them with <code>--registered-engines</code> or, in the desktop
 app, under Settings, Services, &quot;External engines&quot;. The proxy goes by the model's name: a model of your NEXUS runtime comes first,
 then a listed program with exactly this name. All other names go to Ollama. <code>GET /v1/nexus/engines</code> shows the list, without
-passwords.</p>
+passwords, and <code>GET /v1/models</code> names these models too (new).</p>
 <p>The chat goes on in the form in which it came, so the program must understand that form. Only addresses on this computer are
-accepted, unless you set <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. The licence check does not see these models, and the 9router tab does not
+accepted, unless you set <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. A list with a <code>token</code> belongs in the variable
+<code>NEXUS_REGISTERED_ENGINES</code>: since 26 December the proxy does not start when the option holds one, because other users of the
+computer can read command lines (CWE-214). The licence check does not see these models, and the 9router tab does not
 list them. <a href="native-backends-and-backports.html">Native backends and backports</a> has an example.</p>
-<p>The view &quot;OmniRoute &amp; Compare&quot; is not a way to route. It checks whether an address you type is on this computer, but calls
-nothing there. The numbers in its <a href="benchmark-scores.html">table of three routers</a> are fixed starting values.</p>
+<p>The view &quot;OmniRoute &amp; Compare&quot; is not a way to route. It shows a plan for <a href="benchmark-scores.html">comparing three routers</a>. Nothing
+was measured, so every value reads &quot;Not tested&quot;. It checks whether an address you type is on this computer, but calls nothing there
+and saves nothing. (Before 26 December 2026 the table held
+fixed starting values that nobody had measured.)</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li>Once you switch the licence check on, it refuses when in doubt: an unknown or conflicting licence does not load, and a

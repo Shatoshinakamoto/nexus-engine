@@ -64,7 +64,9 @@ this takes patience. A picture takes from under a minute to several minutes, a s
 </ul>
 <h2 id="what-works-and-what-it-needs">What works, and what it needs</h2>
 <p>Nothing here is installed by default. A kind switches on when its folder lies in your models folder. The desktop page
-<strong>Studio</strong> has buttons for music, speech and quick pictures. Everything else is reached through the runtime's web addresses.</p>
+<strong>Studio</strong> has buttons for music, speech and quick pictures. The terminal program <code>nexus</code> makes one file with <code>nexus image</code>,
+<code>nexus music</code>, <code>nexus voice</code> or <code>nexus video</code>. Both are in the source, not in the public download. Everything else is reached
+through the runtime's web addresses.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -146,6 +148,10 @@ took 43 s after loading and up to 5.4 GiB of memory; 768 × 768 took up to 8.2 G
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md" rel="noopener noreferrer" class="src-link">Four frames of a clip</a> were made.</li>
 </ul>
 <p>We have no archived Windows run for music, SDXL or the voice conversation.</p>
+<p><strong>An outside voice.</strong> You can also install the speech program Piper yourself and name it in <code>NEXUS_PIPER_BIN</code>. It runs only
+where NEXUS can close it off from the rest of the computer: on Linux with an x86-64 processor. On other systems the main branch
+since 26 December 2026 speaks with the built-in voice instead and says so in the answer's header <code>x-nexus-speech-note</code>. That works for the voice name
+<code>default</code>. A request that names another voice gets the answer 400 there. Without a built-in voice the answer is 503. Before, the request ended with an error.</p>
 <p><strong>Pictures need one more model.</strong> Without the folder <code>safety/vit-nsfw-image</code>, which checks finished pictures, every
 picture and clip is refused.</p>
 <p><strong>Licences.</strong> <code>sd-turbo</code> and <code>musicgen-small</code> have terms of their own (music: not for business use). The download
@@ -223,6 +229,8 @@ The core of the child protection rule cannot be switched off; other rules can. I
 default). Anyone can cut such a note out of a file, so a missing note proves nothing.</li>
 <li><strong>Other people.</strong> A picture from outside needs a stored consent before it is changed, and so does copying a voice
 (both rules are on by default). Withdrawing the consent locks the results away on this computer, not copies elsewhere.</li>
+<li><strong>Limits for outside voice programs.</strong> They run without network access. Since 26 December 2026 (main branch) Piper may use at
+most 8 GiB of address space and the program that copies a voice 16 GiB (CWE-770).</li>
 <li><strong>Model files are data only.</strong> The built-in picture, speech and music models are read from safetensors files, never
 from pickle files that can run code (CWE-502).</li>
 </ul>
@@ -233,7 +241,10 @@ from pickle files that can run code (CWE-502).</li>
 <li><strong>Clips are not films.</strong> Mostly the camera seems to move. In the test that failed, a clip made from a given picture
 drifted too far away from that picture.</li>
 <li><strong>Streamed sound has no mark while it plays.</strong> Only the stored file has it.</li>
-<li><strong>Copying a voice</strong> needs two extra programs that you install yourself, and works only on Linux (x86-64).</li>
+<li><strong>Copying a voice</strong> needs two extra programs that you install yourself, and works only on Linux (x86-64). Elsewhere the
+main branch since 26 December 2026 answers 503 before any work starts.</li>
+<li><strong><code>nexus video</code></strong> saves the clip as an animated GIF since 26 December 2026. Before, it ended with an error. You cannot choose
+the length: it is always 8 frames of 256 × 256. No archived run of this command with a real model exists yet.</li>
 <li><strong>Only parts in the laboratory.</strong> Repainting a video picture by picture, and skipping finished parts of a picture, exist as
 test programs. The server does not use them.</li>
 <li><strong>The checks make mistakes.</strong> They can refuse harmless words and miss harmful ones.</li>
@@ -252,6 +263,11 @@ curl -s http://127.0.0.1:11436/v1/audio/speech -H <span class="hljs-string">&#x2
 curl -s http://127.0.0.1:11436/v1/audio/transcriptions -F file=@hello.wav -F model=whisper-tiny</code></pre></div>
 <p>When we tried this on a Linux computer, the second answer contained: &quot;Hello, this voice was made on my own computer.&quot;
 Pictures use <code>POST /v1/images/generations</code>. All fields are in the <a href="../reference/features/real-media-production.html">media reference</a>.</p>
+<p>With the terminal program, the same sentence is one command. It checks the ending of the file name first (<code>.wav</code> for sound,
+<code>.png</code> for pictures, <code>.gif</code> for clips) and never overwrites a file:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus voice <span class="hljs-string">&quot;Hello. This voice was made on my own computer.&quot;</span> --out hello2.wav</code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"file":"hello2.wav","bytes":143110,"signature":"valid","madeByThisInstallation":true,"outputId":"out_3f4a3b3bc42c1dc2","seconds":2.0}</code></pre></div>
+<p><code>seconds</code> is the time it took. Beside the file lies <code>hello2.wav.provenance.json</code>, the record of the check.</p>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
 <ul>
 <li>Pictures: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/image_produce.rs" rel="noopener noreferrer" class="src-link">image_produce.rs</a>, clips: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/video_produce.rs" rel="noopener noreferrer" class="src-link">video_produce.rs</a></li>

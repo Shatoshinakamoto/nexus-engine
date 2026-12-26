@@ -37,12 +37,13 @@ a way to share it and press another button.
 | Sharing with other computers (seeding, fetching from peers) | Off | Turn the peer swarm on with its consent text, then the switch "Share community packages", or `nexus-runtime swarm set share_community on` |
 | Community hub (a server that lists packages) | Off, no address is set | "Set up a hub" in the card "Community hub"; works without the peer swarm |
 | Public IPFS (an open file network) | Off | The switch "Also use public IPFS", or `NEXUS_SHARE_IPFS=on`; works without the peer swarm, refused in Offline Mode |
-| Datasets | Off, for packing and for installing | `NEXUS_SHARE_DATASETS=on` |
-| Lending tools to a P2P-AI project | Off | Start the runtime with `--enable-p2p-control` (a switch in Settings), set `NEXUS_MCP_GATEWAY_URL` and `NEXUS_MCP_GATEWAY_TOKEN`, then press "Start sharing"; the P2P-AI server needs `GATEWAY_TOOL_SHARES=on` |
+| Datasets | Off, for packing and for installing | **Settings › Services › NEXUS Runtime › Datasets in community sharing**, then restart the runtime. By hand: `nexus-runtime serve --share-datasets`. For the command `nexus-share`: `NEXUS_SHARE_DATASETS=on` |
+| Lending tools to a P2P-AI project | Off. Works only with a tool gateway and a runtime that you start by hand | See [below](#lending-a-tool) |
 | Using an installed package | Nothing until you choose it | Swarm & Graph page, "My community items" |
 | Votes | Command line only | `nexus-share vote` and `nexus-share votes` |
 
-Set the variables in a terminal and start the runtime there: one that the desktop app starts does not get them.
+A variable counts only for a program that you start in the same terminal. The desktop app does not pass it on. The switch
+and the option for datasets are on the main branch since 26 December 2026.
 
 ## How publishing works, step by step
 
@@ -79,6 +80,19 @@ together). A dialog asks you first, then the signature and every file are checke
 model file, which is never changed. It is refused when a layer does not match or would change by more than 50 %. "Stop
 using" brings back the earlier answers.
 
+## Lending a tool
+
+The runtime that the desktop starts never gets the address and the token of your tool gateway. Otherwise every program on
+your computer could call your tools through it. So you start both parts yourself:
+
+1. Start the tool gateway by hand, as in [this tutorial](../tutorials/mcp-airlock-and-sandbox.html), with a token of your
+   own in `NEXUS_MCP_GATEWAY_TOKEN`.
+2. Stop the runtime of the desktop. Start `nexus-runtime serve --enable-p2p-control` on the same port, with
+   `NEXUS_MCP_GATEWAY_URL` and the same token.
+3. In the desktop, open **Tools › Share** and press "Start sharing". The P2P-AI server needs `GATEWAY_TOOL_SHARES=on`.
+
+Do this only on a computer that you use alone, because every program on it can then reach the runtime's control routes.
+
 ## Licence rules and votes
 
 For **models and datasets**, the licence decides what is possible. When the licence is unknown, or does not allow
@@ -95,8 +109,7 @@ and tested model, the newest vote wins, and the publisher's own key is ignored. 
 - Model files in pickle format and native programs are refused in every kind (CWE-502). Scripts are allowed only in
   skills and tool packs, with a "Contains scripts" label, and nothing runs when you install.
 - File names follow a short allow-list, links are refused and an install goes into a new folder (CWE-22, CWE-59).
-- NEXUS creates the signing key as a file for your user account only, and refuses it when other users can read it
-  (CWE-732).
+- The signing key stays on your computer. A package holds only its public half.
 - README files are shown without HTML, scripts or remote pictures (CWE-79).
 - A lent tool that can change something waits for your yes under "Waiting for you". Tools that only read run
   **without asking**, so lend only those whose answers the whole project may see.

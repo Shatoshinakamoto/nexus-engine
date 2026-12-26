@@ -71,6 +71,7 @@ Sent as one chat message, the whole book was refused: "chat prompt exceeds safet
 | `prompt_tokens_total` | The cost: 533 tokens (pieces of words) went into the model |
 | `unverified_candidate` | An answer whose sentence was not found. It does not count |
 | `status` | `answered`; `exhausted`: all read, no answer; `cycle_limit`: stopped earlier; `in_progress`: you can go on |
+| `stopped_early` | Only when the limit of 32 or 256 steps ended the sweep: a sentence that says how many pieces were not read. New on the main branch since 26 December 2026 |
 
 One piece was enough: those that share rare words with your question come first.
 ::::
@@ -105,7 +106,7 @@ So read the sentence, not only the answer.
 | `until-answered` (default) | Until an answer is accepted, 32 steps at most | One fact |
 | `incremental` | One step | Deciding after each step |
 | `cycles` | The steps you set with `--cycles` | A fixed cost |
-| `full` | Everything, 256 steps at most. The most frequent accepted answer wins | Skipping nothing |
+| `full` | Everything, 256 steps at most (about 1.5 million characters). The most frequent accepted answer wins | Skipping nothing |
 
 `incremental` can save where it stopped. Here it reads from page one, four pieces for each step:
 
@@ -141,7 +142,8 @@ curl http://127.0.0.1:11436/v1/nexus/sweep/run -H "Content-Type: application/jso
 }
 ```
 
-The answer came with its sentence: "On Fridays we close at four in the afternoon, ...".
+The answer came with its sentence: "On Fridays we close at four in the afternoon, ...". A server built from the main branch
+since 26 December 2026 takes up to 8 MiB of text in one request, like the command. The public download takes 4 MiB.
 ::::
 
 :::honest What does not work well

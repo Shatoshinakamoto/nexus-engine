@@ -1,3 +1,19 @@
+## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
+
+### Changed
+- 63 guides, tutorials, examples and overview pages and 13 labs of the public site were compared with the entry below and
+  corrected: approval at the proxy, the boxes on Windows, saved runtime settings, sweeps, Strict Offline Mode, sharing in
+  the swarm, second signatures, passive training, growth limits, job records and what the desktop shows. A second reader
+  tried the changed commands with programs built from main. Where the public download still behaves in the old way, the
+  page says so.
+- Reference, API pages and search index are built from the current documents and routes.
+
+### Fixed
+- The example page `runtime-inspector` sends the management token also for `GET /v1/nexus/direct-load`, which asks for it
+  now. The token goes only to the checked address on this computer (CWE-200, CWE-312).
+
+Run: @RUN@
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

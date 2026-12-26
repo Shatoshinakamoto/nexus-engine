@@ -47,13 +47,13 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>Workflows and missions</span></p>
 <article class="content prose">
 <h1 id="workflows-and-missions">Workflows and missions</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">The routes have an archived run on Linux, and the rules of missions and macros have unit tests. Nothing here was tried on Windows.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: The checks before a tool call runs</a><a class="pill" href="../reference/features/workflow-v1-runtime.html">Full reference: Workflow-v1 job ledger (operator preview)</a><a class="pill" href="../reference/features/tool-catalog.html">Full reference: Tool, MCP-server and app catalog with licences</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../tutorials/mcp-airlock-and-sandbox.html">Follow along: Connect a tool, say yes to a change and read a long result in parts</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Step workflows, job records and the rules of missions and macros passed their automatic tests on Linux. Nothing here was tried on Windows.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: The checks before a tool call runs</a><a class="pill" href="../reference/features/workflow-v1-runtime.html">Full reference: Workflow-v1 job ledger (operator preview)</a><a class="pill" href="../reference/features/tool-catalog.html">Full reference: Tool, MCP-server and app catalog with licences</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../tutorials/mcp-airlock-and-sandbox.html">Follow along: Connect a tool, say yes to a change and read a long result in parts</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>A <strong>workflow</strong> is a list of tool calls that run one after the other, for example &quot;read this file, then show what
 changed&quot;. You build it once and run it with one click. A <strong>mission</strong> adds a goal and a few simple checks, so you see at
-once whether the run did what you wanted. NEXUS runs only reading steps on its own. A step that can change something
-stops and asks you first.
+once whether the run did what you wanted. Before a run, the desktop shows you all steps and asks once. A step that can
+change something runs only if you allowed its tool. A tool set to <strong>Ask me first</strong> also waits for your yes each time.
 There is also a second, bigger kind called a <strong>job record</strong>. NEXUS only keeps the books for it: which tasks exist, who
 took them, what came out. Your own programs do the work.</p>
 </div></aside>
@@ -80,17 +80,17 @@ took them, what came out. Your own programs do the work.</p>
 <tr>
 <td>Where</td>
 <td>Desktop: <strong>Workflows</strong>. Route: <code>POST /nexus/workflows/execute</code></td>
-<td>Desktop: <strong>Workflows › Distributed v1</strong>. Routes under <code>/v1/nexus/workflows</code></td>
+<td>Desktop: <strong>Workflows › Job records</strong>. Routes under <code>/v1/nexus/workflows</code></td>
 </tr>
 <tr>
 <td>On by default</td>
 <td>Yes</td>
-<td>No: it needs a management token or a list of people</td>
+<td>No: it needs a proxy you start by hand, with a management token or a list of people</td>
 </tr>
 <tr>
 <td>State</td>
 <td>Ready to use</td>
-<td>Being built; see <a href="#what-is-not-there-yet">what is missing</a></td>
+<td>The records work, the workers are yours; see <a href="#what-is-not-there-yet">what is missing</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -112,7 +112,9 @@ and macros are stored encrypted on your computer.</p>
   -d <span class="hljs-string">&#x27;{&quot;session_id&quot;:&quot;demo&quot;,&quot;steps&quot;:[
         {&quot;tool_name&quot;:&quot;virtual:capability.find&quot;,&quot;args&quot;:{&quot;description&quot;:&quot;check repository status&quot;}},
         {&quot;tool_name&quot;:&quot;virtual:memory.recall&quot;,&quot;args&quot;:{&quot;query&quot;:&quot;repository&quot;,&quot;budget_tokens&quot;:256}}]}&#x27;</span></code></pre></div>
-<p>The answer has a <code>status</code> (<code>completed</code> or <code>paused</code>), the number of <code>completed_steps</code> and one result per step.</p>
+<p>The answer has a <code>status</code>, the number of <code>completed_steps</code> and one result per step. <code>completed</code> means that all steps
+ran, <code>paused</code> that a step was not allowed or waits for a yes, and <code>failed</code> that a step had an error. This address does not
+ask you anything by itself: a step that writes runs at once when its tool is allowed and nothing holds it.</p>
 <h3 id="when-a-run-pauses">When a run pauses</h3>
 <p>A run stops at the first step it may not do, and the steps before it have already run. <code>paused_at_step</code> counts from 0.</p>
 <div class="table-wrap"><table>
@@ -124,12 +126,16 @@ and macros are stored encrypted on your computer.</p>
 </thead>
 <tbody>
 <tr>
-<td>The tool is unknown, or can change something and nobody allowed it</td>
+<td>The tool can change something and nobody allowed it, or it is unknown (with a gateway the status is then <code>failed</code>)</td>
 <td>Allow its exact name in the gateway settings; see <a href="tool-calls.html">how models call tools</a></td>
 </tr>
 <tr>
 <td>The tool is set to <strong>Ask me first</strong></td>
 <td>Say yes in <strong>Activity › Held tool calls</strong>, then send the remaining steps again</td>
+</tr>
+<tr>
+<td>The proxy runs with <code>NEXUS_MCP_NX_EXEC=1</code> and the step writes</td>
+<td>Say yes at the proxy with the number in that step's result, then send the remaining steps again. The held step carries <code>&quot;mcp_nx_approval&quot;: {&quot;id&quot;: &quot;NUMBER&quot;}</code>; see <a href="tool-calls.html#the-proxy-can-hold-calls-too">the proxy's own gate</a></td>
 </tr>
 <tr>
 <td>The run is sandboxed and the step writes</td>
@@ -176,6 +182,16 @@ nexus-proxy --port 11435</code></pre></div>
       <span class="hljs-attr">&quot;input_artifacts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
       <span class="hljs-attr">&quot;required_capabilities&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;filesystem.read&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
       <span class="hljs-attr">&quot;depends_on&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;side_effect_class&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;read_only&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;max_wall_time_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">60000</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;task_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;task:sum&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;text.summarize&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;input_artifacts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;required_capabilities&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;depends_on&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;task:read&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;side_effect_class&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;read_only&quot;</span><span class="hljs-punctuation">,</span>
       <span class="hljs-attr">&quot;budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;max_wall_time_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">60000</span> <span class="hljs-punctuation">}</span>
     <span class="hljs-punctuation">}</span>
   <span class="hljs-punctuation">]</span>
@@ -183,14 +199,26 @@ nexus-proxy --port 11435</code></pre></div>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">B=http://127.0.0.1:11435/v1/nexus/workflows
 A=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span>
 curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>&quot;</span> -H <span class="hljs-string">&quot;<span class="hljs-variable">$A</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> --data @job.json
-curl -s <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/job:report-1/events?tenant_id=tenant:home&quot;</span> -H <span class="hljs-string">&quot;<span class="hljs-variable">$A</span>&quot;</span></code></pre></div>
-<p>The first answer says <code>&quot;status&quot;:&quot;queued&quot;</code> and <code>&quot;execution&quot;:&quot;persisted_only&quot;</code>: the job is stored and nothing runs yet.</p>
+curl -s <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/job:report-1?tenant_id=tenant:home&quot;</span> -H <span class="hljs-string">&quot;<span class="hljs-variable">$A</span>&quot;</span></code></pre></div>
+<p>The first answer says <code>&quot;status&quot;:&quot;queued&quot;</code> and <code>&quot;execution&quot;:&quot;persisted_only&quot;</code>: the job is stored and nothing runs yet.
+The second shows each task. <code>task:read</code> is <code>ready</code>, and <code>task:sum</code> is <code>blocked</code> until <code>task:read</code> has succeeded.</p>
 <p>In the desktop, save the same token under <strong>Settings › Keys</strong> with the name <code>nexus_workflow_token</code>. <strong>Workflows ›
-Distributed v1</strong> can then store a job with one task and show its state and its events.</p>
-<figure class="diagram"><a class="only-dark" href="../diagrams/587cbd9190d10590-dark.svg" title="Open the diagram at full size"><img src="../diagrams/587cbd9190d10590-dark.svg" alt="A person stores a job in the proxy, a worker takes a task on loan, does it and reports back, and the person reads the events" loading="lazy"></a><a class="only-light" href="../diagrams/587cbd9190d10590-light.svg" title="Open the diagram at full size"><img src="../diagrams/587cbd9190d10590-light.svg" alt="A person stores a job in the proxy, a worker takes a task on loan, does it and reports back, and the person reads the events" loading="lazy"></a></figure>
+Job records</strong> can then store a job with one task, show any job with its tasks and events, approve a task, record a
+verdict and cancel the job. The proxy that the desktop starts has no such token and refuses these calls. Stop it and use
+the one you started above; both want port 11435. That one asks for the token on <code>/nexus/workflows/execute</code> too.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/3237d403b57bf51f-dark.svg" title="Open the diagram at full size"><img src="../diagrams/3237d403b57bf51f-dark.svg" alt="A person stores a job in the proxy, a worker takes a task on loan, does it and reports back, and the person records a verdict" loading="lazy"></a><a class="only-light" href="../diagrams/3237d403b57bf51f-light.svg" title="Open the diagram at full size"><img src="../diagrams/3237d403b57bf51f-light.svg" alt="A person stores a job in the proxy, a worker takes a task on loan, does it and reports back, and the person records a verdict" loading="lazy"></a></figure>
 <p>A loan (the code calls it a <em>lease</em>) lasts 60 seconds unless the worker asks for 1 second to 1 hour. A second worker
-that wants the same task gets an error (409). A worker can also store files with the job, and you can record an approval
-or the result of a check.</p>
+that wants the same task gets an error (409). A loan that ran out is given back when the next worker asks for a task.</p>
+<p>The job goes through these states:</p>
+<ol>
+<li><code>queued</code> until a worker takes the first task, then <code>running</code>.</li>
+<li>A task becomes <code>ready</code> when every task it waits for has succeeded.</li>
+<li>After the last task the job is <code>verifying</code>. A verdict for the whole job ends it as <code>succeeded</code> or <code>failed</code>.</li>
+<li>One failed task makes the job <code>failed</code> and cancels its open tasks. Nothing is tried again by itself.</li>
+</ol>
+<p>A task that does not say <code>read_only</code> needs your approval first, for exactly this task and never from the worker itself.
+One approval is good for one loan: if the loan runs out, the next try needs a new one. The verdict <code>passed</code> needs finished work and a stored file as proof. It cannot come from somebody who worked on
+the job; only the holder of the management token may do both.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -218,11 +246,11 @@ or the result of a check.</p>
 </tbody>
 </table></div>
 <p>A <strong>tenant</strong> is a name that keeps the jobs of different people or teams apart. Someone who asks with another tenant's
-name gets &quot;not found&quot;. To give people their own tokens, set <code>NEXUS_WORKFLOW_PRINCIPALS</code>; the
+name gets an error (403). To give people their own tokens, set <code>NEXUS_WORKFLOW_PRINCIPALS</code>; the
 <a href="../reference/features/workflow-v1-runtime.html">reference page</a> lists every route.</p>
 <aside class="callout secure"><p class="callout-title">What is checked</p><div class="callout-body">
 <ul>
-<li><strong>Deny by default.</strong> An unknown tool pauses the run (CWE-862). The risk level comes from your settings, never from the
+<li><strong>Deny by default.</strong> An unknown tool never runs, and the run ends there (CWE-862). The risk level comes from your settings, never from the
 request.</li>
 <li><strong>Bounded.</strong> The desktop allows 32 steps, 64 KiB of values per step and 256 KiB per run (CWE-400).</li>
 <li><strong>Job records need a token</strong> (NIST AC-3), and a web page from another site is refused (CWE-346). A tenant name in a
@@ -230,6 +258,7 @@ request is not proof of who you are; the token is.</li>
 <li><strong>The job is checked before it is stored.</strong> Unknown fields, circles between tasks and missing time limits are refused
 (CWE-20).</li>
 <li><strong>One loan at a time.</strong> Taking a task happens in one database step, so two workers cannot both get it (CWE-362).</li>
+<li><strong>No worker praises its own work.</strong> A verdict comes from somebody else (NIST AC-5).</li>
 <li><strong>Keep the management token to yourself.</strong> It opens every tenant. Never put it in a web page, a worker or a prompt.</li>
 </ul>
 </div></aside>
@@ -237,12 +266,13 @@ request is not proof of who you are; the token is.</li>
 <aside class="callout honest"><p class="callout-title">Honest limits</p><div class="callout-body">
 <ul>
 <li><strong>NEXUS does not run the tasks of a job record.</strong> You need your own worker program, and NEXUS ships none.</li>
-<li><strong>Tasks that wait for another task are not released yet</strong> when that task is done, and the job itself stays at &quot;queued&quot;
-until you cancel it. So today a job is useful with tasks that do not wait for each other.</li>
+<li><strong>Limits written in a job are stored, not enforced</strong>: time budget, wanted network access, needed abilities and rules
+for new tries. <code>read_only</code> is what the sender wrote; the proxy cannot check it. Your worker has to keep to them.</li>
 <li>Sending jobs to other computers is planned and not connected.</li>
-<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md" rel="noopener noreferrer" class="src-link">The archived run</a> covers the routes on Linux
-with 17 requests. Nobody has tried them, or the desktop view, by hand on Windows.</li>
-<li>The public download of 17 December does not have the job records. Build from source to use them.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md" rel="noopener noreferrer" class="src-link">The proxy's test run</a> of 26 December covers these
+rules on Linux. Nobody has tried them, or the desktop view, by hand on Windows.</li>
+<li>The public download of 17 December does not have the job records. The states above are on the main branch since 26
+December 2026. Build from source to use them.</li>
 </ul>
 </div></aside>
 

@@ -113,7 +113,8 @@ pages. You get an answer with its proof, or an honest &quot;not found&quot;.</p>
 <p>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">public download</a> has the command line and the server, but not the desktop app.</p>
 <h2 id="how-it-works-step-by-step">How it works, step by step</h2>
 <ol>
-<li>The runtime cuts the text into <strong>slices</strong> of 1,500 characters, at the end of a paragraph, line or sentence if possible.</li>
+<li>The runtime cuts the text into <strong>slices</strong> of 1,500 characters, at the end of a paragraph, line or sentence if possible.
+Very long texts get larger slices, so that no more than 4,096 are needed (main branch since 26 December 2026).</li>
 <li>It decides which slices to read first. By default it ranks them with <strong>BM25</strong>, a formula search engines use: a
 slice that shares rare words with the question comes first.</li>
 <li>In each <strong>cycle</strong> the model sees the question and a few slices (4 by default). It must reply with an answer and one
@@ -161,8 +162,11 @@ reported as an unverified candidate.</li>
 </tbody>
 </table></div>
 <p><strong>Mind the size.</strong> With 4 slices for each cycle, the default stops after 128 slices, about 190,000 characters. <code>full</code>
-stops after about 1.5 million. The report says how much was read (<code>coverage</code>: 1 means everything). For more, raise
-<code>max_cycles</code> (up to 256) or <code>slices_per_cycle</code> (up to 64).</p>
+stops after about 1.5 million. The report says how much was read (<code>coverage</code>: 1 means everything). On the main branch since
+26 December 2026 it also has a sentence for you when <code>max_cycles</code> or the limit of 256 ended the sweep, for example:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"stopped_early": "The sweep stopped after its limit of 2 cycles. It read 2 of 111 slices; 109 slices were not read."</code></pre></div>
+<p>For more, raise <code>max_cycles</code> (up to 256), <code>slices_per_cycle</code> (up to 64) or <code>slice_chars</code> (up to 16,000), as far as the
+model can hold it. After 256 cycles a sweep is over, also with a saved state. Send a longer text in parts.</p>
 <p>Two more choices change the cost:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -276,8 +280,9 @@ text) or <code>in_progress</code>.</p>
   &quot;model&quot;: &quot;my-model&quot;, &quot;question&quot;: &quot;What colour is the door?&quot;,
   &quot;text&quot;: &quot;The house is old. The door is green.&quot;,
   &quot;options&quot;: {&quot;mode&quot;: &quot;until_answered&quot;, &quot;schedule&quot;: &quot;doubling&quot;}}&#x27;</span></code></pre></div>
-<p>When somebody chats with the same runtime, a sweep gives way while it writes its reply, for at most 10 seconds at each
-step. Both together are still slower than one alone.</p>
+<p>When somebody chats with the same runtime, a sweep gives way for at most 10 seconds at each step. On the main branch since
+26 December 2026 it does so while it reads and while it writes, before that only while it wrote. Both together are still
+slower than one alone.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li>The text is marked as data for the model, and only a quote that the program itself found can end a sweep. A text that
@@ -285,7 +290,7 @@ contains instructions can still change the wording of an answer.</li>
 <li>A saved state fits only the same question and the same text. Anything else is refused (CWE-345).</li>
 <li>Folders are closed by default. With <code>NEXUS_SWEEP_ROOTS</code> you list the folders the server may read, and links are not
 followed. Everyone who can reach the runtime can then ask about them, so list project folders only.</li>
-<li>Limits: 8 MiB of text on the command line, 4 MiB in one request to the server, 4,096 slices, 256 cycles.</li>
+<li>Limits: 8 MiB of text, 4,096 slices, 256 cycles (CWE-770). The server in the public download takes only 4 MiB in one request.</li>
 </ul>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work well yet</p><div class="callout-body">
@@ -294,7 +299,8 @@ followed. Everyone who can reach the runtime can then ask about them, so list pr
 the quote, and use <code>confirm</code> when the answer matters.</li>
 <li>Facts that must be put together from different parts of the text are often missed.</li>
 <li>Counting or listing questions need <code>full</code>, and the answer is still one short reply.</li>
-<li>The desktop does not show the cycles while they run.</li>
+<li>The desktop does not show the cycles while they run. It waits two minutes, and the answer of a longer sweep is lost. Use
+<code>nexus-runtime sweep</code> for long texts.</li>
 <li>The routes <code>/v1/nexus/sweeps/start</code> and <code>/v1/nexus/sweeps/step</code> have a similar name but only move a counter. They
 read no text and ask no model.</li>
 <li>Seven questions are a small test. Your documents can behave differently.</li>

@@ -56,8 +56,7 @@ processor, the table space is memory, and the dishes are the answers. This page 
 that work, and what you must switch on yourself.</p>
 </div></aside>
 <p>A <strong>token</strong> is a piece of text, about a short word long; models read and write tokens. The
-<strong>KV cache</strong> is the model's short-term memory of a conversation: a few numbers for each token it has read. It grows
-with every token.</p>
+<strong>KV cache</strong> is the model's short-term memory of a conversation. It grows with every token.</p>
 <h2 id="what-you-can-do-with-it">What you can do with it</h2>
 <ul>
 <li>Let several chats or programs use one model at the same time, with a limit on how many run and wait.</li>
@@ -108,7 +107,7 @@ with every token.</p>
 <tr>
 <td>Guessing ahead</td>
 <td>Off</td>
-<td><code>NEXUS_SPECULATIVE=prompt-lookup</code> (also <code>suffix</code>, <code>mtp</code>, <code>early-exit</code>)</td>
+<td><code>NEXUS_SPECULATIVE=prompt-lookup</code> (also <code>suffix</code>, <code>mtp</code>, <code>early-exit</code>), or the saved setting <code>speculative_decoding</code>, see below</td>
 </tr>
 <tr>
 <td>Guessing with a second, small model</td>
@@ -129,6 +128,11 @@ with every token.</p>
 <td>Memory limit for loaded models</td>
 <td>Off until you set one</td>
 <td><code>POST /v1/nexus/memory/policy</code>, or <code>NEXUS_RESIDENCY_BUDGET_MB</code></td>
+</tr>
+<tr>
+<td>Processor threads that one answer uses</td>
+<td>As many as the processor has, at most 8</td>
+<td><code>NEXUS_MATVEC_THREADS</code>. On the main branch since 26 December 2026 also <code>nexus-runtime serve --cpu-threads 4</code>, or in the desktop app <strong>Settings › Services</strong>, field <strong>CPU threads</strong></td>
 </tr>
 </tbody>
 </table></div>
@@ -229,11 +233,13 @@ of 89.4. The long ones took the same time in both orders
 <h2 id="reusing-an-equal-beginning">Reusing an equal beginning</h2>
 <p>Many requests start with the same text, for example the instructions of an assistant. The <strong>prefix cache</strong> keeps the
 memory pages of earlier prompts. When a new prompt starts with the same tokens, the runtime reads only the rest. The
-default is 8 stored beginnings and 512 MiB at most (<code>NEXUS_PREFIX_CACHE_MIB</code>). A longer beginning is not kept at all: a
-model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. In a chat of five turns with a system text of about 870 tokens,
+default is 8 stored beginnings, with 16,384 tokens and 512 MiB (<code>NEXUS_PREFIX_CACHE_MIB</code>) at most. A longer beginning is
+not kept at all: a model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. The server then
+writes one line into its log (main branch since 26 December 2026). In a chat of five turns with a system text of about 870 tokens,
 the first word of turns two to five came after 0.44 to 0.56 seconds instead of 7.4 to 9.1
 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md" rel="noopener noreferrer" class="src-link">cloud run, Qwen2.5 0.5B</a>).</p>
-<p>The cache does not work for models with constant memory layers.</p>
+<p>The cache does not work for models with constant memory layers. A server started with <code>--ephemeral-zero-retention</code> keeps
+it off.</p>
 <h2 id="guessing-tokens-ahead">Guessing tokens ahead</h2>
 <p>A model normally writes one token per pass. <strong>Speculative decoding</strong> first guesses the next few tokens in a cheap way,
 then lets the model check all of them in one pass. Correct guesses are kept. At the first wrong one the model's own
@@ -242,10 +248,16 @@ token is used, so the text stays what the model would have written. Wrong guesse
 again.</p>
 <p>It runs only when the temperature is 0 (no chance in the choice), the repetition penalty is 1 and batching is off. It
 also does not run in answers that <a href="mid-prompt-injection.html">accept added messages</a>. The desktop chat opens every
-answer that way, so guessing never runs there. The entry <strong>Speculative decoding</strong> on the desktop's <strong>Runtime</strong> page is
-a stored value only: it does not switch guessing on.</p>
+answer that way, so guessing never runs there.</p>
+<p>On the main branch since 26 December 2026 you can also switch prompt lookup on while the server runs. It counts from the
+next question and is saved:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/runtime/config -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;speculative_decoding&quot;: true}&#x27;</span></code></pre></div>
+<p><code>NEXUS_SPECULATIVE</code> wins over the saved value, also as <code>off</code>. In the desktop, <strong>Runtime › Overview</strong> shows what is in use.
+<strong>Auto</strong> there saves it as off. Most suggestions below <strong>Auto</strong> save it as on, but with a temperature of 0.7, at which nothing
+guesses unless a program asks for 0.</p>
 <p><code>mtp</code> needs a Qwen3.5 file that contains the extra layers for guessing. Of the other ways only prompt lookup and
-<code>suffix</code> work on such models, and only with <code>NEXUS_SPEC_RECURRENT=1</code>. After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
+<code>suffix</code> work on such models, and only with <code>NEXUS_SPEC_RECURRENT=1</code>. If you ask for <code>early-exit</code> there, prompt lookup
+guesses instead (main branch since 26 December 2026). After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
 right.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -325,11 +337,11 @@ calls from foreign web pages are refused.</li>
 <aside class="callout honest"><p class="callout-title">Limits</p><div class="callout-body">
 <ul>
 <li>No archived run compares batching on and off under the same load.</li>
-<li>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">public download</a> has no desktop app. The variables and commands work there too.</li>
+<li>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">public download</a> has no desktop app. The variables work there, the parts marked
+26 December do not.</li>
 <li>Batching and guessing ahead do not work together. Questions with pictures and answers in a fixed JSON shape do not join
 the batch: they run on their own.</li>
 <li>Prompts that arrive together are read in turn, piece by piece, not in one pass.</li>
-<li>The code also holds a rule for guessing in answers with chance, but nothing calls it.</li>
 <li><code>int8c</code> pages take <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_073144Z_basalt-kv-mtp_1a1bbb0/RUN.md" rel="noopener noreferrer" class="src-link">about a quarter</a> of the memory
 but change answers: with a 1.5B model <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_070325Z_basalt-kv_1a1bbb0/RUN.md" rel="noopener noreferrer" class="src-link">82 of 100</a> stayed the same.</li>
 <li>The memory limit is forgotten when the server stops.</li>

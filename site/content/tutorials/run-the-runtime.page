@@ -163,7 +163,7 @@ ask for the list again, `curl` can no longer connect.
 |---|---|
 | ``version `GLIBC_2.43' not found`` | Your Linux is too old for the download. Build the program yourself |
 | Windows misses `VCRUNTIME140.dll` | The program needs this part of Windows. Install the free [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) from Microsoft |
-| `Address already in use` after the "listening" line (on Windows: `os error 10048`) | A runtime is already running. Stop it, or add `--port 11446` and use that number in every address |
+| `Address already in use` (on Windows: `os error 10048`). The download first writes the "listening" line, newer builds do not | A runtime is already running. Stop it, or add `--port 11446` and use that number in every address |
 | An empty list: `{"data":[], ...` | The folder is wrong or empty. The runtime creates a missing folder without a warning. Look at `models_dir=` in its first line |
 | `Model not found` | The name in `"model"` is not in the list |
 

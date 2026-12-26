@@ -89,7 +89,7 @@ Some files are used straight from the disk. For others the program rewrites the 
 <tr>
 <td>Extra folders of your choice</td>
 <td>None</td>
-<td><strong>Allow-listed model folders</strong> in the same tab (newer than the public download), or <code>NEXUS_DIRECT_DIRS</code>. Together at most 8</td>
+<td><strong>Extra model folders</strong> in the same tab (newer than the public download), or <code>NEXUS_DIRECT_DIRS</code>. Together at most 8. A saved choice takes only folders on this computer, no network folders</td>
 </tr>
 <tr>
 <td>Hugging Face download folder, llamafile programs</td>
@@ -246,14 +246,17 @@ take. A GGUF file that needs more is used in place where the engine can do that,
 <li><strong>Every size is checked</strong> before the program reads there, so a wrong number in the file cannot make it read outside
 the file (CWE-125, CWE-190).</li>
 <li><strong>Only listed files are opened for a request.</strong> The server compares the name, or the path, with its own list. Names
-with <code>..</code> and paths outside your model folders are refused, and links that lead out of a folder are not listed (CWE-22, CWE-59).</li>
+with <code>..</code> and paths outside your model folders are refused, and links that lead out of a folder are not listed (CWE-22, CWE-59).
+On the main branch since 26 December 2026 all these refusals read the same, so nobody can use them to find out which files
+exist, and a network path in a request is never opened (CWE-918). Error texts leave out your folder names (CWE-209).</li>
 <li><strong>No code from the file is run.</strong> Pickle files (<code>.bin</code>, <code>.pt</code>), which can hold programs, are not loaded (CWE-502).</li>
 <li><strong>Settings are guarded.</strong> The address that changes them refuses other web pages, and asks for a token when
-<code>NEXUS_MANAGEMENT_TOKEN</code> is set.</li>
+<code>NEXUS_MANAGEMENT_TOKEN</code> is set. On the main branch since 26 December 2026 the same holds for reading them, because they
+name your folders. The desktop app shows every value that will change and asks you first.</li>
 </ul>
 </div></aside>
 <h2 id="what-is-refused">What is refused</h2>
-<p>These messages come from the program itself:</p>
+<p>These messages come from the program itself, built from the main branch of 26 December 2026:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -262,6 +265,14 @@ with <code>..</code> and paths outside your model folders are refused, and links
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Direct loading is off</td>
+<td>&quot;this is a GGUF / safetensors / .nxdb model and direct loading is turned off; turn it on (the desktop setting, or remove NEXUS_DIRECT_LOAD=0) or convert it to .nxm first&quot;. The server does not list the model then and answers &quot;not found&quot;</td>
+</tr>
+<tr>
+<td>A chat request names a path that is not in the list</td>
+<td>&quot;no listed model has this name; use a name from GET /v1/models&quot;</td>
+</tr>
 <tr>
 <td>No family name in the file</td>
 <td>&quot;architecture unknown: the GGUF has no general.architecture key, so NEXUS cannot tell which graph it needs and does not guess&quot;</td>
@@ -307,7 +318,7 @@ curl -s http://127.0.0.1:11436/v1/nexus/direct-load/models
 
 <span class="hljs-comment"># or ask one question without a server</span>
 nexus-runtime run ./models/qwen2.5-0.5b-instruct-q4_k_m.gguf --chat --prompt <span class="hljs-string">&quot;What is the capital of France?&quot;</span> --max-tokens 20</code></pre></div>
-<p><code>GET /v1/nexus/direct-load</code> shows the settings in use. Next: <a href="../tutorials/direct-native-formats.html">try direct loading step by step</a>, or watch the
+<p><code>GET /v1/nexus/direct-load</code> shows the settings in use. If you set a management token, both routes need it. Next: <a href="../tutorials/direct-native-formats.html">try direct loading step by step</a>, or watch the
 <a href="../lab/direct-loading.html">animated walk-through</a>.</p>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
 <ul>

@@ -41,7 +41,7 @@
 <p>NEXUS has two HTTP servers. Both listen on loopback by default and both speak the OpenAI and Ollama shapes that most
 tools already understand, plus NEXUS routes for the features only NEXUS has. The route lists below are generated from
 the Rust source at build time: <strong>536</strong> runtime routes and <strong>95</strong> proxy routes at commit
-<code>fa87e1223</code>.</p>
+<code>9264a40fe</code>.</p>
 <div class="cards">
 <p><a class="card" href="runtime.html"><span class="card-kicker">:11436</span><span class="card-title">Runtime API</span><span class="card-text">Models, chat and completions (OpenAI and Ollama), embeddings, sweeps, injection, direct loading, swarm, updates, growth, media.</span></a>
 <a class="card" href="proxy.html"><span class="card-kicker">:11435</span><span class="card-title">Proxy API</span><span class="card-text">Prompt packing, the Vision Airlock, tools and workflows through the MCP gateway, sessions, metrics, injection relay.</span></a></p>
@@ -70,11 +70,15 @@ answer.</p>
 </tr>
 <tr>
 <td>Model names</td>
-<td>As listed by <code>GET /v1/models</code> or <code>GET /api/tags</code>; names are matched against the listing and never used as file paths</td>
+<td>As listed by <code>GET /v1/models</code> or <code>GET /api/tags</code>. A GGUF, safetensors or <code>.nxdb</code> model of the list may also be named by its full path. A name is only compared with the list, so a path that is not listed gets the answer 400 <code>no listed model has this name</code></td>
 </tr>
 <tr>
-<td>Errors</td>
-<td>Non-2xx with <code>{&quot;error&quot;: {&quot;type&quot;: &quot;...&quot;, &quot;message&quot;: &quot;...&quot;}}</code>; management refusals use <code>{&quot;error&quot;: &quot;...&quot;, &quot;code&quot;: &quot;...&quot;}</code></td>
+<td>Errors of the runtime</td>
+<td>Non-2xx with <code>{&quot;error&quot;: {&quot;type&quot;: &quot;...&quot;, &quot;message&quot;: &quot;...&quot;}}</code>; management refusals use <code>{&quot;error&quot;: &quot;...&quot;, &quot;code&quot;: &quot;...&quot;}</code>. A body that is no valid JSON (400), has a missing or wrong field (422) or comes without <code>Content-Type: application/json</code> (415) gets one line of plain text</td>
+</tr>
+<tr>
+<td>Errors of the proxy</td>
+<td><code>{&quot;error&quot;: &quot;...&quot;, &quot;status&quot;: 502}</code> with the same number as the HTTP status. Refusals of a foreign page or host name, and the plain text for a body that cannot be read, as above</td>
 </tr>
 <tr>
 <td>Streaming (OpenAI shape)</td>
@@ -100,14 +104,22 @@ answer.</p>
 <li><strong>Every route</strong> refuses a request whose <code>Host</code> is not a name of this computer, and a request of a web page from another
 site, unless it is a plain <code>GET</code> or <code>HEAD</code>. A plain read is answered, but without the line that would let the browser
 show the answer to that page. For a name of your own, for example with a reverse proxy, set <code>NEXUS_ALLOWED_HOSTS</code>.</li>
-<li><strong>Runtime:</strong> with <code>NEXUS_MANAGEMENT_TOKEN</code> set, every route that changes something needs that token, and so do the reads
-that show stored data. Model calls, and calculations that store nothing, never ask for it. Each route page marks the
-management routes.</li>
+<li><strong>Runtime:</strong> with <code>NEXUS_MANAGEMENT_TOKEN</code> set, the management routes need that token: those that change settings or
+stored data, and the reads that show stored data. Model calls, and calculations that store nothing, never ask for it. Each
+route page marks the management routes.</li>
 <li><strong>Proxy:</strong> with the token set, every route needs it, reads too. Open stay <code>/health</code>, the model calls of the Ollama and
 OpenAI APIs, and routes that check a secret of their own.</li>
 <li><strong>Send the token</strong> as <code>Authorization: Bearer &lt;token&gt;</code> or <code>X-Nexus-Management-Token: &lt;token&gt;</code>. Without a token set, every
 program on your computer may call. The details are on the page <a href="../reference/features/local-request-gate.html">who may call the local
 services</a>.</li>
+<li><strong>Folder paths need the token too.</strong> With a token set, <code>GET /v1/nexus/direct-load</code> asks for it, because the answer holds full
+folder paths.</li>
+<li><strong>Held calls.</strong> A proxy started with <code>NEXUS_MCP_NX_EXEC=1</code> (off at first) and a token for the person who approves answers
+a tool call that writes something with 202 and <code>approval_required</code>. The call runs only after that person says yes. Without
+that token the proxy refuses such calls with 403 (<a href="../reference/features/mcp-nx.html">the approval gate</a>).</li>
+<li><strong>Workflow records.</strong> The routes under <code>/v1/nexus/workflows</code> always need a token: the one from
+<code>NEXUS_MANAGEMENT_TOKEN</code>, or the token of a caller that you list in <code>NEXUS_WORKFLOW_PRINCIPALS</code>
+(<a href="../reference/features/workflow-v1-runtime.html">who may do what</a>).</li>
 <li><strong>The P2P-AI node profile</strong> (<code>--profile p2p-ai</code>) requires a bearer token on every route and may listen beyond
 loopback.</li>
 </ul>
