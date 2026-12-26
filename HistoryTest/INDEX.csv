@@ -2881,3 +2881,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_172514Z_share_acf54d7,2026-12-26T17:25:14Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,fail,,,,Hub library: all tests
 2026-12-26_172524Z_share_acf54d7,2026-12-26T17:25:24Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,pass,105,0,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"
 2026-12-26_172534Z_ci_acf54d7,2026-12-26T17:25:34Z,ci,acf54d7,claude/project-thread-1v2ag8,cloud container,pass,,,,"End-to-end tiers 1 and 2 of the Actions workflow, run locally"
+2026-12-26_172743Z_share_0941190,2026-12-26T17:27:43Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,119,0,0,Hub library and its command: all tests
+2026-12-26_172948Z_ci_0941190,2026-12-26T17:29:48Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,fail,,,,"Quick checks of the Actions workflow, run locally"
+2026-12-26_173041Z_ci_0941190,2026-12-26T17:30:41Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,pass,338,0,4,"Quick checks of the Actions workflow, run locally"
+2026-12-26_173316Z_ci_0941190,2026-12-26T17:33:16Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,pass,,,,"Clippy over the whole workspace, warnings are errors"
+2026-12-26_173325Z_share_0941190,2026-12-26T17:33:25Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,238,0,0,Users of the hub library: distillation and benchmark crates
+2026-12-26_173534Z_share_0941190,2026-12-26T17:35:34Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,112,0,0,"Real runtime gates: newer versions, keys, publishing"

@@ -1189,6 +1189,31 @@ the signed test records (section 4h): the runtime already contained the readers 
 
 ## 8. Test evidence
 
+- CSH-34, CSH-49, CSH-53 and CSH-55, on the code after the merge with #602 (2026-12-26):
+  - runtime library and three test programs: 1,825 passed:
+    [2026-12-26_171135Z_runtime_487f893](../../HistoryTest/runs/2026-12-26_171135Z_runtime_487f893/RUN.md)
+  - desktop window: 890 passed:
+    [2026-12-26_171136Z_desktop_487f893](../../HistoryTest/runs/2026-12-26_171136Z_desktop_487f893/RUN.md)
+  - the window in a real browser: 429 of 429 checks:
+    [2026-12-26_171229Z_desktop_487f893](../../HistoryTest/runs/2026-12-26_171229Z_desktop_487f893/RUN.md)
+  - desktop core: 874 passed, 1 failed (two new actions stood in another order in one list):
+    [2026-12-26_171229Z_desktop_487f893-2](../../HistoryTest/runs/2026-12-26_171229Z_desktop_487f893-2/RUN.md)
+  - the program with that test again, after the repair: 13 passed:
+    [2026-12-26_171848Z_desktop_a42bfc1](../../HistoryTest/runs/2026-12-26_171848Z_desktop_a42bfc1/RUN.md)
+  - two real runtimes and a real hub: 105 checks:
+    [2026-12-26_172524Z_share_acf54d7](../../HistoryTest/runs/2026-12-26_172524Z_share_acf54d7/RUN.md)
+  - newer versions, keys and publishing on a real runtime: 112 checks:
+    [2026-12-26_173534Z_share_0941190](../../HistoryTest/runs/2026-12-26_173534Z_share_0941190/RUN.md)
+  - nexus-share and its command: 119 passed:
+    [2026-12-26_172743Z_share_0941190](../../HistoryTest/runs/2026-12-26_172743Z_share_0941190/RUN.md)
+  - nexus-distil and nexus-bench: 238 passed:
+    [2026-12-26_173325Z_share_0941190](../../HistoryTest/runs/2026-12-26_173325Z_share_0941190/RUN.md)
+  - end-to-end tiers 1 and 2: 200 passed:
+    [2026-12-26_172534Z_ci_acf54d7](../../HistoryTest/runs/2026-12-26_172534Z_ci_acf54d7/RUN.md)
+  - the quick checks of the Actions run: pass:
+    [2026-12-26_173041Z_ci_0941190](../../HistoryTest/runs/2026-12-26_173041Z_ci_0941190/RUN.md)
+  - clippy over the whole workspace, no warnings:
+    [2026-12-26_173316Z_ci_0941190](../../HistoryTest/runs/2026-12-26_173316Z_ci_0941190/RUN.md)
 - The same code after the merge with #599 (2026-12-26):
   - runtime library, nexus-share and nexus-redact: 1,889 passed, 1 failed once (a test folder name was used twice; the helper
     is repaired): [2026-12-26_162242Z_runtime_f607789](../../HistoryTest/runs/2026-12-26_162242Z_runtime_f607789/RUN.md)

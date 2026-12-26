@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "304626cd00a85f1b9d8e889d5e14688291c0e2168beee1de14d488fc956d233c",
+   "size": 1370
+  },
+  "command.txt": {
+   "sha256": "1e4857d2c8d147f604aa8ccb619b4ef5305725b91cd36a3b4ab5c902504f8f7b",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "bf9e98230a904a0f1c67bc6582385f745648349ec2d33952b481a184c375380f",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "0b29267cf49d3faf44fdeb9927ae29d9d2cca2218dc3dc07c158ead493279d67",
+   "size": 19345
+  },
+  "results/summary.txt": {
+   "sha256": "1c84030b0cfbcb989c390f11ea442b00ce17ffb4bbbebdbdf9b23c7d622aeedc",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "56de483d6c76b3668877e4defe7e067a3471154d248aa66cfd8739d0924b826e",
+  "run_id": "2026-12-26_173316Z_ci_0941190"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "0941190ea603585ff61b6ce1072e065b52ef4500",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:33:25Z",
+  "dirty": true,
+  "duration_s": 14.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_173325Z_share_0941190",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 238,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Users of the hub library: distillation and benchmark crates",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
