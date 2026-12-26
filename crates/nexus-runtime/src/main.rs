@@ -4577,27 +4577,19 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 None => Default::default(),
             };
             ex.validate()?;
-            // SECURITY: the same content check as `POST /v1/nexus/sweep/run`: the question and every slice before the
-            // model is loaded, every text of the model before it is printed or stored (CWE-693).
+            // SECURITY: the same content check as `POST /v1/nexus/sweep/run`, with the same two lists: everything that
+            // reaches the model before it is loaded, every text of the model before it is printed or stored (CWE-693).
             let text_gate = nexus_runtime::media_stream_gate::LocalTextGate::for_command(
                 &model,
                 "sweep-command",
             );
-            text_gate.check_prompt(&question)?;
-            for s in &slices {
-                text_gate.check_prompt(&s.text)?;
+            for text in sx::prompt_texts(&question, &slices, resume.as_ref()) {
+                text_gate.check_prompt(&text)?;
             }
             let check_report = |r: &sx::SweepReport| -> nexus_runtime::Result<()> {
-                for text in r
-                    .answer
+                r.model_texts()
                     .iter()
-                    .map(|a| &a.text)
-                    .chain(&r.unverified_candidate)
-                    .chain(r.cycles.iter().map(|c| &c.raw))
-                {
-                    text_gate.check_output(text)?;
-                }
-                Ok(())
+                    .try_for_each(|text| text_gate.check_output(text))
             };
             let engine = nexus_runtime::NexusEngine::load(&model, None)?;
             // SWP-C3: a composite's own defaults first, then the manifest's.
@@ -5165,6 +5157,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             seed,
             json,
         } => {
+            // SECURITY: the report holds the answer as token numbers, which can be turned back into text, so prompt and
+            // answer pass the same check as in `run` (CWE-693).
+            let text_gate = nexus_runtime::media_stream_gate::LocalTextGate::for_command(
+                &model,
+                "bench-command",
+            );
+            text_gate.check_prompt(&prompt)?;
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
             let params = GenParams {
                 max_tokens: tokens,
@@ -5178,6 +5177,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             // RTM-14: read-only package energy around the generation, where the OS exposes it.
             let energy_before = nexus_runtime::energy::read();
             let res = engine.generate(&prompt, &params, |_, _| true)?;
+            text_gate.check_output(&res.text)?;
             let energy_j = energy_before
                 .zip(nexus_runtime::energy::read())
                 .and_then(|(a, b)| nexus_runtime::energy::joules_between(&a, &b));

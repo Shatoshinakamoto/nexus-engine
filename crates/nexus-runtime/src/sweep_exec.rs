@@ -53,6 +53,7 @@ use crate::sampler::GenParams;
 use crate::tokenizer::ChatMessageInput;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::time::Instant;
 use tracing::debug;
@@ -406,6 +407,74 @@ pub struct SweepReport {
     pub total_ms: f64,
     /// State to send back for the next incremental call (also set for other modes so a sweep can be continued).
     pub state: SweepState,
+}
+
+/// Every text that a sweep puts in front of the model: the question, the slices with their names, and what a saved state
+/// brings back (notes and an answer), because all of it ends up in the prompt.
+///
+/// SECURITY: the server and the command check exactly this list, so neither can forget a part (CWE-693).
+pub fn prompt_texts<'a>(
+    question: &'a str,
+    slices: &'a [SweepSlice],
+    resume: Option<&'a SweepState>,
+) -> Vec<Cow<'a, str>> {
+    let mut all = vec![Cow::Borrowed(question)];
+    // One text for all names: a name alone is often a single word.
+    all.push(Cow::Owned(
+        slices
+            .iter()
+            .map(|s| s.id.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    ));
+    all.extend(slices.iter().map(|s| Cow::Borrowed(s.text.as_str())));
+    if let Some(state) = resume {
+        // The notes go into one prompt together, so they are read together.
+        all.push(Cow::Owned(state.notes.join("\n")));
+        all.extend(state.answer.iter().flat_map(SweepAnswer::texts));
+    }
+    all
+}
+
+impl SweepAnswer {
+    /// The parts that the model wrote.
+    fn texts(&self) -> [Cow<'_, str>; 2] {
+        [Cow::Borrowed(&self.text), Cow::Borrowed(&self.evidence)]
+    }
+}
+
+impl CycleRecord {
+    /// The parts that the model wrote. `raw` can be cut short, so the answer is listed on its own.
+    pub fn model_texts(&self) -> Vec<Cow<'_, str>> {
+        std::iter::once(&self.raw)
+            .chain(&self.answer)
+            .map(|t| Cow::Borrowed(t.as_str()))
+            .collect()
+    }
+}
+
+impl SweepReport {
+    /// Every text of the report that a model wrote, in full: answers with their evidence, the candidate, the notes that
+    /// the state carries, and each cycle.
+    ///
+    /// SECURITY: the server and the command check exactly this list before the report leaves them (CWE-693).
+    pub fn model_texts(&self) -> Vec<Cow<'_, str>> {
+        let mut all: Vec<Cow<'_, str>> = Vec::new();
+        all.extend(
+            self.answer
+                .iter()
+                .chain(&self.state.answer)
+                .flat_map(SweepAnswer::texts),
+        );
+        all.extend(
+            self.unverified_candidate
+                .iter()
+                .map(|t| Cow::Borrowed(t.as_str())),
+        );
+        all.push(Cow::Owned(self.state.notes.join("\n")));
+        all.extend(self.cycles.iter().flat_map(CycleRecord::model_texts));
+        all
+    }
 }
 
 /// Output of one model call.

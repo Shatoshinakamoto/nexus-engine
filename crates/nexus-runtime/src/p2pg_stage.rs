@@ -62,6 +62,7 @@ use nexus_p2pg::spiffe::{valid_peer_id, valid_trust_domain};
 use nexus_p2pg::{ErrorCode, P2pgError};
 
 use crate::engine::{InferenceState, NexusEngine};
+use crate::media_stream_gate::LocalTextGate;
 use crate::p2pg_tls::{client_config, server_config, Channel, TlsFiles};
 
 type PResult<T> = std::result::Result<T, P2pgError>;
@@ -1619,6 +1620,9 @@ struct HeadCtx {
     tls: Arc<rustls::ClientConfig>,
     engine: Option<Arc<NexusEngine>>,
     stage: Option<NexusStage>,
+    /// SECURITY: the content check of the chat routes. The head is where the text goes in and comes out; the other stage
+    /// sees numbers only (CWE-693).
+    text_gate: LocalTextGate,
 }
 
 fn head_run(
@@ -1631,6 +1635,9 @@ fn head_run(
     let plan = decode_plan_b64(plan_text).map_err(|e| (2, format!("plan: {e}")))?;
     let mine = authorize_head_plan(&plan, o, &ctx.verifier, now_s())
         .map_err(|e| (2, format!("plan refused: {e}")))?;
+    ctx.text_gate
+        .check_prompt(prompt)
+        .map_err(|e| (2, e.to_string()))?;
     if ctx.engine.is_none() {
         ctx.engine = Some(
             load_pinned_model(&o.c.model, &o.c.model_sha256, o.c.max_model_bytes)
@@ -1685,6 +1692,9 @@ fn head_run(
     ch.close();
     let g = r.map_err(|e| (1, format!("session: {e}")))?;
     let text = sanitize_model_output(&tok.decode(&g.tokens, true));
+    ctx.text_gate
+        .check_output(&text)
+        .map_err(|e| (2, e.to_string()))?;
     Ok((text, g, tokens.len()))
 }
 
@@ -1702,6 +1712,7 @@ pub fn run_head(o: &HeadOptions) -> Result<i32, String> {
         tls,
         engine: None,
         stage: None,
+        text_gate: LocalTextGate::for_command(&o.c.model, "stage-head"),
     };
     let mut out = std::io::stdout().lock();
     if !o.serve {

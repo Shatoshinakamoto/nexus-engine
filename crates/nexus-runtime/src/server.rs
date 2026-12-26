@@ -21898,14 +21898,9 @@ async fn prepare_sweep(
         }
     };
     crate::sweep_exec::validate_corpus(&req.question, &slices)?;
-    gate_chat_text(
-        state,
-        &req.question,
-        crate::media_content_gate::Stage::Prompt,
-    )
-    .await?;
-    for s in &slices {
-        gate_chat_text(state, &s.text, crate::media_content_gate::Stage::Prompt).await?;
+    // SECURITY: before the model is loaded, everything that will reach it (CWE-693).
+    for text in crate::sweep_exec::prompt_texts(&req.question, &slices, req.state.as_ref()) {
+        gate_chat_text(state, &text, crate::media_content_gate::Stage::Prompt).await?;
     }
     let runtime = current_retrieval_settings(state).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
@@ -22033,16 +22028,9 @@ async fn sweep_outcome_json(
         SweepOutcome::Single(r, _) => vec![r],
         SweepOutcome::Merged(m) => m.shards.iter().map(|s| &s.report).collect(),
     };
-    for report in reports {
-        if let Some(a) = &report.answer {
-            gate_chat_text(state, &a.text, crate::media_content_gate::Stage::Output).await?;
-        }
-        if let Some(c) = &report.unverified_candidate {
-            gate_chat_text(state, c, crate::media_content_gate::Stage::Output).await?;
-        }
-        for c in &report.cycles {
-            gate_chat_text(state, &c.raw, crate::media_content_gate::Stage::Output).await?;
-        }
+    // The merged answer of a parallel sweep is a copy of one shard's answer, so the shards cover it.
+    for text in reports.iter().flat_map(|r| r.model_texts()) {
+        gate_chat_text(state, &text, crate::media_content_gate::Stage::Output).await?;
     }
     Ok(match outcome {
         SweepOutcome::Single(report, extras) => {
@@ -22103,12 +22091,10 @@ async fn handle_v1_nexus_sweep_stream(
         let mut refused = false;
         while let Some(rec) = rec_rx.recv().await {
             // SECURITY: gate the cycle's model text before it leaves the server (W5-F6).
-            let mut ok = gate_chat_text(&st, &rec.raw, crate::media_content_gate::Stage::Output)
-                .await
-                .is_ok();
-            if let Some(a) = &rec.answer {
+            let mut ok = true;
+            for text in rec.model_texts() {
                 ok = ok
-                    && gate_chat_text(&st, a, crate::media_content_gate::Stage::Output)
+                    && gate_chat_text(&st, &text, crate::media_content_gate::Stage::Output)
                         .await
                         .is_ok();
             }

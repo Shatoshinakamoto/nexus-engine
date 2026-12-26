@@ -501,7 +501,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/audio/generate` | audio generate post |
 | `POST` | `/v1/nexus/audio/generate/stream` | streamed text-to-music, NDJSON chunks with clip-clock timestamps (OGEC-3) |
 | `POST` | `/v1/nexus/speech/generate/stream` | native streamed text-to-speech: VITS (`vits-ljs`, OGEC-6c) by default, Parler-TTS tiny for voice descriptions or `engine: parler`; NDJSON chunks with clip-clock timestamps (OGEC-6); `/v1/audio/speech` uses the same engines when no Piper worker is installed |
-| `POST` | `/v1/nexus/converter/sandboxed` | Body `{"source", "output_name", "format"}`: converts a PyTorch `torch.save` file in the models folder to safetensors inside the sandbox. `format` is `pickle` or `pytorch-bin`; `torchscript` and `keras-h5` are refused as `format-not-readable`. Management route. |
+| `POST` | `/v1/nexus/converter/sandboxed` | Body `{"source", "output_name", "format"}`: converts a PyTorch `torch.save` file in the models folder to safetensors inside the sandbox. `format` is `pickle` or `pytorch-bin`; `torchscript` and `keras-h5` are refused as `format-not-readable`, and a TorchScript file under another label is refused by the converter, because only a part of its tensors could be read. Management route. |
 | `POST` | `/v1/nexus/growth/unlearn` | v1 nexus datasets unlearn |
 | `GET` | `/v1/nexus/training/passive` | passive training scheduler, policy limits and models, no paths ([feature](passive-training.md)) |
 | `POST` | `/v1/nexus/training/passive` | turn a listed model's passive training on or off (management token) |

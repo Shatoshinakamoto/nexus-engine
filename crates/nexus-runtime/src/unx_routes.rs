@@ -2666,11 +2666,24 @@ pub async fn handle_v1_nexus_ocr(
     .map_err(|_| "ocr-task-failed".to_string())
     .and_then(|r| r);
     match r {
-        Ok((page, name, sha)) => Json(serde_json::json!({
-            "ok": true, "model": name, "model_sha256": sha, "text": page.text, "lines": page.lines,
-            "truncated": page.truncated, "elapsed_ms": t0.elapsed().as_millis() as u64,
-        }))
-        .into_response(),
+        Ok((page, name, sha)) => {
+            // SECURITY: the recognised text is written by a model, like a transcript, and passes the same check
+            // (CWE-693). `lines` holds the same words.
+            if let Err(e) = crate::server::gate_chat_text(
+                &state,
+                &page.text,
+                crate::media_content_gate::Stage::Output,
+            )
+            .await
+            {
+                return e.into_response();
+            }
+            Json(serde_json::json!({
+                "ok": true, "model": name, "model_sha256": sha, "text": page.text, "lines": page.lines,
+                "truncated": page.truncated, "elapsed_ms": t0.elapsed().as_millis() as u64,
+            }))
+            .into_response()
+        }
         Err(reason) => (
             StatusCode::UNPROCESSABLE_ENTITY,
             Json(serde_json::json!({ "ok": false, "refused": reason })),
