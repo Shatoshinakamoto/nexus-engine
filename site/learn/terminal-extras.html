@@ -116,7 +116,7 @@ nexus schedule run-due      <span class="hljs-comment"># runs what is due, then 
 nexus schedule <span class="hljs-built_in">log</span> ID       <span class="hljs-comment"># when it ran, how it ended, the session</span>
 nexus sessions show SESSION <span class="hljs-comment"># the answer itself</span></code></pre></div>
 <p><code>add</code> prints a short code, the ID. The time between two runs can be 5 minutes to 30 days. The first run comes after one
-such period, or at the next <code>run-due</code> with <code>--now</code>.</p>
+such period. With <code>add --now</code> it comes at the next <code>run-due</code>.</p>
 <p><strong>Something has to start the jobs.</strong> Let the timer of your system (cron, a systemd timer, the Windows Task Scheduler)
 call <code>nexus schedule run-due</code> regularly, or leave <code>nexus schedule loop</code> running. It looks every minute.</p>
 <p>Nobody sits at the screen during such a run. So each question is answered with no and written into the log. You can go on

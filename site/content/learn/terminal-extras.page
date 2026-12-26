@@ -38,7 +38,7 @@ nexus sessions show SESSION # the answer itself
 ```
 
 `add` prints a short code, the ID. The time between two runs can be 5 minutes to 30 days. The first run comes after one
-such period, or at the next `run-due` with `--now`.
+such period. With `add --now` it comes at the next `run-due`.
 
 **Something has to start the jobs.** Let the timer of your system (cron, a systemd timer, the Windows Task Scheduler)
 call `nexus schedule run-due` regularly, or leave `nexus schedule loop` running. It looks every minute.

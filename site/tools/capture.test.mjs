@@ -21,14 +21,14 @@ const TOOL = join(dirname(fileURLToPath(import.meta.url)), 'capture.mjs');
 const IDS = ['runtime-models', 'chat-basic'];
 
 test('options are read as the manual says', () => {
-  assert.deepEqual(readArgs([], IDS), { only: null, model: undefined, embedModel: undefined, dryRun: false });
-  const a = readArgs(['--only', 'chat-basic, runtime-models', '--model', 'm', '--embed-model', 'e', '--dry-run'], IDS);
+  assert.deepEqual(readArgs([], IDS), { only: null, model: undefined, embedModel: undefined, commit: undefined, dryRun: false });
+  const a = readArgs(['--only', 'chat-basic, runtime-models', '--model', 'm', '--embed-model', 'e', '--commit', '0123456789abcdef', '--dry-run'], IDS);
   assert.deepEqual([...a.only], ['chat-basic', 'runtime-models']);
-  assert.deepEqual([a.model, a.embedModel, a.dryRun], ['m', 'e', true]);
+  assert.deepEqual([a.model, a.embedModel, a.commit, a.dryRun], ['m', 'e', '01234567', true]);
 });
 
 test('a wrong option, a missing value and an unknown entry are refused', () => {
-  for (const argv of [['--bogus'], ['--only'], ['--dry-run=yes'], ['extra'], ['--only', ''], ['--only', '../x'], ['--only', 'chat-basic,nope']]) {
+  for (const argv of [['--bogus'], ['--only'], ['--dry-run=yes'], ['extra'], ['--only', ''], ['--only', '../x'], ['--only', 'chat-basic,nope'], ['--commit', 'main'], ['--commit', '<b>1234567']]) {
     assert.throws(() => readArgs(argv, IDS), Error, argv.join(' '));
   }
 });

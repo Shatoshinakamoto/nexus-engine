@@ -98,7 +98,7 @@ copied file to `site/vendor/three/VERSION`.
 ## `capture.mjs`
 
 ```text
-node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME] [--dry-run]
+node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME] [--commit HASH] [--dry-run]
 ```
 
 | Flag | Type | Default | Meaning |
@@ -106,6 +106,7 @@ node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME]
 | `--only` | comma-separated ids | every plan entry | Record only these entries |
 | `--model` | model name | first model of `GET /v1/models` | Chat model used by the plan |
 | `--embed-model` | model name | same as `--model` | Model for `/v1/embeddings` |
+| `--commit` | 7 to 40 hex characters | commit of the working tree | Commit that the runtime was built from. Give it when the program is older than the tree |
 | `--dry-run` | flag | off | List the plan and exit without sending anything |
 
 Exit codes: `0` every requested entry answered 2xx; `1` at least one did not (others are still written, and the earlier

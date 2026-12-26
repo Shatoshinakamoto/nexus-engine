@@ -38,6 +38,7 @@ this site shows.
 | `--only id1,id2` | all | Only these entries of the list |
 | `--model NAME` | the first model in the list | The model that answers |
 | `--embed-model NAME` | the same model | The model that turns text into numbers for a search |
+| `--commit HASH` | the version of this folder | The version of the code that the runtime was built from |
 | `--dry-run` | off | Show the list and stop |
 
 ## What happened when we ran it
@@ -73,7 +74,7 @@ It asks only your own computer, at a fixed address (CWE-918), and never sends a 
 
 :::honest What to know
 - The list holds only requests to the runtime. The script has an address for the proxy, but no entry uses it.
-- Recordings grow old. The ones on this site are from 1 December 2026, and newer versions send more fields.
+- Recordings grow old. The ones on this site are from 26 December 2026. A newer version may send more fields.
 :::
 
 Next: [all examples](index.html).

@@ -225,7 +225,7 @@ example apps reach a local runtime (the runtime's CORS allow-list accepts only l
 <p>No flags. Refuses to copy if the installed three.js version differs from the pinned one; writes the SHA-256 of every
 copied file to <code>site/vendor/three/VERSION</code>.</p>
 <h2 id="capturemjs"><code>capture.mjs</code></h2>
-<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME] [--dry-run]</code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME] [--commit HASH] [--dry-run]</code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -253,6 +253,12 @@ copied file to <code>site/vendor/three/VERSION</code>.</p>
 <td>model name</td>
 <td>same as <code>--model</code></td>
 <td>Model for <code>/v1/embeddings</code></td>
+</tr>
+<tr>
+<td><code>--commit</code></td>
+<td>7 to 40 hex characters</td>
+<td>commit of the working tree</td>
+<td>Commit that the runtime was built from. Give it when the program is older than the tree</td>
 </tr>
 <tr>
 <td><code>--dry-run</code></td>

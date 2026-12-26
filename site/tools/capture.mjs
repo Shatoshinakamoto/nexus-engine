@@ -8,10 +8,11 @@
  *          the HTTP status and the time taken. Nothing on the site is invented:
  *          a transcript exists only if this tool received it from an engine.
  *
- * Usage:   node capture.mjs [--only id1,id2] [--model <name>] [--embed-model <name>] [--dry-run]
+ * Usage:   node capture.mjs [--only id1,id2] [--model <name>] [--embed-model <name>] [--commit <hash>] [--dry-run]
  *            --only         record just these plan entries (comma-separated ids)
  *            --model        chat model name the runtime serves (default: first model of GET /v1/models)
  *            --embed-model  model for /v1/embeddings (default: same as --model)
+ *            --commit       commit that the runtime was built from (default: the commit of this working tree)
  *            --dry-run      print the plan and exit without sending anything
  * Exit codes: 0 all requested entries recorded; 1 at least one failed (the others are still written, and the earlier
  *             recording of the failed one stays); 2 bad argument or no engine reachable.
@@ -52,19 +53,21 @@ const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
  * Reads the command line.
  * @param {string[]} argv arguments after the script name
  * @param {string[]} ids  the ids of the plan
- * @returns {{only: Set<string>|null, model?: string, embedModel?: string, dryRun: boolean}}
- * @throws {Error} with a plain message for an unknown option, a missing value or an id that is not in the plan
+ * @returns {{only: Set<string>|null, model?: string, embedModel?: string, commit?: string, dryRun: boolean}}
+ * @throws {Error} with a plain message for an unknown option, a missing value, a commit that is no hash or an id that is not in the plan
  * Security: strict parsing (CWE-20), so a mistyped option cannot start a full recording run.
  */
 export function readArgs(argv, ids) {
   const { values: v } = parseArgs({
     args: argv,
-    options: { only: { type: 'string' }, model: { type: 'string' }, 'embed-model': { type: 'string' }, 'dry-run': { type: 'boolean', default: false } },
+    options: { only: { type: 'string' }, model: { type: 'string' }, 'embed-model': { type: 'string' }, commit: { type: 'string' }, 'dry-run': { type: 'boolean', default: false } },
   });
   const only = v.only === undefined ? null : new Set(v.only.split(',').map((s) => s.trim()));
   const unknown = [...(only || [])].filter((id) => !ids.includes(id));
   if (unknown.length) throw new Error(`no entry named ${unknown.map((s) => `"${s}"`).join(', ')}; --dry-run lists them`);
-  return { only, model: v.model, embedModel: v['embed-model'], dryRun: v['dry-run'] };
+  // SECURITY: the hash is printed on public pages, so only a hash is taken (CWE-20).
+  if (v.commit !== undefined && !/^[0-9a-f]{7,40}$/.test(v.commit)) throw new Error('--commit needs a commit hash of 7 to 40 characters');
+  return { only, model: v.model, embedModel: v['embed-model'], commit: v.commit?.slice(0, 8), dryRun: v['dry-run'] };
 }
 
 /** The sample document used by the sweep transcript and the sweep example app (kept identical). */
@@ -126,7 +129,7 @@ const PLAN = [
   { id: 'swarm-status', method: 'GET', path: '/v1/nexus/swarm/status' },
 ];
 
-/** Short commit of the working tree, so readers can match a recording to the code. */
+/** Short commit of the working tree, so readers can match a recording to the code. Used when --commit is not given. */
 function commit() {
   try { return execFileSync('git', ['rev-parse', '--short=8', 'HEAD'], { cwd: SITE, encoding: 'utf8' }).trim(); } catch { return 'unknown'; }
 }
@@ -285,7 +288,7 @@ async function main(argv) {
   }
   const model = args.model || models[0];
   if (!model) { console.error('capture.mjs: the runtime lists no models'); return 2; }
-  const ctx = { model, embedModel: args.embedModel || model, commit: commit() };
+  const ctx = { model, embedModel: args.embedModel || model, commit: args.commit || commit() };
   mkdirSync(OUT, { recursive: true });
   let failed = 0;
   // One at a time: the runtime is a single machine and timings should not overlap.

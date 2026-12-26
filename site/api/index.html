@@ -41,7 +41,7 @@
 <p>NEXUS has two HTTP servers. Both listen on loopback by default and both speak the OpenAI and Ollama shapes that most
 tools already understand, plus NEXUS routes for the features only NEXUS has. The route lists below are generated from
 the Rust source at build time: <strong>536</strong> runtime routes and <strong>95</strong> proxy routes at commit
-<code>66185858f</code>.</p>
+<code>b0c919eb2</code>.</p>
 <div class="cards">
 <p><a class="card" href="runtime.html"><span class="card-kicker">:11436</span><span class="card-title">Runtime API</span><span class="card-text">Models, chat and completions (OpenAI and Ollama), embeddings, sweeps, injection, direct loading, swarm, updates, growth, media.</span></a>
 <a class="card" href="proxy.html"><span class="card-kicker">:11435</span><span class="card-title">Proxy API</span><span class="card-text">Prompt packing, the Vision Airlock, tools and workflows through the MCP gateway, sessions, metrics, injection relay.</span></a></p>
@@ -130,7 +130,7 @@ content security policy as production. Any other static server works too, for ex
 <h2 id="recorded-examples">Recorded examples</h2>
 <p>These were recorded from a real runtime with <a href="../examples/capture-tool.html">capture.mjs</a> and also appear next to their
 routes on the reference pages.</p>
-<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/api/version</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 2 ms · recorded 2026-12-01T15:20:30Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/api/version</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 1 ms · recorded 2026-12-26T16:19:35Z at commit <code>de49b758</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0.1.0&quot;</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
 <div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/api/generate</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
@@ -141,24 +141,34 @@ routes on the reference pages.</p>
     <span class="hljs-attr">&quot;num_predict&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
   <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 200 in 792 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-01T15:20:36Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 200 in 314 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-26T16:19:36Z at commit <code>de49b758</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;done&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;done_reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;length&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;eval_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;eval_duration&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">229384054</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;nexus_telemetry&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
     <span class="hljs-attr">&quot;active_param_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;cached_prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;confidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;low_fraction&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.5</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;mean_top1&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.49206069111824036</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;min_top1&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.2156277298927307</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;steps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;experts_evaluated&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;experts_skipped&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;kv_cache_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">294912</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;ssm_state_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10.162966857637707</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">787.17171</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">193.290146</span>
+    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">25.745937779386672</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">310.72863099999995</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">81.344576</span>
   <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;prompt_cache_hit_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;prompt_eval_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;prompt_eval_duration&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">81344576</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;response&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot; Paris. It is the largest city in&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;total_duration&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">787171710</span>
+  <span class="hljs-attr">&quot;total_duration&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">310728630</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
 <h2 id="from-code">From code</h2>
 <div class="table-wrap"><table>

@@ -47,7 +47,7 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>The Develop tab and coordinator workflows</span></p>
 <article class="content prose">
 <h1 id="the-develop-tab-and-coordinator-workflows">The Develop tab and coordinator workflows</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The board, the coordinator store and the safety rules pass their tests and were clicked through in a real Windows window, but the small local models tried so far seldom finish real work, and the coding-tool workers and outside agents have only run on Linux.</span></p><p class="meta-links"><a class="pill" href="../reference/features/develop-tab.html">Full reference: Develop tab</a><a class="pill" href="../reference/features/coordinator-workflows.html">Full reference: Coordinator workflows (Experimental)</a><a class="pill" href="../reference/features/agent-coordination.html">Full reference: Multi-agent coordination on the task graph (fourth mode CAP-418…</a><a class="pill" href="../reference/features/cli-workers.html">Full reference: CLI workers: hand a board item to a coding CLI</a><a class="pill" href="../reference/features/develop-converge.html">Full reference: Develop board "Converge"</a><a class="pill" href="../reference/features/a2a-client.html">Full reference: A2A client (nexus a2a, plan A2A-2, opt-in)</a><a class="pill" href="../reference/features/a2a-protocol-support.html">Full reference: A2A protocol support</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The board, the coordinator store and the safety rules pass their tests and were clicked through in a real Windows window, but the small local models tried so far seldom finish real work, and the coding-tool workers and outside agents have only run on Linux.</span></p><p class="meta-links"><a class="pill" href="../reference/features/develop-tab.html">Full reference: Develop tab</a><a class="pill" href="../reference/features/coordinator-workflows.html">Full reference: Coordinator workflows (Experimental)</a><a class="pill" href="../reference/features/handoff-folder.html">Full reference: Hand-off folder</a><a class="pill" href="../reference/features/ide-chooser.html">Full reference: Choose your IDE: which IDE NEXUS opens</a><a class="pill" href="../reference/features/agent-coordination.html">Full reference: Multi-agent coordination on the task graph (fourth mode CAP-418…</a><a class="pill" href="../reference/features/cli-workers.html">Full reference: CLI workers: hand a board item to a coding CLI</a><a class="pill" href="../reference/features/develop-converge.html">Full reference: Develop board "Converge"</a><a class="pill" href="../reference/features/a2a-client.html">Full reference: A2A client (nexus a2a, plan A2A-2, opt-in)</a><a class="pill" href="../reference/features/a2a-protocol-support.html">Full reference: A2A protocol support</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p><strong>Develop</strong> is the part of NEXUS Desktop where you plan a project and let models work on it. You talk in ordinary
@@ -65,6 +65,9 @@ instructions that only you can change.</li>
 nothing, never edits existing items, and skips items without these lines.</li>
 <li><strong>Let threads work together.</strong> They send messages, queue for a shared computer, and bring you decisions.</li>
 <li><strong>Hand an item to a coding tool</strong> you have: Qwen Code, Codex CLI or Claude Code.</li>
+<li><strong>Give the whole project to another program</strong> as a plain folder, and take such a folder back. The
+<a href="https://github.com/Shatoshinakamoto/nexus-p2p-ide" rel="noopener noreferrer" class="ext">NEXUS P2P IDE</a> reads and writes it too.</li>
+<li><strong>Let the agent in your own editor read the board</strong> (last command below).</li>
 <li><strong>Send a task to an outside agent</strong> over A2A (Agent2Agent), an open protocol for agents from different makers.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
@@ -133,9 +136,14 @@ nothing, never edits existing items, and skips items without these lines.</li>
 <td>Call it from Rust</td>
 </tr>
 <tr>
-<td><strong>IDE / ADE</strong> view</td>
-<td>Marked Experimental. It builds a <code>nexus</code> command for your folder and model server that you can copy. You add the model's name. It starts nothing</td>
-<td>Open <strong>IDE / ADE</strong> in the sidebar</td>
+<td>Sharing a project as a folder</td>
+<td>Experimental. You see how much was hidden before it is written, and every change before it is taken in</td>
+<td><strong>IDE / ADE</strong> in the sidebar, card <strong>Share this project</strong></td>
+</tr>
+<tr>
+<td>Opening the NEXUS P2P IDE</td>
+<td>Experimental. It starts the program after your yes, if you have installed it</td>
+<td><strong>IDE / ADE</strong>, <strong>Choose your IDE</strong></td>
 </tr>
 </tbody>
 </table></div>
@@ -152,7 +160,8 @@ thread cannot block the rest.</li>
 the recommended option is taken, but only for steps the thread marked as reversible.</li>
 <li><strong>Rules and directives.</strong> Standing rules reach every thread that asks for its place in the project. Models can only
 suggest them. A directive is a message from you to all open threads.</li>
-<li><strong>Memory.</strong> Threads keep short notes, up to 4,096 bytes each, which you can export into the project folder.</li>
+<li><strong>Memory.</strong> Threads keep short notes, up to 4,096 bytes each, which you can export into the project folder. A rule or
+note that an agent sends through the tool server waits in the Coordinator tab until you accept it.</li>
 </ol>
 <p>The board and the coordination data are two files in the NEXUS Desktop data folder, <code>develop/board.json</code> and
 <code>develop/coord.json</code>. Chats are in the app's encrypted store.</p>
@@ -176,7 +185,11 @@ press <strong>Apply to project</strong> and allow the dialog that lists them.</p
 settings (CWE-639, CWE-285).</li>
 <li><strong>Trust labels.</strong> The store, never the sender, marks every message as person, model or system.</li>
 <li><strong>Approved checks only</strong>, each tied to a SHA-256 of the command and its folder (CWE-78, CWE-367).</li>
-<li><strong>Limits.</strong> 30 messages a minute per thread, caps on every list (CWE-770, CWE-799), one writer at a time (CWE-362).</li>
+<li><strong>Limits.</strong> 30 messages a minute per thread, 60 changes a minute from agents, caps on every list (CWE-770, CWE-799),
+one writer at a time (CWE-362).</li>
+<li><strong>Secrets.</strong> The coordinator refuses a text in which it finds a key, a token or a password (CWE-200).</li>
+<li><strong>Shared folders.</strong> Known kinds of secrets are blanked. In a folder from outside, no command counts as approved, and
+nothing you have is replaced without your choice (CWE-345).</li>
 <li><strong>Workers.</strong> Files whose names look like secrets are not copied. On Linux with bubblewrap installed, the worker can
 write only to the copy. Of your home folder it can read only the program folders on your <code>PATH</code>, for example
 <code>~/.cargo</code>, without the files that hold sign-ins (CWE-200, CWE-22). It keeps network access. The macOS
@@ -223,6 +236,11 @@ key you saved (CWE-345, CWE-347). Their answers are shown as untrusted text. A w
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_053620Z_cli-worker-nti112_add432e/RUN.md" rel="noopener noreferrer" class="src-link">workers</a></td>
 </tr>
 <tr>
+<td>Shared folder and waiting notes on a Windows PC</td>
+<td>All their tests passed. 17 other tests of the same program failed, most because they expect Linux</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c/RUN.md" rel="noopener noreferrer" class="src-link">Windows tests</a></td>
+</tr>
+<tr>
 <td>Converge on a test project</td>
 <td>10 of 10 tests passed. All 3 planted gaps were added, and no finished item</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538/RUN.md" rel="noopener noreferrer" class="src-link">converge</a></td>
@@ -242,6 +260,8 @@ you agree. Use only projects and tools that you trust there.</li>
 <li>Local connectors have a switch for the network. It needs the same sandbox, so where there is none the list says &quot;not
 blocked&quot;.</li>
 <li>Claude Code as a worker has no archived run. Aider is refused because of unfixed security holes.</li>
+<li>A shared folder is neither encrypted nor signed, and a password in the middle of a sentence is not found. Look into
+it before you pass it on.</li>
 <li>Converge looks for names: a function with the right name counts as built.</li>
 <li>Only a terminal command can pick the coordinator. Queues live on one computer.</li>
 <li>An approved check runs with your own rights, so read it first.</li>
@@ -255,7 +275,9 @@ blocked&quot;.</li>
 nexus-develop show                       <span class="hljs-comment"># projects and board items with their ids (--json adds the threads)</span>
 nexus-develop coord act roleSet <span class="hljs-string">&#x27;{&quot;projectId&quot;:&quot;pj_...&quot;,&quot;threadId&quot;:&quot;th_...&quot;,&quot;role&quot;:&quot;coordinator&quot;}&#x27;</span>
 nexus-develop --thread=th_... mcp        <span class="hljs-comment"># tool server for one worker, started by its MCP client</span>
-nexus-develop converge --project pj_... --folder ~/code/shop --dry-run</code></pre></div>
+nexus-develop converge --project pj_... --folder ~/code/shop --dry-run
+nexus-develop mcp --read-only             <span class="hljs-comment"># tool server that only reads the board, for the agent in your editor</span></code></pre></div>
+<p><code>--read-only</code> is a guard rail, not a wall: an agent that may start programs can still run <code>nexus-develop act</code>.</p>
 <p>An outside agent, once its makers gave you its key (macOS or Linux shell):</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_A2A_CLIENT=1
 nexus a2a add helper --card https://agent.example.org/.well-known/agent-card.json --key &lt;64 hex digits&gt;
@@ -266,6 +288,7 @@ nexus a2a send helper <span class="hljs-string">&quot;Summarise the README&quot;
 <li>Messages, queues, decisions: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/coord.rs" rel="noopener noreferrer" class="src-link">coord.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/coord_runner.rs" rel="noopener noreferrer" class="src-link">coord_runner.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/work_loop.rs" rel="noopener noreferrer" class="src-link">work_loop.rs</a></li>
 <li>Coding tools: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/cli_worker.rs" rel="noopener noreferrer" class="src-link">cli_worker.rs</a>, outside agents: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/a2a_client.rs" rel="noopener noreferrer" class="src-link">a2a_client.rs</a></li>
 <li>File locks: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-store/src/coordination.rs" rel="noopener noreferrer" class="src-link">coordination.rs</a></li>
+<li>Shared folder: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/handoff.rs" rel="noopener noreferrer" class="src-link">handoff.rs</a>, opening the IDE: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/ide_bridge.rs" rel="noopener noreferrer" class="src-link">ide_bridge.rs</a></li>
 <li>Teams view: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/develop/DevelopTeams.tsx" rel="noopener noreferrer" class="src-link">DevelopTeams.tsx</a>, blueprint: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/lib/icmBlueprint.ts" rel="noopener noreferrer" class="src-link">icmBlueprint.ts</a></li>
 <li>Commands: <a href="../reference/commands/nexus-develop.html">nexus-develop</a>, <a href="../reference/commands/nexus-a2a.html">nexus a2a</a></li>
 </ul>

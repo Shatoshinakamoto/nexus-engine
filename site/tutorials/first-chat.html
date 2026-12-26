@@ -166,7 +166,7 @@ stands in <code>response</code>.</p>
   "messages": [{ "role": "user", "content": "In one sentence, what is a context window?" }],
   "max_tokens": 64,
   "temperature": 0
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 3186 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-26T16:19:35Z · engine commit de49b758 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 977 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;choices&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
     <span class="hljs-punctuation">{</span>
       <span class="hljs-attr">&quot;finish_reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stop&quot;</span><span class="hljs-punctuation">,</span>
@@ -177,18 +177,25 @@ stands in <code>response</code>.</p>
       <span class="hljs-punctuation">}</span>
     <span class="hljs-punctuation">}</span>
   <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chatcmpl-nexus-1796138430&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1798301975</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chatcmpl-nexus-1798301975&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;nexus_telemetry&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
     <span class="hljs-attr">&quot;active_param_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;cached_prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;confidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;low_fraction&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.47826087474823</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;mean_top1&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.5986492037773132</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;min_top1&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.11170174181461334</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;steps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">23</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;experts_evaluated&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;experts_skipped&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;kv_cache_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1499136</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;ssm_state_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6.916542463719943</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3180.7800089999996</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1109.010804</span>
+    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">22.636464818181043</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">971.883206</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">244.07078800000002</span>
   <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chat.completion&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
