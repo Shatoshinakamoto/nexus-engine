@@ -180,8 +180,8 @@ rows, five times as many steps at a quarter of the learning rate, with
   20 questions cannot.
 - **The long lesson is fixed from this**: 1,000 steps at learning rate 0.00005, judged on 1,000 held-out questions (plan
   section 13). Even if the adapter kept growing in proportion to the steps, 1,000 steps would end at 4.4 %, under the cap;
-  growing as it did so far it ends between 2 and 3 %. It runs on the owner's PC (check DST-PC-1), about 11 hours at the
-  speed of the 4-core cloud machine.
+  growing as it did so far it ends between 2 and 3 %. It was started twice on the owner's PC (check DST-PC-1), was cut off
+  both times by a restart, and is not run again, because this kind of text made the student worse (next table).
 
 What public benchmarks say about this kept adapter, 2026-12-26, with [`dst_effect_real.sh`](../commands/dst-effect-real.md)
 ([run](../../HistoryTest/runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md)):

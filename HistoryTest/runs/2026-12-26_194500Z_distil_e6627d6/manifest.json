@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a45a223c3398c4e7c2da27b265aff2ff26a4fa3ae62a2266978f5c2d716345c7",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "607922c4de608b6d7d8efa2ac1e2c42346dd3b86517580623c21cb6676cc43ff",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "f60901f41db02f4bfceeeb10a30df872760a38ab41989579e601539fc33365ec",
+   "size": 103
+  },
+  "logs/distil-win.txt": {
+   "sha256": "97b9ee7809b365a5b3a7a24316420c12b1a44898b6f4a9be1a2c0628f1cbb791",
+   "size": 160
+  },
+  "results/summary.txt": {
+   "sha256": "005c7d28aab3cd2b7d0b88157ab7273fd2ed3087d84820a1c96bb86243374e9c",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd035e7357e90840cbb23a8b8d1f0015a49dec95f51dcf05370a8e457d58a81f",
+  "run_id": "2026-12-26_195500Z_lora-service_e6627d6"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T20:35:18Z",
+  "commit": "e6627d6aa1413dc243351eecb7dabfa4ab4ec6aa",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:45:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_194500Z_distil_e6627d6",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 106,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-distil on Windows",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

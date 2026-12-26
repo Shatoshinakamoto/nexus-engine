@@ -105,6 +105,7 @@ step. Measured with Qwen2.5-0.5B-Instruct (Q4_K_M), 40 rows, 40 steps, one row p
 | Other mathematics library (last digits of `exp`, `log`, `sin`), 5 steps | 0.16 % | 0.03 % |
 | The same, 40 steps | 0.09 % | 0.02 % |
 | Program without the AVX-512 matrix kernels, as on an older processor, 40 steps | 0.31 % | 0.05 % |
+| **Another real machine**: Windows PC with a Ryzen 9 5900X against the Linux cloud machine, 40 steps ([run](../../HistoryTest/runs/2026-12-26_195500Z_lora-service_e6627d6/RUN.md)) | 0.30 % | 0.05 % |
 | Cheating: the last of 40 steps left out | 3.5 % | 2.7 % |
 | Cheating: one of 40 answers replaced by a very different one | 73 % | 58 % |
 
@@ -116,8 +117,8 @@ What this check cannot do:
 
 - It costs a second training. It is a sample, not a proof for every job.
 - Two machines of one person can agree on the same wrong adapter. Name providers you know with `--providers`.
-- The other processors above are imitated on one machine. The comparison of two really different machines is still to be done
-  (PC check LTS-PC-2).
+- Two really different machines were compared once (PC check LTS-PC-2, 0.30 %). Processors of other makers and other kinds,
+  such as ARM, were not.
 - Very long trainings were not measured. If honest machines disagree there, the job is only disputed, nobody is blamed.
 
 ### Sharing an accepted adapter
@@ -283,7 +284,7 @@ learning rate 0.0002, and 24 rows of the requester that the provider never saw.
 | Largest change of a weight matrix | 2.0 % (the cap is 5 %) |
 
 So the service works and the loss falls, but **this short training did not make the answers better**. Showing a gain needs
-far more questions ([sample sizes](../commands/nexus-distil.md)) and a longer training; the long lesson DST-PC-1 is that test.
+far more questions ([sample sizes](../commands/nexus-distil.md)) and a longer training.
 
 ## 9. Test evidence
 
@@ -295,6 +296,8 @@ far more questions ([sample sizes](../commands/nexus-distil.md)) and a longer tr
 | [`2026-12-26_145318Z_runtime_6bc547f`](../../HistoryTest/runs/2026-12-26_145318Z_runtime_6bc547f/RUN.md) | The 5 real-model tests again, with their models | 5 passed, 0 failed |
 | [`2026-12-26_142415Z_distil_e692ed2`](../../HistoryTest/runs/2026-12-26_142415Z_distil_e692ed2/RUN.md) | The `nexus-distil` package: claims, choice, offers, hand-over, records | 86 passed, 0 failed |
 | [`2026-12-26_134000Z_distil_fcc3447`](../../HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447/RUN.md) | The `nexus-distil` package on the owner's Windows PC, one state earlier (before the offer for a training board) | 74 passed, 0 failed |
+| [`2026-12-26_195500Z_lora-service_e6627d6`](../../HistoryTest/runs/2026-12-26_195500Z_lora-service_e6627d6/RUN.md) | The same training on the owner's Windows PC, compared with the cloud machine's adapter (LTS-PC-2) | pass: 0.30 % apart, limit 2 % |
+| [`2026-12-26_194500Z_distil_e6627d6`](../../HistoryTest/runs/2026-12-26_194500Z_distil_e6627d6/RUN.md) | The `nexus-distil` package on the owner's Windows PC | 106 passed, 0 failed |
 | [`2026-12-26_172244Z_lora-service_e98924c`](../../HistoryTest/runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) | `nexus-runtime` with `lora-compare` and the repeat of a job (LTS-7) | 1,878 passed, 0 failed, 13 need a real model or a PC |
 | [`2026-12-26_171343Z_distil_e98924c`](../../HistoryTest/runs/2026-12-26_171343Z_distil_e98924c/RUN.md) | `nexus-distil` with `repeat` and `share` (LTS-5, LTS-7) | 103 passed, 0 failed |
 | [`2026-12-26_181328Z_lora-service_64beeaf`](../../HistoryTest/runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) | `nexus-runtime` with the orders of NEXUS Desktop (LTS-8): from an order to a checked adapter, and the route in a real server process | 1,881 passed, 0 failed, 13 need a real model or a PC |

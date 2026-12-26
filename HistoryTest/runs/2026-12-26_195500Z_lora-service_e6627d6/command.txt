@@ -1,0 +1,1 @@
+nexus-runtime.exe train-lora <MODEL>.gguf --data rows.jsonl --out pc.nxu --steps 40 --batch 1 --rank 8 --lr 1e-4 --export-dtype bf16 --key pc-throwaway.pk8 ; py -3 -I lts_pc2_compare.py reference.nxu pc.nxu

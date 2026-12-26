@@ -1,0 +1,5 @@
+Results as reported from the PC (text of the report, not a raw console log).
+commit e6627d6aa1413dc243351eecb7dabfa4ab4ec6aa
+{"alpha":16.0,"bytes":8850032,"export_dtype":"bf16","first_loss":1.1414213180541992,"last_loss":0.4026772379875183,"lr":0.0001,"max_rel_norm":0.010722053803023818,"mode":"resident","rank":8,"resident_estimate_mb":2403,"seconds":240.4109505,"steps":40,"swept_estimate_mb":576,"targets":168,"update_id":"993322ad1fd1dd02b7b57237a9e7183c3cc9b9df8301b99ab3e32af3654574b7"}
+compare reference.nxu pc.nxu: agrees true, worst_percent 0.3036, overall 0.0483, matrices 168, limit 2
+compare reference.nxu reference.nxu: same_file true, 0.0

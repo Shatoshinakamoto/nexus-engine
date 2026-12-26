@@ -1,0 +1,11 @@
+id: 2026-12-26_195500Z_lora-service_e6627d6
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 252.0
+commit: e6627d6aa1413dc243351eecb7dabfa4ab4ec6aa
+machine: pc

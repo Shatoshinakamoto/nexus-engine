@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a2ed72e665a28fc6e011649d3b3261d4cc52270e8c78ba89918d9502a8ea745",
+   "size": 2033
+  },
+  "command.txt": {
+   "sha256": "650ea0cfd8bed58a06d63a21a995e218ae2befdf9e9e5e19c82ef0f784afcb5d",
+   "size": 207
+  },
+  "environment.md": {
+   "sha256": "50771f589292ee0bce43dfd26997307664f40b77a85e50e043cd1eca79f0c087",
+   "size": 148
+  },
+  "logs/lts-pc-2.txt": {
+   "sha256": "f59c39cea471627fe919911ec87cbed1871a4d99c3f6898cdd1241dca52777ce",
+   "size": 654
+  },
+  "results/summary.txt": {
+   "sha256": "0d17e23aec9faa4b422d8ca6412d0682197dbfada649a49b0ec5c50ea5d74195",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "lora-service",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T20:35:18Z",
+  "commit": "e6627d6aa1413dc243351eecb7dabfa4ab4ec6aa",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:55:00Z",
+  "dirty": false,
+  "duration_s": 252.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_195500Z_lora-service_e6627d6",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTS-PC-2: the same LoRA training on the cloud machine and on the Windows PC",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

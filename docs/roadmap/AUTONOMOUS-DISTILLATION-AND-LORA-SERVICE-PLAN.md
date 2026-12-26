@@ -383,7 +383,7 @@ Formal compliance with any of the named standards needs an assessment.
 | LTS-4 | engine | Requester side: verify, own held-out check, accept or reject | 3 | done 2026-12-26: `nexus-distil claims` and `release` choose the provider by accepted earlier work and, when asked, by a proven benchmark score on its own hardware; `nexus-runtime lora-accept` measures and signs the verdict |
 | LTS-5 | engine | Publish an accepted adapter to the community hub with fit grades and lineage. Before an adapter that was trained on `private` or `trusted` data is shared, say in plain words that training text can sometimes be read back out of an adapter and ask again (asked by the community hub thread, 2026-12-22) | 4, CSH | partial: `nexus-distil share` prepares the folder for `nexus-share pack` with the second yes ([how](../commands/nexus-distil.md#sharing-an-adapter)); open: the hub reads the records of a LoRA job, one step in the desktop (CSH-29) |
 | LTS-6 | both | Provider advert, optional relay, credits on acceptance | 3 | done 2026-12-26: the engine writes the signed offer `nexus-lora-offer-v1` ([format](../files/distil-record-formats.md)); the board on the gateway (off by default), credits on acceptance and `p2pai train` are in nexus-p2p-network (`docs/features/training-board.md`) |
-| LTS-7 | engine | Second-provider replay for a drawn share of jobs | 3, NT-16 | done 2026-12-26: `nexus-distil repeat` draws and signs the second job, `nexus-runtime lora-compare` measures the distance and signs `nexus-lora-replay-v1`; a disputed result counts for nobody and cannot be shared ([how](../features/lora-training-service.md#repeating-a-job)). Open: the comparison of two really different machines (PC check LTS-PC-2) |
+| LTS-7 | engine | Second-provider replay for a drawn share of jobs | 3, NT-16 | done 2026-12-26: `nexus-distil repeat` draws and signs the second job, `nexus-runtime lora-compare` measures the distance and signs `nexus-lora-replay-v1`; a disputed result counts for nobody and cannot be shared ([how](../features/lora-training-service.md#repeating-a-job)). Two really different machines were compared on 2026-12-26 (LTS-PC-2, passed: 0.30 % apart, limit 2 %) |
 | LTS-8 | engine | Desktop: "Train on my machine / on machines I trust / on the network", with the data table of 6.2 in plain words | 3 | done 2026-12-26: the choice *Where to train* in Model Workshop › Train LoRA, jobs with offers, release and check through `/v1/nexus/training/orders` ([how](../features/lora-training-service.md#from-nexus-desktop)); `p2pai train carry` moves the files over a gateway |
 | LTS-9 | engine | Study: confidential hardware with remote attestation for private data | 3 | open |
 
@@ -423,6 +423,10 @@ weight matrix 1.3 %; 13 of 20 answers right after and 12 before (3 gained, 2 los
 1.4, held-out loss 0.7, the two answer rounds about 6.8); the PC has three times the cores. The exact PC steps are in
 the project file `pc-pass/distillation-long-lesson-pc-steps.md`; the coordinator schedules the run.
 
+DST-PC-1 has no result. Restarts of the PC cut it off twice, at step 970 on 22 December and at step 530 on 26 December, and it
+is not run again: it teaches the kind of text (`--text reference`) that made the pilot's student worse (below, DST-8). A later
+long lesson, DST-PC-2, continues after a restart (DST-17) and takes the text that the trials of row DST-16 choose.
+
 PC check LTS-PC-1 (minutes, CPU only): `cargo test --locked -p nexus-distil` on the owner's Windows PC. The cloud cannot show
 that the owner-only key and data files, the rename of the part file and the refused links of the data hand-over (LTS-2) work
 the same way on Windows. Done 2026-12-26: 74 passed, 0 failed (`HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447`).
@@ -434,13 +438,14 @@ refusals held. An accuracy gain is not shown by this run either.
 
 What benchmarks say about the kept pilot lesson (DST-8, 2026-12-26, [numbers](../features/autonomous-distillation.md#measured)):
 GSM8K 51 of 100 right before and 38 after (6 gained, 19 lost: `worse`), BIG-Bench Hard 26 and 26. The lesson had lowered the
-held-out loss by 14 %, and its own 20 answers had gone from 12 to 13. The long lesson DST-PC-1 uses the same kind of text and
-may end the same way; its 1,000 answers are the larger test of it. What follows from both is row DST-16.
+held-out loss by 14 %, and its own 20 answers had gone from 12 to 13. What follows from it is row DST-16.
 
 **LTS-PC-2, the same training on two different machines (LTS-7).** The 40-step training of the feature page
 ([section "Repeating a job"](../features/lora-training-service.md#repeating-a-job)) runs on the owner's Windows PC as well, and
 the two adapters are compared. It passes when they are at most 2 % apart in every matrix; the number itself goes into the
-table there. About five minutes on the processor, no graphics card.
+table there. About five minutes on the processor, no graphics card. Done 2026-12-26: passed, 0.30 % in the matrix where they
+differ most and 0.05 % over all 168 (`HistoryTest/runs/2026-12-26_195500Z_lora-service_e6627d6`). `nexus-distil` passes there
+too at the same commit (106 passed, 0 failed, `HistoryTest/runs/2026-12-26_194500Z_distil_e6627d6`).
 
 Other PC checks later: 1.5B to 7B teachers on the owner's Windows PC; a two-machine LoRA job; GPU runs under the display rule.
 
