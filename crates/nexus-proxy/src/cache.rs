@@ -13,6 +13,7 @@
 // =============================================================================
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -114,6 +115,18 @@ pub const MAX_CACHE_TTL_MS: i64 = 86_400_000;
 /// Stateful virtual tools do not use it, and an approved call always goes to the gateway.
 pub struct ToolCache {
     readonly_cache: RwLock<HashMap<ReadonlyCacheKey, CachedToolResult>>,
+    /// Counts how often [`ToolCache::forget_all`] ran. Written only under the write lock of the map.
+    changes: AtomicU64,
+}
+
+/// A call that may change something, from its start to its end (see [`ToolCache::begin_change`]).
+#[must_use = "the change ends when this value is dropped"]
+pub struct ChangeInProgress<'a>(&'a ToolCache);
+
+impl Drop for ChangeInProgress<'_> {
+    fn drop(&mut self) {
+        self.0.forget_all();
+    }
 }
 
 impl ToolCache {
@@ -121,6 +134,7 @@ impl ToolCache {
     pub fn new() -> Self {
         Self {
             readonly_cache: RwLock::new(HashMap::new()),
+            changes: AtomicU64::new(0),
         }
     }
 
@@ -156,9 +170,18 @@ impl ToolCache {
         Some(entry.clone())
     }
 
+    /// The number to read before a readonly call starts and to hand to [`ToolCache::put_readonly`] after it.
+    pub fn changes(&self) -> u64 {
+        self.changes.load(Ordering::SeqCst)
+    }
+
     /// Insert an entry whose lifetime is at most [`MAX_CACHE_TTL_MS`]. Evicts the oldest entry at capacity.
+    ///
+    /// * `seen_changes` - what [`ToolCache::changes`] said before the call started. Nothing is stored when a changing
+    ///   call began or ended since then, because the answer may be the state from before it (CWE-362).
     pub fn put_readonly(
         &self,
+        seen_changes: u64,
         session_id: &str,
         tool_name: &str,
         args_hash: &str,
@@ -178,6 +201,9 @@ impl ToolCache {
                 .min(MAX_CACHE_TTL_MS),
         );
         if let Ok(mut map) = self.readonly_cache.write() {
+            if self.changes() != seen_changes {
+                return;
+            }
             // An older in-flight request must not evict or replace newer entries.
             map.retain(|_, entry| !entry.is_expired(result.created_at_ms));
             if map
@@ -201,10 +227,20 @@ impl ToolCache {
         }
     }
 
-    /// Removes every stored answer. Called before a tool that may change something runs: a file or record that was
-    /// read before can be different afterwards, and with a long lifetime the old answer would be given for hours.
-    pub fn forget_all(&self) {
+    /// Marks a call that may change something, in any session. Every stored answer is removed now and once more when
+    /// the returned value is dropped: a file or record that was read before can be different afterwards, and with a
+    /// long lifetime the old answer would be given for hours. A readonly call that overlaps is not stored.
+    ///
+    /// Limit: a tool that goes on working after its answer, or after a timeout, is not seen here.
+    pub fn begin_change(&self) -> ChangeInProgress<'_> {
+        self.forget_all();
+        ChangeInProgress(self)
+    }
+
+    /// Removes every stored answer and makes [`ToolCache::put_readonly`] refuse answers of calls that already run.
+    fn forget_all(&self) {
         if let Ok(mut map) = self.readonly_cache.write() {
+            self.changes.fetch_add(1, Ordering::SeqCst);
             map.clear();
         }
     }

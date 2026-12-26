@@ -317,10 +317,9 @@ pub(crate) async fn execute_gateway_tool(
         }
     }
 
-    // A call that may change something makes stored answers out of date, in every session.
-    if level != "readonly" {
-        state.cache.forget_all();
-    }
+    // A call that may change something makes stored answers out of date, in every session, from now until it ends.
+    let _change = (level != "readonly").then(|| state.cache.begin_change());
+    let seen_changes = state.cache.changes();
 
     // The approval id (format checked above) goes with the call, so the gateway can match it.
     let mut gateway_body = json!({
@@ -477,6 +476,7 @@ pub(crate) async fn execute_gateway_tool(
 
     if cache_allowed {
         state.cache.put_readonly(
+            seen_changes,
             &session_id,
             &tool_name,
             &args_hash,

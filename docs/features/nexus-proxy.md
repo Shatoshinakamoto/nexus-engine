@@ -25,7 +25,7 @@ It serves as the active execution gateway for Track 1, embedding:
 
 1. **Context Packing**: Intercepts chat completions, compiles Task Graph, recalls episodic memories, routes top-k ToolCards, and packs deterministic prompts.
 2. **Side-Effect Safety**: Verifies calls against trusted server-side risk/grants and JSON Schema constraints; request approval fields are not trusted as operator grants.
-3. **Caching & Airlock**: Reuses the answers of eligible readonly domain and Gateway calls that repeat exactly, for 60 seconds unless `readonly_cache_ttl_ms` says otherwise (at most 24 hours); a call that may change something removes all stored answers (rechecking cached artifact availability and TTL). Airlock archives oversized tool and `role="tool"` chat outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.
+3. **Caching & Airlock**: Reuses the answers of eligible readonly domain and Gateway calls that repeat exactly, for 60 seconds unless `readonly_cache_ttl_ms` says otherwise (at most 24 hours); a call that may change something removes all stored answers when it starts and when it ends, and the answer of a readonly call that overlaps with it is not stored. Artifact availability and lifetime are checked again on every use. Airlock archives oversized tool and `role="tool"` chat outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.
 
 ### HTTP Endpoints
 

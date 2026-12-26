@@ -266,7 +266,8 @@ an effect was compared with the code. Either the code now does it, or the text n
   connected, no longer counts as a failed call. Before, failure memory refused the same call for the rest of the
   session.
 - `readonly_cache_ttl_ms` works up to its limit of 24 hours; every value above 60 seconds was cut to 60 seconds. A tool
-  call that may change something now removes all stored read-only answers.
+  call that may change something now removes all stored read-only answers, and an answer that overlaps with such a call
+  is not stored.
 - The time shown for learning a site counts with the pause that the host asks for in robots.txt, when it is known.
 
 ### Removed

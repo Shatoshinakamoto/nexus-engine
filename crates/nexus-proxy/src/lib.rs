@@ -216,7 +216,14 @@ mod tests {
             ttl_ms: Some(500),
         };
 
-        cache.put_readonly("session-a", "fs:read", args_hash, "1.0.0", res);
+        cache.put_readonly(
+            cache.changes(),
+            "session-a",
+            "fs:read",
+            args_hash,
+            "1.0.0",
+            res,
+        );
 
         // Hit within TTL
         let hit = cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1200, 500);
@@ -267,8 +274,8 @@ mod tests {
             ttl_ms: Some(ttl_ms),
         };
         let cache = ToolCache::new();
-        cache.put_readonly("s", "t", "hour", "v", entry(3_600_000));
-        cache.put_readonly("s", "t", "longer", "v", entry(day * 2));
+        cache.put_readonly(cache.changes(), "s", "t", "hour", "v", entry(3_600_000));
+        cache.put_readonly(cache.changes(), "s", "t", "longer", "v", entry(day * 2));
         let get = |hash: &str, at| cache.get_readonly("s", "t", hash, "v", at, i64::MAX);
         assert!(get("hour", 3_599_999).is_some());
         assert!(get("longer", day - 1).is_some());
@@ -276,11 +283,21 @@ mod tests {
         assert!(get("longer", day).is_none());
         assert!(get("hour", 3_600_000).is_none());
 
-        cache.put_readonly("s", "t", "hour", "v", entry(3_600_000));
-        cache.forget_all();
-        assert!(cache
-            .get_readonly("s", "t", "hour", "v", 1, i64::MAX)
-            .is_none());
+        cache.put_readonly(cache.changes(), "s", "t", "hour", "v", entry(3_600_000));
+        let seen = cache.changes();
+        let change = cache.begin_change();
+        assert!(get("hour", 1).is_none());
+        // A read from before the change, one from during it that ends in it, and one that ends after it: none stays.
+        cache.put_readonly(seen, "s", "t", "hour", "v", entry(3_600_000));
+        assert!(get("hour", 1).is_none());
+        let during = cache.changes();
+        cache.put_readonly(during, "s", "t", "hour", "v", entry(3_600_000));
+        drop(change);
+        assert!(get("hour", 1).is_none());
+        cache.put_readonly(during, "s", "t", "hour", "v", entry(3_600_000));
+        assert!(get("hour", 1).is_none());
+        cache.put_readonly(cache.changes(), "s", "t", "hour", "v", entry(3_600_000));
+        assert!(get("hour", 1).is_some());
     }
 
     #[test]
@@ -297,12 +314,12 @@ mod tests {
             created_at_ms: 1000,
             ttl_ms: None,
         };
-        cache.put_readonly("s", "t", "first", "v", result.clone());
+        cache.put_readonly(cache.changes(), "s", "t", "first", "v", result.clone());
         let mut newer = result.clone();
         newer.created_at_ms = 1100;
         newer.summary = "newer".into();
-        cache.put_readonly("s", "t", "race", "v", newer);
-        cache.put_readonly("s", "t", "race", "v", result.clone());
+        cache.put_readonly(cache.changes(), "s", "t", "race", "v", newer);
+        cache.put_readonly(cache.changes(), "s", "t", "race", "v", result.clone());
         // A lookup that began before insertion must not delete the newer entry.
         assert!(cache
             .get_readonly("s", "t", "race", "v", 1000, 60_000)
@@ -323,7 +340,7 @@ mod tests {
         for i in 0..1025 {
             let mut entry = result.clone();
             entry.created_at_ms = 1000 + i;
-            cache.put_readonly("s", "t", &i.to_string(), "v", entry);
+            cache.put_readonly(cache.changes(), "s", "t", &i.to_string(), "v", entry);
         }
         assert!(cache
             .get_readonly("s", "t", "0", "v", 2025, 60_000)
