@@ -649,6 +649,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/models/merge-delta` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/sweeps/:id/heatmap` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/sweeps/:id/certificate` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/sweeps/presets` | Saved slice presets (CAP-074), see `docs/features/fourth-mode-live-connections.md` |
+| `POST` | `/v1/nexus/sweeps/presets` | Save a named slice preset (CAP-074) |
 | `POST` | `/v1/nexus/sweeps/:id/:action` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/state/checkout` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/state/workspace/enable` | Mounted in `crates/nexus-runtime/src/server.rs` |
@@ -735,6 +737,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/self-train/certificate` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/harvest/teacher` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/convert/stream` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/convert/verify-provenance` | Check a signed conversion statement against an output file (CAP-195) |
+| `POST` | `/v1/nexus/convert/tokenizer-scan` | Scan a GGUF vocabulary for control and bidi tokens (CAP-197) |
 | `GET` | `/v1/nexus/convert/:job_id/scorecard` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/chimera/graft` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/engrams/mount` | Mounted in `crates/nexus-runtime/src/server.rs` |

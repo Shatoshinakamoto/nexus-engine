@@ -1,3 +1,17 @@
+## 2026-12-26 — Fourth-mode routes for sweeps, growth and conversion
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-89, CWE-20, CWE-345, CWE-400, CWE-732, CWE-150; NIST SP 800-53 AU-10, SI-7, CP-10
+- **Severity:** own assessment: low. New routes are on existing management prefixes, so the local request gate and the
+  management token apply. No CVE, so no EPSS; KEV no.
+- **Affected:** `fourth_mode_live.rs`, `fourth_mode_api.rs`, `xiv_growth.rs`, `xiv_models.rs`, `fourth_mode_assimilation.rs`, `server.rs`
+- **What changed:** findings and cursors are stored under `<models folder>/.sweeps` (mode 0700) through parameterised SQL;
+  conversions end with an Ed25519 statement that a new route re-checks against the streamed file hash; a licence list,
+  a PII scrub and a duplicate filter can run before consolidation; vocabulary tokens with control or bidi characters can be listed.
+- **Why it is secure now:** ids and names use allow-lists, findings are checked before the sweep moves, registries are
+  bounded, token text is escaped in answers, a failed statement check says nothing about which part differed.
+- **Verification:** `crates/nexus-runtime/tests/fourth_mode_live_connect.rs` (token required, traversal refused, tampered
+  file and forged signature refused). Run folder: see docs/CHANGELOG.md for the archived run.
+
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)

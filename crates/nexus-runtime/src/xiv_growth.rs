@@ -404,6 +404,21 @@ pub struct ConsolidateRequest {
     pub tolerance: Option<f32>,
     /// Run this pass again every N seconds in the background (1..=86400).
     pub every_secs: Option<u64>,
+    /// CAP-127: drop exact and near duplicate rows (word 3-shingle Jaccard >= this value, 0.5..=1.0) and
+    /// train easy rows before hard ones. Off when absent.
+    #[serde(default)]
+    pub curriculum_near_dup: Option<f32>,
+    /// CAP-140: only rows whose SPDX licence is on this list may enter the cell; the others are named in
+    /// `licence_excluded`. All rows are used when absent.
+    #[serde(default)]
+    pub accepted_licences: Option<Vec<String>>,
+    /// CAP-198: scrub e-mail addresses, phone numbers, IPv4 addresses, SSN-shaped numbers and secrets from
+    /// the problem and answer text before training.
+    #[serde(default)]
+    pub scrub_pii: bool,
+    /// CAP-126: also return the DPO pairs (verified answer vs failed attempt) of the rows used.
+    #[serde(default)]
+    pub contrastive_pairs: bool,
 }
 
 fn kmeans2(xs: &[Vec<f32>]) -> Vec<usize> {
@@ -656,25 +671,115 @@ pub fn consolidate(
             "consolidate: input text above 16 KiB".into(),
         ));
     }
-    let items: Vec<TrainItem> =
+    // CAP-140: a row whose licence is not accepted taints the cell, so it stays out and is reported.
+    let mut licence_excluded: Vec<String> = Vec::new();
+    let accepted: Option<Vec<&str>> = req
+        .accepted_licences
+        .as_ref()
+        .map(|l| l.iter().map(String::as_str).collect());
+    if let Some(n) = req.curriculum_near_dup {
+        if !n.is_finite() || !(0.5..=1.0).contains(&n) {
+            return Err(crate::RuntimeError::InvalidInput(
+                "consolidate: curriculum_near_dup must be 0.5..=1.0".into(),
+            ));
+        }
+    }
+    let rows: Vec<crate::fourth_mode::NxDatasetRow> = rows
+        .into_iter()
+        .filter(|r| {
+            req.domain
+                .as_ref()
+                .is_none_or(|d| r.domain_tags.iter().any(|t| t == d))
+        })
+        .filter(|r| match &accepted {
+            Some(ok) => {
+                let pass = crate::fourth_mode_growth::propagate_licence_taint(
+                    &[r.spdx_license.as_str()],
+                    ok,
+                )
+                .is_ok();
+                if !pass {
+                    licence_excluded.push(r.row_id.clone());
+                }
+                pass
+            }
+            None => true,
+        })
+        .take(MAX_ROWS)
+        .collect();
+    // CAP-126: pairs come from the rows that kept a failed attempt next to the verified answer.
+    let pairs = if req.contrastive_pairs {
+        let mut attempts = Vec::new();
+        for r in &rows {
+            if let Some(neg) = &r.failed_attempt_dpo_negative {
+                attempts.push(crate::fourth_mode_growth::Attempt {
+                    problem_hash: r.problem_ast_hash.clone(),
+                    text: neg.clone(),
+                    passed: false,
+                });
+                attempts.push(crate::fourth_mode_growth::Attempt {
+                    problem_hash: r.problem_ast_hash.clone(),
+                    text: r.verified_solution_dpo_positive.clone(),
+                    passed: true,
+                });
+            }
+        }
+        Some(crate::fourth_mode_growth::build_contrastive_pairs(
+            &attempts, 1.0,
+        ))
+    } else {
+        None
+    };
+    let scrub = |t: String| -> String {
+        if req.scrub_pii {
+            crate::fourth_mode_assimilation::scrub_pii(&t)
+        } else {
+            t
+        }
+    };
+    let mut scrubbed_rows = 0usize;
+    let mut items: Vec<TrainItem> =
         rows.into_iter()
-            .filter(|r| {
-                req.domain
-                    .as_ref()
-                    .is_none_or(|d| r.domain_tags.iter().any(|t| t == d))
-            })
-            .take(MAX_ROWS)
-            .map(|r| TrainItem {
-                input: req.inputs.get(&r.row_id).cloned().unwrap_or_else(|| {
+            .map(|r| {
+                let input = req.inputs.get(&r.row_id).cloned().unwrap_or_else(|| {
                     format!("{} {}", r.domain_tags.join(" "), r.problem_ast_hash)
-                }),
-                answer: r.verified_solution_dpo_positive.clone(),
-                lineage: r.merkle_lineage_hash.clone(),
-                source_doc: r.problem_ast_hash.clone(),
-                peer: r.origin_peer_pubkey.clone(),
-                row_id: r.row_id,
+                });
+                let answer = r.verified_solution_dpo_positive.clone();
+                let (input2, answer2) = (scrub(input.clone()), scrub(answer.clone()));
+                if input2 != input || answer2 != answer {
+                    scrubbed_rows += 1;
+                }
+                TrainItem {
+                    input: input2,
+                    answer: answer2,
+                    lineage: r.merkle_lineage_hash.clone(),
+                    source_doc: r.problem_ast_hash.clone(),
+                    peer: r.origin_peer_pubkey.clone(),
+                    row_id: r.row_id,
+                }
             })
             .collect();
+    // CAP-127: duplicates out, easy before hard. A row's difficulty counts a failed attempt as one failure.
+    let mut dropped_duplicates = 0usize;
+    if let Some(near) = req.curriculum_near_dup {
+        let before = items.len();
+        let cur: Vec<crate::fourth_mode_growth::CurriculumItem> = items
+            .iter()
+            .map(|i| crate::fourth_mode_growth::CurriculumItem {
+                text: i.input.clone(),
+                attempts: 1,
+                failures: 0,
+            })
+            .collect();
+        let kept = crate::fourth_mode_growth::build_curriculum(&cur, near);
+        let mut pool = std::mem::take(&mut items);
+        for k in kept {
+            if let Some(pos) = pool.iter().position(|i| i.input == k.text) {
+                items.push(pool.remove(pos));
+            }
+        }
+        dropped_duplicates = before - items.len();
+    }
     let knobs = TrainKnobs {
         layer: req.layer,
         epochs: req.epochs.unwrap_or(400),
@@ -688,7 +793,19 @@ pub fn consolidate(
         baseline_pass_rate: req.baseline_pass_rate.unwrap_or(0.9),
         tolerance: req.tolerance.unwrap_or(0.0),
     };
-    train_items(models_dir, &items, &knobs)
+    let mut out = train_items(models_dir, &items, &knobs)?;
+    if let Some(o) = out.as_object_mut() {
+        o.insert(
+            "connected_rows".into(),
+            serde_json::json!({
+                "licence_excluded": licence_excluded,
+                "scrubbed_rows": scrubbed_rows,
+                "duplicates_dropped": dropped_duplicates,
+                "contrastive_pairs": pairs,
+            }),
+        );
+    }
+    Ok(out)
 }
 
 /// `POST /v1/nexus/growth/consolidate`.

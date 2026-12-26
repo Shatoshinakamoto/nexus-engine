@@ -1116,13 +1116,40 @@ pub fn sign_conversion(
     output: &[u8],
     pkcs8: &[u8],
 ) -> Result<ProvenanceStatement> {
-    use ring::signature::{Ed25519KeyPair, KeyPair};
     use sha2::{Digest, Sha256};
+    sign_conversion_digests(
+        &hex::encode(Sha256::digest(source)),
+        recipe,
+        &hex::encode(Sha256::digest(output)),
+        pkcs8,
+    )
+}
+
+/// Same statement as [`sign_conversion`] for files too large to hold in memory: the caller hashes them while
+/// streaming (the converter already does) and passes the hex SHA-256 values.
+///
+/// Security: both digests must be 64 hex characters and the recipe at most 1 KiB, so nothing unbounded or
+/// malformed is signed (CWE-20); the key is an Ed25519 PKCS#8 key (NIST SP 800-186, FIPS 186-5).
+pub fn sign_conversion_digests(
+    source_sha256: &str,
+    recipe: &str,
+    output_sha256: &str,
+    pkcs8: &[u8],
+) -> Result<ProvenanceStatement> {
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+    let hex64 = |h: &str| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit());
+    if !hex64(source_sha256)
+        || !hex64(output_sha256)
+        || recipe.len() > 1024
+        || recipe.contains('\n')
+    {
+        return Err(bad("provenance: digests must be 64 hex characters and the recipe one line of at most 1 KiB"));
+    }
     let kp = Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| sec("bad Ed25519 key"))?;
     let mut s = ProvenanceStatement {
-        source_sha256: hex::encode(Sha256::digest(source)),
+        source_sha256: source_sha256.to_lowercase(),
         recipe: recipe.into(),
-        output_sha256: hex::encode(Sha256::digest(output)),
+        output_sha256: output_sha256.to_lowercase(),
         public_key_hex: hex::encode(kp.public_key().as_ref()),
         signature_hex: String::new(),
     };
@@ -1138,9 +1165,26 @@ pub fn verify_conversion_chain(
     output: &[u8],
     trusted: &[&str],
 ) -> Result<()> {
-    use ring::signature::{UnparsedPublicKey, ED25519};
     use sha2::{Digest, Sha256};
-    let mut expect = hex::encode(Sha256::digest(source));
+    verify_conversion_chain_digests(
+        chain,
+        &hex::encode(Sha256::digest(source)),
+        &hex::encode(Sha256::digest(output)),
+        trusted,
+    )
+}
+
+/// Digest form of [`verify_conversion_chain`]: the caller supplies the SHA-256 of the first source and the last
+/// output. `source_sha256` may be `None` when only the output file is at hand: the chain is then checked for
+/// signatures, trusted signers, linked steps and the final output only.
+pub fn verify_conversion_chain_digests(
+    chain: &[ProvenanceStatement],
+    source_sha256: &str,
+    output_sha256: &str,
+    trusted: &[&str],
+) -> Result<()> {
+    use ring::signature::{UnparsedPublicKey, ED25519};
+    let mut expect = source_sha256.to_lowercase();
     if chain.is_empty() {
         return Err(sec("empty provenance chain"));
     }
@@ -1157,7 +1201,7 @@ pub fn verify_conversion_chain(
             .map_err(|_| sec(format!("provenance step {i}: bad signature")))?;
         expect = s.output_sha256.clone();
     }
-    if expect != hex::encode(Sha256::digest(output)) {
+    if expect != output_sha256.to_lowercase() {
         return Err(sec("final output does not match the provenance chain"));
     }
     Ok(())

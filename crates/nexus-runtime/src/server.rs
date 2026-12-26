@@ -3273,6 +3273,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/retrieval/resolve",
             post(handle_v1_nexus_retrieval_resolve),
         )
+        .route(
+            "/v1/nexus/sweeps/presets",
+            get(crate::fourth_mode_api::handle_sweep_presets_get)
+                .post(crate::fourth_mode_api::handle_sweep_presets_post),
+        )
         .route("/v1/nexus/sweeps/start", post(handle_v1_nexus_sweeps_start))
         .route("/v1/nexus/sweeps/step", post(handle_v1_nexus_sweeps_step))
         .route(
@@ -3795,6 +3800,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/convert/stream",
             post(crate::xiv_models::handle_convert_stream),
+        )
+        .route(
+            "/v1/nexus/convert/verify-provenance",
+            post(crate::xiv_models::handle_verify_provenance),
+        )
+        .route(
+            "/v1/nexus/convert/tokenizer-scan",
+            post(crate::xiv_models::handle_tokenizer_scan),
         )
         .route(
             "/v1/nexus/convert/:job_id/scorecard",
@@ -11970,6 +11983,13 @@ struct SweepStepRequest {
     prompt_signal: Option<f32>,
     #[serde(default)]
     finding: Option<crate::fourth_mode::SweepFinding>,
+    /// Does the finding report a problem (true, default) or clear the symbol (false)? Kept with the ledger row so
+    /// the consolidation pass (CAP-052) can find contradictions.
+    #[serde(default = "default_true")]
+    vulnerable: bool,
+    /// CAP-062: stop the sweep once this many steps in a row add no new distinct finding (1..=4096).
+    #[serde(default)]
+    stop_when_saturated: Option<usize>,
     #[serde(default)]
     codebase_merkle_root: Option<String>,
 }
@@ -12007,7 +12027,13 @@ async fn handle_v1_nexus_sweeps_step(
 
     let mut mounted_slices = Vec::new();
     let mut stepped_batches = Vec::new();
+    // CAP-051: the finding is checked before the sweep moves, so a refused finding changes nothing.
+    if let Some(f) = req.finding.as_ref() {
+        crate::fourth_mode_live::validate_finding(f)?;
+    }
     let mut pending_finding = req.finding;
+    // The findings of each executed step, in order, for the ledger and the saturation detector.
+    let mut step_findings: Vec<Vec<crate::fourth_mode::SweepFinding>> = Vec::new();
     let mut cert = None;
 
     if req.exhaust {
@@ -12015,7 +12041,9 @@ async fn handle_v1_nexus_sweeps_step(
     } else {
         for idx in 0..req.steps {
             let signal = req.prompt_signal.unwrap_or(1.0 + (idx as f32) * 0.01);
-            let batch = cycler.step_turn(signal, pending_finding.take());
+            let this = pending_finding.take();
+            step_findings.push(this.iter().cloned().collect());
+            let batch = cycler.step_turn(signal, this);
             stepped_batches.push(batch.clone());
             mounted_slices = batch;
         }
@@ -12027,11 +12055,27 @@ async fn handle_v1_nexus_sweeps_step(
         cert = Some(cert_details.certificate_id.clone());
     }
     let ckpt = cycler.export_checkpoint();
+    let snapshot = cycler.clone();
     drop(sweeps);
+    // CAP-041/045/051/062: the cursor, the atomic checkpoint file and the findings ledger are written on every
+    // step; a saturated sweep is paused when the caller asked for the auto-stop.
+    let models_dir = state.models_dir.clone();
+    let (vulnerable, window) = (req.vulnerable, req.stop_when_saturated);
+    let live = tokio::task::spawn_blocking(move || {
+        crate::fourth_mode_live::on_step(&models_dir, &snapshot, &step_findings, vulnerable, window)
+    })
+    .await
+    .map_err(|_| RuntimeError::InvalidInput("sweep ledger task failed".into()))??;
+    let stopped = live.saturated && window.is_some();
+    if stopped {
+        crate::fourth_mode_api::pause_sweep(&req.sweep_id);
+    }
     let _ = state.persist_fourth_mode_state().await;
 
     Ok(Json(serde_json::json!({
         "sweep_id": req.sweep_id,
+        "live": live,
+        "stopped_saturated": stopped,
         "policy": ckpt.policy,
         "steps_executed": if req.exhaust { cert_details.steps_for_full_cycle } else { req.steps },
         "mounted_slices": mounted_slices,
@@ -15636,6 +15680,8 @@ mod tests {
                 exhaust: false,
                 prompt_signal: Some(0.5),
                 finding: None,
+                vulnerable: true,
+                stop_when_saturated: None,
                 codebase_merkle_root: Some("merkle_inc_root".to_string()),
             }),
         )
@@ -15671,6 +15717,8 @@ mod tests {
                 exhaust: true,
                 prompt_signal: None,
                 finding: None,
+                vulnerable: true,
+                stop_when_saturated: None,
                 codebase_merkle_root: Some("merkle_inc_root".to_string()),
             }),
         )

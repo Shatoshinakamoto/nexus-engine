@@ -302,6 +302,9 @@ pub async fn handle_convert_stream(
             let total: u64 = files.iter().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum();
             let mut done = 0u64;
             let mut digest = String::new();
+            // CAP-195: one identity for the whole source: its own SHA-256 for one file, the SHA-256 over the
+            // per-file digests (in name order) for a folder of shards.
+            let mut folder_id = Sha256::new();
             for f in &files {
                 use std::io::Read;
                 let mut h = Sha256::new();
@@ -321,7 +324,13 @@ pub async fn handle_convert_stream(
                     }
                 }
                 digest = format!("sha256:{}", hex::encode(h.finalize()));
+                folder_id.update(digest.as_bytes());
             }
+            let source_id = if files.len() == 1 {
+                digest.trim_start_matches("sha256:").to_string()
+            } else {
+                hex::encode(folder_id.finalize())
+            };
             send(json!({"phase": "hash", "bytes_done": done, "bytes_total": total, "sha256": digest}));
             // SECURITY: an Ollama blob must hash to its manifest digest (CWE-345).
             if let Some(want) = &expect_digest {
@@ -349,7 +358,12 @@ pub async fn handle_convert_stream(
             let growth = hwm1.saturating_sub(hwm0.max(rss0));
             let card = scorecard(&report);
             register_scorecard(&format!("{job_prefix}{jid}"), card.clone());
-            Ok(json!({"phase": "done", "job_id": jid, "out": out.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
+            // CAP-195: a signed statement "this source became this output with this recipe". The key is this
+            // runtime's own Ed25519 key (new at every start); `POST /v1/nexus/convert/verify-provenance` checks it.
+            let recipe = format!("nexus-convert policy={:?} group_size={}", opts.policy, opts.group_size);
+            let provenance = crate::fourth_mode_assimilation::sign_conversion_digests(&source_id, &recipe, &report.file_sha256, crate::fourth_mode_api::runtime_key())
+                .map_err(|_| "could not sign the conversion statement")?;
+            Ok(json!({"phase": "done", "job_id": jid, "provenance": provenance, "out": out.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
         })
         .await;
         let last = match res {
@@ -831,5 +845,137 @@ pub async fn handle_export_legacy(
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err((s, m))) => refuse(s, &m),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "export task failed"),
+    }
+}
+
+// ----------------------------------------------------------------------------- CAP-195 provenance check
+
+/// Body of `POST /v1/nexus/convert/verify-provenance`.
+#[derive(Debug, Deserialize)]
+pub struct VerifyProvenance {
+    /// The `.nxm` file in the models folder that the statement is about.
+    pub out: String,
+    /// The `provenance` object from the `done` event of `convert/stream` (a chain of one or more statements).
+    pub chain: Vec<crate::fourth_mode_assimilation::ProvenanceStatement>,
+}
+
+/// `POST /v1/nexus/convert/verify-provenance`: hashes the output file (streamed, 4 MiB at a time) and checks the
+/// signed chain against it: every signature, every link between steps, the signer (this runtime, or a key listed
+/// in `NEXUS_SWEEP_TRUSTED_KEYS`) and the final output digest.
+///
+/// Security: the file name is confined to the models folder (CWE-22), the chain is bounded to 16 statements
+/// (CWE-400), a bad chain is a 422 with no detail about which byte differed (CWE-209), and nothing is written.
+pub async fn handle_verify_provenance(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VerifyProvenance>,
+) -> Response {
+    if req.chain.is_empty() || req.chain.len() > 16 {
+        return refuse(StatusCode::BAD_REQUEST, "chain holds 1..=16 statements");
+    }
+    let path = match inside(&state.models_dir, &req.out) {
+        Ok(p) => p,
+        Err(e) => return refuse(StatusCode::BAD_REQUEST, e),
+    };
+    if !path.is_file() {
+        return refuse(StatusCode::NOT_FOUND, "no such file in the models folder");
+    }
+    let res = tokio::task::spawn_blocking(move || -> Result<String, &'static str> {
+        use std::io::Read;
+        let mut f = std::fs::File::open(&path).map_err(|_| "cannot open the file")?;
+        let mut h = Sha256::new();
+        let mut buf = vec![0u8; 4 << 20];
+        loop {
+            let k = f.read(&mut buf).map_err(|_| "read failed")?;
+            if k == 0 {
+                break;
+            }
+            h.update(&buf[..k]);
+        }
+        Ok(hex::encode(h.finalize()))
+    })
+    .await;
+    let out_sha = match res {
+        Ok(Ok(d)) => d,
+        Ok(Err(e)) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "hash task failed"),
+    };
+    let trusted = crate::fourth_mode_api::trusted_keys();
+    let trusted_ref: Vec<&str> = trusted.iter().map(String::as_str).collect();
+    let first_source = req.chain[0].source_sha256.clone();
+    match crate::fourth_mode_assimilation::verify_conversion_chain_digests(
+        &req.chain,
+        &first_source,
+        &out_sha,
+        &trusted_ref,
+    ) {
+        Ok(()) => Json(json!({"verified": true, "output_sha256": out_sha, "source_sha256": first_source, "steps": req.chain.len()})).into_response(),
+        Err(_) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({"verified": false, "output_sha256": out_sha, "error": {"code": "provenance_mismatch", "message": "the chain does not match this file, is unsigned, or is signed by an untrusted key"}})),
+        )
+            .into_response(),
+    }
+}
+
+// ----------------------------------------------------------------------------- CAP-197 tokenizer scan
+
+/// Body of `POST /v1/nexus/convert/tokenizer-scan`.
+#[derive(Debug, Deserialize)]
+pub struct TokenizerScan {
+    /// A `.gguf` file in the models folder.
+    pub source: String,
+}
+
+/// `POST /v1/nexus/convert/tokenizer-scan`: lists the tokens of a model's vocabulary that contain control or
+/// invisible bidirectional characters (the usual way to hide text from a reader or to smuggle an instruction past
+/// a filter). This is the static part of the check only: embedding-norm and corpus-frequency checks need the
+/// embedding matrix and a reference corpus, so they are not run here and the answer says so.
+///
+/// Security: the file name is confined to the models folder (CWE-22); only the vocabulary metadata is read, never
+/// a tensor; at most 1,000 flagged tokens are listed (CWE-400); token text is returned escaped as `{:?}` so it
+/// cannot reach a terminal as a control sequence (CWE-150).
+pub async fn handle_tokenizer_scan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<TokenizerScan>,
+) -> Response {
+    if !req.source.ends_with(".gguf") {
+        return refuse(StatusCode::BAD_REQUEST, "source must be a .gguf file");
+    }
+    let path = match inside(&state.models_dir, &req.source) {
+        Ok(p) => p,
+        Err(e) => return refuse(StatusCode::BAD_REQUEST, e),
+    };
+    if !path.is_file() {
+        return refuse(StatusCode::NOT_FOUND, "no such file in the models folder");
+    }
+    let res = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, String> {
+        let g = nexus_ollama::gguf::GgufFile::open(&path).map_err(|e| format!("not a readable GGUF: {e}"))?;
+        let toks = g
+            .get_meta("tokenizer.ggml.tokens")
+            .and_then(|v| v.as_string_array())
+            .ok_or("the model has no embedded vocabulary")?;
+        let vocab: Vec<Vec<u8>> = toks.iter().map(|t| t.as_bytes().to_vec()).collect();
+        let n = vocab.len();
+        // Neutral values for the checks that need data we do not have: equal norms, one sighting each.
+        let found = crate::fourth_mode_assimilation::find_glitch_tokens(
+            &vocab,
+            &std::collections::BTreeSet::new(),
+            &vec![1.0f32; n],
+            &vec![1u64; n],
+            4.0,
+        )
+        .map_err(|e| e.to_string())?;
+        let flagged: Vec<serde_json::Value> = found
+            .iter()
+            .take(1000)
+            .map(|(i, why)| json!({"token_id": i, "text": format!("{:?}", toks[*i]), "reasons": why}))
+            .collect();
+        Ok(json!({"vocab_size": n, "flagged_count": found.len(), "flagged": flagged, "checks_run": ["invalid_utf8", "control_or_invisible"], "checks_not_run": ["embedding_norm_outlier", "never_seen_in_corpus"]}))
+    })
+    .await;
+    match res {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(m)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, &m),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "scan task failed"),
     }
 }

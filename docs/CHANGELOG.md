@@ -1,3 +1,19 @@
+## 2026-12-26 - Fourth-mode sweep, growth and conversion rows reach the running runtime
+
+### Added
+- Sweeps keep a findings ledger, a SQLite cursor and an atomic checkpoint on every step. New actions
+  `POST /v1/nexus/sweeps/{id}/findings` (with consolidation), `/drift` and `/restore`; `stop_when_saturated` and
+  `vulnerable` on `POST /v1/nexus/sweeps/step`; `GET` and `POST /v1/nexus/sweeps/presets`. Rows CAP-041, 045, 051, 052, 062, 068, 074.
+- `POST /v1/nexus/growth/consolidate` takes `curriculum_near_dup`, `accepted_licences`, `scrub_pii` and
+  `contrastive_pairs`. Rows CAP-126, 127, 140, 198.
+- `convert/stream` ends with a signed conversion statement; new `POST /v1/nexus/convert/verify-provenance` and
+  `POST /v1/nexus/convert/tokenizer-scan`. Rows CAP-195, 197.
+- Page [fourth-mode-live-connections.md](features/fourth-mode-live-connections.md) lists what was connected and what was not.
+  No tick or total changed (the owner's counting decision is open).
+
+### Changed
+- `sign_conversion` and `verify_conversion_chain` have digest forms for files that do not fit in memory.
+
 ## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
 
 ### Added
