@@ -1049,9 +1049,81 @@ pub fn canonical_json(bytes: &[u8]) -> Option<Vec<u8>> {
     Some(s.into_bytes())
 }
 
-/// Applies the deterministic lock to an answer: canonical body (JSON) and its digest headers.
+/// Keys that are wall-clock or process-memory measurements. A locked answer is the *result* of a call, so a locked
+/// stream leaves them out; an unlocked call still reports them.
+const STREAM_MEASUREMENT_KEYS: [&str; 3] =
+    ["elapsed_ms", "peak_rss_growth_bytes", "within_ram_ceiling"];
+
+/// Canonical form of one JSON document of a stream, or `None` when it is not JSON. A progress document
+/// (`phase: hash` without the final digest) is sent on a timer, so it is not part of the locked answer: `Some(None)`.
+fn canonical_stream_doc(text: &str) -> Option<Option<String>> {
+    let mut v: serde_json::Value = serde_json::from_str(text).ok()?;
+    if let Some(o) = v.as_object_mut() {
+        if o.get("phase").and_then(|p| p.as_str()) == Some("hash") && !o.contains_key("sha256") {
+            return Some(None);
+        }
+        for k in STREAM_MEASUREMENT_KEYS {
+            o.remove(k);
+        }
+    }
+    let mut s = String::with_capacity(text.len());
+    canon_into(&v, &mut s);
+    Some(Some(s))
+}
+
+/// Canonical form of a whole stored stream (quality 17 on SSE and NDJSON answers): every JSON document is written in
+/// the canonical fixed-point form, keep-alive comments and timer-driven progress frames are dropped, and the frames
+/// keep their order. `None` for any other media type, or when a document is not JSON (the answer is then `raw`).
+pub fn canonical_stream(content_type: &str, bytes: &[u8]) -> Option<Vec<u8>> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let mut out = String::with_capacity(text.len());
+    if content_type.starts_with("text/event-stream") {
+        for frame in text.split("\n\n").filter(|f| !f.is_empty()) {
+            let mut event = None;
+            let mut data = Vec::new();
+            for line in frame.lines() {
+                if let Some(v) = line.strip_prefix("event:") {
+                    event = Some(v.trim());
+                } else if let Some(v) = line.strip_prefix("data:") {
+                    data.push(v.strip_prefix(' ').unwrap_or(v));
+                }
+            }
+            if data.is_empty() {
+                continue;
+            }
+            let Some(doc) = canonical_stream_doc(&data.join("\n"))? else {
+                continue;
+            };
+            if let Some(e) = event {
+                out.push_str("event: ");
+                out.push_str(e);
+                out.push('\n');
+            }
+            out.push_str("data: ");
+            out.push_str(&doc);
+            out.push_str("\n\n");
+        }
+    } else if content_type.starts_with("application/x-ndjson") {
+        for line in text.lines().filter(|l| !l.is_empty()) {
+            if let Some(doc) = canonical_stream_doc(line)? {
+                out.push_str(&doc);
+                out.push('\n');
+            }
+        }
+    } else {
+        return None;
+    }
+    Some(out.into_bytes())
+}
+
+/// Applies the deterministic lock to an answer: canonical body (JSON, SSE or NDJSON) and its digest headers.
 pub fn lock_answer(h: &mut HeaderMap, body: &mut Vec<u8>, seed: u64) {
-    let canon = canonical_json(body);
+    let canon = canonical_json(body).or_else(|| {
+        let ct = h
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())?;
+        canonical_stream(ct, body)
+    });
     let kind = if let Some(c) = canon {
         *body = c;
         h.remove(axum::http::header::CONTENT_LENGTH);

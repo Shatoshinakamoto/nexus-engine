@@ -174,6 +174,8 @@ fn convert_gate() -> &'static tokio::sync::Semaphore {
 pub async fn handle_convert_stream(
     State(state): State<Arc<RuntimeAppState>>,
     scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>,
+    headers: axum::http::HeaderMap,
+    artifacts: Option<axum::Extension<crate::xiv_layer::CallArtifacts>>,
     Json(req): Json<ConvertStream>,
 ) -> Response {
     // Profile row 1837: a tenant converts only inside its own model folder; its job id is registered under its prefix.
@@ -259,6 +261,15 @@ pub async fn handle_convert_stream(
         );
     };
     drop(permit);
+    // Qualities 8/19: inside a savepoint the model is written to a staging file, published only when the call commits.
+    let published = out.clone();
+    let out = match &artifacts {
+        Some(axum::Extension(a)) => a.stage(&out),
+        None => out,
+    };
+    // Quality 17: a locked call names its job after what it converts, so two identical calls report the same id.
+    let locked = headers.contains_key("x-nexus-deterministic");
+    let out_name = req.out.clone();
     let (tx, rx) = tokio::sync::mpsc::channel::<serde_json::Value>(64);
     let opts = nexus_ollama::CompileOptions {
         policy: pol,
@@ -270,16 +281,18 @@ pub async fn handle_convert_stream(
             return;
         };
         let tx2 = tx.clone();
+        let unique = if locked {
+            format!("{label}|{out_name}|{:?}|{group_size}", opts.policy)
+        } else {
+            format!(
+                "{label}|{:?}|{}",
+                std::time::SystemTime::now(),
+                std::process::id()
+            )
+        };
         let job_id = format!(
             "job_{}",
-            &hex::encode(Sha256::digest(
-                format!(
-                    "{label}|{:?}|{}",
-                    std::time::SystemTime::now(),
-                    std::process::id()
-                )
-                .as_bytes()
-            ))[..16]
+            &hex::encode(Sha256::digest(unique.as_bytes()))[..16]
         );
         let jid = job_id.clone();
         let res = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, String> {
@@ -349,7 +362,7 @@ pub async fn handle_convert_stream(
             let growth = hwm1.saturating_sub(hwm0.max(rss0));
             let card = scorecard(&report);
             register_scorecard(&format!("{job_prefix}{jid}"), card.clone());
-            Ok(json!({"phase": "done", "job_id": jid, "out": out.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
+            Ok(json!({"phase": "done", "job_id": jid, "out": published.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
         })
         .await;
         let last = match res {

@@ -8,7 +8,7 @@
 //! 2 .nxskill packager, 3 OpenDiLoCo, 4 .nxbundle tombstone. Each test runs one column check on
 //! all 8 copies and asserts each copy's evidence id. Column 1 (ternary LUT) acts on the DiLoCo worker and, for the other four engines, on their byte novelty meter
 //! (`nexus_mesh::deep`, added 2026-12-12: a small online-trained linear state-space next-byte
-//! predictor; advisory only, it never changes a run output). Column 3 (SSM coupling): DiLoCo uses the plain check; the Noise transport uses the stream form (`check_ssm_coupling_stream`: decrypted content equal, carried key/counter, meter state bit-identical). Sync, skill and bundle stay open: what they carry between calls is the item set, which grows with the input, so it is not O(1) state, and the skill engine replaces its capsule per call. Columns 2 (io_uring prefetch), 12 (Airlock
+//! predictor; advisory only, it never changes a run output). Column 3 (SSM coupling): DiLoCo uses the plain check; the Noise transport uses the stream form (`check_ssm_coupling_stream`: decrypted content equal, carried key/counter, meter state bit-identical). Sync, skill and bundle run their signed streaming form (`stream_run`): what they carry is a chain head, a counter and the meter accumulator, not the item set, and a receiver that verifies the stream and feeds it to the batch engine gets the same output as a direct run. Columns 2 (io_uring prefetch), 12 (Airlock
 //! interception) and 13 (512-D anchor) use the generic checks of
 //! `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII). Column 16 (WebGPU / Vulkan co-execution through `nexus_runtime::fourth_mode_gpu_coexec`) is in the
 //! `deep_vi_gpu_*` tests, `#[ignore]`d: PC only, `NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test
@@ -32,6 +32,8 @@ struct Eng {
     inner: DeepMesh,
     cfg: DeepConfig,
     name: String,
+    /// Column 3 of the sync, skill and bundle engines runs their signed streaming form.
+    stream: bool,
 }
 
 fn rt(e: nexus_mesh::MeshError) -> RuntimeError {
@@ -47,7 +49,12 @@ impl Eng {
             params: inner.params().clone(),
         };
         let name = inner.name();
-        Self { inner, cfg, name }
+        Self {
+            inner,
+            cfg,
+            name,
+            stream: false,
+        }
     }
 }
 
@@ -65,6 +72,9 @@ impl DeepEngine for Eng {
         &self.cfg
     }
     fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
+        if self.stream {
+            return self.inner.stream_run(input).map_err(rt);
+        }
         self.inner.run(input).map_err(rt)
     }
     fn save_state(&self) -> Vec<u8> {
@@ -2157,4 +2167,79 @@ fn deep_vi_gpu_bundle() {
                 .map(|ev| (ev, e))
         },
     );
+}
+
+/// Column 3 of one streaming engine: the receiver's side of the claim first (the verified bytes fed
+/// to the batch engine give exactly what a direct batch run gives; a changed, truncated or dropped
+/// record is refused; the saved state does not grow with a long stream), then the shared stream
+/// check on a fresh state.
+fn stream_coupling(topic: DeepTopic) {
+    each_copy(
+        topic,
+        DeepColumn::SsmCoupling,
+        |mut e, x, _a, _b, _inputs, _root, _roots| {
+            let (t, copy) = (e.inner.topic(), e.inner.copy());
+            let long: Vec<u8> = x.iter().copied().cycle().take(x.len() * 64).collect();
+            let s0 = e.inner.save_state();
+            let receiver = e.inner.clone();
+            let records = e
+                .inner
+                .stream_run(&long)
+                .map_err(|err| format!("{err:?}"))?;
+            let grown = e.inner.save_state().len();
+            let bytes = receiver
+                .open_stream(&s0, &records)
+                .map_err(|err| format!("{err:?}"))?;
+            assert_eq!(bytes, long, "stream content");
+            // The state holds a fixed number of floats; only their printed digits vary.
+            assert!(
+                grown < s0.len() + 640 && grown < 2048,
+                "state grew from {} to {grown} on a {}-byte stream",
+                s0.len(),
+                long.len()
+            );
+            let mut bad = records.clone();
+            bad[2] ^= 1;
+            assert!(receiver.open_stream(&s0, &bad).is_err(), "tamper accepted");
+            assert!(
+                receiver
+                    .open_stream(&s0, &records[..records.len() - 1])
+                    .is_err(),
+                "truncation accepted"
+            );
+            let first = 2 + receiver.stream_record_bytes().min(long.len()) + 64;
+            assert!(
+                receiver.open_stream(&s0, &records[first..]).is_err(),
+                "a dropped record accepted"
+            );
+            let through = DeepMesh::new(t, copy).unwrap().run(&bytes[..x.len()]);
+            let direct = DeepMesh::new(t, copy).unwrap().run(&x);
+            assert_eq!(through.unwrap(), direct.unwrap(), "batch output differs");
+            e.inner.load_state(&s0).map_err(|err| format!("{err:?}"))?;
+            e.stream = true;
+            let opener = e.inner.clone();
+            let unframe = move |s: &[u8], o: &[u8]| opener.open_stream(s, o).map_err(rt);
+            check_ssm_coupling_stream(&mut e, &x, &unframe)
+                .map_err(|err| format!("{err:?}"))
+                .map(|ev| (ev, e))
+        },
+    );
+}
+
+/// CAP-7064 CAP-7089 CAP-7114 CAP-7139 CAP-7164 CAP-7189 CAP-7214 CAP-7239: Domain VI Merkle-CRDT sync copies #1..#8 x O(1) state coupling on the signed streaming form (fixed chain head, counter and recurrent accumulator); content equal for one pass and two chunks, receiver reaches the same batch output, tamper / truncation / dropped record refused.
+#[test]
+fn deep_vi_sync_ssm_coupling_stream() {
+    stream_coupling(DeepTopic::MerkleSync);
+}
+
+/// CAP-7264 CAP-7289 CAP-7314 CAP-7339 CAP-7364 CAP-7389 CAP-7414 CAP-7439: Domain VI .nxskill packager copies #1..#8 x O(1) state coupling on the signed streaming form (fixed chain head, counter and recurrent accumulator); content equal for one pass and two chunks, receiver reaches the same batch output, tamper / truncation / dropped record refused.
+#[test]
+fn deep_vi_skill_ssm_coupling_stream() {
+    stream_coupling(DeepTopic::SkillCapsule);
+}
+
+/// CAP-7664 CAP-7689 CAP-7714 CAP-7739 CAP-7764 CAP-7789 CAP-7814 CAP-7839: Domain VI .nxbundle tombstone copies #1..#8 x O(1) state coupling on the signed streaming form (fixed chain head, counter and recurrent accumulator); content equal for one pass and two chunks, receiver reaches the same batch output, tamper / truncation / dropped record refused.
+#[test]
+fn deep_vi_bundle_ssm_coupling_stream() {
+    stream_coupling(DeepTopic::NxBundle);
 }

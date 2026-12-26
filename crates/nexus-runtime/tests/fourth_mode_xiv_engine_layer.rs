@@ -1102,3 +1102,195 @@ async fn xiv_engine_canary_every_endpoint() {
     );
     assert_eq!(checked.len(), ENDPOINTS.len() - STREAMING.len());
 }
+
+// -------------------------------------------------------------------------------------------------------------------
+// Columns 6, 17 and 19 on the streaming endpoints (heatmap SSE, convert/stream SSE, state-patch NDJSON): the layer
+// stores and forwards the stream, so the whole-answer qualities apply to it.
+// -------------------------------------------------------------------------------------------------------------------
+
+/// A server with a model, a source to convert (`t.gguf`) and a started sweep `probe1`.
+async fn stream_server(tag: &str) -> Srv {
+    let s = server(tag, true, |_, dir| {
+        nexus_ollama::build_synthetic_transformer_gguf(&dir.join("t.gguf")).unwrap();
+    })
+    .await;
+    let start = serde_json::json!({"sweep_id": "probe1", "workspace_id": "ws", "config": {"total_model_b": 20.0,
+        "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"},
+        "policy": "incremental_turns"});
+    let (r, v) = post_json(&s.base, "/v1/nexus/sweeps/start", start, &[]).await;
+    assert_eq!(r.status, 200, "{v}");
+    s
+}
+
+/// (grid index, method, path with query, body) of the three streaming endpoints.
+fn stream_calls(stream_id: &str) -> [(usize, &'static str, &'static str, Vec<u8>); 3] {
+    let patch = serde_json::json!({"stream_id": stream_id, "schema": {"type": "object", "required": ["step"],
+        "properties": {"step": {"type": "integer"}}}, "base": {"step": 0},
+        "batches": [{"ops": [{"op": "replace", "path": "/step", "value": 1}]}]});
+    [
+        (
+            11,
+            "GET",
+            "/v1/nexus/sweeps/{id}/heatmap?max_events=1&interval_ms=50",
+            Vec::new(),
+        ),
+        (
+            36,
+            "POST",
+            "/v1/nexus/convert/stream",
+            br#"{"source":"t.gguf","out":"r.nxm"}"#.to_vec(),
+        ),
+        (
+            70,
+            "POST",
+            "/v1/nexus/stream/state-patch",
+            patch.to_string().into_bytes(),
+        ),
+    ]
+}
+
+/// The frame a complete answer of each streaming endpoint ends with or contains.
+fn stream_marker(idx: usize) -> &'static str {
+    match idx {
+        11 => "event: heatmap",
+        36 => "event: done",
+        _ => "\"done\":true",
+    }
+}
+
+/// CAP-15141 CAP-15766 CAP-16616: Zero-copy NEXUS-Wire shared-memory transport on the three streaming endpoints: the
+/// complete stream is stored once in a content-addressed artifact and the HTTP answer is the descriptor, with the
+/// stream's own content type, length and SHA-256.
+#[tokio::test]
+async fn xiv_engine_wire_streaming_endpoints() {
+    let wire = std::env::temp_dir().join(format!("nexus_fmv_xivwirestream_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&wire);
+    let s = stream_server("wirestream").await;
+    s.layer.engine.set_wire_dir(&wire).unwrap();
+    for (idx, m, p, body) in stream_calls("wire-1") {
+        let r = call(&s.base, m, p, &body, &[("x-nexus-wire", "shm")]).await;
+        assert_eq!(r.status, 200, "{idx}: {}", String::from_utf8_lossy(&r.body));
+        assert_eq!(
+            h(&r, "content-type"),
+            Some("application/vnd.nexus.wire+json"),
+            "{idx}"
+        );
+        let d: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+        let file = std::fs::read(wire.join(d["art"].as_str().unwrap())).unwrap();
+        assert_eq!(art(&file), d["art"].as_str().unwrap(), "{idx}");
+        assert_eq!(d["len"].as_u64(), Some(file.len() as u64), "{idx}");
+        assert_eq!(
+            d["sha256"].as_str(),
+            Some(hex::encode(Sha256::digest(&file)).as_str())
+        );
+        let text = String::from_utf8(file).unwrap();
+        assert!(text.contains(stream_marker(idx)), "{idx}: {text}");
+        let ct = d["content_type"].as_str().unwrap();
+        assert!(
+            ct.starts_with(if idx == 70 {
+                "application/x-ndjson"
+            } else {
+                "text/event-stream"
+            }),
+            "{ct}"
+        );
+    }
+}
+
+/// CAP-15152 CAP-15777 CAP-16627: Deterministic lock on the three streaming endpoints: two independent servers given
+/// the same calls return byte-identical streams and digests (documents canonical, wall-clock and memory measurements
+/// and timer-driven progress frames left out, the conversion's job id derived from what it converts).
+#[tokio::test]
+async fn xiv_engine_deterministic_streaming_endpoints() {
+    let a = stream_server("detstream1").await;
+    let b = stream_server("detstream2").await;
+    let hdrs = [("x-nexus-deterministic", "1"), ("x-nexus-seed", "7")];
+    for (idx, m, p, body) in stream_calls("det-1") {
+        let x = call(&a.base, m, p, &body, &hdrs).await;
+        let y = call(&b.base, m, p, &body, &hdrs).await;
+        assert_eq!((x.status, y.status), (200, 200), "{idx}");
+        let text = String::from_utf8_lossy(&x.body).to_string();
+        assert!(text.contains(stream_marker(idx)), "{idx}: {text}");
+        assert_eq!(text, String::from_utf8_lossy(&y.body), "{idx}");
+        assert_eq!(h(&x, "x-nexus-deterministic"), Some("fixed-q24"), "{idx}");
+        let dig = hex::encode(Sha256::digest(&x.body));
+        assert_eq!(h(&x, "x-nexus-output-digest"), Some(dig.as_str()), "{idx}");
+        assert_eq!(h(&y, "x-nexus-output-digest"), Some(dig.as_str()), "{idx}");
+        assert!(
+            !text.contains("elapsed_ms") && !text.contains("peak_rss"),
+            "{idx}: {text}"
+        );
+    }
+}
+
+/// CAP-15154 CAP-15779 CAP-16629: Canary pre-commit gate on the three streaming endpoints: the stream is held back
+/// until the sealed 128-prompt suite has run. With a passing suite it is delivered and committed; with a regressed
+/// suite the client gets `409 canary_regression` and no frame, the state digest is unchanged, a converted model is
+/// never published (an existing one keeps its bytes) and no state patch is stored.
+#[tokio::test]
+async fn xiv_engine_canary_streaming_endpoints() {
+    use nexus_runtime::xiv_engine_host::install_canary;
+    let s = stream_server("canarystream").await;
+    let engine = nexus_runtime::NexusEngine::load_universal(s.dir.join("m.nexus"), None).unwrap();
+    let params = nexus_runtime::GenParams {
+        max_tokens: 2,
+        temperature: 0.0,
+        top_k: 0,
+        top_p: 1.0,
+        seed: 0,
+        ..nexus_runtime::GenParams::default()
+    };
+    let good: Vec<(String, String)> = (0..128)
+        .map(|i| {
+            let p = format!("w{} x{} page {i}", i % 7, i % 5);
+            let e = engine.generate(&p, &params, |_, _| true).unwrap().text;
+            (p, e)
+        })
+        .collect();
+    let mut bad = good.clone();
+    for (_, e) in bad.iter_mut().take(64) {
+        e.push_str(" <regressed>");
+    }
+    let digest = || async { s.layer.engine.host_digest().await.unwrap() };
+    let canary = [("x-nexus-canary", "1")];
+    let out = s.dir.join("r.nxm");
+    std::fs::write(&out, b"previous model").unwrap();
+
+    install_canary(&s.state, "m.nexus", bad, 1.0, 0.0, 2, None).unwrap();
+    for (idx, m, p, body) in stream_calls("can-1") {
+        let before = digest().await;
+        let r = call(&s.base, m, p, &body, &canary).await;
+        let text = String::from_utf8_lossy(&r.body).to_string();
+        assert_eq!(r.status, 409, "{idx}: {text}");
+        assert!(
+            text.contains("canary_regression") && !text.contains(stream_marker(idx)),
+            "{idx}: {text}"
+        );
+        assert!(
+            h(&r, "x-nexus-savepoint").is_some_and(|v| v.starts_with("rolled-back")),
+            "{idx}"
+        );
+        assert_eq!(digest().await, before, "{idx}");
+    }
+    assert_eq!(std::fs::read(&out).unwrap(), b"previous model");
+    let leftovers = std::fs::read_dir(&s.dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().contains("xivstage"))
+        .count();
+    assert_eq!(leftovers, 0);
+
+    install_canary(&s.state, "m.nexus", good, 1.0, 0.0, 2, None).unwrap();
+    for (idx, m, p, body) in stream_calls("can-1") {
+        let r = call(&s.base, m, p, &body, &canary).await;
+        let text = String::from_utf8_lossy(&r.body).to_string();
+        assert_eq!(r.status, 200, "{idx}: {text}");
+        assert!(text.contains(stream_marker(idx)), "{idx}: {text}");
+        assert!(
+            h(&r, "x-nexus-canary").is_some_and(|v| v.starts_with("pass;rate=1.0000")),
+            "{idx}"
+        );
+    }
+    // The same stream id was accepted as new, so the rolled-back call really had stored nothing; the model is published.
+    assert!(std::fs::read(&out).unwrap().len() > 1000);
+}

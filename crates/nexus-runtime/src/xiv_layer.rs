@@ -515,6 +515,57 @@ impl DeltaMemory {
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
 pub const CLIENT_SIG_WINDOW_MS: i64 = 120_000;
 
+/// Files a handler creates while a savepoint is open (quality 8/19 on a route that writes an artifact, such as
+/// `convert/stream`). The handler writes to a staging path next to the target; the layer renames it into place only
+/// when the call commits, so a rolled-back or abandoned call leaves the target exactly as it was.
+///
+/// Security: the staging path is derived from a target the handler has already confined to its models folder
+/// (CWE-22); nothing is published before the canary gate has decided (NIST SI-7).
+#[derive(Clone, Default)]
+pub struct CallArtifacts(Arc<Mutex<Staged>>);
+
+#[derive(Default)]
+struct Staged {
+    files: Vec<(std::path::PathBuf, std::path::PathBuf)>,
+}
+
+impl Drop for Staged {
+    fn drop(&mut self) {
+        // SECURITY: a call nobody decided (the client went away) publishes nothing: fail closed.
+        for (stage, _) in &self.files {
+            let _ = std::fs::remove_file(stage);
+        }
+    }
+}
+
+impl CallArtifacts {
+    /// Returns the path to write instead of `target`.
+    pub fn stage(&self, target: &std::path::Path) -> std::path::PathBuf {
+        let ext = target.extension().and_then(|e| e.to_str()).unwrap_or("bin");
+        let stage = target.with_extension(format!("xivstage-{}.{ext}", rand_hex(8)));
+        if let Ok(mut s) = self.0.lock() {
+            s.files.push((stage.clone(), target.to_path_buf()));
+        }
+        stage
+    }
+
+    /// Publishes (`commit`) or removes every staged file. `false` when a file could not be published.
+    pub fn finish(&self, commit: bool) -> bool {
+        let Ok(mut s) = self.0.lock() else {
+            return false;
+        };
+        let mut ok = true;
+        for (stage, target) in s.files.drain(..) {
+            if commit && stage.is_file() {
+                ok &= std::fs::rename(&stage, &target).is_ok();
+            } else {
+                let _ = std::fs::remove_file(&stage);
+            }
+        }
+        ok
+    }
+}
+
 /// Request extension set by the layer when a tenant namespace is present: the prefix that scopes sweep ids (`t-<16 hex>-`).
 /// Handlers that take a sweep id from the path apply it with [`TenantScope::scope`].
 #[derive(Clone, Debug)]
@@ -2039,6 +2090,10 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     };
     st.handler_runs
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let artifacts = CallArtifacts::default();
+    if savepoint.is_some() {
+        parts.extensions.insert(artifacts.clone());
+    }
     // Qualities 14/16/17: the handler runs inside the per-call scope (attribution collector, seed, width factor).
     let (resp, attribution) = crate::xiv_engine::scoped(
         call_ctx,
@@ -2070,14 +2125,20 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .is_some_and(|v| v.starts_with("text/event-stream"));
+    // The canary gate (quality 19), the NEXUS-Wire artifact (quality 6) and the deterministic lock (quality 17) are also
+    // properties of the whole answer. SECURITY: a canary call is held back until the gate has decided, so a regressing
+    // candidate never reaches the client as a partial stream (CWE-20; NIST SI-10).
     let buffer_stream = streaming
-        && sse_answer
-        && (cache_key.is_some()
-            || want_scrub
-            || want_delta
-            || want_history
-            || webhook.is_some()
-            || hooks.iter().any(|(_, h)| h.has_post));
+        && (eopts.canary
+            || eopts.wire_out
+            || eopts.deterministic.is_some()
+            || (sse_answer
+                && (cache_key.is_some()
+                    || want_scrub
+                    || want_delta
+                    || want_history
+                    || webhook.is_some()
+                    || hooks.iter().any(|(_, h)| h.has_post))));
     let streaming = streaming && !buffer_stream;
     if streaming {
         // Qualities 8/19 on a stream: the outcome is the status line (a canary cannot run before the stream is consumed).
@@ -2086,9 +2147,6 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                 Some("fault_injected")
             } else if rparts.status.is_client_error() || rparts.status.is_server_error() {
                 Some("handler_error")
-            } else if eopts.canary {
-                // SECURITY: a stream cannot be held back for the canary gate, so canary + stream is rolled back and refused (fail closed).
-                Some("canary_needs_buffered_answer")
             } else {
                 None
             };
@@ -2211,6 +2269,8 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             started,
         );
     }
+    // Qualities 8/19 need the savepoint in the arms below: a stream that cannot be collected is rolled back, never kept.
+    let mut savepoint = savepoint;
     // SECURITY: a buffered stream is bounded in time as well as bytes, so a long-running SSE answer (e.g. a heatmap with many
     // events) cannot pin a worker and its memory (CWE-400, NIST SC-5); on timeout nothing is cached and the call fails closed.
     let collected = if buffer_stream {
@@ -2224,6 +2284,12 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             Err(_) => {
                 if let Some(ck) = &cache_key {
                     st.cache.lock().unwrap().remove(ck);
+                }
+                if let Some(sp) = savepoint.take() {
+                    artifacts.finish(false);
+                    if let Err(r) = st.engine.close(sp, Some("stream_not_collected")).await {
+                        return r;
+                    }
                 }
                 return refuse(
                     StatusCode::GATEWAY_TIMEOUT,
@@ -2242,6 +2308,12 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         Err(_) => {
             if let Some(ck) = &cache_key {
                 st.cache.lock().unwrap().remove(ck);
+            }
+            if let Some(sp) = savepoint.take() {
+                artifacts.finish(false);
+                if let Err(r) = st.engine.close(sp, Some("stream_not_collected")).await {
+                    return r;
+                }
             }
             return refuse(
                 StatusCode::BAD_GATEWAY,
@@ -2298,6 +2370,10 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                     }
                 }
             }
+        }
+        // Staged artifacts follow the same decision; a file that cannot be published fails the call.
+        if !artifacts.finish(failure.is_none()) {
+            failure = Some("artifact_publish_failed");
         }
         let outcome = match st.engine.close(sp, failure).await {
             Ok(v) => v,
