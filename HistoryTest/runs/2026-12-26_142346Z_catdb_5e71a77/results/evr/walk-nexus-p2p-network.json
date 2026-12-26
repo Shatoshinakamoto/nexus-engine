@@ -1,0 +1,53 @@
+{
+  "root": "/home/user/nexus-p2p-network",
+  "ok": false,
+  "docs_checked": 6134,
+  "sequence_dirs": [],
+  "broken_links": [
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090302Z_web_db23e15/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090328Z_web_db23e15/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051820Z_node-python_bfb5d13/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_052058Z_node-ts_bfb5d13/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_052113Z_node-rust_bfb5d13/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_052133Z_node-cpp_bfb5d13/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-12-12_141236Z_gateway-caps_9654735/RUN.md",
+    "DOCUMENTATION.md -> docs/HistoryTest/runs/2026-12-12_141236Z_gateway-caps_9654735/RUN.md",
+    "DOCUMENTATION.md -> docs/commands/{RR}{M1}/RUN.md",
+    "DOCUMENTATION.md -> HistoryTest/runs/{R}/RUN.md",
+    "DOCUMENTATION.md -> P2P-AI-Nodes/Python/gui",
+    "DOCUMENTATION.md -> decentralized/docs/TLS.md",
+    "DOCUMENTATION.md -> P2P-AI-Gateways/NodeBridge/README.md",
+    "DOCUMENTATION.md -> docs/qa/single-pc-pass-2026-12.md",
+    "DOCUMENTATION.md -> docs/qa/single-pc-pass-2026-12.md",
+    "HistoryTest/runs/2026-11-12_101531Z_docs_be4dff7/RUN.md -> target",
+    "HistoryTest/runs/2026-11-17_091629Z_licence-review_bee8953/artifacts/dependency-licences.md -> licence-policy.md",
+    "HistoryTest/runs/2026-11-17_130834Z_licence-review_b721890/artifacts/dependency-licences.md -> licence-policy.md",
+    "HistoryTest/runs/2026-11-17_131926Z_licence-review_e04fd85/artifacts/dependency-licences.md -> licence-policy.md",
+    "P2P-AI-Nodes/README.md -> Python/gui",
+    "decentralized/gateway-core/README.md -> ../docs/TLS.md",
+    "docs/SECURITY-LOG.md -> 1, 64",
+    "docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-B.md -> ../qa/single-pc-pass-2026-12.md",
+    "docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12-F.md -> ../qa/single-pc-pass-2026-12.md"
+  ],
+  "secret_locations": [
+    "DOCUMENTATION.md:74056",
+    "docs/files/offline-lab-target.md:23"
+  ],
+  "warnings": [
+    "DOCUMENTATION.md: link escapes workspace root: ../../../nexus-engine/docs/security/gpu-safety-rules.md",
+    "docs/CHANGELOG.md: link escapes workspace root: ../../HistoryTest/runs/2026-12-16_050726Z_capacity-model_3081b0d/RUN.md",
+    "docs/CHANGELOG.md: link escapes workspace root: ../../HistoryTest/runs/2026-12-16_043325Z_gateway_6f0b9aa/RUN.md",
+    "docs/CHANGELOG.md: link escapes workspace root: ../../HistoryTest/runs/2026-12-16_043139Z_gateway_6f0b9aa/RUN.md",
+    "docs/features/docker-gpu-backend.md: link escapes workspace root: ../../../nexus-engine/docs/security/gpu-safety-rules.md"
+  ],
+  "errors": [
+    "missing or empty root AGENTS.md",
+    "29 broken local link(s): DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090302Z_web_db23e15/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090328Z_web_db23e15/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_051820Z_node-python_bfb5d13/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_052058Z_node-ts_bfb5d13/RUN.md; DOCUMENTATION.md -> docs/HistoryTest/runs/2026-11-17_052113Z_node-rust_bfb5d13/RUN.md",
+    "potential secret pattern(s) at: DOCUMENTATION.md:74056, docs/files/offline-lab-target.md:23"
+  ]
+}

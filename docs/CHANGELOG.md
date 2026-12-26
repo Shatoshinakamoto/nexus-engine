@@ -14,7 +14,7 @@
 - [Study of the infinity video and the ICM video](research/infinity-and-icm-video-study.md): which claims hold, and which
   3D, fractal and hyperbolic ideas were tested and rejected.
 
-RUN_CHANGELOG
+Run: [`2026-12-26_142346Z_catdb_5e71a77`](../HistoryTest/runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md) (pass).
 
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 

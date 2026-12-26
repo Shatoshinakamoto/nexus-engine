@@ -261,7 +261,7 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 
 ## 8. Test evidence
 
-- RUN_FEATURE
+- [`2026-12-26_142346Z_catdb_5e71a77`](../../HistoryTest/runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md) (pass, 358 tests): the routed category as a hint, all routing modes over HTTP, the public snapshot query, and the comparison of the modes on six question sets.
 
 - `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292` (pass): `catdb_is_opt_in_and_adds_routed_context_to_chats` (tests/convert_dbrt_catdb_http.rs) checks both chat routes: automatic use, the switch off, a named and an unknown database, and a damaged settings file.
 

@@ -1,0 +1,11 @@
+id: 2026-12-26_142346Z_catdb_5e71a77
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 358
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 202.0
+commit: 5e71a777352ee6dd2e1bc92a867e3f029c3e0b16
+machine: cloud

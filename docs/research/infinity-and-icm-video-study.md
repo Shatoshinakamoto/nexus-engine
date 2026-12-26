@@ -120,4 +120,4 @@ A weight of 0.5 or 1 brings more on-topic passages but loses answers on our own 
 cargo run --release -p nexus-catdb --example context_rank_bench -- dev-p.jsonl dev-q.jsonl 4
 ```
 
-RUN_LINK
+Evidence: [`2026-12-26_142346Z_catdb_5e71a77`](../../HistoryTest/runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md) (pass; 358 tests, benchmark tables, scripts of all experiments).
