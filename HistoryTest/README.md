@@ -175,8 +175,13 @@ runs.
 | 2026-12-26 15:41:54 | e2e | `e64f10d` | pass | [E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service](runs/2026-12-26_154154Z_e2e_e64f10d/RUN.md) |
 | 2026-12-26 15:26:48 | distil | `51adf66` | pass | [After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs](runs/2026-12-26_152648Z_distil_51adf66/RUN.md) |
 | 2026-12-26 15:25:05 | share | `12526c4` | pass | [Hub client against a real hub, after the merge with #594](runs/2026-12-26_152505Z_share_12526c4/RUN.md) |
+| 2026-12-26 15:21:15 | claude-ui | `28b1a30` | pass | [Window: type check, unit tests, build and the browser test](runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md) |
+| 2026-12-26 15:21:15 | claude-rust | `28b1a30` | pass | [Core library with the chooser, the hand-off folder and the secret check](runs/2026-12-26_152115Z_claude-rust_28b1a30/RUN.md) |
 | 2026-12-26 15:09:17 | desktop | `12526c4` | pass | [Desktop core after the merge with #594](runs/2026-12-26_150917Z_desktop_12526c4/RUN.md) |
+| 2026-12-26 15:09:06 | claude-rust | `dd4477c` | pass | [Command line for outside agents, secret list, share packages and category database on Windows](runs/2026-12-26_150906Z_claude-rust_dd4477c-2/RUN.md) |
+| 2026-12-26 15:09:06 | claude-rust | `dd4477c` | partial | [Sharing folder, waiting notes and secret check on Windows: core library](runs/2026-12-26_150906Z_claude-rust_dd4477c/RUN.md) |
 | 2026-12-26 15:08:06 | runtime | `12526c4` | pass | [Runtime after the merge with the new check in front of every route (#594)](runs/2026-12-26_150806Z_runtime_12526c4/RUN.md) |
+| 2026-12-26 15:01:33 | claude-rust | `2ccec09` | pass | [Choose your IDE on Windows: 24 tests and a real start of a stand-in program](runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md) |
 | 2026-12-26 14:57:48 | ci | `0afaa7d` | pass | [End-to-end tiers 1 and 2 of the Actions workflow, run locally](runs/2026-12-26_145748Z_ci_0afaa7d/RUN.md) |
 | 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
 | 2026-12-26 14:53:18 | runtime | `6bc547f` | pass | [nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it](runs/2026-12-26_145318Z_runtime_6bc547f/RUN.md) |

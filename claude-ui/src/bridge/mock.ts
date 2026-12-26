@@ -31,6 +31,7 @@ import type {
   Bridge,
   BridgeEvent,
   HeldToolCall,
+  IdeStatus,
   CallResult,
   DesktopConfig,
   ErrorCode,
@@ -2269,6 +2270,14 @@ export function createMockBridge(): Bridge {
         return delay(mockAuditGitignore(id));
       },
     },
+    // "Choose your IDE" (plan FQK-3): the browser preview shows the tile but has no dialogs and starts no programs.
+    ide: {
+      get: () => delay({ ok: true as const, status: demoIdeStatus() }),
+      select: (id) => delay(id === "nexus-p2p-ide" ? { ok: true as const, status: demoIdeStatus() } : IDE_PREVIEW_ONLY),
+      setShowOther: () => delay(IDE_PREVIEW_ONLY),
+      pickPath: () => delay(IDE_PREVIEW_ONLY),
+      open: () => delay(IDE_PREVIEW_ONLY),
+    },
     events: {
       on(handler) {
         listeners.add(handler);
@@ -2290,6 +2299,20 @@ export function createMockBridge(): Bridge {
 
 /** Browser preview: the "Offer my shares on this network" switch (nothing listens). */
 let demoLanServe = false;
+
+const IDE_PREVIEW_ONLY = { ok: false as const, error: "This works in NEXUS Desktop, not in the browser preview.", code: "E_BAD_REQUEST" as const };
+
+/** Browser preview: a fresh profile without an installed IDE, as claude-rust core/src/ide_choice.rs answers it. */
+function demoIdeStatus(): IdeStatus {
+  return {
+    chosen: "nexus-p2p-ide",
+    damaged: false,
+    admin: false,
+    othersAllowed: false,
+    showOther: false,
+    tiles: [{ id: "nexus-p2p-ide", chosen: true, canChoose: false, state: "notFound", reason: null, path: "/usr/bin/p2p-ide", picked: false, canOpen: false }],
+  };
+}
 
 /** A 21x21 demo matrix with the three QR finder squares, for the browser preview only (not scannable). */
 function demoQrRows(): string[] {

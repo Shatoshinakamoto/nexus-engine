@@ -41,8 +41,9 @@ use crate::manifest::{
 use crate::unixfs::{add_dir, add_file, unpack, NullSink, UnpackLimits};
 
 /// Redaction rule-set id written into manifests. Version 2 (2026-12-22) adds GitLab, Google, npm, Stripe and JWT token
-/// shapes and cleans text files of any extension; packages that say `nxred1` stay valid.
-pub const REDACTION_RULES: &str = "nxred2";
+/// shapes and cleans text files of any extension. Version 3 (2026-12-26) adds PyPI and Docker Hub tokens, encrypted
+/// JWTs, private keys without an END line and passwords in links. Packages that say `nxred1` or `nxred2` stay valid.
+pub const REDACTION_RULES: &str = "nxred3";
 
 /// Extensions scanned as text.
 const TEXT_EXT: &[&str] = &[

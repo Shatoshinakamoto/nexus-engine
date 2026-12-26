@@ -197,17 +197,22 @@ static RULES: LazyLock<Vec<(&'static str, Regex, &'static str)>> = LazyLock::new
     ]
 });
 
-/// Secret-looking strings (R10): well-known key prefixes and long base64/hex runs. Removing a false positive in
-/// the redacted profile is the safe failure (CWE-200, CWE-798).
-static SECRET_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(concat!(
-        r"\b(?:sk-[A-Za-z0-9_-]{16,}|sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}",
-        r"|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abposr]-[A-Za-z0-9-]{10,}|hf_[A-Za-z0-9]{30,}",
-        r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
-        r"|[A-Fa-f0-9]{40,}|[A-Za-z0-9+/]{40,}={0,2})"
-    ))
-    .expect("secret regex")
+/// Long base64 or hex runs, the second half of R10.
+static LONG_RUN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(?:[A-Fa-f0-9]{40,}|[A-Za-z0-9+/]{40,}={0,2})").expect("static pattern")
 });
+
+/// R10: replaces secret-looking strings and counts them: the token shapes of `nexus-redact` (one list for the whole
+/// engine) and long base64/hex runs. Removing a false positive in the redacted profile is the safe failure (CWE-200,
+/// CWE-798).
+fn redact_r10(text: &str) -> (String, u64) {
+    let (t, tokens) = nexus_redact::replace_tokens(text, "<secret>");
+    let runs = LONG_RUN.find_iter(&t).count();
+    (
+        LONG_RUN.replace_all(&t, "<secret>").into_owned(),
+        (tokens + runs) as u64,
+    )
+}
 
 fn is_denied(word: &str, extra: &BTreeSet<String>) -> bool {
     let low = word.to_lowercase();
@@ -297,9 +302,8 @@ pub fn redact_text(
             *counts.entry((*id).into()).or_default() += n;
         }
     }
-    let n = SECRET_RE.find_iter(&t).count() as u64;
+    let (t, n) = redact_r10(&t);
     if n > 0 {
-        t = SECRET_RE.replace_all(&t, "<secret>").into_owned();
         *counts.entry("R10".into()).or_default() += n;
     }
     t
@@ -308,7 +312,7 @@ pub fn redact_text(
 /// Counts secret-looking strings without changing anything (warnings in the full profile).
 fn count_secret_like(v: &Value) -> u64 {
     match v {
-        Value::String(s) => SECRET_RE.find_iter(s).count() as u64,
+        Value::String(s) => redact_r10(s).1,
         Value::Array(a) => a.iter().map(count_secret_like).sum(),
         Value::Object(o) => o.values().map(count_secret_like).sum(),
         _ => 0,
@@ -940,6 +944,8 @@ pub fn project_ids(b: &Board) -> BTreeMap<String, String> {
 
 /// Why something from a redacted file is left out, as the plan and the result say it.
 const HIDDEN_PART: &str = "part of it was hidden when this file was made, so yours stays";
+/// Why a rule or note of a settings file was not saved (FQK-13).
+const SECRET_PART: &str = "it looks like it holds a key, token or password";
 
 fn is_redacted(bundle: &Value) -> bool {
     bundle["profile"].as_str() == Some(Profile::Redacted.as_str())
@@ -1017,6 +1023,10 @@ pub fn apply_coord(
             if !all {
                 payload["projectId"] = json!(pid);
             }
+            if coord::refuse_secrets(&payload).is_err() {
+                done.push(format!("skipped a standing rule: {SECRET_PART}"));
+                continue;
+            }
             coord::apply(c, &who, "ruleAdd", &payload, now)?;
             done.push(format!("added standing rule \"{}\"", short(&text, 60)));
         }
@@ -1062,6 +1072,10 @@ pub fn apply_coord(
             }
             let mut payload = m.clone();
             payload["projectId"] = json!(pid);
+            if coord::refuse_secrets(&payload).is_err() {
+                done.push(format!("skipped memory note {name}: {SECRET_PART}"));
+                continue;
+            }
             coord::apply(c, &who, "memoryWrite", &payload, now)?;
             done.push(format!("wrote memory note {name}"));
         }
