@@ -2891,3 +2891,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_213113Z_e2e-packages_23cc032,2026-12-26T21:31:13Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 2 with the database repairs, Python packages installed"
 2026-12-26_213148Z_e2e-packages_23cc032,2026-12-26T21:31:48Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 3 with the database repairs, Python packages installed"
 2026-12-26_213154Z_e2e-packages_23cc032,2026-12-26T21:31:54Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 4 with the database repairs, Python packages installed"
+2026-12-26_214442Z_body-and-catdb-merged_1ef5e08,2026-12-26T21:44:42Z,body-and-catdb-merged,1ef5e08,,cloud container,pass,697,0,0,"Embodied, category and site databases after merging main"
