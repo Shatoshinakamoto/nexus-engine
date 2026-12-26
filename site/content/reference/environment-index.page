@@ -12,6 +12,9 @@ second column is the code comment directly above the first use, so it is as good
 For the meaning, the default and the security impact of the variables that matter to an operator, read the hand-written
 page [Environment variables](doc:docs/configuration/environment-variables.md).
 
+These variables work for programs that you start in a terminal. NEXUS Desktop does not pass the `NEXUS_` variables of its
+own environment on to the programs that it starts. Use its [settings](../learn/configuration-master-guide.html) there.
+
 :::secure
 Only names are collected. The builder never reads the value of an environment variable.
 :::

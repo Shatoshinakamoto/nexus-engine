@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -62,6 +62,7 @@ which of these protections always work, which you must switch on, and which exis
 <li>You can check who made a file, and whether somebody changed it.</li>
 </ul>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<p>Parts marked <strong>new</strong> are on the main branch since 26 December 2026 and not in the download.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -105,6 +106,11 @@ which of these protections always work, which you must switch on, and which exis
 <td>Refusing files with only the older signature</td>
 <td>Off</td>
 <td><code>NEXUS_REQUIRE_PQ=1</code>. Training updates have their own switch, <code>require_pq</code></td>
+</tr>
+<tr>
+<td>Accepting only signers whose newer key you know (new)</td>
+<td>Off, for training updates and swarm grants only</td>
+<td><code>nexus-runtime update verify --trusted-pq-key</code>, the list <code>trusted_pq_keys</code> for <a href="network-training.html">network training</a>, <code>nexus-runtime swarm grants add-pq</code></td>
 </tr>
 <tr>
 <td>Signed note &quot;made by an AI&quot; in pictures, clips and sound</td>
@@ -163,6 +169,9 @@ category database that you publish,</li>
 <p>Both must be right, or the file is refused. Older files with one signature are still accepted, unless you switch that
 off. The second one is optional for <a href="community-hub.html">community packages</a> and <a href="benchmark-scores.html">benchmark records</a>.
 The keys of single computers in the swarm are of the common kind only.</p>
+<p><strong>What the second signature is worth.</strong> Each file brings its own newer key. Somebody who could forge the common signature could
+therefore add a newer key of their own. That is only stopped where you have named the newer key you expect. You can do that for
+training updates and for swarm grants, not yet for packs, lessons and sites.</p>
 <p>The second signature is long:</p>
 <div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>SIGNATURE_BYTES</code></td><td><code>3309</code></td><td>ML-DSA-65 signature length in bytes (FIPS 204 table 2).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-pq-sign/src/mldsa.rs#L38"><code>nexus-pq-sign/src/mldsa.rs</code></a></td></tr><tr><td><code>PUBLIC_KEY_BYTES</code></td><td><code>1952</code></td><td>ML-DSA-65 public key length in bytes (FIPS 204 table 2).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-pq-sign/src/mldsa.rs#L36"><code>nexus-pq-sign/src/mldsa.rs</code></a></td></tr></tbody></table></div>
 <h2 id="signatures-in-pictures-clips-and-sound">Signatures in pictures, clips and sound</h2>
@@ -179,8 +188,8 @@ does not know the signer.</p>
 connection fails (CWE-636).</li>
 <li><strong>Removing one signature does not help.</strong> A file made with two signatures is not accepted with one (CWE-757).</li>
 <li><strong>Mistyped switch.</strong> Any unknown value of <code>NEXUS_REQUIRE_PQ</code> counts as on.</li>
-<li><strong>Keys that sign shared files</strong> lie in files that only your account may read. A key that others can read is refused
-(CWE-732).</li>
+<li><strong>Known keys only.</strong> With <code>--trusted-pq-key</code>, an update signed with any other newer key is refused with <code>peer_not_trusted</code>
+(CWE-347, new).</li>
 <li><strong>No own inventions.</strong> Encryption and signatures come from known libraries. No formal assessment was made.</li>
 </ul>
 </div></aside>
@@ -215,7 +224,7 @@ connection fails (CWE-636).</li>
 <td>In the public download the text <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md" rel="noopener noreferrer" class="src-link">went to the other address</a> in both cases, in the repaired version not</td>
 </tr>
 <tr>
-<td>Packs and lessons signed, keys that others can read refused</td>
+<td>Packs and lessons signed and checked</td>
 <td>Windows PC</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link">13 of 13 checks passed</a></td>
 </tr>
@@ -247,7 +256,9 @@ connection fails (CWE-636).</li>
 different one later exists, but no program uses it. In the swarm, you add trusted computers by hand.</li>
 <li><strong>Model files are not encrypted.</strong> The finished code can lock single parts of an <code>.nxm</code> file, but only its tests call it.</li>
 <li><strong>A local program can still pass your text on.</strong> If the server on your computer sends chats to a cloud, NEXUS cannot see that.</li>
-<li><strong>Trust lists for packs, lessons and sites name only the common key.</strong> The second signature is checked, but against no list.</li>
+<li><strong>Trust lists for packs, lessons and sites name only the common key.</strong> The second signature is checked, but against no list.
+It helps against changed files and against a mistake in one signature library, not yet against a forged common signature.</li>
+<li><strong>Swarm grants with two signatures</strong> were not tried with a real sender yet: no gateway that makes them was tested.</li>
 <li><strong>Sealed status messages for a companion device</strong> (routes under <code>/v1/nexus/notify/</code>) use the common method only.</li>
 <li><strong>The stores for several users are not a login.</strong> A program names the user itself. What you store there cannot be read
 back after the runtime restarts.</li>
@@ -263,6 +274,9 @@ It does not stop redirects. In PowerShell, type <code>$env:NO_PROXY=&quot;localh
 nexus-runtime update verify u.nxu --base base.safetensors --require-pq</code></pre></div>
 <p>The second command prints <code>&quot;ok&quot;: true</code>. If one byte of <code>u.nxu</code> was changed, it ends with a refusal. The keys are made at
 the first use. An update is valid for 30 days.</p>
+<p><strong>Accept only a signer you know (new).</strong> <code>nexus-runtime update inspect u.nxu</code> shows the line <code>pq_key_sha256</code>. Ask the other person
+for this number in another way, for example by telephone, and name it:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime update verify u.nxu --base base.safetensors --trusted-pq-key 64-CHARACTERS-OF-THE-KEY</code></pre></div>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
 <ul>
 <li>Encryption: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-tls/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>nexus-tls</code></a>, local rule: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-tls/src/local.rs" rel="noopener noreferrer" class="src-link"><code>local.rs</code></a></li>

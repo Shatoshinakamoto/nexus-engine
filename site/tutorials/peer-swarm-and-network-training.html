@@ -72,8 +72,8 @@ folder. On Windows write <code>.\bin\nexus-runtime.exe</code> in place of <code>
 </tr>
 <tr>
 <td>Offering your model files</td>
-<td>On <strong>as soon as the swarm is on</strong></td>
-<td>Off with <code>swarm set seed off</code></td>
+<td>Off on the main branch since 26 December 2026. In the public download: on <strong>as soon as the swarm is on</strong></td>
+<td><code>swarm set seed on</code> or <code>off</code></td>
 </tr>
 <tr>
 <td>Receiving correction files</td>
@@ -138,7 +138,7 @@ error: ... consent not given</code></pre></div>
 <td>Your public internet address. Servers of Cloudflare and Google are asked what it is, and every peer sees it</td>
 </tr>
 <tr>
-<td><code>seed</code>, on together with the swarm</td>
+<td><code>seed</code>. In the download it is on together with the swarm</td>
 <td>The number of each <code>.gguf</code> model in your models folder, and pieces of it for everybody who asks with that number</td>
 </tr>
 <tr>
@@ -189,6 +189,10 @@ memory at a time. The result, <code>cat.nxu</code>, is a <strong>LoRA adapter</s
 </ul>
 <p>The rest of <code>cat.txt</code> lists the names and sizes of the changed parts. The very long lines are a second key and signature.
 The file itself holds number tables, not your sentences. The second command compares it with the model and begins with <code>&quot;ok&quot;: true</code>.</p>
+<p>Programs built from the main branch since 26 December 2026 also print the line <code>pq_key_sha256</code>, the short form of that second key. If you know it from
+the sender, you can accept this sender only: <code>update verify cat.nxu --base small.nexus --trusted-pq-key</code> and the 64 characters. With another
+number we got:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"ok":false,"refusal":"peer_not_trusted"}</code></pre></div>
 </div></section>
 <section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Change one byte<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="tabs" data-tabs>
@@ -232,6 +236,7 @@ container on the same PC, through a relay.</li>
 <li><strong>There is no public meeting point.</strong> Without one the swarm finds computers only in your own network.</li>
 <li><code>norm_too_large</code> at the end of the training means that the model changed too much. The limit is 5 percent, and the training
 above comes to 4.9, with <code>--steps 3</code> to 4.2. We got the error with <code>--batch 4</code>. Then take fewer steps.</li>
+<li><code>disk-floor</code> at the end means that less than 16 GiB of the disk would stay free. NEXUS then does not write the file.</li>
 <li><strong>Training works for some model families only,</strong> among them Llama, Mistral, Mixtral, Qwen 2 and 3, Gemma 1 to 3, Granite and
 DeepSeek-V2 or V3. Newer than the public download: Gemma 4, Mamba, LFM2 and Qwen 3.5.</li>
 <li>Your numbers can differ a little on another processor.</li>

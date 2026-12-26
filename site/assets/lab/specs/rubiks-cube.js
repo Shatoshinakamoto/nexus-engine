@@ -100,7 +100,7 @@ export default {
   title: 'Sending several chats through a model that is cut into groups',
   summary: 'A model is a stack of layers. This scheduler cuts the stack into groups and moves chats from group to group, one group for each tick. Chats that stand at the same group share one read of its weights. The rule for letting new chats in decides how often that happens.',
   status: 'experimental',
-  statusNote: 'Not connected to the server. Only tests run the scheduler (crates/nexus-runtime/tests/cube_slices.rs). The cutting is also used by the cube_bench example. The switch NEXUS_CUBE_SLICES is named in the docs, but no code reads it yet.',
+  statusNote: 'Not connected to the server. Only tests run the scheduler (crates/nexus-runtime/tests/cube_slices.rs). The cutting is also used by the cube_bench example. No switch, variable or setting turns it on.',
   sources: [
     { path: 'crates/nexus-runtime/src/cube.rs', symbols: ['plan_layer_slices', 'cube_advance', 'LayerSlice', 'MAX_LAYER_SLICES'] },
     { path: 'crates/nexus-runtime/src/cube_sched.rs', symbols: ['CubeScheduler', 'CubeMode', 'CubeConfig', 'CubeStats', 'max_sessions', 'max_queued', 'max_per_slice', 'tick'] },
