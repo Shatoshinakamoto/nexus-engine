@@ -308,7 +308,8 @@ its steps were used up, and it typed "on" into a tick box, was told "ok", and se
    often data was sent, and the text of the pages it opened (at most 3,000 characters, lines with the task's words
    first). The model first writes down each single thing the task asks about (`list`), then how the
    list gives the answer (`why`), then the answer; without the first two it counted wrong or picked the older of two
-   news items. Only the answer is used. It can only answer; no reply to this question opens, clicks or sends anything. The report then has
+   news items. Only the answer is used. The steps are given without what the loop guards said ("you already opened that
+   page"), because with it the model answered that the task "could not be completed". It can only answer; no reply to this question opens, clicks or sends anything. The report then has
    `late_answer: true`, `stop` keeps the real reason, `nexus-browse` still ends with exit code 3, and the desktop, the
    terminal and an agent that asked for the run all say that the run did **not** finish.
    The same question is asked when a run ends with `done` after steps were refused because it kept opening the same

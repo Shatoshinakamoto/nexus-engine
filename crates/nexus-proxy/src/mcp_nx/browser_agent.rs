@@ -974,10 +974,38 @@ Rules: Put into \"list\" each single thing on the pages that the task asks about
 answer, then give a short answer to the task, taken only from the page texts. If they do not hold the answer, or something \
 the task asks for was not done on the website, say that in the answer.";
 
+/// NTI-156: the steps without the advice of the loop guards: steps refused because a page had been opened too often are
+/// left out, and so are the remarks "you have now opened this page 3 times" and "same as your previous step". They
+/// helped the model to choose its next step; in the last question, where there is none, they made the 7B answer that the
+/// task "could not be completed" although the pages held the answer.
+///
+/// # Security
+/// Refusals that say something about the task stay: a person's no, a blocked write, an address outside the allowed
+/// sites (OWASP LLM09).
+fn without_guard_talk(history: &[String]) -> Vec<String> {
+    history
+        .iter()
+        .filter(|h| !h.contains("-> refused: you already opened that page "))
+        .map(|h| {
+            let end = [
+                " (you have now opened this page ",
+                " (same as your previous step; ",
+            ]
+            .iter()
+            .filter_map(|m| h.find(m))
+            .min()
+            .unwrap_or(h.len());
+            h[..end].to_string()
+        })
+        .collect()
+}
+
 /// NTI-156: builds the last question of a run ([`LAST_SYSTEM_PROMPT`]). `pages` are the texts of the opened pages
 /// (`browser_notes::PageNotes::last`); `writes` is how many times the browser sent data after the person's yes, so that
-/// the model does not claim that something was sent when nothing was.
+/// the model does not claim that something was sent when nothing was. The steps are given without what the loop guards
+/// said ([`without_guard_talk`]).
 pub fn last_prompt(task: &str, history: &[String], pages: &str, writes: usize) -> PlannerPrompt {
+    let history = without_guard_talk(history);
     let skip = history.len().saturating_sub(HISTORY_SHOWN);
     let steps = match history.len() {
         0 => "(none)".to_string(),
@@ -3087,6 +3115,24 @@ pub fn run_task_with_memory(
 
 #[cfg(test)]
 mod tests {
+    /// The last question keeps the steps and a person's no, without the loop guards' advice.
+    #[test]
+    fn the_last_question_leaves_out_what_the_loop_guards_said() {
+        let h: Vec<String> = [
+            "1. click [2] -> ok (opened /list) (you have now opened this page 3 times; follow a link)",
+            "2. click [2] -> refused: you already opened that page 3 times in this task; follow a link",
+            "3. back -> ok (opened /) (same as your previous step; if the task is not finished, try)",
+            "4. click [5] -> refused: the person did not approve this action",
+        ]
+        .map(String::from)
+        .to_vec();
+        let p = super::last_prompt("t", &h, "/ \"Home\": Home", 0);
+        assert!(p.user.contains(
+            "Steps of the agent:\n1. click [2] -> ok (opened /list)\n3. back -> ok (opened /)\n4. click [5] -> refused: \
+             the person did not approve this action\nNothing was sent"
+        ), "{}", p.user);
+    }
+
     use super::*;
 
     #[test]
