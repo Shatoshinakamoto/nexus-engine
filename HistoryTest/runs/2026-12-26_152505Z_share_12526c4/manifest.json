@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e4fb939fb3a792279ad1f16cd715f26d6907d4faf3d7c16bba1ab5dbdb4e88d",
+   "size": 1429
+  },
+  "command.txt": {
+   "sha256": "4607edfaf61432e7ac64c6f663c55d23f9b9b2f4c324a6dc794ac08555dd9185",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "4acac0580cead627bc0e4ae54669428598da32173c112162d9e1c79534c590d8",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "6350ff722f30e9adf8e5298dc37df0e58663f918664e060164510491adff7b15",
+   "size": 2119
+  },
+  "results/summary.txt": {
+   "sha256": "435ca8f10ff5730211011e4c61b30f303ac5c55ef945ecb6a8f05004284947f7",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29e6180a3fab5f29e8f412daab2b2d3d8200d8de6a75f551f847f3cefe92baec",
+  "run_id": "2026-12-26_150917Z_desktop_12526c4"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "12526c43939e74d0aff1ae573689293490a9c923",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T15:25:05Z",
+  "dirty": true,
+  "duration_s": 7.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_152505Z_share_12526c4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 68,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub client against a real hub, after the merge with #594",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
