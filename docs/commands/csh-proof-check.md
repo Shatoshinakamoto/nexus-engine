@@ -69,6 +69,7 @@ library only) and the usual core utilities.
 
 ```bash
 # Basic: build the programs, then run with a lesson folder that you have already.
+# (--release: without optimised machine code a lesson takes hours.)
 cargo build --release -p nexus-runtime --bin nexus-runtime
 cargo build -p nexus-share --bin nexus-share -p nexus-distil --bin nexus-distil -p nexus-bench --bin nexus-bench
 (cd claude-rust && cargo build -p claude-rust-core --bin nexus)

@@ -184,7 +184,12 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | Private details inside a test record (I) | the search of the publish step covers the records too; a hit refuses the package, because a cleaned record would have a broken signature | CWE-200, CWE-532 |
 | Too many or too large records (D) | 32 records, 512 KiB each, 4 MiB together, checked from the signed list before anything is read | CWE-400, CWE-770 |
 | Scripts in a shared skill (E) | copied without the executable bit, never started; Develop reads the folder only after you attach it | CWE-829, CWE-732 |
-| Losing your own changes when an item is stopped (D) | a quorum or skill folder that changed since is kept, and the answer names it | NIST SI-7, CP-9 |
+| Losing your own changes when an item is stopped or updated (D) | a quorum or skill folder that changed since is kept, and the answer names it | NIST SI-7, CP-9 |
+| A later version that brings something you never agreed to (T, E) | nothing is fetched, used or replaced by itself; new scripts, another licence, another base model and a weaker signature are named first; the changed lines are shown before you choose | CWE-829, CWE-494, NIST CM-3, CM-11 |
+| Somebody poses as the publisher with a higher version (S) | only the same key with the same name and kind counts, and a withdrawn version is not offered | CWE-345 |
+| Hidden instructions in a changed line (S, T) | characters that nobody can see, or that turn the direction of a text, are written out as `[U+200B]`; whatever is cut, left out or not compared is stated | CWE-451, CWE-150 |
+| Two huge texts that keep the runtime busy (D) | files up to 256 KiB, 2,000 changed lines a file, 16 million line pairs and 256 KiB of shown text for one answer; the cost is known before the work starts | CWE-400 |
+| Somebody learns what you have installed (I) | the notice comes from the list on this computer; no question is sent to anybody | CWE-200 |
 | A damaged record of what is in use (T) | an unknown field or a wrong form makes the whole record count as damaged; then nothing is replaced or deleted until you moved it away | CWE-636, CWE-20 |
 
 ## 4. How to use it
@@ -546,8 +551,9 @@ dialog of the operating system first (section 4f). An item that the hub's author
 "Withdrawn" and can only be stopped and removed; a use that exists goes on until you stop it.
 
 **Your own changes are kept.** A community quorum that you edited stays in your list when you stop it, and a skill
-folder in which you changed or added a file is moved to `skills-kept` instead of being deleted. The answer names
-what was kept.
+folder in which you changed or added a file is moved to `skills-kept` instead of being deleted. The same holds when a
+newer version takes the place of the one you changed: your quorum moves to `mine-<package>-1` and gets "(your changes)"
+behind its name. The answer names what was kept.
 
 **What happens to an adapter.** Community adapters come in three file formats (PEFT, GGUF and `.nxu`) and are made for
 a base model, not for your exact file. When you choose a model, the runtime
@@ -700,6 +706,62 @@ Errors: 422 `bad_cid`, `too_many_proofs`, `proofs_too_big`; 404 `not_listed`; 40
 The rules of the folder and the records are in
 [share-package-format, section 4d](../files/share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28).
 The gate [csh-proof-check](../commands/csh-proof-check.md) checks this section with a real lesson between two real models.
+
+### 4i. Newer versions of what you installed (CSH-47)
+
+When the publisher of an installed item lists a higher version, the item on "My community items" gets the badge
+"Version 2.1.0 is out". Nothing is fetched, used or replaced until you choose it.
+
+1. **"What changes"** compares the two signed listings: new scripts, another licence, another base model, a missing
+   post-quantum signature, a new title or summary, and which files are new, changed or gone.
+2. **"Get version 2.1.0"** puts the listing into "Fetch a package"; you choose there where the files come from. Both
+   versions are on your computer then, and the older one stays in use.
+3. **The changed lines** are shown now, file by file: a plus for a new line, a minus for one that was taken out. Agents
+   read skills, prompts and quorums as instructions, so read them. Characters that nobody can see are written out as
+   `[U+200B]`, with a warning.
+4. **"Use version 2.1.0 instead"** lets it take the place of the older one. For an adapter you choose the model again,
+   because an adapter is fitted to one exact model. The older version can be removed afterwards.
+
+**Whose version.** "Newer" means: signed with the same key, the same name, the same kind and a higher version number. A
+package of another key is never offered, whatever its number is. A withdrawn version is passed over.
+
+**Where the notice comes from.** From the listings on this computer: those of your hub, of peers, and those you added.
+NEXUS does not ask anybody, so a version that nobody has told your computer about is not announced.
+
+```mermaid
+flowchart LR
+  L[("listings on this computer")] -->|"same key, name and kind, higher number, not withdrawn"| N["Version X is out"]
+  N --> W["What changes: names, sizes, licence, scripts"]
+  W -->|"you: Get it"| I[("both versions installed")]
+  I --> D["changed lines"]
+  D -->|"you: Use it instead"| U["in use; your own changes are kept"]
+```
+
+**From the terminal and the API** (management token; reads only):
+
+```bash
+nexus share updates                        # which installed items have a newer version, with the commands to copy
+nexus share changes bafkrei...             # what the newest listed version changes
+curl -s -H "Authorization: Bearer $NEXUS_API_KEY" "http://127.0.0.1:11434/v1/nexus/swarm/share/changes?from=bafkrei...&to=bafkrei..."
+```
+
+| Field of the answer | Meaning |
+|---|---|
+| `from`, `to` | `cid`, `version`, `created_at`, `bytes`, `installed` of the two versions |
+| `follows` | the publisher names exactly the version you have as the one before |
+| `pointer_only` | only the listing is shared; the files are on the publisher's own page |
+| `notes[]` | `code` (`scripts_added`, `mature_added`, `licence`, `base`, `signature_weaker`, `title`, `summary`), `from`, `to` |
+| `files[]` | `path`, `state` (`added`, `removed`, `changed`), `bytes_before`, `bytes_after`, `script`, and `text` or `why` |
+| `files[].text` | `added`, `removed` (lines), `hunks[]` (`old_line`, `new_line`, `lines[]` with `op`, `text`, `more`), `left_out`, `unseen` |
+| `files[].why` | `not_here`, `changed_here`, `not_text`, `too_large`, `too_much`, `record` |
+| `same`, `read` | how many files are the same; `false` when the newer files are not on this computer yet |
+
+`GET .../share/installed` has the notice itself: `update` is `null` or `{"cid", "version", "created_at", "installed"}`.
+
+Errors: 400 for an unknown or missing parameter; 422 `bad_cid`, `not_an_update`; 404 `not_listed`; 409 `withdrawn`,
+`hub_settings_unreadable`, `revocations_unreadable`, `no settings folder`; 500 `listing_unavailable`.
+
+The gate [csh-update-check](../commands/csh-update-check.md) checks this section with a real runtime.
 
 ## 5. Dependencies
 

@@ -1,4 +1,24 @@
-## 2026-12-22 - Community hub: signed test records travel with an adapter or a model, and NEXUS says which ones count (CSH-28)
+## 2026-12-26 - Community hub: a newer version of an installed item is announced, and you see what it changes first (CSH-47)
+
+### Added
+- **"Version X is out"** on "My community items" when the publisher of an installed item has listed a higher version with
+  the same key. Nothing is fetched or replaced by itself.
+- **"What changes"**: new scripts, another licence or base model, a weaker signature, changed files, and the changed lines
+  once the newer version is on this computer. Characters that nobody can see are written out.
+- "Get version X" and "Use version X instead".
+- Route `GET /v1/nexus/swarm/share/changes?from=&to=`, field `update` in `GET /v1/nexus/swarm/share/installed`.
+- Terminal: `nexus share updates`, `nexus share changes CID`, both with `--json`, and `nexus share fetch` with an address
+  ([command page](commands/nexus-share-cli.md)).
+- Gate `scripts/real/csh_update_check.sh` ([page](commands/csh-update-check.md)).
+
+### Fixed
+- Using a newer version of a community quorum wrote over the changes you had made to it. Your version is kept now as
+  `mine-<package>-1`, and the answer says so.
+
+Feature page: [community sharing hub, section 4i](features/community-sharing-hub.md#4i-newer-versions-of-what-you-installed-csh-47).
+Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: signed test records travel with an adapter or a model, and NEXUS says which ones count (CSH-28)
 
 ### Added
 - **"What was measured"** on the Community card and on "My community items". An adapter or a model can carry the signed

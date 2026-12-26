@@ -1,4 +1,4 @@
-# `nexus share` — community packages from the main NEXUS CLI (CSH-11, CSH-28, CSH-46, CSH-48)
+# `nexus share` — community packages from the main NEXUS CLI (CSH-11, CSH-28, CSH-46, CSH-47, CSH-48)
 
 **Purpose.** One front door to the community sharing hub from the `nexus` terminal program. Network actions
 (status, seed, fetch), the signed test records of an item (proof) and the actions on installed items (installed, use,
@@ -11,9 +11,11 @@ stop, remove) go to the local NEXUS runtime's share routes; packaging, signing, 
 ```
 nexus share status [--runtime URL]
 nexus share seed NAME [--runtime URL]
-nexus share fetch MANIFEST.json [--runtime URL]
+nexus share fetch MANIFEST.json|CID [--runtime URL]
 nexus share installed [--runtime URL]
 nexus share proof CID [--runtime URL]
+nexus share updates [--json] [--runtime URL]
+nexus share changes CID [NEWER_CID] [--json] [--runtime URL]
 nexus share use MANIFEST.json|CID [--model ID] [--runtime URL]
 nexus share stop CID [--model NAME] [--runtime URL]
 nexus share remove CID [--runtime URL]
@@ -31,9 +33,11 @@ nexus share help-tool
 |---|---|---|
 | `status` | Seeding store use and cap, package folders ready to seed, installed packages, the last fetch's state and result | `GET /v1/nexus/swarm/share/status` |
 | `seed NAME` | Verifies `swarm/share/packages/NAME/` (signed manifest, CAR root = signed root) and adds its blocks to the seeding store | `POST /v1/nexus/swarm/share/seed` |
-| `fetch MANIFEST.json` | Sends the signed manifest text; the runtime fetches the package from community seeders and installs it in `swarm/share/installed/<manifest CID>/` (answers 202; follow with `status`) | `POST /v1/nexus/swarm/share/fetch` |
+| `fetch MANIFEST.json\|CID` | Reads the signed manifest from the file, or for an address from the listings of the runtime. Sends the signed manifest text; the runtime fetches the package from community seeders and installs it in `swarm/share/installed/<manifest CID>/` (answers 202; follow with `status`) | `POST /v1/nexus/swarm/share/fetch` |
 | `installed` | Lists the installed items (address, kind, name, version, publisher, size, warnings), what uses each one, and the last `use` request | `GET /v1/nexus/swarm/share/installed` |
 | `proof CID` | Prints what the signed test records of an item say: benchmark scores, how it was trained, who measured it again, and the records that do not count with the reason. Works for installed items, for items whose files this computer passes on, and for listings; for a listing whose files are not here it says so (`"read": false`). Reads only ([fields](../features/community-sharing-hub.md#4h-what-was-measured-signed-test-records-csh-28)) | `GET /v1/nexus/swarm/share/proof?cid=` |
+| `updates` | Lists the installed items for which a higher version of the same publisher is listed on this computer, with the next command for each. Fetches nothing | `GET /v1/nexus/swarm/share/installed` |
+| `changes CID [NEWER_CID]` | Prints what a newer version changes: scripts, licence, base model, files, and the changed lines once the newer version is installed. Without `NEWER_CID` it takes the version that `updates` names. Reads only ([details](../features/community-sharing-hub.md#4i-newer-versions-of-what-you-installed-csh-47)) | `GET /v1/nexus/swarm/share/changes?from=&to=` |
 | `use MANIFEST.json\|CID` | Uses an installed item: fits an adapter to the model named with `--model`, adds a quorum to the quorum list, copies a skill to the skills folder, or shows a model in My Models. Waits until the runtime has finished and prints the result | `POST /v1/nexus/swarm/share/use`, then `GET .../installed` until it is done, at most every 2 s; for a CID first `GET .../manifest?cid=` |
 | `stop CID` | Stops using an item. Its files stay installed, so `use` brings it back | `POST /v1/nexus/swarm/share/stop` |
 | `remove CID` | Stops every use of an item, then deletes its installed copy. There is no question first | `POST /v1/nexus/swarm/share/remove` |
@@ -47,6 +51,7 @@ nexus share help-tool
 | `--runtime URL` | URL | `http://127.0.0.1:11435` | Runtime address for every command that has a route above | Only `http` or `https` on this computer (`localhost`, `127.x.x.x`, `::1`) is accepted, without a user name or password in the URL; anything else ends with exit code 2 before a request is made. So the management key never leaves this computer (CWE-319, CWE-522, CWE-918). |
 | `--model ID` (`use`) | text, 1 to 255 bytes | none | For an adapter, and required there: the file name of the model to use it with, for example `qwen2.5-0.5b-instruct-q4_k_m.gguf`. Leave it out for every other kind | The runtime uses the adapter only with a model it was shown to fit (grade `exact`, `same_weights` or `compatible_variant`), whatever is named here (CWE-602). |
 | `--model NAME` (`stop`) | text, 1 to 255 bytes | every model | For an adapter: stop only for this model. The name is the `target` that `installed` shows | Control characters are refused (CWE-20). |
+| `--json` (`updates`, `changes`) | flag | off | One line of JSON instead of text | File names and lines come out of a stranger's package. As text they are printed without control characters and always behind characters of this program (CWE-150, CWE-451); a script that reads the JSON has to do that itself |
 | `-h`, `--help` | flag | | Help | |
 
 `NAME` must be a plain folder name (`A-Z a-z 0-9 . _ -`, at most 100, no leading dot); the runtime checks it again.
@@ -68,7 +73,8 @@ unreadable manifest); `2` usage error. Tool commands return the tool's own exit 
 `use` prints one line of JSON when the item is in use, for example
 `{"kind":"lora","layers":168,"model":"qwen2.5-0.5b-instruct-q4_k_m","rank":16,"state":"applied","strongest_percent":6.7,...}`.
 `state` is `applied`, or `next_load` when the adapter is used from the next load of the model on. The other kinds
-answer `{"kind":"quorum","quorum":"hub-...","name":"..."}`, `{"kind":"skill","name":"...","folder":"..."}` and
+answer `{"kind":"quorum","quorum":"hub-...","name":"..."}` (with `"kept":["mine-..."]` when you had changed the version
+before), `{"kind":"skill","name":"...","folder":"..."}` and
 `{"kind":"model","models":["hub--..."]}`. The progress note goes to standard error, so the output can be read by a
 script. `use` ends with exit code `1` when the item was not used, when the
 runtime does not answer three times in a row, or after 30 minutes; in the last two cases the runtime goes on, and
@@ -90,6 +96,7 @@ The reason of a refusal is a code, sometimes with a detail after a colon:
 | `withdrawn` | The hub's authority has withdrawn the item. It can only be stopped and removed |
 | `files_changed` | The installed files differ from the signed list. Remove the item and get it again |
 | `not_listed` | `proof`: this item is not listed and not installed here |
+| `not_an_update` | `changes`: the second item is not a higher version of the same package by the same key |
 | `too_many_proofs`, `proofs_too_big` | `proof`: the listing names more or larger records than a package may hold, so none is read |
 | `busy` | Another item is being prepared. Try again when it is done |
 | `files_in_use` | A file of the item is still open, for example in an answer that is being written. Try again in a moment |
@@ -145,6 +152,10 @@ Installed items:
 NEXUS_API_KEY=... nexus share installed
 # What was measured about it, and by whom?
 NEXUS_API_KEY=... nexus share proof bafkrei...
+# Is there a newer version, what does it change, and get it. Nothing is replaced until you `use` it.
+NEXUS_API_KEY=... nexus share updates
+NEXUS_API_KEY=... nexus share changes bafkrei...
+NEXUS_API_KEY=... nexus share fetch bafkrei...
 # Use an adapter with one model; the command waits for the result.
 NEXUS_API_KEY=... nexus share use bafkrei... --model qwen2.5-0.5b-instruct-q4_k_m.gguf
 # Use a quorum, a skill or a model: no --model.
@@ -163,6 +174,9 @@ test, see the feature page).
 
 `proof` (2026-12-22): unit tests `share_cli::tests` check the request and the address rules; the gate
 [csh-proof-check](csh-proof-check.md) runs the built program against a real runtime with real records.
+
+`updates`, `changes` and `fetch CID` (2026-12-26): unit tests `share_cli::tests` and `share_updates::tests`; the gate
+[csh-update-check](csh-update-check.md) runs the built program against a real runtime.
 
 `installed`, `use`, `stop` and `remove` (2026-12-22): unit tests `share_cli::tests` check the requests, the address and
 model rules, how the end of a `use` request is read, and the whole `use` flow against a local test server (address to

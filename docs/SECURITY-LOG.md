@@ -1,4 +1,14 @@
-## 2026-12-22 — Signed test records in community packages: a number counts only with a genuine record about exactly this file (CSH-28)
+## 2026-12-26 - A newer version of a community item is never taken without a look at what it changes (CSH-47)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-829, CWE-494, CWE-345, CWE-451, CWE-150, CWE-400
+- **Severity:** not rated; a new function, no known attack. The fault with changed quorums was a loss of the person's own work (CWE-664), not reachable by a stranger. KEV: no
+- **Affected:** `crates/nexus-runtime/src/{share_update,share_use,share_installed}.rs`, `crates/nexus-share/src/index.rs`, `claude-ui` (`ShareUpdate.tsx`, `shareUpdate.ts`), `claude-rust/core/src/{share_cli,share_updates}.rs`
+- **What changed:** installed items show that a higher version is listed. The person sees the changed files and lines before they choose it. Using a newer version of a quorum keeps the person's own changed copy.
+- **Why it is secure now:** nothing is fetched, used or replaced by itself (NIST CM-3, CM-11). Only the same key, name and kind counts, and a withdrawn version is passed over. The compared texts are checked against the signed list (NIST SI-7). Unseen characters are written out; everything cut or not compared is stated. File size, lines and work are bounded before the work starts. The notice is made from the list on this computer, so nobody learns what is installed (CWE-200).
+- **Residual risk:** the comparison shows what changes, not whether it is good. A publisher whose key was stolen can sign a harmful version until it is withdrawn. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
+- **Verification:** RUNS_47
+
+## 2026-12-26 — Signed test records in community packages: a number counts only with a genuine record about exactly this file (CSH-28)
 - **Type:** hardening (a new feature with its controls) and patch (a refused package left a copy of the person's files)
 - **CVE / CWE / advisory:** none. CWE-345 (a record about another file, or a check of one's own work, never counts), CWE-347 (own signature over one canonical text, format id inside the signed text), CWE-20 (four formats, one folder, allow-listed names), CWE-22 (no path is built from a record), CWE-200 and CWE-532 (a record with private details is refused, because it cannot be cleaned), CWE-400 and CWE-770 (32 records, 512 KiB each, 4 MiB together, before reading), CWE-451 (a key is never called a person; what does not count is shown with its reason), CWE-459 (the working copy is removed after every error), CWE-79 and CWE-150 (texts are cleaned and shown as text), CWE-209 (fixed codes); OWASP LLM09; NIST SP 800-53 AU-10, SI-7, SI-10, AC-3; NIST SP 800-218 PW.4.
 - **Severity:** not scored. The working copy that stayed behind after a few kinds of error lay in the output folder that the person had chosen, with the access rights of that folder.

@@ -209,7 +209,9 @@ async function run(theme) {
   await page.getByRole("button", { name: "Save mission" }).click();
   await page.getByRole("button", { name: "Run and check" }).first().click();
   check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
-  check(`[${theme}] sandboxed runs are shown off`, await page.getByRole("switch", { name: "Run missions in a sandbox" }).isDisabled());
+  // Since the proxy runs a mission with `sandboxed=true`, the switch works; it is off until the person turns it on.
+  const sandbox = page.getByRole("switch", { name: "Run missions in a sandbox" });
+  check(`[${theme}] sandboxed runs are off and can be turned on`, (await sandbox.isEnabled()) && (await sandbox.getAttribute("aria-checked")) === "false");
   await axe(page, `[${theme}] Workflows › Missions`);
 
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
@@ -624,7 +626,7 @@ async function developPalette(browser, theme) {
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
   // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
   // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
-  await page.getByRole("tab", { name: /^Work · Plan · Ideas/ }).click();
+  await page.getByRole("tab", { name: /^Work\b/ }).click();
   await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
   const range = page.getByLabel("Commit range");
   await range.waitFor({ timeout: 5000 });
@@ -707,6 +709,26 @@ async function communityItems(browser, theme) {
   check(`[${theme}] items: a removed item is gone`, await hides(old));
   await axe(page, `[${theme}] Swarm › My community items, in use`);
   if (shots) await card.screenshot({ path: join(out, `${theme}-items-used.png`) });
+
+  // CSH-47: a newer version is announced, got, compared and used, each only on a click.
+  const council = item("Release review quorum");
+  check(`[${theme}] update: the item says that a newer version is out and that nothing changes by itself`, (await shows(council.getByText("Version 2.1.0 is out", { exact: true }))) && (await shows(council.getByText("Nothing changes until you choose it.", { exact: false }))));
+  await button("What changes: Release review quorum").click();
+  check(`[${theme}] update: before the download the lines are not known, and the page says so`, await shows(council.getByText("Getting it replaces nothing.", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, a newer version that is only listed`);
+  await page.getByRole("button", { name: "Set up a hub" }).click();
+  await page.locator("#hub-url").fill("https://hub.example.org");
+  await page.getByRole("button", { name: "Save hub" }).click();
+  await button("Get version 2.1.0: Release review quorum").click();
+  await page.getByRole("button", { name: "Get from the hub", exact: true }).click();
+  // Both versions are here now, so their names carry the version.
+  const useNewer = button(/^Use version 2\.1\.0 instead: Release review quorum/);
+  check(`[${theme}] update: once it is here, the changed lines are shown and the older one is still in use`, (await shows(useNewer, 12000)) && (await council.count()) === 2 && (await shows(card.getByRole("group", { name: /^From line / }).first())) && (await council.getByText("In your quorums", { exact: true }).count()) === 1);
+  check(`[${theme}] update: characters that nobody can see are named`, await shows(card.getByText("This file has characters that you normally cannot see.")));
+  await axe(page, `[${theme}] Swarm › My community items, what a newer version changes`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-update.png`) });
+  await useNewer.click();
+  check(`[${theme}] update: the newer version takes the place of the older one`, (await shows(card.getByText("You use version 2.1.0 now. You can remove this older one.", { exact: false }), 9000)) && (await council.getByText("In your quorums", { exact: true }).count()) === 1);
 
   await openView(page, "Runtime");
   await page.getByRole("tab", { name: "Quorums", exact: true }).click();

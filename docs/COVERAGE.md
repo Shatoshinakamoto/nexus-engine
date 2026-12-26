@@ -576,7 +576,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/swarm/share/manifest` | yes |
 | `GET /v1/nexus/swarm/share/fit` | yes |
 | `GET /v1/nexus/swarm/share/proof` | yes |
-| `GET /v1/nexus/swarm/share/changes` | NO |
+| `GET /v1/nexus/swarm/share/changes` | yes |
 | `GET /v1/nexus/swarm/share/installed` | yes |
 | `POST /v1/nexus/swarm/share/use` | yes |
 | `POST /v1/nexus/swarm/share/stop` | yes |
@@ -668,5 +668,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**1 gap(s) found:**
-- GET /v1/nexus/swarm/share/changes: missing from docs/features/nexus-runtime.md
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 588 routes and 13 CLI commands documented.
