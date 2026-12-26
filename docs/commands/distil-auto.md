@@ -108,6 +108,9 @@ start in the folder in which the server was started.
   15 minutes when there was nothing to do.
 - **A lesson waits while the server answers requests** and goes on 3 seconds after the last one. The waiting counts as
   time of the day (`max_minutes_per_day`). While the teacher or student is loaded, their memory stays in use.
+- A lesson that ends early (daily limit, `off`, a restart) goes on with the next step instead of from the beginning, when the
+  same pair is chosen with the same rows and settings. Until then `.unfinished` in the ledger folder keeps its finished parts,
+  **with training text in the clear**, private to the user. It is removed when a lesson has its result. You may delete it.
 - One training at a time: lessons and [passive training](../features/passive-training.md) never run together.
   `NEXUS_PASSIVE_SCHEDULER=0` switches both off.
 - `off` ends a running lesson within one training step. So does a file that is gone or broken.

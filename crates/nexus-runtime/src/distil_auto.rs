@@ -39,6 +39,7 @@ use nexus_share::unixfs::{add_file, NullSink};
 
 use crate::day_log::{counting, minutes_spent, DayLog, NOTE_EVERY};
 use crate::distil_job::{distil_job, DistilJob, DistilSettings};
+use crate::distil_resume::needs_new_folder;
 use crate::growth_limits::{free_disk_bytes, GrowthLimits};
 
 /// Largest configuration file.
@@ -354,8 +355,10 @@ pub fn tick(
             .ok_or("model_not_listed")
     };
     let student = model(&first.plan.student.cid)?;
+    // What a lesson has finished, so that one the limits end goes on the next time (DST-17). The ledger lock makes it ours.
+    let unfinished = c.ledger.join(".unfinished");
     // From here on the time counts, also when the step fails or is killed.
-    counting(log, NOTE_EVERY, |failed| {
+    let done = counting(log, NOTE_EVERY, |failed| {
         let started = Instant::now();
         let stop = || {
             if failed.load(Ordering::Relaxed) {
@@ -382,33 +385,46 @@ pub fn tick(
             free_disk_bytes(&c.adapters),
         )?;
         let data = &c.data[&first.plan.axis];
-        let train = |plan: &Plan, out: &Path, steps: usize, check_answers: usize| {
+        let train = |i: usize, out: &Path, steps: usize, check_answers: usize| {
+            let plan: &Plan = &group[i].plan;
+            let saved = unfinished.join(format!("{i}-{steps}"));
             let teacher = model(&plan.teacher.cid)?;
             go_on()?;
             same_file(&teacher.path, &teacher.cid)?;
             go_on()?;
-            distil_job(
-                &DistilJob {
-                    student: &student.path,
-                    teacher: &teacher.path,
-                    train: &data.train,
-                    heldout: &data.heldout,
-                    benchmark: Some(&data.benchmark),
-                    out,
-                    key: &c.adapter_key,
-                    checkpoint: None,
-                },
-                &DistilSettings {
-                    // The signed plan names the mode.
-                    mode: Some(plan.mode),
-                    steps,
-                    check_answers,
-                    ..c.settings.clone()
-                },
-                c.max_resident_mb,
-                &stop,
-                progress,
-            )
+            let job = || {
+                distil_job(
+                    &DistilJob {
+                        student: &student.path,
+                        teacher: &teacher.path,
+                        train: &data.train,
+                        heldout: &data.heldout,
+                        benchmark: Some(&data.benchmark),
+                        out,
+                        key: &c.adapter_key,
+                        checkpoint: Some(&saved),
+                    },
+                    &DistilSettings {
+                        // The signed plan names the mode.
+                        mode: Some(plan.mode),
+                        steps,
+                        check_answers,
+                        ..c.settings.clone()
+                    },
+                    c.max_resident_mb,
+                    &stop,
+                    progress,
+                )
+            };
+            match job() {
+                // Left by a lesson that was chosen earlier, with other models, rows or settings.
+                Err(e) if needs_new_folder(&e) => {
+                    std::fs::remove_dir_all(&saved)
+                        .map_err(|_| "the folder of an unfinished lesson cannot be removed")?;
+                    job()
+                }
+                r => r,
+            }
         };
         // Every plan is signed before its training starts, so an unfinished run leaves a trace as well.
         let mut plans = Vec::new();
@@ -441,10 +457,10 @@ pub fn tick(
             // run goes first.
             let out = c.adapters.join(".pilot.nxu");
             let mut runs = Vec::new();
-            for k in &group {
+            for k in 0..group.len() {
                 let _ = std::fs::remove_file(&out);
                 // Trials are compared by their loss; only the lesson itself is worth the time of the answers.
-                runs.push(train(&k.plan, &out, c.pilot_steps.min(c.settings.steps), 0)?.run);
+                runs.push(train(k, &out, c.pilot_steps.min(c.settings.steps), 0)?.run);
             }
             let _ = std::fs::remove_file(&out);
             best = best_pilot(&runs)?;
@@ -468,7 +484,7 @@ pub fn tick(
         let i = best.unwrap_or(0);
         let out = c.adapters.join(format!("{}.nxu", plans[i]));
         let s = &c.settings;
-        let report = train(&group[i].plan, &out, s.steps, s.check_answers)?;
+        let report = train(i, &out, s.steps, s.check_answers)?;
         let (run, largest_change) = (report.run, report.largest_change);
         let kept = run.kept.then_some(out);
         let done = record(i, run, kept.clone());
@@ -480,7 +496,12 @@ pub fn tick(
             largest_change,
             ..t
         })
-    })?
+    })?;
+    if done.is_ok() {
+        // SECURITY: it holds training text and is of no more use (CWE-459).
+        let _ = std::fs::remove_dir_all(&unfinished);
+    }
+    done
 }
 
 #[cfg(test)]

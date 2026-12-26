@@ -32,6 +32,13 @@ const HEAD: usize = 4 + 8 + 32;
 const OTHER_JOB: &str =
     "the checkpoint folder belongs to another job (settings, rows, models or program differ)";
 const UNUSABLE: &str = "the checkpoint folder cannot be used";
+/// Said by the job when a part has a good hash and still does not fit.
+pub(crate) const BAD_PART: &str = "a part in the checkpoint folder does not fit this job";
+
+/// Whether `error` says that the folder itself is no use to this job. Then only a new folder helps.
+pub(crate) fn needs_new_folder(error: &str) -> bool {
+    [OTHER_JOB, UNUSABLE, BAD_PART].contains(&error)
+}
 
 fn digest(parts: &[&[u8]]) -> [u8; 32] {
     let mut h = Sha256::new();

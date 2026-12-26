@@ -28,7 +28,7 @@ use nexus_distil::overlap::{read_questions, Items};
 use nexus_distil::record::{gate, Answers, Mode, Run, Settings, Text};
 use nexus_share::cid::{Cid, CODEC_RAW};
 
-use crate::distil_resume::{Checkpoint, Replay};
+use crate::distil_resume::{Checkpoint, Replay, BAD_PART};
 use crate::engine::BatchToken;
 use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
 use crate::lora_train::{
@@ -54,7 +54,6 @@ const ANSWER_BLOCK: usize = 20;
 const ANSWER_LOOKS: usize = 5;
 /// Largest saved lesson: its text, and probabilities for the longest one at the largest `top_k`.
 const MAX_LESSON_BYTES: usize = 64 * MAX_FIELD_BYTES + MAX_TRAIN_SEQ * 1024 * 8;
-const BAD_PART: &str = "a part in the checkpoint folder does not fit this job";
 /// Held-out rows whose loss is measured when a model writes the text; writing takes seconds per row.
 const LOSS_ROWS: usize = 50;
 /// Steps between two saves of the training state.

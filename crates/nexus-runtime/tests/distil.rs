@@ -523,9 +523,22 @@ fn an_unfinished_lesson_uses_up_the_daily_minutes() {
     }
     std::fs::write(d.at("heldout.jsonl"), rows).unwrap();
     assert_eq!(on(&c, "2026-12-22").unwrap().state, "daily_budget_spent");
-    // The next day has its own minutes, and the lesson gets its result.
-    let t = on(&c, "2026-12-23").unwrap();
+    // The next day has its own minutes. A lesson that is stopped in the middle keeps what it has finished (DST-17); then
+    // it gets its result, and the folder with the training text is gone.
+    let polls = std::cell::Cell::new(0);
+    let hold = || {
+        polls.set(polls.get() + 1);
+        (polls.get() > 12).then_some("asked_to_stop")
+    };
+    let day = || "2026-12-23T09:00:00Z".to_string();
+    let e = tick(&c, &free(), Some(true), &day, &hold, &|_, _, _| {}).unwrap_err();
+    assert_eq!(e, "asked_to_stop");
+    let saved = c.ledger.join(".unfinished");
+    let logs = std::fs::read_dir(&saved).unwrap().next().unwrap().unwrap();
+    assert!(logs.path().join("lessons.log").metadata().unwrap().len() > 200);
+    let t = on(&c, "2026-12-24").unwrap();
     assert!(matches!(t.state, "kept" | "dropped"), "{}", t.state);
+    assert!(!saved.exists());
 }
 
 #[test]
