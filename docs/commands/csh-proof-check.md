@@ -108,5 +108,6 @@ cp bench/result.unsigned.json lesson/bench.json
 - `FAIL the adapter with its records is used ...` with `does_not_fit`: `MODEL.gguf` is not the student of this lesson.
 - Port 18439 is in use: stop the other program, or wait for an earlier run of this script to end.
 
-Test evidence: [`2026-12-26_143353Z_share_5231bc4`](../../HistoryTest/runs/2026-12-26_143353Z_share_5231bc4/RUN.md)
+Test evidence: [`2026-12-26_190331Z_share_31256c5`](../../HistoryTest/runs/2026-12-26_190331Z_share_31256c5/RUN.md)
+(pass, 43 checks); before step 9 was added: [`2026-12-26_143353Z_share_5231bc4`](../../HistoryTest/runs/2026-12-26_143353Z_share_5231bc4/RUN.md)
 (pass, 34 checks).

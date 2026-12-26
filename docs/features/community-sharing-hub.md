@@ -1261,6 +1261,29 @@ the signed test records (section 4h): the runtime already contained the readers 
 
 ## 8. Test evidence
 
+- CSH-31, CSH-36 and the rest of CSH-51, on the code after the merge with #606 (2026-12-26):
+  - runtime library and five test programs: 1,852 passed:
+    [2026-12-26_185231Z_runtime_31256c5](../../HistoryTest/runs/2026-12-26_185231Z_runtime_31256c5/RUN.md)
+  - nexus-share, nexus-embodb, nexus-bench and nexus-distil: 464 passed:
+    [2026-12-26_185944Z_share_31256c5](../../HistoryTest/runs/2026-12-26_185944Z_share_31256c5/RUN.md)
+  - desktop window: 909 passed:
+    [2026-12-26_184631Z_desktop_6816b2b](../../HistoryTest/runs/2026-12-26_184631Z_desktop_6816b2b/RUN.md)
+  - the window in a real browser: 443 of 443 checks:
+    [2026-12-26_184713Z_desktop_6816b2b](../../HistoryTest/runs/2026-12-26_184713Z_desktop_6816b2b/RUN.md)
+  - desktop core: 878 passed:
+    [2026-12-26_190110Z_desktop_31256c5](../../HistoryTest/runs/2026-12-26_190110Z_desktop_31256c5/RUN.md)
+  - two real runtimes and a real hub: 117 checks:
+    [2026-12-26_190329Z_share_31256c5](../../HistoryTest/runs/2026-12-26_190329Z_share_31256c5/RUN.md)
+  - signed test records and scores by hardware, real adapter: 43 checks:
+    [2026-12-26_190331Z_share_31256c5](../../HistoryTest/runs/2026-12-26_190331Z_share_31256c5/RUN.md)
+  - newer versions, keys and publishing on a real runtime: 112 checks:
+    [2026-12-26_190333Z_share_31256c5](../../HistoryTest/runs/2026-12-26_190333Z_share_31256c5/RUN.md)
+  - end-to-end tiers 1 and 2:
+    [2026-12-26_190445Z_ci_31256c5-2](../../HistoryTest/runs/2026-12-26_190445Z_ci_31256c5-2/RUN.md)
+  - clippy over the whole workspace, no warnings:
+    [2026-12-26_190445Z_ci_31256c5](../../HistoryTest/runs/2026-12-26_190445Z_ci_31256c5/RUN.md)
+  - the first build after the merge failed: main had two new record kinds that the proof reader did not name; repaired:
+    [2026-12-26_184631Z_runtime_6816b2b](../../HistoryTest/runs/2026-12-26_184631Z_runtime_6816b2b/RUN.md)
 - CSH-34, CSH-49, CSH-53 and CSH-55, on the code after the merge with #602 (2026-12-26):
   - runtime library and three test programs: 1,825 passed:
     [2026-12-26_171135Z_runtime_487f893](../../HistoryTest/runs/2026-12-26_171135Z_runtime_487f893/RUN.md)

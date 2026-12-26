@@ -2909,3 +2909,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_184631Z_desktop_6816b2b,2026-12-26T18:46:31Z,desktop,6816b2b,claude/project-thread-1v2ag8,cloud container,pass,909,0,2,"Desktop window: types, fixtures, translations and unit tests after the merge with #606"
 2026-12-26_184631Z_runtime_6816b2b,2026-12-26T18:46:31Z,runtime,6816b2b,claude/project-thread-1v2ag8,cloud container,fail,,,,Runtime library and programs after the merge with #606
 2026-12-26_184713Z_desktop_6816b2b,2026-12-26T18:47:13Z,desktop,6816b2b,claude/project-thread-1v2ag8,cloud container,pass,443,0,0,The window in a real browser after the merge with #606
+2026-12-26_185231Z_runtime_31256c5,2026-12-26T18:52:31Z,runtime,31256c5,claude/project-thread-1v2ag8,cloud container,pass,1852,0,10,Runtime library and programs after the merge with #606
+2026-12-26_185944Z_share_31256c5,2026-12-26T18:59:44Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,464,0,0,"Hub, pack, benchmark and distillation crates after the merge with #606"
+2026-12-26_190110Z_desktop_31256c5,2026-12-26T19:01:10Z,desktop,31256c5,claude/project-thread-1v2ag8,cloud container,pass,878,0,20,Desktop core after the merge with #606
+2026-12-26_190329Z_share_31256c5,2026-12-26T19:03:29Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,117,0,0,"Hub gate: two runtimes and a real hub, after the merge with #606"
+2026-12-26_190331Z_share_31256c5,2026-12-26T19:03:31Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,43,0,0,"Signed test records and scores by hardware, real adapter and programs"
+2026-12-26_190333Z_share_31256c5,2026-12-26T19:03:33Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,112,0,0,"Newer versions, keys and the publish wizard on a real runtime, after the merge with #606"
+2026-12-26_190445Z_ci_31256c5,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,clippy over the whole workspace after the merge with #606
+2026-12-26_190445Z_ci_31256c5-2,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,End-to-end tiers 1 and 2 after the merge with #606

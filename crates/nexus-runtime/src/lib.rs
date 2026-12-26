@@ -587,9 +587,10 @@ pub mod mesh_routes;
 pub mod nxdb_routes;
 /// The items of a collection, and what of them is here (CSH-53).
 pub mod share_collection;
-pub mod share_hardware;
 /// Fit grades of a listed adapter against the models installed here, and "fits my models" search (CSH-44).
 pub mod share_fit;
+/// Scores of a listed item by kind of computer, from the benchmark records of the swarm (CSH-31).
+pub mod share_hardware;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
 /// The files behind the community items installed here: signed manifests, checked copies, the record of uses (CSH-46).
