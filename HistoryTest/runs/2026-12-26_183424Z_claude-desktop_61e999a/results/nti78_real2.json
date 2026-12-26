@@ -1,0 +1,84 @@
+{
+  "run": {
+    "id": "75874dabfa40a57c",
+    "state": "done",
+    "task": "Send the contact message, then sign up for the newsletter.",
+    "hosts": [
+      "shop.test"
+    ],
+    "model": "scripted",
+    "startedAt": 1800000000000.0,
+    "approvalsAsked": 2,
+    "approvalsAllowed": 1,
+    "report": {
+      "answer": "Sent the message; the sign-up was refused.",
+      "approvals_asked": 2,
+      "approvals_granted": 1,
+      "downloads": [],
+      "late_answer": false,
+      "model_calls": 4,
+      "popups_closed": 0,
+      "replayed": 0,
+      "scout_best": null,
+      "scout_blocked_writes": [],
+      "scout_map": false,
+      "scouted": [],
+      "seconds": 0.312704168,
+      "steps": [
+        {
+          "action": "click [1]",
+          "approval": [
+            "form_submit",
+            true
+          ],
+          "blocked_writes": [],
+          "n": 1,
+          "outcome": "ok (opened /contact) (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)",
+          "url": "http://shop.test:43853/contact"
+        },
+        {
+          "action": "navigate http://shop.test:43853/",
+          "approval": null,
+          "blocked_writes": [],
+          "n": 2,
+          "outcome": "ok (opened /)",
+          "url": "http://shop.test:43853/"
+        },
+        {
+          "action": "click [2]",
+          "approval": [
+            "form_submit",
+            false
+          ],
+          "blocked_writes": [],
+          "n": 3,
+          "outcome": "refused: the person did not approve this action",
+          "url": "http://shop.test:43853/"
+        },
+        {
+          "action": "done \"Sent the message; the sign-up was refused.\"",
+          "approval": null,
+          "blocked_writes": [],
+          "n": 4,
+          "outcome": "ok",
+          "url": "http://shop.test:43853/"
+        }
+      ],
+      "stop": "done",
+      "writes_passed": [
+        "POST http://shop.test:43853/contact"
+      ]
+    },
+    "error": null,
+    "byAgent": false
+  },
+  "dialogTitles": [
+    "Let the browser agent work on these sites?",
+    "Let the browser agent send a form on shop.test?",
+    "Let the browser agent send a form on shop.test?"
+  ],
+  "posts": [
+    "/contact"
+  ],
+  "plannerCalls": 4
+}

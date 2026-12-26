@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca7fe5a8a1d73682f77677e6f4375cd72f180020c03cfcfd9112789204b8c4f9",
+   "size": 1872
+  },
+  "command.txt": {
+   "sha256": "9aceadc4bc5bcf7942f141da61cddb585678ed112dfcff8987a82075f0783ce8",
+   "size": 41
+  },
+  "environment.md": {
+   "sha256": "a086dc83a2c17c867ee3107390a80926183a607b9b96078a82508fb7f386e391",
+   "size": 132
+  },
+  "logs/proxy_all2.log": {
+   "sha256": "adf6d8443a947cc8a634e33f2e3f6490cf0ade35e7cbaed7a6dcc085c1c6c46d",
+   "size": 52530
+  },
+  "results/summary.txt": {
+   "sha256": "f17b9535dfbb3d9ea08ddc94c7451fcbb68dc6b3c48083c3a0bc2432c70125e0",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "251e91bb5a1a15abfaae9147a01d64036aa67f46ce9b3e43c2af3c56d62b676d",
+  "run_id": "2026-12-26_180529Z_browser-agent-gate_2f94d22"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T18:34:24Z",
+  "commit": "61e999a04720d0f48b44d3045ce97eec1c234750",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:34:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_183423Z_browser-agent_61e999a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 684,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Whole nexus-proxy suite after the site scout, page notes, message boxes and agents' requests (NTI-110, 134, 155, 156, 10",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

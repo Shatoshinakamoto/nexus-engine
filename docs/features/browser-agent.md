@@ -168,7 +168,7 @@ sequenceDiagram
   participant B as nexus-browse
   A->>P: task, start_url
   P-->>A: id, "nothing has started yet"
-  C->>P: requests (approver token; every 3 s while the card is open)
+  C->>P: requests (approver token, every 3 s while the card is open)
   Note over C: the card shows the agent's task and page as plain text
   C->>D: "An agent asks for a browser run. Let the browser agent work on these sites?"
   D-->>C: Start (or Cancel: the agent gets "declined" at once)
@@ -587,7 +587,8 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-26_180529Z_browser-agent-gate_2f94d22` | Practice runs on the two spent sets, to find causes of misses (`NTI-134`, `NTI-156`); not a gate | **partial**, 21 of 30 task runs |
 | `HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22` | The 20-task gate with the site scout and the page notes, 7B in the cloud | **pass, 20/20** (needs 18), 77 model calls |
 | `HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22` | `NTI-134` fourth held-out set (10 new tasks behind two menus), run once | **fail, 7/10** (needs 8), 43 model calls |
-RUNROWS
+| `HistoryTest/runs/2026-12-26_183423Z_browser-agent_61e999a` | Whole `nexus-proxy` suite with real headless Chromium: scout, page notes, message boxes, agents' requests | pass, 684 (18 ignored: they need a model or outside programs) |
+| `HistoryTest/runs/2026-12-26_183424Z_claude-desktop_61e999a` | `NTI-110` the whole way with the real programs: an agent asks, the person starts, one form allowed, one refused, exactly one POST; whole desktop core and window suites | pass; no click-through in a window |
 
 The 20-task gate is met since `NTI-132` (18/20, 2026-12-13; 20/20 on 2026-12-26). The held-out sets behind two menus are
 not met: 0/10, 0/10 (2026-12-22) and 7/10 (2026-12-26, `gate_held_out_four_ten_tasks_with_a_local_model`). A set is used

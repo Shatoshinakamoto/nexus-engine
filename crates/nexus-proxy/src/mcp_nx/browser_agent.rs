@@ -13,6 +13,7 @@
 //          A run that would end without an answer asks the model one last question with the texts of
 //          the pages it opened (NTI-156, browser_notes.rs).
 //          Opt-in library (like the rest of mcp_nx): nothing calls it on a default request path.
+// Standards: CWE-862, CWE-918, CWE-532; NIST AC-3, AC-6; OWASP LLM01, LLM06 (details below).
 // Inputs:  the task (from the person), model replies (untrusted), page content (untrusted),
 //          approvals (from the person, through `Approver`).
 // Outputs: `RunReport` (answer, per-step log with secrets redacted, approvals asked/granted,
