@@ -661,8 +661,8 @@ pub async fn handle_get(State(state): State<Arc<crate::server::RuntimeAppState>>
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Change {
-    /// Makes the own key if there is none, and shows its public half.
-    Key,
+    /// Makes the own key if there is none, and shows its public half. The braces make serde refuse unknown fields here too.
+    Key {},
     /// Signs a job (a task: the model file is read once).
     Order(Box<NewOrder>),
     /// Seals the data to the provider behind `claim_cid`.
@@ -744,7 +744,7 @@ pub async fn handle_post(
                     .map_err(|e| crate::lessons::public(&e))
             }));
         }
-        Change::Key => Box::new(move || Ok(json!({"own_key": orders.key(true)?}))),
+        Change::Key {} => Box::new(move || Ok(json!({"own_key": orders.key(true)?}))),
         Change::Release {
             job_cid,
             claim_cid,
