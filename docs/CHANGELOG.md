@@ -14,6 +14,14 @@
 - `tests/test_image_build_commands.py`: the image job of the CI has its own test. It must check the build folder first and
   then build through Compose; a plain build command in that file must still pass the folder (CWE-427).
 
+### Tested
+- The end-to-end job of the CI was run on a cloud machine: suite check, Track 2 tests and all four tiers, 234 of 234
+  ([run](../HistoryTest/runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md)).
+- Every page was opened in Chromium at desktop and phone size
+  ([run](../HistoryTest/runs/2026-12-26_130632Z_site_e4d55fb/RUN.md)). The guides, the home page and the lists have no
+  problem ([run](../HistoryTest/runs/2026-12-26_131103Z_site_e4d55fb/RUN.md)); 15 older Visual Labs have labels that
+  overlap on a phone, and one drawing does not run. They are replaced next.
+
 ## 2026-12-22 - A browser check for the documentation sites
 
 ### Added
