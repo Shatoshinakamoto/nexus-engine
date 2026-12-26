@@ -86,6 +86,12 @@ was corrected was compared with the code first.
 ### Security
 - `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
 
+## 2026-12-26 - Over-long chat requests can be folded
+
+### Added
+- `NEXUS_CONTEXT_FOLD_WORDS=<n>` (off by default): a chat request longer than `<n>` words is shortened before the model
+  reads it (CAP-415, CAP-437). Measured on one small model; see [the page](features/domain-xi-live.md).
+
 ## 2026-12-26 - Fourth mode Domain XI on the live path
 
 ### Added

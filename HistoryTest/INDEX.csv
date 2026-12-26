@@ -2878,3 +2878,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_203320Z_engine_6808b3c,2026-12-26T20:33:20Z,engine,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,5363,0,0,"Engine, proxy and repository checks of the second safety-claims branch"
 2026-12-26_222413Z_runtime_714cff6,2026-12-26T22:24:13Z,runtime,714cff6,,cloud container,pass,,,,"CAP-434 environment line, switch off against on, Qwen2.5-0.5B"
 2026-12-26_223601Z_runtime_a4d49c1,2026-12-26T22:36:01Z,runtime,a4d49c1,,cloud container,pass,,,,"CAP-415/437 context folding, switch off against on, Qwen2.5-0.5B"
+2026-12-26_230516Z_runtime_0966df4,2026-12-26T23:05:16Z,runtime,0966df4,,cloud container,pass,,,,CAP-415/437 context folding after keeping related older lines

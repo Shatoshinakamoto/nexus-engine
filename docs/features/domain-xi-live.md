@@ -8,12 +8,18 @@ switch is off by default: without it the runtime behaves as before.
 | Row | What it does | Switch |
 |---|---|---|
 | CAP-434 | Adds one line with the operating system, shell, path separator, time zone, locale and local time to chat requests | `NEXUS_ENV_CONTEXT=1` |
+| CAP-437 | A long last message ("material, blank line, question") is cut to the lines the question is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
+| CAP-415 | A long history keeps the last 3 turns, tagged facts and the older lines the last message is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
 
 ## How it works
 
 `/v1/chat/completions` and `/api/chat` add the line as a system message after the caller's own
 system prompt. A request with `"nexus_auto_context": false` gets nothing. On Unix the UTC offset
 comes from the operating system. Elsewhere the line says UTC.
+
+Folding happens only when a request has more than `<n>` words (at least 64). Every message has
+passed the content gate first. The working copy is an in-memory database that is dropped with the
+request.
 
 ## Measured
 
@@ -31,6 +37,26 @@ With the switch on it still got the date's year wrong once and the path separato
 without the line), and it added a disclaimer to "Which planet do we live on?".
 This is one small model and a small question set, so it shows a direction, not a rate.
 
+CAP-415 and CAP-437, same model, `NEXUS_CONTEXT_FOLD_WORDS=1500`, one run of
+`scripts/real/measure_context_fold.py`
+([run](../../HistoryTest/runs/2026-12-26_230516Z_runtime_0966df4/RUN.md)). Each case asks for one
+door code.
+
+| Cases | Off: right, seconds per answer | On: right, seconds per answer |
+|---|---|---|
+| Document that fits the model's window (8) | 8, 63 | 7, 3 |
+| Document too long for the server (8) | 0 (refused) | 7, 3 |
+| Long chat, fact tagged `FACT:` (4) | 4, 28 | 4, 10 |
+| Long chat, fact in an ordinary sentence (4) | 4, 28 | 4, 9 |
+
+An [earlier run](../../HistoryTest/runs/2026-12-26_223601Z_runtime_a4d49c1/RUN.md) kept only tagged
+lines of old turns and got 0 of 4 on ordinary sentences, so the older lines related to the last
+message are now kept too. That fix was made after seeing these cases, so their score after it is
+not an independent check.
+
+Folding trades a little accuracy on requests that already fit (7 of 8 against 8 of 8) for speed,
+and answers requests that were refused before. That is why it stays a switch.
+
 ## How it is secure
 
 - Off by default (NIST SP 800-53 CM-7, least functionality).
@@ -41,7 +67,7 @@ This is one small model and a small question set, so it shows a direction, not a
 ## How to use it
 
 ```sh
-NEXUS_ENV_CONTEXT=1 nexus-runtime serve --models-dir ./models
+NEXUS_ENV_CONTEXT=1 NEXUS_CONTEXT_FOLD_WORDS=1500 nexus-runtime serve --models-dir ./models
 ```
 
 ## Dependencies
@@ -51,6 +77,9 @@ No new crate. `libc` (already pinned in `nexus-runtime`) is used for the local U
 ## Limitations and known risks
 
 - A small model can still misread the line.
+- Folding drops text. A question about something whose words do not appear near the answer, or one
+  that needs the whole document (a summary, a count), will be answered from too little. Lines are
+  matched by words, not meaning. Leave the switch off for such work.
 - Unrelated answers can change, because the prompt changes.
 
 ## Troubleshooting

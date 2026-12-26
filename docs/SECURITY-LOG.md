@@ -8,6 +8,15 @@
 - **Residual risk:** `lean`, its libraries and the folders that the person adds are trusted as found. The run that turns the solution's compiled file into text loads that file, and only the sandbox holds a file that attacks Lean's loader; with `--sandbox off` nothing does. The verdict says nothing about whether the task states what a person meant. Receipts of older versions (`nexus-lean-check/1`) should be checked again.
 - **Verification:** [`2026-12-26_203320Z_claude-desktop_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) with Lean 4.22.0: changed meanings, forged compiled files, imports by path and hidden open statements refused, unchanged tasks with own types passed.
 
+## 2026-12-26 — Optional folding of over-long chat requests
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-359; NIST SP 800-53 SI-10, SC-5
+- **Severity:** not scored; the switch is off by default.
+- **Affected:** `crates/nexus-runtime/src/{context_live.rs,server.rs}`
+- **What changed:** with `NEXUS_CONTEXT_FOLD_WORDS` set, long chat requests are cut after the content gate has read every message.
+- **Why it is secure now:** folding only removes or repeats gated text, is bounded, and its working copy is in memory and dropped with the request.
+- **Verification:** `cargo test -p nexus-runtime --test context_fold_chat` passed.
+
 ## 2026-12-26 — Optional environment line in chat prompts
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-20, CWE-117; NIST SP 800-53 CM-7, SI-10

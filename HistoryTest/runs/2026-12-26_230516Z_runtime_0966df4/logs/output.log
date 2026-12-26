@@ -1,0 +1,8 @@
+off doc-fits: 8/8 right, prompt tokens 4296, 63.2 s per answer, last answer: The door code of the Lantern room is 4157.
+off doc-big: 0/8 right, prompt tokens none, 0.0 s per answer, last answer: HTTP 400: {"error":{"message":"Security violation: chat prompt exceeds safety limit","type":"security_error"}}
+off chat-tag: 4/4 right, prompt tokens 2220, 27.5 s per answer, last answer: 6618
+off chat-free: 4/4 right, prompt tokens 2218, 27.5 s per answer, last answer: 2027
+on doc-fits: 7/8 right, prompt tokens 256, 2.7 s per answer, last answer: 1232
+on doc-big: 7/8 right, prompt tokens 276, 2.9 s per answer, last answer: 1044
+on chat-tag: 4/4 right, prompt tokens 918, 10.2 s per answer, last answer: 6618
+on chat-free: 4/4 right, prompt tokens 834, 9.2 s per answer, last answer: 2027
