@@ -1065,26 +1065,19 @@ fn lower(p: &Pcm, spans: &[(u64, u64)], db: f64) -> Pcm {
 mod tests {
     use super::*;
     use crate::server::build_router;
+    use axum::{body::Body, http::Request, Router};
+    use tower::ServiceExt;
 
     struct Rig {
-        base: String,
+        app: Router,
         state: Arc<RuntimeAppState>,
-        client: reqwest::Client,
         dir: std::path::PathBuf,
     }
 
     async fn rig(dir: std::path::PathBuf) -> Rig {
         let state = Arc::new(RuntimeAppState::new(&dir, Some(2048)));
         let app = build_router(Arc::clone(&state));
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let base = format!("http://{}", listener.local_addr().unwrap());
-        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        Rig {
-            base,
-            state,
-            client: nexus_tls::http_client(),
-            dir,
-        }
+        Rig { app, state, dir }
     }
 
     fn folder(tag: &str) -> std::path::PathBuf {
@@ -1095,32 +1088,29 @@ mod tests {
     }
 
     impl Rig {
+        /// Sends one request straight into the router: no socket, so this file stays off the list of network code.
+        async fn send(&self, method: &str, path: &str, kind: &str, body: Vec<u8>) -> (u16, Value) {
+            let r = Request::builder().method(method).uri(path);
+            let r = r.header("host", "localhost").header("content-type", kind);
+            let r = r.body(Body::from(body)).unwrap();
+            let r = self.app.clone().oneshot(r).await.unwrap();
+            let status = r.status().as_u16();
+            let b = axum::body::to_bytes(r.into_body(), 64 << 20).await.unwrap();
+            (status, serde_json::from_slice(&b).unwrap_or(Value::Null))
+        }
         async fn post(&self, path: &str, body: Value) -> (u16, Value) {
-            let r = self.client.post(format!("{}{path}", self.base)).json(&body);
-            let r = r.send().await.unwrap();
-            (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
+            let b = body.to_string().into_bytes();
+            self.send("POST", path, "application/json", b).await
         }
         async fn get(&self, path: &str) -> (u16, Value) {
-            let r = self
-                .client
-                .get(format!("{}{path}", self.base))
-                .send()
-                .await
-                .unwrap();
-            (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
+            self.send("GET", path, "application/json", Vec::new()).await
         }
         async fn upload(&self, kind: &str, bytes: Vec<u8>) -> Value {
             let sha = sha256_hex(&bytes);
             let r = self
-                .client
-                .post(format!("{}/v1/nexus/media/upload", self.base));
-            let r = r
-                .header("content-type", kind)
-                .body(bytes)
-                .send()
-                .await
-                .unwrap();
-            assert_eq!(r.status().as_u16(), 200, "{:?}", r.text().await);
+                .send("POST", "/v1/nexus/media/upload", kind, bytes)
+                .await;
+            assert_eq!(r.0, 200, "{}", r.1);
             json!({ "upload": sha })
         }
         /// Runs a flow to its end and returns the job.
@@ -1557,16 +1547,11 @@ mod tests {
         let mut body = format!("--b\r\nContent-Disposition: form-data; name=\"id\"\r\n\r\n{}\r\n--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\n", c["id"].as_str().unwrap()).into_bytes();
         body.extend_from_slice(&wav);
         body.extend_from_slice(b"\r\n--b--\r\n");
+        let at = "/v1/nexus/media/consent/spoken/finish";
         let a = r
-            .client
-            .post(format!("{}/v1/nexus/media/consent/spoken/finish", r.base));
-        let a = a
-            .header("content-type", "multipart/form-data; boundary=b")
-            .body(body)
-            .send()
-            .await
-            .unwrap();
-        println!("consent: {} {}", a.status(), a.text().await.unwrap());
+            .send("POST", at, "multipart/form-data; boundary=b", body)
+            .await;
+        println!("consent: {} {}", a.0, a.1);
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 }
