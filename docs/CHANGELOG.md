@@ -11,6 +11,8 @@
   terms page and date read for every source, checked on 2026-12-26.
 - Runtime routes `/v1/nexus/library/{config,sources,items,op}` (off by default, refused in offline mode;
   [`library.json`](configuration/library-json.md)) and the desktop Library card in Model Workshop, knowledge step.
+- "Download all" skips a file the source refuses and keeps the rest (records list it under `skipped`); found in the
+  live run when Europe PMC answered 403 to its HTML rendering.
 - `nexus-sitelearn` fetch purposes `Api` and `Data` (JSON/XML/CSV answers; raw file bytes with the document cap).
 
 ### Changed

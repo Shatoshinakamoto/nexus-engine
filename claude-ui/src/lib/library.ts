@@ -68,6 +68,8 @@ export interface LibraryRecord {
   picked_by: string;
   files: { name: string; format: string; bytes: number; sha256: string; checksum_verified: boolean }[];
   taught: string[];
+  /** Files a "download all" left out, with the reason (robots.txt, HTTP 403/404, size, type). */
+  skipped?: { name: string; reason: string }[];
 }
 
 export interface LibrarySourceTerms {

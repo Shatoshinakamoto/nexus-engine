@@ -33,7 +33,7 @@ Build: `cargo build -p nexus-library --release` (the binary needs the default `p
 | `sources` | none | Lists each source: access kind, pacing, whether automatic use is allowed, terms page and date checked; then the public SQL services |
 | `search <SOURCE> <WORDS>...` | `--page N` (1), `--per-page N` (10, capped per source: Zenodo 25), `--lang CODE` (Gutenberg) | One paced search; each result shows its licence and what it allows |
 | `preview <SOURCE> <ID>` | `--item FILE` (a saved result JSON, `-` for stdin, 4 MiB cap) | Fetches the source's own record of the item and its file list; with `--item` shows a saved result offline |
-| `get <SOURCE> <ID>` | `--file NAME` (repeatable; default all listed files) | Fetches the source's record, checks the licence, downloads the files (robots.txt, 32 MiB cap, checksum) |
+| `get <SOURCE> <ID>` | `--file NAME` (repeatable; default all listed files) | Fetches the source's record, checks the licence, downloads the files (robots.txt, 32 MiB cap, checksum). Without `--file`, a file the source refuses (robots.txt, HTTP 403/404, size, type) is skipped and listed as `NAME skipped: REASON`; a rate limit, timeout or checksum mismatch stops the download. Named files are strict |
 | `learn <SOURCE> <ID>` | `--catdb FILE`, `--category PATH` (both required) | Teaches a downloaded item's text into a catdb file; the licence is checked again with the current switches |
 | `auto <RULE.json>` | `--dry-run`; `--catdb FILE --category PATH` (together) | Runs one rule (64 KiB cap): search the rule's sources, plan, download; with `--catdb`, teach what was downloaded |
 | `list` | none | Items in the library with licence, file count and categories taught |

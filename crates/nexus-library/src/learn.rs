@@ -173,6 +173,7 @@ mod tests {
                 fetched_at: 1,
             }],
             taught: vec![],
+            skipped: Vec::new(),
         }
     }
 

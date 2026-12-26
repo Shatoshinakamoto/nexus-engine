@@ -305,6 +305,10 @@ async fn run(cli: Cli) -> Result<(), LibraryError> {
                         }
                     );
                 }
+                // Files the source refused during "download all" are listed, not hidden.
+                for s in &rec.skipped {
+                    println!("{} skipped: {}", s.name, s.reason);
+                }
             }
         }
         Cmd::Learn {

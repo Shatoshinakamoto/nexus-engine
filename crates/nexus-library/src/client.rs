@@ -540,18 +540,36 @@ impl Library {
                 picked_by: picked_by.to_string(),
                 files: Vec::new(),
                 taught: Vec::new(),
+                skipped: Vec::new(),
             },
         };
         rec.uses = uses;
+        // "Download all" (no names given) skips a file the source refuses and keeps the rest, so one blocked
+        // rendering (for example Europe PMC's HTML page answering 403 to programs) does not cost the article's
+        // XML. Named files stay strict. SECURITY: rate limits, timeouts and checksum mismatches are never
+        // skipped: they stop the download (CWE-770 politeness, CWE-345 integrity).
+        let all = file_names.is_empty();
+        rec.skipped.clear();
         for f in files {
             if rec.files.iter().any(|s| s.name == f.name) {
                 continue;
             }
             if f.size.is_some_and(|s| s > self.config.max_file_bytes) {
+                if all {
+                    self.skip(&mut rec, &f.name, "too_large");
+                    continue;
+                }
                 return Err(LibraryError("too_large"));
             }
             // File downloads honour robots.txt; Zenodo's file API path is itself allowed there.
-            let got = self.get(&t, &f.url, Purpose::Data, true).await?;
+            let got = match self.get(&t, &f.url, Purpose::Data, true).await {
+                Ok(g) => g,
+                Err(e) if all && skippable(e.0) => {
+                    self.skip(&mut rec, &f.name, e.0);
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
             let verified = match f.checksum.as_deref() {
                 Some(c) => {
                     if !checksum_matches(c, &got.raw) {
@@ -579,9 +597,59 @@ impl Library {
                 "bytes": got.raw.len(), "licence": rec.uses.licence.id, "picked_by": picked_by
             }));
         }
+        if rec.files.is_empty() {
+            // Nothing could be fetched (and nothing was stored before): say why with the first file's reason
+            // rather than keep an empty record.
+            return Err(LibraryError(
+                rec.skipped
+                    .first()
+                    .map_or("no_files", |s| skip_code(&s.reason)),
+            ));
+        }
         self.store.save(&rec)?;
         Ok(rec)
     }
+
+    /// Notes a skipped file on the record and in the ledger (NIST AU-2).
+    fn skip(&self, rec: &mut ItemRecord, name: &str, reason: &'static str) {
+        rec.skipped.push(crate::store::SkippedFile {
+            name: name.to_string(),
+            reason: reason.to_string(),
+        });
+        let _ = self.store.log(&serde_json::json!({
+            "action": "skipped", "source": rec.item.source, "id": rec.item.id, "file": name, "reason": reason
+        }));
+    }
+}
+
+/// Fetch codes a "download all" may skip file by file. Rate limits and timeouts are left out on purpose.
+fn skippable(code: &str) -> bool {
+    matches!(
+        code,
+        "robots_disallow"
+            | "access_denied"
+            | "not_found"
+            | "too_large"
+            | "bad_content_type"
+            | "redirect_not_allowed"
+            | "host_not_allowed"
+    )
+}
+
+/// Maps a stored skip reason back to its static error code.
+fn skip_code(reason: &str) -> &'static str {
+    [
+        "robots_disallow",
+        "access_denied",
+        "not_found",
+        "too_large",
+        "bad_content_type",
+        "redirect_not_allowed",
+        "host_not_allowed",
+    ]
+    .into_iter()
+    .find(|c| *c == reason)
+    .unwrap_or("fetch_failed")
 }
 
 /// `true` when `bytes` match a published `algo:hex` checksum (sha256, sha1, md5). Unknown algorithms fail.
@@ -602,6 +670,31 @@ pub fn checksum_matches(c: &str, bytes: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// "Download all" may skip refused files, but never past a rate limit, a timeout or a bad checksum.
+    #[test]
+    fn download_all_skips_only_refusals() {
+        for c in [
+            "robots_disallow",
+            "access_denied",
+            "not_found",
+            "too_large",
+            "bad_content_type",
+        ] {
+            assert!(skippable(c), "{c}");
+            assert_eq!(skip_code(c), c);
+        }
+        for c in [
+            "rate_limited",
+            "timeout",
+            "checksum_mismatch",
+            "fetch_failed",
+            "store_io",
+        ] {
+            assert!(!skippable(c), "{c}");
+        }
+        assert_eq!(skip_code("something else"), "fetch_failed");
+    }
 
     #[test]
     fn checksums() {

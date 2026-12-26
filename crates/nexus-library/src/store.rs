@@ -61,6 +61,18 @@ pub struct ItemRecord {
     /// catdb categories this item was taught into.
     #[serde(default)]
     pub taught: Vec<String>,
+    /// Files of the item that the last "download all" left out, with the reason (robots.txt, HTTP 403/404, size,
+    /// type). Empty when every listed file was fetched or the person named the files.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped: Vec<SkippedFile>,
+}
+
+/// One file a "download all" left out.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SkippedFile {
+    pub name: String,
+    /// Stable error code, e.g. `robots_disallow`, `access_denied`, `too_large`.
+    pub reason: String,
 }
 
 /// The library folder.
@@ -361,6 +373,7 @@ pub(crate) mod tests {
             picked_by: "hand-picked".into(),
             files: vec![],
             taught: vec![],
+            skipped: Vec::new(),
         };
         rec.files.push(StoredFile {
             name: "a.txt".into(),

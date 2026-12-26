@@ -267,7 +267,7 @@ export function LibraryPanel() {
                 <div style={{ flex: 1, minWidth: 240 }}>
                   <div style={{ fontWeight: 600, fontSize: 13 }}>{rec.item.title}</div>
                   <div className="small muted">
-                    {`${rec.item.source} · ${rec.files.length} file(s) · terms checked ${rec.terms_checked}${rec.taught.length ? ` · taught into ${rec.taught.join(", ")}` : ""}`}
+                    {`${rec.item.source} · ${rec.files.length} file(s)${rec.skipped?.length ? ` (${rec.skipped.length} refused by the source: ${rec.skipped.map((s) => `${s.name} ${s.reason}`).join(", ")})` : ""} · terms checked ${rec.terms_checked}${rec.taught.length ? ` · taught into ${rec.taught.join(", ")}` : ""}`}
                   </div>
                 </div>
                 <Badge tone={usesTone(rec.uses)}>{usesLine(rec.uses)}</Badge>
