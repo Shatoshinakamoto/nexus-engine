@@ -135,6 +135,49 @@ impl LoraOverlay {
         })
     }
 
+    /// An overlay that subtracts `strength * D^T a` from each named matrix (ABLT-06): the in-memory form of removing the
+    /// residual-stream directions `D` (orthonormal rows). `items` holds `(tensor name, a)` with `a = D W`, one row of
+    /// input width per direction.
+    ///
+    /// Security: built by the runtime itself from the loaded model, never from a file, so the `.nxu` target
+    /// allow-list does not apply; [`Self::apply`] still checks every length (CWE-787). Size-capped (CWE-400).
+    pub(crate) fn from_directions(
+        directions: &[Vec<f32>],
+        strength: f32,
+        items: &[(String, Vec<f32>)],
+    ) -> Result<Self> {
+        let r = directions.len();
+        let out = directions.first().map_or(0, Vec::len);
+        let total: usize = items.iter().map(|(_, a)| a.len() + r * out).sum();
+        if total > MAX_OVERLAY_VALUES {
+            return Err(RuntimeError::Security("adapter is too large".into()));
+        }
+        if out == 0
+            || directions.iter().any(|d| d.len() != out)
+            || items.iter().any(|(_, a)| a.is_empty() || a.len() % r != 0)
+        {
+            return Err(RuntimeError::InvalidInput(
+                "adapter tensor has a wrong shape".into(),
+            ));
+        }
+        // `b` is `[out, r]` row by row.
+        let b: Vec<f32> = (0..out)
+            .flat_map(|o| directions.iter().map(move |d| -strength * d[o]))
+            .collect();
+        let pair = |a: &Vec<f32>| Pair {
+            a: a.clone(),
+            b: b.clone(),
+            r,
+            inp: a.len() / r,
+            out,
+        };
+        Ok(Self {
+            pairs: items.iter().map(|(n, a)| (n.clone(), pair(a))).collect(),
+            scale: 1.0,
+            update_id: None,
+        })
+    }
+
     /// Verifies a `.nxu` update against the loaded base and builds its overlay.
     ///
     /// # Errors

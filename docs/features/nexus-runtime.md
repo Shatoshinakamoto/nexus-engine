@@ -554,6 +554,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/tasks` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/tasks/slice-run` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/tasks/slice-fuse` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/tasks/uncensor` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/tasks/slice-merge` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/tasks/gpu-check` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/gpu/adapters` | Mounted in `crates/nexus-runtime/src/server.rs` |

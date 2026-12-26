@@ -501,6 +501,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "privacyBrokerDraft",
   "staffBotsList",
   "staffBotAction",
+  // 2026-12-26 (ABLT-10): the Workshop's Variant tab starts the uncensored-variant task.
+  "uncensorStart",
   // 9router tab (2026-12-06): nexus-router9 under /r9 in nexus-proxy.
   "r9Status",
   "r9ConfigGet",

@@ -2942,6 +2942,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(desktop_task_routes::handle_task_slice_run),
         )
         .route(
+            "/v1/nexus/tasks/uncensor",
+            post(desktop_task_routes::handle_task_uncensor),
+        )
+        .route(
             "/v1/nexus/tasks/slice-fuse",
             post(desktop_task_routes::handle_task_slice_fuse),
         )

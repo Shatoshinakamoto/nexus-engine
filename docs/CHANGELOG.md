@@ -1,3 +1,22 @@
+## 2026-12-26 - Make an uncensored variant of a model you have, with refusals and quality measured before and after
+
+### Added
+- `nexus-runtime uncensor MODEL` ([command](commands/uncensor.md), [feature](features/uncensored-variants.md)): writes a new,
+  labelled copy of a local model that refuses fewer lawful questions. It takes GGUF, llamafile, Ollama and LM Studio models,
+  safetensors folders, `.nexus`, `.nxm` and `.dbrt`. The original is only read and its licence stays with the copy.
+- Runtime task `POST /v1/nexus/tasks/uncensor` for the desktop app, with progress and cancel.
+- [Question set](files/uncensor-prompts.md) of 72 sensitive but lawful questions and 72 plain ones; your own set works too.
+- [Plan](roadmap/UNCENSORED-VARIANTS-PLAN.md) `ABLT-01`..`ABLT-16`.
+
+### Changed
+- Model Workshop, **Variant (Abliterate)**: the card now makes the variant. Before, it was a preview that made nothing.
+
+### Fixed
+- The same card showed "core intact" and "drift check" badges and called every file lossless, although nothing had been
+  measured. Badges now come only from the measured report of that run.
+
+@@CLRUN@@
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

@@ -27,6 +27,8 @@
  *              (components/BigModelTools.tsx; `slicesPlan`, `sliceRunStart`, `sliceFuseStart` runtime tasks).
  *            - Updates (.nxu) also signs adapters and packs / unpacks `.nxz` files (components/UpdatePackaging.tsx;
  *              `nxuSignStart`, `nxuPack`, `nxuUnpack`, owner 2026-12-01).
+ *            - Variant (Abliterate) (owner 2026-12-26, ABLT-10): `uncensorStart` runtime task that measures a listed model
+ *              and writes an uncensored variant next to it (components/AbliterationCard.tsx).
  * Inputs: local model scan (shell), runtime job records. Outputs: runtime job submissions.
  * Security: Mutating runtime calls (`modelsConvert`, `modelsFuse`, `compositeCreate`, `growthLimitsSet`, `loraTrain`,
  *           `adapterSet`, `growStart`, `passiveSet`, `generationsSet`, `aggregateStart`, `sliceRunStart`, `sliceFuseStart`, `nxuSignStart`) go through

@@ -11,6 +11,7 @@ Model building is organized into two lanes — **Build** (weight repack/composit
 | Lane | Verb | What it does | Canonical Endpoint / CLI | Lineage `relation` (HF export) |
 | --- | --- | --- | --- | --- |
 | **Build** | **Convert** | Re-encode a model into `.nexus`, `.nxm` v2, or `.dbrt` | `POST /v1/nexus/jobs/convert` | `converted` (`quantized`) |
+| **Build** | **Variant (Abliterate)** | Write a copy of one model that refuses less, measured before and after ([page](uncensored-variants.md)) | `POST /v1/nexus/tasks/uncensor` | none (not exported) |
 | **Build** | **Merge** | Combine 2–8 models (linear, SLERP, TIES, DARE, Task, passthrough, or streamed big-model merge) | `POST /v1/nexus/jobs/merge` (`jobs/fuse`, `slice-merge` / `slice-fuse` aliases) | `merge` / `fused` (`merge`) |
 | **Build** | **Grow** | Depth up-scaling, FFN widening, or MoE up-cycling (`nexus grow`) | `POST /v1/nexus/jobs/grow` | `grow` (`merge`) |
 | **Build** | **Bundle .nxm** | Pack multi-modal components + tokenizer + adapters into `.nxm` v2.1 with Merkle roots | `POST /v1/nexus/composite/build` (`composite-*` CLI) | `bundled` (`merge`) |

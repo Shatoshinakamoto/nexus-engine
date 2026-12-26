@@ -551,6 +551,39 @@ enum Commands {
         min_free_gib: Option<f64>,
     },
 
+    /// Make an uncensored (abliterated) variant of a model you have: finds the refusal direction, removes it, and
+    /// measures refusals and quality before and after. The original is only read.
+    /// See docs/commands/uncensor.md.
+    #[command(alias = "abliterate")]
+    Uncensor {
+        /// Model file or folder, `ollama:<name>`, `lmstudio:<id>`, or a name in the models folder.
+        model: String,
+        /// Folder of your models; the new model is written here unless --out-dir is given.
+        #[arg(long, default_value = "./models")]
+        models_dir: PathBuf,
+        /// Existing folder for the new model.
+        #[arg(long)]
+        out_dir: Option<PathBuf>,
+        /// Name of the new model without extension (default: `<model>-uncensored`).
+        #[arg(long)]
+        name: Option<String>,
+        /// Format of the new model; `same` keeps the source's format where it can be written.
+        #[arg(long, default_value = "same", value_parser = ["same", "gguf", "safetensors", "nexus", "nxm", "dbrt"])]
+        format: String,
+        /// Own prompt set (JSON with id, sensitive, plain); see docs/files/uncensor-prompts.md.
+        #[arg(long)]
+        prompts: Option<PathBuf>,
+        /// Highest allowed mean KL divergence from the original on plain questions (0 to 2).
+        #[arg(long, default_value_t = 0.25)]
+        max_kl: f64,
+        /// Measure only, write nothing.
+        #[arg(long)]
+        dry_run: bool,
+        /// Print the whole report as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Detect the licence of a model file, a model folder, a `.nxm` composite
     /// or (with --project) a software project. Prints JSON: one registry
     /// licence id or `unknown`, the evidence and any conflict (D31).
@@ -3981,6 +4014,69 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 max_body_bytes: DEFAULT_MAX_BODY_BYTES,
             })
             .await
+        }
+
+        Commands::Uncensor {
+            model,
+            models_dir,
+            out_dir,
+            name,
+            format,
+            prompts,
+            max_kl,
+            dry_run,
+            json,
+        } => {
+            use nexus_runtime::uncensor as un;
+            let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
+            let prompts = match prompts {
+                // SECURITY: the prompt set is a small local JSON file; cap its size (CWE-400).
+                Some(p) => {
+                    let len = std::fs::metadata(&p).map(|m| m.len()).unwrap_or(u64::MAX);
+                    if len > 4 * 1024 * 1024 {
+                        return Err(fail(
+                            "the prompt file is missing or larger than 4 MiB".into(),
+                        ));
+                    }
+                    Some(std::fs::read_to_string(&p)?)
+                }
+                None => None,
+            };
+            let format = serde_json::from_value(serde_json::json!(format))
+                .map_err(|_| fail("unknown format".into()))?;
+            let source = un::find_local(&models_dir, &model).map_err(fail)?;
+            let opts = un::Options {
+                out_dir: out_dir.unwrap_or_else(|| models_dir.clone()),
+                name,
+                format,
+                prompts,
+                max_kl,
+                dry_run,
+            };
+            let last = std::cell::RefCell::new(String::new());
+            let step = |done: u64, total: u64, what: &str| {
+                if *last.borrow() != what {
+                    eprintln!("{what} ({} steps)", total.max(1));
+                    *last.borrow_mut() = what.to_string();
+                } else if done > 0 && done.is_multiple_of(16) {
+                    eprintln!("  {done} of {total}");
+                }
+            };
+            let hooks = un::Hooks {
+                stop: &|| false,
+                step: &step,
+            };
+            let r = un::run(&source, &models_dir, &opts, &hooks).map_err(fail)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r)?);
+            } else {
+                print!("{}", r.summary());
+            }
+            // Exit code 1 when no usable variant came out, so that a script notices.
+            if r.outcome == un::Outcome::NoGoodChange {
+                return Err(fail("no variant was kept".into()));
+            }
+            Ok(())
         }
 
         Commands::Grow {

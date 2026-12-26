@@ -1391,7 +1391,7 @@ pub fn rope_neox_to_norm_order(rows: usize, heads: usize) -> NResult<Vec<usize>>
 // GGUF v3 writer (any GGML type, bytes supplied per tensor)
 // -----------------------------------------------------------------------------
 
-fn gguf_type(v: &GgufValue) -> u32 {
+pub(crate) fn gguf_type(v: &GgufValue) -> u32 {
     match v {
         GgufValue::U8(_) => 0,
         GgufValue::I8(_) => 1,
@@ -1409,12 +1409,12 @@ fn gguf_type(v: &GgufValue) -> u32 {
     }
 }
 
-fn put_str(buf: &mut Vec<u8>, s: &str) {
+pub(crate) fn put_str(buf: &mut Vec<u8>, s: &str) {
     buf.extend_from_slice(&(s.len() as u64).to_le_bytes());
     buf.extend_from_slice(s.as_bytes());
 }
 
-fn put_value(buf: &mut Vec<u8>, v: &GgufValue) -> NResult<()> {
+pub(crate) fn put_value(buf: &mut Vec<u8>, v: &GgufValue) -> NResult<()> {
     match v {
         GgufValue::U8(x) => buf.push(*x),
         GgufValue::I8(x) => buf.push(*x as u8),
@@ -1443,7 +1443,7 @@ fn put_value(buf: &mut Vec<u8>, v: &GgufValue) -> NResult<()> {
     Ok(())
 }
 
-fn align_up(x: u64, a: u64) -> NResult<u64> {
+pub(crate) fn align_up(x: u64, a: u64) -> NResult<u64> {
     let r = x % a;
     if r == 0 {
         Ok(x)

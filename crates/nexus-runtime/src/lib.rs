@@ -92,6 +92,10 @@ pub mod speculative_branch;
 /// RTM-13: opt-in superposed drafts cost gate and KV-budget planner (gated by RTM-6 width cost).
 pub mod superposed_drafts;
 pub mod uacl_opt_in;
+/// One-click conversion of a local model into an uncensored variant (ABLT-06..10).
+pub mod uncensor;
+/// Writers of the uncensored variant: GGUF, safetensors and the NEXUS containers.
+pub mod uncensor_write;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
 pub mod universal_matrix;
 /// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.

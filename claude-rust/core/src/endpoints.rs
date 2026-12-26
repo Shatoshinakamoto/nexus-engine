@@ -899,6 +899,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/tasks/slice-fuse",
             Value::Object(pick_keys(&o, &["a", "b", "output_name", "method", "t", "out_type", "workers", "confirmed"])),
         ),
+        // ABLT-09: write an uncensored variant of a model; the source file is only read.
+        "uncensorStart" => EndpointCall::post(
+            "/v1/nexus/tasks/uncensor",
+            Value::Object(pick_keys(&o, &["model", "output_name", "format", "dry_run", "confirmed"])),
+        ),
         "gpuCheckStart" => EndpointCall::post("/v1/nexus/tasks/gpu-check", Value::Object(pick_keys(&o, &["confirmed"]))),
         // Lists adapters only; nothing runs on any GPU (GPU safety).
         "gpuAdapters" => EndpointCall::get("/v1/nexus/gpu/adapters"),

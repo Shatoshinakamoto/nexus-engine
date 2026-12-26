@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-764 reachable local Markdown documents traced recursively from
+768 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140794. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140810. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140095.
+      field: only 3 item(s) are marked independently verified, not 140106.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -217,6 +217,7 @@ docs/commands/sync-project-memory.md | checkbox-only | total=0 | source-claimed 
 docs/commands/telemetry-tail.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/tensor-dedup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/train-lora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/uncensor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-fetch-headers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-plan-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-qa02-evaluate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -472,6 +473,7 @@ docs/features/telemetry-stream.md | checkbox-only | total=0 | source-claimed com
 docs/features/tenant-isolation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/tool-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/tool-share-connector.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/uncensored-variants.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unified-container-loader.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-composite-and-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-tag-routes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -525,6 +527,7 @@ docs/files/site-publication-rules.md | checkbox-only | total=0 | source-claimed 
 docs/files/sqlite-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/tool-card-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/tool-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/uncensor-prompts.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-header-fixtures.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-license-flag-table.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-registries-and-corpora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -729,6 +732,7 @@ docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md | checkbox-only | total=0 | 
 docs/roadmap/SHEPRD-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=29 | needs review=1 | independently verified=0 | not independently verified=30
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=46 | source-claimed complete=32 | needs review=14 | independently verified=0 | not independently verified=46
+docs/roadmap/UNCENSORED-VARIANTS-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=11 | needs review=5 | independently verified=0 | not independently verified=16
 docs/roadmap/UNIVERSAL-100K-EXPANSION-INDEX.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/UNIVERSAL-10K-EXPANSION-MATRIX.md | checkbox-only | total=10200 | source-claimed complete=10200 | needs review=0 | independently verified=0 | not independently verified=10200
 docs/roadmap/UNIVERSAL-500K-EXPANSION-INDEX.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1192,7 +1196,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=641 | source-claimed complete=515 | needs review=126 | independently verified=0 | not independently verified=641 =====
+===== Feature-plan task rows | total=657 | source-claimed complete=526 | needs review=131 | independently verified=0 | not independently verified=657 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -2457,6 +2461,38 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:105 | source-claims-done | independently-verified=no | status=Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the featu
 [x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:106 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
+[x] ABLT-01 | Direction and projection math
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:12 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-02 | Record of a changed model (`AblationProvenance`)
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:13 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-03 | Adapter spec and capture helpers
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:14 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-04 | Workshop card, preview only
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:15 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-05 | Quality gate for variants (KL, same next word, perplexity)
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:16 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-06 | Find up to three refusal directions on the running model and test them in memory, for every format
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:17 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-07 | Prompt set of lawful, often refused questions with matching plain ones; own sets
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:18 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-08 | Writers for GGUF, safetensors, `.nexus`, `.nxm`, `.dbrt`; final check on the written file
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:19 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-09 | Command `nexus-runtime uncensor` and task route `POST /v1/nexus/tasks/uncensor`
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:20 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-10 | One-button card in the Model Workshop; badges only from measured results
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:21 | source-claims-done | independently-verified=no | status=done
+[x] ABLT-11 | Real-model measurement: refusals, quality and LiveCodeBench before and after
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:22 | source-claims-done | independently-verified=no | status=done
+[ ] ABLT-12 | Real models of more families (Llama, Gemma, Granite, a mixture of experts) and 7B size, with a larger LiveCodeBench set
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:23 | source-unchecked | independently-verified=no | status=todo
+[ ] ABLT-13 | Ask several questions in one batch, to shorten the measurement
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:24 | source-unchecked | independently-verified=no | status=todo
+[ ] ABLT-14 | Recognise refusals in other languages and polite evasions
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:25 | source-unchecked | independently-verified=no | status=todo
+[ ] ABLT-15 | Offer the result to Ollama and LM Studio with one click
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:26 | source-unchecked | independently-verified=no | status=todo
+[ ] ABLT-16 | Vision-language models: check that picture answers keep their quality
+    source=docs/roadmap/UNCENSORED-VARIANTS-PLAN.md:27 | source-unchecked | independently-verified=no | status=todo
 [ ] WFR-1 | Canonical workflow-v1 JSON Schema, typed Rust/Go validators and shared positive/negative fixtures.
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:13 | source-partial | independently-verified=no | status=partial
 [ ] WFR-2 | Durable job/task/event ledger in `nexus-store`.

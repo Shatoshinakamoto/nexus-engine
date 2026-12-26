@@ -88,6 +88,7 @@ PLAN_SECTIONS = {
 # SECURITY: the regexes are anchored and have no nested quantifiers (CWE-1333).
 FEATURE_PLAN_KIND = 'Feature-plan task rows'
 FEATURE_PLANS = {
+ 'docs/roadmap/UNCENSORED-VARIANTS-PLAN.md': r'ABLT-\d+[a-z]?',
  'docs/roadmap/NATIVE-RUNTIME-PLAN.md': r'NRT-\d+[a-z]?',
  'docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md': r'NFL-\d+[a-z]?',
  'docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md': r'RCR-\d+[a-z]?',

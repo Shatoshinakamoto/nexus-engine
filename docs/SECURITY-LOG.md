@@ -1,3 +1,13 @@
+## 2026-12-26 — Uncensored variants: the original stays untouched, and the card shows measured results only
+- **Type:** hardening (new feature with its controls; one false safety claim removed)
+- **CVE / CWE / advisory:** none. CWE-73 and CWE-59 (output over an existing file or link), CWE-22 (names), CWE-400 (disk and time), CWE-451 (badges that claimed checks nobody had run)
+- **Severity:** no CVSS: the false badges were a wrong statement in the desktop app, not a way in
+- **Affected:** `crates/nexus-runtime/src/{uncensor.rs,uncensor_write.rs,server/desktop_task_routes.rs}`, `claude-ui/src/components/AbliterationCard.tsx`, `claude-ui/src/lib/abliteration.ts`, `claude-rust/core/src/describe.rs`. No new dependency.
+- **What changed:** (1) A conversion reads the source and writes a new model in its own folder, which is published only when the name is free and the measurements pass. (2) The task needs the management token and `confirmed: true`, takes only listed models and allow-listed names, runs one at a time and can be cancelled. (3) The desktop app asks first, in words that the Rust core writes. (4) The Workshop card shows a badge only for a value in the report.
+- **Why it is secure now:** the original is protected by read-only opening (NIST SP 800-53 SI-7), starts are authorised and logged (AC-3, AU-2), and disk use is checked first (SC-5). The locked child-safety rule belongs to the runtime, not to a model file, and is unchanged.
+- **Residual risk (accepted):** the new model refuses less, also where refusing was right, and another program that runs the file has only its own safeguards. The feature page and the question before the start say so.
+- **Verification:** @@SLRUN@@
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

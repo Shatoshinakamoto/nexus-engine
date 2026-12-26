@@ -952,6 +952,18 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Start fuse",
         ),
+        "uncensorStart" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+            "Make an uncensored variant of this model?".into(),
+            vec![
+                "Asks the model about 150 short test questions, then writes a new model file into the runtime models folder. Your original file is only read. It can take a while and needs about as much free disk space as the model, or up to twice that for 4-bit models; you can cancel it.".into(),
+                "The new model refuses less, so check its answers yourself. The original model's licence still applies. NEXUS's child-safety rule stays on.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Make variant",
+        ),
         "gpuCheckStart" => req(
             act,
             body,

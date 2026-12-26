@@ -691,6 +691,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/tasks/slice-fuse",
     body: pick(obj(b), ["a", "b", "output_name", "method", "t", "out_type", "workers", "confirmed"]),
   }),
+  // ABLT-09: write an uncensored variant of a model; the source file is only read.
+  uncensorStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/uncensor",
+    body: pick(obj(b), ["model", "output_name", "format", "dry_run", "confirmed"]),
+  }),
   gpuCheckStart: (b) => ({ method: "POST", path: "/v1/nexus/tasks/gpu-check", body: pick(obj(b), ["confirmed"]) }),
   // Lists adapters only; nothing runs on any GPU (GPU safety, 2026-12-01).
   gpuAdapters: () => ({ method: "GET", path: "/v1/nexus/gpu/adapters" }),

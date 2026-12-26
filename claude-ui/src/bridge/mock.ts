@@ -1140,6 +1140,7 @@ export function createMockBridge(): Bridge {
       case "slicesPlan":
       case "sliceRunStart":
       case "sliceFuseStart":
+      case "uncensorStart":
       case "gpuCheckStart":
       case "gpuAdapters":
       case "gpuInventory":

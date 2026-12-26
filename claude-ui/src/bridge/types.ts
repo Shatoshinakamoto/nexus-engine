@@ -322,6 +322,7 @@ export const RUNTIME_ACTIONS = [
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
+  "uncensorStart",
   "gpuCheckStart",
   "gpuAdapters",
   "gpuInventory",
@@ -490,6 +491,7 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "shareHubPublish",
   "sliceRunStart",
   "sliceFuseStart",
+  "uncensorStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
   "gpuCheckStart",
   "gpuBenchStart",
