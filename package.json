@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "NEXUS Engine: Dual-Track LLM Context Middleware (Track 1) & 1.58-Bit Ternary Weight Compiler (Track 2)",
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "workspaces": [
     "packages/*",
     "benchmarks/*",

@@ -1,3 +1,9 @@
+## 2026-12-26 - Third-party notices name all copied code
+
+### Fixed
+- [NOTICE](../NOTICE) now names the copied ggml tables, the copied candle files, three.js on the public site and the Apache-2.0-only crate `nexus-p2p-core`. The code was already marked in its own files.
+- The root `package.json` says `MIT OR Apache-2.0`, like the repository and its other packages. It said `MIT`.
+
 ## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
 
 ### Added

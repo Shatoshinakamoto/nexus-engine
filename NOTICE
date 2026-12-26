@@ -30,8 +30,12 @@ Copyright (c) 2023-2026 The ggml authors
   TQ1_0 / TQ2_0 reference quantizers in crates/nexus-ollama/src/quant.rs and
   crates/nexus-ollama/src/ggml_ternary_bridge.rs, and the GGUF type ids in
   crates/nexus-detect/src/gguf.rs, are Rust reimplementations of the ggml
-  reference code. The full MIT licence text is in
-  third_party/licenses/llama.cpp-ggml-MIT.txt.
+  reference code. The IQ grid, sign and mask tables in
+  crates/nexus-ollama/src/iq_grids.rs are copied word for word from
+  ggml/src/ggml-common.h. The IQ decoders in
+  crates/nexus-ollama/src/iq_dequant.rs and the K-quant block decoders in
+  crates/nexus-ternary-kernels/src/kquant.rs follow ggml's reference code.
+  The full MIT licence text is in third_party/licenses/llama.cpp-ggml-MIT.txt.
 
 9router (https://github.com/decolua/9router), MIT License
 Copyright (c) 2024-2026 decolua and contributors
@@ -102,8 +106,28 @@ MIT License OR Apache License 2.0, by the candle authors
   crates/nexus-runtime/src/unet_deepcache.rs reproduces the Stable Diffusion
   U-Net model code of candle-transformers (models/stable_diffusion/unet_2d.rs)
   so its blocks can be reached for DeepCache-style feature reuse (NNS-7); it
-  uses candle's own public block types. Used here under the Apache License
-  2.0 (same text as LICENSE-APACHE in this repository).
+  uses candle's own public block types. The files attention.rs, clip.rs,
+  resnet.rs, unet_2d_blocks.rs, vae.rs and vae_encoder.rs in
+  crates/nexus-runtime/src/sd_blocks/ are copies of
+  models/stable_diffusion/ with changes named in each file, and
+  crates/nexus-runtime/src/ocr_trocr_model.rs is a changed copy of
+  models/trocr.rs. Used here under the Apache License 2.0 (same text as
+  LICENSE-APACHE in this repository).
+
+three.js 0.187.0 (https://github.com/mrdoob/three.js), MIT License
+Copyright (c) 2010-2026 three.js authors
+
+  site/vendor/three/ holds unmodified copies of three.module.js and
+  three.core.js for the public site. The full MIT licence text is in
+  site/vendor/three/LICENSE.
+
+NEXUS P2P network (https://github.com/Shatoshinakamoto/nexus-p2p-network),
+Apache License 2.0
+
+  crates/nexus-p2p-core/ is a recorded copy of P2P-AI-Desktop/core of that
+  repository (files and SHA-256 sums in crates/nexus-p2p-core/UPSTREAM.json).
+  This crate is under the Apache License 2.0 only, not under the MIT License
+  (same text as LICENSE-APACHE in this repository).
 
 -------------------------------------------------------------------------------
 Designs and research followed (no code copied)
