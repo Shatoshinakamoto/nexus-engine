@@ -1,0 +1,1 @@
+bash scripts/real/dst_effect_real.sh (DST_LIMIT=100, DST_BENCHMARKS='gsm8k bbh')

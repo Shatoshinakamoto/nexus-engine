@@ -1,0 +1,126 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd2fad2f5a4fa4be2f16d95692d442e84146634aa1de63a74f24dffbe024f266",
+   "size": 3590
+  },
+  "artifacts/samples/after-bbh/result.unsigned.json": {
+   "sha256": "bcdc1d4c03f36e62efae361ebe92bd624c277ca56a2b4c6dc77128c625cf467b",
+   "size": 1144
+  },
+  "artifacts/samples/after-bbh/samples.jsonl": {
+   "sha256": "9422a7d52e2982973c4e22213d7f0f89d27b91ee26fcc4a0027c47b3da996b39",
+   "size": 94209
+  },
+  "artifacts/samples/after-bbh/summary.json": {
+   "sha256": "7614a0d892023e1caf286f227dac83648ccd7a515ed240fc86ea899570c737a3",
+   "size": 1153
+  },
+  "artifacts/samples/after-gsm8k/result.unsigned.json": {
+   "sha256": "cd3b72d1b8340fb2f6453f49001734aed3206b7d96b0135d672d2db3463e84bf",
+   "size": 1218
+  },
+  "artifacts/samples/after-gsm8k/samples.jsonl": {
+   "sha256": "2ddbdf8f69f6bb6ab64063eaa244b81104d8218ab8b45ee082dde8f4151c53bc",
+   "size": 103969
+  },
+  "artifacts/samples/after-gsm8k/summary.json": {
+   "sha256": "4a244993be4a9c556a721c606c88076b6c6a8d357c17965e1d0c62fa1fc2340f",
+   "size": 240
+  },
+  "artifacts/samples/before-bbh/result.unsigned.json": {
+   "sha256": "8bc6d65a9374729edaff0b601f6de96469324367029ba9943caf10e6c21f6eb8",
+   "size": 1145
+  },
+  "artifacts/samples/before-bbh/samples.jsonl": {
+   "sha256": "a1b8dbd8109c961c76d09e6a981e722dc7c55a9e3b3d6767ed690c6e4cc1ca42",
+   "size": 104682
+  },
+  "artifacts/samples/before-bbh/summary.json": {
+   "sha256": "744d2f15a72ee6d0b4ca97bb8e5884a7c437f324246f403a2a7dafd5d82c1fec",
+   "size": 1154
+  },
+  "artifacts/samples/before-gsm8k/result.unsigned.json": {
+   "sha256": "ad7aec212ea37e226ba7df224703681e718d489d281b20f775e15dda9623d207",
+   "size": 1297
+  },
+  "artifacts/samples/before-gsm8k/samples.jsonl": {
+   "sha256": "6af1b2a0b5e7f6130d2bcf5304fb13d29adbce0218187c9463ee348d513ca6cf",
+   "size": 125464
+  },
+  "artifacts/samples/before-gsm8k/summary.json": {
+   "sha256": "29b571987685974acce2e7e1a23d952a571de2d41a1bc94e549efd7fe1b0a851",
+   "size": 241
+  },
+  "command.txt": {
+   "sha256": "d0fad19e988a20fc529c7ee51f76740bc68253e4f1041e0ad2c4fdcfa497f44e",
+   "size": 81
+  },
+  "environment.md": {
+   "sha256": "93cce249872ee1439ca09edce865ed1df6afcdc218b63dacb066974e9d49d8c3",
+   "size": 168
+  },
+  "logs/run100.txt": {
+   "sha256": "0d2f4c06640fb1874bf629ca569cb201b2a9be71210e169f0534dd72259e376d",
+   "size": 439
+  },
+  "results/out/after-bbh.json": {
+   "sha256": "42b3d70dfa5ab9b90801ded564aaca9444d609d89b06ce2d450f0f41b2c37d3a",
+   "size": 1246
+  },
+  "results/out/after-gsm8k.json": {
+   "sha256": "711e350ff2aaf05eb5e95fef01924578f1a5f2518fac18df1173a5143cbd2bb5",
+   "size": 1320
+  },
+  "results/out/before-bbh.json": {
+   "sha256": "e211792159aead79a2e1f3127a079532ad7017716005d06980ffb15c5d4c75c8",
+   "size": 1247
+  },
+  "results/out/before-gsm8k.json": {
+   "sha256": "849fa3819325a9cabe5b8b7d563530220d6704be7ea9f68b040c55d7cfc0adf2",
+   "size": 1399
+  },
+  "results/out/effect.json": {
+   "sha256": "2e7f6de50945c1421f39589e4e179b3dbf0a6971bee9ad345a414232bd8ac5ac",
+   "size": 1239
+  },
+  "results/summary.txt": {
+   "sha256": "93da02f37bfd80336e81e578429fd0c527fc0b372bca50c4a093c46261376b9d",
+   "size": 364
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d4dac92760d7c851556b4b287f94eea0458fa75116cdeb14934d47bbae68b30",
+  "run_id": "2026-12-26_182939Z_lint_64beeaf"
+ },
+ "run": {
+  "area": "distil-effect",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T18:34:06Z",
+  "commit": "64beeaf8327383be8421892536a6d1c4bfdcdc51",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:42:20Z",
+  "dirty": false,
+  "duration_s": 6292.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_164220Z_distil-effect_64beeaf",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Public benchmarks without and with the adapter of the kept pilot lesson: worse at maths",
+  "verdict": "pass",
+  "verdict_reason": "The gate's checks all held (exit code 0). The verdict is about the gate; the lesson itself made the student worse."
+ },
+ "schema": 1
+}
