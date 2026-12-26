@@ -165,5 +165,15 @@ pinned version and listed no advisory.
 | `bad_id` / `not_found` | The id does not fit the source or does not exist | Copy the id from a search result |
 | `sql_backend` | The server could not be reached | Port 3306/5306 may be blocked on your network |
 
-Test evidence: [live run 2026-12-26](../../HistoryTest/runs/) (see the newest `library` run folder) and the crate's
-unit tests (`cargo test -p nexus-library`).
+Test evidence (all 2026-12-26, cloud):
+
+- Live runs against the real sources: [`2026-12-26_134730Z_library_5d869ac`](../../HistoryTest/runs/2026-12-26_134730Z_library_5d869ac/RUN.md)
+  (found "download all" stopping at Europe PMC's 403; see its note) and
+  [`2026-12-26_135325Z_library_6ebe811`](../../HistoryTest/runs/2026-12-26_135325Z_library_6ebe811/RUN.md) after the fix: seven
+  searches, Europe PMC XML downloaded with HTML and PDF skipped, 16 passages taught, GPL README refused then taught
+  with the share-alike switch, forget, public SQL refused by the network (KNOW-PC-1).
+- Check runs (format, tests, clippy, desktop, docs): [`2026-12-26_133626Z_library_585c105`](../../HistoryTest/runs/2026-12-26_133626Z_library_585c105/RUN.md)
+  (fail: parity order, see note), [`2026-12-26_135430Z_library_1e3b6c9`](../../HistoryTest/runs/2026-12-26_135430Z_library_1e3b6c9/RUN.md)
+  (fail: unlinked docs, see note), [`2026-12-26_140251Z_library_acc22e0`](../../HistoryTest/runs/2026-12-26_140251Z_library_acc22e0/RUN.md)
+  (pass) and [`2026-12-26_142029Z_library_4cf5b44`](../../HistoryTest/runs/2026-12-26_142029Z_library_4cf5b44/RUN.md) (pass, after the
+  open-knowledge fixes).

@@ -1,0 +1,11 @@
+id: 2026-12-26_142029Z_library_4cf5b44
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 737
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 420.6
+commit: 4cf5b449ba6daf0adad19aeaf321de0500ab51ca
+machine: cloud

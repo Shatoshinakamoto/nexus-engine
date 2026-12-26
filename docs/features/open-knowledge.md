@@ -56,5 +56,5 @@ licence can go out of date: check the date in `licence_recorded`.
 items with their own licences. `license_unverified`: the licence is not recorded; pick another entry or check it
 yourself. `catalog exceeds the limit`: split the manifest.
 
-Test evidence: `HistoryTest/runs/2026-12-26_140251Z_library_acc22e0` (checks before these fixes) and the open
-library run that follows it.
+Test evidence: [`2026-12-26_142029Z_library_4cf5b44`](../../HistoryTest/runs/2026-12-26_142029Z_library_4cf5b44/RUN.md) (pass: 14 runtime
+open-knowledge and library tests, 737 desktop tests incl. the SQL preview and list-licence tests).
