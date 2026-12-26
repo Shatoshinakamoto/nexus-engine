@@ -62,7 +62,7 @@ flowchart LR
   from template functions in `sites2/src/` (JavaScript template literals; no template engine). The generated HTML
   is committed, as in `site/`.
 - **Deterministic output.** No clock, commit id or random value goes into a page, and nothing is counted when a
-  page is built. The two counts the pages quote ("2,600+ test runs", "220+ feature pages") are fixed lower
+  page is built. The two counts the pages quote ("2,800+ test runs", "220+ feature pages") are fixed lower
   bounds kept in `sites2/src/facts.mjs` (see "Counts the pages quote" below). `build.mjs --check` can therefore
   prove the committed pages match the templates, and `.generated.json` records each page's SHA-256.
 - **One style sheet, two small scripts.** `assets/site.css` holds the design tokens (a dark theme that matches the
@@ -98,7 +98,7 @@ changed.
 
 | Entry | Value | What it counts | Why it is there | Asked for by | Added |
 |---|---|---|---|---|---|
-| `testRuns` | 2600 | Run folders in `HistoryTest/runs/` (2,700 on the day it was set) | The "2,600+ archived test runs" line on the home page and in the footer | The prototype's evidence section (this thread's design) | 2026-12-22 |
+| `testRuns` | 2800 | Run folders in `HistoryTest/runs/` (2,840 on 2026-12-26, when it was raised from 2600) | The "2,800+ archived test runs" line on the home page and in the footer | The prototype's evidence section (this thread's design) | 2026-12-22 |
 | `featurePages` | 220 | Markdown pages in `docs/features/` (224 on the day it was set) | The "220+ feature pages" line on the home page | The prototype's evidence section (this thread's design) | 2026-12-22 |
 
 To raise a bound: edit the number, run `node sites2/tools/build.mjs`, then the checks in section 4, and commit
@@ -225,6 +225,11 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
 - **Desktop screenshots are the tracked ones in `docs/screenshots/`**, captured from the running app on Linux.
   They are not tied to a `HistoryTest/` run manifest; the provenance manifest records that
   (`source_checked_against_run_manifest: false`).
+- **The app has moved on a little since those screenshots.** They were added on 2026-12-09 (commit `b253fe14`), and
+  the desktop page gives that date. The picture of the Runtime view, for example, still shows an "IDE / ADE" entry
+  marked "Soon"; that view exists now and is marked Experimental. When new screenshots come into
+  `docs/screenshots/`, run `media.py`, look at each picture, change the date in `sites2/src/pages/desktop.mjs` and
+  rebuild. No checker knows the date a picture was taken.
 - **Vision test photos are not shown.** They are not kept in the repository, so the vision section shows the
   recorded answers as text.
 - **Contrast is checked two ways, neither complete.** Token pairs are computed exactly; rendered text is computed

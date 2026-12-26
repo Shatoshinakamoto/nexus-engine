@@ -1409,7 +1409,7 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   (`sites2/src/media.json`, `sites2/tools/media.py`, `sites2/assets/media/manifest.json`)
 - **Tools:** `build.mjs` (templates to committed HTML, `--check`), `check.mjs` (static policy, link, provenance,
   contrast and header checks), `serve.mjs` (loopback preview with the host's headers), `vendor.mjs` (two pinned
-  fonts), `test-check.mjs` (57 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
+  fonts), `test-check.mjs` (58 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
   3440 px, keyboard, both themes, no script, reduced motion). (`sites2/tools/`)
 - **Line endings:** `.gitattributes` keeps the text files in `sites2/` at LF in every checkout, because the checks
   compare SHA-256 digests of the committed pages. ([`files/gitattributes.md`](files/gitattributes.md))
@@ -1472,8 +1472,14 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   sentence above the button and the note are shorter. The suite jumps to every section of every page and fails unless
   its content starts close below the bar. (`sites2/assets/site.css`, `sites2/src/pages/home.mjs`,
   `sites2/tools/test-browser.cjs`)
+- **The desktop page spoke of a label the app no longer uses.** Found on 2026-12-26 by comparing the pages with
+  `main` at `fcc34471`: no view in the app's sidebar is marked "Soon" any more, so the page stopped saying so. The
+  page now also says that its screenshots were added on 9 December 2026 and that small things in the app have
+  changed since (the picture of the Runtime view still shows that label). (`sites2/src/pages/desktop.mjs`)
 
 ### Changed
+- The pages quote "2,800+" archived test runs instead of "2,600+": the repository held 2,840 on 2026-12-26.
+  (`sites2/src/facts.mjs`)
 - `test-browser.cjs` looks at independent pages side by side (at most four), so it takes less than two minutes on four
   cores instead of six and a half. The keyboard and animation checks still run alone.
 - The footer links NEXUS Database as well, like the live site; the address is on the link allow-list.

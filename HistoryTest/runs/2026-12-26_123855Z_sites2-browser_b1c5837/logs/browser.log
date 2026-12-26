@@ -1,0 +1,154 @@
+group: browser; commit: b1c58375e0bb43f14cfa91732e8f4992449822c0; changed or untracked files: 0
+started: 2026-12-26T12:38:55Z
+PASS  response carries the content security policy with no unsafe source
+PASS  response carries nosniff, frame denial, a referrer policy and noindex
+PASS  build files, dot-files and paths outside the site are not served
+PASS  the preview server answers only GET and HEAD
+PASS  home at 320 px: no sideways scrolling
+PASS  home at 320 px: every picture loads
+PASS  home at 320 px: no browser error, policy violation or outside request
+PASS  home at 390 px: no sideways scrolling
+PASS  home at 390 px: every picture loads
+PASS  home at 390 px: no browser error, policy violation or outside request
+PASS  home at 768 px: no sideways scrolling
+PASS  home at 768 px: every picture loads
+PASS  home at 768 px: no browser error, policy violation or outside request
+PASS  home at 1024 px: no sideways scrolling
+PASS  home at 1024 px: every picture loads
+PASS  home at 1024 px: no browser error, policy violation or outside request
+PASS  home at 1440 px: no sideways scrolling
+PASS  home at 1440 px: every picture loads
+PASS  home at 1440 px: no browser error, policy violation or outside request
+PASS  home at 1920 px: no sideways scrolling
+PASS  home at 1920 px: every picture loads
+PASS  home at 1920 px: no browser error, policy violation or outside request
+PASS  home at 2560 px: no sideways scrolling
+PASS  home at 2560 px: every picture loads
+PASS  home at 2560 px: no browser error, policy violation or outside request
+PASS  home at 3440 px: no sideways scrolling
+PASS  home at 3440 px: every picture loads
+PASS  home at 3440 px: no browser error, policy violation or outside request
+PASS  models at 320 px: no sideways scrolling
+PASS  models at 320 px: every picture loads
+PASS  models at 320 px: no browser error, policy violation or outside request
+PASS  models at 390 px: no sideways scrolling
+PASS  models at 390 px: every picture loads
+PASS  models at 390 px: no browser error, policy violation or outside request
+PASS  models at 768 px: no sideways scrolling
+PASS  models at 768 px: every picture loads
+PASS  models at 768 px: no browser error, policy violation or outside request
+PASS  models at 1024 px: no sideways scrolling
+PASS  models at 1024 px: every picture loads
+PASS  models at 1024 px: no browser error, policy violation or outside request
+PASS  models at 1440 px: no sideways scrolling
+PASS  models at 1440 px: every picture loads
+PASS  models at 1440 px: no browser error, policy violation or outside request
+PASS  models at 1920 px: no sideways scrolling
+PASS  models at 1920 px: every picture loads
+PASS  models at 1920 px: no browser error, policy violation or outside request
+PASS  models at 2560 px: no sideways scrolling
+PASS  models at 2560 px: every picture loads
+PASS  models at 2560 px: no browser error, policy violation or outside request
+PASS  models at 3440 px: no sideways scrolling
+PASS  models at 3440 px: every picture loads
+PASS  models at 3440 px: no browser error, policy violation or outside request
+PASS  desktop at 320 px: no sideways scrolling
+PASS  desktop at 320 px: every picture loads
+PASS  desktop at 320 px: no browser error, policy violation or outside request
+PASS  desktop at 390 px: no sideways scrolling
+PASS  desktop at 390 px: every picture loads
+PASS  desktop at 390 px: no browser error, policy violation or outside request
+PASS  desktop at 768 px: no sideways scrolling
+PASS  desktop at 768 px: every picture loads
+PASS  desktop at 768 px: no browser error, policy violation or outside request
+PASS  desktop at 1024 px: no sideways scrolling
+PASS  desktop at 1024 px: every picture loads
+PASS  desktop at 1024 px: no browser error, policy violation or outside request
+PASS  desktop at 1440 px: no sideways scrolling
+PASS  desktop at 1440 px: every picture loads
+PASS  desktop at 1440 px: no browser error, policy violation or outside request
+PASS  desktop at 1920 px: no sideways scrolling
+PASS  desktop at 1920 px: every picture loads
+PASS  desktop at 1920 px: no browser error, policy violation or outside request
+PASS  desktop at 2560 px: no sideways scrolling
+PASS  desktop at 2560 px: every picture loads
+PASS  desktop at 2560 px: no browser error, policy violation or outside request
+PASS  desktop at 3440 px: no sideways scrolling
+PASS  desktop at 3440 px: every picture loads
+PASS  desktop at 3440 px: no browser error, policy violation or outside request
+PASS  home, dark theme, 1440 px: text contrast (195 pieces of text judged, 8 on gradients or pictures skipped)
+PASS  home, dark theme, 390 px: text contrast (188 pieces of text judged, 2 on gradients or pictures skipped)
+PASS  home, light theme, 1440 px: text contrast (195 pieces of text judged, 8 on gradients or pictures skipped)
+PASS  home, light theme, 390 px: text contrast (188 pieces of text judged, 2 on gradients or pictures skipped)
+PASS  models, dark theme, 1440 px: text contrast (275 pieces of text judged, 4 on gradients or pictures skipped)
+PASS  models, dark theme, 390 px: text contrast (264 pieces of text judged, 4 on gradients or pictures skipped)
+PASS  models, light theme, 1440 px: text contrast (275 pieces of text judged, 4 on gradients or pictures skipped)
+PASS  models, light theme, 390 px: text contrast (264 pieces of text judged, 4 on gradients or pictures skipped)
+PASS  desktop, dark theme, 1440 px: text contrast (137 pieces of text judged, 1 on gradients or pictures skipped)
+PASS  desktop, dark theme, 390 px: text contrast (125 pieces of text judged, 1 on gradients or pictures skipped)
+PASS  desktop, light theme, 1440 px: text contrast (137 pieces of text judged, 1 on gradients or pictures skipped)
+PASS  desktop, light theme, 390 px: text contrast (125 pieces of text judged, 1 on gradients or pictures skipped)
+PASS  home: the first Tab stop is a visible "skip to the content" link
+PASS  home: after the skip link, the next Tab stop is inside the main content
+PASS  home: the first 40 Tab stops all show a focus ring
+PASS  home: the theme button switches to the light theme and says what it will do next
+PASS  home: the chosen theme is still set after a reload
+PASS  home: a tampered stored theme value is ignored
+PASS  home: the recorded-runs list moves with its buttons
+PASS  home: the recorded-runs list is a focusable, named region
+PASS  home: the recorded run replays to the end
+PASS  home: no browser error while using the controls
+PASS  models: the numbered tabs work with the arrow, Home and End keys
+PASS  models: the pictures of every tab load when the tab is chosen
+PASS  models: the before/after slider has a name and moves with the arrow keys
+PASS  models: 4 sound clips have controls, stay silent until played, load, and show their words
+PASS  models: a question opens with the Enter key
+PASS  models: no browser error while using the controls
+PASS  desktop: the numbered tabs work with the arrow, Home and End keys
+PASS  desktop: the pictures of every tab load when the tab is chosen
+PASS  desktop: the copy button copies the command shown
+PASS  desktop: no browser error while using the controls
+PASS  phone: the menu button opens the menu, says so, and Escape closes it and returns focus
+PASS  phone: header and hero controls are at least 24 by 24 pixels
+PASS  phone: no browser error while using the menu
+PASS  home at 1440 px: every download button shows the release link together with the whole note on what to know first
+PASS  home at 1280 px: every download button shows the release link together with the whole note on what to know first
+PASS  home at 390 px: every download button shows the release link together with the whole note on what to know first
+PASS  home at 360 px: every download button shows the release link together with the whole note on what to know first
+PASS  models at 1440 px: every download button shows the release link together with the whole note on what to know first
+PASS  models at 1280 px: every download button shows the release link together with the whole note on what to know first
+PASS  models at 390 px: every download button shows the release link together with the whole note on what to know first
+PASS  models at 360 px: every download button shows the release link together with the whole note on what to know first
+PASS  desktop at 1440 px: every download button shows the release link together with the whole note on what to know first
+PASS  desktop at 1280 px: every download button shows the release link together with the whole note on what to know first
+PASS  desktop at 390 px: every download button shows the release link together with the whole note on what to know first
+PASS  desktop at 360 px: every download button shows the release link together with the whole note on what to know first
+PASS  home at 320 by 568 px: the note on what to know first starts on the screen and stands above the download link
+PASS  home at 375 by 667 px: the note on what to know first starts on the screen and stands above the download link
+PASS  home at 844 by 390 px: the note on what to know first starts on the screen and stands above the download link
+PASS  home at 1440 px: a jump to any of its 5 sections shows the section from its beginning, just below the header bar
+PASS  home at 390 px: a jump to any of its 5 sections shows the section from its beginning, just below the header bar
+PASS  models at 1440 px: a jump to any of its 10 sections shows the section from its beginning, just below the header bar
+PASS  models at 390 px: a jump to any of its 10 sections shows the section from its beginning, just below the header bar
+PASS  desktop at 1440 px: a jump to any of its 4 sections shows the section from its beginning, just below the header bar
+PASS  desktop at 390 px: a jump to any of its 4 sections shows the section from its beginning, just below the header bar
+PASS  home without scripts at 1440 px: every tab panel and section is shown, the menu links are reachable, no dead buttons
+PASS  home without scripts at 1440 px: no browser error
+PASS  home without scripts at 390 px: every tab panel and section is shown, the menu links are reachable, no dead buttons
+PASS  home without scripts at 390 px: no browser error
+PASS  models without scripts at 1440 px: every tab panel and section is shown, the menu links are reachable, no dead buttons
+PASS  models without scripts at 1440 px: no browser error
+PASS  models without scripts at 390 px: every tab panel and section is shown, the menu links are reachable, no dead buttons
+PASS  models without scripts at 390 px: no browser error
+PASS  desktop without scripts at 1440 px: every tab panel and section is shown, the menu links are reachable, no dead buttons
+PASS  desktop without scripts at 1440 px: no browser error
+PASS  desktop without scripts at 390 px: every tab panel and section is shown, the menu links are reachable, no dead buttons
+PASS  desktop without scripts at 390 px: no browser error
+PASS  home with reduced motion: sections are shown at once and nothing loops
+PASS  models with reduced motion: sections are shown at once and nothing loops
+PASS  desktop with reduced motion: sections are shown at once and nothing loops
+PASS  a path that does not exist gets the styled not-found page with links from the site root
+test-browser.cjs: 148 of 148 passed
+exit 0 (106 s): node sites2/tools/test-browser.cjs --json /tmp/s2run4/browser.json
+finished: 2026-12-26T12:40:41Z
+group browser: commands passed: 1; failed: 0

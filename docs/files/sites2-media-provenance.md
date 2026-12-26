@@ -81,7 +81,8 @@ Notes on specific entries:
 - **`sd21-seed42-*`** come from a run whose verdict is `partial`; the page says so and shows the chip.
 - **`stepcache-strip`** comes from a run whose verdict is `fail` (a caching method that lost too much quality).
   It is published as a negative result on purpose.
-- **`desktop-*`** are the tracked screenshots in `docs/screenshots/`, captured from the running app on Linux.
+- **`desktop-*`** are the tracked screenshots in `docs/screenshots/`, captured from the running app on Linux and
+  added there on 2026-12-09. The desktop page gives that date: change it there when new ones come in.
   They are not artifacts of a `HistoryTest/` run, so the manifest records `source_checked_against_run_manifest:
   false` for them. `desktop-first-run` is shown cropped by the style sheet (upper part); the file is unchanged.
 - **`voice-*`** are the WAV files the speech test runs wrote, unedited.
