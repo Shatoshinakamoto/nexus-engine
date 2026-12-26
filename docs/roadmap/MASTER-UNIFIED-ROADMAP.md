@@ -82,7 +82,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Experience memory and self-learning DB](DB-SELF-LEARNING-PLAN.md) (`LRN-0`..`LRN-11`, `LRN-9b`; 2026-12-09) | 12 | 11 | 0 | 1 | Failure signature deduplication, verified fix recall, signed swarm `share.lessons` bundles ([experience memory](../features/experience-memory.md), [studies](../research/lrn-studies.md)) |
 | [Embodied intelligence databases](EMBODIED-INTELLIGENCE-DB-PLAN.md) (`EMB-0`..`EMB-47`; 2026-12-09) | - | - | - | - | Screen atlas, task ledger, code graph, fact vault, Part 2 embodied faculties & MCP ([embodied databases](../features/embodied-databases.md), [remote hands "I'm here" switch](../features/remote-hands-presence.md), [Part 2 studies](../research/emb-part2-studies.md)) |
 | [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-79`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
-| [Open library](OPEN-LIBRARY-PLAN.md) (`KNOW-13`..`KNOW-27`, `KNOW-15b`, `KNOW-20b`; 2026-12-26) | 17 | 9 | 2 | 6 | Crate `nexus-library` + command: live search of 7 public sources with per-item licence decisions, polite downloads, teaching into catdb, automatic rules, read-only public SQL; runtime `/v1/nexus/library/*` and the desktop Library card; catalogue licence fixes ([open library](../features/open-library.md), [terms record](../files/open-library-terms.md)) |
+| [Open library](OPEN-LIBRARY-PLAN.md) (`KNOW-13`..`KNOW-27`, `KNOW-15b`, `KNOW-20b`; 2026-12-26) | 17 | 9 | 2 | 6 | Crate `nexus-library` + command: live search of 7 public sources with per-item licence decisions, polite downloads, teaching into catdb, automatic rules, read-only public SQL; runtime `/v1/nexus/library/*` and the desktop Library card; catalogue licence fixes ([open library](../features/open-library.md), [command](../commands/nexus-library.md), [terms record](../files/open-library-terms.md), [`library.json`](../configuration/library-json.md)) |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
@@ -137,6 +137,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [Security Log (`docs/SECURITY-LOG.md`)](../SECURITY-LOG.md)
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
 - [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
+- [Runtime flags and settings parity inventory (`CCR-2`)](../security/runtime-flags-settings-inventory.md)
 - [Security and source audit 2026-12-05 (AUD-NEX ids, open findings checklist)](../security/audit-2026-12-05.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
