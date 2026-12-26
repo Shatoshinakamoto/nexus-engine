@@ -76,6 +76,8 @@ The colours are in [style.css](../examples/apps/fullstack-console/style.css).
 - The page measures the time to the first text it gets. The model's first word is earlier, because the runtime checks the
   text in portions before it sends them.
 - A long text that you store with **Ingest into Airlock** stays in the proxy's database file.
+- The page has no field for a secret. If you started the proxy with `NEXUS_MANAGEMENT_TOKEN`, its tool and storage panels get
+  the answer 401.
 - The tool panel only searches and lists. It cannot start a tool, and without a tool gateway the list is empty.
 :::
 

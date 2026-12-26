@@ -61,8 +61,10 @@ When you call the runtime with a program of your own:
 | Message | Cause and fix |
 |---|---|
 | ``Expected request with `Content-Type: application/json` `` (415) | Add this line to the request: `-H "content-type: application/json"` in `curl` |
-| `management token missing or invalid` (401) | The runtime was started with `NEXUS_MANAGEMENT_TOKEN`. Send the same value as `Authorization: Bearer ...` |
-| `cross-origin management call refused` (403) | A web page from another address tried to read or change settings. That is refused on purpose |
+| `management token missing or invalid` (401) | Runtime or proxy was started with `NEXUS_MANAGEMENT_TOKEN`. Send the same value as `Authorization: Bearer ...` |
+| `cross-origin request refused` or `cross-origin management call refused` (403) | A web page from another address made the call. That is refused on purpose |
+| `request with a non-local Host refused` (403) | The program was called under a name that is not this computer. Use `127.0.0.1` or `localhost`. If the name is yours, start the program with that name in `NEXUS_ALLOWED_HOSTS` |
+| An answer from another machine, or 502 although the runtime runs | Your computer uses a web proxy (`http_proxy`), and `curl` sends local questions there too. Add `--noproxy '*'` to the command, or set `NO_PROXY=127.0.0.1,localhost` |
 
 `` version `GLIBC_2.43' not found `` belongs to the public download on older Linux systems. The
 [tutorial for the runtime](../tutorials/run-the-runtime.html) tells you what to do.
@@ -146,7 +148,7 @@ computer, as always in that network.
 - **Kept small.** Per program four files of about 5 MB at most. Files older than 7 days go when the app starts (CWE-400).
 - **The report is built from a fixed list.** A new kind of data does not get into it by accident (CWE-200).
 - **Foreign web pages cannot read the log.** The runtime refuses these requests when they come from a page of another
-  address. Without a management token it also refuses foreign host names (CWE-346).
+  address or use a foreign host name (CWE-346, CWE-350).
 :::
 
 ## What was tested

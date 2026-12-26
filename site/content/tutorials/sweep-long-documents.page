@@ -12,16 +12,15 @@ lab: sweep-modes
 
 :::plain In plain English
 A small model cannot take in a whole book at once. So the program cuts the book into pieces, shows the model the most
-promising one and asks: "Is the answer here? Then copy the sentence that shows it." This is called a **sweep**. It is like
-using the index of a book instead of reading from page one. At the end you have asked a book two questions, seen the proof
-and the cost, and caught the model in a mistake.
+promising one and asks: "Is the answer here? Then copy the sentence that shows it." This is a **sweep**. It is like using the
+index of a book. At the end you have questioned a book, seen the proof and the cost, and caught the model in a mistake.
 :::
 
 ## What you need
 
 - The runtime in a folder `bin`, from [Start the NEXUS runtime](run-the-runtime.html).
-- 1.2 GB of disk space and about 3 GB of free memory for a larger model. The one from that page is too weak.
-- Patience: without a graphics card one answer can take minutes.
+- 1.2 GB of disk space and about 3 GB of free memory for a larger model than on that page.
+- Patience: one answer can take minutes.
 
 | Part | State | How to use it |
 |---|---|---|
@@ -69,17 +68,17 @@ Sent as one chat message, the whole book was refused: "chat prompt exceeds safet
 ::::step Read what it cost
 | Line | Meaning |
 |---|---|
-| `evidence` | The sentence that the model copied. The program found it in the piece named by `slice_id` |
-| `slices_visited`, `slices_total` | One of 115 pieces was read. |
-| `prompt_tokens_total` | The cost: the model read 533 tokens, which are pieces of words |
+| `evidence` | The copied sentence. The program found it in the piece `slice_id` |
+| `slices_visited`, `slices_total` | One of 115 pieces was read |
+| `prompt_tokens_total` | The cost: 533 tokens (pieces of words) went into the model |
 | `unverified_candidate` | An answer whose sentence was not found. It does not count |
 | `status` | `answered`; `exhausted`: all read, no answer; `cycle_limit`: stopped earlier; `in_progress`: you can go on |
 
-One piece was enough because those that share rare words with your question come first.
+One piece was enough: those that share rare words with your question come first.
 ::::
 
 ::::step Catch a wrong answer
-Now ask with the same command: `--question "What is the name of Alice's cat?"`. We got this:
+Ask in the same way: `--question "What is the name of Alice's cat?"`. We got this:
 
 ```text
 "evidence": "The Cat only grinned when it saw Alice. It looked good-natured, she thought: ...",
@@ -105,21 +104,24 @@ So read the sentence, not only the answer.
 ::::step Choose a mode, and stop in between
 | `--mode` | Reads | Good for |
 |---|---|---|
-| `until-answered` (default) | Until an answer is accepted | One fact |
-| `incremental` | One step, then it stops | Deciding after each step |
-| `cycles` | As many steps as you set with `--cycles` | A fixed cost |
-| `full` | Everything, then the most frequent answer | When nothing may be skipped |
+| `until-answered` (default) | Until an answer is accepted, 32 steps at most | One fact |
+| `incremental` | One step | Deciding after each step |
+| `cycles` | The steps you set with `--cycles` | A fixed cost |
+| `full` | Everything, 256 steps at most. The most frequent accepted answer wins | Skipping nothing |
 
-`incremental` can save where it stopped. Here it reads the book from the beginning, four pieces for each step:
+`incremental` can save where it stopped. Here it reads from page one, four pieces for each step:
 
 ```sh
 ./bin/nexus-runtime sweep --model ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --file alice.txt \
-  --question "Which words were printed on the paper label of the little bottle?" \
+  --question "What lay on the little table made of solid glass?" \
   --mode incremental --order sequential --state-out one.json
 ```
 
-The status is `in_progress`. Repeat the command with `--state one.json --state-out two.json` at the end, and it goes on with the
-next four pieces: XXRESULT. The question and the book must be the same as before, and `--state-out` needs a new file name.
+The status is `in_progress`. End the same command with `--state one.json --state-out two.json`, and it goes on with the next
+four pieces.
+
+We got an `unverified_candidate` each time: first "The cat Dinah's saucer of milk.", then "A tiny golden key lay on ...". The second
+is right, but the model copied no sentence. So nothing was accepted.
 ::::
 
 ::::step Ask through the server
@@ -128,27 +130,26 @@ Start the runtime with `./bin/nexus-runtime serve --models-dir ~/models`. In a s
 ```sh
 curl http://127.0.0.1:11436/v1/nexus/sweep/run -H "Content-Type: application/json" -d '{
   "model": "qwen2.5-1.5b-instruct-q4_k_m",
-  "question": "When does Oslo close on Fridays?",
-  "text": "Oslo opens at 07:30. It closes at 18:00, and on Fridays it closes at 16:30."}'
+  "question": "When does the shop close on Fridays?",
+  "text": "Our shop opens at eight in the morning. On Fridays we close at four in the afternoon, so that everybody gets home early."}'
 ```
 
 ```live POST runtime /v1/nexus/sweep/run
 {
   "model": "qwen2.5-1.5b-instruct-q4_k_m",
-  "question": "When does Oslo close on Fridays?",
-  "text": "Oslo opens at 07:30. It closes at 18:00, and on Fridays it closes at 16:30."
+  "question": "When does the shop close on Fridays?",
+  "text": "Our shop opens at eight in the morning. On Fridays we close at four in the afternoon, so that everybody gets home early."
 }
 ```
 
-We got `"answer":null` and `"unverified_candidate":"Oslo closes at 16:30 on Fridays."` That is right. But the model changed the
-sentence while copying it, so the program did not find it in the text and accepted nothing.
+The answer came with its sentence: "On Fridays we close at four in the afternoon, ...".
 ::::
 
 :::honest What does not work well
 - **A real sentence is not a right answer**, as step 4 shows.
 - **Small models fail.** Qwen2.5 0.5B got no answer accepted from this book. In an archived test it was
   [right once in 49 tries](repo:HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md).
-- One book is no measurement. Tests with other models are in [the guide](../learn/sweep-modes.html).
+- One book is no measurement. [The guide](../learn/sweep-modes.html) has larger tests.
 - The PowerShell lines were not run.
 :::
 

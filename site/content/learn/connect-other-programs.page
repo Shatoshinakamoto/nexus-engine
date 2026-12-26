@@ -39,23 +39,24 @@ your program: the address. Instead of a service on the internet it then asks a m
 If the program insists on a key, type any word. NEXUS checks a key only where you set one yourself. As the model name use exactly
 what `http://127.0.0.1:11436/v1/models` lists. An added `:latest` is refused.
 
-If a program does not let you change the address, start the runtime on the port it expects, for example `--port 11434` for Ollama
-or `--port 1234` for LM Studio. The other service must not run at the same time.
+If a program does not let you change the address, start the runtime on the port it expects: `--port 11434` for Ollama, `--port 1234`
+for LM Studio. The other service must not run at the same time.
 
 ## Three doors
 
 - **11436 is the runtime.** It calculates the answer. Start here.
-- **11435 is the proxy.** It understands the OpenAI and the Ollama form. It [shortens long chats](engine.html) and can pass
-  questions to Ollama as well. It does not know the Anthropic, Responses and LM Studio forms.
-- **`/r9` is the 9router**, a part of the proxy that is off until you start it with `NEXUS_ROUTER9=1`. It accepts all
-  forms except those of Ollama and LM Studio. If a model fails, it [moves on to the next](licences-and-routing.html).
+- **11435 is the proxy.** It understands the OpenAI and the Ollama form, [shortens long chats](engine.html) and adds a short text
+  about its own tools. Start it with `--runtime-url http://127.0.0.1:11436`. Otherwise every question goes to Ollama.
+- **`/r9` is the 9router**, a part of the proxy that is off until you start it with `NEXUS_ROUTER9=1`. It accepts the OpenAI,
+  Anthropic, Responses and Gemini forms. If a model fails, it [moves on to the next](licences-and-routing.html). Programs for
+  OpenAI use `http://127.0.0.1:11435/r9/v1`.
 
 ## Which route answers in which form?
 
 | Form | Routes | Runtime | Proxy | 9router (after `/r9`) |
 |---|---|---|---|---|
 | OpenAI chat | `/v1/chat/completions`, `/v1/models` | yes | yes | yes |
-| OpenAI vectors for search | `/v1/embeddings` | yes | no | no |
+| Vectors for search, continuing a text, ranking texts | `/v1/embeddings`, `/v1/completions`, `/v1/rerank` | yes | no | no |
 | Ollama | `/api/chat`, `/api/generate`, `/api/tags`, `/api/show`, `/api/version` | yes | yes | no |
 | Ollama | `/api/embed` (vectors), `/api/ps` (loaded models) | yes | only for models in Ollama | no |
 | Anthropic | `/v1/messages` | switch | no | yes |
@@ -78,27 +79,32 @@ curl -X POST http://127.0.0.1:11436/v1/nexus/dialects -H "Content-Type: applicat
 
 ```json
 {
-  "providers": [{"id": "nexus", "format": "ollama", "base_url": "http://127.0.0.1:11436"}],
+  "providers": [{"id": "nexus", "format": "ollama", "base_url": "http://127.0.0.1:11436", "max_output_tokens": 4096}],
   "combos": [{"name": "local", "strategy": "fallback", "models": ["nexus/my-model"]}],
   "aliases": {"claude-*": "local"}
 }
 ```
 
 `my-model` stands for a name from your model list. Your program uses the model name `local`; the last line does this for all
-names that begin with `claude-`. In the desktop app the page **9router** has ready-made texts to copy. We
-write `"format": "ollama"` on purpose: with `"openai"` the router reported 0 used tokens for a NEXUS runtime in our try.
+names that begin with `claude-`. Keep `max_output_tokens`: Claude Code asks for longer answers than the runtime allows, and
+without this limit it is refused. In the desktop app the page **9router** has texts to copy.
+
+With `"format": "openai"` (address `http://127.0.0.1:11436/v1`) the router reported 0 used tokens in our try. The public
+download still needs that form if your program uses tools.
 
 ## What is different
 
 **Compared with Ollama**
 
-- `/api/generate` continues your text as it stands. It does not add the model's chat form or a `system` text. Use `/api/chat` for questions.
+- `/api/generate` continues your text as it stands, without the model's chat form or a `system` text. Use `/api/chat` for questions.
+- Without `"stream": true` the answer comes in one piece. Ollama sends it in small pieces by default.
 - Of the `options` these count: `num_predict`, `temperature`, `top_k`, `top_p`, `repeat_penalty`, `seed`, `stop`. Others, such
-  as `num_ctx`, are ignored without a message.
-- A question needs the header `Content-Type: application/json`. A short `curl` line does not send it and gets error 415.
-- There is no download through `/api/pull` in a normal start, and no `/api/create`, `/api/delete` or `/api/embeddings`.
+  as `num_ctx`, are ignored without a message. `num_predict` goes up to 4,096. The value -1 for "no limit" is refused.
+- A question needs the header `Content-Type: application/json`. A short `curl` line without it gets error 415.
+- `/api/pull` downloads nothing in a normal start. `/api/create`, `/api/delete` and `/api/embeddings` do not exist.
 - **Thinking.** Some models write down their thoughts first. `"think": false` on `/api/chat` turns that off if the model's own chat
-  form has such a switch, as with Qwen3. Other models ignore it. The levels "low", "medium" and "high" all just mean "on".
+  form has such a switch, as with Qwen3. Other models ignore it. The levels "low", "medium" and "high" all mean "on". The
+  thoughts stand in the answer text, not in a field of their own.
 - **Times.** Answers hold `prompt_eval_duration` (reading) and `eval_duration` (writing) in billionths of a second. The field
   `load_duration` is missing in chats.
 
@@ -106,45 +112,46 @@ The thinking switch, the two times and [tools](tool-calls.html) on `/api/chat` a
 
 **Compared with OpenAI**
 
-- `/v1/chat/completions` has no switch that turns thinking off.
-- More than 4,096 new tokens (word pieces) in one answer are refused, unless the runtime was started with `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`.
-  Then it gives at most 4,096. Qwen Code needs this. A program that names no number gets up to 2,048.
+- `/v1/chat/completions` has no switch that turns thinking off, only a limit, `nexus_max_think_tokens` (newer than the download).
+- More than 4,096 new tokens (word pieces) in one answer are refused, unless you start the runtime with
+  `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`. Then it gives at most 4,096. Claude Code and Qwen Code need this. A program that names no number gets up to 2,048.
 - A streamed answer carries its token counts in a field `nexus_usage`, not in `usage`.
 - The Responses form keeps no history: `previous_response_id` is ignored.
 
 **Compared with LM Studio**
 
-- Chats with memory (`previous_response_id`) work. They stay in memory for an hour and are never written to the disk.
+- Chats with memory (`previous_response_id`) work. They stay in memory for an hour at most and are never written to the disk.
 - `context_length` and the settings for the graphics card are accepted but do nothing.
-- Tool servers (`integrations`), `min_p` and `reasoning` are refused. Models can't be downloaded this way.
+- Tool servers (`integrations`), `min_p`, `reasoning` and downloads are refused.
 - The library does not find NEXUS by itself. Give it the address.
 
-**The 9router with Gemini** passes on text and function calls, but no pictures, no files and none of Google's own tools. Start
-Gemini CLI with `-m local`. With Google's model names the program sends other instructions, and the runtime's content check
-refused them.
+**The 9router with Gemini** passes on text and function calls, but no pictures, no files and none of Google's own tools. Gemini CLI
+reads the address from `GOOGLE_GEMINI_BASE_URL`. Start it with `-m local`. With a Google model name it sends other instructions,
+and the runtime's content check refused them.
 
 ## What was tried
 
 | Program | Way | Result |
 |---|---|---|
-| Claude Code, Codex, Qwen Code | [Straight to the runtime](repo:HistoryTest/runs/2026-12-13_045458Z_dialects-nti100_f1ca5b5/RUN.md), short instructions | All three answered. With Claude Code's full instructions there was no answer within 40 minutes on four processor cores |
-| Claude Code, Codex, Qwen Code, Aider | [Through the 9router](repo:HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) | All could chat. With this small model only Aider wrote a file |
+| Claude Code, Codex, Qwen Code | [Straight to the runtime](repo:HistoryTest/runs/2026-12-13_045458Z_dialects-nti100_f1ca5b5/RUN.md), short instructions | All three answered. With Claude Code's full instructions, no answer within 40 minutes on four processor cores |
+| Claude Code, Codex, Qwen Code, Aider | [Through the 9router](repo:HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) | All could chat. Only Aider wrote a file with this small model, also straight to the runtime |
+| Claude Code | [Through the 9router, model in Ollama](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md) | Wrote a file in 169 seconds |
 | Gemini CLI | [Through the 9router](repo:HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) | Answered after 266 seconds. [An earlier try](repo:HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) failed |
-| Hermes Agent | [Through the 9router](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) | Worked with a model of 3 billion parameters, failed with 1 billion |
+| Hermes Agent | [Through the 9router, model in Ollama](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) | Worked with a model of 3 billion parameters, failed with 1 billion |
 | LM Studio's examples | [Web requests](repo:HistoryTest/runs/2026-12-12_174140Z_lmstudio-api_9992786/RUN.md), [JavaScript library](repo:HistoryTest/runs/2026-12-12_183929Z_lmstudio-sdk_d18d327/RUN.md) | 17 and 21 checks passed. The Python library was not tried |
 
 :::secure How it is kept safe
 - In a normal start, runtime, proxy and 9router answer only on your own computer.
-- The LM Studio form and the 9router do nothing until you switch them on (NIST CM-7).
-- Web pages from the internet can't use LM Studio's library route (CWE-1385).
-- Other programs on your computer can ask freely. With `NEXUS_MANAGEMENT_TOKEN` set, the runtime's
-  management routes need that secret, among them LM Studio's loading and unloading.
+- The Anthropic, Responses and LM Studio forms and the 9router do nothing until you switch them on (NIST CM-7).
+- Web pages from the internet can't use the three programs, so a chat page on a website can't ask your model (CWE-350, CWE-352,
+  CWE-1385). The check on every route is newer than the public download.
+- Other programs on your computer can ask freely. With `NEXUS_MANAGEMENT_TOKEN` set, chat still works without that secret, but
+  the switch above and LM Studio's loading and unloading need it. `NEXUS_ROUTER9_KEY` gives the 9router a key for chat.
 :::
 
 :::honest What does not work yet
-- Coding assistants send very long instructions. A small computer needs minutes for the first answer, and small models often
-  fail at the task itself.
-- For Open WebUI, Continue and other programs not named in the table we have no archived run.
+- Coding assistants send very long instructions. A small computer needs minutes for the first answer, and small models often fail.
+- For Open WebUI, Continue and other programs outside the table we have no archived run.
 - The thinking switch has automatic tests, but no archived run with a real model.
 :::
 
@@ -153,10 +160,12 @@ refused them.
 ```bash
 nexus-runtime serve --models-dir ./models
 curl http://127.0.0.1:11436/v1/models
+NEXUS_ROUTER9=1 nexus-proxy
 ANTHROPIC_BASE_URL=http://127.0.0.1:11435/r9 ANTHROPIC_AUTH_TOKEN=unused claude
 ```
 
-The last line starts Claude Code with the file above. More: [your first chat](../tutorials/first-chat.html).
+Use one terminal window for each program. The last two lines need the file above and are written for Linux and Mac. More:
+[your first chat](../tutorials/first-chat.html).
 
 :::code Where it lives in the code
 [server.rs](repo:crates/nexus-runtime/src/server.rs) (OpenAI and Ollama), [dialects.rs](repo:crates/nexus-runtime/src/dialects.rs)

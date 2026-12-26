@@ -117,7 +117,7 @@ curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/js
 
 | Request | Answer of the model |
 |---|---|
-| Without the line `nexus_catdb` | "As an AI language model, I don't have access to real-time information ..." |
+| Without the field `nexus_catdb` | "As an AI language model, I don't have access to real-time information ..." |
 | With it | "According to the information provided, the Oslo office closes at 16:30 on Fridays." |
 
 The runtime finds the category by counting words and puts its notes before your question. To see them, send `{"op": "context", "db": "notes", "prompt": "..."}` to the address `op`. `{"op": "forget", "db": "notes", "passage_id": 1}`

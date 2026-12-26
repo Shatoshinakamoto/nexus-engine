@@ -1,3 +1,13 @@
+## 2026-12-26 — Example scripts of the public site could send a question through a web proxy
+- **Type:** patch
+- **CVE / CWE / advisory:** none / CWE-200, CWE-150, CWE-754
+- **Severity:** not scored. It needs a computer with `http_proxy` set and no exception for `127.0.0.1`. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `site/examples/scripts/inject.sh` and `site/examples/scripts/stream_chat.py`, the two scripts that the site offers for copying. No NEXUS program uses them.
+- **What changed:** both scripts go around a proxy that is set on the computer (`curl --noproxy '*'`, and an empty `ProxyHandler` in Python). `stream_chat.py` also removes the control characters 0x7F to 0x9F from what it prints, and ends with exit code 1 when the answer breaks off.
+- **Why it is secure now:** the text for a runtime on this computer goes to this computer only (NIST SC-7), and half an answer is not taken for a whole one (CWE-754).
+- **Residual risk:** none known in the two scripts. Other commands on the site use plain `curl`, which follows the proxy setting of the computer; the page "When something goes wrong" says so and names the way out.
+- **Verification:** with a stand-in proxy that writes down what it gets, the question arrived there before the change and nothing after it. `site/tools/test-scripts.sh` passes. Not tried on a Mac.
+
 ## 2026-12-26 — Local services refuse requests of web pages on every route, and the management token covers every change
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-350, CWE-346, CWE-352, CWE-1385, CWE-306, CWE-444; NIST SP 800-53 AC-3, SC-7, AU-2

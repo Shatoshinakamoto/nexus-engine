@@ -117,10 +117,11 @@ nothing there. The numbers in its [table of three routers](benchmark-scores.html
 :::secure How it is kept safe
 - Once you switch the licence check on, it refuses when in doubt: an unknown or conflicting licence does not load, and a
   typing mistake in the list stops every load instead of allowing more (CWE-863, CWE-20).
-- The `nexus-router9` program listens on 127.0.0.1. Any other address needs `NEXUS_ROUTER9_KEY` with at least 16 characters.
+- The `nexus-router9` program listens on 127.0.0.1. Any other address needs two secrets of at least 16 characters:
+  `NEXUS_ROUTER9_KEY` for the model calls and `NEXUS_MANAGEMENT_TOKEN` for status and settings (CWE-306).
 - API keys are never stored in the router's settings, only the name of the environment variable that holds one (CWE-798).
 - Saving in the tab opens a confirmation that lists the servers that can receive your prompts, up to 40 of them (CWE-359).
-- Web pages from other sites can't change the router's settings (CWE-352).
+- Web pages from other sites can't use the router or change its settings (CWE-350, CWE-352).
 :::
 
 ## What was measured

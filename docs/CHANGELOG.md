@@ -1,13 +1,37 @@
-## 2026-12-26 - Public site: old addresses work again
+## 2026-12-26 - Public site: every lab, tutorial and example written from the code, and 13 new guides
+
+### Added
+- **13 new guides** for parts that the site did not mention or only touched: quick decisions, will it run, connect other programs,
+  search by meaning, pictures and sound, the model library, better answers, encryption and signatures, extras of the
+  terminal program, sheets, when something goes wrong, teams, and open knowledge (`site/content/learn/`).
+- **13 new Visual Labs**: audit chain, batching, conversation memory, fit check, graphics card safety, held tool calls, model
+  fusion, private updates, quantised weights, quick decisions, remembered answers, share codes, site learning.
+- `site/examples/scripts/inspect-nexus.mjs` reads the head of a `.nexus`, `.nxm` or `.dbrt` file without a running program.
+
+### Changed
+- **All 41 Visual Labs** show only numbers that are worked out from a rule of named code, with worked examples that the site check
+  runs. The two old engines that drew the same animation with made-up numbers (`_claude_studio.js`, `_gemini_studio.js`) are
+  deleted, and the site check fails for a lab without a spec (`LAB_STRICT` in `site/tools/check.mjs`,
+  [files/site-lab-specs.md](files/site-lab-specs.md)).
+- **All 19 tutorials and 12 examples** are written again. Every step was run with a build of the current source on Linux and shows the
+  real answer; a second reader ran them again. The list of pages that the page check had to skip is empty.
+- 14 more guides follow the code of 26 December. The pages about web addresses, tokens and the router follow the new check on who may call
+  the local services ([features/local-request-gate.md](features/local-request-gate.md)).
+- `site/tools/serve.mjs` does the slash step before the redirects, as the public host does, and a test follows every old
+  address in `site/vercel.json` to a page.
+- `site/tools/browse.mjs --live` opens one page every two seconds and stops after three refusals in a row
+  ([commands/site-browse.md](commands/site-browse.md)).
 
 ### Fixed
 - Old addresses without `.html`, such as `/architecture` or `/wiki`, ended at "not found": the host adds a slash before it
   looks at the redirects, and the redirects did not allow it. `/architecture` also named a page that does not exist. They
   lead to the new pages again ([configuration/site-vercel.md](configuration/site-vercel.md)).
-
-### Changed
-- `site/tools/serve.mjs` does the slash step before the redirects, as the public host does, and a test follows every old
-  address in `site/vercel.json` to a page.
+- The site map listed addresses without `.html`, which the public host answers with "not found". Two tests check that every address
+  in it is a page and that every page has a title and a description. `site/robots.txt` names the site map.
+- Example programs: `inject.sh` and `stream_chat.py` no longer send the question through a web proxy
+  ([SECURITY-LOG.md](SECURITY-LOG.md)). An answer that breaks off is shown as an error in the chat page and in `stream_chat.py`. The
+  console page no longer stops at an empty line of the stream. The sweep page sends the number of cycles that the mode
+  `cycles` needs, and the router page offers the modes and the number of tools that the programs accept.
 
 ## 2026-12-26 - Public site: 22 guides written again from the code
 

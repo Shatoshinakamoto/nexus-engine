@@ -27,7 +27,7 @@ what it can say. You type a few commands into a terminal (the window for typed c
 |---|---|---|
 | Opening GGUF model files as they are | On | Off: `NEXUS_DIRECT_LOAD=0` |
 | Answering other computers | Off | The runtime listens on `127.0.0.1`, which means "this computer only". It refuses a `--host` that others could reach, except with the profile `p2p-ai` |
-| Asking for a secret before settings are changed | Off | Set `NEXUS_MANAGEMENT_TOKEN` before you start it |
+| Asking for a secret before something is changed | Off | Set `NEXUS_MANAGEMENT_TOKEN` before you start it |
 
 ::::step Get the program
 Download the test version `v0.1.0-alpha.4` and unpack it:

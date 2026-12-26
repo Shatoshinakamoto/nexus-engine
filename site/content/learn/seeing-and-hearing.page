@@ -133,7 +133,8 @@ yours.
 mkdir -p ~/models/smolvlm && cd ~/models/smolvlm
 curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/SmolVLM-256M-Instruct-Q8_0.gguf
 curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-256M-Instruct-f16.gguf
-nexus-runtime run SmolVLM-256M-Instruct-Q8_0.gguf --image ~/photo.jpg --prompt "What do you see?" --max-tokens 60
+# keep the "./": without it the program does not find the second file
+nexus-runtime run ./SmolVLM-256M-Instruct-Q8_0.gguf --image ~/photo.jpg --prompt "What do you see?" --max-tokens 60
 ```
 
 We drew a red circle and got: "The image contains a red circle." Use `--audio` and a WAV file with a model that hears.

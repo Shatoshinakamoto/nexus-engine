@@ -39,23 +39,28 @@ answer.
 
 ```mermaid alt="How the runtime decides whether to answer"
 flowchart TD
-    R[Request] --> M{Management route?}
-    M -->|no| C{Origin header from localhost or 127.0.0.1?}
-    C -->|yes or no Origin| A[Answer; browser may read it]
-    C -->|other origin| B[Answer without CORS allow header: the browser hides it from the page]
-    M -->|yes| O{Origin present and not local?}
-    O -->|yes| F[403 cross_origin_refused]
-    O -->|no| T{NEXUS_MANAGEMENT_TOKEN set?}
-    T -->|no| A2[Answer]
-    T -->|yes| K{Bearer token or X-Nexus-Management-Token matches? constant-time}
-    K -->|yes| A2
+    R[Request] --> H{Does Host name this computer?}
+    H -->|no| F1[403 foreign_host_refused]
+    H -->|yes| O{Page of another site, and more than a plain read?}
+    O -->|yes| F2[403 cross_origin_refused]
+    O -->|no| M{Management route, and NEXUS_MANAGEMENT_TOKEN set?}
+    M -->|no| A[Answer]
+    M -->|yes| K{Token sent and right?}
+    K -->|yes| A
     K -->|no| U[401 unauthorized]
 ```
 
-- **Ordinary routes** (chat, embeddings, sweeps, listings) need no token on loopback.
-- **Management routes** change settings or read job and production records. They refuse any foreign `Origin` (403)
-  and, when you start the runtime with `NEXUS_MANAGEMENT_TOKEN` set, every call without that token (401). Send it as
-  `Authorization: Bearer <token>` or `X-Nexus-Management-Token: <token>`. Each route page marks management routes.
+- **Every route** refuses a request whose `Host` is not a name of this computer, and a request of a web page from another
+  site, unless it is a plain `GET` or `HEAD`. A plain read is answered, but without the line that would let the browser
+  show the answer to that page. For a name of your own, for example with a reverse proxy, set `NEXUS_ALLOWED_HOSTS`.
+- **Runtime:** with `NEXUS_MANAGEMENT_TOKEN` set, every route that changes something needs that token, and so do the reads
+  that show stored data. Model calls, and calculations that store nothing, never ask for it. Each route page marks the
+  management routes.
+- **Proxy:** with the token set, every route needs it, reads too. Open stay `/health`, the model calls of the Ollama and
+  OpenAI APIs, and routes that check a secret of their own.
+- **Send the token** as `Authorization: Bearer <token>` or `X-Nexus-Management-Token: <token>`. Without a token set, every
+  program on your computer may call. The details are on the page [who may call the local
+  services](doc:docs/features/local-request-gate.md).
 - **The P2P-AI node profile** (`--profile p2p-ai`) requires a bearer token on every route and may listen beyond
   loopback.
 

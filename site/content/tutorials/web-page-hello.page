@@ -138,12 +138,14 @@ browser then keeps the answer from the page.
 |---|---|
 | `http://127.0.0.1` or `http://localhost`, with any port number | Works |
 | A double click on `index.html` (the address begins with `file:`) | "No model list: Failed to fetch" |
-| A website on the internet, also this one | The browser blocks the answer |
+| A website on the internet, also this one | The browser blocks the list of models, and the runtime refuses the question (403) |
 
 :::secure What this does and does not do
-The runtime names only pages from your own computer as allowed (`is_allowed_localhost_origin` in
-[`server.rs`](repo:crates/nexus-runtime/src/server.rs), NIST SC-7). The browser does the blocking. Other programs on your
-computer do not follow this rule and can ask the runtime freely.
+The runtime names only pages from your own computer as allowed, and the browser keeps every other answer from the page. For
+more than a plain read, such as a question to the model, the runtime does not rely on the browser. It refuses the request
+of a foreign page itself, and every request under a foreign host name (`check_local_request` in
+[`local_gate.rs`](repo:crates/nexus-p2p-profile/src/local_gate.rs), CWE-350, CWE-352, NIST SC-7). This refusal is newer than
+the public download. Other programs on your computer do not follow these rules and can ask the runtime freely.
 :::
 
 ## Make it safer and friendlier
