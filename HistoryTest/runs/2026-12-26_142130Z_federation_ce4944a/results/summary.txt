@@ -1,0 +1,11 @@
+id: 2026-12-26_142130Z_federation_ce4944a
+verdict: pass
+verdict_reason: All eight tests passed with real servers.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 14.0
+commit: ce4944ad2db1ee85c3c3e978a3801be74ce0e370
+machine: cloud

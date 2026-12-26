@@ -133,7 +133,7 @@ uses the old copy of this file, or make a new tag.
   check is about glibc only.
 - Linux files exist for x86-64 only.
 - The workflow has not published a release since the change. Its YAML, the check and the Linux build were tried without
-  GitHub (Test evidence).
+  GitHub (see Tests).
 
 ## Troubleshooting
 
@@ -149,4 +149,8 @@ uses the old copy of this file, or make a new tag.
 
 `tests/test_check_glibc.py` (in the CI job "E2E suite validation"): the check itself, and that this file and
 `claude-desktop.yml` build Linux files on `ubuntu-24.04` and run the check before the first upload.
-@RUNS@
+
+Run of 2026-12-26 in an Ubuntu 24.04 container, outside GitHub:
+[`2026-12-26_142216Z_claude-rust-installer_0392c51`](../../HistoryTest/runs/2026-12-26_142216Z_claude-rust-installer_0392c51/RUN.md):
+the last three Linux steps of `claude-desktop.yml`, with the same check: 0 of 6 installed programs need more than glibc
+2.39. The `publish` job was not run, because that would change a release.
