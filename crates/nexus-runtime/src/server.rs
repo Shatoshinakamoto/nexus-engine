@@ -940,6 +940,64 @@ impl RuntimeAppState {
         }
     }
 
+    /// LTX-E6: unloads chat models that no request holds, least recently used first, until `fits` says that the free
+    /// memory is enough. Pinned models (`NEXUS_RESIDENCY_PIN`) stay. Returns how many were unloaded.
+    ///
+    /// Call it on a blocking thread: it waits for the lock around the loaded models.
+    ///
+    /// # Security
+    /// CWE-362: decided and done under the write lock, so no request can take an engine that is being dropped.
+    /// CWE-400: nothing is unloaded when even all idle models together would not be enough.
+    pub(crate) fn unload_idle_models(&self, fits: &dyn Fn(u64) -> bool) -> usize {
+        let free = crate::media_plan_route::available_now;
+        let mut guard = self.engines.blocking_write();
+        let mut idle = self.residents(&guard);
+        let pinned = self.residency.policy().pinned;
+        idle.retain(|r| !r.in_use && !pinned.contains(&r.name));
+        let all = idle.iter().map(|r| r.bytes).fold(0, u64::saturating_add);
+        if idle.is_empty() || !fits(free().saturating_add(all)) {
+            return 0;
+        }
+        idle.sort_by_key(|r| (r.last_used, r.name.clone()));
+        let mut dropped = 0;
+        for r in idle {
+            if dropped > 0 && fits(free()) {
+                break;
+            }
+            guard.remove(&r.name);
+            self.residency.evicted(&r.name);
+            let _ = self
+                .memory_arbiter
+                .blocking_write()
+                .release(&engine_arbiter_owner(&r.name));
+            crate::ogec_lazy::trim_heap();
+            dropped += 1;
+            // Names are validated model names (no paths, CWE-532).
+            eprintln!(
+                "[nexus-runtime] unloaded idle model {} to make room for a picture",
+                r.name
+            );
+        }
+        dropped
+    }
+
+    /// The loaded chat models as the residency rules see them.
+    fn residents(
+        &self,
+        engines: &HashMap<String, Arc<NexusEngine>>,
+    ) -> Vec<crate::residency::Resident> {
+        engines
+            .iter()
+            .map(|(n, e)| crate::residency::Resident {
+                name: n.clone(),
+                bytes: e.tier_plan().estimated_ram_footprint_bytes,
+                last_used: self.residency.last_used(n),
+                // The cache holds one handle; any other handle is a request in flight.
+                in_use: Arc::strong_count(e) > 1,
+            })
+            .collect()
+    }
+
     /// AR-01: `(loads started, requests that reused another request's load)` since start (tests, diagnostics).
     pub fn load_flight_stats(&self) -> (u64, u64) {
         (
@@ -1034,16 +1092,7 @@ impl RuntimeAppState {
         // the budget. SECURITY: CWE-400 / CWE-770; decided under the engines write lock (CWE-362).
         let policy = self.residency.policy();
         if policy.budget_bytes.is_some() {
-            let residents: Vec<crate::residency::Resident> = guard
-                .iter()
-                .map(|(n, e)| crate::residency::Resident {
-                    name: n.clone(),
-                    bytes: e.tier_plan().estimated_ram_footprint_bytes,
-                    last_used: self.residency.last_used(n),
-                    // The cache holds one handle; any other handle is a request in flight.
-                    in_use: Arc::strong_count(e) > 1,
-                })
-                .collect();
+            let residents = self.residents(&guard);
             let need = arc.tier_plan().estimated_ram_footprint_bytes;
             match policy.plan_evictions(&residents, &clean, need) {
                 Ok(evict) => {

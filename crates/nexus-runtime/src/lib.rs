@@ -390,6 +390,8 @@ pub mod media_turn;
 // LTX-E30 (opt-in, 2026-12-22): the planner around a real SD-Turbo job; off unless NEXUS_MEDIA_PLAN_HOOK is set.
 // Remove this line, media_plan_hook.rs and its one branch in image_produce.rs to drop it.
 pub mod media_plan_hook;
+// LTX-E6 (opt-in with the hook, 2026-12-26): idle engines make room before a picture is refused.
+pub mod media_room;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
 pub mod kv_attention;

@@ -717,6 +717,7 @@ async fn run(
                             steps,
                             seed,
                             preview,
+                            &mut crate::media_room::ServerRoom::new(&st),
                         )?;
                         let sha = slot.as_ref().ok_or("engine-missing")?.model_sha256.clone();
                         return Ok((rgb, sha, Vec::new()));
@@ -749,6 +750,10 @@ async fn run(
                     let px = init_px
                         .as_deref()
                         .ok_or("instruction-editing-needs-a-picture")?;
+                    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                    let _in_use = st
+                        .generator_use
+                        .touch_guard(crate::ogec_lazy::Kind::ImageInstruct);
                     let mut slot = crate::image_instruct_edit::ENGINE
                         .lock()
                         .map_err(|_| "engine-lock-poisoned".to_string())?;
@@ -819,7 +824,7 @@ async fn run(
                     }
                     let _in_use = st
                         .generator_use
-                        .touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
+                        .touch_guard(crate::ogec_lazy::Kind::ImageSdxl);
                     let xreq = xl::SdxlRequest {
                         prompt: &prompt,
                         negative: &negative,
@@ -882,7 +887,7 @@ async fn run(
                             &mut slot,
                             &dir,
                             &sreq,
-                            crate::media_plan_route::available_now(),
+                            &mut crate::media_room::ServerRoom::new(&st),
                         )?;
                         return Ok((out.pixels, out.model_sha256, Vec::new()));
                     }

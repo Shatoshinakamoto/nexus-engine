@@ -166,9 +166,11 @@ pub fn phrases(typed: &str, answer: &str) -> Vec<String> {
         .lines()
         .next()
         .unwrap_or_default()
-        .split([',', ';', '.'])
+        // A full stop ends a phrase only before a space, so the parts of a web address stay together and are refused.
+        .replace(". ", ",")
+        .split([',', ';'])
     {
-        let p = raw.trim().trim_matches(['"', '\'', '*', ' ']);
+        let p = raw.trim().trim_matches(['"', '\'', '*', ' ', '.']);
         let w = words(p);
         let plain = p
             .chars()

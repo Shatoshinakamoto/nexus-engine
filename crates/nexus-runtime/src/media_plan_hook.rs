@@ -34,6 +34,8 @@
 //   - Fail closed: a planner choice the engine cannot serve is an error, never silently another choice; when
 //     the free memory cannot be read the small fallback of `ram_ceiling` is used; a job whose process dies
 //     stays an open attempt and becomes a recorded failure after its deadline.
+//   - LTX-E6: before a refusal counts, idle engines are dropped and the planner is asked again, each step once
+//     (`media_room.rs`).
 //   - CPU only: no GPU is touched (owner GPU rule 2026-12-01).
 // Dependencies: the crate's own planner, SD-Turbo and Sana engines; std. No new dependency.
 // Removal: delete this file, its `pub mod` line and the two branches in `image_produce.rs`.
@@ -48,6 +50,7 @@ use crate::image_diffusion_candle::{
 };
 use crate::image_diffusion_sana::{SanaOutput, SanaPipeline, SanaRequest};
 use crate::media_plan::{self, Attention, Decode, MediaJob, Mode, Options, Outcome, StageTimes};
+use crate::media_room::{Room, Step};
 
 /// The planner's id of SD-Turbo.
 pub const TURBO: &str = "sd-turbo";
@@ -215,33 +218,7 @@ pub fn begin(
     available: u64,
     now_unix: u64,
 ) -> Result<Ticket, String> {
-    // The decoder asked for: the preview's tiny one, the operator's named one, else the full one. The planner
-    // moves from full to banded by itself (the same pixels, less memory); it never moves to the tiny one here.
-    // An engine with one decoder has nothing to choose.
-    let choice = media_plan::engine(ask.engine).is_some_and(|e| !e.decodes.is_empty());
-    let decode = if ask.preview {
-        Some(Decode::Tiny)
-    } else {
-        choice.then(|| ask.decode_named.unwrap_or(Decode::Full))
-    };
-    let job = MediaJob {
-        engine: ask.engine.into(),
-        width: ask.width,
-        height: ask.height,
-        frames: 1,
-        steps: ask.steps,
-        decode,
-        attention: ask.sliced_default.then_some(Attention::Sliced),
-    };
-    let opts = Options {
-        mode: sw.mode,
-        confirmed: sw.confirmed,
-        // SECURITY: the hook never turns a picture into a preview on its own.
-        allow_preview: false,
-        resident: view.decoders_loaded.is_some(),
-        allow_sliced: sw.allow_sliced && view.sliced_available,
-        decoders_loaded: view.decoders_loaded,
-    };
+    let (job, opts) = question(sw, view, ask);
     let mut state = media_plan::State::load(state_path);
     // Attempts whose process died are failures by now.
     let expired = state.recover(now_unix);
@@ -303,6 +280,70 @@ pub fn begin(
     })
 }
 
+/// What the planner is asked about a picture.
+fn question(sw: Switch, view: EngineView, ask: Ask) -> (MediaJob, Options) {
+    // The decoder asked for: the preview's tiny one, the operator's named one, else the full one. The planner
+    // moves from full to banded by itself (the same pixels, less memory); it never moves to the tiny one here.
+    // An engine with one decoder has nothing to choose.
+    let choice = media_plan::engine(ask.engine).is_some_and(|e| !e.decodes.is_empty());
+    let decode = if ask.preview {
+        Some(Decode::Tiny)
+    } else {
+        choice.then(|| ask.decode_named.unwrap_or(Decode::Full))
+    };
+    let job = MediaJob {
+        engine: ask.engine.into(),
+        width: ask.width,
+        height: ask.height,
+        frames: 1,
+        steps: ask.steps,
+        decode,
+        attention: ask.sliced_default.then_some(Attention::Sliced),
+    };
+    let opts = Options {
+        mode: sw.mode,
+        confirmed: sw.confirmed,
+        // SECURITY: the hook never turns a picture into a preview on its own.
+        allow_preview: false,
+        resident: view.decoders_loaded.is_some(),
+        allow_sliced: sw.allow_sliced && view.sliced_available,
+        decoders_loaded: view.decoders_loaded,
+    };
+    (job, opts)
+}
+
+/// [`begin`], and when the job is refused for want of memory: give up what is idle and ask again (LTX-E6).
+///
+/// Parameters as for [`begin`]; `room` tells the free memory and gives idle engines and chat models up.
+///
+/// # Security
+/// CWE-400: each step runs once, so the work before a refusal is bounded: at most three questions, and nothing is
+/// loaded in between. The refusal the caller sees is the last one.
+pub fn begin_with_room(
+    sw: Switch,
+    state_path: &Path,
+    view: EngineView,
+    ask: Ask,
+    room: &mut dyn Room,
+    now_unix: u64,
+) -> Result<Ticket, String> {
+    let mut answer = begin(sw, state_path, view, ask, room.available(), now_unix);
+    for step in [Step::Engines, Step::Models] {
+        if !matches!(&answer, Err(e) if e.starts_with(REFUSED)) {
+            break;
+        }
+        let fits = |available: u64| {
+            let (job, opts) = question(sw, view, ask);
+            media_plan::plan(&job, opts, available, &media_plan::State::load(state_path))
+                .is_ok_and(|p| p.admit)
+        };
+        if room.free(step, &fits) {
+            answer = begin(sw, state_path, view, ask, room.available(), now_unix);
+        }
+    }
+    answer
+}
+
 /// Reports how an admitted job ended. `Finished` makes the job a proof for this machine and, with `times`,
 /// corrects the time estimates; `Failed` records a failure; `Withdrawn` (any error that says nothing about
 /// memory) only closes the attempt.
@@ -343,7 +384,8 @@ fn to_engine(d: Decode) -> VaeDecode {
 ///
 /// Parameters: `sw` the switch ([`switch`]); `state_path` the planner state file; `slot` the server's engine
 /// slot (the caller holds its lock, so one job runs at a time); `dir` the SD-Turbo folder; `prompt`, `width`,
-/// `height`, `steps`, `seed` as for `SdTurbo::generate`; `preview` asks for the tiny decoder.
+/// `height`, `steps`, `seed` as for `SdTurbo::generate`; `preview` asks for the tiny decoder; `room` is the memory
+/// the job may count on ([`crate::media_room`]).
 /// Returns the RGB8 pixels.
 ///
 /// # Errors
@@ -365,6 +407,7 @@ pub fn run_turbo(
     steps: u32,
     seed: u64,
     preview: bool,
+    room: &mut dyn Room,
 ) -> Result<Vec<u8>, String> {
     let view = match slot.as_ref() {
         Some(e) => EngineView {
@@ -390,14 +433,7 @@ pub fn run_turbo(
         decode_named: VaeDecode::env_names_one().then(|| to_plan(VaeDecode::from_env())),
         sliced_default: EngineAttention::from_env() == EngineAttention::Sliced,
     };
-    let ticket = begin(
-        sw,
-        state_path,
-        view,
-        ask,
-        crate::media_plan_route::available_now(),
-        unix_now(),
-    )?;
+    let ticket = begin_with_room(sw, state_path, view, ask, room, unix_now())?;
     let choice = JobChoice {
         decode: Some(to_engine(ticket.decode)),
         attention: Some(if ticket.sliced {
@@ -444,7 +480,7 @@ pub fn run_turbo(
 /// One planned Sana-Sprint job (LTX-E33): plan, load the engine if it is missing, paint, report back.
 ///
 /// Parameters: `sw`, `state_path` and `slot` as for [`run_turbo`]; `dir` the Sana folder; `req` the picture;
-/// `available` the memory that is free now, in bytes ([`crate::media_plan_route::available_now`]).
+/// `room` the memory the job may count on ([`crate::media_room`]).
 ///
 /// # Errors
 /// The request's own refusal first, then `media-plan-refused:...` (nothing was loaded), `media-plan-invalid`, or the
@@ -458,7 +494,7 @@ pub fn run_sana(
     slot: &mut Option<SanaPipeline>,
     dir: &Path,
     req: &SanaRequest<'_>,
-    available: u64,
+    room: &mut dyn Room,
 ) -> Result<SanaOutput, String> {
     req.check()?;
     let view = EngineView {
@@ -475,7 +511,7 @@ pub fn run_sana(
         decode_named: None,
         sliced_default: false,
     };
-    let ticket = begin(sw, state_path, view, ask, available, unix_now())?;
+    let ticket = begin_with_room(sw, state_path, view, ask, room, unix_now())?;
     let mut times = None;
     let mut work = || -> Result<SanaOutput, String> {
         let start = Instant::now();
@@ -812,6 +848,81 @@ mod tests {
         cleanup(&path);
     }
 
+    /// LTX-E6: idle memory is given up in order, each kind once, and only for a job that is refused without it.
+    #[test]
+    fn ltx_e6_idle_memory_is_given_up_once_before_a_refusal() {
+        /// Memory that grows with each step; `models` bytes are known beforehand, as in the server.
+        struct Fake {
+            free: u64,
+            engines: u64,
+            models: u64,
+            asked: Vec<Step>,
+        }
+        impl Room for Fake {
+            fn available(&self) -> u64 {
+                self.free
+            }
+            fn free(&mut self, step: Step, fits: &dyn Fn(u64) -> bool) -> bool {
+                self.asked.push(step);
+                let part = match step {
+                    Step::Engines => &mut self.engines,
+                    Step::Models if fits(self.free + self.models) => &mut self.models,
+                    Step::Models => return false,
+                };
+                let got = std::mem::take(part);
+                self.free += got;
+                got > 0
+            }
+        }
+        let path = scratch("room");
+        let need = SD_TURBO_LAW.need_bytes(&job(512, Decode::Banded, false), false);
+        let want = (need as f64 / CAUTIOUS_FRACTION) as u64 + GIB / 64;
+        let run = |free: u64, engines: u64, models: u64| {
+            let mut r = Fake {
+                free,
+                engines,
+                models,
+                asked: Vec::new(),
+            };
+            let t = begin_with_room(CAUTIOUS, &path, COLD, ask(512), &mut r, NOW);
+            let admitted = t.is_ok();
+            if let Ok(t) = t {
+                finish(t, Outcome::Withdrawn, None);
+            }
+            (admitted, r.asked, r.models)
+        };
+        use Step::{Engines, Models};
+        // Enough memory: nothing is touched.
+        assert_eq!(run(want, GIB, GIB), (true, vec![], GIB));
+        // The idle engines are enough: the chat models stay.
+        assert_eq!(
+            run(want - GIB, GIB, 3 * GIB),
+            (true, vec![Engines], 3 * GIB)
+        );
+        // Both are needed.
+        assert_eq!(
+            run(want - 2 * GIB, GIB, GIB),
+            (true, vec![Engines, Models], 0)
+        );
+        // Not even everything is enough: the chat models are not given up for nothing, and nobody asks twice.
+        assert_eq!(
+            run(want - 3 * GIB, GIB, GIB),
+            (false, vec![Engines, Models], GIB)
+        );
+        // A request outside the engine's limits is no question of memory.
+        let mut r = Fake {
+            free: 64 * GIB,
+            engines: GIB,
+            models: GIB,
+            asked: Vec::new(),
+        };
+        let mut bad = ask(512);
+        bad.width = 513;
+        let e = begin_with_room(CAUTIOUS, &path, COLD, bad, &mut r, NOW).unwrap_err();
+        assert_eq!((e.as_str(), r.asked.len()), ("media-plan-invalid", 0));
+        cleanup(&path);
+    }
+
     #[test]
     fn a_sana_job_without_room_is_refused_before_its_folder_is_opened() {
         let path = scratch("sana");
@@ -825,8 +936,8 @@ mod tests {
             guidance: 4.5,
             seed: 7,
         };
-        let mut run = |req: &SanaRequest<'_>, room| {
-            run_sana(CAUTIOUS, &path, &mut slot, nowhere, req, room).unwrap_err()
+        let mut run = |req: &SanaRequest<'_>, mut room: u64| {
+            run_sana(CAUTIOUS, &path, &mut slot, nowhere, req, &mut room).unwrap_err()
         };
         let sana = |side: u32| MediaJob {
             engine: SANA.into(),

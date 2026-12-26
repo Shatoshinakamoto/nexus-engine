@@ -59,6 +59,10 @@ pub enum Kind {
     ImageMultiStep,
     /// `image_diffusion_sana::ENGINE` (Sana-Sprint, LTX-E31).
     ImageSana,
+    /// `image_diffusion_sdxl::ENGINE` (SDXL). Not covered before 2026-12-26 (LTX-E6): it stayed until a restart.
+    ImageSdxl,
+    /// `image_instruct_edit::ENGINE` (InstructPix2Pix). Covered since the same day.
+    ImageInstruct,
     /// `RuntimeAppState::audio_engine` (MusicGen).
     Music,
     /// `RuntimeAppState::speech_engine` (Parler-TTS tiny) and
@@ -68,10 +72,12 @@ pub enum Kind {
 
 impl Kind {
     /// Every kind, in a fixed order (index into `UseClock`).
-    pub const ALL: [Kind; 5] = [
+    pub const ALL: [Kind; 7] = [
         Kind::ImageTurbo,
         Kind::ImageMultiStep,
         Kind::ImageSana,
+        Kind::ImageSdxl,
+        Kind::ImageInstruct,
         Kind::Music,
         Kind::Speech,
     ];
@@ -82,6 +88,8 @@ impl Kind {
             Kind::ImageTurbo => "image-sd-turbo",
             Kind::ImageMultiStep => "image-sd2-multistep",
             Kind::ImageSana => "image-sana-sprint",
+            Kind::ImageSdxl => "image-sdxl",
+            Kind::ImageInstruct => "image-instruct-pix2pix",
             Kind::Music => "music-musicgen",
             Kind::Speech => "speech-parler",
         }
@@ -94,6 +102,8 @@ impl Kind {
             Kind::Music => 2,
             Kind::Speech => 3,
             Kind::ImageSana => 4,
+            Kind::ImageSdxl => 5,
+            Kind::ImageInstruct => 6,
         }
     }
 }
@@ -261,7 +271,7 @@ fn available_bytes() -> u64 {
 
 /// Returns freed heap pages to the OS after an engine is dropped, so the
 /// release shows in the process's resident memory (glibc keeps them otherwise).
-fn trim_heap() {
+pub(crate) fn trim_heap() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: malloc_trim only walks glibc's own allocator state; 0 = keep no padding.
     unsafe {
@@ -321,6 +331,26 @@ pub fn release_pass(state: &crate::server::RuntimeAppState, policy: &ReleasePoli
         drop(e);
         released += 1;
     }
+    if let Some(e) = take_if_releasable(
+        &crate::image_diffusion_sdxl::ENGINE,
+        Kind::ImageSdxl,
+        clock,
+        policy,
+        avail,
+    ) {
+        drop(e);
+        released += 1;
+    }
+    if let Some(e) = take_if_releasable(
+        &crate::image_instruct_edit::ENGINE,
+        Kind::ImageInstruct,
+        clock,
+        policy,
+        avail,
+    ) {
+        drop(e);
+        released += 1;
+    }
     if let Some(e) = take_if_releasable(&state.audio_engine, Kind::Music, clock, policy, avail) {
         drop(e);
         released += 1;
@@ -350,6 +380,14 @@ pub fn status_json(state: &crate::server::RuntimeAppState) -> serde_json::Value 
             Kind::ImageTurbo => state.image_engine.try_lock().map(|g| g.is_some()).ok(),
             Kind::ImageMultiStep => state.image_sd2_engine.try_lock().map(|g| g.is_some()).ok(),
             Kind::ImageSana => crate::image_diffusion_sana::ENGINE
+                .try_lock()
+                .map(|g| g.is_some())
+                .ok(),
+            Kind::ImageSdxl => crate::image_diffusion_sdxl::ENGINE
+                .try_lock()
+                .map(|g| g.is_some())
+                .ok(),
+            Kind::ImageInstruct => crate::image_instruct_edit::ENGINE
                 .try_lock()
                 .map(|g| g.is_some())
                 .ok(),
