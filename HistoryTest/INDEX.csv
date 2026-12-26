@@ -2876,3 +2876,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0,2026-12-26T19:47:59Z,runtime-nxdb81-formats,127a3d0,603,cloud container,pass,1,0,0,"NXDB-81: prefix files in every KV page format, bytes and times"
 2026-12-26_195505Z_runtime-nxdb81-real_127a3d0,2026-12-26T19:55:05Z,runtime-nxdb81-real,127a3d0,603,cloud container,pass,,,,"NXDB-81: prefix files across a restart on Qwen2.5-Coder 1.5B, all four KV formats"
 2026-12-26_205823Z_runtime-nxdb-crates_6f734d6,2026-12-26T20:58:23Z,runtime-nxdb-crates,6f734d6,603,cloud container,pass,105,0,3,Full nexus-runtime and nexus-embodb tests on the merged NXDB branch
+2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79,2026-12-26T21:00:34Z,runtime-nxdb-real-models,ee57a79,603,cloud container,fail,4,1,0,"Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch"
+2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79,2026-12-26T21:16:40Z,runtime-nxdb-real-cap358,ee57a79,603,cloud container,pass,1,0,0,"CAP-358 real-model test again, with models and scratch on one drive"
