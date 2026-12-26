@@ -40,6 +40,8 @@ path = "src/bin/nexus_docconv.rs"
 required-features = ["docconv"]
 
 [dependencies]
+# Answer check route (CAP-354): the one shared secret scanner, so an answer is checked with the same rules as `nexus pack`.
+nexus-redact.workspace = true
 # NTI-91 / NTI-106: ML-DSA-65 (FIPS 204) keys, the hybrid envelope and owner-only key files, shared with catdb,
 # sitelearn and embodb (crates/nexus-pq-sign; re-exported here as `pq_signing`, `key_file` and `winacl`).
 nexus-pq-sign.workspace = true

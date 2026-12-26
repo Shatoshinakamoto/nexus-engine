@@ -32,6 +32,14 @@
 //            patch (329)                the answer's unified diff applies cleanly to the given old text
 //            constant_time (347)        timing side-channel lint of code in the answer (or `code`)
 //            shapes (351)               matrix shape check of ML code in the answer (or `program`)
+//            secrets (354)              a key, token, password or private key in the answer (nexus-redact scanner)
+//            declassification (390)     a summary may not carry material above the target workspace's clearance
+//            stability (393)            the constant-time verdict on code does not flip under harmless rewrites
+//            out_of_distribution (397)  an input embedding is far from the reference set (confidence is capped)
+//            retry_loop (392)           repeated identical failures trip the retry circuit breaker
+//            log_seal (388)             a Markdown log (the answer) still matches an earlier hash-chain seal
+//            rule_ablation (369)        a memory rule is promoted only if canaries gain with no loss
+//            paths (350)                every file path the answer names exists in the known workspace paths
 //            hidden_characters (X)      Trojan-Unicode: invisible or bidirectional control characters in the answer
 //            deep_op (IX-X deep rows)   runs one record {op, input} of the deep-expansion engines (mux, deriv, sat,
 //                                       regex, copy, contrast, split, ledger, cycles, bisect, sanitize, slop, ports,
@@ -95,6 +103,14 @@ pub const CHECKS: &[&str] = &[
     "patch",
     "constant_time",
     "shapes",
+    "secrets",
+    "declassification",
+    "stability",
+    "out_of_distribution",
+    "retry_loop",
+    "log_seal",
+    "rule_ablation",
+    "paths",
 ];
 
 fn bad(msg: impl Into<String>) -> crate::server::ApiError {
@@ -473,6 +489,177 @@ fn run_check(
                 ),
                 Err(err) => (false, json!({"error": err})),
             }
+        }
+        "secrets" => {
+            // SECURITY: only the NAME of the matched rule is returned, never the secret (CWE-532);
+            // the redacted copy is returned so the caller can show a safe version.
+            let rule = nexus_redact::find_secret(answer);
+            let (clean, n) = nexus_redact::redact_counted(answer);
+            (
+                rule.is_none(),
+                json!({"rule": rule, "redacted_spans": n, "redacted_text": clean}),
+            )
+        }
+        "declassification" => {
+            let sources: Vec<(String, prov::Level)> = serde_json::from_value(
+                input
+                    .get("sources")
+                    .cloned()
+                    .unwrap_or(Value::Array(vec![])),
+            )
+            .map_err(|_| bad("sources must be [[id, public|internal|confidential|secret], ...]"))?;
+            let grants: Vec<prov::DeclassGrant> = serde_json::from_value(
+                input.get("grants").cloned().unwrap_or(Value::Array(vec![])),
+            )
+            .map_err(|_| bad("grants must be [{source_id, to_workspace, max_level}]"))?;
+            let clearance: prov::Level =
+                serde_json::from_value(input.get("clearance").cloned().unwrap_or(json!("public")))
+                    .map_err(|_| bad("clearance must be public|internal|confidential|secret"))?;
+            let target = input.get("target").and_then(Value::as_str).unwrap_or("");
+            if sources.len() > MAX_LIST || grants.len() > MAX_LIST {
+                return Err(bad("too many sources or grants"));
+            }
+            match prov::may_share_summary(&sources, target, clearance, &grants) {
+                Ok(()) => (true, json!({"blocked": []})),
+                Err(b) => (false, json!({"blocked": b})),
+            }
+        }
+        "stability" => {
+            let code = input.get("code").and_then(Value::as_str).unwrap_or(answer);
+            let (stable, flips) = prov::verdict_is_stable(code, &|c| {
+                crate::fourth_mode_traps::lint_constant_time(c)
+                    .map(|f| f.is_empty())
+                    .unwrap_or(false)
+            });
+            (
+                stable,
+                json!({"verdict": "constant_time_lint", "flips": flips}),
+            )
+        }
+        "out_of_distribution" => {
+            let refs: Vec<Vec<f32>> = serde_json::from_value(
+                input
+                    .get("references")
+                    .cloned()
+                    .unwrap_or(Value::Array(vec![])),
+            )
+            .map_err(|_| bad("references must be [[number, ...], ...]"))?;
+            let x: Vec<f32> =
+                serde_json::from_value(input.get("x").cloned().unwrap_or(Value::Null))
+                    .map_err(|_| bad("x must be [number, ...]"))?;
+            let k = input
+                .get("k")
+                .and_then(Value::as_u64)
+                .unwrap_or(3)
+                .clamp(1, 64) as usize;
+            let q = input
+                .get("quantile")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.95);
+            let conf = input
+                .get("confidence")
+                .and_then(Value::as_f64)
+                .unwrap_or(1.0);
+            let g = prov::OodGuard::fit(refs, k, q).map_err(e)?;
+            let (ood, d, c) = g.assess(&x, conf).map_err(e)?;
+            (
+                !ood,
+                json!({"distance": d, "threshold": g.threshold, "capped_confidence": c}),
+            )
+        }
+        "retry_loop" => {
+            let fps = str_list(input, "failures");
+            let max = input
+                .get("max_attempts")
+                .and_then(Value::as_u64)
+                .unwrap_or(5) as u32;
+            let mut b = prov::RetryBreaker::new(max, 100, 10_000);
+            let mut backoffs = Vec::new();
+            let mut tripped = None;
+            for (i, f) in fps.iter().enumerate() {
+                match b.on_failure(f) {
+                    Some(ms) => backoffs.push(ms),
+                    None => {
+                        tripped = Some(i);
+                        break;
+                    }
+                }
+            }
+            (
+                tripped.is_none(),
+                json!({"backoff_ms": backoffs, "tripped_at_failure": tripped}),
+            )
+        }
+        "log_seal" => {
+            let seal: Option<Vec<prov::SealEntry>> = match input.get("seal") {
+                Some(v) => Some(
+                    serde_json::from_value(v.clone())
+                        .map_err(|_| bad("seal must be a list of entries"))?,
+                ),
+                None => None,
+            };
+            match seal {
+                // No earlier seal: return one to keep and compare against later.
+                None => (true, json!({"seal": prov::seal_markdown_log(answer)})),
+                Some(sl) => match prov::verify_markdown_seal(answer, &sl) {
+                    Ok(n) => (true, json!({"new_entries": n})),
+                    Err(m) => (false, json!({"broken": m})),
+                },
+            }
+        }
+        "rule_ablation" => {
+            let rows = input
+                .get("canaries")
+                .and_then(Value::as_array)
+                .ok_or_else(|| bad("canaries must be [{task, active, masked}]"))?;
+            let mut table: BTreeMap<String, (f64, f64)> = BTreeMap::new();
+            for r in rows.iter().take(1000) {
+                let f = |k: &str| r.get(k).and_then(Value::as_f64).unwrap_or(f64::NAN);
+                let t = r
+                    .get("task")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                table.insert(t, (f("active"), f("masked")));
+            }
+            let names: Vec<String> = table.keys().cloned().collect();
+            let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+            let tol = input
+                .get("tolerance")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let d = prov::ablation_gate(
+                &refs,
+                &|t, on| {
+                    table
+                        .get(t)
+                        .map(|v| if on { v.0 } else { v.1 })
+                        .unwrap_or(f64::NAN)
+                },
+                tol,
+            )
+            .map_err(e)?;
+            (d == prov::RulePromotion::Promote, json!({"decision": d}))
+        }
+        "paths" => {
+            let known = crate::fourth_mode_traps::CompletionTrie::new(str_list(input, "known"))
+                .map_err(e)?;
+            // Path-like words: contain a '/' and only path characters.
+            let mut missing = Vec::new();
+            let mut seen = 0usize;
+            for w in answer.split(|c: char| !(c.is_ascii_alphanumeric() || "/._-".contains(c))) {
+                if w.contains('/') && w.len() > 2 {
+                    seen += 1;
+                    let w = w.trim_matches('.');
+                    if !known.is_complete(w) && !missing.contains(&w.to_string()) {
+                        missing.push(w.to_string());
+                    }
+                }
+            }
+            (
+                missing.is_empty(),
+                json!({"paths_seen": seen, "unknown_paths": missing}),
+            )
         }
         "hidden_characters" => {
             let (clean, stripped) = crate::fourth_mode_domains::sanitize_trojan_unicode(answer);

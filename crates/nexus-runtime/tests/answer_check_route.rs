@@ -484,3 +484,131 @@ fn cap351_shapes_over_http() {
         false,
     );
 }
+
+/// CAP-354: through the route, an answer that holds a private key block or a token is flagged and returned redacted.
+#[test]
+fn cap354_secrets_over_http() {
+    expect(
+        "Use the config file and restart.",
+        "secrets",
+        json!({}),
+        true,
+    );
+    let key = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAabcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH\n-----END RSA PRIVATE KEY-----";
+    expect(key, "secrets", json!({}), false);
+    let (_, b) = call(json!({"answer": key, "checks": {"secrets": {}}}), true);
+    assert!(
+        !b["results"]["secrets"]["redacted_text"]
+            .as_str()
+            .unwrap()
+            .contains("MIIEowIB"),
+        "{b}"
+    );
+}
+
+/// CAP-390: through the route, a summary of a secret source is blocked for a lower-cleared workspace unless a grant covers it.
+#[test]
+fn cap390_declassification_over_http() {
+    let base = json!({"sources": [["doc1", "secret"]], "target": "w2", "clearance": "internal"});
+    expect("x", "declassification", base.clone(), false);
+    let mut granted = base;
+    granted["grants"] = json!([{"source_id": "doc1", "to_workspace": "w2", "max_level": "secret"}]);
+    expect("x", "declassification", granted, true);
+}
+
+/// CAP-393: through the route, a constant-time verdict that does not change under harmless rewrites is stable.
+#[test]
+fn cap393_stability_over_http() {
+    expect("fn c(mac: &[u8], t: &[u8]) -> bool {\n    ring::constant_time::verify_slices_are_equal(mac, t).is_ok()\n}\n", "stability", json!({}), true);
+}
+
+/// CAP-397: through the route, an input far from the reference embeddings is flagged out of distribution and its confidence capped.
+#[test]
+fn cap397_out_of_distribution_over_http() {
+    let refs: Vec<Vec<f32>> = (0..20).map(|i| vec![i as f32 * 0.01, 1.0]).collect();
+    expect(
+        "x",
+        "out_of_distribution",
+        json!({"references": refs, "x": [0.05, 1.0]}),
+        true,
+    );
+    expect(
+        "x",
+        "out_of_distribution",
+        json!({"references": refs, "x": [50.0, -9.0], "confidence": 0.9}),
+        false,
+    );
+}
+
+/// CAP-392: through the route, the same failure repeated past the limit trips the retry circuit breaker.
+#[test]
+fn cap392_retry_loop_over_http() {
+    expect(
+        "x",
+        "retry_loop",
+        json!({"failures": ["e1", "e2"], "max_attempts": 5}),
+        true,
+    );
+    expect(
+        "x",
+        "retry_loop",
+        json!({"failures": ["e1", "e1", "e1", "e1", "e1", "e1", "e1", "e1"], "max_attempts": 3}),
+        false,
+    );
+}
+
+/// CAP-388: through the route, a Markdown log (newest entry first, like SECURITY-LOG.md) matches its earlier seal when an entry is added on top, and an edited old entry breaks it.
+#[test]
+fn cap388_log_seal_over_http() {
+    let log = "## 2026-01-01 a\nfirst\n## 2026-01-02 b\nsecond\n";
+    let (s, b) = call(json!({"answer": log, "checks": {"log_seal": {}}}), true);
+    assert_eq!(s, 200, "{b}");
+    let seal = b["results"]["log_seal"]["seal"].clone();
+    expect(
+        &format!("## 2026-01-03 c\nthird\n{log}"),
+        "log_seal",
+        json!({"seal": seal}),
+        true,
+    );
+    expect(
+        "## 2026-01-01 a\nEDITED\n## 2026-01-02 b\nsecond\n",
+        "log_seal",
+        json!({"seal": seal}),
+        false,
+    );
+}
+
+/// CAP-369: through the route, a memory rule is promoted only when canaries gain and none loses.
+#[test]
+fn cap369_rule_ablation_over_http() {
+    expect(
+        "x",
+        "rule_ablation",
+        json!({"canaries": [{"task": "t1", "active": 0.9, "masked": 0.5}, {"task": "t2", "active": 0.7, "masked": 0.7}]}),
+        true,
+    );
+    expect(
+        "x",
+        "rule_ablation",
+        json!({"canaries": [{"task": "t1", "active": 0.9, "masked": 0.5}, {"task": "t2", "active": 0.2, "masked": 0.7}]}),
+        false,
+    );
+}
+
+/// CAP-350: through the route, a file path the answer names that is not in the workspace is flagged.
+#[test]
+fn cap350_paths_over_http() {
+    let known = json!(["src/lib.rs", "docs/README.md"]);
+    expect(
+        "Edit src/lib.rs and docs/README.md.",
+        "paths",
+        json!({"known": known}),
+        true,
+    );
+    expect(
+        "Edit src/made_up.rs now.",
+        "paths",
+        json!({"known": known}),
+        false,
+    );
+}
