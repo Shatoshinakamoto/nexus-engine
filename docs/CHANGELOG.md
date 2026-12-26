@@ -29,6 +29,18 @@
 - The federation tests gave MariaDB 20 seconds and Postgres 10 seconds to start, too little on a busy CI machine. They wait
   up to 120 seconds, try another port when the server ends by itself, and show the end of its log.
 
+## 2026-12-26 - The generated roadmap check list is 1 MB instead of 63 MB
+
+### Changed
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` folds the checked rows of the 16 documents with more than 1,000 rows into one
+  line each, with their number and a SHA-256. Open and partly done rows are all still listed, the totals are the same, and
+  `--check` still fails for each change. The file was over the size at which GitHub warns (50 MB) and would have reached the
+  one at which it refuses a push (100 MB).
+
+### Added
+- `scripts/master-roadmap-inventory.py --full FILE` writes the list with every row
+  ([command page](commands/master-roadmap-inventory.md)).
+
 ## 2026-12-26 - One check for who may call the local services, in front of every route
 
 ### Added

@@ -21,7 +21,8 @@ For the recursively combined inventory, see the [master checklist](MASTER-ROADMA
 and [numerical totals](MASTER-ROADMAP-TOTALS.txt); the [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt)
 records early findings. The inventory counts source entries across linked plans, including overlapping
 and historical work; a source-checked box is not independent proof of implementation. Regenerate or
-check it with `python3 -I scripts/master-roadmap-inventory.py [--check]`.
+check it with `python3 -I scripts/master-roadmap-inventory.py [--check]`. The checked rows of long documents are one line
+each in the list; `--full FILE` writes every row ([command page](../commands/master-roadmap-inventory.md)).
 
 
 ## Implementation status (2026-11-26)
