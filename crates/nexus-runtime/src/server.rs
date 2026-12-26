@@ -1536,6 +1536,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
+    // SECURITY: UIX-14 the picture options name the models and adapters installed here (CWE-200).
+    "/v1/nexus/image/options",
     // SECURITY: the consent records name real people and the purpose they agreed to (UNX-SR-22, CWE-200, CWE-359);
     // found unguarded while adding the child-safety broad-screen switch (2026-12-13).
     "/v1/nexus/media/consent",
@@ -1588,6 +1590,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: UIX-15 deleting an output cannot be undone (CWE-306).
+    "/v1/nexus/gallery/",
     // SECURITY: LM Studio-compatible load, unload and download (NTI-14) change which models sit in memory or
     // on disk (CWE-306, CWE-400). `/api/v1/chat` is inference and stays outside this list, like /v1/chat/completions.
     "/api/v1/models/",
@@ -2985,6 +2989,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/tasks/image",
             post(desktop_task_routes::handle_task_image),
+        )
+        // UIX-14 / UIX-15: what Studio can offer here, and the gallery of what this computer made.
+        .route(
+            "/v1/nexus/image/options",
+            get(desktop_task_routes::handle_image_options),
+        )
+        .route(
+            "/v1/nexus/gallery",
+            get(desktop_task_routes::handle_gallery),
+        )
+        .route(
+            "/v1/nexus/gallery/remove",
+            post(desktop_task_routes::handle_gallery_remove),
+        )
+        .route(
+            "/v1/nexus/gallery/:id",
+            get(desktop_task_routes::handle_gallery_item),
         )
         .route(
             "/v1/nexus/tasks/:task_id",

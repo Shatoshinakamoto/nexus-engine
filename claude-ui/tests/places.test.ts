@@ -23,6 +23,7 @@ const SOURCE: Record<Exclude<Area, "develop">, [file: string, from: string]> = {
   router9: ["Router9", "<Tabs<TabId>"],
   omniroute: ["OmniRoute", 'label="OmniRoute and comparison sections"'],
   activity: ["Activity", 'label="Activity sections"'],
+  studio: ["Studio", 'label="Studio sections"'],
   help: ["Help", 'label="Help sections"'],
   settings: ["Settings", 'description: string }[] = ['],
 };

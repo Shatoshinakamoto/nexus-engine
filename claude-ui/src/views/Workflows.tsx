@@ -24,6 +24,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
+import { ScheduledTasks } from "../components/ScheduledTasks";
 import { SchemaForm } from "../components/SchemaForm";
 import { ComboInput, NumberInput } from "../components/pickers";
 import { useSessions } from "../lib/suggestions";
@@ -1020,7 +1021,7 @@ function DistributedWorkflowsV1() {
 }
 
 export function WorkflowsView() {
-  const [tab, setTab] = useTab<"build" | "v1" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("workflows", "build");
+  const [tab, setTab] = useTab<"build" | "v1" | "saved" | "templates" | "scheduled" | "missions" | "macros" | "loop" | "history">("workflows", "build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
   const open = (wf: SavedWorkflow) => {
@@ -1047,6 +1048,7 @@ export function WorkflowsView() {
           { value: "v1", label: "Distributed v1" },
           { value: "saved", label: "Saved", count: store.items.length },
           { value: "templates", label: "Templates", count: TEMPLATES.length },
+          { value: "scheduled", label: "Scheduled" },
           { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
           { value: "macros", label: "Macros", count: store.macros?.length ?? 0 },
           { value: "loop", label: "Loop Engineering" },
@@ -1054,6 +1056,7 @@ export function WorkflowsView() {
         ]}
       />
       {tab === "build" ? <Builder key={loaded.key} initial={loaded.wf} onRun={recordRun} store={store} save={save} /> : null}
+      {tab === "scheduled" ? <ScheduledTasks /> : null}
       {tab === "v1" ? <DistributedWorkflowsV1 /> : null}
       {tab === "saved" ? <SavedList onLoad={open} store={store} save={save} /> : null}
       {tab === "templates" ? (

@@ -72,12 +72,12 @@ belong to other programs or are not for people. The groups a person would miss a
 | UIX-10 | Goals on Home, search that opens every tab, one pill for services, level chosen at first start (Simple is preselected) | nexus-engine | Every tab can be found; the top bar fits an 880 px window | done 2026-12-26: `lib/goals.ts`, `lib/places.ts`, `tests/places.test.ts` |
 | UIX-11 | Switches in Settings for features that need an environment variable today (ARTEX, Decepticon, 9router, A2A client, SQLite-NX, gateway setup folder, benchmark picks) | nexus-engine | Each has a switch, its secret goes to the key store, and the off state is the default | [ ] |
 | UIX-12 | A test that keeps rule 1: a new bare text box fails until it gets choices or a reason | nexus-engine | The test runs in the normal suite | done 2026-12-26: `tests/text-box-gate.test.ts` |
-| UIX-13 | Jobs screen: everything that runs in the background, with progress, cancel, retry and the result | nexus-engine | A queued picture and a conversion can be followed and stopped there | [ ] |
-| UIX-14 | Pictures: change a picture, instructions in words, what to avoid, adapters (`PAR-G1`, `PAR-G4`) | nexus-engine | What `native-image-editing-and-adapters.md` lists can be done without a terminal | [ ] |
-| UIX-15 | Gallery: results with the settings that made them, "use these settings again", compare, check a file's origin (`PAR-G6`, `BR-25`) | nexus-engine | A picture made yesterday can be made again with one click | [ ] |
+| UIX-13 | Jobs screen: everything that runs in the background, with progress, cancel, retry and the result | nexus-engine | A queued picture and a conversion can be followed and stopped there | done 2026-12-26: Activity › Running, [page](../features/studio-gallery-and-schedules.md) |
+| UIX-14 | Pictures: change a picture, instructions in words, what to avoid, adapters (`PAR-G1`, `PAR-G4`) | nexus-engine | What `native-image-editing-and-adapters.md` lists can be done without a terminal | [ ] in part 2026-12-26: works for pictures that NEXUS made; a picture from outside still needs a screen for its consent record |
+| UIX-15 | Gallery: results with the settings that made them, "use these settings again", compare, check a file's origin (`PAR-G6`, `BR-25`) | nexus-engine | A picture made yesterday can be made again with one click | done 2026-12-26: Studio › Gallery, [page](../features/studio-gallery-and-schedules.md) |
 | UIX-16 | Documents and training data: add, search, see where an answer came from, remove; import and append data sets with their ledger | nexus-engine | Works from files, folders and links, and shows licences | [ ] |
 | UIX-17 | Memory use and growth: reservations, policy, schedules, consolidation | nexus-engine | Limits can be seen and changed with a stepper | [ ] |
-| UIX-18 | Scheduled tasks and an agent builder (`PAR-D4`). Scheduling exists in the terminal (`nexus schedule`, `NTI-63`) | nexus-engine | Add, pause, run now and read the log of a task; unanswered questions show | [ ] |
+| UIX-18 | Scheduled tasks and an agent builder (`PAR-D4`). Scheduling exists in the terminal (`nexus schedule`, `NTI-63`) | nexus-engine | Add, pause, run now and read the log of a task; unanswered questions show | [ ] in part 2026-12-26: Workflows › Scheduled does all of "done when"; the agent builder is open |
 | UIX-19 | Workspaces: a named set of documents, model, tools and instructions (`PAR-C5`) | nexus-engine | Switching a workspace switches what a chat can use, and nothing leaks between two of them | [ ] |
 | UIX-20 | Conversion with your own calibration data and the quality limit shown, with "keep it anyway" recorded (`PAR-L6`, `BR-50`, `UNX-QA-12`) | nexus-engine | A conversion below the limit asks; limits come from measurements | [ ] the gate is built, its numbers are provisional |
 | UIX-21 | Accounts and roles for a shared computer (`PAR-K5`) | nexus-engine | Written design with threat model first; no code before it | [ ] |
@@ -101,9 +101,9 @@ belong to other programs or are not for people. The groups a person would miss a
 | Row | Result |
 |---|---|
 | `PAR-B1`, `PAR-D1`, `PAR-D5` | Built. The map said "done", but its status page showed them as unmarked because no other row names them. The status script now reads the map and names a test for each. |
-| `UNX-RUN-09`, `BR-24`, `BR-25`, `PAR-G1`, `PAR-G4`, `PAR-G6` | Partial. The runtime makes and edits pictures on the processor, with adapters. Open: the graphics card (owner's computer, display rule), and the screens (`UIX-14`, `UIX-15`). Control models and upscalers are refused by name. |
+| `UNX-RUN-09`, `BR-24`, `BR-25`, `PAR-G1`, `PAR-G4`, `PAR-G6` | Partial. The runtime makes and edits pictures on the processor, with adapters. The screens exist since 2026-12-26 (`UIX-14`, `UIX-15`). Open: the graphics card (owner's computer, display rule) and pictures from outside. Control models and upscalers are refused by name. |
 | `UNX-QA-12`, `BR-50`, `PAR-L6` | Partial. The gate holds, asks and records. Open: limits measured on the test corpus, and the screen (`UIX-20`). |
-| `PAR-D4` | Partial. Schedules work in the terminal; the screen is `UIX-18`. |
+| `PAR-D4` | Partial. Schedules work in the terminal and on a screen; the agent builder is open (`UIX-18`). |
 | `PAR-C5`, `PAR-K5` | Not built (`UIX-19`, `UIX-21`). |
 
 ## 6. Security

@@ -11,6 +11,7 @@
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
 import { mockRosterGet } from "./mockRoster";
+import { createStudioDemo } from "./mockStudio";
 import { createMediaRulesDemo } from "./mockMediaRules";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
@@ -338,6 +339,7 @@ export function createMockBridge(): Bridge {
       "GET /nexus/tools 200",
     ].map((line, i) => ({ ts: NOW - (5 - i) * 60_000, service: id, stream: "stdout" as const, line }));
 
+  const studio = createStudioDemo();
   const ok = <T>(data: T, headers: Record<string, string> = {}): CallResult<T> => ({ ok: true, data, headers });
 
   // Per-session folders of the demo (sessionRootSet); kept in memory like the real proxy.
@@ -1123,6 +1125,24 @@ export function createMockBridge(): Bridge {
             max_upload_kbps: 0,
           },
         });
+      // UIX-13..15 demo: made-up entries; delete, stop and try again really change what the next answer shows.
+      case "imageOptions":
+        return ok(studio.options());
+      case "galleryList":
+        return ok(studio.gallery());
+      case "galleryItem":
+      case "galleryVerify":
+      case "galleryRemove": {
+        const r = action === "galleryItem" ? studio.item(b.id) : action === "galleryVerify" ? studio.verify(b.id) : studio.remove(b.id);
+        return r ? ok(r) : studio.lost;
+      }
+      case "jobsList":
+        return ok(studio.jobs());
+      case "jobCancel":
+      case "jobResume": {
+        const r = studio.setJob(b.job_id, action === "jobCancel" ? "cancelled" : "running");
+        return r ? ok(r) : { ok: false, error: "no such job", status: 404, code: "E_UPSTREAM" };
+      }
       case "tasksList":
         return ok({ tasks: [] });
       case "swarmSettingsSet":
@@ -2208,6 +2228,15 @@ export function createMockBridge(): Bridge {
       task: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
     },
     // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
+    schedules: {
+      list: () => delay(studio.schedules.list()),
+      add: (r) => {
+        addAudit("schedules.add", r.folder, "allowed", "Approved in dialog (demo)");
+        return delay(studio.schedules.add(r));
+      },
+      change: (id, action) => delay(studio.schedules.change(id, action)),
+      tick: () => delay(studio.schedules.tick()),
+    },
     usage: {
       summary: (days) =>
         delay({

@@ -1,3 +1,13 @@
+## 2026-12-26 — Scheduled tasks and deleting results in NEXUS Desktop ask outside the web page
+- **Type:** hardening (controls of a new feature)
+- **CVE / CWE / advisory:** none. CWE-862 (a page that schedules or deletes by itself), CWE-22 and CWE-59 (folders, output files), CWE-918 (address of the model), CWE-770 and CWE-400 (number of runs, size of answers), CWE-532 (prompts in stores and logs), CWE-79 (pictures as data)
+- **Severity:** not scored; no known weakness is fixed.
+- **Affected:** `claude-rust/core/src/{schedule_bridge,schedule,describe,endpoints,methods}.rs`, `crates/nexus-runtime/src/{media_output_registry,server/desktop_task_routes}.rs`, `claude-ui/src/{lib/gallery.ts,lib/schedules.ts,components}`. No new dependency.
+- **What changed:** four bridge methods for schedules, four runtime routes for picture options and the gallery, and more fields for picture tasks. Adding a schedule and deleting a result need a yes in the system's own dialog. A scheduled run uses this computer's runtime only, answers every question no, and runs one at a time.
+- **Why it is secure now:** the page can propose but not decide (NIST SP 800-53 AC-3), a folder outside the allowed ones is refused (AC-6), and each added, removed or finished schedule is in the activity log by id (AU-2). Prompt check, picture check, consent for outside pictures and the mark of origin are unchanged.
+- **Residual risk:** the window's own storage holds up to 200 typed prompts until the person clears them. "Also change files in the folder" lets a run write in its folder.
+- **Verification:** refusals, dialogs and hostile bodies in `claude-rust/core` (`schedules_are_added_only_after_the_dialog_and_wait_for_the_runtime`), `claude-ui/tests/{gallery,endpoints,views-bridge}.test.ts` and `crates/nexus-runtime`; browser test with the real Content-Security-Policy and axe-core. Runs: @RUNS@.
+
 ## 2026-12-26 — Tool schemas and lists from services are bounded before NEXUS Desktop draws them
 - **Type:** hardening (controls of a new feature)
 - **CVE / CWE / advisory:** none. CWE-20 and CWE-400 (large or malformed lists and schemas), CWE-1321 (names such as `__proto__`), CWE-1333 (typed text as a pattern), CWE-79 (text shown as text), CWE-78 (starting a service)

@@ -1,3 +1,21 @@
+## 2026-12-26 - NEXUS Desktop: gallery, picture changes, running work and scheduled tasks
+
+### Added
+- Studio › Gallery: finished pictures, sounds, clips and texts. Open, compare two, use the settings again, save, check the
+  origin, delete ([page](features/studio-gallery-and-schedules.md), `UIX-15`).
+- Studio › Create: change a picture that NEXUS made, by strength or in words, with what to avoid, sampler and style add-ons
+  (`UIX-14`, in part).
+- Activity › Running: one list of everything the runtime does in the background, with Stop and Try again (`UIX-13`).
+- Workflows › Scheduled: add, pause, run now, remove and read the log of tasks the agent does alone (`UIX-18`, in part).
+- Runtime routes `GET /v1/nexus/image/options`, `GET /v1/nexus/gallery`, `GET /v1/nexus/gallery/:id` and
+  `POST /v1/nexus/gallery/remove`.
+
+### Changed
+- A scheduled run keeps the agent's closing sentence, and moves the next time on before it starts.
+
+### Fixed
+- The examples of `nexus schedule` used an address ending in `/v1`, and the agent adds `/v1` itself, so those runs could not reach the model.
+
 ## 2026-12-26 - NEXUS Desktop: pick instead of type, and start from what you want to do
 
 ### Added

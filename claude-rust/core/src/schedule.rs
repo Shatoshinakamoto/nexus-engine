@@ -19,7 +19,9 @@
 //! - CWE-367/CWE-59: the file is written atomically into an owner-only folder; ids are CSPRNG hex and checked.
 //! - The endpoint key is never stored: it comes from NEXUS_API_KEY in the environment of the scheduler (CWE-256).
 //!
-//! Dependencies: serde_json; crate::agent_cli (run, Approver), crate::fsutil, crate::rng.
+//! UIX-18: NEXUS Desktop lists, adds and runs the same schedules (crate::schedule_bridge) through [`run_one`].
+//!
+//! Dependencies: serde_json; crate::agent_cli (run, Approver), crate::work_loop, crate::fsutil, crate::rng.
 
 use std::path::{Path, PathBuf};
 
@@ -35,7 +37,10 @@ pub const MAX_RUNS: usize = 50;
 pub const MIN_EVERY: u64 = 300;
 /// Longest interval (seconds).
 pub const MAX_EVERY: u64 = 30 * 86_400;
-const MAX_FILE: usize = 4 << 20;
+/// Characters of a run's own report that are kept.
+pub const MAX_SUMMARY: usize = 1000;
+/// 64 schedules with 50 runs of at most 50 questions and one report each must fit.
+const MAX_FILE: usize = 64 << 20;
 
 /// One recorded run.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +52,8 @@ pub struct RunRecord {
     /// Questions asked during the run; all were answered "no" because nobody was there.
     pub unanswered: Vec<String>,
     pub error: Option<String>,
+    /// UIX-18: what the model reported at the end (untrusted text, cut to [`MAX_SUMMARY`] characters).
+    pub summary: String,
 }
 
 /// One schedule.
@@ -92,7 +99,7 @@ fn is_id(s: &str) -> bool {
 impl RunRecord {
     fn to_json(&self) -> Value {
         json!({"at": self.at, "session": self.session, "finished": self.finished, "steps": self.steps,
-               "unanswered": self.unanswered, "error": self.error})
+               "unanswered": self.unanswered, "error": self.error, "summary": self.summary})
     }
     fn from_json(v: &Value) -> RunRecord {
         let s = |k: &str| {
@@ -117,6 +124,11 @@ impl RunRecord {
                 })
                 .unwrap_or_default(),
             error: s("error"),
+            summary: v
+                .get("summary")
+                .and_then(Value::as_str)
+                .map(|x| x.chars().take(MAX_SUMMARY).collect())
+                .unwrap_or_default(),
         }
     }
 }
@@ -268,6 +280,17 @@ impl ScheduleStore {
         self.save(&all)
     }
 
+    /// Makes a schedule due at once (the desktop's "Run now", UIX-18). A paused one is refused: resume it first.
+    pub fn set_due(&self, id: &str, now: u64) -> Result<(), String> {
+        let mut all = self.load()?;
+        let s = all.iter_mut().find(|s| s.id == id).ok_or("no such schedule")?;
+        if s.paused {
+            return Err("the schedule is paused; resume it first".into());
+        }
+        s.next_at = now;
+        self.save(&all)
+    }
+
     pub fn remove(&self, id: &str) -> Result<(), String> {
         let mut all = self.load()?;
         let before = all.len();
@@ -279,27 +302,105 @@ impl ScheduleStore {
     }
 
     /// Runs every due, unpaused schedule once through `run` (which performs one agent run and returns its record),
-    /// records the result and moves `next_at` on by whole intervals (missed runs are not stacked up). Returns the
-    /// ids that ran. The file is re-read after each run so a pause made meanwhile is kept.
+    /// and records the result. `next_at` moves on by whole intervals (missed runs are not stacked up). Returns the
+    /// ids that ran. The file is re-read around each run so a pause made meanwhile is kept.
+    ///
+    /// The time moves on BEFORE the run starts, so `nexus schedule loop` and NEXUS Desktop (UIX-18) working on the same
+    /// file do not both run a schedule, and one that crashes the program is not started again at once (CWE-367, CWE-400).
     pub fn run_due(&self, now: u64, run: &mut dyn FnMut(&Schedule) -> RunRecord) -> Result<Vec<String>, String> {
-        let due: Vec<Schedule> = self.load()?.into_iter().filter(|s| s.due(now)).collect();
+        let due: Vec<String> = self.load()?.into_iter().filter(|s| s.due(now)).map(|s| s.id).collect();
         let mut ran = Vec::new();
-        for s in due {
+        for id in due {
+            let mut all = self.load()?;
+            // Paused, removed or taken by another program since the list was made: leave it.
+            let Some(cur) = all.iter_mut().find(|x| x.id == id && x.due(now)) else { continue };
+            let missed = now.saturating_sub(cur.next_at) / cur.every_secs;
+            cur.next_at += (missed + 1) * cur.every_secs;
+            let s = cur.clone();
+            self.save(&all)?;
             let rec = run(&s);
             let mut all = self.load()?;
-            if let Some(cur) = all.iter_mut().find(|x| x.id == s.id) {
+            if let Some(cur) = all.iter_mut().find(|x| x.id == id) {
                 cur.runs.push(rec);
                 if cur.runs.len() > MAX_RUNS {
                     let extra = cur.runs.len() - MAX_RUNS;
                     cur.runs.drain(..extra);
                 }
-                let missed = now.saturating_sub(cur.next_at) / cur.every_secs;
-                cur.next_at += (missed + 1) * cur.every_secs;
                 self.save(&all)?;
-                ran.push(s.id.clone());
+                ran.push(id);
             }
         }
         Ok(ran)
+    }
+}
+
+/// One agent run of a schedule, with the same rules as a manual `nexus` run (moved here from the `nexus` program so that
+/// NEXUS Desktop uses the same code, UIX-18). The session is saved under `<cli_dir>/sessions` and can be resumed.
+///
+/// # Security
+/// [`Unattended`] answers every question "no" (NIST AC-3); the endpoint key comes only from `NEXUS_API_KEY` (CWE-256);
+/// commands never get the network; `log` receives the agent's progress lines.
+pub fn run_one(cli_dir: &Path, s: &Schedule, at: u64, log: &mut dyn std::io::Write) -> RunRecord {
+    use crate::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore};
+    let failed = |error: String| RunRecord {
+        at,
+        session: None,
+        finished: false,
+        steps: 0,
+        unanswered: Vec::new(),
+        error: Some(error),
+        summary: String::new(),
+    };
+    let sessions = SessionStore::new(cli_dir.join("sessions"));
+    let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+    let mut m = match crate::work_loop::HttpModel::new(&s.endpoint, &s.model, key, 2048) {
+        Ok(m) => m,
+        Err(e) => return failed(e),
+    };
+    let Some(mode) = Mode::parse(&s.mode) else { return failed("bad mode".into()) };
+    let spec = AgentSpec {
+        task: s.task.clone(),
+        root: PathBuf::from(&s.root),
+        mode,
+        max_steps: s.max_steps as usize,
+        project_id: None,
+        command_timeout_secs: 300,
+        check: s.check.clone(),
+        show_answers: false,
+        sandbox: Sandbox::Auto,
+        allow_net: false,
+        persona: None,
+        plan_files: false,
+        challenge: None,
+    };
+    let id = SessionStore::new_id().ok();
+    let meta = id.as_ref().map(|id| SessionMeta {
+        id: id.clone(),
+        task: s.task.clone(),
+        root: s.root.clone(),
+        mode: s.mode.clone(),
+        endpoint: s.endpoint.clone(),
+        model: s.model.clone(),
+        check: s.check.clone(),
+        created: at,
+        updated: at,
+    });
+    let mut state = AgentState::default();
+    let mut ap = Unattended::default();
+    let mut save = |st: &AgentState| {
+        if let Some(m) = &meta {
+            let _ = sessions.save(m, st);
+        }
+    };
+    let out = agent_cli::run_state_tools(&spec, &mut m, &mut ap, None, log, &mut state, &mut save, None);
+    RunRecord {
+        at,
+        session: id,
+        finished: state.report.finished,
+        steps: state.report.steps,
+        unanswered: ap.asked,
+        error: out.err(),
+        summary: state.report.summary.chars().take(MAX_SUMMARY).collect(),
     }
 }
 
@@ -477,6 +578,7 @@ mod tests {
                     steps: rep.steps,
                     unanswered: ap.asked,
                     error: None,
+                    summary: rep.summary,
                 },
                 Err(e) => RunRecord {
                     at: 1000,
@@ -485,6 +587,7 @@ mod tests {
                     steps: 0,
                     unanswered: ap.asked,
                     error: Some(e),
+                    summary: String::new(),
                 },
             }
         };
@@ -506,6 +609,28 @@ mod tests {
         // Missed runs are not stacked: one run, next time moves past now.
         assert_eq!(st.run_due(100_000, &mut runner).unwrap().len(), 1);
         assert!(st.load().unwrap()[0].next_at > 100_000);
+        // UIX-18: "Run now" makes it due, but never while it is paused; the time moves on before the run starts.
+        st.set_paused(&id, true, 200_000).unwrap();
+        assert!(st.set_due(&id, 200_000).is_err());
+        st.set_paused(&id, false, 200_000).unwrap();
+        st.set_due(&id, 200_000).unwrap();
+        let mut second = |_: &Schedule| panic!("another program must not start the same run");
+        let mut first = |s: &Schedule| {
+            assert!(st.load().unwrap()[0].next_at > 200_000);
+            assert!(st.run_due(200_000, &mut second).unwrap().is_empty());
+            RunRecord {
+                at: 200_000,
+                session: None,
+                finished: true,
+                steps: s.runs.len(),
+                unanswered: vec![],
+                error: None,
+                summary: "x".repeat(MAX_SUMMARY + 5),
+            }
+        };
+        assert_eq!(st.run_due(200_000, &mut first).unwrap(), vec![id.clone()]);
+        let last = st.load().unwrap()[0].runs.last().unwrap().clone();
+        assert_eq!(last.summary.len(), MAX_SUMMARY, "the report is cut when it is read back");
         st.remove(&id).unwrap();
         assert!(st.load().unwrap().is_empty());
         assert!(st.remove(&id).is_err());

@@ -665,6 +665,14 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "tasksList",
   "taskGet",
   "taskCancel",
+  "imageOptions",
+  "galleryList",
+  "galleryItem",
+  "galleryVerify",
+  "galleryRemove",
+  "jobsList",
+  "jobCancel",
+  "jobResume",
   "networkTrainingGet",
   "networkTrainingSet",
   "generationsGet",
@@ -716,6 +724,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   { model: "tiny", action: "delete", update_id: "ab".repeat(32), path: "/etc/passwd" }, { model: "tiny", action: "add", path: "/tmp/x.nxu" },
   { model: "tiny", action: "chain", update_id: "cd".repeat(32) }, { action: "__proto__" }, { action: ["enable"] }, { action: "ENABLE" },
   { model: "tiny", enabled: true, publish: true, require_dp: false, extra: 1 },
+  // UIX-13..15 bodies: an output id and a job id, refused ones (traversal, upper case, too long, a non-string), and a
+  // picture request whose outside picture and consent id must be dropped.
+  { id: "out_0123456789abcdef", path: "/etc/passwd" }, { id: "out_../../../etc/pw" }, { id: "OUT_0123456789ABCDEF" }, { id: ["out_0123456789abcdef"] },
+  { job_id: `job_${"a1".repeat(12)}`, extra: 1 }, { job_id: "job_../scan" },
+  { prompt: "a", task: "change", init_output_id: "out_0123456789abcdef", strength: 0.4, init_image_base64: "AAAA", consent_id: "c", adapters: [{ name: "ink", weight: 0.8 }] },
   // catdb bodies: allowed operations, refused ones (unknown, prototype name, non-string, wrong case), and extra keys
   // (a path) that must be dropped.
   { op: "teach", db: "notes", category: "science/space", text: "orbit", source: "x", path: "/etc/passwd" },

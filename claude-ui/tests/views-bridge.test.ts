@@ -388,6 +388,11 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.a2a.directory("gw"),
     bridge.a2a.task({ action: "get", agent: "gw", taskId: "run_1" }),
     bridge.usage.summary(7),
+    // UIX-18 scheduled tasks.
+    bridge.schedules.list(),
+    bridge.schedules.add({ task: "List what is new", folder: "/home/x/notes", every: "1d", mode: "plan" }),
+    bridge.schedules.change("0123456789ab", "pause"),
+    bridge.schedules.tick(),
     bridge.code.run("python", "print(1)"),
     // NTI-78 browser agent.
     bridge.browse.start({ task: "Find the opening hours", hosts: ["example.com"] }),

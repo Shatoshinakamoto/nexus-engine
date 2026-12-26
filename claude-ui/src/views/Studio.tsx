@@ -7,8 +7,7 @@
  * Inputs: the person's prompt / text; runtime task chunks (`start`, `chunk`, `done` lines of the OGEC stream).
  * Outputs: `musicStart` / `speechStart` / `imageStart` runtime tasks; audio through the speakers; the picture; the
  *          runtime's stored output record.
- * OGEC-14 (2026-12-07): an Image card (SD-Turbo) with the decoder choice: "Quick preview" (TAESD tiny decoder, about
- *          3x faster per 512 px picture end to end on a cloud CPU, lower detail) or "Full quality".
+ * OGEC-14, UIX-14, UIX-15: the Image card is components/PictureMaker.tsx and the Gallery tab components/Gallery.tsx.
  * Security:
  *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
  *    labels the stream AI-generated and stores a signed, marked WAV (EU AI Act Art. 50, OGEC-SR-5); this page shows
@@ -21,28 +20,27 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, Field, KeyValues, Page, Segmented, TextArea } from "../components/ui";
+import { Badge, Button, Callout, Card, Field, KeyValues, Page, Segmented, Tabs, TextArea } from "../components/ui";
+import { Gallery } from "../components/Gallery";
 import { NeedsService } from "../components/NeedsService";
+import { PictureMaker } from "../components/PictureMaker";
 import { ComboInput, NumberInput } from "../components/pickers";
 import { SEEDS, VOICES, numberChoices } from "../lib/pickers";
 import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
 import {
   audioParts,
-  IMAGE_SIDES,
-  imageBody,
-  imagePart,
-  imageProblem,
   joinPcm,
   musicProblem,
   pcmFromBase64,
   speechBody,
   speechProblem,
   type AudioChunk,
-  type ImageDecode,
   type SpeechEngine,
 } from "../lib/desktopTasks";
 import { listenForSpeech, type Listener } from "../lib/bargeIn";
 import { useBridge } from "../lib/bridge-context";
+import { rememberMade, type PictureForm } from "../lib/gallery";
+import { useTab } from "../lib/places";
 import { useApp } from "../lib/store";
 
 /** Float samples for Web Audio from 16-bit PCM. */
@@ -198,7 +196,14 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
   const playback = useLivePlayback(task, live);
   const problem = kind === "music" ? musicProblem(prompt, seconds) : speechProblem(prompt, voice, engine, speed);
   const running = task.view?.state === "running";
-  const { start } = audioParts(task.chunks);
+  const { start, done } = audioParts(task.chunks);
+
+  // UIX-15: the gallery shows what was typed for a clip (kept in this window only, lib/gallery.ts).
+  const madeId = (done?.output as Record<string, unknown> | undefined)?.id;
+  const sent = useRef("");
+  useEffect(() => {
+    if (madeId) rememberMade(madeId, { prompt: sent.current });
+  }, [madeId]);
 
   /** Ends barge-in listening and closes the microphone window in the shell. */
   const stopListening = () => {
@@ -236,6 +241,7 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
 
   const go = () => {
     if (problem) return;
+    sent.current = prompt;
     const seedN = /^\d{1,15}$/.test(seed.trim()) ? Number(seed.trim()) : undefined;
     if (kind === "music") {
       void task.start("musicStart", { prompt, duration_secs: Number(seconds), ...(seedN !== undefined ? { seed: seedN } : {}) }, "Music");
@@ -321,104 +327,42 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
   );
 }
 
-/** OGEC-14: the Image card (SD-Turbo) with the quick-preview decoder toggle. */
-function ImageGenerator() {
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
-  const task = useRuntimeTask();
-  const [prompt, setPrompt] = useState("a lighthouse on a cliff at sunset, oil painting");
-  const [decode, setDecode] = useState<ImageDecode>("preview");
-  const [side, setSide] = useState<number>(512);
-  const [steps, setSteps] = useState("");
-  const [seed, setSeed] = useState("");
-  const problem = imageProblem(prompt, steps);
-  const running = task.view?.state === "running";
-  const picture = imagePart(task.chunks);
-  const out = picture?.output ?? {};
-
-  const go = () => {
-    if (problem) return;
-    const seedN = /^\d{1,15}$/.test(seed.trim()) ? Number(seed.trim()) : undefined;
-    void task.start("imageStart", imageBody(prompt, side, decode, steps, seedN), "Image");
-  };
-  /** Same prompt and seed at full quality: the same picture with the full decoder. */
-  const redoFull = () => {
-    if (!picture || picture.seed === null) return;
-    setDecode("full");
-    void task.start("imageStart", imageBody(prompt, side, "full", steps, picture.seed), "Image");
-  };
-
-  return (
-    <Card title="Image" subtitle="SD-Turbo on this computer. Quick preview decodes about 3x faster with less detail; the same seed at full quality gives the finished picture">
-      <NeedsService to="make pictures" />
-      <div className="stack">
-        <Field label="Describe the picture" htmlFor="studio-image-prompt" hint="Up to 2000 characters">
-          <TextArea id="studio-image-prompt" rows={2} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-        </Field>
-        <Segmented
-          label="Decoder"
-          value={decode}
-          onChange={setDecode}
-          options={[
-            { value: "preview", label: "Quick preview" },
-            { value: "full", label: "Full quality" },
-          ]}
-        />
-        <Segmented
-          label="Size"
-          value={String(side)}
-          onChange={(v) => setSide(Number(v))}
-          options={IMAGE_SIDES.map((n) => ({ value: String(n), label: `${n} px` }))}
-        />
-        <div className="grid cols-2">
-          <Field label="Steps (optional)" htmlFor="studio-image-steps" hint="1 to 4; empty is 1">
-            <NumberInput id="studio-image-steps" placeholder="1" value={steps} onChange={(e) => setSteps(e.target.value)} min={1} max={4} step={1} choices={[{ value: "1", detail: "Fastest" }, { value: "2" }, { value: "3" }, { value: "4", detail: "Finest" }]} />
-          </Field>
-          <Field label="Seed (optional)" htmlFor="studio-image-seed" hint="The same seed and prompt give the same picture">
-            <NumberInput id="studio-image-seed" placeholder="random" value={seed} onChange={(e) => setSeed(e.target.value)} min={0} step={1} choices={SEEDS} />
-          </Field>
-        </div>
-        {problem ? <span className="small muted">{problem}</span> : null}
-        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Button variant="primary" icon="play" busy={task.busy} disabled={!runtimeUp || !!problem || running} onClick={go}>
-            Make picture
-          </Button>
-          <Button icon="refresh" disabled={running || !picture || picture.decode !== "preview" || picture.seed === null} onClick={redoFull}>
-            Full quality, same seed
-          </Button>
-          <Button icon="stop" disabled={!running} onClick={() => void task.cancel()}>
-            Stop
-          </Button>
-          {picture ? <Badge tone="info">AI-generated</Badge> : null}
-          {picture ? <Badge tone={picture.decode === "preview" ? "warn" : "ok"}>{picture.decode === "preview" ? "Preview" : "Full quality"}</Badge> : null}
-        </div>
-        <TaskStatus task={task} label="Image" showResult={false} />
-        {picture ? <img src={picture.src} alt={`Generated picture: ${prompt}`} width={side} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} /> : null}
-        {picture ? (
-          <KeyValues
-            items={[
-              ["Seed", picture.seed === null ? "?" : String(picture.seed)],
-              ...(typeof out.id === "string" ? ([["Output record", out.id]] as [string, string][]) : []),
-              ...(typeof out.backend === "string" ? ([["Made with", out.backend]] as [string, string][]) : []),
-            ]}
-          />
-        ) : null}
-      </div>
-    </Card>
-  );
-}
-
 /** The Studio page. */
 export function StudioView() {
+  const [tab, setTab] = useTab<"create" | "gallery">("studio", "create");
+  const [preset, setPreset] = useState<{ key: number; form: PictureForm } | null>(null);
   return (
     <Page title="Studio" description="Make music, speech and pictures on this computer with the native NEXUS runtime. Everything is labelled AI-generated and the runtime keeps a signed copy.">
-      <Callout tone="info" title="Models">
-        Music needs musicgen-small; speech needs vits-ljs (fast voice) or parler-tts-tiny (described voice) in the runtime's models folder
-        (scripts/real/fetch_models.py fetches them under their licences). Pictures need sd-turbo plus the image safety classifier, and taesd for
-        the quick preview. Without them the runtime says so and makes nothing.
-      </Callout>
-      <Generator kind="music" />
-      <Generator kind="speech" />
-      <ImageGenerator />
+      <Tabs
+        label="Studio sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "create", label: "Create" },
+          { value: "gallery", label: "Gallery" },
+        ]}
+      />
+      {tab === "gallery" ? (
+        <Gallery
+          onUse={(form) => {
+            setPreset((p) => ({ key: (p?.key ?? 0) + 1, form }));
+            setTab("create");
+          }}
+        />
+      ) : null}
+      {/* Kept while the gallery is open, so a running clip or picture and the filled-in form are not lost. */}
+      <div hidden={tab !== "create"}>
+        <div className="stack">
+          <Callout tone="info" title="Models">
+            Music needs musicgen-small; speech needs vits-ljs (fast voice) or parler-tts-tiny (described voice) in the runtime's models folder
+            (scripts/real/fetch_models.py fetches them under their licences). Pictures need sd-turbo plus the image safety classifier, and taesd for
+            the quick preview. Longer runs, things to avoid and style add-ons use stable-diffusion-2-1; changing a picture in words uses instruct-pix2pix. Without them the runtime says so and makes nothing.
+          </Callout>
+          <PictureMaker preset={preset} />
+          <Generator kind="music" />
+          <Generator kind="speech" />
+        </div>
+      </div>
     </Page>
   );
 }

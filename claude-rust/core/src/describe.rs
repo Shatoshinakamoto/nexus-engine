@@ -1156,6 +1156,15 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 },
             )
         }
+        // UIX-15: deleting a finished picture, sound or text from the gallery.
+        "galleryRemove" => req(
+            act,
+            body,
+            quote_value(b.get("id"), 80),
+            "Delete this from the gallery?".into(),
+            vec!["The file and its record are removed from this computer for good. Copies you saved elsewhere stay.".into()],
+            "Delete",
+        ),
         "generationsSet" => {
             let action = b.get("action").and_then(Value::as_str).unwrap_or("");
             let (title, detail, allow): (&str, &str, &str) = match action {

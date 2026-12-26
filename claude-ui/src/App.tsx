@@ -9,6 +9,7 @@
  */
 
 import { Suspense, lazy, useCallback, useEffect, useState, type ComponentType } from "react";
+import { useScheduleClock } from "./lib/scheduleClock";
 import { useBridge } from "./lib/bridge-context";
 import { handleChatEvent, newConversation } from "./lib/chat";
 import { getState, navigate, pushAudit, pushLog, setApprovals, setState, toast, upsertService, useApp, type Conversation, type LedgerDay, type ViewId } from "./lib/store";
@@ -104,6 +105,7 @@ export function App() {
   const setupDone = useApp((s) => s.config?.setupDone);
   const setupOpen = useApp((s) => s.setupOpen);
   useTheme();
+  useScheduleClock();
 
   useEffect(() => {
     const off = bridge.events.on((e) => {

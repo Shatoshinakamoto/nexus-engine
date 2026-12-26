@@ -544,29 +544,11 @@ export function joinPcm(audio: AudioChunk[]): Int16Array {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Image (OGEC-14)
+// Image (OGEC-14; the form and its request body are in lib/gallery.ts, UIX-14)
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** How the picture's latents become pixels: the quick TAESD preview decoder or the engine's full decoder. */
 export type ImageDecode = "preview" | "full";
-
-/** Picture sides Studio offers (SD-Turbo makes multiples of 64 up to 768; 512 is its native size). */
-export const IMAGE_SIDES = [256, 384, 512] as const;
-
-/** A plain-words problem with the image form, or `null` when it can be sent (the runtime checks again). */
-export function imageProblem(prompt: string, steps: string): string | null {
-  if (!prompt.trim() || prompt.length > 2000) return "Describe the picture in 1 to 2000 characters.";
-  if (steps.trim() && !/^[1-4]$/.test(steps.trim())) return "Steps is a whole number from 1 to 4.";
-  return null;
-}
-
-/** The request body for `imageStart`. Only documented fields; numbers already checked by `imageProblem`. */
-export function imageBody(prompt: string, side: number, decode: ImageDecode, steps: string, seed?: number): Record<string, unknown> {
-  const body: Record<string, unknown> = { prompt, width: side, height: side, decode };
-  if (steps.trim()) body.steps = Number(steps.trim());
-  if (seed !== undefined) body.seed = seed;
-  return body;
-}
 
 /** The finished picture in an `imageStart` task's chunks. */
 export interface ImagePart {

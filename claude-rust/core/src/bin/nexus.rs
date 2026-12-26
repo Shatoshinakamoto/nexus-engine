@@ -1050,10 +1050,10 @@ fn team_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
 /// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
 ///
 /// Security: nobody is at the terminal during a scheduled run, so every question is answered no and recorded
-/// (claude_rust_core::schedule::Unattended; NIST AC-3); the endpoint key only from NEXUS_API_KEY (never stored,
+/// (claude_rust_core::schedule::run_one; NIST AC-3); the endpoint key only from NEXUS_API_KEY (never stored,
 /// CWE-256); schedules live in the owner-only data folder; ids are checked before use (CWE-22).
 fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
-    use claude_rust_core::schedule::{self, RunRecord, Schedule, ScheduleStore, Unattended};
+    use claude_rust_core::schedule::{self, Schedule, ScheduleStore};
     let fail = |m: &str| {
         eprintln!("nexus schedule: {m}");
         ExitCode::from(2)
@@ -1080,43 +1080,7 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => fail(&e),
     };
-    let sessions = SessionStore::new(cli_dir.join("sessions"));
-    let mut runner = |s: &Schedule| -> RunRecord {
-        let at = now();
-        let rec = |session, finished, steps, unanswered, error| RunRecord { at, session, finished, steps, unanswered, error };
-        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
-        let mut m = match HttpModel::new(&s.endpoint, &s.model, key, 2048) {
-            Ok(m) => m,
-            Err(e) => return rec(None, false, 0, vec![], Some(e)),
-        };
-        let Some(mode) = Mode::parse(&s.mode) else { return rec(None, false, 0, vec![], Some("bad mode".into())) };
-        let spec = AgentSpec {
-            task: s.task.clone(),
-            root: PathBuf::from(&s.root),
-            mode,
-            max_steps: s.max_steps as usize,
-            project_id: None,
-            command_timeout_secs: 300,
-            check: s.check.clone(),
-            show_answers: false,
-            sandbox: Sandbox::Auto,
-            allow_net: false,
-            persona: None,
-            plan_files: false,
-            challenge: None,
-        };
-        let id = SessionStore::new_id().ok();
-        let meta = id.as_ref().map(|id| SessionMeta { id: id.clone(), task: s.task.clone(), root: s.root.clone(), mode: s.mode.clone(), endpoint: s.endpoint.clone(), model: s.model.clone(), check: s.check.clone(), created: at, updated: at });
-        let mut state = AgentState::default();
-        let mut ap = Unattended::default();
-        let mut save = |st: &AgentState| {
-            if let Some(m) = &meta {
-                let _ = sessions.save(m, st);
-            }
-        };
-        let out = agent_cli::run_state_tools(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None);
-        rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
-    };
+    let mut runner = |s: &Schedule| schedule::run_one(&cli_dir, s, now(), &mut io::stderr());
     match sub {
         "-h" | "--help" => {
             print!("{usage}");

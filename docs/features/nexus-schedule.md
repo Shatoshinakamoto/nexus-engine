@@ -21,6 +21,7 @@ you to answer later.
 - Each run is a normal `nexus` session (saved; resumable with `nexus --resume SESSION`) with an **unattended
   approver**. The run record keeps time, session id, finished, steps, the questions answered no (≤ 50), and errors;
   the last 50 runs are kept.
+  Since 2026-12-26 it also keeps the agent's closing sentence (at most 1,000 characters).
 - The next run time moves forward by whole intervals: missed runs are not stacked.
 - `list`, `log ID`, `pause ID`, `resume ID`, `rm ID`.
 
@@ -39,7 +40,7 @@ Local only: there is no remote trigger and no network listener.
 ## 4. How to use it
 
 ```bash
-nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder \
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434 --model qwen2.5-coder \
   --root ~/projects/site --mode plan "list outdated dependencies and their advisories in REPORT.md"
 crontab -e   # */10 * * * * nexus schedule run-due
 nexus schedule log 3f9a1c2b7d4e   # see refused questions, then: nexus --resume <session>
@@ -57,7 +58,9 @@ None new.
   everything under it). Between the atomic rename and the ACL change there is a short window in which the file has
   the folder's ACL; a replacement in that window is owned by the other account and refused on the next load. Keep
   `--nexus-data-dir` on a drive only you can write to.
-- No desktop panel yet (Develop tab follow-up with `NTI-88`).
+- `--endpoint` is the server's address without `/v1`; the agent adds the path itself.
+- NEXUS Desktop shows and starts the same schedules under Workflows › Scheduled
+  ([page](studio-gallery-and-schedules.md)). There only the runtime of this computer is used.
 
 ## 7. Troubleshooting
 

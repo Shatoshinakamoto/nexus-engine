@@ -733,6 +733,11 @@ impl Bridge {
             // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
             "usage.summary" => self.usage_summary(&p).await,
             "code.run" => self.code_run(&p).await,
+            // UIX-18: scheduled tasks (native dialog to add one; runs answer every question no).
+            "schedules.list" => self.schedules_list().await,
+            "schedules.add" => self.schedules_add(&p).await,
+            "schedules.change" => self.schedules_change(&p).await,
+            "schedules.tick" => self.schedules_tick().await,
             // NTI-78: the browser agent from the desktop (native "Start" and per-action dialogs, one run).
             "browse.start" => self.browse_start(&p).await,
             "browse.status" => self.browse_status().await,
@@ -2133,6 +2138,9 @@ mod a2a_bridge;
 // NTI-88 / NTI-89: usage.summary and code.run.
 #[path = "usage_run_bridge.rs"]
 mod usage_run_bridge;
+// UIX-18: the Scheduled tasks screen; remove with its four match arms to drop it.
+#[path = "schedule_bridge.rs"]
+mod schedule_bridge;
 // NTI-78: browser agent runs (nexus-browse --approval-pipe); remove with its three match arms to drop it.
 #[path = "browse_bridge.rs"]
 mod browse_bridge;
@@ -2937,6 +2945,7 @@ mod tests {
                 "quorumsDelete" => json!({"quorum_id": "quorum-1"}),
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 "generationsSet" => json!({"model": "tiny", "action": "disable"}),
+                "galleryRemove" => json!({"id": "out_0123456789abcdef"}),
                 "mediaSafeguardsToggle" => json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}),
                 "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify" => {
                     json!({"job_id": "wf-1"})
@@ -4950,6 +4959,58 @@ mod tests {
         std::env::remove_var("NEXUS_A2A_RUNTIME");
         // Remove still works with A2A off.
         assert_eq!(s.ok("a2a.agent", json!({"action": "remove", "name": "gw"})).await["ok"], true);
+    }
+
+    /// UIX-18: a schedule is saved only after the native dialog, which shows the folder and the task; due ones wait for
+    /// the runtime; the window can pause, resume and remove but never name an address.
+    #[tokio::test]
+    async fn schedules_are_added_only_after_the_dialog_and_wait_for_the_runtime() {
+        let s = setup("bridge-schedules", vec![]);
+        let project = s.dir.join("notes");
+        std::fs::create_dir_all(&project).unwrap();
+        let add = json!({"task": "List what is new", "folder": project.to_string_lossy(), "model": "tiny", "every": "1d", "mode": "plan", "now": true});
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]));
+        s.answers(Some(false));
+        assert_eq!(s.ok("schedules.add", add.clone()).await["ok"], false);
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]), "a no saves nothing");
+        let mut far = add.clone();
+        far["folder"] = json!("/");
+        assert_eq!(code(&s.ok("schedules.add", far).await), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        let r = s.ok("schedules.add", add).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let id = r["id"].as_str().unwrap().to_string();
+        let l = s.ok("schedules.list", json!({})).await;
+        assert_eq!(l["schedules"][0]["model"], "tiny");
+        assert!(l["schedules"][0]["endpoint"].as_str().unwrap().starts_with("http://127.0.0.1:"));
+        // Due now, but the runtime is down: nothing starts and no failed run is recorded.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Stopped;
+        let t = s.ok("schedules.tick", json!({})).await;
+        assert_eq!((t["started"].clone(), t["waiting"].clone()), (json!(0), json!("runtime")), "{t}");
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"][0]["runs"], json!([]));
+        let change = |a: &str| json!({"id": id, "action": a});
+        assert_eq!(s.ok("schedules.change", change("pause")).await["ok"], true);
+        assert_eq!(code(&s.ok("schedules.change", change("runNow")).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("schedules.change", change("resume")).await["ok"], true);
+        for bad in [json!({"id": "../../etc/pa", "action": "remove"}), json!({"id": id, "action": "edit"}), json!({})] {
+            assert_eq!(code(&s.ok("schedules.change", bad).await), "E_BAD_REQUEST");
+        }
+        // Running again: the run goes on in the background and its result (here: nobody answers on that port) is kept.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Running;
+        assert_eq!(s.ok("schedules.change", change("runNow")).await["started"], 1);
+        let mut run = Value::Null;
+        for _ in 0..200 {
+            run = s.ok("schedules.list", json!({})).await["schedules"][0]["runs"][0].clone();
+            if !run.is_null() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(run["finished"], false, "{run}");
+        assert!(run["error"].is_string(), "{run}");
+        assert_eq!(s.ok("schedules.tick", json!({})).await["started"], 0, "the next one is a day away");
+        assert_eq!(s.ok("schedules.change", change("remove")).await["ok"], true);
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]));
     }
 
     #[tokio::test]

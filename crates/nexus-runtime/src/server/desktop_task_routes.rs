@@ -1333,11 +1333,23 @@ pub(super) async fn handle_task_speech(
     }
 }
 
-/// `POST /v1/nexus/tasks/image` body (OGEC-14): text-to-image for Studio's Image page.
+/// One adapter of an image task: its name in `<models>/image-adapters/` and how strongly it works.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ImageTaskAdapter {
+    name: String,
+    #[serde(default)]
+    weight: Option<f64>,
+}
+
+/// `POST /v1/nexus/tasks/image` body (OGEC-14, UIX-14): the pictures of Studio's Image card.
+#[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ImageTaskRequest {
     prompt: String,
+    /// `create` (the default), `change` (start from a picture) or `instruct` (say what to change).
+    #[serde(default)]
+    task: Option<String>,
     #[serde(default)]
     width: Option<u32>,
     #[serde(default)]
@@ -1349,6 +1361,269 @@ pub(super) struct ImageTaskRequest {
     /// `"preview"` (TAESD tiny decoder) or `"full"` (the engine's decoder, the default).
     #[serde(default)]
     decode: Option<String>,
+    /// The picture to start from: one of this runtime's own outputs (`out_...`). A picture from outside needs a consent
+    /// record and stays with `POST /v1/nexus/image/generate`.
+    #[serde(default)]
+    init_output_id: Option<String>,
+    /// `change`: 0.05 (almost the same) to 1.0 (almost new).
+    #[serde(default)]
+    strength: Option<f64>,
+    /// What to avoid (multi-step model).
+    #[serde(default)]
+    negative_prompt: Option<String>,
+    /// How closely the words are followed (multi-step model and `instruct`).
+    #[serde(default)]
+    guidance: Option<f64>,
+    /// `instruct`: how much of the picture is kept, 1.0 to 5.0.
+    #[serde(default)]
+    picture_guidance: Option<f64>,
+    #[serde(default)]
+    sampler: Option<String>,
+    #[serde(default)]
+    adapters: Vec<ImageTaskAdapter>,
+}
+
+/// Samplers the native backends have; any other name is refused instead of silently running UniPC.
+const IMAGE_SAMPLERS: [&str; 2] = ["DDIM", "UniPC"];
+
+/// Turns an image task into the request of `image_produce`, or a named refusal.
+///
+/// Security: every choice is an allow-list and a field that the chosen task cannot use is refused by name, so nothing a
+/// person set is dropped without a word (CWE-20). Sizes, steps, guidance, prompt length and adapter files are checked by
+/// `image_produce` for the model that will run.
+fn image_request(
+    req: ImageTaskRequest,
+) -> std::result::Result<crate::image_produce::ImageRequest, String> {
+    use crate::image_produce::{ImageRequest, InitSource};
+    let preview = image_decode_choice(req.decode.as_deref())
+        .ok_or("decode-invalid: use \"preview\" or \"full\"")?;
+    let task = req.task.as_deref().unwrap_or("create");
+    if !matches!(task, "create" | "change" | "instruct") {
+        return Err("task-invalid: use \"create\", \"change\" or \"instruct\"".into());
+    }
+    let init = match (task, req.init_output_id) {
+        ("create", None) => None,
+        ("create", Some(_)) => return Err("a new picture does not start from another one".into()),
+        (_, None) => return Err("choose the picture to change".into()),
+        (_, Some(id)) if crate::media_output_registry::is_valid_output_id(&id) => {
+            Some(InitSource::Output(id))
+        }
+        _ => return Err("output-id-invalid".into()),
+    };
+    // SECURITY: only the plain text-to-image path has a tiny decoder, adapters, a sampler and an avoid text (CWE-20).
+    if task != "create" && !req.adapters.is_empty() {
+        return Err("adapters-need-multistep-text-to-image".into());
+    }
+    if task == "change"
+        && (req.negative_prompt.is_some() || req.guidance.is_some() || req.sampler.is_some())
+    {
+        return Err("changing a picture takes no avoid text, guidance or sampler".into());
+    }
+    if task == "instruct" && preview {
+        return Err("preview-needs-sd-turbo".into());
+    }
+    if task != "instruct" && req.picture_guidance.is_some() {
+        return Err("picture_guidance is for instructions only".into());
+    }
+    if task != "change" && req.strength.is_some() {
+        return Err("strength is for changing a picture only".into());
+    }
+    if req
+        .sampler
+        .as_deref()
+        .is_some_and(|s| !IMAGE_SAMPLERS.contains(&s))
+    {
+        return Err("sampler-invalid: use \"DDIM\" or \"UniPC\"".into());
+    }
+    if req.adapters.len() > crate::image_lora::MAX_ADAPTERS {
+        return Err("adapters-cap-hit".into());
+    }
+    Ok(ImageRequest {
+        prompt: req.prompt,
+        width: req.width.unwrap_or(512),
+        height: req.height.unwrap_or(512),
+        steps: req.steps,
+        seed: req.seed,
+        consent_id: None,
+        init,
+        strength: req.strength.unwrap_or(0.6),
+        negative: req.negative_prompt.filter(|n| !n.trim().is_empty()),
+        guidance: req.guidance,
+        sampler: req.sampler,
+        preview,
+        instruct: (task == "instruct").then(|| {
+            req.picture_guidance
+                .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE)
+        }),
+        adapters: req
+            .adapters
+            .into_iter()
+            .map(|a| (a.name, a.weight.unwrap_or(1.0)))
+            .collect(),
+    })
+}
+
+/// `GET /v1/nexus/image/options` (UIX-14): what the picture card can offer on this computer: which models are
+/// installed, the adapters, and the limits, so the window shows choices instead of asking a person to know names.
+///
+/// Security: names and sizes only, never a path (CWE-200); in `MANAGEMENT_READ_EXACT` like the other lists of files.
+pub(super) async fn handle_image_options(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let dir = state.models_dir.clone();
+    let checked = state.content_gate.read().await.has_image_classifier();
+    let v = tokio::task::spawn_blocking(move || {
+        use crate::{
+            image_diffusion_candle as turbo, image_diffusion_sd as multi,
+            image_instruct_edit as edit,
+        };
+        let t = turbo::find_sd_dir(&dir);
+        serde_json::json!({
+            "ok": true,
+            "models": {
+                "turbo": t.is_some(),
+                "preview": t.as_deref().is_some_and(|sd| turbo::find_tiny_decoder(sd).is_ok()),
+                "multistep": multi::find_sd2_multistep_dir(&dir).is_some(),
+                "instruct": edit::find_dir(&dir).is_some(),
+                "sdxl": crate::image_produce::sdxl_enabled()
+                    && crate::image_diffusion_sdxl::find_sdxl_dir(&dir).is_some(),
+                "safety_check": checked,
+            },
+            "adapters": crate::image_lora::list_installed(&dir)
+                .into_iter()
+                .map(|(name, bytes)| serde_json::json!({ "name": name, "bytes": bytes }))
+                .collect::<Vec<_>>(),
+            "samplers": IMAGE_SAMPLERS,
+            "limits": {
+                "min_side": turbo::MIN_SIDE, "max_side": turbo::MAX_SIDE,
+                "turbo_steps": turbo::MAX_STEPS, "steps": multi::MAX_SD_STEPS,
+                "guidance": multi::MAX_GUIDANCE, "picture_guidance": edit::MAX_IMAGE_GUIDANCE,
+                "adapters": crate::image_lora::MAX_ADAPTERS,
+            },
+        })
+    })
+    .await;
+    match v {
+        Ok(v) => Json(v).into_response(),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the picture options could not be read",
+        ),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Gallery (UIX-15): what this computer made
+// ---------------------------------------------------------------------------------------------------------------
+
+/// Most records one gallery answer lists (newest first); `total` says how many there are.
+const MAX_GALLERY: usize = 200;
+/// Largest file the gallery hands to the window: base64 of it stays below the shell's 8 MiB answer cap.
+const MAX_GALLERY_BYTES: usize = 5 * 1024 * 1024;
+
+/// `GET /v1/nexus/gallery`: the live outputs, newest first, and how many are locked away after a revoked consent.
+///
+/// Security: records only (ids, digests, model names); a prompt was never stored (UNX-SR-22, CWE-200).
+pub(super) async fn handle_gallery(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let dir = state.models_dir.clone();
+    let v = tokio::task::spawn_blocking(move || {
+        let mut live = crate::media_output_registry::list_outputs(&dir);
+        let total = live.len();
+        live.reverse();
+        live.truncate(MAX_GALLERY);
+        serde_json::json!({
+            "ok": true,
+            "outputs": live,
+            "total": total,
+            "quarantined": crate::media_output_registry::list_quarantined(&dir).len(),
+        })
+    })
+    .await;
+    match v {
+        Ok(v) => Json(v).into_response(),
+        Err(_) => refuse(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the gallery could not be read",
+        ),
+    }
+}
+
+/// `GET /v1/nexus/gallery/:id`: one output with its bytes in base64 (the window speaks JSON only).
+///
+/// Security: the registry checks the id (CWE-22) and the stored digest (NIST SI-7); the media type comes from the
+/// file name this program wrote, never from a client (CWE-79); the size is capped (CWE-400).
+pub(super) async fn handle_gallery_item(
+    State(state): State<Arc<RuntimeAppState>>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Response {
+    let dir = state.models_dir.clone();
+    let r =
+        tokio::task::spawn_blocking(move || crate::media_output_registry::read_output(&dir, &id))
+            .await;
+    match r {
+        Ok(Ok((_, bytes))) if bytes.len() > MAX_GALLERY_BYTES => {
+            refuse(StatusCode::PAYLOAD_TOO_LARGE, "output-too-large-to-show")
+        }
+        Ok(Ok((rec, bytes))) => {
+            let mime = match rec.file_name.rsplit('.').next() {
+                Some("png") => "image/png",
+                Some("gif") => "image/gif",
+                Some("wav") => "audio/wav",
+                _ => "text/plain",
+            };
+            Json(serde_json::json!({
+                "ok": true, "output": rec, "mime": mime,
+                "base64": crate::image_produce::base64_encode(&bytes),
+            }))
+            .into_response()
+        }
+        Ok(Err(e)) => gallery_refusal(&e),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "read-task-failed"),
+    }
+}
+
+/// `POST /v1/nexus/gallery/remove` body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct GalleryRemove {
+    id: String,
+}
+
+/// `POST /v1/nexus/gallery/remove`: deletes one output for good. The desktop asks in a native dialog first.
+///
+/// Security: a management route (CWE-306); `remove_output` refuses links and quarantined outputs; every delete is
+/// recorded with the id only (NIST AU-2, CWE-532).
+pub(super) async fn handle_gallery_remove(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<GalleryRemove>,
+) -> Response {
+    let dir = state.models_dir.clone();
+    let r = tokio::task::spawn_blocking(move || {
+        crate::media_output_registry::remove_output(&dir, &req.id)
+    })
+    .await;
+    match r {
+        Ok(Ok(rec)) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::ExposureChange,
+                "gallery",
+                "output-deleted",
+                &rec.id,
+            );
+            Json(serde_json::json!({ "ok": true, "removed": rec.id })).into_response()
+        }
+        Ok(Err(e)) => gallery_refusal(&e),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "delete-task-failed"),
+    }
+}
+
+/// The status of a registry refusal; the texts are fixed codes (CWE-209).
+fn gallery_refusal(e: &str) -> Response {
+    let code = match e {
+        "output-id-invalid" => StatusCode::BAD_REQUEST,
+        "output-quarantined" => StatusCode::GONE,
+        "output-not-found" | "output-file-missing" => StatusCode::NOT_FOUND,
+        _ => StatusCode::CONFLICT,
+    };
+    refuse(code, e)
 }
 
 /// OGEC-14: maps the `decode` field to "preview?" with an allow-list; `None` for anything else.
@@ -1362,7 +1637,7 @@ pub(super) fn image_decode_choice(raw: Option<&str>) -> Option<bool> {
     }
 }
 
-/// `POST /v1/nexus/tasks/image` (OGEC-14): one SD-Turbo picture as a desktop task, so Studio shows progress and the
+/// `POST /v1/nexus/tasks/image` (OGEC-14, UIX-14): one picture as a desktop task (a new one, a changed one or an edit in words), so Studio shows progress and the
 /// person can choose the quick preview decoder. The picture goes through `image_produce::produce_image`, the same
 /// path as `POST /v1/nexus/image/generate` (limits, prompt gate, output gate, mark, stored output). The task's one
 /// chunk holds the stored output record and the marked PNG as base64 (a 512 px PNG is well under the poll cap).
@@ -1371,43 +1646,33 @@ pub(super) async fn handle_task_image(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ImageTaskRequest>,
 ) -> Response {
-    let Some(preview) = image_decode_choice(req.decode.as_deref()) else {
+    let ireq = match image_request(req) {
+        Ok(r) => r,
+        Err(e) => return refuse(StatusCode::BAD_REQUEST, e),
+    };
+    // SECURITY: the limits of the model that will run, checked before a task exists (CWE-20, CWE-400).
+    let backend = match crate::image_produce::pick_backend(&state.models_dir, &ireq) {
+        Some(b) => b,
+        None => {
+            return refuse(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "backend-unavailable: the model for this kind of picture is not installed",
+            )
+        }
+    };
+    if let Err((code, r)) = crate::image_produce::check_request(&backend, &ireq) {
+        return refuse(code, r);
+    }
+    // The fast model has no avoid text, guidance or sampler; say so instead of leaving them out (CWE-20).
+    if matches!(backend, crate::image_produce::Backend::Turbo(_))
+        && crate::image_produce::wants_multistep(&ireq)
+    {
         return refuse(
             StatusCode::BAD_REQUEST,
-            "decode-invalid: use \"preview\" or \"full\"",
-        );
-    };
-    let (w, h, steps) = (
-        req.width.unwrap_or(512),
-        req.height.unwrap_or(512),
-        req.steps.unwrap_or(1),
-    );
-    // SECURITY: the same limits as the public route, checked before a task exists (CWE-20, CWE-400).
-    if let Some(r) = crate::image_produce::check_limits(&req.prompt, w, h, steps) {
-        return refuse(StatusCode::BAD_REQUEST, r);
-    }
-    if !crate::image_produce::backend_installed(&state) {
-        return refuse(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "backend-unavailable: install sd-turbo with scripts/real/fetch_models.py",
+            "these settings need the detailed picture model, which is not installed",
         );
     }
-    let ireq = crate::image_produce::ImageRequest {
-        prompt: req.prompt,
-        width: w,
-        height: h,
-        steps: Some(steps),
-        seed: req.seed,
-        consent_id: None,
-        init: None,
-        strength: 1.0,
-        negative: None,
-        guidance: None,
-        sampler: None,
-        preview,
-        instruct: None,
-        adapters: Vec::new(),
-    };
+    let preview = ireq.preview;
     let st = state.clone();
     started(tasks::start_async("image", move |ctx| async move {
         ctx.set_total(
@@ -1432,6 +1697,7 @@ pub(super) async fn handle_task_image(
             "output": out.record,
             "seed": out.seed,
             "decode": if preview { "preview" } else { "full" },
+            "adapters": out.adapters.iter().map(|(n, sha, w)| serde_json::json!({ "name": n, "sha256": sha, "weight": w })).collect::<Vec<_>>(),
             "gate": { "checked_by": out.checked_by, "stages": ["prompt", "output"] },
         });
         let mut chunk = summary.clone();
@@ -1472,6 +1738,40 @@ mod tests {
         assert_eq!(image_decode_choice(Some("preview")), Some(true));
         for bad in ["", "tiny", "Preview", "full ", "../x"] {
             assert_eq!(image_decode_choice(Some(bad)), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn an_image_task_maps_to_one_request_and_refuses_what_it_cannot_use() {
+        let ask = |v: serde_json::Value| {
+            image_request(serde_json::from_value::<ImageTaskRequest>(v).map_err(|e| e.to_string())?)
+        };
+        let id = "out_0123456789abcdef";
+        let r = ask(serde_json::json!({ "prompt": "a", "negative_prompt": " ", "adapters": [{ "name": "ink" }] })).unwrap();
+        assert!(r.init.is_none() && r.instruct.is_none() && r.negative.is_none());
+        assert_eq!(r.adapters, vec![("ink".to_string(), 1.0)]);
+        let r = ask(serde_json::json!({ "prompt": "a", "task": "change", "init_output_id": id, "strength": 0.3 })).unwrap();
+        assert!(r.init.is_some() && r.instruct.is_none() && r.strength == 0.3);
+        let r = ask(serde_json::json!({ "prompt": "make it winter", "task": "instruct", "init_output_id": id })).unwrap();
+        assert_eq!(
+            r.instruct,
+            Some(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE)
+        );
+        for bad in [
+            serde_json::json!({ "prompt": "a", "task": "upscale" }),
+            serde_json::json!({ "prompt": "a", "task": "change" }),
+            serde_json::json!({ "prompt": "a", "init_output_id": id }),
+            serde_json::json!({ "prompt": "a", "task": "change", "init_output_id": "../../etc" }),
+            serde_json::json!({ "prompt": "a", "task": "change", "init_output_id": id, "adapters": [{ "name": "ink" }] }),
+            serde_json::json!({ "prompt": "a", "task": "change", "init_output_id": id, "guidance": 7.5 }),
+            serde_json::json!({ "prompt": "a", "task": "instruct", "init_output_id": id, "decode": "preview" }),
+            serde_json::json!({ "prompt": "a", "strength": 0.5 }),
+            serde_json::json!({ "prompt": "a", "picture_guidance": 1.5 }),
+            serde_json::json!({ "prompt": "a", "sampler": "Euler a" }),
+            serde_json::json!({ "prompt": "a", "init_image_base64": "iVBOR" }),
+            serde_json::json!({ "prompt": "a", "adapters": vec![serde_json::json!({ "name": "x" }); 9] }),
+        ] {
+            assert!(ask(bad.clone()).is_err(), "{bad}");
         }
     }
 

@@ -271,6 +271,50 @@ async function run(theme) {
   await page.getByRole("button", { name: "Check the log" }).click();
   check(`[${theme}] audit chain verifies`, await page.getByText("The log is intact.").waitFor({ timeout: 4000 }).then(() => true, () => false));
 
+  // UIX-13: background work in one list; stopping it and trying a failed one again.
+  await page.getByRole("tab", { name: "Running" }).click();
+  await page.getByRole("button", { name: "Stop: Convert a model" }).click();
+  check(`[${theme}] Running: a stopped job can be tried again`, await shows(page.getByRole("button", { name: "Try again: Convert a model" })));
+  await axe(page, `[${theme}] Activity › Running`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-activity-running.png`) });
+
+  // UIX-14, UIX-15: the gallery, and a start from one of its pictures.
+  await openView(page, "Studio");
+  await page.getByRole("tab", { name: "Gallery" }).click();
+  check(`[${theme}] Gallery shows a picture`, await shows(page.locator(".gallery img").first()));
+  await axe(page, `[${theme}] Studio › Gallery`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-gallery.png`) });
+  for (const n of [0, 1]) await page.getByRole("checkbox", { name: /^Compare / }).nth(n).check();
+  await page.getByRole("button", { name: "Compare (2 of 2)" }).click();
+  check(`[${theme}] Gallery compares two pictures`, await shows(page.getByRole("dialog", { name: "Compare" }).locator("img").nth(1)));
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Open Picture/ }).first().click();
+  await page.getByRole("button", { name: "Check where it came from" }).click();
+  check(`[${theme}] Gallery checks the origin`, await shows(page.getByText("Made by NEXUS on this computer.", { exact: false })));
+  await axe(page, `[${theme}] Studio › Picture`);
+  await page.getByRole("button", { name: "Change this picture" }).click();
+  check(`[${theme}] Studio starts from the chosen picture`, await shows(page.getByAltText("The picture to start from")));
+  await page.locator("#studio-image-prompt").fill("the same place in winter");
+  await page.locator("summary", { hasText: "More settings" }).first().click();
+  check(`[${theme}] Studio is ready to change it`, await page.getByRole("button", { name: "Change picture", exact: true }).isEnabled());
+  await axe(page, `[${theme}] Studio › Image`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-studio-image.png`) });
+
+  // UIX-18: schedule a task, pause it and remove it.
+  await openView(page, "Workflows");
+  await page.getByRole("tab", { name: "Scheduled" }).click();
+  await page.getByRole("button", { name: "Summarise notes" }).click();
+  await page.locator("#schedule-folder").fill("/home/demo/notes");
+  await page.locator("#schedule-every").fill("6h");
+  await page.getByRole("button", { name: "Schedule it…" }).click();
+  check(`[${theme}] a scheduled task is listed`, await shows(page.getByText("Next due now")));
+  await axe(page, `[${theme}] Workflows › Scheduled`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-scheduled.png`) });
+  await page.getByRole("button", { name: /^Pause: / }).click();
+  check(`[${theme}] a scheduled task pauses`, await shows(page.getByText("Paused", { exact: true })));
+  await page.getByRole("button", { name: /^Remove: / }).click();
+  check(`[${theme}] a scheduled task is removed`, await shows(page.getByText("Nothing is scheduled")));
+
   // Swarm: the community publish wizard (CSH-10): check a folder, see what is removed, consent, sign.
   await openView(page, "Swarm & Graph");
   for (const [label, value] of [["Folder", "/data/sql-helper"], ["Name", "sql-helper"], ["Title", "SQL helper"], ["Summary", "Writes careful SQL."], ["Licence", "MIT"]])
@@ -283,7 +327,7 @@ async function run(theme) {
   const signIt = page.getByRole("button", { name: "Sign package" });
   check(`[${theme}] publish: signing waits for consent to the cleaned copy`, await signIt.isDisabled());
   await axe(page, `[${theme}] Swarm › Publish review`);
-  if (shots) await page.getByLabel("Review").screenshot({ path: join(out, `${theme}-publish-review.png`) });
+  if (shots) await page.getByLabel("Review", { exact: true }).screenshot({ path: join(out, `${theme}-publish-review.png`) });
   await page.locator("#publish-title").fill("SQL helper 2");
   check(`[${theme}] publish: an edit drops the review`, await hides(signIt));
   await checkFolder.click();

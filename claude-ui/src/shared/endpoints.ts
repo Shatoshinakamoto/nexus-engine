@@ -99,6 +99,13 @@ function taskId(b: unknown): string {
   return id;
 }
 
+function outputId(b: unknown): string {
+  const id = param(obj(b).id, "");
+  // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+  if (!/^out_[0-9a-f]{16}$/.test(id)) throw new Error("Invalid output id");
+  return id;
+}
+
 function wfJobId(b: unknown): string {
   const id = param(obj(b).job_id, "");
   // SECURITY: workflow-v1 job id must be one safe path segment without dots or slashes (CWE-22).
@@ -725,7 +732,9 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   imageStart: (b) => ({
     method: "POST",
     path: "/v1/nexus/tasks/image",
-    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
+    // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
+    // SECURITY: a picture from outside (`init_image_base64`, `consent_id`) is not on the list: it needs its own consent.
+    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters"]),
   }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
@@ -736,6 +745,16 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     return { method: "GET", path: `/v1/nexus/tasks/${id}?from=${from}` };
   },
   taskCancel: (b) => ({ method: "POST", path: `/v1/nexus/tasks/${taskId(b)}/cancel`, body: {} }),
+  // UIX-14 / UIX-15: what pictures can be made here, and the gallery. Deleting is a SENSITIVE_RUNTIME_ACTION.
+  imageOptions: () => ({ method: "GET", path: "/v1/nexus/image/options" }),
+  galleryList: () => ({ method: "GET", path: "/v1/nexus/gallery" }),
+  galleryItem: (b) => ({ method: "GET", path: `/v1/nexus/gallery/${outputId(b)}` }),
+  galleryVerify: (b) => ({ method: "POST", path: "/v1/nexus/production/verify-output", body: { id: outputId(b) } }),
+  galleryRemove: (b) => ({ method: "POST", path: "/v1/nexus/gallery/remove", body: { id: outputId(b) } }),
+  // UIX-13: the background jobs the window can list, stop and continue.
+  jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),
+  jobCancel: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/cancel`, body: {} }),
+  jobResume: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/resume`, body: {} }),
   // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
   // changes are SENSITIVE_RUNTIME_ACTIONS (native confirmation + audit). A generation change is limited to the four
   // actions the window offers; adding a generation from a file stays in Updates / the command line, so no path

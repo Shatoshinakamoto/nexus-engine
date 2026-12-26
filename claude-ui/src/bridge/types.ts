@@ -337,6 +337,15 @@ export const RUNTIME_ACTIONS = [
   "tasksList",
   "taskGet",
   "taskCancel",
+  // UIX-13..15: what pictures can be made here, the gallery of finished work, and the background jobs.
+  "imageOptions",
+  "galleryList",
+  "galleryItem",
+  "galleryVerify",
+  "galleryRemove",
+  "jobsList",
+  "jobCancel",
+  "jobResume",
   // Network training and adapter generations (NT-09, owner 2026-11-30): see what each model's swarm inbox did, turn
   // network training on or off per model, and enable, disable, delete or trace stored adapter generations.
   "networkTrainingGet",
@@ -515,6 +524,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "uaclPolicySet",
   "privacyBrokerDraft",
   "staffBotAction",
+  // UIX-15: deleting a picture, sound or text cannot be undone.
+  "galleryRemove",
 ];
 
 /**
@@ -991,6 +1002,47 @@ export type SettingsShareResult =
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
 
+/** One finished run of a scheduled task (core/src/schedule.rs `RunRecord`). Times are Unix seconds. */
+export interface ScheduleRun {
+  at: number;
+  session: string | null;
+  finished: boolean;
+  steps: number;
+  /** Questions the agent would have asked; each was answered "no". */
+  unanswered: string[];
+  error: string | null;
+  /** The agent's own report (model text: show it as text only). */
+  summary?: string;
+}
+
+/** A scheduled task (core/src/schedule.rs `Schedule`). Times are Unix seconds. */
+export interface Schedule {
+  id: string;
+  task: string;
+  endpoint: string;
+  model: string;
+  root: string;
+  mode: string;
+  max_steps: number;
+  every_secs: number;
+  next_at: number;
+  paused: boolean;
+  runs: ScheduleRun[];
+}
+
+export type SchedulesResult = { ok: true; running: boolean; now: number; schedules: Schedule[] } | WorkspaceFail;
+
+/** What `schedules.add` takes. `every` is `30m`, `6h` or `1d`; `plan` only reads, `auto-edit` may change files. */
+export interface NewSchedule {
+  task: string;
+  folder: string;
+  model?: string;
+  every: string;
+  mode: "plan" | "auto-edit";
+  maxSteps?: number;
+  now?: boolean;
+}
+
 export interface Bridge extends HubBridgeParts {
   readonly kind: "tauri" | "mock";
   app: {
@@ -1268,6 +1320,16 @@ export interface Bridge extends HubBridgeParts {
     agent(a: A2AAgentAction): Promise<A2AAgentsResult | A2AFail>;
     directory(hub: string): Promise<A2ADirectory | A2AFail>;
     task(a: A2ATaskAction): Promise<{ ok: true; task: A2ATaskView } | A2AFail>;
+  };
+  /**
+   * Scheduled tasks (UIX-18): the same list as `nexus schedule`. `add` asks in a native dialog that shows the whole
+   * task; during a run every question of the agent is answered "no" and listed. `tick` starts what is due.
+   */
+  schedules: {
+    list(): Promise<SchedulesResult>;
+    add(req: NewSchedule): Promise<{ ok: true; id: string } | WorkspaceFail>;
+    change(id: string, action: "pause" | "resume" | "remove" | "runNow"): Promise<{ ok: true } | WorkspaceFail>;
+    tick(): Promise<{ ok: true; running: boolean; started: number; waiting: "runtime" | "run" | null } | WorkspaceFail>;
   };
   /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
   usage: {

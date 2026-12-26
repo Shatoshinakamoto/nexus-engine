@@ -21,6 +21,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AuditEntry, HeldToolCall, LogEntry, ServiceId } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Drawer, EmptyState, Input, KeyValues, Page, Segmented, Select, Tabs, fmtRelative, fmtTime, type Tone, TableWrap } from "../components/ui";
+import { RunningWork } from "../components/RunningWork";
 import { useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { toast, useApp, useNow } from "../lib/store";
@@ -59,6 +60,10 @@ const ACTION_LABELS: Record<string, string> = {
   "app.diagnostics": "Saved diagnostics",
   "gateway.approve": "Approved a held tool call",
   "gateway.decline": "Declined a held tool call",
+  "runtime.galleryRemove": "Deleted something from the gallery",
+  "schedules.add": "Scheduled a task",
+  "schedules.change": "Changed a scheduled task",
+  "schedules.run": "Started a scheduled task",
 };
 
 const DECISIONS: Record<AuditEntry["decision"], { label: string; tone: Tone }> = {
@@ -449,20 +454,21 @@ function ServiceOutput() {
 }
 
 export function ActivityView() {
-  const [tab, setTab] = useTab<"audit" | "output">("activity", "audit");
+  const [tab, setTab] = useTab<"audit" | "running" | "output">("activity", "audit");
   const count = useApp((s) => s.audit.length);
   return (
-    <Page title="Activity" description="What was approved, declined or changed, and what the services printed.">
+    <Page title="Activity" description="What was approved, declined or changed, what runs in the background, and what the services printed.">
       <Tabs
         label="Activity sections"
         value={tab}
         onChange={setTab}
         tabs={[
           { value: "audit", label: "Approvals and changes", count },
+          { value: "running", label: "Running" },
           { value: "output", label: "Service output" },
         ]}
       />
-      {tab === "audit" ? <AuditLog /> : <ServiceOutput />}
+      {tab === "audit" ? <AuditLog /> : tab === "running" ? <RunningWork /> : <ServiceOutput />}
     </Page>
   );
 }

@@ -19,7 +19,7 @@ export interface TabGroup {
   tabs: Readonly<Record<string, string>>;
 }
 
-export type Area = "models" | "workshop" | "tools" | "workflows" | "memory" | "runtime" | "router9" | "omniroute" | "activity" | "help" | "settings" | "develop";
+export type Area = "models" | "workshop" | "tools" | "workflows" | "memory" | "runtime" | "router9" | "omniroute" | "activity" | "help" | "settings" | "develop" | "studio";
 
 export const PLACES: Readonly<Record<Area, TabGroup>> = {
   models: {
@@ -58,7 +58,7 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
   workflows: {
     view: "workflows",
     title: "Workflows",
-    tabs: { build: "Build and run", v1: "Distributed v1", saved: "Saved", templates: "Templates", missions: "Missions", macros: "Macros", loop: "Loop Engineering", history: "History" },
+    tabs: { build: "Build and run", v1: "Distributed v1", saved: "Saved", templates: "Templates", scheduled: "Scheduled", missions: "Missions", macros: "Macros", loop: "Loop Engineering", history: "History" },
   },
   memory: { view: "memory", title: "Memory", tabs: { memories: "Memories", failures: "Failures", artifacts: "Airlock", graph: "Task graph", storage: "Storage" } },
   runtime: {
@@ -85,7 +85,8 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
   },
   router9: { view: "router9", title: "9router", tabs: { live: "Live", combos: "Combos", providers: "Providers", pool: "Warm pool & benchmark", clients: "Clients & aliases", settings: "Settings" } },
   omniroute: { view: "omniroute", title: "OmniRoute", tabs: { compare: "Router Comparison", results: "Benchmark Results", native: "Native Router", router9: "9Router", sidecar: "OmniRoute" } },
-  activity: { view: "activity", title: "Activity", tabs: { audit: "Approvals and changes", output: "Service output" } },
+  activity: { view: "activity", title: "Activity", tabs: { audit: "Approvals and changes", running: "Running", output: "Service output" } },
+  studio: { view: "studio", title: "Studio", tabs: { create: "Create", gallery: "Gallery" } },
   help: { view: "help", title: "Help", tabs: { guides: "Guides", tutorials: "Interactive tutorials", connect: "Connect a client", shortcuts: "Shortcuts", about: "About" } },
   settings: {
     view: "settings",

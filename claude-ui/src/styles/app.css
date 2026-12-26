@@ -3814,3 +3814,27 @@ button.unstyled {
 .split-pane-body { padding: 8px 10px; overflow: auto; flex: 1; }
 .msg-actions { opacity: 0.75; }
 @media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
+
+/* UIX-15: the gallery's cards. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-open {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: inherit;
+  cursor: pointer;
+}

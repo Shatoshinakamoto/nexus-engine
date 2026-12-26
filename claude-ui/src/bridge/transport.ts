@@ -230,6 +230,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       directory: (hub) => c("a2a.directory", { hub }),
       task: (a) => c("a2a.task", a),
     },
+    schedules: {
+      list: () => c("schedules.list", {}),
+      add: (req) => c("schedules.add", req),
+      change: (id, action) => c("schedules.change", { id, action }),
+      tick: () => c("schedules.tick", {}),
+    },
     usage: {
       summary: (days) => c("usage.summary", days === undefined ? {} : { days }),
     },

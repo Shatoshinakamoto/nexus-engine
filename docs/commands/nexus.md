@@ -395,7 +395,7 @@ answered no and listed in `log`. `add --every 30m|2h|1d --endpoint URL --model N
 [features/nexus-schedule.md](../features/nexus-schedule.md).
 
 ```bash
-nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan "update REPORT.md"
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434 --model qwen2.5-coder --mode plan "update REPORT.md"
 nexus schedule run-due     # from cron: */10 * * * *
 ```
 

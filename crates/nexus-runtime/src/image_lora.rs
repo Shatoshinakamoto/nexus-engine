@@ -88,6 +88,30 @@ pub fn resolve(models_dir: &Path, name: &str, weight: f64) -> Result<Adapter, St
     })
 }
 
+/// The adapters a person installed: names and sizes of the usable files in `<models>/image-adapters/`, in name order.
+///
+/// SECURITY: only names and files that [`resolve`] accepts are listed (allow-listed name, regular file, size cap), so a
+/// link or an oversized file is never offered (CWE-59, CWE-400); at most 200 names, and no path leaves this function
+/// (CWE-200).
+pub fn list_installed(models_dir: &Path) -> Vec<(String, u64)> {
+    let Ok(rd) = std::fs::read_dir(models_dir.join(ADAPTER_DIR)) else {
+        return Vec::new();
+    };
+    let mut out: Vec<(String, u64)> = rd
+        .flatten()
+        .take(2000)
+        .filter_map(|e| {
+            let file = e.file_name().to_string_lossy().to_string();
+            let name = file.strip_suffix(".safetensors")?;
+            let a = resolve(models_dir, name, 1.0).ok()?;
+            Some((a.name, std::fs::metadata(&a.path).ok()?.len()))
+        })
+        .collect();
+    out.sort();
+    out.truncate(200);
+    out
+}
+
 /// A stable key for a list of adapters (engine cache key): names, weights and file sizes/mtimes.
 pub fn cache_key(adapters: &[Adapter]) -> String {
     adapters

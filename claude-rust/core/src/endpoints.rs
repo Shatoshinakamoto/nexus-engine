@@ -18,7 +18,7 @@
 //! Dependencies: serde_json, regex, crate::js.
 
 use regex::Regex;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 
 use crate::js::{
@@ -114,6 +114,10 @@ fn telemetry_recent_path(base: &str, o: &Map<String, Value>) -> Result<String, S
 
 static TASK_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^task_[0-9a-f]{24}$").expect("static pattern"));
+
+/// Ids of stored outputs: `out_` + 16 lowercase hex characters (runtime `media_output_registry::is_valid_output_id`).
+static OUTPUT_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^out_[0-9a-f]{16}$").expect("static pattern"));
 
 static PEER_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
@@ -934,8 +938,34 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // OGEC-14: one SD-Turbo picture as a task; `decode` (preview | full) is checked again by the runtime.
         "imageStart" => EndpointCall::post(
             "/v1/nexus/tasks/image",
-            Value::Object(pick_keys(&o, &["prompt", "width", "height", "steps", "seed", "decode"])),
+            // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
+            // SECURITY: a picture from outside (`init_image_base64`, `consent_id`) is not on the list: it needs its
+            // own consent (CWE-862).
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "strength",
+                    "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters",
+                ],
+            )),
         ),
+        // UIX-14 / UIX-15: what pictures can be made here, and the gallery. Deleting is a sensitive action.
+        "imageOptions" => EndpointCall::get("/v1/nexus/image/options"),
+        "galleryList" => EndpointCall::get("/v1/nexus/gallery"),
+        "galleryItem" | "galleryVerify" | "galleryRemove" => {
+            let id = units_lossy(&param(o.get("id"), ""));
+            // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+            if !OUTPUT_ID.is_match(&id) {
+                return Err("Invalid output id".to_string());
+            }
+            match action {
+                "galleryItem" => EndpointCall::get(format!("/v1/nexus/gallery/{id}")),
+                "galleryVerify" => EndpointCall::post("/v1/nexus/production/verify-output", json!({ "id": id })),
+                _ => EndpointCall::post("/v1/nexus/gallery/remove", json!({ "id": id })),
+            }
+        }
+        // UIX-13: the background jobs the window can list, stop and continue.
+        "jobsList" => EndpointCall::get("/v1/nexus/jobs"),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
         // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,
@@ -1121,14 +1151,19 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 EndpointCall::get(format!("/v1/nexus/tasks/{id}?from={from}"))
             }
         }
-        "jobGet" | "jobResult" => {
+        "jobGet" | "jobResult" | "jobCancel" | "jobResume" => {
             let id = units_lossy(&param(o.get("job_id"), ""));
             // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
             if !JOB_ID.is_match(&id) {
                 return Err("Invalid job_id".to_string());
             }
-            let suffix = if action == "jobResult" { "/result" } else { "" };
-            EndpointCall::get(format!("/v1/nexus/jobs/{}{suffix}", enc(&utf16_units(&id))?))
+            let path = format!("/v1/nexus/jobs/{}", enc(&utf16_units(&id))?);
+            match action {
+                "jobResult" => EndpointCall::get(format!("{path}/result")),
+                "jobCancel" => EndpointCall::post(format!("{path}/cancel"), json!({})),
+                "jobResume" => EndpointCall::post(format!("{path}/resume"), json!({})),
+                _ => EndpointCall::get(path),
+            }
         }
         "sweepsStart" => EndpointCall::post("/v1/nexus/sweeps/start", Value::Object(o)),
         "sweepsStep" => EndpointCall::post("/v1/nexus/sweeps/step", Value::Object(o)),
