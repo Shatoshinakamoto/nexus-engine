@@ -1,0 +1,84 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 0.58s
+     Running unittests src/lib.rs (target/release/build/nexus-runtime/2d3a92aa242d1523/out/nexus_runtime-2d3a92aa242d1523)
+
+running 3 tests
+test image_tools::tests::real_models_match_the_reference ... enlarge 480x343: 9.465346597s
+largest difference 1, mean 0.000017715419501133787
+cut out: 7.120638766s
+largest difference 1, mean 0.013502186588921283
+erase: 271.506441ms
+ok
+test media_flow_run::tests::real_flows_work_from_end_to_end ... edit by text: 4.3 s
+1
+00:00:00,045 --> 00:00:04,830
+ask not what your country can do for you
+
+
+TITLE: NEXUS cut
+FCM: NON-DROP FRAME
+
+001  AX       AA/V  C        00:00:03:02 00:00:04:17 00:00:00:00 00:00:01:15
+002  AX       AA/V  C        00:00:04:21 00:00:07:09 00:00:01:15 00:00:04:03
+003  AX       AA/V  C        00:00:07:12 00:00:08:05 00:00:04:03 00:00:04:21
+
+heard after the cut: ["ask", "not", "what", "your", "country", "can", "do", "for", "you"]
+speak and listen: 4.0 s
+The weather is nice today. We will go to the river.
+dub two lines: 4.9 s
+[{"confidence":0.682360827922821,"end":0.699999988079071,"start":0.14000052213668823,"text":"Good"},{"confidence":0.9780769348144531,"end":1.100000023841858,"start":0.699999988079071,"text":"morning"},{"confidence":0.7494696974754333,"end":1.6599994897842407,"start":1.100000023841858,"text":"everybody."},{"confidence":0.09523581713438034,"end":2.439999580383301,"start":1.8799999952316284,"text":"Erka."},{"confidence":0.7646777033805847,"end":3.759999990463257,"start":3.419999837875366,"text":"Ask"},{"confidence":0.6572248339653015,"end":4.319999694824219,"start":3.759999990463257,"text":"not."},{"confidence":0.6426732540130615,"end":5.639999866485596,"start":5.5,"text":"What"},{"confidence":0.48293861746788025,"end":5.839999675750732,"start":5.639999866485596,"text":"you"},{"confidence":0.6689799427986145,"end":5.980000019073486,"start":5.839999675750732,"text":"are?"},{"confidence":0.9245461821556091,"end":6.37999963760376,"start":6.099999904632568,"text":"Please"},{"confidence":0.9532463550567627,"end":6.859999656677246,"start":6.37999963760376,"text":"open"},{"confidence":0.9925284385681152,"end":7.079999923706055,"start":6.859999656677246,"text":"the"},{"confidence":0.9931060671806335,"end":7.399999618530273,"start":7.079999923706055,"text":"window."},{"confidence":0.9105972051620483,"end":8.59999942779541,"start":8.319999694824219,"text":"Ask"},{"confidence":0.8674625158309937,"end":8.9399995803833,"start":8.59999942779541,"text":"what"},{"confidence":0.9899612665176392,"end":9.199999809265137,"start":8.9399995803833,"text":"you"},{"confidence":0.9951542615890503,"end":9.420000076293945,"start":9.199999809265137,"text":"can"},{"confidence":0.9971043467521667,"end":9.679999351501465,"start":9.420000076293945,"text":"do"},{"confidence":0.9955812096595764,"end":9.880000114440918,"start":9.679999351501465,"text":"for"},{"confidence":0.9786702990531921,"end":10.09999942779541,"start":9.880000114440918,"text":"your"},{"confidence":0.9897546172142029,"end":10.479999542236328,"start":10.09999942779541,"text":"country."}]
+"[{\"start_ms\":0,\"end_ms\":10500,\"text\":\"And so my fellow Americans ask not what your country can do for you ask what you can do for your country.\"}]"
+three picture tools: 17.3 s
+"My name is Anna Miller. I agree that this computer copies my voice for reading my own books aloud. My words are tiger, elephant, doctor, banana, chicken."
+consent: 200 {"heard":"My name is Anna Miller. I agree that this computer copies my voice for reading my own books aloud. My words are tighter, elephant, doctor, banana, chicken.","id":"consent-620b2c30e4e2ef4160d4eea3b125c0ba","ok":true,"sample_sha256":"89c74f3c10569da80d70aede8e1acb365ab3ca672c3ca65a5ed87ec291ebfcb2"}
+ok
+test speech_word_times::tests::real_word_times_match_the_reference ... 2.1 s for 11.0 s of sound
+  0.08   0.72 0.67 And
+  0.72   1.04 0.92 so
+  1.04   1.34 0.64 my
+  1.34   1.64 1.00 fellow
+  1.64   2.26 0.97 Americans
+  3.14   3.78 0.63 ask
+  4.10   4.74 0.82 not
+  5.02   5.66 0.82 what
+  5.66   5.96 0.94 your
+  5.96   6.40 0.99 country
+  6.40   6.70 0.99 can
+  6.70   6.96 1.00 do
+  6.96   7.22 1.00 for
+  7.56   8.20 1.00 you
+  8.20   8.62 0.39 ask
+  8.62   8.94 0.88 what
+  8.94   9.22 1.00 you
+  9.22   9.42 1.00 can
+  9.42   9.70 1.00 do
+  9.70   9.88 1.00 for
+  9.88  10.08 0.98 your
+ 10.08  10.50 1.00 country.
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1841 filtered out; finished in 63.47s
+

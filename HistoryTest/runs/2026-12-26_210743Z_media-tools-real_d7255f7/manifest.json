@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2d1d32018bfce49c8e0069bc8f08da4c35c819837eeca81cec0acad9f6ce5b5",
+   "size": 1695
+  },
+  "command.txt": {
+   "sha256": "1a581956648453c3507a4cbb924bca7f4d7a50e1e71e0fa13eb87d1f35bf69ad",
+   "size": 225
+  },
+  "environment.md": {
+   "sha256": "6db011cd1bad8aed0e2d236c9a6c0e5a9ec6758a4b736e45d7d28afcccaeb498",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "4d5a04b23983bad355235d9a763ba019b19c1710873d5b8b460f6482341f8cc2",
+   "size": 5326
+  },
+  "results/summary.txt": {
+   "sha256": "bcc7e4daa8164f4de3ee6f8ee5f8172aa451873552e2bf1ae9334c7ad23d86ec",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4a60020c788a1f8ed594e67a8dd96a51f1c3598f5f07d3d55c53412629318e04",
+  "run_id": "2026-12-26_205813Z_media-tools_d7255f7"
+ },
+ "run": {
+  "area": "media-tools-real",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "d7255f776fe603b98b85ea8b9f86806909c869ad",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:07:43Z",
+  "dirty": false,
+  "duration_s": 64.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_210743Z_media-tools-real_d7255f7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Media tools with the real models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

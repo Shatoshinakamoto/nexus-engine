@@ -17,6 +17,10 @@
 - Consents and revocations are kept in `<models>/consents/consents.json`. Before, a restart forgot both.
 - Media uploads accept `audio/mp4` (`.m4a`).
 
+### Fixed
+- A runtime in the P2P-AI profile answered 404 to a provider node's picture, speech and music jobs. The new
+  `--p2p-media` switch serves those routes and the media tools ([profile page](features/p2p-ai-profile.md)).
+
 ## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
 
 ### Added

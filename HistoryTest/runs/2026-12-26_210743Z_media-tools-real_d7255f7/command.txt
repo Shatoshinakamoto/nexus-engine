@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release --locked -p nexus-runtime --lib -- --include-ignored --nocapture --test-threads 1 real_flows real_word_times image_tools::tests::real_models

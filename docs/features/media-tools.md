@@ -193,6 +193,8 @@ Both are safetensors files, so no Python pickle is read. They are written in Rus
 - Sound can be up to 10 minutes long. A video file is not edited: use the cut list in a video editor.
 - `mix`, `level` and `clean` work on the whole recording, not on a part of it.
 - There is no page in NEXUS Desktop yet.
+- A provider computer can run these tools for others: start the runtime with `--profile p2p-ai --p2p-media`
+  ([P2P-AI profile](p2p-ai-profile.md)). There the files travel inside the request and no result is kept.
 
 ## 7. Troubleshooting
 

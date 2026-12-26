@@ -284,13 +284,26 @@ pub fn rewrite_body(
     serde_json::to_vec(&v).map_err(|_| (StatusCode::BAD_REQUEST, "request body must be JSON"))
 }
 
+/// Whether `path` is one of `allowed`. An entry that ends in `/` stands for exactly one more path segment (a job id),
+/// never a deeper path.
+pub fn route_allowed(allowed: &[&str], path: &str) -> bool {
+    allowed.iter().any(|a| {
+        if a.ends_with('/') {
+            path.strip_prefix(a)
+                .is_some_and(|rest| !rest.is_empty() && !rest.contains('/'))
+        } else {
+            *a == path
+        }
+    })
+}
+
 /// The profile's gate in front of every route. A no-op when the profile is off.
 pub async fn profile_middleware(req: Request, next: Next) -> Response {
     let Some(p) = active() else {
         return next.run(req).await;
     };
     let path = req.uri().path().to_string();
-    if !p.allowed_routes.contains(&path.as_str()) {
+    if !route_allowed(p.allowed_routes, &path) {
         // SECURITY: deny by default; data and tool-running routes do not exist in this profile (C1, C3).
         return refuse(StatusCode::NOT_FOUND, "not available in the p2p-ai profile");
     }
@@ -351,6 +364,15 @@ pub async fn api_version_handler() -> Json<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_entry_allows_one_segment_and_nothing_deeper() {
+        let a = &["/a", "/jobs/"];
+        assert!(route_allowed(a, "/a") && route_allowed(a, "/jobs/x1"));
+        for p in ["/a/b", "/jobs/", "/jobs", "/jobs/x/y", "/other"] {
+            assert!(!route_allowed(a, p), "{p}");
+        }
+    }
 
     #[test]
     fn take_below_stops_at_the_cap_even_when_raced() {

@@ -179,7 +179,8 @@ Loopback binding is not a substitute for authentication on a shared machine; set
 Run `nexus-runtime run --help` or `nexus-runtime serve --help` for CLI options.
 
 Since 2026-11-24, `serve` accepts the P2P-AI profile (`--profile p2p-ai`, `--p2p-token-file`, `--p2p-max-body-bytes`,
-`--p2p-max-tokens`, `--p2p-max-concurrent`; see [`p2p-ai-profile.md`](./p2p-ai-profile.md)) and adds
+`--p2p-max-tokens`, `--p2p-max-concurrent`, and `--p2p-media` for a node that takes media jobs; see
+[`p2p-ai-profile.md`](./p2p-ai-profile.md)) and adds
 `GET /api/version`, `GET /nexus/p2p/profile` (404 while the profile is off) and `POST /api/pull` (501
 `pull_unavailable` in the profile, 404 otherwise). **Changed:** `--host` must be loopback unless the profile with its
 token is on (NIST SC-7). Another address is refused at once: no folder is made and no background task starts. The line

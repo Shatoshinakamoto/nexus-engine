@@ -14,6 +14,9 @@
   name a program, file or address.
 - **Accepted risks:** a spoken consent does not prove who spoke. Marks inside files are plain metadata and can be removed on
   purpose. The one-recording limit does not hold for consents that are typed in as before.
+- **Provider computers:** the P2P-AI profile serves media routes only with `--p2p-media`. A flow there must bring its
+  files and keep nothing (403 otherwise). A list entry that ends in `/` allows exactly one more path segment. Picture,
+  speech and music results are still stored on the provider's computer (accepted: the folder is the operator's own).
 - **Dependencies:** no crate added or raised. Two model files, pinned by SHA-256, safetensors only.
 - **Verification:** MEDIA_RUNS
 

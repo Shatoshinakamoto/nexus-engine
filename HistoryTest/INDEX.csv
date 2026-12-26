@@ -2874,3 +2874,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_183803Z_e2e_fdb4fbf,2026-12-26T18:38:03Z,e2e,fdb4fbf,,cloud container,pass,121,0,0,"Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired"
 2026-12-26_201125Z_site_5a5ac4f,2026-12-26T20:11:25Z,site,5a5ac4f,,cloud container,pass,5,0,0,"Whole engine site after the comparison with main of 26 December, 20:00 UTC"
 2026-12-26_204106Z_media-tools_4b9fc7d,2026-12-26T20:41:06Z,media-tools,4b9fc7d,claude/project-thread-teq3go,cloud container,fail,1917,1,16,Runtime library and route tests with the media tools
+2026-12-26_205813Z_media-tools_d7255f7,2026-12-26T20:58:13Z,media-tools,d7255f7,claude/project-thread-teq3go,cloud container,pass,1833,0,13,Runtime library and route tests with the media tools
+2026-12-26_210743Z_media-tools-real_d7255f7,2026-12-26T21:07:43Z,media-tools-real,d7255f7,claude/project-thread-teq3go,cloud container,pass,3,0,0,Media tools with the real models

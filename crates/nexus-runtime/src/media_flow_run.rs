@@ -221,11 +221,25 @@ pub async fn handle_check(Json(flow): Json<Flow>) -> Response {
     }
 }
 
+/// In the P2P-AI profile the caller is a node that works for somebody else: files come inside the request and nothing
+/// is kept, so that no job can read or leave anything of this computer's library.
+///
+/// SECURITY: without this a holder of the node's token could name the owner's stored files (CWE-639, CWE-200).
+pub(crate) fn fit_for_the_profile(req: &RunRequest) -> bool {
+    !req.keep && req.inputs.values().all(|s| matches!(s, Source::Inline(_)))
+}
+
 /// `POST /v1/nexus/media/flow/run`: checks everything that can be checked now and answers with a job id.
 pub async fn handle_run(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RunRequest>,
 ) -> Response {
+    if nexus_p2p_profile::active().is_some() && !fit_for_the_profile(&req) {
+        return refuse(
+            StatusCode::FORBIDDEN,
+            "in the p2p-ai profile files are sent inline and keep is false",
+        );
+    }
     let plan = match media_flow::check(&req.flow) {
         Ok(p) => p,
         Err(e) => return refuse(StatusCode::UNPROCESSABLE_ENTITY, &e),
@@ -1078,6 +1092,28 @@ mod tests {
         let state = Arc::new(RuntimeAppState::new(&dir, Some(2048)));
         let app = build_router(Arc::clone(&state));
         Rig { app, state, dir }
+    }
+
+    #[test]
+    fn a_node_may_only_send_files_along_and_keep_nothing() {
+        let req = |keep: bool, source: Value| -> RunRequest {
+            let flow = one_step("sound.speed", "sound", "sound", json!({}));
+            serde_json::from_value(json!({ "flow": flow, "inputs": { "a": source }, "keep": keep }))
+                .unwrap()
+        };
+        assert!(fit_for_the_profile(&req(
+            false,
+            json!({ "inline": "AA==" })
+        )));
+        assert!(!fit_for_the_profile(&req(
+            true,
+            json!({ "inline": "AA==" })
+        )));
+        assert!(!fit_for_the_profile(&req(
+            false,
+            json!({ "output": "out_1" })
+        )));
+        assert!(!fit_for_the_profile(&req(false, json!({ "upload": "ab" }))));
     }
 
     fn folder(tag: &str) -> std::path::PathBuf {

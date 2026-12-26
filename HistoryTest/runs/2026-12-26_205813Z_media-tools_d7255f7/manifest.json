@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f4545ced532cde6fc9ed53549d6e9b7d09ebf32ff33827b5b22f0657bd4cf960",
+   "size": 1662
+  },
+  "command.txt": {
+   "sha256": "68c0824cec8b2b3b7a462b22baa8d0a0a45a3b4df1257abf7eee864cb6114f2a",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "84103526e318d990516056a4b63b562714466b041dc3c222514bc48c2940f507",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2d3ee0ecc1db2642d36bd7550e97691631f6a80a428b9640a45033a2242eb197",
+   "size": 144281
+  },
+  "results/summary.txt": {
+   "sha256": "7b3133ee7b805bbf1fcd3f1663e0f2fd0643f74f3ecbd8051e2adac8711e0dbb",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6bb5d4967a915e19ab689130721a38e82edab6a99c30a98110a8bb718f0fc078",
+  "run_id": "2026-12-26_204106Z_media-tools_4b9fc7d"
+ },
+ "run": {
+  "area": "media-tools",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "d7255f776fe603b98b85ea8b9f86806909c869ad",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T20:58:13Z",
+  "dirty": false,
+  "duration_s": 207.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_205813Z_media-tools_d7255f7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1833,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime library and route tests with the media tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

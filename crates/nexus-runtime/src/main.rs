@@ -576,6 +576,12 @@ enum Commands {
         #[arg(long, env = "NEXUS_P2P_MAX_CONCURRENT", default_value_t = 8,
               value_parser = clap::value_parser!(u64).range(1..=256))]
         p2p_max_concurrent: u64,
+        /// P2P-AI profile: also serve the media routes the node's picture, speech, music and tool jobs need. Off by
+        /// default; raises the request size limit to what a tool job's files need. Needs --profile p2p-ai.
+        #[arg(long, env = "NEXUS_P2P_MEDIA", default_value_t = false, requires = "profile",
+              value_parser = clap::builder::BoolishValueParser::new(), action = clap::ArgAction::Set,
+              num_args = 0..=1, default_missing_value = "true")]
+        p2p_media: bool,
         /// Serve up to N chats at once through the continuous-batching scheduler (one shared weight pass per
         /// step; 1 to 64). Overrides NEXUS_BATCHING / NEXUS_BATCH_MAX_RUNNING. Without it, batching follows those
         /// variables (off by default). See docs/features/rubiks-cube-runtime.md.
@@ -4198,6 +4204,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             p2p_max_body_bytes,
             p2p_max_tokens,
             p2p_max_concurrent,
+            p2p_media,
             max_sessions,
             enable_p2p_control,
             ephemeral_zero_retention,
@@ -4253,11 +4260,28 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 nexus_p2p_profile::install(Some(nexus_p2p_profile::P2pProfile {
                     service: "nexus-runtime",
                     engine_version: env!("CARGO_PKG_VERSION"),
-                    allowed_routes: nexus_runtime::server::P2P_ROUTES,
+                    allowed_routes: if p2p_media {
+                        // Built once for the life of the process.
+                        Box::leak(
+                            [
+                                nexus_runtime::server::P2P_ROUTES,
+                                nexus_runtime::server::P2P_MEDIA_ROUTES,
+                            ]
+                            .concat()
+                            .into_boxed_slice(),
+                        )
+                    } else {
+                        nexus_runtime::server::P2P_ROUTES
+                    },
                     session_routes: &[],
                     features: nexus_runtime::server::P2P_FEATURES,
                     token,
-                    max_body_bytes: p2p_max_body_bytes as usize,
+                    max_body_bytes: if p2p_media {
+                        (p2p_max_body_bytes as usize)
+                            .max(nexus_runtime::api_surface::LIMIT_FLOW_BYTES as usize)
+                    } else {
+                        p2p_max_body_bytes as usize
+                    },
                     max_tokens: p2p_max_tokens,
                     max_concurrent: p2p_max_concurrent as usize,
                 }));

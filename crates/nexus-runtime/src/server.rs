@@ -2225,6 +2225,19 @@ pub const P2P_ROUTES: &[&str] = &[
     "/v1/rerank",
 ];
 
+/// Routes added to [`P2P_ROUTES`] by `--p2p-media`: what the node's media and tool jobs call. A tool job there takes
+/// its files in the request and keeps nothing (`media_flow_run::fit_for_the_profile`).
+pub const P2P_MEDIA_ROUTES: &[&str] = &[
+    "/v1/nexus/production/signing-key",
+    "/v1/nexus/image/generate",
+    "/v1/audio/speech",
+    "/v1/nexus/audio/generate",
+    "/v1/nexus/media/tools",
+    "/v1/nexus/media/flow/run",
+    "/v1/nexus/media/flow/cancel",
+    "/v1/nexus/media/flow/jobs/",
+];
+
 /// Feature names of the runtime's P2P-AI handshake.
 pub const P2P_FEATURES: &[&str] = &[
     "stateless",
