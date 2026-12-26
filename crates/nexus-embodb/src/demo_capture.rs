@@ -251,8 +251,8 @@ impl DemoCapture {
     ///
     /// The skill holds exactly the shown steps, also when the map knows a shorter way.
     ///
-    /// Errors: as `compile_to_skill`. All but `store` and those for an unknown screen come before anything is recorded, so a
-    /// compile that is tried again does not count the demonstration twice.
+    /// Errors: as `compile_to_skill`. All but `store` come before anything is recorded, so a compile that is tried again does not
+    /// count the demonstration twice.
     pub fn compile_to_skill_with(
         &self,
         demo_id: &str,
@@ -281,6 +281,10 @@ impl DemoCapture {
             .into_iter()
             .map(|s| (s.from_state, s.action, s.to_state))
             .collect();
+        // An unknown screen would stop the recording below halfway.
+        for state in way.iter().flat_map(|(from, _, to)| [from, to]) {
+            atlas.app_of(state)?.ok_or(EmbError("unknown_state"))?;
+        }
         let laid = SkillLibrary::lay_out(atlas, &way, 1, typing, true)?;
         for (from, action, to) in &way {
             atlas.record(from, action, to, true)?;
