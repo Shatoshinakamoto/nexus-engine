@@ -89,5 +89,5 @@ None added (regex, serde_json, tokio and libc were in the crate already).
 ## 8. Test evidence
 
 `claude-rust/core/src/rail_tests.rs`, `claude-rust/core/tests/shp8_rail.rs`, `claude-ui/tests/test-rail.test.ts`; run
-RUNLINK. Real output of go, pytest 9.1, Node 22, vitest 5.1 and jest was read by hand on Linux the same day.
+`HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`. Real output of go, pytest 9.1, Node 22, vitest 5.1 and jest was read by hand on Linux the same day.
 Windows is not tested yet (SHP-PC-E8).

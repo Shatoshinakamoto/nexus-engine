@@ -89,5 +89,5 @@ None added.
 ## 8. Test evidence
 
 `claude-rust/core/src/turn_journal_tests.rs`, `claude-rust/core/tests/shp11_durable_turns.rs` (kills the real programs
-between "sent" and "answered" and counts the requests at the server), `claude-ui/tests/held-turns.test.ts`; run RUNLINK.
+between "sent" and "answered" and counts the requests at the server), `claude-ui/tests/held-turns.test.ts`; run `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 Windows is not tested yet (SHP-PC-E11).

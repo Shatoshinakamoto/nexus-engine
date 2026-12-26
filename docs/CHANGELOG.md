@@ -13,7 +13,7 @@
 ### Fixed
 - `nexus schedule`: a run that died was started again by the next tick. The next time is now saved before the run.
 - `nexus-develop runner`: messages of a turn that failed were lost without a word. The turn is now held.
-- Evidence: RUNLINK.
+- Evidence: `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
 ## 2026-12-26 - See your tests live beside the command that runs them (SHP-8)
 
@@ -25,7 +25,7 @@
 
 ### Security
 - Only you can start a rail. An agent's command cannot, and it now carries the environment variable `NEXUS_AGENT_RUN=1`.
-- Evidence: RUNLINK.
+- Evidence: `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
 ## 2026-12-26 - Person first on shared resources: take over, stop everyone, resume (SHP-17)
 
@@ -45,6 +45,7 @@
 
 ### Fixed
 - "Fair" order: a lease that ran out counts only up to its end, not up to the moment someone opened the store again.
+- Evidence: `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 

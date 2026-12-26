@@ -7,7 +7,7 @@
 - **Why it is secure now:** no code path retries an open entry, `--resume` refuses while one is held, and a call that cannot be recorded is not made. The journal holds no prompt text; command lines are redacted. In the desktop, going on with a run needs a yes in the native dialog and a model is refused.
 - **Residual risk:** whether an uncertain call arrived cannot be known; file changes and the person's own checks are not recorded; redaction is best effort.
 - **Dependencies:** none added.
-- **Verification:** RUNLINK.
+- **Verification:** `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
 ## 2026-12-26 — The test rail runs only what the person typed, and keeps cleaned, redacted results (SHP-8)
 - **Type:** hardening (new feature with its controls)
@@ -18,7 +18,7 @@
 - **Why it is secure now:** a model has no way to use the rail as a detour around approvals or the shell refusal; test output cannot steer the terminal lines or the window; saved results are redacted, owner-only and bounded; the command ends with the rail.
 - **Residual risk:** redaction is best effort; a script that an agent may already run could remove the variable (it gains no right by that); on macOS a killed rail leaves the command running.
 - **Dependencies:** none added.
-- **Verification:** RUNLINK.
+- **Verification:** `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
 ## 2026-12-26 — The person comes first on shared resources and can always stop them (SHP-17)
 - **Type:** hardening (new feature with its controls)
@@ -29,7 +29,7 @@
 - **Why it is secure now:** a model can neither join as human nor stop, resume or change the take-over switch; the coordinator cannot order anyone before the person; a store that a model filled with messages cannot block the stop; a release or renew that names an older lease is refused.
 - **Residual risk:** ending a lease does not end a program that a thread already started; threads cooperate, the machine is not locked.
 - **Dependencies:** none added.
-- **Verification:** 11 unit tests, 3 program tests with several processes, 5 interface tests; see the run named in the change log entry of this branch.
+- **Verification:** 11 unit tests, 3 program tests with several processes, 5 interface tests; run `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
