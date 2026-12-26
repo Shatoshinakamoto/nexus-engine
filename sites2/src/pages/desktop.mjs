@@ -87,8 +87,8 @@ export function desktop(h) {
   <div class="wrap">
     <header class="section-head reveal">
       ${kicker('A walk through the app')}
-      <h2 id="views-title">Seven views, shown as they are</h2>
-      <p class="section-lead">Each screenshot is the real app with the real engine behind it. The app\u2019s sidebar has more views than these seven. The ones it labels Experimental carry the same label here.</p>
+      <h2 id="views-title">Seven views of the real app</h2>
+      <p class="section-lead">Each screenshot shows the app running with the real engine behind it. The screenshots were added on 9 December 2026, and small things in the app have changed since. Its sidebar has more views than these seven. The ones it labels Experimental carry the same label here.</p>
     </header>
     <div class="numbered numbered-wide" data-tabs>
       <ul class="num-tabs" role="tablist" aria-label="Views of NEXUS Desktop" aria-orientation="vertical">
@@ -177,7 +177,7 @@ export function desktop(h) {
       <details><summary>Which systems does it run on?</summary><p>The app is built with Tauri. It is driven end to end in tests on Linux, and it is built and tested on Windows. It has not been tested on macOS yet, although engine binaries for Macs with an Apple chip are published.</p></details>
       <details><summary>Does it send my chats anywhere?</summary><p>No. Models run on your computer, services listen on 127.0.0.1 only and Offline Mode is on from the start. There is no telemetry and no account.</p><p>The published alpha 4 has one known fault here. If a proxy server is set on your computer, that download can send your chats to it. The source you build from is fixed, but a new download is not out yet. <a class="link" href="${feat('local-only-http')}" ${EXT}>What happens and how to avoid it</a></p></details>
       <details><summary>Can I use the models I already have?</summary><p>Yes. The Models view lists what it finds from Ollama and LM Studio, and direct loading runs GGUF and safetensors files as they are. <a class="link" href="${doc('learn/direct-loading.html')}" ${EXT}>How direct loading works</a></p></details>
-      <details><summary>What do the Experimental labels mean?</summary><p>The view works and you can use it, but it may change and it has had less testing. The app marks these views itself, in its sidebar, and marks views that are not built yet as Soon.</p></details>
+      <details><summary>What do the Experimental labels mean?</summary><p>The view works and you can use it, but it may change and it has had less testing. The app marks these views itself, in its sidebar.</p></details>
     </div>
   </div>
 </section>

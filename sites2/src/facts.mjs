@@ -1,6 +1,6 @@
 /**
  * File: sites2/src/facts.mjs
- * Purpose: the two repository counts the pages quote ("2,600+ test runs", "220+ feature
+ * Purpose: the two repository counts the pages quote ("2,800+ test runs", "220+ feature
  *          pages"), kept here as fixed lower bounds instead of being counted when the pages
  *          are built.
  *
@@ -33,10 +33,10 @@
 
 /**
  * Lower bounds for the counts quoted on the pages. The pages show each as "<number>+".
- * - testRuns: run folders in HistoryTest/runs/ (2,700 when this file was written).
+ * - testRuns: run folders in HistoryTest/runs/ (2,840 when this bound was set, 2026-12-26).
  * - featurePages: Markdown files in docs/features/ (224 when this file was written).
  * Both must be whole numbers above zero; tools/build.mjs and tools/check.mjs refuse
  * anything else.
  * @type {Readonly<{testRuns: number, featurePages: number}>}
  */
-export const FLOORS = Object.freeze({ testRuns: 2600, featurePages: 220 });
+export const FLOORS = Object.freeze({ testRuns: 2800, featurePages: 220 });

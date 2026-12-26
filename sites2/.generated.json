@@ -3,22 +3,22 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "47cc2dd7babe4103a9c53eb2963fb45ddde3e05419eb8d071f1f2f02bb50d803",
+      "sha256": "b04cfeb05ad7658c7060de71c68cd42d6bbcb869f2bf680b095e7c3069c87438",
       "bytes": 54131
     },
     {
       "file": "models/index.html",
-      "sha256": "0b015ac5d6097e5b34cd8f280965add923789e8e46ea8811981ea6b4243f30b3",
+      "sha256": "177632d50af8cbda77076f6c7c3c563136c937757595a305b413274d0a8ba309",
       "bytes": 45587
     },
     {
       "file": "desktop/index.html",
-      "sha256": "0e7ebf62928b708cfddc408813aea926ebb6a38e90bba878d466e6cb3737074b",
-      "bytes": 36700
+      "sha256": "c8dc2ce7ec65609981aed1ea24efba3a033eec605ee0c5ff6724feca2c13ddd8",
+      "bytes": 36742
     },
     {
       "file": "404.html",
-      "sha256": "3592aea9ba364f708534bf1a6820f7660ecad3314b55f8db269d983f32ff53a3",
+      "sha256": "6447ce6bcad94765bbd506f5600fb877f5a897b7765958f45999fb1b0ac93244",
       "bytes": 18343
     }
   ],

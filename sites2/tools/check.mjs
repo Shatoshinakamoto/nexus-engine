@@ -42,7 +42,7 @@
  *     which links it may have.
  *   - CWE-345 / NIST SI-7: every page matches its SHA-256 in .generated.json and every media
  *     file matches its SHA-256 in the provenance manifest.
- *   - CWE-345 (claims): the pages quote two counts as fixed lower bounds ("2,600+ test
+ *   - CWE-345 (claims): the pages quote two counts as fixed lower bounds ("2,800+ test
  *     runs"). The real run folders and feature pages are counted here, and a bound above
  *     the real count fails, so the site can understate but never overstate. Every
  *     "<number>+" label in the text of a published page must be one of those two bounds,
@@ -488,7 +488,7 @@ for (const name of ['inter-latin.woff2', 'space-grotesk-latin.woff2', 'LICENSE-i
 
 // ---------------------------------------------------------------- counts the pages quote (CWE-345)
 // SECURITY: a number on the site is a claim. The pages show the fixed lower bounds from src/facts.mjs as
-// "2,600+ test runs" and "220+ feature pages". Here the real folders are counted, and a bound that is higher
+// "2,800+ test runs" and "220+ feature pages". Here the real folders are counted, and a bound that is higher
 // than the count fails, so the site can understate but never overstate. Only names are read, never file contents.
 const isCount = (n) => Number.isSafeInteger(n) && n > 0;
 const boundsOk = FLOORS !== null && typeof FLOORS === 'object' && isCount(FLOORS.testRuns) && isCount(FLOORS.featurePages);
@@ -511,7 +511,7 @@ if (boundsOk) {
   const featuresLabel = `${FLOORS.featurePages.toLocaleString('en-US')}+`;
   for (const [file, { doc }] of pages) {
     for (const m of doc.text.matchAll(/(?<![\w.])\d[\d,]*\+/g)) {
-      // Tags are already stripped, so "<dt>2,600+</dt><dd>test runs" reads "2,600+test runs" here.
+      // Tags are already stripped, so "<dt>2,800+</dt><dd>test runs" reads "2,800+test runs" here.
       const after = doc.text.slice(m.index + m[0].length, m.index + m[0].length + 32);
       if (/^\s*(?:test\s+)?runs\b/.test(after)) {
         quoted.runs += 1;

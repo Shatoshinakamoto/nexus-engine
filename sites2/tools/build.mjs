@@ -121,7 +121,7 @@ function loadRuns() {
 }
 
 /**
- * Write a fixed lower bound from src/facts.mjs as "2,600+".
+ * Write a fixed lower bound from src/facts.mjs as "2,800+".
  * @param {number} n the lower bound; must be a whole number above zero
  * @returns {string} the label shown on the pages
  * @throws {Error} when the bound is not a whole number above zero
