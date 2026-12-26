@@ -7,6 +7,7 @@
 //   - NIST SP 800-53 SC-7 (Boundary Protection)
 //   - OWASP ASVS L2 V5.1 (Fail-Closed Execution)
 //   - CWE-345 (Provenance Chain Recording in SQLite Task Graph)
+//   - CWE-862 (each step asks the approval gate of `mcp_nx::exec_gate`, like a single call)
 // =============================================================================
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -18,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cache::{compute_canonical_args_hash, ToolCache};
-use crate::executor::{ToolExecuteRequest, ToolExecuteResponse};
+use crate::executor::{ToolExecuteRequest, ToolExecuteResponse, APPROVAL_REQUIRED};
 use crate::failure_memory::FailureMemory;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant, Verifier};
 
@@ -53,6 +54,11 @@ pub struct WorkflowStep {
     /// the call the owner approved (CWE-345). Ignored for local tools.
     #[serde(default)]
     pub approval_id: Option<String>,
+    /// Approval of the proxy's own gate (`NEXUS_MCP_NX_EXEC=1`), sent again with a step that the gate held:
+    /// `{"id": "<approval_id of the held step>"}`. SECURITY: it grants nothing by itself; the gate spends it once and
+    /// only for exactly the call that the holder of the approver token released (CWE-294, CWE-345).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_nx_approval: Option<Value>,
 }
 
 /// Request body for `POST /nexus/workflows/execute`.
@@ -218,9 +224,21 @@ pub fn execute_workflow_pipeline_tuned(
             };
         }
 
-        // 5. Execute Step Pipeline
+        // 5. Approval gate. SECURITY: the same question as for a single call, so a one-step workflow is no way around
+        // it (CWE-862). It comes after the checks above, so nobody is asked about a step that cannot run.
+        let call_id = format!("wf-step-{workflow_run_id}-{idx}");
+        let stopped = crate::mcp_nx::exec_gate::stop_step(
+            &session_id,
+            step.tool_name.trim(),
+            &side_effect_level,
+            &step.args,
+            step.mcp_nx_approval.as_ref(),
+            &call_id,
+        );
+
+        // 6. Execute Step Pipeline
         let tool_req = ToolExecuteRequest {
-            tool_call_id: Some(format!("wf-step-{workflow_run_id}-{idx}")),
+            tool_call_id: Some(call_id),
             session_id: Some(session_id.clone()),
             tool_name: step.tool_name.clone(),
             args: step.args.clone(),
@@ -237,20 +255,28 @@ pub fn execute_workflow_pipeline_tuned(
             ask: None,
         };
 
-        let step_resp = crate::executor::execute_tool_pipeline_tuned(
-            tool_req,
-            store,
-            airlock,
-            cache,
-            failure_memory,
-            verifier,
-            tuning,
-        );
+        let step_resp = match stopped {
+            Some(answer) => answer,
+            None => crate::executor::execute_tool_pipeline_tuned(
+                tool_req,
+                store,
+                airlock,
+                cache,
+                failure_memory,
+                verifier,
+                tuning,
+            ),
+        };
+
+        // A held step did not run and did not fail: the run is paused there, and the step's result carries the id.
+        let held = step_resp.error.as_deref() == Some(APPROVAL_REQUIRED);
 
         // Record execution node into task_nodes with collision-free workflow_run_id (`D4`).
         let node_id = format!("wf-node-{workflow_run_id}-{idx}");
         let status_str = if step_resp.success {
             "completed"
+        } else if held {
+            "pending"
         } else {
             "failed"
         };
@@ -274,11 +300,15 @@ pub fn execute_workflow_pipeline_tuned(
             results.push(step_resp);
             return WorkflowResponse {
                 workflow_run_id,
-                status: "failed".to_string(),
+                status: if held { "paused" } else { "failed" }.to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
                 results,
-                error: Some(format!("Workflow step {idx} execution failed")),
+                error: Some(if held {
+                    APPROVAL_REQUIRED.to_string()
+                } else {
+                    format!("Workflow step {idx} execution failed")
+                }),
                 persistence_warnings,
                 sandboxed,
             };

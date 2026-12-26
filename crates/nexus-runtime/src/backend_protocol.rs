@@ -253,7 +253,7 @@ pub fn validate_component_load_policy(
     if trust_remote_code {
         return Err((
             rpc_error_codes::SANDBOX_POLICY_VIOLATION,
-            "UNX-SEC-10: trust_remote_code=true is unconditionally forbidden in NEXUS".to_string(),
+            "trust_remote_code=true is unconditionally forbidden in NEXUS".to_string(),
         ));
     }
     // SECURITY (UNX-SEC-06..08): Refuse S3/pickle/torchscript/keras-h5 unless explicitly isolated.
@@ -268,7 +268,7 @@ pub fn validate_component_load_policy(
         return Err((
                 rpc_error_codes::SANDBOX_POLICY_VIOLATION,
                 format!(
-                    "UNX-SEC-06: unsafe format '{format}' (safety class S3) refused; convert to .safetensors/.gguf or run inside an explicit isolated converter sandbox"
+                    "unsafe format '{format}' (safety class S3) refused; convert to .safetensors/.gguf or run inside an explicit isolated converter sandbox"
                 ),
             ));
     }
@@ -280,7 +280,7 @@ pub fn validate_component_load_policy(
         return Err((
             rpc_error_codes::SANDBOX_POLICY_VIOLATION,
             format!(
-                "UNX-LEG-02: copyleft backend '{}' ({}) must use user-installed-isolated connection mode",
+                "copyleft backend '{}' ({}) must use user-installed-isolated connection mode",
                 backend.id, backend.spdx_license
             ),
         ));
@@ -657,7 +657,7 @@ pub fn render_chat_template_sandboxed(
     ] {
         if template.contains(forbidden) {
             return Err(format!(
-                "UNX-SEC-11: forbidden template token '{forbidden}' refused by chat-template sandbox"
+                "forbidden template token '{forbidden}' refused by chat-template sandbox"
             ));
         }
     }
@@ -924,7 +924,7 @@ impl EmbeddingSpaceDescriptor {
             return Err((
                 rpc_error_codes::EMBEDDING_SPACE_MISMATCH,
                 format!(
-                    "UNX-SR-11: embedding space mismatch (query '{}' dim={} vs index '{}' dim={})",
+                    "embedding space mismatch (query '{}' dim={} vs index '{}' dim={})",
                     self.space_id, self.dimension, index_space.space_id, index_space.dimension
                 ),
             ));

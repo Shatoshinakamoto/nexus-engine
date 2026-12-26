@@ -72,14 +72,15 @@ test("DR-01..DR-08 & UNX-SR-09: model card badges, fit tones, task groups, and '
 });
 
 test("UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent ID", () => {
-  assert.ok(
-    validateProductionDraft({
-      modality: "speech",
-      jobKind: "fine-tune",
-      consentId: "",
-      parentSha: "a".repeat(64),
-    }),
-  );
+  const refusal = validateProductionDraft({
+    modality: "speech",
+    jobKind: "fine-tune",
+    consentId: "",
+    parentSha: "a".repeat(64),
+  });
+  assert.ok(refusal);
+  // A person reads this refusal, so it names no plan row.
+  assert.doesNotMatch(refusal, /UNX-/);
   assert.equal(
     validateProductionDraft({
       modality: "speech",

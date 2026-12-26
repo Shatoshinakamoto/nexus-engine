@@ -1,0 +1,164 @@
+---
+title: Quick decisions: yes, no or a label
+description: How a small model answers yes or no, picks a label or gives a score for a long list of items, and how a larger model is asked only about the unsure ones.
+group: The model runtime
+order: 70
+status: partial
+status_note: The command has archived runs on Linux only, all without a graphics card. Asking a second model is newer than the public download.
+ref: docs/features/decision-primitives.md, docs/commands/decide.md, docs/commands/compare-escalation.md
+lab: quick-decisions
+tutorial: run-the-runtime, first-chat
+---
+# Quick decisions: yes, no or a label
+
+:::plain In plain English
+Picture a helper who sorts the morning post into trays: "bill", "complaint", "advert". The helper need not write a letter
+about each envelope, only point at a tray. The command `nexus-runtime decide` uses a language model in this way. The model
+reads a question, points at one of your answers, and NEXUS tells you how strongly it leaned that way. If the helper hesitates,
+a slower and more experienced colleague can look at just that envelope.
+:::
+
+## What you can do with it
+
+- **Yes or no:** "Is this message about an invoice?"
+- **Pick one label:** 2 to 255 answers that you write down yourself.
+- **Give a score:** a scale of 2 to 11 steps from low to high, for example "bad, fair, good".
+- **Work through a list:** a file with up to 100,000 questions, one result line for each.
+- **Ask twice:** let a second, larger model look at the items where the first one was unsure.
+
+It helps when the answers are few and known, and when there are many items. It does not help when you need a reason, a
+summary or an answer that you can't list beforehand. Use a [normal chat](../tutorials/first-chat.html) for that.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Deciding with one model | Runs only when you type the command. Also in the public download | `nexus-runtime decide` |
+| Asking a second model | Off. Only in the source code, not in the download v0.1.0-alpha.4 | `--escalate-below` with a number between 0 and 1 |
+| Choosing the second model by its signed test score | Off. Only in the source code | In addition `--next-models-dir`, `--next-benchmark`, `--next-min`, `--next-key` and `--next-results` |
+| A web address for other programs, a button in the desktop app | Do not exist | |
+
+No archived run of this command was made on Windows or on a Mac.
+
+## How it works, step by step
+
+1. **The question is written once.** NEXUS puts your answers below the question, each with a letter: A, B, C.
+2. **The model reads it once.** Before writing, a model gives every possible next piece of text a probability. NEXUS looks
+   only at the pieces for your letters, or at "yes" and "no".
+3. **The highest one wins.** Its share among your answers is the **confidence**. The model writes no text.
+4. **A warning value comes along.** `label_mass` says how much probability your answers received together. A low value means
+   that the model wanted to say something else.
+
+With more than 26 answers NEXUS compares whole answers instead of letters. That takes longer. You can ask for it with
+`--mode sequence`, or with `"mode":"sequence"` in a line of a list. The [lab](../lab/quick-decisions.html) lets you play with
+the numbers.
+
+:::math The confidence as a formula
+For the answers $1 \dots n$ with the raw probabilities $p_1 \dots p_n$:
+
+$$c_i = \frac{p_i}{p_1 + p_2 + \dots + p_n}$$
+
+$c_i$ is the confidence of answer $i$. The sum below the line is `label_mass`. If "yes" has 0.6 and "no" has 0.2, the
+confidence of "yes" is $0.6 / 0.8 = 0.75$ and `label_mass` is 0.8.
+:::
+
+## Asking a larger model about the rest
+
+You name a threshold, for example 0.8. The first model answers everything. Then it leaves the memory, and the second
+model is loaded and answers only the items below the threshold. The two are never in memory together. The second answer
+is accepted when its confidence reaches the threshold. If not, the item is marked `uncertain`, so a person can look at it.
+The first answer stays in the result line under `first`. All lines are printed at the end, not one by one.
+
+A raw confidence is often too high. So you give a file with correction values, called temperatures (`--temps`), or
+you say with `--raw-confidence` that you accept the raw numbers. The file comes from the command `nxdb escalate fit` of
+the separate nexus-database project.
+
+## What was measured: a trade, not a gain
+
+[One run](repo:HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md) asked 300 questions with known answers: 200 school
+questions with several choices and 100 yes or no questions. The models were Qwen2.5 with 0.5 and with 1.5 billion
+parameters (the learned numbers inside a model), on the processor of a rented Linux computer. Both models answered
+everything, and a script then worked out each threshold. The confidences were corrected with temperatures from 150 other
+questions. The second answer counts here even when the second model was unsure too.
+
+| Who answered | Items asked twice | Right |
+|---|---|---|
+| Small model alone | 0 % | 198 of 300 (66.0 %) |
+| Both, threshold 0.5 | 14.3 % | 216 (72.0 %) |
+| Both, threshold 0.6 | 34.7 % | 227 (75.7 %) |
+| Both, threshold 0.7 | 50.0 % | 236 (78.7 %) |
+| Both, threshold 0.8 | 65.3 % | 246 (82.0 %) |
+| Both, threshold 0.9 | 79.3 % | 247 (82.3 %) |
+| Large model alone | none | **250 (83.3 %)** |
+
+The pair never beat the large model. You give up some right answers and save the large model some work. Also:
+
+- **The choice of items matters.** Sending equally many random items at 0.8 would give about 232 right, not 246.
+- **The second model also breaks things.** At 0.8 it corrected 63 wrong answers and turned 15 right ones into wrong ones.
+- **For yes or no questions no benefit could be shown.** The pair had 76 of 100 right, random sending about 73.5.
+
+Little time is saved when many items go on. In a [small run](repo:HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md)
+26 of 36 questions did. The pair needed 152 seconds, the large model alone 174, the small one alone 45. The pair and the
+large model each had 31 right, the small one 25. Nine items were still uncertain at the end.
+
+Is pointing better than writing? In [another run](repo:HistoryTest/runs/2026-12-12_141805Z_decision-primitives_3d006f9/RUN.md)
+with the 0.5 billion model, 200 school questions came out about equal: 63.5 % right by pointing, 63.0 % by writing.
+Pointing took 646 milliseconds per question instead of 867 (the middle value). For 200 yes or no questions both had 71 %
+right, and pointing was hardly faster.
+
+:::secure How it is kept safe
+- The list file is checked before any model loads: its size, the number of lines and unknown fields (CWE-20, CWE-400).
+  Long questions and hidden control characters are refused too. With one model this happens item by item, so a bad line
+  stops the command there.
+- The model never sees the field `answer`, in which you can store the right solution. It is used only for counting.
+- The program does not log your questions (CWE-532). A result line holds the `id` and your possible answers with their
+  confidences, not the question.
+- If the second model can't be loaded, the items stay `uncertain` and the command ends with an error code (CWE-636).
+:::
+
+:::honest What does not work yet
+- **A confidence is not a promise.** It is only as good as the model. Do not use the command alone for decisions about
+  people, money or safety.
+- **Thinking models are a bad fit.** They want to begin with their thoughts, not with a letter. Watch for a low
+  `label_mass`.
+- **The threshold has to be found.** You need your own examples with known answers for that.
+- **There is no batch gain.** The items are answered one after another.
+- Some models need several pieces for one letter. Then the command stops and says "use sequence mode". Yes or no
+  questions have no such way out.
+:::
+
+## Try it
+
+```bash
+nexus-runtime decide ./models/small.gguf --kind yes-no \
+  --question "Is this message about an invoice? Message: Please pay by Friday."
+nexus-runtime decide ./models/small.gguf --items items.jsonl
+```
+
+`items.jsonl` holds one question per line:
+
+```json
+{"id":"mail-1","kind":"yes_no","question":"Is this about an invoice? Text: Please pay by Friday."}
+{"id":"mail-2","kind":"choice","question":"Which team gets this? Text: My screen is black.","options":["Sales","Support","Billing"]}
+```
+
+Don't be surprised: our very small test model sent the black screen to "Billing", with a low confidence. With a second
+model, from a build of the source code:
+
+```bash
+nexus-runtime decide ./models/small.gguf --items items.jsonl \
+  --escalate-below 0.8 --raw-confidence --next-model ./models/large.gguf
+```
+
+[The command page](doc:docs/commands/decide.md) lists every option. Which models answer well at all is a question for
+[tests with known answers](benchmark-scores.html).
+
+:::code Where it lives in the code
+- [decision.rs](repo:crates/nexus-runtime/src/decision.rs): letters, probabilities and the list file. Its limits:
+
+```gen consts names=MAX_OPTIONS,MAX_OPTION_BYTES,MAX_QUESTION_BYTES,MAX_SCORE_LEVELS file=crates/nexus-runtime/src/decision.rs
+```
+
+- [decide_escalate.rs](repo:crates/nexus-runtime/src/decide_escalate.rs): the second model.
+- [compare_escalation.py](repo:scripts/decision/compare_escalation.py): the table above from your own runs.
+:::

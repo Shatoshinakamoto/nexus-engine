@@ -160,7 +160,7 @@ impl AppOptions {
         AppOptions {
             data_root,
             separate_data_dir: false,
-            version: format!("{} ({})", env!("CARGO_PKG_VERSION"), env!("NEXUS_BUILD_ID")),
+            version: format!("{} ({})", env!("CARGO_PKG_VERSION"), crate::BUILD_ID),
             shell_version: String::new(),
             versions: json!({}),
             extra_program_dirs: Vec::new(),

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SQLite-NX &amp; Branchable Cognitive Workspace · NEXUS Engine</title>
-<meta name="description" content="Interactive 3D &amp; Structural visualizer for SQLite-NX (Domain VII) and the Fourth Mode Cognitive Workspace: zero-copy Copy-on-Write branch forks, MVCC snapshot isolation, WAL Merkle lineage, and FTS5 + 64-D cosine hybrid retrieval.">
+<title>Two branches of one database, and how they are joined · NEXUS Engine</title>
+<meta name="description" content="The runtime can keep a small working database with branches. A branch is a version you can change without touching the other one. When two branches are joined, they are compared row by row with the version they both started from.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="SQLite-NX &amp; Branchable Cognitive Workspace">
-<meta property="og:description" content="Interactive 3D &amp; Structural visualizer for SQLite-NX (Domain VII) and the Fourth Mode Cognitive Workspace: zero-copy Copy-on-Write branch forks, MVCC snapshot isolation, WAL Merkle lineage, and FTS5 + 64-D cosine hybrid retrieval.">
+<meta property="og:title" content="Two branches of one database, and how they are joined">
+<meta property="og:description" content="The runtime can keep a small working database with branches. A branch is a version you can change without touching the other one. When two branches are joined, they are compared row by row with the version they both started from.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -34,19 +34,27 @@
 
 <main id="main" class="main">
 
-<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>SQLite-NX &amp; Branchable Cognitive Workspace</span></p>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>Two branches of one database, and how they are joined</span></p>
 <article class="content prose">
-<h1 id="sqlite-nx--branchable-cognitive-workspace">SQLite-NX &amp; Branchable Cognitive Workspace</h1>
-<div class="page-meta"><p class="meta-status"> <span class="meta-note">Implemented in crates/nexus-store and Fourth Mode cognitive workspace APIs with O(1) Copy-on-Write branching and hybrid retrieval.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/embodied-databases.html">See it move: Embodied Intelligence Databases</a><a class="pill pill-lab" href="../lab/dbrt-architecture.html">See it move: .dbrt Architecture, Partitions &amp; Sparse MoE</a><a class="pill" href="../reference/features/sqlite-nx.html">Full reference: SQLite-NX: fourth-mode embedded database engine (Domain VII)</a><a class="pill" href="../reference/features/cognitive-workspace.html">Full reference: Cognitive workspace</a></p></div>
-
-<div class="lab-embed" data-lab-scene="sqlite-nx-cognitive-workspace"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
-<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Agents exploring multi-step code fixes or speculative plans need a workspace they can snapshot, branch, test, and roll back instantaneously. SQLite-NX pairs MVCC page snapshots with Copy-on-Write branching so forking a workspace copies zero bytes up front and isolates dirty writes per branch alongside WAL Merkle proofs and hybrid FTS5 + cosine search.</p>
+<h1 id="two-branches-of-one-database-and-how-they-are-joined">Two branches of one database, and how they are joined</h1>
+<p class="lead">The runtime can keep a small working database with branches. A branch is a version you can change without touching the other one. When two branches are joined, they are compared row by row with the version they both started from.</p>
+<p><span class="chip chip-warn">Off by default. You switch it on</span> Off when the runtime starts. Switch it on with POST /v1/nexus/state/workspace/enable and the management token. Copies are kept in memory and are gone after a restart. SQLite-NX (NEXUS_SQLITE_NX=1) is another part.</p>
+<div class="lab-embed" data-lab-scene="sqlite-nx-cognitive-workspace"><noscript><p class="muted">This interactive lab needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">How to read this lab</p><div class="callout-body">
+<p>The <strong>Claude view</strong> walks through the steps one at a time. The <strong>Gemini view</strong> charts the main number across the whole range of the first slider and marks your setting. Move a slider or pick another case and both views work the result out again. Numbers are worked out in your browser from the formula. They are not measurements.</p>
 </div></aside>
+<h2 id="formula">Formula</h2>
+<div class="code" data-lang="text" data-title="Formula"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">rows taken from B = rows changed in B − rows that A changed too;  same new value = no conflict;  different values = conflict, A is kept;  one copy ≤ 16 MiB</code></pre></div>
+<h2 id="where-this-is-in-the-code">Where this is in the code</h2>
+<p>The model in this lab follows these files. The names after each file are the functions, types or constants it uses.</p>
+<ul>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cognitive_workspace.rs"><code>crates/nexus-runtime/src/cognitive_workspace.rs</code></a>: <code>CognitiveWorkspace</code>, <code>fork</code>, <code>snapshot_db</code>, <code>revert</code>, <code>merge</code>, <code>conflicting_rows</code>, <code>MAX_DB_IMAGE_BYTES</code>, <code>MAX_DB_IMAGES_TOTAL_BYTES</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs"><code>crates/nexus-runtime/src/server.rs</code></a>: <code>handle_v1_nexus_state_workspace_enable</code></li>
+</ul>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/embodied-databases.html"><span>Previous</span>Embodied Intelligence Databases</a><a class="pager-next" href="../lab/prompt-reuse.html"><span>Next</span>Reusing the start of a prompt</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/embodied-databases.html"><span>Previous</span>A step on loan: how two AI agents do not do the same work</a><a class="pager-next" href="../lab/prompt-reuse.html"><span>Next</span>Reusing the start of a prompt</a></nav>
 </main>
 
 </div>

@@ -731,12 +731,18 @@ static VERSION: LazyLock<Regex> =
 const VERSION_TIMEOUT: Duration = Duration::from_secs(3);
 const VERSION_MAX_BYTES: u64 = 4096;
 
-/// Runs `<program> --version` (3 s, 4 KiB of output, only PATH in its environment) and returns the first x.y.z.
+/// Runs `<program> --version` (3 s, 4 KiB of output, only PATH in its environment, plus SystemRoot on Windows) and
+/// returns the first x.y.z.
 pub async fn program_version(program: &Path) -> Option<String> {
     let mut cmd = Command::new(program);
     cmd.arg("--version")
         .env_clear()
         .env("PATH", std::env::var_os("PATH").unwrap_or_default());
+    // Without SystemRoot many Windows programs cannot start, and the version would stay unknown (see version_output).
+    #[cfg(windows)]
+    if let Some(root) = std::env::var_os("SystemRoot") {
+        cmd.env("SystemRoot", root);
+    }
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -1091,6 +1097,7 @@ mod tests {
         assert_eq!(find(&win, "No_Proxy"), None);
     }
 
+    /// Unix only: the names are built from raw bytes. No Windows test covers this yet.
     #[cfg(unix)]
     #[test]
     fn keeps_non_unicode_variables() {
@@ -1112,6 +1119,8 @@ mod tests {
         );
     }
 
+    /// Unix only: the search list uses `:` and programs are known by their execute permission. No Windows test covers
+    /// this yet.
     #[cfg(unix)]
     #[test]
     fn finds_programs_only_in_absolute_path_entries() {
@@ -1165,6 +1174,7 @@ mod tests {
         assert!(!pid_alive(4), "the System process is never ours");
     }
 
+    /// Unix only: process groups and signals. No Windows test starts a program and stops its process tree yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn runs_a_real_child_and_stops_its_group() {
@@ -1342,6 +1352,7 @@ mod tests {
         }
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn the_wizards_version_check_passes_no_secrets_and_is_bounded() {

@@ -1219,6 +1219,9 @@ pub enum LayerOp {
 
 /// Executes a schedule over `layers` (each a function of the hidden state). Total layer
 /// executions are capped at `max_steps` (CWE-400: a schedule cannot loop forever).
+///
+/// Status: called by tests only. The engine runs the layers of a model in their fixed order; no route, command or
+/// setting takes a schedule.
 pub fn execute_layer_schedule(
     hidden: &mut Vec<f32>,
     schedule: &[LayerOp],

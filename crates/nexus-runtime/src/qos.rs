@@ -12,8 +12,9 @@
 //          Lanes are per thread: a thread is `Interactive` unless code enters a background lane
 //          with `enter_lane` (the sweep routes do this on their blocking worker thread). The
 //          chat routes hold an `InteractiveGuard` for the duration of the request (server.rs
-//          middleware). `layer_boundary()` is called by `NexusEngine::forward_token_layers`
-//          before every layer.
+//          middleware). `layer_boundary()` is called before every layer by
+//          `NexusEngine::forward_token_layers` (one token at a time) and by
+//          `NexusEngine::forward_batch_layers` (a prompt read in chunks).
 //
 //          Measured yield latency (time from the first interactive arrival to the background
 //          thread parking) is kept in `stats()`; the encyclopedia target is < 2 ms.

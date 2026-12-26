@@ -113,7 +113,7 @@ No new crate. gif =0.14.2 (already pinned for video input, OSV clean 2026-12-08)
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| refusal naming UNX-D6 | no `sd21-base` folder | fetch it |
+| "the video/audio generation render needs a loaded backend" | no `sd21-base` folder | fetch it |
 | 503 `no-image-classifier-installed` | safety classifiers missing | install them under `<models>/safety/` |
 | 400 `video-too-large` | frames x size over the budget | fewer frames or 256x256 |
 | 403 `consent-required` | image-to-video without consent | record a face-identity consent |

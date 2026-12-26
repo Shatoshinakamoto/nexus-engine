@@ -10,7 +10,8 @@
 //   - SWP-17: `extras.parallel` returns a map-merge report with one result per shard;
 //   - SWP-18 / SWP-C8: `extras.policy` / `extras.auto` show their reasons in `resolved.router`;
 //   - SWP-C6: `POST /v1/nexus/retrieval/model-defaults` writes a NEW model whose manifest carries the defaults,
-//     refuses to overwrite, and `/retrieval/resolve` then reports them as model defaults.
+//     refuses to overwrite, and `/retrieval/resolve` then reports them as model defaults;
+//   - both sweep routes read a body over the 4 MiB of a chat: 8 MiB of text fits, more is refused by name.
 // The model is a synthetic tiny transformer (random weights): its replies are noise, so these tests check the
 // routes, limits and shapes; answer quality is measured by tests/real/runtime/sweep_bench.py with real models.
 // Inputs/Outputs: scratch folder under CARGO_TARGET_TMPDIR (removed on drop); server on 127.0.0.1, OS-assigned
@@ -279,6 +280,20 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     )
     .await;
     assert!(st >= 400);
+
+    // A document over the 4 MiB of a chat reaches the sweep. This one is 2 bytes over the 8 MiB of text that a sweep
+    // takes and 12 MiB as JSON, so the answer comes from the sweep's own check and not from the body limit (413).
+    for path in ["/v1/nexus/sweep/run", "/v1/nexus/sweep/stream"] {
+        let text = "a\n".repeat(4 * 1024 * 1024 + 1);
+        let (st, body) = post(
+            &base,
+            path,
+            json!({ "model": "tiny", "question": "q?", "text": text }),
+        )
+        .await;
+        assert_eq!(st, 400, "{path}: {body}");
+        assert!(body.contains("text is too large"), "{path}: {body}");
+    }
 
     // SWP-C6: write a new model with retrieval defaults; the source stays; no overwrite; resolve reports it.
     let before = fs::read(s.0.join("models/tiny.nexus")).unwrap();

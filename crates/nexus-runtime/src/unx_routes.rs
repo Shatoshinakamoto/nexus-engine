@@ -85,7 +85,9 @@ fn resolve_confined_child(base: &Path, rel: &str) -> Result<PathBuf, Response> {
     let canon_base = std::fs::canonicalize(base)
         .map_err(|e| err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     let candidate = canon_base.join(p);
-    if candidate.exists() {
+    // SECURITY: `exists()` follows links and says no for a link whose target is missing, and a write to that name
+    // would then make the target outside the folder. Asking for the entry itself refuses such a link (CWE-59).
+    if std::fs::symlink_metadata(&candidate).is_ok() {
         let canon_cand = std::fs::canonicalize(&candidate)
             .map_err(|e| err_resp(StatusCode::BAD_REQUEST, e.to_string()))?;
         if !canon_cand.starts_with(&canon_base) {
@@ -626,7 +628,9 @@ pub async fn handle_v1_nexus_media_fetch(
 
 /// `UNX-RUN-03`: the isolation profiles - declared for Windows, Linux
 /// and macOS, enforced where this build enforces them. Display-safe:
-/// layer names and notes only, never paths (`CWE-200`).
+/// layer names and notes only, never paths (`CWE-200`). `helpers` says
+/// for each helper program whether it is confined, not confined or
+/// refused on this computer; `targets` are the two generic profiles.
 pub async fn handle_v1_nexus_isolation() -> Response {
     let rlimit_name = |r: i32| match r {
         0 => "cpu",
@@ -655,6 +659,11 @@ pub async fn handle_v1_nexus_isolation() -> Response {
     Json(json!({
         "platform": crate::isolation::PlatformId::current().as_str(),
         "linux_enforced": crate::isolation::linux_enforced(),
+        "helpers": crate::isolation::helper_isolation(
+            crate::isolation::PlatformId::current(),
+            crate::isolation::linux_enforced(),
+            crate::isolation::landlock_abi() > 0,
+        ),
         // Every sandbox answers "no such call" from this number on: nobody has looked at those calls yet.
         "first_unreviewed_syscall": crate::syscall_policy::FIRST_UNREVIEWED,
         "targets": {
@@ -735,11 +744,16 @@ pub async fn handle_v1_nexus_handoff_plan(
     State(state): State<Arc<RuntimeAppState>>,
     Query(q): Query<HandoffPlanQuery>,
 ) -> Response {
-    let component = state.models_dir.join(&q.path);
+    // SECURITY: only a file inside the models folder is looked at; the answer tells its size, and `join` alone would
+    // have taken a full path to any file on the computer (CWE-22, CWE-200).
+    let component =
+        match crate::models_folder_file::resolve_logged(&state.models_dir, &q.path, "handoff") {
+            Ok(p) => p,
+            Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+        };
     let meta = match std::fs::metadata(&component) {
-        Ok(m) if m.is_file() => m,
-        Ok(_) => return err_resp(StatusCode::BAD_REQUEST, "not a regular file"),
-        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+        Ok(m) => m,
+        Err(_) => return err_resp(StatusCode::BAD_REQUEST, "the file could not be read"),
     };
     let platform = if cfg!(windows) {
         "windows"
@@ -1093,7 +1107,7 @@ pub async fn handle_v1_nexus_hub_lookup(
         Ok(c) => c,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
     };
-    let offline_mode = state.offline_policy.read().await.offline_mode;
+    let offline_mode = crate::remote_records::offline_mode(&state).await;
     // The transport on the state: fail-closed `NoTransport` unless the
     // operator opted in (`NEXUS_HUB_TRANSPORT=https`) or a connector swapped
     // it. An earlier build passed `NoTransport` here directly, so a swapped
@@ -1238,18 +1252,40 @@ pub struct UpdateOfflineRequest {
     pub allow_lan_p2p: bool,
 }
 
+/// `GET /v1/nexus/offline`: the policy in force, so it reports Offline Mode as on while Strict Offline Mode is on.
 pub async fn handle_v1_nexus_offline_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<OfflinePolicyState> {
-    Json(state.offline_policy.read().await.clone())
+    Json(crate::remote_records::offline_policy(&state).await)
 }
 
+/// `POST /v1/nexus/offline`: switches Offline Mode on or off and answers with the new policy.
+///
+/// Answers 409, and changes nothing, when the request would switch Offline Mode off while Strict Offline Mode is on.
+/// SECURITY: fail closed; the refusal is logged as a policy block (CWE-693, NIST SC-7, AU-2).
 pub async fn handle_v1_nexus_offline_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<UpdateOfflineRequest>,
-) -> Json<OfflinePolicyState> {
+) -> Response {
     let next = OfflinePolicyState::new(req.offline_mode, req.allow_lan_p2p);
-    *state.offline_policy.write().await = next.clone();
+    // The write lock is taken before the strict switch is read, so switching strict on at the same moment cannot be
+    // overwritten by an older request to go online (CWE-367).
+    let mut policy = state.offline_policy.write().await;
+    if !next.offline_mode && crate::remote_records::strict_offline(&state).await {
+        drop(policy);
+        crate::security_events::record(
+            crate::security_events::EventKind::PolicyBlock,
+            "offline",
+            "strict-offline",
+            "refused to switch Offline Mode off while Strict Offline Mode is on",
+        );
+        return err_resp(
+            StatusCode::CONFLICT,
+            "Strict Offline Mode is on, so Offline Mode stays on. Switch Strict Offline Mode off under Safeguards first.",
+        );
+    }
+    *policy = next.clone();
+    drop(policy);
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,
         "offline",
@@ -1259,7 +1295,7 @@ pub async fn handle_v1_nexus_offline_post(
             next.offline_mode, next.allow_lan_p2p
         ),
     );
-    Json(next)
+    Json(next).into_response()
 }
 
 pub async fn handle_v1_nexus_backends_get(
@@ -1268,7 +1304,7 @@ pub async fn handle_v1_nexus_backends_get(
     let arbiter = state.backend_memory_arbiter.read().await.clone();
     // `UNX-API-04`: the report shows what each backend unlocks and which
     // policy or host checks stand between it and being usable.
-    let offline = state.offline_policy.read().await.clone();
+    let offline = crate::remote_records::offline_policy(&state).await;
     // The runtime does not probe VRAM: a GPU-requiring backend with an
     // adapter present reports `unknown` for the VRAM figure, which fails
     // closed (the `UNX-RUN-22` preflight is the authoritative gate).
@@ -1307,7 +1343,7 @@ pub async fn handle_v1_nexus_backend_conformance_get(
         "conformance_matrix": backend_first::conformance_matrix(),
         "suite_kinds": backend_first::suite_kinds(),
         "schema_constraint": backend_first::schema_constraint_descriptor(),
-        "runner": "scripts/conformance-suite.py (UNX-QA-03)",
+        "runner": "scripts/conformance-suite.py",
     }))
     .into_response()
 }
@@ -2510,7 +2546,7 @@ pub async fn handle_v1_dialect_txt2img(
         Ok((neutral, notes)) => Json(serde_json::json!({
             "ok": false,
             "error": "backend-unavailable",
-            "detail": "the image decode backend is declared, not bundled (UNX-D6); the translated request is returned, never a fabricated image",
+            "detail": "the image decode backend is declared, not bundled; the translated request is returned, never a fabricated image",
             "neutral_request": neutral,
             "nexus_dialect_notes": notes,
         }))
@@ -3035,7 +3071,7 @@ async fn run_audio_transcription(
         "language": language,
         "response_format": response_format,
         "raw_body": raw_body,
-        "worker_dialect": "whisper.cpp POST /inference (UNX-RUN-06)",
+        "worker_dialect": "whisper.cpp POST /inference",
     });
     if let Some(secs) = duration {
         audio_facts["duration_estimate_secs"] = json!(secs);
@@ -3044,7 +3080,7 @@ async fn run_audio_transcription(
         StatusCode::SERVICE_UNAVAILABLE,
         Json(serde_json::json!({
             "error": {
-                "message": "no speech backend is installed; the speech-to-text worker is user-installed and isolated (UNX-D6), and the audio was validated but not transcribed",
+                "message": "no speech backend is installed; the speech-to-text worker is user-installed and isolated, and the audio was validated but not transcribed",
                 "type": "server_error",
                 "param": serde_json::Value::Null,
                 "code": "backend-unavailable",
@@ -3082,8 +3118,9 @@ pub async fn handle_v1_audio_speech(
 ) -> Response {
     match crate::speech::validate_speech_request(&body) {
         Ok((model, input, voice, speed)) => {
-            // Real synthesis (W5-F12) when a Piper worker and a voice are installed;
-            // otherwise the honest refusal below.
+            // Real synthesis (W5-F12) when a Piper worker and a voice are installed
+            // and this computer can isolate the worker; otherwise the built-in voice,
+            // and without one the honest refusal below.
             let wants = body
                 .get("response_format")
                 .and_then(|v| v.as_str())
@@ -3096,32 +3133,47 @@ pub async fn handle_v1_audio_speech(
             {
                 return resp;
             }
-            // OGEC-6: the native in-process engine when no Piper worker is installed.
-            if let Some(resp) =
+            // Set when an external voice is installed that this computer cannot isolate: it was skipped above, and
+            // the answer says so, because another voice than the configured one speaks.
+            let skipped = crate::speech_tts_worker::unused_here(&state.models_dir);
+            // OGEC-6: the native in-process engine when no Piper worker can be used.
+            if let Some(mut resp) =
                 crate::ogec_speech::synthesize_native(&state, &input, &voice, speed, &wants).await
             {
+                if let Some(note) = skipped {
+                    resp.headers_mut().insert(
+                        "x-nexus-speech-note",
+                        axum::http::HeaderValue::from_static(note),
+                    );
+                }
                 return resp;
             }
+            let message = match skipped {
+                Some(note) => format!(
+                    "{note}. No built-in voice is installed either, so no audio was synthesized"
+                ),
+                None => "no speech backend is installed; the text-to-speech worker is user-installed and isolated; the request was validated but no audio was synthesized".to_string(),
+            };
             (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({
-                "error": {
-                    "message": "no speech backend is installed; the text-to-speech worker is user-installed and isolated (UNX-D6); the request was validated but no audio was synthesized",
-                    "type": "server_error",
-                    "param": serde_json::Value::Null,
-                    "code": "backend-unavailable",
-                },
-                "nexus_speech": {
-                    "model": model,
-                    "input_chars": input.chars().count(),
-                    "voice": voice,
-                    "speed": speed,
-                    "voice_model": "Piper ONNX + JSON sidecar (UNX-FMT-10 wave-2 reader)",
-                    "qa03_suite": "text-to-speech (declared)",
-                },
-            })),
-        )
-            .into_response()
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(serde_json::json!({
+                    "error": {
+                        "message": message,
+                        "type": "server_error",
+                        "param": serde_json::Value::Null,
+                        "code": "backend-unavailable",
+                    },
+                    "nexus_speech": {
+                        "model": model,
+                        "input_chars": input.chars().count(),
+                        "voice": voice,
+                        "speed": speed,
+                        "voice_model": "Piper ONNX + JSON sidecar",
+                        "qa03_suite": "text-to-speech (declared)",
+                    },
+                })),
+            )
+                .into_response()
         }
         Err(reason) => {
             let code = if reason.starts_with("response-format-unsupported")
@@ -3196,7 +3248,7 @@ pub async fn handle_v1_nexus_speech_reports_get(
     Json(serde_json::json!({
         "reports": store.list(),
         "count": store.len(),
-        "empty_means": "no measurement run has been published yet (UNX-D6: the backend is user-installed; no target hardware has run the protocol)",
+        "empty_means": "no measurement run has been published yet (the backend is user-installed; no target hardware has run the protocol)",
     }))
     .into_response()
 }
@@ -3345,7 +3397,7 @@ pub async fn handle_v1_nexus_media_consent_get(
     Json(serde_json::json!({
         "records": ms.consents.list(),
         "count": ms.consents.list().len(),
-        "note": "records stay local; only ids enter production records or exports (UNX-SR-22)",
+        "note": "records stay local; only ids enter production records or exports",
     }))
     .into_response()
 }
@@ -3377,7 +3429,7 @@ pub async fn handle_v1_nexus_media_consent_revoke(
                     "revoked": req.id,
                     "quarantined_outputs": n,
                     "quarantined_training_jobs": jobs,
-                    "note": "copies already exported cannot be recalled (UNX-SR-25)",
+                    "note": "copies already exported cannot be recalled",
                 }))
                 .into_response(),
                 (Err(reason), _) | (_, Err(reason)) => Json(serde_json::json!({ "ok": true, "revoked": req.id, "quarantine_error": reason })).into_response(),
@@ -4057,7 +4109,7 @@ pub async fn handle_v1_nexus_composites_prompt_help_post(
     Json(serde_json::json!({
         "offered": offered,
         "not_offered": not_offered,
-        "note": "the offered rows are pipeline data (UNX-CMP-03): they pass the same table validation the write path enforces and can ride the export/import machinery (UNX-CMP-08)",
+        "note": "the offered rows are pipeline data: they pass the same table validation the write path enforces and can ride the export/import machinery",
     }))
     .into_response()
 }
@@ -4519,6 +4571,7 @@ pub async fn handle_v1_nexus_production_eu_export(
 #[derive(Debug, Deserialize)]
 pub struct RegisterProducedComponentRequest {
     pub record: ProductionRecordV1,
+    /// The produced file: a name, a path or a full path inside the models folder. It is read and copied into the store.
     pub output_path: String,
     pub component_id: String,
     #[serde(default = "default_chunk_size")]
@@ -4534,11 +4587,20 @@ pub async fn handle_v1_nexus_production_component_register(
     Json(req): Json<RegisterProducedComponentRequest>,
 ) -> Response {
     use crate::produced_component::{export_block_reason, register_produced_component};
+    // SECURITY: the file is copied into the store, so only a file inside the models folder is taken; checked before
+    // anything is opened or made (CWE-22, CWE-59, CWE-73).
+    let output_path = match crate::models_folder_file::resolve_logged(
+        &state.models_dir,
+        &req.output_path,
+        "production",
+    ) {
+        Ok(p) => p,
+        Err(e) => return err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+    };
     let store = match ComponentStore::open(state.models_dir.join(".nexus-composite-store")) {
         Ok(s) => s,
         Err(e) => return err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
     };
-    let output_path = std::path::PathBuf::from(&req.output_path);
     let mut registry = state.produced_components.write().await;
     match register_produced_component(
         &mut registry,
@@ -4631,6 +4693,7 @@ pub async fn handle_v1_nexus_adapter_bind(
 #[derive(Debug, Deserialize)]
 pub struct AdapterMergeRequest {
     pub binding_id: String,
+    /// The merged file: a name, a path or a full path inside the models folder. It is read and copied into the store.
     pub output_path: String,
     pub record: crate::production::ProductionRecordV1,
     #[serde(default = "default_chunk_size")]
@@ -4643,11 +4706,20 @@ pub async fn handle_v1_nexus_adapter_merge(
 ) -> Response {
     use crate::adapter_lifecycle::merge_adapter;
     use nexus_ollama::composite_v21::ComponentStore;
+    // SECURITY: the file is copied into the store, so only a file inside the models folder is taken; checked before
+    // anything is opened or made (CWE-22, CWE-59, CWE-73).
+    let output_path = match crate::models_folder_file::resolve_logged(
+        &state.models_dir,
+        &req.output_path,
+        "adapters",
+    ) {
+        Ok(p) => p,
+        Err(e) => return err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+    };
     let store = match ComponentStore::open(state.models_dir.join(".nexus-composite-store")) {
         Ok(s) => s,
         Err(e) => return err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
     };
-    let output_path = std::path::PathBuf::from(&req.output_path);
     let mut registry = state.adapter_bindings.write().await;
     match merge_adapter(
         &mut registry,

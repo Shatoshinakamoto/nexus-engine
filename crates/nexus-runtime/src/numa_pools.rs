@@ -1,10 +1,11 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/numa_pools.rs
-// Purpose: MDC-3 & CCR-1 (opt-in planning layer): NUMA-aware worker-pool plan
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
+// Purpose: MDC-3 & CCR-1 (planning only): NUMA-aware worker-pool plan
 //          built from `cpu_topology::CpuTopology`. Assigns one bounded pool per
 //          NUMA node, keeps matrix row shards local to their owning node, reserves
-//          P-cores for foreground decode and steers background work to E-cores
-//          (or overflow cores) so UI/foreground input never stalls.
+//          P-cores for foreground decode and names E-cores (or overflow cores) for
+//          background work. The plan is data: it starts and pins no thread.
 // Inputs:  `CpuTopology` (MDC-1), requested row count, optional thread cap.
 // Outputs: `NumaPoolPlan` with per-node thread counts, shard ranges, and fallback flag.
 // Security Controls:

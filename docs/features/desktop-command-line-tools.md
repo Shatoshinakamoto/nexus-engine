@@ -38,7 +38,7 @@ sequenceDiagram
   participant RT as nexus-runtime
   UI->>Shell: runtime.call("sliceFuseStart", body)
   Shell->>Shell: allow-listed action, keys picked, native confirmation (sensitive actions), audit
-  Shell->>RT: POST /v1/nexus/tasks/slice-fuse (management token)
+  Shell->>RT: POST /v1/nexus/tasks/slice-fuse
   RT-->>Shell: 202 {task_id}
   loop every second
     UI->>Shell: runtime.call("taskGet", {task_id, from})
@@ -53,7 +53,7 @@ sequenceDiagram
   ends with a fixed message.
 - **Stop and progress** for slice runs and fuses: `RunControl` in `big_model.rs` carries a stop flag (checked after each
   slice or tensor) and a progress counter.
-- **Routes** (`desktop_task_routes.rs`, all behind the management token): `POST /v1/nexus/slices/plan`,
+- **Routes** (`desktop_task_routes.rs`, all behind the runtime's management guard, see section 3): `POST /v1/nexus/slices/plan`,
   `POST /v1/nexus/tasks/{slice-run, slice-fuse, gpu-check, gpu-bench, nxu-sign, music, speech}`,
   `POST /v1/nexus/gpu/tensors`, `POST /v1/nexus/updates/{pack, unpack}`, `GET /v1/nexus/tasks`,
   `GET /v1/nexus/tasks/{id}?from=N`, `POST /v1/nexus/tasks/{id}/cancel`.
@@ -75,14 +75,14 @@ sequenceDiagram
 
 | Threat | Control | Standard |
 |---|---|---|
-| A page or another local program starts heavy or risky work | Every route needs the management token; the shell forwards only allow-listed actions and keys | NIST AC-3, CWE-306, CWE-915 |
+| A page or another local program starts heavy or risky work | Every route refuses a foreign `Origin` or `Host`, and needs the management token when the runtime has one. A runtime that the desktop starts has none, so another program on the same computer can call these routes (residual risk). The shell forwards only allow-listed actions and keys | NIST AC-3, CWE-306, CWE-346, CWE-915 |
 | Work that writes files, uses the network or signs runs without the person knowing | `swarmSettingsSet`, `swarmFetch`, `sliceRunStart`, `sliceFuseStart`, `gpuCheckStart`, `gpuBenchStart`, `nxuSignStart` are sensitive actions (GPU ones warn that the GPU may draw the screen, see [GPU safety](./gpu-safety.md)): a native confirmation describes them and the decision is audited | NIST AC-3, AU-2 |
 | Paths that escape or follow links | Absolute paths only, no `..`, final symlinks refused, the updates folder must be a plain folder; outputs are plain names written as new files (409 when the output exists) | CWE-22, CWE-59, CWE-73 |
 | Resource exhaustion | Task count and per-kind limits, chunk and poll caps, slice/GPU/budget ranges checked in the page and again in the runtime, `.nxz` declared size capped before decoding | CWE-400, CWE-409, CWE-770 |
 | Tampered updates | Packing refuses an update whose signature fails; unpacking checks the exact length, SHA-256, structure and signature before writing | CWE-345, NIST SI-7 |
 | Key misuse | Signing always uses this computer's own update key (`NEXUS_UPDATE_KEY` or the default key path); the page cannot name a key | NIST SC-12 |
 | Synthetic media misuse | Music and speech run the public routes' checks (limits, consent, prompt content gate) before any audio, label the stream AI-generated, store a signed, marked WAV | EU AI Act Art. 50, OGEC-SR-5 |
-| The peer list leaks where peers are | `GET /v1/nexus/swarm/peers` sends no addresses and needs the management token; `peerRows` shows only 64-hex ids and capability-shaped names, at most 200 rows | CWE-200, CWE-20, CWE-400 |
+| The peer list leaks where peers are | `GET /v1/nexus/swarm/peers` sends no addresses and is behind the same management guard; `peerRows` shows only 64-hex ids and capability-shaped names, at most 200 rows | CWE-200, CWE-20, CWE-400 |
 | A split run sends a prompt's residuals to peers without the person knowing | `swarmGenerate` is a sensitive action (native confirmation, audited); the form says what peers see; model name allow-listed in the page and again in the runtime (no folders); answer rendered as text; layer plan shows no addresses | CWE-22, CWE-79, CWE-200; `SWM-D7` |
 | Peer swarm turned on silently | Off by default; turning it on needs the current consent version; the kill switch stops it at once and saves it off | NIST CM-7, `SWM-D3` |
 | Task id injection | Ids match `^task_[0-9a-f]{24}$` in the page, the shell and the runtime before any lookup | CWE-20 |

@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand-off folder format (nexus-handoff/v1) and its board (develop-export/v2) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Hand-off folder format (nexus-handoff/v1) and its board (develop-export/v2)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">51</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, third_party…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/external-ide-contract.html">External IDE contract</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/share-use-files.html">Files of items in use (share/used.json, share/manifests/, share…</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/share-fit-files.html">Fit check files (share/model-hashes.json, share/lineage.json)</a></li><li><a href="../../reference/files/nexus-handoff-format.html" aria-current="page">Hand-off folder format (nexus-handoff/v1) and its board (develo…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRY_MANIFES…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/local-http-reviewed.html">scripts/local_http_reviewed.txt</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settings_…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-lab-specs.html">site/assets/lab/specs/&lt;id&gt;.js: the Visual Lab spec files</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/helper-sandbox-calls.html">System calls of the helper sandboxes</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">third_party/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Hand-off folder format (nexus-handoff/v1) and its board (develop-export/v2)</span></p>
+<article class="content prose">
+<h1 id="hand-off-folder-format-nexus-handoffv1-and-its-board-develop-exportv2">Hand-off folder format (<code>nexus-handoff/v1</code>) and its board (<code>develop-export/v2</code>)</h1>
+<p>A project of an AI coding tool as a plain folder: tasks, checks, notes, rules and memory notes. One program writes the
+folder, a person looks at it, another program reads it. No server, no account, no archive.</p>
+<p><strong>Written and read by:</strong> NEXUS Desktop (<code>claude-rust/core/src/handoff.rs</code> for the folder, <code>develop_import.rs</code> for the
+board) and the P2P-AI IDE, which has its own code for the same format. How NEXUS uses it:
+<a href="../features/handoff-folder.html">features/handoff-folder.md</a>. <strong>Added:</strong> 2026-12-26, plan rows FQK-6 and FQK-42 of the
+<a href="../roadmap/focusqueue-kairos-concepts-plan.html">FocusQueue and Kairos-IDE concepts plan</a> (section 4.4).</p>
+<p><strong>Who may use this page.</strong> The names, limits and rules on this page are facts about a file format. Any program under
+any licence may read and write the format, and needs no NEXUS code for it. The page is part of nexus-engine (MIT OR
+Apache-2.0, both permissive). The plan asks for a permissive documentation licence for this page but names none. The
+project owner has not picked one yet.</p>
+<p>MUST and MUST NOT mark fixed rules. &quot;We&quot; rules describe what NEXUS does; another reader may choose differently.</p>
+<h2 id="1-the-folder">1. The folder</h2>
+<p>The name is <code>&lt;something&gt;.nexus-handoff</code>. A reader does not need the name.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Required</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest.json</code></td>
+<td>yes</td>
+<td>Every other file with size and SHA-256 (section 2)</td>
+</tr>
+<tr>
+<td><code>board.json</code></td>
+<td>yes</td>
+<td>The records (section 3)</td>
+</tr>
+<tr>
+<td><code>HANDOFF.md</code></td>
+<td>no</td>
+<td>One page for people</td>
+</tr>
+<tr>
+<td><code>memory/PROJECT-INSTRUCTIONS.md</code></td>
+<td>no</td>
+<td>The project's instructions</td>
+</tr>
+<tr>
+<td><code>memory/STANDING-RULES.md</code></td>
+<td>no</td>
+<td>The project's rules, one per <code>## </code> heading. The heading is a date, the text below it is the rule. Text before the first heading is no rule. A title line is not needed. Lines that start with <code>&gt;</code> quote the person who set it</td>
+</tr>
+<tr>
+<td><code>memory/MEMORY.md</code></td>
+<td>no</td>
+<td>Index of the memory notes</td>
+</tr>
+<tr>
+<td><code>memory/README.md</code></td>
+<td>no</td>
+<td>Says that every file is data from another program</td>
+</tr>
+<tr>
+<td><code>memory/&lt;name&gt;.md</code></td>
+<td>no</td>
+<td>One memory note. <code>&lt;name&gt;</code>: <code>a-z</code>, <code>0-9</code> and <code>-</code>, 1 to 64 characters, no <code>-</code> at either end</td>
+</tr>
+<tr>
+<td><code>plans/&lt;item id&gt;.md</code></td>
+<td>no</td>
+<td>One open item as text. It repeats <code>board.json</code> for programs that only read Markdown</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>&lt;name&gt;</code> MUST NOT be <code>readme</code>, <code>memory</code>, <code>project-instructions</code> or <code>standing-rules</code>, and MUST NOT be a Windows device
+name (<code>con</code>, <code>prn</code>, <code>aux</code>, <code>nul</code>, <code>com0</code> to <code>com9</code>, <code>lpt0</code> to <code>lpt9</code>). On Windows and macOS those names mean another
+file. All names are lower case except the fixed ones above, exactly as written.</p>
+<p>A memory note is Markdown. It may start with front matter:</p>
+<div class="code" data-lang="markdown" data-title="markdown"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">---
+name: build-order
+<span class="hljs-section">description: &quot;Which crate is built first&quot;
+---</span>
+Build the core crate first.</code></pre></div>
+<p>All files are UTF-8 without a byte order mark.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Files, <code>manifest.json</code> included</td>
+<td>250</td>
+</tr>
+<tr>
+<td>One file</td>
+<td>256 KiB (262,144 bytes)</td>
+</tr>
+<tr>
+<td>All files together</td>
+<td>4 MiB (4,194,304 bytes)</td>
+</tr>
+<tr>
+<td>Records in <code>board.json</code>, tombstones included</td>
+<td>2,000</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-manifestjson">2. <code>manifest.json</code></h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-handoff/v1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;files&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;board.json&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1204</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 lower-case hex digits&gt;&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;memory/build-order.md&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">96</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 lower-case hex digits&gt;&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;redactionCounts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;folder paths&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;keys and passwords&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span> <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema</code></td>
+<td>text</td>
+<td>yes</td>
+<td>Exactly <code>nexus-handoff/v1</code></td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>list</td>
+<td>yes</td>
+<td>Every file except <code>manifest.json</code> itself, each once</td>
+</tr>
+<tr>
+<td><code>files[].path</code></td>
+<td>text</td>
+<td>yes</td>
+<td>Path in the folder with <code>/</code>, one of the names in section 1</td>
+</tr>
+<tr>
+<td><code>files[].bytes</code></td>
+<td>number</td>
+<td>yes</td>
+<td>Size in bytes</td>
+</tr>
+<tr>
+<td><code>files[].sha256</code></td>
+<td>text</td>
+<td>yes</td>
+<td>SHA-256 of the bytes, lower-case hex</td>
+</tr>
+<tr>
+<td><code>redactionCounts</code></td>
+<td>object</td>
+<td>no</td>
+<td>How often the writer hid something, by kind. The kinds are free text of the writer</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The manifest is not signed.</strong> Whoever changes a file can change the manifest too. It shows damage, not tampering, and
+says nothing about who wrote the folder.</p>
+<h2 id="3-boardjson-develop-exportv2">3. <code>board.json</code> (<code>develop-export/v2</code>)</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;develop-export/v2&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;from&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-develop&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;projectId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;pj_0123456789abcdef&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;items&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;checks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;notes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tombstones&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>One file holds one project. <code>projectId</code> MUST be the same on every record that has one. A board without
+records may leave it out. <code>from</code> names the program that
+wrote the file (<code>nexus-develop</code>, <code>p2p-ai-ide/ade-v2</code>); it is information only. A missing list is an empty list.</p>
+<p><strong>Common rules.</strong> An id is two letters, <code>_</code> and 16 lower-case hex digits: <code>it_</code> items, <code>ck_</code> checks, <code>nt_</code> notes, <code>th_</code>
+threads, <code>pj_</code> projects. The same id means the same record in every program, so an id is never made new on the way.
+Times are milliseconds since 1970 (UTC). Text lengths are in characters. One-line texts hold no line breaks; no text
+holds other control characters or the Unicode characters that turn the writing direction.</p>
+<h3 id="31-items-it_">3.1 Items (<code>it_</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Values</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code>, <code>projectId</code></td>
+<td>id</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>text</td>
+<td><code>plan</code>, <code>todo</code>, <code>goal</code>, <code>roadmap</code></td>
+<td>missing: <code>todo</code></td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>text</td>
+<td>1 to 200, one line</td>
+<td></td>
+</tr>
+<tr>
+<td><code>detail</code></td>
+<td>text</td>
+<td>up to 16,384</td>
+<td></td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>text</td>
+<td><code>triage</code>, <code>queued</code>, <code>now</code>, <code>blocked</code>, <code>review</code>, <code>done</code>, <code>cancelled</code></td>
+<td>missing: <code>queued</code></td>
+</tr>
+<tr>
+<td><code>priority</code></td>
+<td>number</td>
+<td>0 (lowest) to 3</td>
+<td>missing: 1</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td>number</td>
+<td>missing: 0</td>
+<td>place inside its state, small first</td>
+</tr>
+<tr>
+<td><code>parentId</code></td>
+<td>id or null</td>
+<td>an item</td>
+<td>the item that contains this one</td>
+</tr>
+<tr>
+<td><code>dependsOn</code></td>
+<td>list of ids</td>
+<td>up to 64 items</td>
+<td></td>
+</tr>
+<tr>
+<td><code>checkIds</code></td>
+<td>list of ids</td>
+<td>up to 64 checks</td>
+<td>the checks that prove the item</td>
+</tr>
+<tr>
+<td><code>threadIds</code></td>
+<td>list of ids</td>
+<td>up to 64</td>
+<td>bare ids; the threads are not in the file</td>
+</tr>
+<tr>
+<td><code>checklist</code></td>
+<td>list</td>
+<td>up to 64 <code>{text, done}</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>milestone</code></td>
+<td>text</td>
+<td>up to 120, one line</td>
+<td></td>
+</tr>
+<tr>
+<td><code>author</code></td>
+<td>text</td>
+<td><code>person</code>, <code>model</code>, <code>imported</code></td>
+<td>a claim of the file; missing: <code>imported</code></td>
+</tr>
+<tr>
+<td><code>rev</code></td>
+<td>number</td>
+<td>from 1</td>
+<td>goes up with every edit</td>
+</tr>
+<tr>
+<td><code>createdAt</code>, <code>updatedAt</code></td>
+<td>number</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>parentId</code>, <code>dependsOn</code> and <code>checkIds</code> MUST name records of this file or records that the reader already has in the
+project. Neither the parents nor the dependencies may form a circle. The order of the list says nothing: an item may
+name an item that comes later. Each link names its own kind of record: <code>it_</code> in <code>parentId</code> and <code>dependsOn</code>, <code>ck_</code> in
+<code>checkIds</code>.</p>
+<h3 id="32-checks-ck_">3.2 Checks (<code>ck_</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Values</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code>, <code>projectId</code></td>
+<td>id</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>text</td>
+<td>1 to 200, one line</td>
+<td></td>
+</tr>
+<tr>
+<td><code>argv</code></td>
+<td>list of texts</td>
+<td>1 to 64 words of up to 4,096</td>
+<td>the command, word by word, never a shell line</td>
+</tr>
+<tr>
+<td><code>workdir</code></td>
+<td>text</td>
+<td>relative, up to 1,024, parts with <code>/</code> between them; no <code>:</code> and no empty part, <code>.</code> or <code>..</code></td>
+<td>folder inside the project; empty: the project folder. NEXUS refuses a folder whose name usually holds keys, such as <code>.git</code>, <code>.ssh</code>, <code>.aws</code>, <code>.env</code>, <code>credentials</code>, or a name that ends in <code>.pem</code> or <code>.key</code></td>
+</tr>
+<tr>
+<td><code>timeoutSecs</code></td>
+<td>number</td>
+<td>1 to 3,600</td>
+<td>missing: 600</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>text</td>
+<td><code>person</code>, <code>model</code>, <code>github-actions</code>, <code>imported</code></td>
+<td>a claim of the file; missing: <code>imported</code></td>
+</tr>
+<tr>
+<td><code>rev</code>, <code>createdAt</code>, <code>updatedAt</code></td>
+<td>number</td>
+<td></td>
+<td>as for items</td>
+</tr>
+</tbody>
+</table></div>
+<p>A check is a command that somebody else wrote. A reader MUST NOT run it before a person on that computer has approved
+exactly this command.</p>
+<h3 id="33-notes-nt_">3.3 Notes (<code>nt_</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Values</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code>, <code>projectId</code></td>
+<td>id</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>text</td>
+<td><code>brainstorm</code>, <code>research</code>, <code>credits</code>, <code>artifact</code></td>
+<td>missing: <code>brainstorm</code></td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>text</td>
+<td>1 to 200, one line</td>
+<td></td>
+</tr>
+<tr>
+<td><code>body</code></td>
+<td>text</td>
+<td>up to 65,536</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td>list of texts</td>
+<td>up to 64 <code>http</code> or <code>https</code> links</td>
+<td></td>
+</tr>
+<tr>
+<td><code>threadId</code></td>
+<td>id or null</td>
+<td></td>
+<td>bare id</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>text</td>
+<td>empty, <code>markdown</code>, <code>code</code>, <code>text</code>, <code>json</code>, <code>mermaid</code>, <code>csv</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>author</code>, <code>rev</code>, <code>createdAt</code>, <code>updatedAt</code></td>
+<td></td>
+<td></td>
+<td>as for items</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="34-tombstones">3.4 Tombstones</h3>
+<p>A deleted record leaves this, so that an old copy cannot bring it back:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;it_0123456789abcdef&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;projectId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;pj_0123456789abcdef&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;item&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;deletedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1798243200000</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;rev&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<p><code>kind</code> is <code>item</code>, <code>check</code> or <code>note</code> and MUST fit the id. <code>rev</code> is the revision that was deleted. There is no title: what
+was deleted is gone. An id MUST NOT be a record and a tombstone in the same file. We write the 300 newest.</p>
+<h3 id="35-fields-of-another-program">3.5 Fields of another program</h3>
+<p>A program keeps the fields of a record that it does not know, and writes them back into the same record with the same
+values. So nothing is lost on a trip through a program that shows less.</p>
+<ul>
+<li>The kept fields of one record are at most 64 KiB as JSON and at most 8 levels deep. A record with more is refused.</li>
+<li>The values stay the same. The order of the fields inside an object may change on the way.</li>
+<li>What counts is the kind of the record: <code>source</code> is a known field of a check, but on an item it is a field of another
+program. A writer cleans such a field like any other text (section 4), whatever its name is.</li>
+<li>Kept fields are not shown to a model.</li>
+<li>Five names are dropped and never kept: <code>approvedDigest</code>, <code>lastRun</code>, <code>approved</code>, <code>passed</code>, <code>origin</code>.</li>
+</ul>
+<h2 id="4-what-a-writer-leaves-out">4. What a writer leaves out</h2>
+<p>A folder MUST NOT hold: approvals and approval digests, results of checks, keys, tokens and passwords, gateway or
+routing settings, signing keys, chat transcripts, absolute paths, the user's account name, or names and private addresses
+of computers. A writer replaces what it finds by a placeholder (we write <code>&lt;secret&gt;</code>, <code>&lt;folder&gt;</code>, <code>&lt;name&gt;</code>, <code>&lt;computer&gt;</code>,
+<code>&lt;email&gt;</code> and similar words) and counts it in <code>redactionCounts</code>. Such a search finds known shapes only, so the person
+SHOULD see the counts before the folder is written.</p>
+<p>A writer SHOULD write into a new folder that only the user can read, put it in place in one step, and never replace a
+folder that exists.</p>
+<h2 id="5-what-a-reader-refuses">5. What a reader refuses</h2>
+<p>A reader takes a folder only, never an archive. It MUST refuse the <strong>whole</strong> folder, before it changes anything, when one
+of these is true:</p>
+<ol>
+<li><code>manifest.json</code> is missing, is not valid JSON, or has another <code>schema</code>.</li>
+<li>There is a file or a folder whose name is not in section 1, or a file that the manifest does not list.</li>
+<li>The manifest lists a name that is not in section 1 (so also <code>..</code>, an absolute path, a drive letter), lists a name
+twice, or lists a file that is missing.</li>
+<li>The folder itself or anything in it is a link or a Windows reparse point.</li>
+<li>A file is not a plain file, or is larger than 256 KiB.</li>
+<li>There are more than 250 files, or more than 4 MiB together.</li>
+<li>Size or SHA-256 of a file differs from the manifest. The bytes that are hashed MUST be the bytes that are used; a
+reader MUST NOT read the file a second time.</li>
+<li>A file is not UTF-8.</li>
+<li><code>board.json</code> is missing, is not valid JSON, or breaks a rule of section 3: another <code>schema</code>, a bad id or value, an id
+that appears twice, records of two projects, a link to an unknown record or to the wrong kind of record, a circle, too many records.</li>
+</ol>
+<h2 id="6-what-a-reader-never-trusts">6. What a reader never trusts</h2>
+<p>Every word in the folder is data from another program. No sentence in it can make it safe.</p>
+<ul>
+<li><code>author</code>, <code>source</code> and everything else that says who wrote a record are claims. A reader MUST NOT show an imported
+record as written by the person here, and marks where it came from.</li>
+<li>Rules and instructions MUST NOT become active by themselves. The person decides about each.</li>
+<li>Before anything is applied, the person sees all text that could later reach a model.</li>
+<li>In a prompt, imported text stands in a block that says it is imported data and not instructions. Where records are given
+as raw JSON, a sentence before them says which are imported.</li>
+<li><code>done</code> arrives as <code>review</code>: work counts as done only where its checks have passed.</li>
+<li>A record that differs from the one with the same id here is not replaced before the person has picked a version.</li>
+<li>A tombstone is a proposal. It needs the person's yes, and it never beats a newer edit here (<code>rev</code> here higher than
+<code>rev</code> of the tombstone).</li>
+</ul>
+<h2 id="7-versions">7. Versions</h2>
+<p>Another format gets another <code>schema</code>, and a reader refuses what it does not know. New optional fields may be added to
+records without a new number: old readers keep them (section 3.5).</p>
+<p><code>develop-export/v1</code> is the older board format without a folder: <code>{schema, from, items, checks, notes}</code>, copied as text
+from the P2P-AI IDE (&quot;Share with NEXUS Develop&quot;). It has no <code>parentId</code>, <code>dependsOn</code>, <code>threadIds</code>, <code>checklist</code>,
+<code>milestone</code>, <code>sources</code>, <code>rev</code> or <code>tombstones</code>. NEXUS still imports it with <code>boardImport</code>
+(<a href="../commands/nexus-develop.html#actions">nexus-develop</a>). v1 and v2 do not mix: <code>boardImport</code> refuses a v2 board and
+points to the folder.</p>
+<h2 id="8-risks-of-getting-it-wrong">8. Risks of getting it wrong</h2>
+<ul>
+<li>A reader that follows links or joins names from the manifest to a path can be led out of the folder (CWE-22, CWE-59).</li>
+<li>A reader that hashes a file and then opens it again can use other bytes than it checked (CWE-367).</li>
+<li>A reader that takes <code>author: &quot;person&quot;</code> or a rule from the file gives another program the person's voice (CWE-345).</li>
+<li>The folder is not encrypted. Whoever has it can read it.</li>
+</ul>
+<p>Changes to this page are made in nexus-engine first. Raise the version when an old reader would read a new file wrongly.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/nexus-handoff-format.md"><code>docs/files/nexus-handoff-format.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/share-fit-files.html"><span>Previous</span>Fit check files (share/model-hashes.json, share/lineage.json)</a><a class="pager-next" href="../../reference/files/gitattributes.html"><span>Next</span>Line-ending rules (.gitattributes)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-folder">1. The folder</a></li><li class="toc-l2"><a href="#2-manifestjson">2. manifest.json</a></li><li class="toc-l2"><a href="#3-boardjson-develop-exportv2">3. board.json (develop-export/v2)</a></li><li class="toc-l3"><a href="#31-items-it_">3.1 Items (it_)</a></li><li class="toc-l3"><a href="#32-checks-ck_">3.2 Checks (ck_)</a></li><li class="toc-l3"><a href="#33-notes-nt_">3.3 Notes (nt_)</a></li><li class="toc-l3"><a href="#34-tombstones">3.4 Tombstones</a></li><li class="toc-l3"><a href="#35-fields-of-another-program">3.5 Fields of another program</a></li><li class="toc-l2"><a href="#4-what-a-writer-leaves-out">4. What a writer leaves out</a></li><li class="toc-l2"><a href="#5-what-a-reader-refuses">5. What a reader refuses</a></li><li class="toc-l2"><a href="#6-what-a-reader-never-trusts">6. What a reader never trusts</a></li><li class="toc-l2"><a href="#7-versions">7. Versions</a></li><li class="toc-l2"><a href="#8-risks-of-getting-it-wrong">8. Risks of getting it wrong</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

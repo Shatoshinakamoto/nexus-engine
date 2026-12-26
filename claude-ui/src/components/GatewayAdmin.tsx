@@ -137,8 +137,9 @@ export function GatewayAdmin() {
   if (status.data?.configured !== true) {
     return (
       <Callout tone="info">
-        To run your gateway from here, start the NEXUS runtime with --enable-p2p-control and set NEXUS_P2P_GATEWAY_SETUP_DIR
-        to the gateway's setup folder (deploy/volunteer after setup.sh --role gateway).
+        To run your gateway from here, start nexus-runtime by hand with --enable-p2p-control and NEXUS_P2P_GATEWAY_SETUP_DIR set to
+        the gateway's setup folder (deploy/volunteer after setup.sh --role gateway). The runtime that this app starts never gets
+        that variable.
       </Callout>
     );
   }

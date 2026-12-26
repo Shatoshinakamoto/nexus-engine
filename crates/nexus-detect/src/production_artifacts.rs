@@ -150,7 +150,7 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
             members,
             guidance: "Trainer checkpoint folders contain optimizer and RNG pickles (S2). \
                        They are recognised by name only and are never opened in a trusted \
-                       process; resume uses them only in the sandboxed converter (UNX-SEC-03).",
+                       process; resume uses them only in the sandboxed converter.",
         });
     }
 
@@ -192,10 +192,9 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
                     safety_class: SafetyClass::S2,
                     members,
                     guidance: "An RVC .pth is a PyTorch pickle archive (S2) and its faiss \
-                               .index stays S2 until its parser is reviewed (UNX-SR-03). \
+                               .index stays S2 until its parser is reviewed. \
                                They are never opened in a trusted process; the store accepts \
-                               them only after sandbox conversion to safetensors \
-                               (page 08, section 6).",
+                               them only after sandbox conversion to safetensors.",
                 });
             }
         }

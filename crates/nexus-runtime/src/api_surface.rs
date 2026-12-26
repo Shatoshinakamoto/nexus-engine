@@ -48,6 +48,12 @@ pub const LIMIT_TEXT_BYTES: u64 = 4 * 1024 * 1024;
 /// Media-upload body cap: a large audio recording fits with room to
 /// spare; the cap is enforced chunk-wise, never by buffering.
 pub const LIMIT_MEDIA_BYTES: u64 = 64 * 1024 * 1024;
+/// Body cap of the two sweep routes. They accept 8 MiB of slice text (`sweep_exec::MAX_TOTAL_BYTES`), and as JSON that
+/// text is longer: a line break takes two bytes, and a client that writes `é` as an escape needs six bytes for two.
+/// So the cap is three times the text, plus 2 MiB for slice ids, the saved state and the options.
+/// SECURITY: still a fixed bound, below the media cap; the text itself is measured again after parsing (CWE-400,
+/// CWE-770).
+pub const LIMIT_SWEEP_BYTES: u64 = 3 * crate::sweep_exec::MAX_TOTAL_BYTES as u64 + 2 * 1024 * 1024;
 /// Digest-while-reading buffer for uploads and file handles.
 pub const HASH_CHUNK_BYTES: usize = 64 * 1024;
 /// The media root lives under the models dir (`<models>/media/`).
@@ -870,6 +876,28 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         placement: RoutePlacement::Runtime,
         modality: RouteModality::Control,
         body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // The sweep routes carry a whole document as JSON, so they need more than the 4 MiB of a chat (their own cap).
+    // They are listed as control rows because every text row keeps the 4 MiB chat cap (`table_invariants`).
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/sweep/run",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_SWEEP_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/sweep/stream",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_SWEEP_BYTES),
         streamed_upload: false,
         output: RouteOutput::Json,
         media_passthrough: false,
@@ -2182,6 +2210,13 @@ mod tests {
         let d = limit_for_request("POST", "/not/declared");
         assert_eq!(d.limit_bytes, Some(LIMIT_TEXT_BYTES));
         assert!(d.policy.is_none());
+        // Both sweep routes take 8 MiB of text, also when every character is escaped to three times its size.
+        for path in ["/v1/nexus/sweep/run", "/v1/nexus/sweep/stream"] {
+            let limit = limit_for_request("POST", path).limit_bytes.unwrap();
+            assert_eq!(limit, LIMIT_SWEEP_BYTES, "{path}");
+            assert!(limit > 3 * crate::sweep_exec::MAX_TOTAL_BYTES as u64);
+            assert!(limit < LIMIT_MEDIA_BYTES);
+        }
         // Unlisted GET paths have no body.
         assert_eq!(limit_for_request("GET", "/not/declared").limit_bytes, None);
         // The media upload carries the largest cap and streams.

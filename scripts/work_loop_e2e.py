@@ -4,7 +4,8 @@ File: scripts/work_loop_e2e.py
 Purpose: End-to-end check of `nexus-develop work` (CWF-10 / DEV-10, claude-rust/core/src/work_loop.rs) with a
          scripted OpenAI-compatible model on 127.0.0.1: a coordinator plans two items, two worker threads write the
          files in fresh contexts, the person-approved check fails once (a planted bug), the failure goes back, the
-         second round passes, and the board items end done. Hostile writes (outside the folder, another item's file)
+         second round passes, and the board items end done. The run's threads are on the project's board, and the chat
+         the person made the coordinator keeps that role. Hostile writes (outside the folder, another item's file)
          are refused. A check that is not approved is never run.
 Usage: python3 scripts/work_loop_e2e.py claude-rust/target/debug/nexus-develop
        python3 scripts/work_loop_e2e.py BINARY --real ENDPOINT MODEL   (a real local model on the same task; reports
@@ -132,6 +133,10 @@ def main():
         r = run(binary, data, *common)
         check("unapproved check: refused, nothing run", r.returncode == 1 and "not approved" in r.stderr and not PROMPTS, r.stderr)
 
+        # The person has a chat that coordinates the project; a run must leave it alone (NIST AC-6).
+        chat = json.loads(run(binary, data, "act", "threadCreate", json.dumps({"projectId": pj, "title": "Main"})).stdout)["value"]["id"]
+        run(binary, data, "coord", "act", "roleSet", json.dumps({"projectId": pj, "threadId": chat, "role": "coordinator"}))
+
         # The person approves the exact command (what the window's native dialog does): digest of argv + workdir.
         board_path = os.path.join(data, "develop", "board.json")
         board = json.load(open(board_path))
@@ -163,8 +168,16 @@ def main():
         c = json.loads(run(binary, data, "coord", "show", "--json").stdout)
         cv = c.get("coord", c)
         roles = [x for x in cv["roles"] if x["projectId"] == pj]
-        check("three threads: one coordinator, two workers done", len(roles) == 3 and sum(x["role"] == "coordinator" for x in roles) == 1
-              and all(x.get("status") == "done" for x in roles if x["role"] == "worker"), [(x["role"], x.get("status")) for x in roles])
+        mine = [x for x in roles if x["threadId"] != chat]
+        check("the person's chat is still the coordinator; the run's three threads are workers and done",
+              [x["threadId"] for x in roles if x["role"] == "coordinator"] == [chat] and len(mine) == 3
+              and all(x["role"] == "worker" and x.get("status") == "done" for x in mine), [(x["role"], x.get("status")) for x in roles])
+        threads = [t for t in (b.get("threads") or b.get("board", {}).get("threads", [])) if t.get("projectId") == pj and t["id"] != chat]
+        check("the run's threads are on the board, workers below its own thread, closed, each item names its worker",
+              sorted(t["id"] for t in threads) == sorted([rep.get("coordinator")] + rep.get("workers", []))
+              and all(t["status"] == "done" and (t["id"] == rep.get("coordinator") or t.get("parentId") == rep.get("coordinator")) for t in threads)
+              and sorted(i["threadIds"][0] for i in items if i.get("threadIds")) == sorted(rep.get("workers", [])),
+              [[t["title"], t["status"], t.get("parentId")] for t in threads])
 
         def scenario(name, files, goal, rounds, *extra):
             d = os.path.join(tmp, name)

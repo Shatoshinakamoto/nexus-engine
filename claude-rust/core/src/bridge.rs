@@ -64,13 +64,15 @@ use crate::describe::{
     describe_check_program, describe_config_save, describe_import, describe_proxy, describe_pull,
     describe_reset, describe_runtime, describe_secret_remove, ApprovalRequest,
 };
+use crate::describe_direct_load::{describe as describe_direct_load, network_folder};
 use crate::endpoints::{resolve_endpoint, Table};
 use crate::errors::{clean_text, BridgeError, ErrorCode};
 use crate::http::{encode_body, reply_data, reply_error, HttpReply, HttpRequest};
 use crate::js::{grouped, to_js_json, utf16_prefix};
 use crate::limits::{
     method_payload_bytes, CALL_TIMEOUT_MS, LONG_CALL_TIMEOUT_MS, MAX_AUDIT_LIST, MAX_BODY_BYTES,
-    MAX_INFLIGHT_CALLS, MAX_LOG_LINES, OPEN_EXTERNAL_PER_MINUTE,
+    MAX_INFLIGHT_CALLS, MAX_IPC_PAYLOAD_BYTES, MAX_LOG_LINES, MAX_SWEEP_BODY_BYTES,
+    OPEN_EXTERNAL_PER_MINUTE,
 };
 use crate::links::is_allowed_external;
 use crate::methods::{
@@ -102,7 +104,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 10] = [
+const LONG_ACTIONS: [&str; 11] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -118,6 +120,8 @@ const LONG_ACTIONS: [&str; 10] = [
     // runtime finishes the work also when the answer comes too late.
     "runtime.shareStopUse",
     "runtime.shareRemove",
+    // A document sweep runs the model several times, which takes longer than 30 s on most computers.
+    "runtime.sweepRun",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.
@@ -132,12 +136,13 @@ pub trait ServicesPort: Send + Sync {
     fn restart(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
     /// "Left running from last session: Keep" (PR 4c).
     fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
-    /// NTI-86: the approver token the gateway was started with in this session, for `gatewayApprovals.*`. None when
-    /// the shell has none (the default), so those methods then refuse. Never sent to the window.
+    /// NTI-86: the approver token the gateway was last started with, for `gatewayApprovals.*`. None when the shell
+    /// has none (the default), so those methods then refuse. Never sent to the window, and only to a gateway that
+    /// this app started.
     fn approver_token(&self) -> Option<String> {
         None
     }
-    /// NTI-103: the separate approver token `nexus-proxy` was started with for `/v1/nexus/mcp/approvals*`.
+    /// NTI-103: the separate approver token `nexus-proxy` was last started with for `/v1/nexus/mcp/approvals*`.
     fn proxy_approver_token(&self) -> Option<String> {
         None
     }
@@ -167,10 +172,10 @@ impl ServicesPort for Arc<Supervisor> {
         Box::pin(async move { Supervisor::keep(&sup, id.as_ref()).await })
     }
     fn approver_token(&self) -> Option<String> {
-        Some(Supervisor::approver_token(self).to_string())
+        Some(Supervisor::approver_token(self))
     }
     fn proxy_approver_token(&self) -> Option<String> {
-        Some(Supervisor::proxy_approver_token(self).to_string())
+        Some(Supervisor::proxy_approver_token(self))
     }
 }
 
@@ -276,6 +281,17 @@ pub struct BridgeDeps {
 pub fn sender_allowed(label: &str, url: &str, dev_origin: Option<&str>) -> bool {
     // SECURITY: exact window label and exact origin match, never a prefix (CWE-346); see crate::window_rules.
     label == "main" && crate::window_rules::is_app_page(url, dev_origin)
+}
+
+/// The payload cap of one call: the method's own cap, or the larger one when the runtime action is a document sweep.
+/// SECURITY: only that one action name gets the larger cap, and its body is measured again before it is sent (CWE-400).
+fn payload_cap(method: &str, payload: &Value) -> usize {
+    let action = field(payload, "action").and_then(Value::as_str);
+    if method == "runtime.call" && action == Some("sweepRun") {
+        MAX_IPC_PAYLOAD_BYTES
+    } else {
+        method_payload_bytes(method)
+    }
 }
 
 /// Re-checks a payload: its JSON text (as JSON.stringify writes it) must fit the method's cap.
@@ -440,6 +456,10 @@ pub struct Bridge {
     connections_turn: tokio::sync::Mutex<()>,
     /// Hugging Face download manager (plan NTI-32), created on first use (crate::hub_bridge).
     hub: std::sync::OnceLock<Arc<crate::hub_downloads::Downloads>>,
+    /// Limits of "Choose your IDE"; the lock allows one open question at a time (crate::ide_bridge).
+    ide_turns: tokio::sync::Mutex<ide_bridge::IdeTurns>,
+    /// The hand-off folder that was opened last; the lock allows one open question at a time (crate::handoff).
+    handoff: tokio::sync::Mutex<Option<Arc<handoff_bridge::Pending>>>,
 }
 
 impl Bridge {
@@ -458,6 +478,8 @@ impl Bridge {
             workspaces: Arc::new(Workspaces::default()),
             connections_turn: tokio::sync::Mutex::new(()),
             hub: std::sync::OnceLock::new(),
+            ide_turns: tokio::sync::Mutex::default(),
+            handoff: tokio::sync::Mutex::default(),
         })
     }
 
@@ -502,7 +524,8 @@ impl Bridge {
         }
         let _inflight = Inflight(&self.inflight);
         let seq = self.calls.fetch_add(1, Ordering::SeqCst) + 1;
-        let clean = plain_payload(payload, method_payload_bytes(method))?;
+        let cap = payload_cap(method, &payload);
+        let clean = plain_payload(payload, cap)?;
         let me = Arc::clone(self);
         let name = method.to_string();
         match tokio::spawn(async move { me.handle(&name, clean, seq).await }).await {
@@ -724,6 +747,12 @@ impl Bridge {
             "coord.get" => self.coord_get(&p).await,
             "coord.act" => self.coord_act(&p).await,
             "coord.export" => self.coord_export(&p).await,
+            // "Choose your IDE" in the Develop tab (plan FQK-3, FQK-4): person only, each change asks first.
+            "ide.get" => self.ide_get().await,
+            "ide.select" => self.ide_select(&p).await,
+            "ide.setShowOther" => self.ide_set_show_other(&p).await,
+            "ide.pickPath" => self.ide_pick_path(&p).await,
+            "ide.open" => self.ide_open(&p).await,
             // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
@@ -1016,9 +1045,14 @@ impl Bridge {
                     return Ok(json!({ "ok": false, "error": error, "code": "E_BAD_REQUEST" }));
                 }
             };
+        let body_cap = if table == Table::Runtime && action == "sweepRun" {
+            MAX_SWEEP_BODY_BYTES
+        } else {
+            MAX_BODY_BYTES
+        };
         // SECURITY: the body that will be sent is checked for size and depth before anything else (CWE-400).
         if let Some(b) = &call.body {
-            if let Err(e) = encode_body(b, MAX_BODY_BYTES) {
+            if let Err(e) = encode_body(b, body_cap) {
                 return Ok(failure(&e));
             }
         }
@@ -1034,6 +1068,14 @@ impl Bridge {
         let full = format!("{kind}.{action}");
         let mut digest = NO_DIGEST.to_string();
         if sensitive {
+            // SECURITY: a model folder on another computer is refused before anything is asked. On Windows, opening
+            // `\\host\share` can send this person's sign-in data to that computer (CWE-918).
+            if table == Table::Runtime && action == "directLoadSet" {
+                if let Some(folder) = network_folder(&call) {
+                    let error = format!("{folder} is a network folder. Only folders on this computer can be used.");
+                    return Ok(json!({ "ok": false, "error": error, "code": "E_BAD_REQUEST" }));
+                }
+            }
             // No dialog for a service that is not running: the person could not get a result anyway.
             if !svc.state.is_up() {
                 return Ok(
@@ -1042,6 +1084,9 @@ impl Bridge {
             }
             let req = match table {
                 Table::Proxy => describe_proxy(action, &call, &self.deps.config.get()),
+                Table::Runtime if action == "directLoadSet" => {
+                    describe_direct_load(&call, self.direct_load_setting().await.as_ref())
+                }
                 Table::Runtime => describe_runtime(action, &call),
             };
             let answer = self.deps.approvals.request(&req).await?;
@@ -1071,6 +1116,7 @@ impl Bridge {
         if table == Table::Proxy {
             self.add_proxy_token(&mut req).await;
         }
+        req.body_max_bytes = body_cap;
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
         } else {
@@ -1141,6 +1187,20 @@ impl Bridge {
             }
             Err(e) => Err((e.message.clone(), failure(&e))),
         }
+    }
+
+    /// The runtime's direct-load setting in force, for the question before it is changed. `None` when it cannot be
+    /// read; the question then lists every value instead of only the changes.
+    async fn direct_load_setting(&self) -> Option<Value> {
+        let svc = self.service(ServiceId::Runtime);
+        let mut req = HttpRequest::new(svc.port, "GET", "/v1/nexus/direct-load", None);
+        req.timeout = Duration::from_millis(5_000);
+        let reply = self.deps.http.request(req).await.ok()?;
+        if !(200..300).contains(&reply.status) {
+            return None;
+        }
+        let answer = reply_data(&reply).ok()?;
+        answer.get("settings").filter(|s| s.is_object()).cloned()
     }
 
     /// The runtime's Offline Mode: `On` when it says so or is not running (its default is on), `Off` only when it
@@ -2127,6 +2187,9 @@ impl Bridge {
 // drop the feature.
 #[path = "develop_bridge.rs"]
 mod develop_bridge;
+// The project hand-off folder (plan row FQK-6); remove with its match arm in develop_bridge to drop it.
+#[path = "handoff_bridge.rs"]
+mod handoff_bridge;
 
 // NTI-41: the Develop "Speed up this project" card (fast-anything); remove with its match arm in develop_bridge.
 #[path = "fast_bridge.rs"]
@@ -2203,13 +2266,17 @@ mod settings_bridge;
 #[path = "remote_chat_bridge.rs"]
 mod remote_chat_bridge;
 
+// "Choose your IDE" (plan FQK-3, FQK-4); remove with its five match arms to drop it.
+#[path = "ide_bridge.rs"]
+mod ide_bridge;
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::approvals::testdialog::ScriptedDialog;
     use crate::audit_log::AuditOptions;
     use crate::catalog_search::{FetchError, FetchReply};
-    use crate::fsutil::test_dir;
+    use crate::fsutil::{test_dir, test_os};
     use crate::keystore::MemoryKeyStore;
     use crate::setup_host::{current_uid, SetupEnv, VersionRunner};
     use crate::supervisor::ServiceState;
@@ -2629,21 +2696,21 @@ mod tests {
         }
     }
 
-    struct Setup {
-        bridge: Arc<Bridge>,
+    pub(super) struct Setup {
+        pub(super) bridge: Arc<Bridge>,
         // Read only by the Unix-only tests that run scripted programs.
         #[cfg_attr(not(unix), allow(dead_code))]
         runner: Arc<ScriptedRunner>,
-        dir: PathBuf,
-        dialog: Arc<ScriptedDialog>,
-        audit: Arc<AuditLog>,
+        pub(super) dir: PathBuf,
+        pub(super) dialog: Arc<ScriptedDialog>,
+        pub(super) audit: Arc<AuditLog>,
         http: Arc<FakeHttp>,
         shell: Arc<FakeShell>,
         services: Arc<FakeServices>,
         config: Arc<ConfigStore>,
         keys: Arc<MemoryKeyStore>,
         fetcher: Arc<FakeFetcher>,
-        clock: Arc<Mutex<f64>>,
+        pub(super) clock: Arc<Mutex<f64>>,
     }
 
     impl Drop for Setup {
@@ -2656,18 +2723,18 @@ mod tests {
         async fn call(&self, method: &str, payload: Value) -> Result<Value, BridgeError> {
             self.bridge.dispatch(true, method, payload).await
         }
-        async fn ok(&self, method: &str, payload: Value) -> Value {
+        pub(super) async fn ok(&self, method: &str, payload: Value) -> Value {
             self.call(method, payload).await.unwrap()
         }
-        fn answers(&self, answer: Option<bool>) {
+        pub(super) fn answers(&self, answer: Option<bool>) {
             *self.dialog.answer.lock().unwrap() = answer;
         }
-        fn asked(&self) -> usize {
+        pub(super) fn asked(&self) -> usize {
             self.dialog.asked.lock().unwrap().len()
         }
     }
 
-    fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
+    pub(super) fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
         let dir = test_dir(tag);
         std::fs::create_dir_all(dir.join("hist")).unwrap();
         std::fs::create_dir_all(dir.join("vault")).unwrap();
@@ -2922,11 +2989,72 @@ mod tests {
         assert_eq!(s.asked(), 0);
     }
 
+    /// A document sweep may send megabytes and may take longer than 30 s; no other action gets either from this.
+    #[tokio::test]
+    async fn only_a_document_sweep_may_send_a_large_body() {
+        let s = setup(
+            "bridge-sweep-size",
+            vec![(200, "application/json", "{\"report\":{}}", vec![])],
+        );
+        let call = |action: &str, bytes: usize| {
+            json!({"action": action, "body": {"model": "m", "question": "q", "text": "x".repeat(bytes)}})
+        };
+        let sent = s.ok("runtime.call", call("sweepRun", 5 * 1024 * 1024)).await;
+        assert_eq!(sent["ok"], true, "{sent}");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(sent[0].path, "/v1/nexus/sweep/run");
+            assert_eq!(sent[0].timeout, Duration::from_secs(120));
+            assert_eq!(sent[0].body_max_bytes, MAX_SWEEP_BODY_BYTES);
+        }
+        for (method, action, bytes) in [
+            ("runtime.call", "sweepRun", MAX_IPC_PAYLOAD_BYTES),
+            ("runtime.call", "retrievalResolve", 300 * 1024),
+            ("proxy.call", "sweepRun", 300 * 1024),
+        ] {
+            let e = s.call(method, call(action, bytes)).await.unwrap_err();
+            assert_eq!(e.code, ErrorCode::TooLarge, "{method} {action}");
+        }
+        assert_eq!(s.http.sent.lock().unwrap().len(), 1, "refused calls send nothing");
+    }
+
+    /// The question names what changes against the setting in force; a network folder is refused without a question.
+    #[tokio::test]
+    async fn a_direct_load_change_is_asked_with_the_setting_in_force() {
+        let s = setup(
+            "bridge-direct-load",
+            vec![(
+                200,
+                "application/json",
+                "{\"ok\":true,\"settings\":{\"enabled\":true,\"verify_ollama_digest\":true,\"extra_dirs\":[]}}",
+                vec![],
+            )],
+        );
+        s.answers(Some(true));
+        let bad = json!({"enabled": true, "extra_dirs": ["//host/share"]});
+        let r = s.ok("runtime.call", json!({"action": "directLoadSet", "body": bad})).await;
+        assert_eq!(code(&r), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), 0);
+        assert!(s.http.sent.lock().unwrap().is_empty(), "nothing was sent for it");
+        let body = json!({"enabled": true, "verify_ollama_digest": false, "extra_dirs": ["/data/models"]});
+        let r = s.ok("runtime.call", json!({"action": "directLoadSet", "body": body})).await;
+        assert_eq!(r["ok"], true);
+        let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
+        for part in ["off (now on)", "New model folder: /data/models", "Ollama files will not be compared"] {
+            assert!(q.detail.contains(part), "{part}\n{}", q.detail);
+        }
+        assert!(!q.detail.contains("Direct loading"), "{}", q.detail);
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!((sent[0].method, sent[1].method), ("GET", "POST"));
+    }
+
     #[tokio::test]
     async fn sensitive_actions_ask_first_and_failures_after_approval_are_recorded() {
         let s = setup(
             "bridge-sensitive",
             vec![
+                // The answer to the one read below: the setting in force, asked for before the question.
+                (200, "application/json", "{\"ok\":true}", vec![]),
                 (200, "application/json", "{\"success\":true}", vec![]),
                 (
                     500,
@@ -2968,9 +3096,14 @@ mod tests {
             s.asked(),
             SENSITIVE_PROXY_ACTIONS.len() + SENSITIVE_RUNTIME_ACTIONS.len()
         );
-        assert!(
-            s.http.sent.lock().unwrap().is_empty(),
-            "no request reached a service"
+        // Nothing that was declined reached a service. The one request is the read of the direct-load setting in
+        // force, which the question before its change needs.
+        let sent = std::mem::take(&mut *s.http.sent.lock().unwrap());
+        assert_eq!(
+            sent.iter()
+                .map(|r| (r.method, r.path.as_str()))
+                .collect::<Vec<_>>(),
+            [("GET", "/v1/nexus/direct-load")]
         );
         s.answers(Some(true));
         let r = s.ok("proxy.call", json!({"action": "toolsExecute", "body": {"tool_name": "fs:write", "args": {"path": "/tmp/a"}}})).await;
@@ -3635,6 +3768,7 @@ mod tests {
         path.to_string_lossy().into_owned()
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn check_program_runs_only_a_plain_existing_path_the_person_allowed() {
@@ -3741,6 +3875,7 @@ mod tests {
             .starts_with("Allowed, but the check failed: That program says it is nexus-runtime"));
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn the_bundled_copy_is_checked_without_a_dialog_and_recorded() {
@@ -3844,6 +3979,7 @@ mod tests {
         );
     }
 
+    /// Unix only: the refusal comes from owner and mode checks. For Windows see the engine-state test in setup_host.rs.
     #[cfg(unix)]
     #[tokio::test]
     async fn an_engine_state_file_the_proxy_would_refuse_is_refused_before_the_dialog() {
@@ -4243,7 +4379,6 @@ mod tests {
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a
     /// native dialog; refused tools, bad models, budgets and run ids are refused before any dialog; a declined run
     /// leaves no scratch folder.
-    #[cfg(unix)]
     #[tokio::test]
     async fn cli_worker_card_is_person_only_and_asks_before_running() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -4388,7 +4523,6 @@ mod tests {
 
     /// NTI-41: the "Speed up this project" card. A model may read status only; the person's scan, port and enable
     /// each need a native dialog; nothing runs when it is declined; bad ids, models and commands are refused first.
-    #[cfg(unix)]
     #[tokio::test]
     async fn fast_card_is_person_only_and_asks_before_running() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -4544,7 +4678,6 @@ mod tests {
     /// NTI-135: explain returns the change itself per file; summaries are the person's choice only, after a dialog
     /// that names the model; the proxy's answers are parsed against the expected names and ungrounded sentences
     /// are dropped.
-    #[cfg(unix)]
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn develop_explain_shows_the_change_and_summaries_need_the_persons_yes() {
         let file = r#"{"message":{"role":"assistant","content":"FILE: Adds a helper that returns seven.\nlonely_helper: New function that returns 7. It also calls launch_rockets().\n"}}"#;
@@ -4557,10 +4690,10 @@ mod tests {
         std::fs::create_dir_all(&project).unwrap();
         std::fs::write(project.join("a.rs"), "pub fn base() {}\n").unwrap();
         let git = |args: &[&str]| {
-            std::process::Command::new("git")
+            // On Windows git also needs the system folder and a temporary folder.
+            crate::fsutil::test_os::windows_basics(std::process::Command::new("git").env_clear())
                 .args(args)
                 .current_dir(&project)
-                .env_clear()
                 .env("PATH", std::env::var_os("PATH").unwrap_or_default())
                 .env("HOME", &project)
                 .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -4620,7 +4753,6 @@ mod tests {
     }
 
     /// command in a dialog; the run is confined to the attached folder and counts only for the approved command.
-    #[cfg(unix)]
     #[tokio::test]
     async fn develop_checks_need_the_persons_approval_and_an_attached_folder() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -4642,7 +4774,7 @@ mod tests {
         let ck = s
             .ok(
                 "develop.act",
-                json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": "true", "argv": ["true"]}}),
+                json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": "true", "argv": test_os::passing()}}),
             )
             .await;
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
@@ -4677,7 +4809,7 @@ mod tests {
         let board = s.ok("develop.get", json!({"projectId": pj})).await;
         assert_eq!(board["board"]["checks"][0]["passed"], true);
         // A model edit of the command clears the approval and the old pass.
-        s.ok("develop.act", json!({"action": "checkUpdate", "as": "model", "payload": {"id": cid, "argv": ["false"]}})).await;
+        s.ok("develop.act", json!({"action": "checkUpdate", "as": "model", "payload": {"id": cid, "argv": test_os::failing()}})).await;
         let board = s.ok("develop.get", json!({"projectId": pj})).await;
         assert_eq!(board["board"]["checks"][0]["approved"], false);
         assert_eq!(board["board"]["checks"][0]["passed"], false);
@@ -4724,10 +4856,10 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", many).await), "E_BAD_REQUEST");
         // git only on this test's own scratch folder, with an empty HOME and no system config.
         let git = |args: &[&str]| {
-            std::process::Command::new("git")
+            // On Windows git also needs the system folder and a temporary folder.
+            crate::fsutil::test_os::windows_basics(std::process::Command::new("git").env_clear())
                 .args(args)
                 .current_dir(&project)
-                .env_clear()
                 .env("PATH", std::env::var_os("PATH").unwrap_or_default())
                 .env("HOME", &project)
                 .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -5110,7 +5242,6 @@ mod tests {
 
     /// Bypass permissions: only the person opens the window (through a dialog); inside it the model may approve and
     /// run plain checks, never shells; closing it needs no dialog and restores the refusal.
-    #[cfg(unix)]
     #[tokio::test]
     async fn develop_bypass_permissions_window() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -5124,8 +5255,8 @@ mod tests {
             .unwrap()
             .to_string();
         let add = |name: &str, argv: Value| json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": name, "argv": argv}});
-        let cid = s.ok("develop.act", add("true", json!(["true"]))).await["value"]["id"].as_str().unwrap().to_string();
-        let sh = s.ok("develop.act", add("sh", json!(["sh", "-c", "true"]))).await["value"]["id"].as_str().unwrap().to_string();
+        let cid = s.ok("develop.act", add("true", json!(test_os::passing()))).await["value"]["id"].as_str().unwrap().to_string();
+        let sh = s.ok("develop.act", add("sh", json!(test_os::shell("true", "exit 0")))).await["value"]["id"].as_str().unwrap().to_string();
         s.answers(Some(true));
         let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
             .as_str()
@@ -5216,8 +5347,13 @@ mod tests {
         std::fs::write(src.join("tiny-q4.gguf"), &g).unwrap();
         std::fs::write(src.join("evil.bin"), b"\x80\x02pickle").unwrap();
         std::fs::write(src.join("fake.gguf"), b"nope").unwrap();
+        // A link needs a special right on Windows; without it the name does not exist there, and a chosen file that
+        // cannot be read is skipped as well.
         #[cfg(unix)]
         std::os::unix::fs::symlink(src.join("tiny-q4.gguf"), src.join("link.gguf")).unwrap();
+        #[cfg(windows)]
+        let _ = std::os::windows::fs::symlink_file(src.join("tiny-q4.gguf"), src.join("link.gguf"));
+        let linked = std::fs::symlink_metadata(src.join("link.gguf")).is_ok();
         let picks: Vec<_> = ["tiny-q4.gguf", "evil.bin", "fake.gguf", "link.gguf"].iter().map(|n| src.join(n)).collect();
         // Cancelled dialog: nothing happens.
         let c = s.ok("models.import", json!({})).await;
@@ -5241,7 +5377,10 @@ mod tests {
         assert_eq!(r["imported"][0]["sha256"].as_str().unwrap().len(), 64);
         assert_eq!(std::fs::read(&dest).unwrap(), g);
         let skipped = r["skipped"].as_array().unwrap();
-        assert_eq!(skipped.len(), if cfg!(unix) { 3 } else { 2 }, "{r}");
+        assert_eq!(skipped.len(), 3, "{r}");
+        let link = skipped.iter().find(|s| s["name"] == "link.gguf").expect("the link is in the list");
+        let why = if linked { "Links are not imported" } else { "could not be read" };
+        assert!(link["reason"].as_str().unwrap().contains(why), "{r}");
         let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
         assert!(q.message.contains("Import 1 model file") || q.title.contains("Import 1 model file"), "{q:?}");
         // A second import of the same file is refused (never overwritten).
@@ -5801,8 +5940,8 @@ mod tests {
     /// remote connections cannot take a `stdio-` id, and the log keeps neither arguments nor keys.
     #[tokio::test]
     async fn local_connectors_run_only_approved_programs_and_ask_for_each_call() {
-        let Some(py) = ["/usr/bin/python3", "/usr/local/bin/python3"].into_iter().find(|p| std::path::Path::new(p).is_file()) else {
-            eprintln!("skipped: no python3");
+        let Some(py) = crate::code_runner::test_python() else {
+            eprintln!("skipped: no Python 3");
             return;
         };
         let s = setup("bridge-local-mcp", vec![]);
@@ -6410,6 +6549,122 @@ mod tests {
         }
     }
 
+    /// Before 2026-12-26 one unreadable list hid the calls of the other one, and Activity then showed none at all.
+    #[tokio::test]
+    async fn one_unreadable_list_does_not_hide_the_calls_of_the_other() {
+        let s = held_setup("bridge-held-partial");
+        *s.services.proxy_approver.lock().unwrap() = Some("p".repeat(64));
+        let list = |replies: [Reply; 2]| {
+            s.http.replies.lock().unwrap().extend(replies);
+            s.ok("gatewayApprovals.list", json!(null))
+        };
+        // The gateway is asked first, then the proxy.
+        let r = list([held_list(json!({"path": "a"})), reply(500, json!({}))]).await;
+        assert_eq!((&r["ok"], &r["enabled"], &r["calls"][0]["id"]), (&json!(true), &json!(true), &json!(HELD_ID)), "{r}");
+        assert_eq!(r["problem"], "The proxy did not list its held calls (HTTP 500).");
+        let r = list([reply(500, json!({})), held_list(json!({"path": "a"}))]).await;
+        assert_eq!((&r["ok"], &r["calls"][0]["id"]), (&json!(true), &json!(HELD_ID)), "{r}");
+        assert_eq!(r["problem"], "The gateway did not list its held calls (HTTP 500).");
+        // Nothing could be read: an error that names both.
+        let r = list([reply(500, json!({})), reply(500, json!({}))]).await;
+        assert_eq!(code(&r), "E_UNAVAILABLE");
+        let e = r["error"].as_str().unwrap();
+        assert!(e.contains("The gateway did not") && e.contains("The proxy did not"), "{r}");
+        // Both read: no problem is reported.
+        let r = list([held_list(json!({"path": "a"})), reply(200, json!({"approvals": []}))]).await;
+        assert!(r["calls"].as_array().unwrap().len() == 1 && r.get("problem").is_none(), "{r}");
+
+        // A decision about a call that is in no list that could be read says so, and asks nobody.
+        s.http.replies.lock().unwrap().extend([reply(200, json!({"approvals": []})), reply(500, json!({}))]);
+        let r = s.ok("gatewayApprovals.decide", json!({"id": HELD_ID, "decision": "approve"})).await;
+        assert!(r["error"].as_str().unwrap().contains("The proxy did not list"), "{r}");
+        assert_eq!(s.asked(), 0);
+    }
+
+    /// Any program can listen on the port of a service that this app did not start, so it never gets the secret.
+    #[tokio::test]
+    async fn approver_tokens_go_only_to_services_that_this_app_started() {
+        let s = held_setup("bridge-held-external");
+        *s.services.proxy_approver.lock().unwrap() = Some("p".repeat(64));
+        for svc in s.services.list.lock().unwrap().iter_mut() {
+            svc.state = ServiceState::External;
+        }
+        // The gateway is not asked at all; the proxy only without the token, and its 401 says that its gate is on.
+        s.http.replies.lock().unwrap().push_back(reply(401, json!({})));
+        let r = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert_eq!(code(&r), "E_UNAVAILABLE");
+        let e = r["error"].as_str().unwrap();
+        for part in ["MCP gateway on port 21437 was not started by NEXUS Desktop", "proxy on port 21435 was not started by NEXUS Desktop"] {
+            assert!(e.contains(part), "{r}");
+        }
+        // A list that such a program gives without being asked for the token is not shown.
+        s.http.replies.lock().unwrap().push_back(held_list(json!({"path": "a"})));
+        let r = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert!(r["ok"] == false && !r.to_string().contains(HELD_ID), "{r}");
+        // No decision either: no dialog, nothing sent.
+        for decision in ["approve", "decline"] {
+            s.http.replies.lock().unwrap().push_back(reply(401, json!({})));
+            let r = s.ok("gatewayApprovals.decide", json!({"id": HELD_ID, "decision": decision})).await;
+            assert!(r["error"].as_str().unwrap().contains("was not started by NEXUS Desktop"), "{r}");
+        }
+        assert_eq!(s.asked(), 0);
+        // A run of the person that such a gateway holds is reported as not run, with the reason.
+        says(&s, &[true]);
+        s.http.replies.lock().unwrap().extend([reply(200, held_result()), reply(404, json!({}))]);
+        let run = json!({"action": "toolsExecute", "body": {"tool_name": "fs:rm", "args": {"path": "a"}}});
+        let r = s.ok("proxy.call", run).await;
+        let e = r["error"].as_str().unwrap();
+        assert!(r["ok"] == false && e.contains("it did not run") && e.contains("was not started by"), "{r}");
+        let sent = s.http.sent.lock().unwrap();
+        assert!(sent.iter().all(|q| q.headers.is_empty()), "no secret left the shell");
+        assert!(sent.iter().all(|q| q.port == 21435 && !q.path.ends_with("/decide")), "nothing was decided");
+    }
+
+    /// The proxy's own gate answers with the same form as the gateway but takes its approval in another field.
+    #[tokio::test]
+    async fn a_run_held_by_the_proxy_is_sent_again_with_the_proxys_approval() {
+        let s = setup("bridge-held-proxy-run", vec![]);
+        *s.services.proxy_approver.lock().unwrap() = Some("p".repeat(64));
+        let body = json!({"tool_name": "fs:rm", "args": {"path": "b"}});
+        let mut held = held_result();
+        held["status"] = json!("approval_required");
+        says(&s, &[true]);
+        s.http.replies.lock().unwrap().extend([
+            reply(202, held),
+            held_list(body["args"].clone()),
+            reply(200, json!({})),
+            reply(200, ran("deleted")),
+        ]);
+        let r = s.ok("proxy.call", json!({"action": "toolsExecute", "body": body})).await;
+        assert_eq!((&r["ok"], &r["data"]["summary"]), (&json!(true), &json!("deleted")), "{r}");
+        assert_eq!(s.asked(), 1, "no second question for the same call");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!((sent[2].path.as_str(), sent[2].port), ("/v1/nexus/mcp/approvals/decide", 21435));
+            let mut again = body.clone();
+            again["mcp_nx_approval"] = json!({"id": HELD_ID});
+            assert_eq!(sent[3].body, Some(again));
+        }
+
+        // A workflow step: its own dialog, which names the proxy's rule, and the approval on that step.
+        let flow = json!({"session_id": "w", "steps": [body], "sandboxed": false});
+        says(&s, &[true, true]);
+        s.http.sent.lock().unwrap().clear();
+        s.http.replies.lock().unwrap().extend([
+            reply(200, json!({"workflow_run_id": "wf", "status": "paused", "completed_steps": 0, "paused_at_step": 0,
+                "error": "approval_required", "results": [held_result()]})),
+            held_list(json!({"path": "b"})),
+            reply(200, json!({})),
+            reply(200, json!({"workflow_run_id": "wf", "status": "completed", "completed_steps": 1, "results": [ran("1")]})),
+        ]);
+        let r = s.ok("proxy.call", json!({"action": "workflowsExecute", "body": flow})).await;
+        assert_eq!(r["data"]["status"], "completed", "{r}");
+        let q = s.dialog.asked.lock().unwrap().last().unwrap().clone();
+        assert!(q.message == "Run step 1, rm on fs?" && q.detail.contains("the proxy asks before every such call"), "{q:?}");
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!(sent[3].body.as_ref().unwrap()["steps"][0]["mcp_nx_approval"], json!({"id": HELD_ID}));
+    }
+
     #[tokio::test]
     async fn every_held_workflow_step_is_asked_with_its_arguments() {
         let s = held_setup("bridge-held-workflow");
@@ -6614,6 +6869,7 @@ mod tests {
 
     /// NTI-78: a run starts only after "Start", each risky action is relayed to the native dialog and the answer
     /// goes back for that question only; the program gets a fixed argument list and a cleared environment.
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn browse_start_asks_first_and_relays_each_answer() {
@@ -6725,6 +6981,7 @@ echo '{{"type":"report","report":{{"stop":"done","answer":"sent"}}}}'
 
     /// NTI-78: Offline Mode is followed (unreadable = refused), bad program output and malformed questions fail
     /// closed, a second run is refused while one goes, and Stop ends a run even while its dialog is open.
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn browse_runs_fail_closed_and_stop() {

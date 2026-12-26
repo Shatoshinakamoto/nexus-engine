@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "53ec732325e3eefd3a4902c269c1502925635f7ec21ceb3c6512fb7ba2e5aeb5",
+   "size": 1783
+  },
+  "command.txt": {
+   "sha256": "5c3949cf86981f5184bf84217a060b00db9db1ec61ddd261b16538d2fdb31588",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "c49f8f5d12209995ef449d6b52581d1ec235770c4ed722de44b16f638852d8fc",
+   "size": 300
+  },
+  "logs/output.log": {
+   "sha256": "541a195bc15972d6ec440d1e1377d97f92c86cf12538d3049ff3722508a02031",
+   "size": 1452
+  },
+  "results/summary.txt": {
+   "sha256": "0755da6be2a4f92ab614948e50a9099e9a66dbffdbddcbb9daa6045c1ccc1b38",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "lora-dp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d22ddcc52384bddf2900e54679fe6b91b5abecb6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T12:57:13Z",
+  "dirty": false,
+  "duration_s": 467.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_125713Z_lora-dp_d22ddcc",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Spread of the private-training test: 300 learning runs and 300 noise-only runs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

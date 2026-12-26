@@ -1,0 +1,11 @@
+---
+title: Limits and noise that protect each row of training data
+description: An update that you share can give away something about the data it was trained on. With private training, the effect of each row is cut to a limit and random noise is added. A count called epsilon shows how much the update can still reveal about one row. A budget stops further runs on the same data.
+group: Networks and training
+order: 22
+scene: private-updates
+---
+# Limits and noise that protect each row of training data
+
+```gen lab-spec private-updates
+```

@@ -32,8 +32,8 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 
 use nexus_bench::cli::{self, USAGE};
 use nexus_bench::connectome_jepa::{
-    benchmark_sparse_connectome_graph, import_malecns_subgraph, MaleCNSNeuronRecord, SynapseEdge,
-    MAX_CONNECTOME_NEURONS, MAX_SIMULATION_TICKS,
+    benchmark_sparse_connectome_graph, ConnectomeSubgraph, SynapseEdge, MAX_CONNECTOME_NEURONS,
+    MAX_SIMULATION_TICKS,
 };
 use nexus_bench::decentral;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
@@ -1374,8 +1374,8 @@ fn int_flag(a: &Args, flag: &str, def: i64, lo: i64, hi: i64) -> i64 {
 }
 
 /// The weight files and NXDB model folders directly in `dir` as pick candidates:
-/// - plain `.gguf` / `.safetensors` files: name = file name, CID = UnixFS content id (`ipfs add --cid-version=1`),
-///   bytes = file size;
+/// - plain weight files (`nexus_bench::host::WEIGHT_EXTENSIONS`, the list the runtime's own pick uses too): name =
+///   file name, CID = UnixFS content id (`ipfs add --cid-version=1`), bytes = file size;
 /// - verified NXDB model folders (`<dir>/<sub >/model.nxdbp`): name = folder name, CID = raw CIDv1 derived from the
 ///   verified `model.root` catalog digest (`nexus_bench::host::nxdb_root_cid`), bytes = `schema.source.bytes`. Nothing
 ///   in the NXDB folder's layers is hashed again (NXDB-75 / NBS-47).
@@ -1390,8 +1390,7 @@ fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
     let mut files: Vec<PathBuf> = entries
         .iter()
         .filter(|p| {
-            let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-            matches!(ext, "gguf" | "safetensors")
+            nexus_bench::host::is_weight_file_name(p)
                 && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
         })
         .cloned()
@@ -1873,6 +1872,10 @@ fn cmd_evidence_check(a: &Args) {
     );
 }
 
+/// `nexus-bench connectome`: speed of the sparse spiking-network simulator on a ring that this command makes itself.
+///
+/// No connectome data set is read, so the output names the graph (`"graph": "synthetic_ring"`): the numbers must not
+/// be quoted as a result on real brain data.
 fn cmd_connectome(a: &Args) {
     let neurons: usize = a
         .one("--neurons")
@@ -1889,16 +1892,7 @@ fn cmd_connectome(a: &Args) {
     {
         fail("connectome_bounds");
     }
-    let records: Vec<MaleCNSNeuronRecord> = (0..neurons)
-        .map(|i| MaleCNSNeuronRecord {
-            body_id: 10_000 + i as u64,
-            cell_type: format!("DN{:02}", i % 16),
-            neuropil: "GNG".into(),
-            pre_synapses: 4,
-            post_synapses: 4,
-            attribution: "MaleCNS (HHMI Janelia / Google Research, CC-BY-4.0)".into(),
-        })
-        .collect();
+    // Every neuron drives the next one. The ring is plain and invented, so it carries no data set's name.
     let edges: Vec<SynapseEdge> = (0..neurons)
         .map(|i| SynapseEdge {
             pre: i,
@@ -1907,14 +1901,20 @@ fn cmd_connectome(a: &Args) {
         })
         .collect();
     let mut net =
-        import_malecns_subgraph(&records, edges, 0.5, 1.0).unwrap_or_else(|_| fail("bad_subgraph"));
+        ConnectomeSubgraph::new(neurons, edges, 0.5, 1.0).unwrap_or_else(|_| fail("bad_subgraph"));
     let mut drive = vec![0.0f32; neurons];
     drive[0] = 1.5;
     let res = benchmark_sparse_connectome_graph(&mut net, &drive, ticks)
         .unwrap_or_else(|_| fail("sim_failed"));
-    print_json(&res);
+    let mut out = serde_json::json!(res);
+    out["graph"] = "synthetic_ring".into();
+    out["note"] = "A ring this command makes itself. No connectome data set was read.".into();
+    print_json(&out);
 }
 
+/// `nexus-bench router-compare`: the order in which three routers would take turns in a fair comparison.
+///
+/// It starts and tests no router. The output says so (`"measured": false`), so that the plan cannot pass for a result.
 fn cmd_router_compare(a: &Args) {
     let repetitions: usize = a
         .one("--repetitions")
@@ -1940,10 +1940,11 @@ fn cmd_router_compare(a: &Args) {
         .collect();
     print_json(&serde_json::json!({
         "ok": true,
-        "repetitions": repetitions,
+        "measured": false,
+        "note": "Only a plan of turns. No router was started or tested.",
+        "planned_rounds": names.len(),
         "seed": seed,
-        "schedule_sample": names.iter().take(6).collect::<Vec<_>>(),
-        "total_trials": names.len()
+        "schedule_sample": names.iter().take(6).collect::<Vec<_>>()
     }));
 }
 
@@ -2150,6 +2151,43 @@ fn cmd_queue(a: &Args) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `host pick` looks at the same file types as the runtime's own pick.
+    #[test]
+    fn installed_models_takes_every_weight_file_type() {
+        let base = std::env::temp_dir().join(format!("nexus-bench-types-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("folder.nexus")).unwrap();
+        for name in [
+            "a.gguf",
+            "b.safetensors",
+            "c.nexus",
+            "d.nxm",
+            "e.dbrt",
+            "f.GGUF",
+            "notes.txt",
+        ] {
+            std::fs::write(base.join(name), name).unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(base.join("c.nexus"), base.join("link.nexus")).unwrap();
+        let names: Vec<String> = installed_models(&base)
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "a.gguf",
+                "b.safetensors",
+                "c.nexus",
+                "d.nxm",
+                "e.dbrt",
+                "f.GGUF"
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn nxdb75_installed_models_reads_nxdb_folder_catalog_without_hashing_weights() {

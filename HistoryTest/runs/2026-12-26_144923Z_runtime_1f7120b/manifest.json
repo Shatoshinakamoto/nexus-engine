@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3867bd9767c8dde41ece7a635a59cb8fc0275a40a987398e542b2487b2c078f7",
+   "size": 1561
+  },
+  "command.txt": {
+   "sha256": "89131821ecd88746d8ae75ed1f976eb49358c515547f5861d90cbc4c98fe48b1",
+   "size": 275
+  },
+  "environment.md": {
+   "sha256": "f36d9de06d004c59793ca90d0677ad6437b5cde64a4b21485edc802cb0708166",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ba397639dbe866c399f49e4039ea2748071f27df1c8c29e09ed0e7ab314acc24",
+   "size": 9915
+  },
+  "results/summary.txt": {
+   "sha256": "07dfcda643d7a432a7b2877531cdbbcd3ce19636725d3c406a17bd67bac5ce7f",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7773d868db527dc9a869f416dbecb99ecc57effe3a1049399b445e7383d493ad",
+  "run_id": "2026-12-26_142417Z_runtime_e692ed2"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1f7120b4e26e75af387f203bb6f66075a4ef447a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:49:23Z",
+  "dirty": false,
+  "duration_s": 226.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_144923Z_runtime_1f7120b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 102,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

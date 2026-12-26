@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/direction_ablate.rs
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
 // Purpose: Section A-5a / ABLT-01 — format-agnostic closed-form orthogonal
 //          direction projection ("abliteration", Arditi et al. 2024) math core
 //          for creating clearly labeled local model variants across .nexus,

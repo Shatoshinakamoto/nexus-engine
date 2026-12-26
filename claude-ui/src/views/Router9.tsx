@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/src/views/Router9.tsx
  * Purpose: The "9router" tab: control centre for the NEXUS port of 9router (crates/nexus-router9), mounted by the
- *          proxy under /r9 when NEXUS_ROUTER9=1. Live request phases (loading, waiting for first token, fallback
+ *          proxy under /r9 when the proxy runs with --router9. Live request phases (loading, waiting for first token, fallback
  *          and why), models in memory, combos (fallback, round robin, smart switch, fusion, warm first), providers
  *          from the ported 9router catalogue, client aliases (Claude Code, Hermes), router settings, a test prompt,
  *          and copy-ready client setup. The older "Router" tab is kept unchanged (owner, 2026-12-06).
@@ -149,7 +149,7 @@ export function Router9View() {
       bridge.proxy.call<{ data?: { id: string }[] }>("r9Models"),
       bridge.proxy.call<{ providers?: CatalogEntry[] }>("r9Providers"),
     ]);
-    if (!st.ok) setOff(st.status === 404 ? "The 9router endpoint is off. Start the proxy with NEXUS_ROUTER9=1 (or run the nexus-router9 program) to use it." : "The proxy is not reachable.");
+    if (!st.ok) setOff(st.status === 404 ? "The 9router endpoint is off, or its settings file cannot be used. Turn it on in Settings › Services › NEXUS Proxy › 9router endpoint, then restart the proxy." : "The proxy is not reachable.");
     else {
       setOff("");
       setSnap(st.data as StatusSnap);
@@ -911,10 +911,10 @@ function Clients({ cfg, models, edit }: { cfg: Config; models: string[]; edit: (
         </div>
       </Card>
       <Card title="Claude Code" subtitle="Anthropic Messages API">
-        <CodeBlock label="Claude Code environment" code={`ANTHROPIC_BASE_URL=${base}\nANTHROPIC_AUTH_TOKEN=nexus-local   # or your NEXUS_ROUTER9_KEY\nANTHROPIC_MODEL=${first}\nANTHROPIC_DEFAULT_HAIKU_MODEL=${first}   # keep background calls on the same loaded model\nCLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`} />
+        <CodeBlock label="Claude Code environment" code={`ANTHROPIC_BASE_URL=${base}\nANTHROPIC_AUTH_TOKEN=nexus-local   # or the key in NEXUS_ROUTER9_KEY, when you started the router by hand with one\nANTHROPIC_MODEL=${first}\nANTHROPIC_DEFAULT_HAIKU_MODEL=${first}   # keep background calls on the same loaded model\nCLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`} />
       </Card>
       <Card title="Hermes, Codex, OpenCode, Cline, Continue" subtitle="OpenAI Chat Completions API">
-        <CodeBlock label="OpenAI-compatible settings" code={`base_url: ${base}/v1\napi_key: nexus-local   # or your NEXUS_ROUTER9_KEY\nmodel: ${first}`} />
+        <CodeBlock label="OpenAI-compatible settings" code={`base_url: ${base}/v1\napi_key: nexus-local   # or the key in NEXUS_ROUTER9_KEY, when you started the router by hand with one\nmodel: ${first}`} />
         <p className="muted small">GET {base}/v1/models reports the context the router will really give each model, so agents size their prompts correctly.</p>
       </Card>
     </>

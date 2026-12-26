@@ -94,7 +94,7 @@ impl Keyring {
     }
 
     /// Loads the master key: env `NEXUS_MESH_MASTER_KEY` (64 hex) first, else `key_file`
-    /// (created with 32 CSPRNG bytes, 0600, when missing).
+    /// (created with 32 CSPRNG bytes, owner-only, when missing).
     ///
     /// SECURITY-WARNING: a key file next to the store protects against copying the database
     /// alone, not against copying the whole folder. Sealing the key in a TPM / FIDO2 token is
@@ -117,7 +117,7 @@ impl Keyring {
                 SystemRandom::new()
                     .fill(&mut k)
                     .map_err(|_| MeshError("rng"))?;
-                crate::write_atomic(key_file, &k)?;
+                crate::write_private(key_file, &k)?;
                 Ok(Self::new(k))
             }
             Err(_) => Err(MeshError("master_key_unreadable")),
