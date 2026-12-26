@@ -583,14 +583,11 @@ fn split_lines_keep(s: &str) -> Vec<&str> {
     s.split_inclusive('\n').collect()
 }
 
-/// Emits a unified diff (`---`/`+++`/`@@` hunks, `context` lines of context) from `old`
-/// to `new`, computed from a longest-common-subsequence line alignment.
-pub fn unified_diff(old: &str, new: &str, context: usize) -> Result<String> {
-    let a = split_lines_keep(old);
-    let b = split_lines_keep(new);
-    if a.len() > MAX_DIFF_LINES || b.len() > MAX_DIFF_LINES {
-        return Err(bad("diff input above line cap"));
-    }
+/// Aligns two lists of lines by their longest common subsequence. Gives `(tag, index in a, index in b)` with the tag
+/// ' ' (in both), '-' (only in `a`) or '+' (only in `b`).
+///
+/// SECURITY: time and memory grow with `a.len() * b.len()`, so every caller caps the lines first (CWE-400).
+pub(crate) fn line_ops(a: &[&str], b: &[&str]) -> Vec<(char, usize, usize)> {
     let (n, m) = (a.len(), b.len());
     let mut lcs = vec![0u32; (n + 1) * (m + 1)];
     for i in (0..n).rev() {
@@ -602,7 +599,6 @@ pub fn unified_diff(old: &str, new: &str, context: usize) -> Result<String> {
             };
         }
     }
-    // ops: (tag, old_idx, new_idx) with tag ' ' '-' '+'
     let mut ops = Vec::new();
     let (mut i, mut j) = (0, 0);
     while i < n || j < m {
@@ -619,6 +615,18 @@ pub fn unified_diff(old: &str, new: &str, context: usize) -> Result<String> {
             j += 1;
         }
     }
+    ops
+}
+
+/// Emits a unified diff (`---`/`+++`/`@@` hunks, `context` lines of context) from `old`
+/// to `new`, computed from a longest-common-subsequence line alignment.
+pub fn unified_diff(old: &str, new: &str, context: usize) -> Result<String> {
+    let a = split_lines_keep(old);
+    let b = split_lines_keep(new);
+    if a.len() > MAX_DIFF_LINES || b.len() > MAX_DIFF_LINES {
+        return Err(bad("diff input above line cap"));
+    }
+    let ops = line_ops(&a, &b);
     let mut out = String::from("--- a\n+++ b\n");
     let changed: Vec<usize> = (0..ops.len()).filter(|&k| ops[k].0 != ' ').collect();
     let mut k = 0;

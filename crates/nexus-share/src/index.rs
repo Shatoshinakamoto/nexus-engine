@@ -314,6 +314,32 @@ pub struct Listing {
     pub scores: Option<ListingScores>,
 }
 
+/// A listed higher version of a package (CSH-47).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NewerVersion {
+    pub cid: String,
+    pub version: String,
+    pub created_at: String,
+}
+
+/// Most higher versions [`Index::newer_versions`] gives.
+const MAX_NEWER: u32 = 16;
+
+/// True when `new` can take the place of `old` as a later version of the same package.
+///
+/// # Security
+/// The same publisher key, the same name and the same kind, and a higher version number: another key cannot pose as the
+/// next version of somebody's package, a prompt cannot turn into a package with scripts, and nobody is led back to an
+/// older version (CWE-345). It says nothing about the content: a person decides after seeing what changes.
+#[must_use]
+pub fn is_update(old: &Verified, new: &Verified) -> bool {
+    let (a, b) = (&old.manifest, &new.manifest);
+    old.publisher_key == new.publisher_key
+        && a.name == b.name
+        && a.kind == b.kind
+        && semver(&b.version) > semver(&a.version)
+}
+
 /// The local index.
 pub struct Index {
     db: Connection,
@@ -651,6 +677,46 @@ impl Index {
             )
             .optional()
             .map_err(sql_err)
+    }
+
+    /// The listed versions that can take the place of the package `of`, the highest first (the rule of [`is_update`]).
+    ///
+    /// # Errors
+    /// `index_error`.
+    ///
+    /// # Security
+    /// Every value is a bound parameter (CWE-89), and the number of rows is capped (CWE-400).
+    pub fn newer_versions(&self, of: &Verified) -> Result<Vec<NewerVersion>, String> {
+        let m = &of.manifest;
+        let (major, minor, patch) = semver(&m.version);
+        let mut st = self
+            .db
+            .prepare(
+                "SELECT cid, version, created_at FROM items WHERE publisher=?1 AND name=?2 AND kind=?3 \
+                 AND (major, minor, patch) > (?4, ?5, ?6) ORDER BY major DESC, minor DESC, patch DESC LIMIT ?7",
+            )
+            .map_err(sql_err)?;
+        let rows = st
+            .query_map(
+                params![
+                    of.publisher_key,
+                    m.name,
+                    m.kind.as_str(),
+                    major,
+                    minor,
+                    patch,
+                    MAX_NEWER
+                ],
+                |r| {
+                    Ok(NewerVersion {
+                        cid: r.get(0)?,
+                        version: r.get(1)?,
+                        created_at: r.get(2)?,
+                    })
+                },
+            )
+            .map_err(sql_err)?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(sql_err)
     }
 
     /// Removes one listing (for example after a revocation).
@@ -1157,6 +1223,46 @@ mod tests {
             r.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(),
             ["small", "middle"]
         );
+    }
+
+    #[test]
+    fn only_a_higher_version_of_the_same_package_by_the_same_key_is_an_update() {
+        // CSH-47. The order is by number, not by text: 1.10.0 is newer than 1.9.0.
+        let (k, other) = (key(), key());
+        let mut ix = Index::in_memory().unwrap();
+        let signed = |k: &ring::signature::Ed25519KeyPair, name: &str, version: &str, kind| {
+            let mut m = sample();
+            (m.name, m.version, m.kind) = (name.into(), version.into(), kind);
+            m.sign(k, None).unwrap()
+        };
+        let kind = sample().kind;
+        for (k, name, version, kind) in [
+            (&k, "mine", "1.8.0", kind),
+            (&k, "mine", "1.9.0", kind),
+            (&k, "mine", "1.9.1", kind),
+            (&k, "mine", "1.10.0", kind),
+            // None of these: another key, another name, another kind.
+            (&other, "mine", "3.0.0", kind),
+            (&k, "mine-too", "3.0.0", kind),
+            (&k, "mine", "4.0.0", Kind::Skill),
+        ] {
+            ix.add(&signed(k, name, version, kind), Policy::default(), T)
+                .unwrap();
+        }
+        let have = |v: &str| verify_bytes(&signed(&k, "mine", v, kind), Policy::default()).unwrap();
+        let newer = |v: &str| -> Vec<String> {
+            let r = ix.newer_versions(&have(v)).unwrap();
+            r.into_iter().map(|n| n.version).collect()
+        };
+        assert_eq!(newer("1.9.0"), ["1.10.0", "1.9.1"]);
+        assert_eq!(newer("1.10.0"), [] as [&str; 0]);
+        // A version that is not listed here (any more) still has its newer ones.
+        assert_eq!(newer("1.9.7"), ["1.10.0"]);
+        assert!(is_update(&have("1.9.0"), &have("1.10.0")));
+        assert!(!is_update(&have("1.10.0"), &have("1.10.0")));
+        assert!(!is_update(&have("1.10.0"), &have("1.9.0")));
+        let posing = verify_bytes(&signed(&other, "mine", "3.0.0", kind), Policy::default());
+        assert!(!is_update(&have("1.9.0"), &posing.unwrap()));
     }
 
     #[test]

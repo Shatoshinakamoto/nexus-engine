@@ -193,6 +193,12 @@ fn ext(p: &str) -> String {
 const SCRIPT_EXT: &[&str] = &[
     "py", "sh", "bash", "ps1", "bat", "cmd", "js", "mjs", "cjs", "ts", "rb", "pl", "lua",
 ];
+/// True for a file that counts as a script or command (the label `contains_scripts`).
+#[must_use]
+pub fn is_script(rel: &str) -> bool {
+    SCRIPT_EXT.contains(&ext(rel).as_str())
+}
+
 /// Code-bearing weight or pickle formats: refused everywhere (CSH-D5).
 const PICKLE_EXT: &[&str] = &[
     "bin", "pt", "pth", "ckpt", "pkl", "pickle", "joblib", "npy", "npz",

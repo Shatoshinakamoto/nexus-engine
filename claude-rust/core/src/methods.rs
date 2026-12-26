@@ -224,7 +224,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 191] = [
+pub const RUNTIME_ACTIONS: [&str; 192] = [
     "health",
     "models",
     "safeguardsGet",
@@ -341,6 +341,8 @@ pub const RUNTIME_ACTIONS: [&str; 191] = [
     "shareFitHash",
     // CSH-28: read the signed test records of an item.
     "shareProof",
+    // CSH-47: what a newer version of an installed item changes.
+    "shareChanges",
     // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
     "shareInstalled",
     "shareUse",

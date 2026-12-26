@@ -697,6 +697,12 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/swarm/share/proof?cid={}",
             enc(&param(o.get("cid"), ""))?
         )),
+        // CSH-47: what a newer version of an installed item changes (read-only).
+        "shareChanges" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/changes?from={}&to={}",
+            enc(&param(o.get("from"), ""))?,
+            enc(&param(o.get("to"), ""))?
+        )),
         // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
         // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. `model` is the file id
         // of a fit row in shareUse, a served model name in shareStopUse.
@@ -1170,6 +1176,21 @@ mod tests {
         for no in [json!(false), json!("true"), json!(1), Value::Null] {
             assert_eq!(search(no), "/v1/nexus/swarm/share/search?q=x&limit=50");
         }
+    }
+
+    /// CSH-47: both addresses of a comparison are encoded, and nothing else passes (CWE-74, CWE-915).
+    #[test]
+    fn a_comparison_of_two_versions_names_both_by_address() {
+        let c = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("shareChanges")),
+            Some(&json!({"from": "a&to=x", "to": "../../etc#", "path": "/etc/passwd"})),
+        )
+        .unwrap();
+        assert_eq!(
+            (c.method, c.path.as_str(), c.body),
+            ("GET", "/v1/nexus/swarm/share/changes?from=a%26to%3Dx&to=..%2F..%2Fetc%23", None)
+        );
     }
 
     #[test]

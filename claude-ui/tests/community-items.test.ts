@@ -43,7 +43,7 @@ describe("installed items", () => {
     assert.equal(a.more, true);
     assert.deepEqual(a.items[0], {
       cid: CID, kind: "lora", name: "sql-adapter", version: "1.0.0", title: "SQL adapter", publisher: "ef".repeat(32), licence: "Apache-2.0", bytes: 9437184, installedAt: 1797926400,
-      withdrawn: false, containsScripts: false, mature: false, proofs: 0, way: "adapter", folder: `/home/you/.nexus/swarm/share/installed/${CID}`,
+      withdrawn: false, containsScripts: false, mature: false, proofs: 0, update: null, way: "adapter", folder: `/home/you/.nexus/swarm/share/installed/${CID}`,
       uses: [{ target: "qwen2.5-0.5b", label: "qwen2.5-0.5b", enabled: true, state: "applied", reason: null, strongestPercent: 6.7 }],
     });
     assert.deepEqual(a.last, {
@@ -118,7 +118,7 @@ describe("refusals in plain words", () => {
     "update_refused:bad_signature", "bad_adapter_config:r", "option_unsupported:use_dora", "base_changed_by_training:pissa", "adapter_unreadable", "not_plain_lora", "layer_unknown",
     "layer_not_allowed", "layer_missing", "shape_mismatch", "rank_mismatch", "rank_too_high:256", "row_order_unknown", "too_many_layers", "adapter_too_large:900", "bad_strength",
     "base_changed", "wrong_base", "hash_mismatch", "generation_unreadable",
-    "files_in_use", "bad_quorum", "direct_load_off", "stale_adapters", "used_unreadable", "hub_settings_unreadable", "revocations_unreadable",
+    "files_in_use", "bad_quorum", "direct_load_off", "stale_adapters", "used_unreadable", "hub_settings_unreadable", "revocations_unreadable", "not_an_update",
   ];
 
   it("has a sentence of its own for every code", () => {

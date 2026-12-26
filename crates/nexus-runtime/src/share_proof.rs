@@ -46,8 +46,8 @@ use nexus_share::proof::{self, Format, Record};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::share_installed::{installed_dir, item_cid, read_checked, real_dir, signed_manifest};
-use crate::share_routes::{share_dir, share_root};
+use crate::share_installed::{item_cid, signed_manifest, ItemFiles};
+use crate::share_routes::share_dir;
 use crate::share_use::shown_text;
 
 /// Who signed a record, as far as this computer can tell.
@@ -439,32 +439,17 @@ fn record_files(swarm_dir: &Path, v: &Verified) -> Result<Option<Vec<(String, Ve
     {
         return Err("proofs_too_big".into());
     }
-    let dir = installed_dir(&share_root(swarm_dir), &v.manifest_cid.to_string());
-    if real_dir(&dir) {
-        return files
-            .iter()
-            .map(|f| Ok((f.path.clone(), read_checked(&dir, f)?)))
-            .collect::<Result<_, String>>()
-            .map(Some);
+    if files.is_empty() {
+        return Ok(Some(Vec::new()));
     }
-    // An item that this computer passes on to others is held as blocks. The store is opened only when its folder
-    // exists: looking at a listing never creates it.
-    let blocks = crate::share_node::store_dir(swarm_dir);
-    if files.is_empty() || !blocks.is_dir() {
-        return Ok(files.is_empty().then(Vec::new));
-    }
-    let Ok(store) =
-        crate::share_node::open_store(swarm_dir, crate::share_node::DEFAULT_STORE_BYTES)
-    else {
-        return Ok(None);
-    };
-    Ok(files
+    let from = ItemFiles::of(swarm_dir, &v.manifest_cid.to_string());
+    files
         .iter()
         .map(|f| {
-            nexus_share::blocks::read_listed(store.as_ref(), f, proof::MAX_RECORD)
-                .map(|b| (f.path.clone(), b))
+            let b = from.read(f, proof::MAX_RECORD)?;
+            Ok(b.map(|b| (f.path.clone(), b)))
         })
-        .collect())
+        .collect()
 }
 
 /// Keys on the person's own list, from `swarm.json`. No readable list means no known key (fail closed, CWE-636).
@@ -580,7 +565,8 @@ pub async fn handle_proof(Query(p): Query<ProofParams>) -> Response {
 mod tests {
     use super::*;
     use crate::share_installed::testkit::{install, Scratch};
-    use crate::share_installed::{keep_manifest, Signed};
+    use crate::share_installed::{installed_dir, keep_manifest, Signed};
+    use crate::share_routes::share_root;
     use nexus_bench::record::{ResultRecord, RunConfig, RESULT_FORMAT};
     use nexus_distil::licence::{Duty, Scope};
     use nexus_distil::record::{seal, Cited, Link, Reach, Run, Settings, Text};
