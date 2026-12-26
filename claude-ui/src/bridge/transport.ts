@@ -246,6 +246,9 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),
       act: (id, projectId, action, payload) => c("docs.act", { id, projectId, action, payload: payload ?? {} }),
     },
+    sheets: {
+      calc: (text, edit) => c("sheets.calc", edit ? { text, edit } : { text }),
+    },
     quality: {
       plan: (id) => c("quality.plan", { id }),
       findings: (id) => c("quality.findings", { id }),

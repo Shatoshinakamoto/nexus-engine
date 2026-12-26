@@ -765,7 +765,7 @@ def parser():
     a.add_argument("--no-run-files", action="store_true", help="do not copy the source run's files into raw.zip")
     a.add_argument("--force", action="store_true", help="replace an existing entry (breaks append-only; avoid)")
     a.add_argument("--provenance", default="measured", choices=PROVENANCES,
-                   help="AR-11 label: measured (default), simulated or imported")
+                   help="where the numbers come from: measured (default), simulated or imported")
     b = sub.add_parser("backfill", help="make entries for every run in sources.csv")
     b.add_argument("--sources", default=os.path.join(BENCH, "sources.csv"))
     sub.add_parser("index", help="regenerate INDEX.md and INDEX.csv")

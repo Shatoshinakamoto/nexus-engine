@@ -166,11 +166,12 @@ fn budget_from(raw: Option<&str>, total_ram: u64) -> (Option<u64>, bool) {
     if v == "0" || v.eq_ignore_ascii_case("off") {
         return (None, false);
     }
-    match v.parse::<u64>() {
-        Ok(mb) if (64..=16_777_216).contains(&mb) => (Some(mb << 20), false),
+    // A bare number is MiB; `24GiB` is read with its unit and `24s` is refused (OMS-E4, CWE-1284).
+    match nexus_sheet::quantity::whole(v, "MiB", "MiB", 64, 16_777_216) {
+        Ok(mb) => (Some(mb << 20), false),
         // SECURITY: a typing mistake must not switch the limit off (CWE-1188); the value is not echoed (CWE-117).
-        _ => {
-            eprintln!("[nexus-runtime] NEXUS_RESIDENCY_BUDGET_MB must be 0, off or 64..16777216; using the default budget");
+        Err(e) => {
+            eprintln!("[nexus-runtime] NEXUS_RESIDENCY_BUDGET_MB: {e}; using the default budget (0 or off: no budget)");
             default
         }
     }

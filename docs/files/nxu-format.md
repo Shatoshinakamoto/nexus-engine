@@ -94,7 +94,7 @@ On the network an `.nxu` may travel compressed inside a `.nxz` wrapper: [`nxz-fo
 `body_hash_mismatch`, `wrong_base`, `target_not_allowed`, `tensor_set_mismatch`, `shape_mismatch`, `dtype_not_allowed`,
 `non_finite`, `value_too_large`, `norm_too_large`, `base_unreadable`, `dp_required` (only when the verify policy sets
 `max_dp_epsilon`: the update must claim `dp_epsilon_milli` at or below it and a non-zero `clip_norm_milli`; NT-06),
-`pq_required` (only when the verify policy sets `require_pq` or `trusted_pq_keys` and the file is v1; NTI-91).
+`pq_required` (only when the verify policy sets `require_pq` or `trusted_pq_keys`, or the environment sets `NEXUS_REQUIRE_PQ`, and the file is v1; NTI-91).
 
 ## Example manifest (placeholders)
 
@@ -106,7 +106,7 @@ v2 adds `"pq_alg":"ml-dsa-65","pq_peer":"<3904 hex>","pq_sig":"<6618 hex>"` (sor
 
 ## Misconfiguration risks
 
-- Turning on `require_pq` before every peer signs v2 shuts those peers out (`pq_required`); turn it on once they have
+- Turning on `require_pq` or `NEXUS_REQUIRE_PQ` before every peer signs v2 shuts those peers out (`pq_required`); turn it on once they have
   upgraded. Leaving it off keeps classical-only (v1) files accepted, which a quantum-capable forger could abuse.
 - Signing with `--classical` (v1) gives up the post-quantum signature; use it only for peers older than NTI-91.
 

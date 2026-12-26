@@ -5,7 +5,7 @@
   "description": "Packaging tools for NEXUS Desktop, Tauri variant (claude-rust). The app itself is built with cargo; this file only pins the Tauri CLI that makes the installers.",
   "license": "MIT OR Apache-2.0",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.13.0 <23.0.0 || >=23.4.0"
   },
   "scripts": {
     "package": "node scripts/package.mjs",

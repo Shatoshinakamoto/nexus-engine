@@ -212,7 +212,8 @@ impl Bridge {
                 None => hub_bad(crate::source_ollama::NO_SEARCH),
             });
         }
-        // NTI-122: Civitai image models, safe content locked on (crate::source_civitai).
+        // NTI-122: Civitai image models. Mature (18+) rows are hidden unless the person switched them on in Settings;
+        // content that crate::source_civitai locks is never shown.
         if source == SourceId::Civitai {
             if let Some((r, version)) = crate::source_civitai::parse_address(text) {
                 let rev = version.map_or_else(|| "main".to_string(), |v| v.to_string());

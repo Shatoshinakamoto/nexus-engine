@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-53 study: does the explain outline's `checked` mark mean anything? A mutation check.
+"""Study: does the explain outline's `checked` mark mean anything? A mutation check.
 
 Purpose
     The explain layer (crates/nexus-codescan/examples/nti53_explain_diff.rs) marks each changed symbol `checked`

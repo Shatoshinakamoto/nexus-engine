@@ -1,0 +1,20 @@
+
+> nexus-engine@0.1.0 build
+> npm run build --workspaces --if-present
+
+
+> @nexus-engine/mcp-gateway@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @nexus-engine/nexus-cli@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+
+> @nexus-engine/baseline-runner@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+
+> @nexus-engine/nexus-desktop@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+

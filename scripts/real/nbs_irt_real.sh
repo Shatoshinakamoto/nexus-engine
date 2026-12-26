@@ -61,6 +61,6 @@ r = json.load(open(sys.argv[1]))
 irt, rnd = r["irt"]["mean_abs_error"], r["random_items"]["mean_abs_error"]
 assert r["models"] >= 20, r
 assert irt < rnd, f"IRT {irt} not better than random items {rnd}"
-print(f"NBS-14 real check: {r['models']} held-out models, {r['items_quick']}/{r['items_full']} items, "
+print(f"Quick-tier estimate check: {r['models']} held-out models, {r['items_quick']}/{r['items_full']} items, "
       f"IRT error {irt} vs random items {rnd}: PASS")
 PY

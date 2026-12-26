@@ -496,6 +496,11 @@ pub(crate) mod tests {
             let name = format!("nexus-ide-{tag}-{}", crate::rng::random_hex(6).unwrap());
             let dir = std::env::temp_dir().join(name);
             fs::create_dir_all(&dir).unwrap();
+            // An installed IDE lies in the person's profile, which other accounts cannot change. The temporary folder of a
+            // test run can lie on a drive where they can, and the checks rightly refuse a program there (PC run W-1,
+            // 2026-12-26). So this folder is closed first, as a profile is.
+            #[cfg(windows)]
+            crate::winacl::restrict_dir_to_owner(&dir).unwrap();
             // The real place: the temp folder itself is a link on some systems.
             let dir = fs::canonicalize(&dir).unwrap();
             let text = dir.to_string_lossy().into_owned();

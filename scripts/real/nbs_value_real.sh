@@ -40,4 +40,4 @@ assert "Value: type score" in md and "tokens per second on cpu" in md, md
 print(f"value view: {v['signature']} {v['score']}, {v['tokens_per_second']:.1f} tok/s, "
       f"{v['tokens_per_solved']:.0f} tokens per solved item, hardware {v['hardware']}")
 PY
-echo "NBS-12 value view gate: PASS"
+echo "Value view gate: PASS"

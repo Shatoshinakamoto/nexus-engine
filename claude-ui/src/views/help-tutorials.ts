@@ -67,7 +67,7 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorial[] = [
     steps: [
       "Open Models › On this computer and filter by format or task group.",
       "Start NEXUS Runtime and click Fit & Card on a model file to run Live fit check.",
-      "Switch to Backends & Stores to inspect available engines and UNX taxonomy tags.",
+      "Switch to Backends & Stores to see the engines, and the formats and capabilities the runtime knows.",
     ],
   },
   {
