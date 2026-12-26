@@ -2885,3 +2885,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_205823Z_runtime-nxdb-crates_6f734d6,2026-12-26T20:58:23Z,runtime-nxdb-crates,6f734d6,603,cloud container,pass,105,0,3,Full nexus-runtime and nexus-embodb tests on the merged NXDB branch
 2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79,2026-12-26T21:00:34Z,runtime-nxdb-real-models,ee57a79,603,cloud container,fail,4,1,0,"Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch"
 2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79,2026-12-26T21:16:40Z,runtime-nxdb-real-cap358,ee57a79,603,cloud container,pass,1,0,0,"CAP-358 real-model test again, with models and scratch on one drive"
+2026-12-26_213750Z_runtime-nxdb-merged_729d186,2026-12-26T21:37:50Z,runtime-nxdb-merged,729d186,603,cloud container,fail,92,0,0,Affected tests after merging the newest main into the NXDB branch
+2026-12-26_215428Z_runtime-nxdb-merged-j2_729d186,2026-12-26T21:54:28Z,runtime-nxdb-merged-j2,729d186,603,cloud container,pass,1928,0,11,"Affected tests after merging main, built with two jobs"
