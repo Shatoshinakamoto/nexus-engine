@@ -13,8 +13,8 @@
  *            --model        chat model name the runtime serves (default: first model of GET /v1/models)
  *            --embed-model  model for /v1/embeddings (default: same as --model)
  *            --dry-run      print the plan and exit without sending anything
- * Exit codes: 0 all requested entries recorded; 1 at least one failed (the others are still written);
- *             2 bad argument or no engine reachable.
+ * Exit codes: 0 all requested entries recorded; 1 at least one failed (the others are still written, and the earlier
+ *             recording of the failed one stays); 2 bad argument or no engine reachable.
  *
  * Inputs / trust boundaries
  *   - Talks only to http://127.0.0.1:11436 (runtime) and http://127.0.0.1:11435 (proxy) — fixed loopback
@@ -26,17 +26,20 @@
  *   - CWE-200 / CWE-532: no management-token routes are in the plan and no Authorization header is ever sent,
  *     so no secret can be recorded; absolute file paths in bodies are replaced by "<models>/..." before saving.
  *   - CWE-400: every request has a timeout; stored bodies are capped (long streams keep their start and end).
+ *   - CWE-20: unknown options and unknown entry ids are refused before anything is sent.
  *   - CWE-22: output file names come from the fixed plan ids (allow-listed pattern), written only under
  *     content/transcripts/.
+ *   - CWE-755: an error reply never replaces a good recording.
  *   - Honesty: a body that was shortened for display says so in the transcript `note`, with what was cut.
  *
- * Dependencies: Node 20+ standard library only (global fetch, node:fs, node:child_process).
+ * Dependencies: Node 20+ standard library only (global fetch, node:fs, node:child_process, node:util).
  */
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(SITE, 'content', 'transcripts');
@@ -45,10 +48,24 @@ const BASES = { runtime: 'http://127.0.0.1:11436', proxy: 'http://127.0.0.1:1143
 const MAX_BODY_CHARS = 7000; // what a page can show comfortably
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-const argv = process.argv.slice(2);
-const arg = (name, dflt) => { const i = argv.indexOf(name); return i === -1 ? dflt : argv[i + 1]; };
-const only = arg('--only', '') ? new Set(arg('--only', '').split(',')) : null;
-const dryRun = argv.includes('--dry-run');
+/**
+ * Reads the command line.
+ * @param {string[]} argv arguments after the script name
+ * @param {string[]} ids  the ids of the plan
+ * @returns {{only: Set<string>|null, model?: string, embedModel?: string, dryRun: boolean}}
+ * @throws {Error} with a plain message for an unknown option, a missing value or an id that is not in the plan
+ * Security: strict parsing (CWE-20), so a mistyped option cannot start a full recording run.
+ */
+export function readArgs(argv, ids) {
+  const { values: v } = parseArgs({
+    args: argv,
+    options: { only: { type: 'string' }, model: { type: 'string' }, 'embed-model': { type: 'string' }, 'dry-run': { type: 'boolean', default: false } },
+  });
+  const only = v.only === undefined ? null : new Set(v.only.split(',').map((s) => s.trim()));
+  const unknown = [...(only || [])].filter((id) => !ids.includes(id));
+  if (unknown.length) throw new Error(`no entry named ${unknown.map((s) => `"${s}"`).join(', ')}; --dry-run lists them`);
+  return { only, model: v.model, embedModel: v['embed-model'], dryRun: v['dry-run'] };
+}
 
 /** The sample document used by the sweep transcript and the sweep example app (kept identical). */
 const HANDBOOK = [
@@ -226,9 +243,19 @@ async function record(entry, ctx) {
       raw = await res.text();
     }
     const { text, notes } = shape(raw, entry);
+    if (!res.ok) {
+      // An error reply is no recording: the earlier good one stays in place (CWE-755).
+      console.error(`failed ${entry.id}: HTTP ${res.status}, the earlier recording was kept: ${text.replace(/\s+/g, ' ').slice(0, 200)}`);
+      return false;
+    }
     save({ id: entry.id, ...common, request_body: requestBody, status: res.status, ms: Date.now() - started, stream: Boolean(entry.stream), body_text: text, ...(notes.length ? { note: `Shortened for display: ${notes.join('; ')}.` } : {}) });
-    if (injectRec) save(injectRec);
-    return res.ok;
+    if (!injectRec) return true;
+    if (injectRec.status < 200 || injectRec.status > 299) {
+      console.error(`failed ${injectRec.id}: HTTP ${injectRec.status}, the earlier recording was kept`);
+      return false;
+    }
+    save(injectRec);
+    return true;
   } catch (e) {
     console.error(`failed ${entry.id}: ${e.name === 'AbortError' ? 'timed out' : e.message}`);
     return false;
@@ -237,9 +264,17 @@ async function record(entry, ctx) {
   }
 }
 
-async function main() {
-  const plan = PLAN.filter((p) => !only || only.has(p.id));
-  if (dryRun) { for (const p of plan) console.log(`${p.id}\t${p.method} ${p.target || 'runtime'} ${p.path}`); return 0; }
+/** Runs the plan and returns the exit code. @param {string[]} argv arguments after the script name */
+async function main(argv) {
+  let args;
+  try {
+    args = readArgs(argv, PLAN.map((p) => p.id));
+  } catch (e) {
+    console.error(`capture.mjs: ${e.message}`);
+    return 2;
+  }
+  const plan = PLAN.filter((p) => !args.only || args.only.has(p.id));
+  if (args.dryRun) { for (const p of plan) console.log(`${p.id}\t${p.method} ${p.target || 'runtime'} ${p.path}`); return 0; }
   let models;
   try {
     const r = await fetch(`${BASES.runtime}/v1/models`, { signal: AbortSignal.timeout(10000) });
@@ -248,9 +283,9 @@ async function main() {
     console.error(`capture.mjs: no runtime answers at ${BASES.runtime}. Start one: nexus-runtime serve --models-dir <folder>`);
     return 2;
   }
-  const model = arg('--model', models[0]);
+  const model = args.model || models[0];
   if (!model) { console.error('capture.mjs: the runtime lists no models'); return 2; }
-  const ctx = { model, embedModel: arg('--embed-model', model), commit: commit() };
+  const ctx = { model, embedModel: args.embedModel || model, commit: commit() };
   mkdirSync(OUT, { recursive: true });
   let failed = 0;
   // One at a time: the runtime is a single machine and timings should not overlap.
@@ -259,4 +294,5 @@ async function main() {
   return failed ? 1 : 0;
 }
 
-process.exitCode = await main();
+// Only when started as a program, so that a test can import readArgs without sending anything.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));

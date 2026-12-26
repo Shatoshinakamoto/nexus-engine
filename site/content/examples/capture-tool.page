@@ -49,7 +49,8 @@ recorded runtime-models: GET /v1/models -> 200 in ... ms
 ```
 
 A status that begins with 2 means "worked". Without a runtime it stopped with `no runtime answers at ...`. The exit code
-is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 without a runtime or model.
+is 0 when all worked and 1 when one failed. After an error reply the earlier recording stays. It is 2 for a mistyped option or
+entry, and without a runtime or a model.
 
 This is one of the recordings that the site shows:
 

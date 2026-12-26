@@ -108,8 +108,9 @@ node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME]
 | `--embed-model` | model name | same as `--model` | Model for `/v1/embeddings` |
 | `--dry-run` | flag | off | List the plan and exit without sending anything |
 
-Exit codes: `0` every requested entry answered 2xx; `1` at least one did not (others are still written); `2` no
-runtime answers on `127.0.0.1:11436` or the runtime lists no models.
+Exit codes: `0` every requested entry answered 2xx; `1` at least one did not (others are still written, and the earlier
+recording of the failed one stays); `2` an unknown option or entry id, no runtime answers on `127.0.0.1:11436`, or the
+runtime lists no models. `capture.test.mjs` checks this with a stand-in for the runtime.
 
 The plan is fixed in the script (ids such as `chat-basic`, `chat-stream`, `inject-chat`, `embeddings`,
 `sweep-until-answered`). Each transcript records `target`, `method`, `path`, `route`, `model`, `request_body`,
@@ -128,7 +129,7 @@ against `^[a-z0-9][a-z0-9-]{0,63}$` before they become file names (CWE-22); ever
 node site/tools/build.mjs && node site/tools/check.mjs
 
 # Common: record fresh transcripts from a running runtime, rebuild, preview locally
-NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &
+nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &
 node site/tools/capture.mjs --model qwen2.5-0.5b-instruct-q4_k_m
 node site/tools/build.mjs && node site/tools/check.mjs
 node site/tools/serve.mjs --port 8080
