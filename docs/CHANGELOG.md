@@ -8,6 +8,7 @@
 - **A media queue for the assistant** (same switch): `nexus --media URL` lists recipes, queues jobs and shows their state.
   Jobs are numbered per turn, the same call sent twice returns the first job, a turn has a limit, and a job can wait for
   the picture of another one ([page](features/media-assistant-queue.md), LTX-E14).
+- **`nexus` helps a small chat model that reads a tool's name as a file**: the refusal names the `TOOL:` line to write.
 - **Recipes in NEXUS Desktop's Studio** (LTX-D1): a gallery with a search, what is ready and what is missing, and the finished
   picture, clip or sound on the page. `nexus://studio/<recipe>` opens one and starts nothing.
 - **The memory plan in Studio** (LTX-E7): with `NEXUS_MEDIA_PLAN_ROUTE=1` every size shows what it needs, what is free and how

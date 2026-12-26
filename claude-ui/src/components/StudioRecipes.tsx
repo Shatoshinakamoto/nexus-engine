@@ -262,8 +262,11 @@ function RecipeFormCard({ recipe, pictures, refresh, onQueued }: { recipe: Studi
   );
 }
 
-/** The gallery card. */
-export function StudioRecipes() {
+/**
+ * The gallery card.
+ * @param onEnded told which jobs have ended whenever one ends, so that the Image card asks for its memory plan again.
+ */
+export function StudioRecipes({ onEnded }: { onEnded?: (ended: string) => void }) {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const linked = useApp((s) => s.studioRecipe);
@@ -331,7 +334,9 @@ export function StudioRecipes() {
   const shown = recipes ? searchRecipes(recipes, query) : [];
   const recipe = recipes?.find((r) => r.id === picked) ?? null;
   const pictures = jobs.filter((j) => j.output && j.file?.kind === "picture" && !j.file.src.startsWith("data:image/gif"));
-  const ended = jobs.filter((j) => !pending(j)).length;
+  // Names, not a count: the list has a limit, so the count stops growing.
+  const ended = jobs.filter((j) => !pending(j)).map((j) => `${j.turn}/${j.number}`).join(" ");
+  useEffect(() => onEnded?.(ended), [onEnded, ended]);
 
   return (
     <Card title="Recipes" subtitle="Ready-made ways to make a picture, a clip or music. Pick one and say what you want">

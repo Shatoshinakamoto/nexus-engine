@@ -59,8 +59,10 @@ job 1 failed or was cancelled, the edit fails with that reason. It never waits f
 **In the terminal.** `nexus --media URL "TASK"` gives the terminal assistant three tools
 (`claude-rust/core/src/agent_media_tools.rs`): `nexus:media-recipes`, `nexus:media-queue` and `nexus:media-status`. The
 key is made from the arguments, so a small model that repeats its line does not make a second picture; for another
-version it gives another `seed`. The person approves every call, as for all tools. All jobs of a session belong to one
-turn, also after `--resume`.
+version it gives another `seed`. The list of recipes ends with one call to copy; a request that still has the example
+text as its prompt is refused. When the model reads a tool's name, or a file that does not exist, the refusal names the
+`TOOL:` line to write next. The person approves every call, as for all tools. All jobs of a session belong to one turn,
+also after `--resume`.
 
 ## 3. How it is secure
 
@@ -107,6 +109,9 @@ The queue itself tells the first four to the assistant:
 * It cannot show or judge a result. It gives the output id; the studio or `GET /v1/nexus/production/outputs/<id>` gives the file.
 * `from` takes the picture that is stored when the edit runs. If it was deleted meanwhile, the edit fails.
 * The desktop's own chat does not use the queue yet.
+* `nexus` is an assistant for project folders, and a 1.5B chat model needs one refused step before it finds the tools;
+  see the runs in section 8. It also copies the words of a request into the prompt ("paint me a lighthouse"), which a
+  picture model reads as they are.
 
 ## 7. Troubleshooting
 
@@ -121,4 +126,10 @@ The queue itself tells the first four to the assistant:
 ## 8. Test evidence
 
 Unit tests in `jobs.rs` (`turn_tests`) and `agent_media_tools.rs`; the real routes with a queue in
-`crates/nexus-runtime/tests/ltx_media_studio.rs`. Run: @@RUN@@.
+`crates/nexus-runtime/tests/ltx_media_studio.rs`.
+
+Real run, 2026-12-26: `nexus --media` with Qwen 2.5 Coder 1.5B (`q8_0`) as the chat model and SD-Turbo, everything on
+one 4-core machine. Seven requests, one that names a recipe and six in free words ("Paint me a lighthouse in a storm.",
+"I want an image of a blue car in the rain", ...), each ended in the right job in four steps. The hints were worded with
+the first four requests; the last three were written afterwards. With earlier wordings the model gave up after two steps
+on some of the first four. Run: @@RUN@@.

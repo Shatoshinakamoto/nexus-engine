@@ -322,8 +322,11 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
   );
 }
 
-/** OGEC-14: the Image card (SD-Turbo) with the quick-preview decoder toggle. */
-function ImageGenerator() {
+/**
+ * OGEC-14: the Image card (SD-Turbo) with the quick-preview decoder toggle.
+ * @param recipesEnded names the ended jobs of the recipe gallery: each one may have changed the free memory.
+ */
+function ImageGenerator({ recipesEnded }: { recipesEnded: string }) {
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const task = useRuntimeTask();
   const [prompt, setPrompt] = useState("a lighthouse on a cliff at sunset, oil painting");
@@ -336,7 +339,7 @@ function ImageGenerator() {
   const picture = imagePart(task.chunks);
   const out = picture?.output ?? {};
   // LTX-E7: what the planner says about each size (nothing while its route is off, which is the default).
-  const plans = useSizePlans(runtimeUp ? "sd-turbo" : null, IMAGE_SIDES, Number(steps.trim()) || 1, decode === "preview", task.view?.state);
+  const plans = useSizePlans(runtimeUp ? "sd-turbo" : null, IMAGE_SIDES, Number(steps.trim()) || 1, decode === "preview", `${task.view?.state} ${recipesEnded}`);
   const plan = plans[side];
   const [tight, setTight] = useState<SizePlan | null>(null);
 
@@ -421,6 +424,7 @@ function ImageGenerator() {
 
 /** The Studio page. */
 export function StudioView() {
+  const [recipesEnded, setRecipesEnded] = useState("");
   return (
     <Page title="Studio" description="Make music, speech and pictures on this computer with the native NEXUS runtime. Everything is labelled AI-generated and the runtime keeps a signed copy.">
       <Callout tone="info" title="Models">
@@ -428,10 +432,10 @@ export function StudioView() {
         (scripts/real/fetch_models.py fetches them under their licences). Pictures need sd-turbo plus the image safety classifier, and taesd for
         the quick preview. Without them the runtime says so and makes nothing.
       </Callout>
-      <StudioRecipes />
+      <StudioRecipes onEnded={setRecipesEnded} />
       <Generator kind="music" />
       <Generator kind="speech" />
-      <ImageGenerator />
+      <ImageGenerator recipesEnded={recipesEnded} />
     </Page>
   );
 }

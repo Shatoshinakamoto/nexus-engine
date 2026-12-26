@@ -23,13 +23,15 @@
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::agent_tools::{HttpTools, ToolCard, ToolGateway, ToolOutcome};
+use crate::agent_tools::{Approval, HttpTools, ToolCard, ToolGateway, ToolOutcome};
 
 /// The names of these tools start with this; no other server may use it.
 const PREFIX: &str = "nexus:media-";
 const RECIPES: &str = "nexus:media-recipes";
 const QUEUE: &str = "nexus:media-queue";
 const STATUS: &str = "nexus:media-status";
+/// The prompt of the example call. A small model copies it as it is, so a queue request with it is refused.
+const EXAMPLE_PROMPT: &str = "<what the person wants to see or hear>";
 /// Numbers of a recipe the model may change (the runtime's `Settings`).
 const SETTINGS: &[&str] = &["width", "height", "steps", "guidance", "picture_guidance", "change", "frames", "fps", "seconds"];
 
@@ -94,7 +96,11 @@ fn queue_body(turn: &str, args: &Value) -> Result<Value, String> {
         }
     }
     let recipe = text("recipe")?.ok_or("recipe is required; nexus:media-recipes lists them")?;
-    ask.insert("prompt".into(), json!(text("prompt")?.ok_or("prompt is required")?));
+    let prompt = text("prompt")?.ok_or("prompt is required")?;
+    if prompt.trim() == EXAMPLE_PROMPT {
+        return Err("prompt is still the example text; describe what the person asked for".into());
+    }
+    ask.insert("prompt".into(), json!(prompt));
     if let Some(a) = text("avoid")? {
         ask.insert("avoid".into(), json!(a));
     }
@@ -131,14 +137,14 @@ fn job_line(j: &Value) -> String {
     s
 }
 
-/// The recipes, one line each, with what is missing.
+/// The recipes, one line each with what is missing, and one call to copy: a small model rarely builds the first one itself.
 fn recipe_lines(v: &Value) -> String {
     let list = v["recipes"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let lines: Vec<String> = list
+    let mut lines: Vec<String> = list
         .iter()
         .take(72)
         .map(|e| {
-            let missing: Vec<String> = e["missing"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|m| m.chars().filter(|c| !c.is_control()).take(120).collect()).collect();
+            let missing: Vec<String> = e["missing"].as_array().into_iter().flatten().map(|m| field(m, "text", 160)).collect();
             let r = &e["recipe"];
             format!(
                 "- {} ({}{}): {} {}",
@@ -146,10 +152,13 @@ fn recipe_lines(v: &Value) -> String {
                 field(e, "media", 10),
                 if r["needs_picture"] == json!(true) { ", changes a picture: give from" } else { "" },
                 field(r, "about", 160),
-                if missing.is_empty() { "Ready.".to_string() } else { format!("Not ready: {}.", missing.join(", ")) }
+                if e["ready"] == json!(true) { "Ready.".to_string() } else { format!("Not ready: {}", missing.join(" ")) }
             )
         })
         .collect();
+    if let Some(e) = list.iter().find(|e| e["ready"] == json!(true) && e["recipe"]["needs_picture"] != json!(true)) {
+        lines.push(format!("To make one: `TOOL: {QUEUE} {}`", json!({ "recipe": field(&e["recipe"], "id", 64), "prompt": EXAMPLE_PROMPT })));
+    }
     lines.join("\n")
 }
 
@@ -175,7 +184,7 @@ impl MediaTools {
             401 | 403 if v["error"].as_str().is_none() => "the runtime wants its management token (NEXUS_MANAGEMENT_TOKEN)".into(),
             _ => field(&v, "error", 300),
         };
-        Ok(ToolOutcome { success: good, summary, facts: vec![], error: (!good).then(|| format!("HTTP {status}")) })
+        Ok(ToolOutcome { success: good, summary, facts: vec![], error: (!good).then(|| format!("HTTP {status}")), held: None })
     }
 
     fn url(&self, path: &str) -> String {
@@ -194,7 +203,7 @@ impl ToolGateway for MediaTools {
         Ok(list)
     }
 
-    fn call(&mut self, id: &str, args: &Value, approval_id: Option<&str>) -> Result<ToolOutcome, String> {
+    fn call(&mut self, id: &str, args: &Value, approval: Option<&Approval>) -> Result<ToolOutcome, String> {
         let client = &self.runtime.client;
         match id {
             RECIPES => self.ask(client.get(self.url("/v1/nexus/media/recipes")), recipe_lines),
@@ -224,7 +233,7 @@ impl ToolGateway for MediaTools {
             }
             _ if id.starts_with(PREFIX) => Err(format!("{PREFIX} has the tools recipes, queue and status")),
             _ => match &mut self.other {
-                Some(o) => o.call(id, args, approval_id),
+                Some(o) => o.call(id, args, approval),
                 None => Err("no other tools are connected in this run".into()),
             },
         }
@@ -279,6 +288,7 @@ mod tests {
         for (args, what) in [
             (json!({"prompt": "x"}), "recipe is required"),
             (json!({"recipe": "r"}), "prompt is required"),
+            (json!({"recipe": "r", "prompt": EXAMPLE_PROMPT}), "still the example text"),
             (json!({"recipe": "r", "prompt": "x", "consent_id": "c"}), "consent_id is not an argument"),
             (json!({"recipe": "r", "prompt": "x", "init_image": "/etc/passwd"}), "init_image is not an argument"),
             (json!({"recipe": "r", "prompt": "x", "from": "out_1"}), "from must be a whole number"),
@@ -298,7 +308,8 @@ mod tests {
         done["output"] = json!("out_1\u{1b}[31m");
         let recipes = json!({"recipes": [
             {"recipe": {"id": "quick-picture", "about": "Fast."}, "media": "image", "ready": true, "missing": []},
-            {"recipe": {"id": "edit-by-instruction", "about": "Edits.", "needs_picture": true}, "media": "image", "ready": false, "missing": ["model-not-installed:x"]}]});
+            {"recipe": {"id": "edit-by-instruction", "about": "Edits.", "needs_picture": true}, "media": "image", "ready": false,
+             "missing": [{"code": "model-not-installed", "text": "Install the model x/y first."}, {"code": "engine-off", "text": "Set NEXUS_X=1."}]}]});
         let (base, t) = server(vec![
             (202, job),
             (200, json!({"turn": "t1", "jobs": [done], "most_jobs": 12, "limits": ["It can't make speech."]})),
@@ -314,7 +325,10 @@ mod tests {
         let r = m.call(STATUS, &json!({}), None).unwrap().summary;
         assert!(r.contains("job 1: quick-picture, done, output out_1") && r.contains("At most 12") && r.contains("make speech") && !r.contains('\u{1b}'), "{r}");
         let r = m.call(RECIPES, &json!({}), None).unwrap().summary;
-        assert!(r.contains("- quick-picture (image): Fast. Ready.") && r.contains("give from): Edits. Not ready: model-not-installed:x."), "{r}");
+        assert!(r.contains("- quick-picture (image): Fast. Ready.") && r.contains("give from): Edits. Not ready: Install the model x/y first. Set NEXUS_X=1."), "{r}");
+        // The example is read as JSON: the order of its keys depends on a build feature of serde_json.
+        let example = r.rsplit_once("`TOOL: nexus:media-queue ").unwrap().1.strip_suffix('`').unwrap();
+        assert_eq!(serde_json::from_str::<Value>(example).unwrap(), json!({"recipe": "quick-picture", "prompt": EXAMPLE_PROMPT}));
         let off = m.call(RECIPES, &json!({}), None).unwrap();
         assert!(!off.success && off.summary.contains("NEXUS_MEDIA_STUDIO=1"));
         let full = m.call(QUEUE, &args, None).unwrap();
