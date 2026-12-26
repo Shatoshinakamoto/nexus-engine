@@ -80,6 +80,27 @@ a constant. `Sheet.Col` is a whole column of any sheet.
 
 A loop between columns or constants is reported with its path, `circular reference: S.A -> S.B -> S.A`.
 
+## Report templates
+
+`nexus-sheet render` fills a Markdown file (by habit `NAME.md.in`). Rules:
+
+| Text in the template | Result |
+|---|---|
+| `<!-- nxs: runs.nxs -->` | Names a sheet file this template uses (plain relative path); the line itself is not printed |
+| `<!-- page: ../features/page.md -->` | Where the finished page lives; a test in `crates/nexus-sheet/tests/reports.rs` compares the two |
+| `{{ formula }}` | The calculated value: a constant (`{{ Bandwidth }}`) or any formula (`{{ Runs.Rate.estimate() }}`) |
+| `{{ table Runs }}` | The whole sheet `Runs` as a calculated table |
+| `{{ Now }}` | The day given with `--now`; without the flag it is an error |
+
+A value that cannot be calculated stops the report (exit code 1): a page is never written with a hole in it. At most
+2,000 places and 16 sheets per template; sheets are read only from the template's folder and below (CWE-22).
+
+## Tables written by programs
+
+`nexus-bench sheet` and `history_test.py run` write sheets with text from outside (model names, command lines). Such a
+cell never becomes a formula: a leading `=` or `*` gets an apostrophe in front, `|` and `\\` are escaped and control
+characters become spaces (`nexus_sheet::edit::cell_text`, CWE-94, CWE-116).
+
 ## Diagnostics
 
 Every problem in a file is reported in one pass as `file:line:col: error: message`, often with a `help:` line that

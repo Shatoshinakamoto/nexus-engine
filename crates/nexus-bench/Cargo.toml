@@ -28,6 +28,8 @@ ring.workspace = true
 nexus-pq-sign.workspace = true
 # Canonical JSON (integer-only RFC 8785 subset) and the https URL check, shared with the community catalog.
 nexus-share.workspace = true
+# `nexus-bench sheet`: results as a plain-text sheet that recomputes itself (OMS-E2).
+nexus-sheet.workspace = true
 # NXDB-75: open verified NXDB model folders (`model.nxdbp`) without re-hashing weights.
 nexus-nxdb.workspace = true
 
