@@ -15,7 +15,7 @@ Every change is additive. No existing field of any response changes.
 | `GET /nexus/models/inspect?model=<name>` | New field `tag_record`: the full, validated Tag Record ([page 03](../roadmap/universal-nxm/03-capability-and-tag-taxonomy.md)) |
 | `GET /nexus/models/list` | New field `tag_summary` per model: `status` (`pending` or `ready`), plus `tasks`, `arch` and `safety_class` when ready |
 | `GET /nexus/models/explain?file=<relative path>` | New route: why a file got its tags, store layout, hardware fit, refusal guidance, and `"You said"` overlay |
-| `GET /nexus/models/fit?file=<relative path>&context_len=<n>` | New route: `"Will it fit?"` memory estimator across weights, KV cache, activations, and host RAM/VRAM (`DR-06`) |
+| `GET /nexus/models/fit?path=<relative path>&context_len=<n>` | New route: `"Will it fit?"` memory estimator across weights, KV cache, activations, and host RAM/VRAM (`DR-06`). The badge is `Fits in memory`, `Needs offload`, `Too large` or `Fit unknown`. `Fit unknown` (`verdict: "unknown"`) stands for a file of a kind NEXUS does not know, for weights of unknown size and for a computer whose memory size is unknown; `total_estimated_bytes` is then 0, except in the last case |
 | `GET /nexus/models/stores` | New route: read-only discovery of local Ollama, LM Studio, and Hugging Face Hub model stores (`DR-05`) |
 | `GET /nexus/models/stores` (image tools, 2026-11-26, `UNX-DET-14`) | New field `image_tool_layouts`: read-only image-store readers for ComfyUI/ComfyUI Desktop, AUTOMATIC1111/Forge, SwarmUI, Stability Matrix and InvokeAI - each store listed with roles at trust `guessed`; no file is moved |
 | `POST /nexus/models/label` | New route: persist an owner-local `"You said"` display note/capability label (`UNX-SR-09`, never marked `"Verified"`) |
@@ -166,6 +166,8 @@ curl -s http://127.0.0.1:11436/v1/nexus/taxonomy | jq '.lists.tasks | length'
 curl -s 'http://127.0.0.1:11436/nexus/models/inspect?model=tiny' | jq '.tag_record.tasks'
 # Explain any file in the models folder, such as a GGUF or safetensors file:
 curl -s 'http://127.0.0.1:11436/nexus/models/explain?file=llama.safetensors' | jq '.fingerprints[].id'
+# Will it fit? This route calls the file "path", not "file" (context_len is optional):
+curl -s 'http://127.0.0.1:11436/nexus/models/fit?path=llama.safetensors&context_len=8192' | jq
 # The list now has a summary per model:
 curl -s http://127.0.0.1:11436/nexus/models/list | jq '.models[] | {name, tag_summary}'
 ```

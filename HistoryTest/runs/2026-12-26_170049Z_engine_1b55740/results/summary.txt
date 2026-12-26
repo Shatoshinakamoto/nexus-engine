@@ -1,0 +1,11 @@
+id: 2026-12-26_170049Z_engine_1b55740
+verdict: pass
+verdict_reason: Every test passed on the code it covers; each failure has a known cause outside the change or was corrected.
+passed: 6879
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1b55740f772af716b67136613d8125a07d9fcc9c
+machine: cloud

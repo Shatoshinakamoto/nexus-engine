@@ -29,8 +29,8 @@ flowchart LR
 1. If `--challenge-sha256` is given, the challenge must hash to it before anything runs.
 2. The challenge must contain `sorry` (it is a statement list, not a proof).
 3. Both files compile with the real `lean` in a private temp folder; the solution compiles inside the `nexus`
-   sandbox (bubblewrap / Seatbelt) with only its own folder writable. On Windows `--sandbox on` refuses: a Job Object does not
-   isolate files or network (NTI-PC-64 finding, 2026-12-13).
+   sandbox (bubblewrap / Seatbelt) with only its own folder writable. On Windows `--sandbox on` refuses: Lean would run
+   under a Job Object only, which does not isolate files or network (NTI-PC-64 finding, 2026-12-13).
 4. The challenge `.olean` is hashed before and after the solution compiles, so a solution cannot overwrite it.
 5. A trusted script shipped inside NEXUS (`claude-rust/core/src/lean/NexusLeanCheck.lean`) loads both `.olean`
    files, **replays every constant of the solution through the Lean kernel** (the lean4checker method, so
@@ -91,8 +91,9 @@ No new Rust crates.
   imports can change which instance a statement elaborates to, which is refused as `statement-differs`.
 - Only theorems, definitions, axioms and opaques of the challenge are compared; `structure`/`inductive` declarations
   in a challenge are compared by kind, not by every constructor.
-- On Windows there is no isolating sandbox yet, so `--sandbox on` (the default) refuses; `--sandbox off` checks proofs
-  you trust only (`NTI-109` brings AppContainer). macOS Seatbelt is untested here.
+- On Windows there is no isolating sandbox for Lean, so `--sandbox on` (the default) refuses; `--sandbox off` checks
+  proofs you trust only. The AppContainer that `NTI-109` added holds Python and JavaScript code blocks
+  ([nexus-run-code.md](nexus-run-code.md)), not the Lean compiler. macOS Seatbelt is untested here.
 
 ## 7. Troubleshooting
 
@@ -103,6 +104,7 @@ No new Rust crates.
 | `kernel-rejected` | the solution uses something the kernel refuses (often `native_decide`) |
 | `nonstandard-axiom sorryAx` | the solution still has `sorry` |
 | `no sandbox` with `--sandbox on` | install bubblewrap, or `--sandbox auto` for proofs you trust |
+| `NEXUS has no sandbox for this program on Windows ...` | expected with `--sandbox on` on Windows; check the proof on Linux or inside WSL with bubblewrap |
 
 ## 8. Test evidence
 

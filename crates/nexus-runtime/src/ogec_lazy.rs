@@ -242,7 +242,7 @@ pub fn take_if_releasable<T>(
     drop(guard);
     clock.count_release(kind);
     eprintln!(
-        "[nexus] released {} after {} s idle (OGEC-7)",
+        "[nexus] released {} after {} s idle",
         kind.as_str(),
         idle.as_secs()
     );

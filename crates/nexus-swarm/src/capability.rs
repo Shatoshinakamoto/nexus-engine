@@ -192,7 +192,7 @@ pub enum PeerScope {
 }
 
 /// The user's switches. `Default` is everything off (deny by default).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CapabilitySwitches {
     /// The one consent switch (`swarm.enabled`); nothing is offered without it.
     pub enabled: bool,

@@ -8,7 +8,7 @@ Read by `crates/nexus-mesh/src/config.rs` (`MeshConfig::load`). Feature page:
 - **Load order:** one file, no layering. Read fresh on every CLI command and every HTTP request, so
   edits apply at once (no restart). `POST /v1/nexus/mesh/config` validates and writes it atomically.
 - **Secrets:** none in this file. The namespace master key comes from `NEXUS_MESH_MASTER_KEY` (64 hex)
-  or the 0600 file `master.key`; the node key is `identity.pk8`.
+  or the owner-only file `master.key`; the node key is `identity.pk8`.
 
 ## Keys
 

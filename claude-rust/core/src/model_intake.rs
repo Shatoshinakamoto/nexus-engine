@@ -291,6 +291,7 @@ mod tests {
         assert_eq!(names(&r), ["model-00001-of-00002.safetensors", "model.safetensors.index.json"]);
     }
 
+    /// Unix only: making a link needs a special right on Windows. No Windows test covers this yet.
     #[cfg(unix)]
     #[test]
     fn links_never_escape() {

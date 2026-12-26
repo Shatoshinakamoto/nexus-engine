@@ -148,6 +148,26 @@ fn nothing_is_signed_or_written() {
     assert_eq!(d.entries(), ["r.json"]);
 }
 
+/// Two commands print numbers or a plan that nobody measured on real data or on a real router. Their output must say
+/// so, because it is what people quote.
+#[test]
+fn plans_and_invented_graphs_say_what_they_are() {
+    let d = Folder::new("honest");
+    let answer = |words: &[&str]| -> serde_json::Value {
+        let o = run(&d.0, words);
+        assert_eq!(o.status.code(), Some(0), "{words:?}");
+        serde_json::from_slice(&o.stdout).unwrap()
+    };
+    let plan = answer(&["router-compare", "--repetitions", "6"]);
+    assert_eq!(plan["measured"], false);
+    assert_eq!(plan["planned_rounds"], 6);
+    assert!(plan.get("total_trials").is_none());
+    let ring = answer(&["connectome", "--neurons", "8", "--ticks", "4"]);
+    assert_eq!(ring["graph"], "synthetic_ring");
+    assert_eq!(ring["neuron_count"], 8);
+    assert!(!ring.to_string().contains("MaleCNS"));
+}
+
 /// The synopsis on the docs page is the program's own help text, so the page can't name an option that the tool
 /// refuses or leave one out.
 #[test]

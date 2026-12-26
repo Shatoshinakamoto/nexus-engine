@@ -2,7 +2,7 @@
 
 Stand-alone NEXUS port of 9router: one OpenAI-, Anthropic- and Gemini-compatible endpoint that routes to providers and
 combos with fixes for local Ollama models. Feature page: [router9](../features/router9.md). The same router is
-served inside `nexus-proxy` at `/r9` when `NEXUS_ROUTER9=1`.
+served inside `nexus-proxy` at `/r9` with `nexus-proxy --router9` or `NEXUS_ROUTER9=1`.
 
 ## Synopsis
 
@@ -31,7 +31,7 @@ Privileges: none. Run as a normal user; it needs no root and binds an unprivileg
 | `NEXUS_MANAGEMENT_TOKEN` | When set, `/api/*` needs it (`x-nexus-management-token` or Bearer); only `/api/providers`, the built-in provider list, stays open. Required for non-loopback binds since 2026-12-26. Secret. |
 | `NEXUS_ALLOWED_HOSTS` | More names of this computer that a request may carry as `Host` ([page](../features/local-request-gate.md)). |
 | Provider `key_env` names (e.g. `GROQ_API_KEY`) | Read at request time for that provider. Secrets; never written to the config. |
-| `NEXUS_ROUTER9` | Read by `nexus-proxy`, not by this binary: `1` serves the router at `/r9`. |
+| `NEXUS_ROUTER9` | Read by `nexus-proxy`, not by this binary: `1` serves the router at `/r9`, as `nexus-proxy --router9` does. NEXUS Desktop does not pass it on; use its switch. |
 
 ## Exit codes and output
 

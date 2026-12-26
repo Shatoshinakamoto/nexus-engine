@@ -1438,7 +1438,7 @@ fn directory_superblock_is_versioned_and_forward_compatible() {
     fs::write(&masked, &bytes).unwrap();
     let err = open_composite(&masked).unwrap_err();
     assert!(
-        err.to_string().contains("UNX-CON-12"),
+        err.to_string().contains("is forbidden in .nxm v2.1"),
         "v2.1 refuses a non-zero encrypted_segments_mask: {err}"
     );
 }

@@ -121,6 +121,9 @@ async fn neuro_settings_read_change_and_refuse_bad_values() {
         // PRC-27 (PC 2026-12-22): `profile` needs an installed `.nxn` profile; this model has none.
         r#"{"model":"moe","gate":"profile"}"#,
         r#"{"model":"moe","gate":"profile","expert_mass":0.6}"#,
+        // `tpred` needs predictors trained in this process; accepted, it would be shown as on and do nothing.
+        r#"{"model":"moe","gate":"tpred=0.5"}"#,
+        r#"{"model":"moe","gate":"tpred=0.5","expert_mass":0.6}"#,
         r#"{"model":"moe","gate":"off","expert_mass":0.2}"#,
         r#"{"model":"moe","gate":"off","expert_mass":1.5}"#,
         r#"{"model":"moe","gate":"off","colour":"red"}"#,
@@ -146,6 +149,10 @@ async fn neuro_settings_read_change_and_refuse_bad_values() {
     let (s, b) = post(&c, &base, r#"{"model":"moe","gate":"off"}"#, None).await;
     assert_eq!(s, 200, "{b}");
     assert_eq!(b["gate"], "off");
+    assert_eq!(
+        b["sparse_copies_bytes"], 0,
+        "no copy stays with the gate off"
+    );
     handle.abort();
 }
 

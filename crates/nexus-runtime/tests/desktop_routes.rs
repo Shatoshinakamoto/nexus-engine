@@ -443,6 +443,66 @@ fn peer_update(d: &Path, model: &Path, peer: u64) -> Vec<u8> {
     bytes
 }
 
+/// `update aggregate` on the command line takes the same `.nexus` base the updates were trained for, and its output
+/// passes `update verify --require-pq` against that base. Another family name, and a file that is no model, are refused.
+#[test]
+fn update_aggregate_on_the_command_line_accepts_a_nexus_base() {
+    use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+    let d = setup("agg_cli");
+    let inbox = d.join("inbox");
+    std::fs::create_dir_all(&inbox).unwrap();
+    let model = d.join("models").join("toy.nexus");
+    for p in 1..=3 {
+        std::fs::write(
+            inbox.join(format!("peer{p}.nxu")),
+            peer_update(&d, &model, p),
+        )
+        .unwrap();
+    }
+    let arch = {
+        let file = nexus_ollama::NexusFile::open(&model).unwrap();
+        let base = NexusBase::new(&file, file_sha256(&model).unwrap());
+        base.arch_id().to_string()
+    };
+    let aggregate = |base: &Path, arch: &str, out: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+            .args(["update", "aggregate", "--rank", "2", "--arch", arch])
+            .arg("--inbox")
+            .arg(&inbox)
+            .arg("--base")
+            .arg(base)
+            .arg("--out")
+            .arg(d.join(out))
+            .env("NEXUS_UPDATE_KEY", d.join("keys").join("ed25519.pk8"))
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).to_string(),
+        )
+    };
+    let (ok, js) = aggregate(&model, &arch, "round.nxu");
+    assert!(ok, "{js}");
+    let rep = json(&js);
+    assert_eq!(rep["counted"], 3, "{rep}");
+    assert_eq!(rep["update"]["manifest"]["v"], 2, "{rep}");
+    let verified = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .args(["update", "verify", "--require-pq", "--arch", &arch])
+        .arg(d.join("round.nxu"))
+        .arg("--base")
+        .arg(&model)
+        .output()
+        .unwrap();
+    assert!(verified.status.success());
+    // SECURITY: fail closed on another family and on a base that is not a readable model (CWE-345).
+    assert!(!aggregate(&model, "another-family", "x.nxu").0);
+    let junk = d.join("junk.nexus");
+    std::fs::write(&junk, b"not a model").unwrap();
+    assert!(!aggregate(&junk, &arch, "y.nxu").0);
+    assert!(!d.join("x.nxu").exists() && !d.join("y.nxu").exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn updates_verify_against_a_model_and_an_aggregate_job_combines_them() {
     let d = setup("agg");
@@ -572,6 +632,9 @@ fn updates_verify_against_a_model_and_an_aggregate_job_combines_them() {
         let res = json(&res);
         assert_eq!(res["op"], "aggregate", "{res}");
         assert_eq!(res["report"]["counted"], 3, "{res}");
+        // SECURITY: a runtime job signs with both keys (Ed25519 and ML-DSA-65), like the command line.
+        assert_eq!(res["report"]["update"]["manifest"]["v"], 2, "{res}");
+        assert!(res["report"]["update"]["pq_key_id"].is_string(), "{res}");
         assert_eq!(
             res["report"]["refused_files"][0]["file"], "junk.nxu",
             "{res}"

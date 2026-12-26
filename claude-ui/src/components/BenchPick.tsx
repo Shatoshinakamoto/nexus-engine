@@ -6,8 +6,8 @@
  *          score, the number of questions and the hardware named in the result, and why each other model was not
  *          picked. A model can score differently on different hardware, so only results made here count.
  * Inputs: the person's form values (UNTRUSTED); the runtime's `benchPick` answer through the bridge.
- * Outputs: one read-only `benchPick` runtime call per click (GET /v1/nexus/bench/pick, management token added by
- *          the shell). Nothing is changed, downloaded or sent to other computers.
+ * Outputs: one read-only `benchPick` runtime call per click (GET /v1/nexus/bench/pick, a management route).
+ *          Nothing is changed, downloaded or sent to other computers.
  * Security:
  *  - Form values are checked with the runtime's own rules before a call (lib/benchPick.ts, CWE-20).
  *  - The answer is shape-checked and cleaned; everything renders as React text (CWE-79, CWE-150).

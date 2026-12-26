@@ -67,7 +67,7 @@ export function AutoPlanPanel({ onApplied }: { onApplied: () => void }) {
 
   return (
     <Card
-      title="Auto (RTM-16)"
+      title="Auto"
       subtitle="Pick settings from measured machine facts. Every choice shows its reason. Applies only named fields."
       actions={
         <div className="row" style={{ gap: 8 }}>
@@ -108,7 +108,7 @@ export function AutoPlanPanel({ onApplied }: { onApplied: () => void }) {
           <div className="muted small">Preview to see the recommended settings and the reason for each one.</div>
         )}
         {plan?.applied_fields?.length ? (
-          <div className="small muted">Applied to runtime config: {plan.applied_fields.join(", ")}{plan.persisted ? " (saved)" : ""}.</div>
+          <div className="small muted">{plan.persisted ? "Saved" : "Set until the runtime stops"}: {plan.applied_fields.join(", ")}. The runtime uses a thread count from its next start and speculative decoding from the next request.</div>
         ) : null}
         {plan?.env_lines ? (
           <details>
@@ -200,6 +200,9 @@ export function AutoMatrixPanel({ onApplied }: { onApplied: () => void }) {
               Recommended backend: <strong>{String(preview.compute_backend ?? "auto")}</strong> · Quant: <strong>{String(preview.quant_policy ?? "q4_0")}</strong> · Context: <strong>{String(preview.context_tokens ?? 4096)}</strong>
             </div>
           ) : null}
+          <div className="small muted">
+            Apply saves the suggestion. The runtime uses its thread count from the next start, and its drafting, answer length and temperature from the next request. It saves the backend, context and memory values but does not use them yet.
+          </div>
         </div>
       </Card>
 

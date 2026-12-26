@@ -411,6 +411,8 @@ fn jaccard_similarity(a: &[String], b: &[String]) -> f64 {
 }
 
 /// LRN-10: Groups near-duplicate failure records of the same tool using normalized Jaccard >= 0.75.
+/// Library with a unit test; no route or program calls it yet. The lesson memory (nexus-catdb) dropped this kind of
+/// matching after it was wrong too often on real error logs, so measure it before connecting it.
 pub fn cluster_near_duplicate_errors(records: &[FailureRecord]) -> Vec<ErrorCluster> {
     let mut clusters: Vec<(Vec<String>, ErrorCluster)> = Vec::new();
     for rec in records {

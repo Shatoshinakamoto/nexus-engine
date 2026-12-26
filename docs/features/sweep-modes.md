@@ -31,7 +31,7 @@ actually run a native model, with these modes:
 
 | Mode | Owner's words | Stops early? | Use it when |
 |---|---|---|---|
-| `full` | full audit sweep | no; visits every slice, then picks the majority grounded answer | you need every slice read (audits, "find all") |
+| `full` | full audit sweep | an answer does not stop it: it reads slice after slice, then picks the majority grounded answer. **It ends after 256 cycles**, also when slices are left (see "Limits of one sweep") | you need every slice read (audits, "find all") |
 | `cycles` (N) | sweep this many cycles | no; exactly N cycles | a fixed time/compute budget |
 | `until_answered` | sweep till answered | yes, at the first accepted answer; at most `max_cycles` | single-answer questions (the efficient default) |
 | `incremental` | incremental sweeps | yes; one cycle per call, resumed from a saved state | turn-by-turn chat, pausing, spreading work over time |
@@ -89,6 +89,18 @@ Before check (2), the evidence value is reduced to its quoted span when it has o
 citation such as `(s03)` or `[excerpt 2]`; models often add these, and the first real run was rejected for it. This
 only removes text, so check (2) is as strict as before.
 
+**Limits of one sweep.** A sweep takes at most 8 MiB of text in at most 4,096 slices, and it runs at most 256 cycles in
+every mode. With the default window (4 slices of 1,500 characters) 256 cycles read at most about 1.5 million characters.
+A longer text is not read to its end, also not with `full`. The report then holds `stopped_early`, one sentence with the
+number of slices that were and were not read, next to `slices_visited`, `slices_total` and `coverage`. The desktop shows
+it. `stopped_early` is also set when `until_answered` or `incremental` used up `max_cycles` (default 32) without an
+answer. A finished sweep cannot be continued past 256 cycles. To read more text in one sweep, use larger slices
+(`slice_chars`) or more slices per cycle (`slices_per_cycle`, up to 64), as far as the model's context allows, or send the
+text in parts.
+
+When a request gives `text` without `slice_chars`, the runtime uses 1,500 characters, or more when the text would
+otherwise make over 4,096 slices (about 3,100 characters for 8 MiB).
+
 **Incremental state.** Every report carries a `state` object: visiting order, next position, cycles done, carried
 notes, status, accepted answer, and the SHA-256 of the question and of the slice set. Sending it back continues the
 sweep; a state for a different question or different slices, a tampered order, or out-of-range numbers is refused.
@@ -115,7 +127,7 @@ model file; model replies are untrusted output; slices can carry prompt-injectio
 
 | Control | Standard |
 |---|---|
-| Every size and count bounded: 4,096 slices, 32 KiB per slice, 8 MiB total, 256 cycles, 64 slices per cycle, 1,024 reply tokens, notes 2 KiB, raw reply 2,000 characters, settings file 64 KiB, model block 16 KiB | CWE-400, CWE-770, NIST SC-6 |
+| Every size and count bounded: 4,096 slices, 32 KiB per slice, 8 MiB of text in total (the request body may be up to 26 MiB, because JSON writes line breaks, quotes and some letters longer), 256 cycles, 64 slices per cycle, 1,024 reply tokens, notes 2 KiB, raw reply 2,000 characters, settings file 64 KiB, model block 16 KiB | CWE-400, CWE-770, NIST SC-6 |
 | Strict parsing (`deny_unknown_fields`) and allow-list enums at all three levels; the merged options are validated once more, so no level can ask for more work than a direct request | CWE-20, NIST SI-10, ASVS V5.1 |
 | Saved states bound to SHA-256 of the question and of the length-prefixed slice set; order must be a permutation | CWE-345, NIST SI-7 |
 | The stop decision is checked against slice text, not taken from the model; slices are marked as data in the system prompt | OWASP LLM01 (prompt injection), CWE-345 |
@@ -194,16 +206,26 @@ React (desktop), all already pinned in the workspace lockfiles and covered by th
 - **Speed.** Every cycle re-reads the rules and question. Set `NEXUS_PREFIX_CACHE=4` to reuse that prefix on
   attention models; SSM/hybrid models cannot share KV pages. On the 4-core cloud container a 3.8B Q4 model reads
   about 1-2 prompt tokens per second, so benchmarks belong on a faster machine.
-- **No streaming** of sweep progress yet: the route answers when the call finishes (`SWP-14`).
+- **Streaming is on its own route.** `POST /v1/nexus/sweep/run` answers when the whole call has finished;
+  `POST /v1/nexus/sweep/stream` sends one event per finished cycle ([section 9](#9-2026-12-07-additions-extras-sources-streaming-model-defaults-chat)).
+  The desktop and the `nexus-runtime sweep` command do not show cycles live. A sweep in parallel shards streams only its `done` event.
 - **`.nxm` v2.1 composites** do not carry retrieval defaults yet (only the `.nexus` manifest and `.nxm` files with an
   embedded `.nexus`); `SWP-C3`.
 - **Prompt injection.** Slices are marked as data and the stop rule checks quotes, but a slice can still steer the
   wording of an answer; the content gate and the evidence display are the mitigations.
 
+- **The desktop** sends a document of up to 8 MiB, measured as the request writes it (a line break or a quote counts
+  twice), and waits two minutes for the answer. A sweep that takes longer ends with a time-out message in the window;
+  the runtime still finishes it, but its answer is lost. For long sweeps use `nexus-runtime sweep`.
+
 ## 7. Troubleshooting
 
 | Message | Cause and fix |
 |---|---|
+| `413` "the request body is ... over the route's ... cap" | The request is larger than 26 MiB. Send at most 8 MiB of text |
+| `text is too large: one sweep takes at most 8 MiB` | Split the text into parts |
+| `text makes more than 4096 slices; raise the slice size` | The given `slice_chars` is too small for this text; leave it out or raise it |
+| `stopped_early` in the report | The sweep used up its cycles; see "Limits of one sweep" in section 2 |
 | `mode `cycles` needs `cycles`` | Give a cycle count (`--cycles N` / `"cycles": N`) |
 | `slice '...' needs N prompt tokens ... above the ...-token cycle budget` | Use smaller slices (`--slice-chars`), fewer reply tokens, or a larger `max_prompt_tokens` |
 | `sweep state belongs to a different question` / `slice set` | Send the same question and text as the call that produced the state |

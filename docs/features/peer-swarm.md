@@ -5,12 +5,17 @@ Plan, decisions and the full task list: [`docs/roadmap/PEER-SWARM-PLAN.md`](../r
 
 ## 1. Overview
 
-NEXUS nodes will find each other automatically, join the swarm of each model they hold (after the user opts in once),
-share verified model slices, and, with separate switches, run sliced inference and sliced training across peers. All
-of it runs on NEXUS's **own** network stack, separate from the P2P-AI network: its own STUN client and server, its own
-rendezvous and relays, its own keys and signing domain.
+After you accept the consent text, a NEXUS node finds other nodes and can download a model from them in verified
+slices. Everything this computer gives to others has a switch of its own, and all of them start off: uploading model
+slices (`seed`, off by default since 2026-12-26), sharing updates and profiles, and running sliced inference and sliced
+training for peers. All of it runs on NEXUS's **own** network stack, separate from the P2P-AI network: its own STUN
+client and server, its own rendezvous and relays, its own keys and signing domain.
 
-Built so far (`SWM-1`): the new crate `crates/nexus-swarm` with NEXUS's STUN stack.
+`nexus-runtime serve` runs the swarm through one manager (`SWM-9`, below). It starts only after consent; before that
+the swarm sends nothing and listens for nothing. **Two computers behind two home routers probably need a relay**,
+and no test between two separate computers is archived yet (section 6).
+
+Built first (`SWM-1`): the crate `crates/nexus-swarm` with NEXUS's STUN stack.
 
 - `stun`: RFC 8489 Binding codec (XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, ERROR-CODE, SOFTWARE, FINGERPRINT).
 - `client`: learns this node's public address and port; classifies the NAT mapping from two servers.
@@ -58,7 +63,9 @@ Built in `SWM-6`: peer sessions.
   Both ends authenticate with their swarm node keys as raw public keys (RFC 7250; no certificates, no authority): the
   dialer pins the key from the peer's signed advert, the listener learns the caller's node id from the handshake and
   can be limited to trusted peers. Request / response messages on bidirectional streams. `punch_connect` races dials
-  to every candidate address of a peer; when both peers do it at once, each side's packets open its own NAT.
+  to every candidate address of a peer; when both peers do it at once, each side's packets open its own NAT. **The
+  manager does not do that yet:** only the side that fetches or asks for a stage dials, and nothing tells the other
+  side to dial back (section 6).
 - `nexus_swarm::frame`: every message is compressed on its own (DEFLATE, only when smaller), then encrypted by the
   session (`SWM-D11`); inflating is capped at the declared size.
 
@@ -74,16 +81,18 @@ Built in `SWM-8`: slice exchange.
 
 Built in `SWM-7`: discovery.
 
-- `nexus_swarm::discovery`: LAN discovery over multicast (`239.255.78.83:37478`, TTL 1): listening is on by default
-  (receive only), announcing a signed advert every 30 s only after consent; a `PeerTable` of verified adverts
+- `nexus_swarm::discovery`: LAN discovery over multicast (`239.255.78.83:37478`, TTL 1): while the swarm is on, the
+  node listens (unless `lan_listen` is off) and announces a signed advert every 30 s; a `PeerTable` of verified adverts
   (signature, time window, replay per node, capped); a `Directory` that answers `lookup` (peer exchange, any node)
   and, on a rendezvous, `register` (a node may register only its own advert; the answer reports the address the
   rendezvous saw, a public-address hint); `SeqCounter` keeps advert numbers increasing across restarts;
   `serve_node_session` routes one session's requests to the slice server and the directory.
 
-Nothing calls the transport, exchange or discovery from `serve` yet: the swarm manager that starts them after consent comes
-with `SWM-9`.
-Turning the swarm on today only records the choice. A default install sends nothing.
+Built in `SWM-9`: the manager in the runtime.
+
+- `nexus_swarm::manager::SwarmManager` starts the transport, the slice exchange and the discovery, and
+  `nexus_runtime::swarm_node` runs it inside `nexus-runtime serve` while the swarm is on. See "Swarm manager" in
+  section 2. Relay, stages, blob topics and split training, which came later, are described there too.
 
 ## 2. How it works
 
@@ -128,6 +137,10 @@ rows for swarms the advert does not list ([run](../../HistoryTest/runs/2026-12-1
 
 ### Sessions (`SWM-6`)
 
+This is what the transport does when **both** nodes call `punch_connect` towards each other. It is tested on one
+computer through simulated routers. The manager calls it only on the side that wants something, so in real use the
+step "B to A" does not happen today.
+
 ```mermaid
 sequenceDiagram
   participant A as Node A (behind NAT)
@@ -159,7 +172,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph LAN
-    A[node A] -- "signed advert, multicast TTL 1 (after consent)" --> B[node B: lan_listen, always on]
+    A[node A] -- "signed advert, multicast TTL 1 (after consent)" --> B[node B: swarm on, lan_listen on]
   end
   A -- register own advert --> R[rendezvous: Directory, rendezvous on]
   C[node C] -- "lookup(swarm)" --> R
@@ -170,7 +183,7 @@ flowchart LR
 
 | Port / address | Protocol | Direction | Purpose |
 |---|---|---|---|
-| `239.255.78.83:37478` | UDP multicast, TTL 1 | LAN only | Advert listen (always) and announce (after consent) |
+| `239.255.78.83:37478` | UDP multicast, TTL 1 | LAN only | Advert listen and announce, both only while the swarm is on |
 | `swarm.json` `port` (0 = any) | UDP (QUIC) | in and out | Sessions, slices, directory; same socket as STUN |
 | `swarm.json` `rendezvous` entries | UDP (QUIC) | out | Register and look up |
 
@@ -181,11 +194,14 @@ flowchart LR
   ID[swarm id the user chose] --> FM[fetch_manifest from any peer] -->|digest matches id| M[manifest]
   M --> H[have from each peer] --> RF[rarest first queue]
   RF --> W1[worker: peer A] & W2[worker: peer B]
-  W1 -->|chunk 1 MiB, hash as it arrives| P[partial folder]
+  W1 -->|chunks of 1 MiB, hash as they arrive| P[partial folder]
   P -->|slice hash = manifest| OK[held, progress saved]
   P -->|mismatch| BAN[ban that peer, requeue slice]
   OK -->|all held| F[hash each file in full] -->|match| MV[hard link to final name, no overwrite]
 ```
+
+A download asks for chunks of 1 MiB. A node that serves slices refuses requests for more than 4 MiB at once
+(`CHUNK_BYTES`).
 
 ### Swarm manager (`SWM-9`)
 
@@ -199,15 +215,19 @@ flowchart TB
   EP --> ACC[accept: slices + directory, banned peers refused]
   EP --> LAN[LAN listen + announce every 30 s]
   EP --> RV[rendezvous: register + look up joined swarms]
-  MD[models folder: *.gguf] -->|manifest, cached by path/size/mtime| SH[share = join swarm, seed]
+  MD[models folder: *.gguf] -->|seed or shared compute on: manifest, cached by path/size/mtime| SH[join swarm]
   F[POST /v1/nexus/swarm/fetch] --> LK[look up swarm at rendezvous] --> DL[dial up to 8 offering peers, Download within disk room]
-  DL -->|complete| SH
+  DL -->|complete, seed on| SH
   K[kill switch] -->|abort tasks, close endpoint, drop manager| X[stopped]
 ```
 
-- Joins the swarm of every GGUF model directly in the models folder (split sets by their first file) when `seed` is
-  on; the manifest uses the `SWM-4` builder with one swarm-wide slice size (`SWARM_SLICE_BYTES`, 64 MiB), so every
-  node holding the same files derives the same swarm id. Manifests are cached in `swarm/manifests/`.
+- Joins the swarm of every GGUF model directly in the models folder (split sets by their first file) when `seed`,
+  shared inference or shared training is on. With `seed` off it offers only the compute you turned on, and its slice
+  server refuses every request for slices. The manifest uses the `SWM-4` builder with one swarm-wide slice size
+  (`SWARM_SLICE_BYTES`, 64 MiB), so every node holding the same files derives the same swarm id. Manifests are cached
+  in `swarm/manifests/`.
+- Restarts the manager when a switch or the list of trusted peers changes, so a switch that is turned off stops
+  working at once (since 2026-12-26; before that, uploading went on until the swarm was started again).
 - Leaves the swarm of a model whose file is gone (checked on every rescan).
 - Peers heard on the LAN may be dialed on private addresses; peers learned from a rendezvous or another peer only on
   public ones.
@@ -228,8 +248,9 @@ binary, UID 10001, a read-only root and only UDP 3478 exposed. Command page:
 
 ### Relay for peers that cannot connect directly (`SWM-12`)
 
-When hole punching fails (for example symmetric NATs on both sides), two nodes meet at a NEXUS relay
-(`nexus-stuns serve --relay-listen`, or `relay::RelayServer` in code). Each node keeps a QUIC session to the relay,
+When a direct dial fails, two nodes meet at a NEXUS relay. That is probably the normal case for two computers behind
+two home routers, because only one side dials today (section 6), and always the case with symmetric NATs on both sides.
+The relay is `nexus-stuns serve --relay-listen`, or `relay::RelayServer` in code. Each node keeps a QUIC session to the relay,
 pinned by the relay's key from `swarm.json` `relays`. The relay splices one stream from the caller to one stream
 towards the callee and only copies bytes. The two nodes run **their own TLS 1.3 handshake inside that stream**, with
 the same pinned Ed25519 node keys as a direct session (ALPN `nexus-swarm-relayed/1`), so the relay sees ciphertext
@@ -512,7 +533,7 @@ responder may be used for reflection attacks.
 | Public addresses only outside lab mode; at most 8 punch candidates | `transport` | CWE-918, CWE-406; `SWM-SR-8` |
 | QUIC Retry (address validation) before a handshake from an unproven source | `transport::accept` | CWE-406 |
 | 32 streams per session, capped windows, idle timeout, message cap | `transport` | CWE-400, CWE-770 |
-| Listening only by default; announcing, registering and directory answers need consent and stop under the kill switch | `discovery` | NIST AC-3, CM-7; `SWM-D3`, `SWM-SR-7` |
+| Nothing runs before consent; listening, announcing, registering and directory answers stop under the kill switch | `manager`, `discovery` | NIST AC-3, CM-7; `SWM-D3`, `SWM-SR-7` |
 | Adverts verified one by one wherever they come from (LAN, rendezvous, peers), replay-checked per node; directories are not trust anchors | `discovery::PeerTable`, `lookup` | CWE-345, CWE-294; `SWM-SR-5`, `SWM-SR-8` |
 | A node may register only its own advert (session key = advert node) | `discovery::Directory` | CWE-290 |
 | LAN packets only from non-public sources; TTL 1; size cap; per-source rate limit; capped table and answers | `discovery` | CWE-400, CWE-770; NIST SC-7; `SWM-SR-9` |
@@ -530,7 +551,8 @@ responder may be used for reflection attacks.
 | Rendezvous key pinned in settings (`<node id>@host:port`); unpinned entries refused | `settings::parse_rendezvous` | CWE-295; NIST IA-3 |
 | Strikes for bad slices; three strikes = refused on accept and never dialed | `manager` | `SWM-SR-6`, `SWM-SR-9` |
 | Cumulative disk cap across downloads; one fetch at a time; fetch body allow-listed (hex id, 1 to 16 plain names), management token | `manager::fetch`, `swarm_node::handle_fetch` | CWE-400, CWE-770, CWE-20, CWE-22, CWE-306 |
-| Only GGUF files directly in the models folder are shared, only with `seed` on; status shows the public address as a port only and no paths | `swarm_node` | CWE-200; NIST AC-6 |
+| Only GGUF files directly in the models folder are listed, only with `seed` or shared compute on; slices are uploaded only with `seed` on, which is off by default; status shows the public address as a port only and no paths | `swarm_node`, `exchange::SliceServer` | CWE-200; NIST AC-6, CM-7 |
+| A changed switch or trusted-peers list restarts the manager, so access that is taken away ends at once | `swarm_node::reconcile` | NIST AC-3 |
 | Start, stop and fetch results are security events with fixed text | `swarm_node::record` | NIST AU-2; CWE-117 |
 | Blob topics: `share.nxu` (off by default) needed to publish, subscribe or answer, checked per request with scope, consent and kill | `topic::TopicServer::handle`, `manager` | NIST AC-3; `SWM-D3`, `SWM-SR-7` |
 | Blob delivered only when the whole blob hashes to the have-list entry; exact chunk sizes; mismatch = strike | `topic::get_blob`, `manager::pull_round` | CWE-345, CWE-494; `SWM-SR-6` |
@@ -599,7 +621,8 @@ Turn the swarm on and off (see [`commands/swarm.md`](../commands/swarm.md)):
 
 ```bash
 nexus-runtime swarm consent            # read the text
-nexus-runtime swarm enable --accept    # on; sharing compute stays off
+nexus-runtime swarm enable --accept    # on; uploading and sharing compute stay off
+nexus-runtime swarm set seed on        # optional; upload slices of the GGUF models in the models folder
 nexus-runtime swarm set inference on   # optional; trusted peers only by default
 nexus-runtime swarm kill               # stop everything now
 ```
@@ -610,7 +633,7 @@ Find peers with no address typed:
 use nexus_swarm::discovery::{self, Directory, PeerTable, LAN_GROUP_V4, LAN_PORT};
 let table = Arc::new(PeerTable::new(id.public_key(), 10_000));
 let lan = Arc::new(discovery::lan_socket(LAN_GROUP_V4, LAN_PORT)?);
-tokio::spawn(discovery::lan_listen(Arc::clone(&lan), Arc::clone(&table)));          // always (receive only)
+tokio::spawn(discovery::lan_listen(Arc::clone(&lan), Arc::clone(&table)));          // receive only
 let r = ep.connect(rendezvous_addr, rendezvous_key).await?;                           // after consent
 discovery::register(&r, &my_signed_advert).await?;
 discovery::lookup(&r, &swarm_id, &table).await?;
@@ -635,7 +658,8 @@ With the runtime server, the manager does all of this itself (`SWM-9`):
 
 ```sh
 nexus-runtime swarm consent && nexus-runtime swarm enable --accept    # consent, then on
-nexus-runtime serve --models-dir ~/models                             # joins the swarm of every *.gguf there
+nexus-runtime swarm set seed on                                       # only if this computer should upload
+nexus-runtime serve --models-dir ~/models                             # with seed on: joins the swarm of every *.gguf
 curl -s http://127.0.0.1:8080/v1/nexus/swarm/status                    # swarms, peers, public port
 curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/fetch -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" \
   -H 'Content-Type: application/json' -d '{"swarm": "<64 hex>", "names": ["model.gguf"]}'
@@ -695,6 +719,14 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 6. Limitations and known risks
 
+- **Direct connections over the internet.** Only the node that wants something (a model, an update, a stage) dials.
+  The other node does not dial back at the same moment, although hole punching needs that with most routers. A direct
+  connection therefore works on one local network, and when the other node can be reached from outside (a public
+  address, a forwarded port, or a router that lets any sender use an open mapping). In other cases, so probably with
+  two ordinary home routers, the nodes need a relay that both have in `relays`, and there is no public NEXUS relay
+  yet. Without a relay the fetch ends with `swarm-no-peers`.
+- **No test with two separate computers is archived.** The archived tests ran on one computer: through loopback, a
+  local network, simulated routers and a relay.
 - Training stages (`SWM-19`): a training peer sees the residuals of the training examples (text can be inferred from them) and the requesting node sees the peer's output residuals; keep `swarm.training` on scope `trusted` unless every authenticated peer may see the data. A peer's adapters are trained on whatever the requester sends, so a slice update must pass the `.nxu` signature, held-out and aggregation checks (`NT-*`) like any other update before anyone merges it. Each training stage holds one trainer (one model copy in resident mode) while it is open; the 4-per-peer stage cap and the idle timeout bound that.
 - Gated stages (`SWM-17`): the read-saving gates (`sffn=`, `sdown=`, `pred=`) build input-major weight copies on the stage peer the first time they run, bounded by the engine's cap; a peer allowed to use stages can make this node build them.
 
@@ -709,8 +741,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - Requests with unknown comprehension-required attributes are dropped rather than answered with 420 (deliberate,
   no reflection material).
 - Every STUN server learns the node's public address; nothing is sent before the user opts in (`SWM-D3`).
-- Manifests are built for GGUF today; `.nxm` chunk-tree and safetensors builders come with `SWM-8` (the format
-  enum already has them). Building a manifest hashes the whole model once (minutes for very large models).
+- Only GGUF models can be shared today. `swarm_manifest.rs` also has builders for `.nxm` and safetensors manifests,
+  with unit tests, but nothing in the program calls them yet. Building a manifest hashes the whole model once
+  (minutes for very large models).
 - On Windows a node key made before 2026-12-22 keeps the permissions of the user profile folder; newer keys are
   owner-only by themselves. A key is never re-permissioned or replaced. A drive without access rights (FAT32, exFAT)
   cannot protect it at all.
@@ -726,8 +759,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - Rendezvous keys are pinned in `swarm.json` (`<node id>@host:port`); there is no signed default list yet, so the list
   is empty until NEXUS runs public rendezvous servers (`SWM-2`).
 - A slice is verified as a whole: a liar is caught after one slice (up to the slice size, 256 MiB at most with the
-  default plan), not after one chunk. Chunk-tree proofs for `.nxm` (finer checks) come with the `.nxm` manifest
-  builder.
+  default plan), not after one chunk. Finer checks (chunk-tree proofs) are not built.
 - Strikes last for the life of the manager (a restart forgets them); a peer is refused after three bad slices. A
   liar can still waste up to one slice (64 MiB) of download per strike.
 - The manager shares GGUF files directly in the models folder only; Ollama blobs, `.nxm`, safetensors and `.nxn` are
@@ -742,9 +774,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - Blob topics are pull-only from the node that published: a subscriber does not re-share what it received, so an
   update reaches only nodes that can reach its publisher (or a later aggregator that republishes it). The have-list
   parser and topic requests are unit-tested but have no fuzz target yet.
-- The two-machine run over real NATs (and the runtime fetching from a second runtime) is part of `SWM-13` (cloud +
-  owner's PC); the cloud blocks outbound UDP, so cloud tests use loopback and LAN multicast.
-- `.nxm` and safetensors manifests are not built yet (GGUF only), so only GGUF models can be exchanged today.
+- The run between two computers over real NATs is still open (`SWM-13`); the cloud blocks outbound UDP, so cloud
+  tests use loopback and LAN multicast.
 - The request decoder is fixed-length and unit-tested but has no fuzz target of its own; the complex peer inputs
   (manifest, have map, frames) are fuzzed.
 - Symmetric NATs (a new mapping per destination) defeat hole punching; those peers use a relay (`SWM-12`). The
@@ -760,10 +791,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   part of `SWM-13`.
 - Once QUIC owns the socket, the STUN client cannot use it again; keep-alives hold the NAT mapping, and the manager
   (`SWM-9`) rebinds if the mapping is lost.
-- Punching was tested through a simulated address-restricted NAT on loopback; the real two-machine check is part of
-  `SWM-13`.
-- Turning the swarm on records the choice only; nothing networks until the manager starts the transport (`SWM-9`). The plan's
-  `GET /v1/nexus/swarm/peers` route comes with discovery (`SWM-7`); `status` reports `peers: 0` until then.
+- Punching was tested through a simulated address-restricted NAT on loopback, with both sides dialing at once.
+- Turning the swarm on starts networking only in a running `nexus-runtime serve`; the `swarm` command itself only
+  saves the choice. `status` reports `peers: 0` until the manager has heard a peer.
 - The kill switch is per process: a second running server reads the saved `enabled: false` on its next request
   but has no in-memory signal (one server per machine is the normal setup).
 - With scope `All`, any authenticated stranger can see prompts they help compute and can return wrong results;

@@ -57,16 +57,14 @@ pub struct SbomBundle {
 /// need (tokenizers, licence files, metadata).
 fn backend_need_for(format: &str, role: &str) -> Option<&'static str> {
     match format {
-        "gguf" => Some("gguf-conformant-backend (UNX-RUN-05; llama.cpp worker dialect)"),
+        "gguf" => Some("gguf-conformant-backend (llama.cpp worker dialect)"),
         "safetensors" => match role {
-            "image-diffusion" => {
-                Some("diffusers-conformant-backend (UNX-RUN-09/UNX-RUN-10 image and video)")
-            }
-            "audio-generation" => Some("audiocraft-conformant-backend (UNX-RUN-10 text-to-audio)"),
-            _ => Some("safetensors-conformant-backend (conversion per UNX-D15)"),
+            "image-diffusion" => Some("diffusers-conformant-backend (image and video)"),
+            "audio-generation" => Some("audiocraft-conformant-backend (text-to-audio)"),
+            _ => Some("safetensors-conformant-backend (converted before it runs)"),
         },
         "onnx" => Some("onnx-conformant-backend"),
-        "voice-pair" => Some("speech-conformant-backend (UNX-RUN-06; whisper.cpp dialect)"),
+        "voice-pair" => Some("speech-conformant-backend (whisper.cpp dialect)"),
         _ => None,
     }
 }
@@ -109,7 +107,7 @@ fn derive_backends(opened: &OpenedComposite) -> Vec<String> {
     }
     for pipeline in &opened.directory.identity.pipelines {
         let need = format!(
-            "pipeline-capability:{} (routed per UNX-CMP-09/UNX-RUN-04)",
+            "pipeline-capability:{} (chosen by the capability router)",
             pipeline.capability
         );
         if !backends.contains(&need) {
@@ -213,7 +211,7 @@ pub fn build_sbom(opened: &OpenedComposite) -> SbomBundle {
         "creationInfo".to_string(),
         json!({
             "created": "1970-01-01T00:00:00Z",
-            "creators": ["Tool: nexus-engine composite_sbom (UNX-SEC-14)"],
+            "creators": ["Tool: nexus-engine composite_sbom"],
             "comment": "a composite is a deterministic artefact: the export invents no wall-clock time",
         }),
     );
@@ -225,7 +223,7 @@ pub fn build_sbom(opened: &OpenedComposite) -> SbomBundle {
             "lineage": lineage,
             "backends-needed": backends,
             "production-records": productions,
-            "task": "UNX-SEC-14: components, digests, licences, lineage and the backends it needs",
+            "task": "components, digests, licences, lineage and the backends it needs",
         }),
     );
 

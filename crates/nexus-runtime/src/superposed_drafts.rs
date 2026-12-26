@@ -1,6 +1,7 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/superposed_drafts.rs
-// Purpose: RTM-13 (opt-in, RTM-D2 / RTM-D5): cost gate and slot planner for
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
+// Purpose: RTM-13 (RTM-D2 / RTM-D5): cost gate and slot planner for
 //          superposed drafts ("give me k alternatives" and short completions),
 //          gated by RTM-6 measured width costs `c(W)` (`batch_width.rs`).
 // Inputs:  requested alternative count `k`, measured `width_cost_us` table from

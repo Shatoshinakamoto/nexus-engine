@@ -5,7 +5,8 @@
 //          It decides, tick by tick, which session sits at which layer slice; the caller runs the slices with
 //          `NexusEngine::cube_advance` (sessions at the same slice in one tile, so the slice's weights are read
 //          once for all of them) and reports each session's outcome when it crosses the last slice.
-//          Wiring into `serving.rs` behind `NEXUS_CUBE_SLICES` is the second part of RCR-2.
+//          Status: library with unit tests; `serving.rs` does not use it and no flag or variable switches it on (the
+//          benchmark in the plan, section 3a, showed no gain on one computer).
 //          Plan: docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md (section 3).
 //
 // Modes (from the owner's spec, 02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md section 4):

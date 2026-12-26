@@ -7,7 +7,9 @@ Feature page: [`features/document-conversion.md`](../features/document-conversio
 
 Converts one document to Markdown. Office files, PDFs and e-books are parsed in a sandboxed child process; HTML,
 XHTML and JSON (`NTI-1`) are converted by NEXUS's own bounded converter in this process, on every platform (feature
-page section 9). Used by the runtime's document index and by people directly. Runs as a normal user; it needs no
+page section 9). The sandbox exists on Linux x86_64 (seccomp) and on Windows (AppContainer and Job Object); on other
+systems office files, PDFs and e-books are refused with `docconv-unavailable:platform`, while HTML, XHTML and JSON
+still work. Used by the runtime's document index and by people directly. Runs as a normal user; it needs no
 privileges and should never be run as root (the sandbox only takes rights away).
 
 ## Synopsis
@@ -48,7 +50,13 @@ before they are written (OWASP LLM05/LLM09). `--format` only chooses among allow
 | `NEXUS_TESSERACT_BIN` | this program and the runtime | absolute path of `tesseract` (a regular file); default `/usr/bin/tesseract` then `/usr/local/bin/tesseract`; `PATH` is never searched |
 | `NEXUS_DOCCONV_OCR_LANG` | this program and the runtime | Tesseract language(s), `[a-z_]{3,16}` joined by `+`, at most 4 (default `eng`); an invalid value turns OCR off |
 
-The helper itself runs with an empty environment; Tesseract runs with only `OMP_THREAD_LIMIT=1`, jailed (see the
+On Windows this program prepares the sandbox in a folder of the temporary folder (`TEMP`, `TMP`). A program that starts
+it with a cleared environment must set these two names, or Windows names its own folder, where a normal user cannot
+write (`docconv-unavailable:spawn`). `nexus-catdb` and `nexus-sitelearn` give it a new folder for every document and
+remove that folder afterwards.
+
+The helper itself runs with an empty environment (on Windows it gets `SystemRoot` and fixed names that point at the
+folder of its run); Tesseract runs with only `OMP_THREAD_LIMIT=1`, jailed (see the
 feature page, section 10). Pages read by OCR are marked `<!-- page N: OCR (tesseract) -->` and the summary line names
 the converter `anydoc-0.2.5-nexus-1-ocr-tesseract`.
 

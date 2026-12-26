@@ -31,10 +31,12 @@
 //!
 //! Every enforcement failure **aborts the child** (fail closed): a helper that
 //! cannot be isolated does not run. The honest split is in the report: layers
-//! this build does not enforce carry `enforced: false` and name the mechanism
-//! that owns them (Job Object + restricted token on Windows, `sandbox-exec`
-//! deny-default on macOS), exactly as the `UNX-RUN-24` row records the
-//! per-platform kill split.
+//! this build does not enforce carry `enforced: false` and say that they are a
+//! design that is not applied. On Windows and macOS no helper runs under these
+//! two profiles. What really happens to each helper is in [`helper_isolation`],
+//! which the route shows as `helpers`: on Windows some helpers run in an
+//! AppContainer of their own (`sandbox_windows.rs`), some are refused, and
+//! `nxdb` reads stores without a sandbox.
 //!
 //! Attribution: the layered design (per-platform helper, no-new-privs plus a
 //! seccomp filter, deny by default) was informed by OpenAI Codex's Rust sandbox
@@ -149,6 +151,135 @@ pub struct IsolationLayer {
     pub note: &'static str,
 }
 
+/// Note of the layers that the spec designed for Windows and macOS and no code applies.
+const NOT_APPLIED: &str =
+    "part of the design, not applied: no helper runs under this profile on this system; `helpers` lists what each helper gets";
+
+/// How one helper program runs on this computer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum HelperState {
+    /// It starts only inside the operating-system sandbox that `mechanism` names.
+    Confined,
+    /// It starts like any program of the person: no operating-system sandbox limits it.
+    NotConfined,
+    /// It is not started, because the sandbox it needs does not exist here (fail closed).
+    Refused,
+}
+
+/// One row of [`helper_isolation`]. Fixed texts without paths (CWE-200).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct HelperIsolation {
+    /// Which helper, in a fixed short name.
+    pub helper: &'static str,
+    pub state: HelperState,
+    /// What confines it, or why it is refused or not confined.
+    pub mechanism: &'static str,
+}
+
+/// What each helper of the runtime gets on `platform`. `linux_x86_64` is [`linux_enforced`]; `landlock` says whether
+/// the kernel has Landlock ([`landlock_abi`] above 0) and counts only there.
+///
+/// This is a description, not the control: each spawn path checks for itself and refuses on its own. When one of
+/// them changes, change its row here.
+///
+/// SECURITY: a report that calls a helper isolated when it is not would make people trust a protection that is not
+/// there (CWE-693, CWE-1059). So the helper that reads stores is listed as not confined wherever that is true.
+pub fn helper_isolation(
+    platform: PlatformId,
+    linux_x86_64: bool,
+    landlock: bool,
+) -> Vec<HelperIsolation> {
+    use HelperState::{Confined, NotConfined, Refused};
+    type Row = (HelperState, &'static str);
+    const NOT_HERE: Row = (
+        Refused,
+        "not started here: its sandbox exists only for Linux on x86_64",
+    );
+    let linux = platform == PlatformId::Linux && linux_x86_64;
+    let windows = platform == PlatformId::Windows;
+    // Helpers with a sandbox on Linux x86_64 only.
+    let linux_only = |text: &'static str| -> Row {
+        if linux {
+            (Confined, text)
+        } else {
+            NOT_HERE
+        }
+    };
+    // Helpers that also have an AppContainer of their own on Windows.
+    let both = |text: &'static str| -> Row {
+        if linux {
+            (Confined, text)
+        } else if windows {
+            (
+                Confined,
+                "AppContainer without network or other capabilities, in a Job Object (one process, a memory limit, ends with the runtime)",
+            )
+        } else {
+            (
+                Refused,
+                "not started here: its sandbox exists only for Linux on x86_64 and for Windows",
+            )
+        }
+    };
+    let writer: Row = if linux && !landlock {
+        (
+            Refused,
+            "not started here: this kernel has no Landlock, which keeps the changes inside the store",
+        )
+    } else {
+        both("Landlock (changes only inside its store), seccomp filter without network, no-new-privs, resource limits")
+    };
+    // Reading a store works on every system; the sandbox is an extra that only Linux x86_64 has.
+    let reader: Row = if linux {
+        (
+            Confined,
+            "seccomp filter (reads files, changes none, no network), no-new-privs, resource limits",
+        )
+    } else {
+        (
+            NotConfined,
+            "no operating-system sandbox: it runs with the rights of the person who started the runtime",
+        )
+    };
+    let profile = "seccomp filter without network, no-new-privs, resource limits; it can read and write the person's files";
+    let rows: [(&'static str, Row); 11] = [
+        (
+            "model-converter",
+            both("seccomp allow-list while it reads the model file, no-new-privs, resource limits"),
+        ),
+        (
+            "document-converter",
+            both("seccomp allow-list while it reads the document, no-new-privs, resource limits"),
+        ),
+        (
+            "page-ocr",
+            linux_only("seccomp filter (reads files, changes none, no network), no-new-privs, resource limits"),
+        ),
+        (
+            "dream-verifier",
+            linux_only("seccomp allow-list while it reads its request, no-new-privs, resource limits"),
+        ),
+        ("store-reader", reader),
+        ("store-writer", writer),
+        ("embodied-memory-reader", reader),
+        ("embodied-memory-writer", writer),
+        ("external-voice", linux_only(profile)),
+        ("voice-clone", linux_only(profile)),
+        (
+            "service-with-profile",
+            linux_only("the profile named in its declaration: seccomp filter, no-new-privs, resource limits"),
+        ),
+    ];
+    rows.into_iter()
+        .map(|(helper, (state, mechanism))| HelperIsolation {
+            helper,
+            state,
+            mechanism,
+        })
+        .collect()
+}
+
 /// The declared profile for `platform` and `target` (spec §3.2). Pure
 /// data; `enforce_linux` is the compile-time enforcement flag (pass
 /// [`linux_enforced`]).
@@ -163,7 +294,7 @@ pub fn declared_layers(
         (PlatformId::Linux, IsolationTarget::CpuParser) => vec![
             layer(
                 "single-handle-input",
-                "the runtime opens the input once O_RDONLY and passes the handle; the child reads it via pread (UNX-SR-19, TOCTOU-free)",
+                "the runtime opens the input once O_RDONLY and passes the handle; the child reads it via pread (TOCTOU-free)",
                 e,
                 "declared for linux; the spawn path passes the handle",
             ),
@@ -175,7 +306,7 @@ pub fn declared_layers(
             ),
             layer(
                 "die-with-parent",
-                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime (UNX-RUN-24)",
+                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -187,7 +318,7 @@ pub fn declared_layers(
             ),
             layer(
                 "no-network",
-                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen and io_uring with EPERM (UNX-SEC-13)",
+                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen and io_uring with EPERM",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -213,17 +344,17 @@ pub fn declared_layers(
                 "no-extra-file-access",
                 "after self-imprisonment an allow-list leaves the child its memory, threads, clocks and the descriptors it already has; opening, naming or looking at any other file answers EPERM",
                 e,
-                "declared for linux; a helper that imprisons itself (UNX-RUN-03) has it on the x86_64 build",
+                "declared for linux; a helper that imprisons itself has it on the x86_64 build",
             ),
             layer(
                 "no-exec",
                 "the same allow-list refuses execve/execveat and new processes; it is installed by the child itself after exec (self-imprisonment), because a pre-exec install would block its own execve",
                 e,
-                "declared for linux; a helper that imprisons itself (UNX-RUN-03) has it on the x86_64 build",
+                "declared for linux; a helper that imprisons itself has it on the x86_64 build",
             ),
             layer(
                 "namespace-isolation",
-                "best-effort unshare(CLONE_NEWUSER | CLONE_NEWNET); refused harmlessly where unprivileged userns is restricted (Ubuntu 24.04 apparmor) - the seccomp layer holds regardless (UNX-RUN-21)",
+                "best-effort unshare(CLONE_NEWUSER | CLONE_NEWNET); refused harmlessly where unprivileged userns is restricted (Ubuntu 24.04 apparmor) - the seccomp layer holds regardless",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -231,7 +362,7 @@ pub fn declared_layers(
                 "path-confinement",
                 "mount namespace (CLONE_NEWNS) or Landlock where the kernel has it",
                 false,
-                "kernel-config dependent (ENOSYS without CONFIG_SECURITY_LANDLOCK); never the sole barrier (UNX-RUN-21)",
+                "kernel-config dependent (ENOSYS without CONFIG_SECURITY_LANDLOCK); never the sole barrier",
             ),
         ],
         (PlatformId::Linux, IsolationTarget::GpuHelper) => vec![
@@ -249,13 +380,13 @@ pub fn declared_layers(
             ),
             layer(
                 "die-with-parent",
-                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime (UNX-RUN-24)",
+                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
             layer(
                 "rlimits",
-                "RLIMIT_CPU 600 s and RLIMIT_NOFILE 256; no RLIMIT_AS - GPU mappings exceed it, the memory ceiling stays with the arbiter (UNX-RUN-03 memory row of the spec)",
+                "RLIMIT_CPU 600 s and RLIMIT_NOFILE 256; the profile has no RLIMIT_AS because GPU mappings exceed it, so helpers that compute on the processor add their own (Piper 8 GiB, voice cloning 16 GiB, Tesseract 2 GiB, store writers 4 GiB); a service started with this profile has none",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -287,28 +418,28 @@ pub fn declared_layers(
                 "path-confinement",
                 "mount namespace (CLONE_NEWNS) or Landlock where the kernel has it, confining the helper to /usr, /lib*, /dev/dri and the read-only model FDs",
                 false,
-                "kernel-config dependent; opportunistic, never the sole barrier (UNX-RUN-21)",
+                "kernel-config dependent; opportunistic, never the sole barrier",
             ),
             layer(
                 "memory-watchdog",
                 "the declared NEXUS_BACKEND_MEMORY_LIMIT_MB and the supervisor's crash book; cgroup v2 where the host provides it",
                 false,
-                "enforcement is the platform sandbox's job (UNX-RUN-02 hand-off)",
+                "enforcement is the platform sandbox's job",
             ),
         ],
         (PlatformId::Windows, target) => {
             let mut layers = vec![
                 layer(
                     "job-object",
-                    "the child runs inside a Job Object: KILL_ON_JOB_CLOSE (it ends with the parent, UNX-RUN-24), JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 1, JOB_OBJECT_LIMIT_PROCESS_MEMORY and UI restrictions",
+                    "the child runs inside a Job Object: KILL_ON_JOB_CLOSE (it ends with the parent), JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 1, JOB_OBJECT_LIMIT_PROCESS_MEMORY and UI restrictions",
                     false,
-                    "declared for windows; enforced by the windows build's spawn path",
+                    NOT_APPLIED,
                 ),
                 layer(
                     "handle-allow-list",
                     "only the explicitly inherited handles reach the child (bInheritHandles allow-list); no ambient filesystem rights",
                     false,
-                    "declared for windows; enforced by the windows build's spawn path",
+                    NOT_APPLIED,
                 ),
             ];
             if target == IsolationTarget::CpuParser {
@@ -316,32 +447,32 @@ pub fn declared_layers(
                     "restricted-token",
                     "Restricted Token / low-integrity AppContainer SID with zero network capabilities (internetClient omitted)",
                     false,
-                    "declared for windows; enforced by the windows build's spawn path",
+                    NOT_APPLIED,
                 ));
                 layers.push(layer(
                     "no-network",
-                    "AppContainer SID omits internetClient/privateNetworkClientServer capabilities (UNX-SEC-13)",
+                    "AppContainer SID omits internetClient/privateNetworkClientServer capabilities",
                     false,
-                    "declared for windows; enforced by the windows build's spawn path",
+                    NOT_APPLIED,
                 ));
             } else {
                 layers.push(layer(
                     "no-network-token",
-                    "Windows Filtering Platform / AppContainer no-network token; GPU DXGI/Vulkan adapter access verified compatible with the Restricted Token (UNX-RUN-21)",
+                    "Windows Filtering Platform / AppContainer no-network token; GPU DXGI/Vulkan adapter access verified compatible with the Restricted Token",
                     false,
-                    "declared for windows; enforced by the windows build's spawn path",
+                    NOT_APPLIED,
                 ));
                 layers.push(layer(
                     "no-network",
-                    "Windows Filtering Platform / AppContainer no-network token blocks outbound sockets (UNX-SEC-13)",
+                    "Windows Filtering Platform / AppContainer no-network token blocks outbound sockets",
                     false,
-                    "declared for windows; enforced by the windows build's spawn path",
+                    NOT_APPLIED,
                 ));
                 layers.push(layer(
                     "dacl-scratch",
                     "the job scratch directory is DACL-confined to the helper's token",
                     false,
-                    "declared for windows; enforced by the windows build's spawn path",
+                    NOT_APPLIED,
                 ));
             }
             layers
@@ -351,19 +482,19 @@ pub fn declared_layers(
                 "single-handle-input",
                 "inherited file descriptors only; the child reads the input handle and nothing else",
                 false,
-                "declared for macos; enforced by the macos build's spawn path",
+                NOT_APPLIED,
             ),
             layer(
                 "rlimits",
                 "setrlimit CPU/AS/FSIZE as on Linux (BSD rlimits)",
                 false,
-                "declared for macos; enforced by the macos build's spawn path",
+                NOT_APPLIED,
             ),
             layer(
                 "sandbox-exec",
-                "sandbox-exec with the deny-default profile this module declares (allow process execution and inherited-FD I/O only); Apple's deprecation warning is tracked per release (UNX-RUN-21)",
+                "sandbox-exec with the deny-default profile this module declares (allow process execution and inherited-FD I/O only); Apple's deprecation warning is tracked per release",
                 false,
-                "declared for macos; enforced by the macos build's spawn path",
+                NOT_APPLIED,
             ),
         ],
         (PlatformId::Macos, IsolationTarget::GpuHelper) => vec![
@@ -371,19 +502,19 @@ pub fn declared_layers(
                 "unprivileged-helper",
                 "a separate unprivileged helper process; no ambient rights beyond the declared handles",
                 false,
-                "declared for macos; enforced by the macos build's spawn path",
+                NOT_APPLIED,
             ),
             layer(
                 "no-network",
                 "network denied for the helper (sandbox-exec profile or the process type)",
                 false,
-                "declared for macos; enforced by the macos build's spawn path",
+                NOT_APPLIED,
             ),
             layer(
                 "metal-access",
                 "Metal device access retained for GPU inference; store handles are read-only",
                 false,
-                "declared for macos; enforced by the macos build's spawn path",
+                NOT_APPLIED,
             ),
         ],
     }
@@ -441,7 +572,7 @@ pub fn job_object_limits() -> &'static [(&'static str, &'static str)] {
     &[
         (
             "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE",
-            "the job's processes end when the runtime's handle closes (UNX-RUN-24)",
+            "the job's processes end when the runtime's handle closes",
         ),
         (
             "JOB_OBJECT_LIMIT_ACTIVE_PROCESS",
@@ -853,7 +984,8 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
     #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
     {
         // SECURITY: fail closed (CWE-636, NIST SC-39): this build cannot apply the hardening, so a spawn that asked
-        // for it must not proceed unhardened. (Job Object / sandbox-exec enforcement is not wired into the spawn path.)
+        // for it must not proceed unhardened. (The Windows AppContainer helpers do not come through here; they have
+        // their own spawn path in `sandbox_windows.rs`.)
         let _ = (plan.target, plan.extra_rlimits);
         Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
@@ -894,6 +1026,7 @@ pub fn self_imprison(target: IsolationTarget) {
 ///   also terminated when `timeout` expires; `pre_exec_hardening(CpuParser)` caps memory/fds/fsize/cpu.
 /// - NIST SC-39 / SC-7: on Linux x86_64 the binary may read files but changes none and reaches no network
 ///   ([`pre_exec_plan`]); it can still start other programs, which stay under the same filter.
+/// - CWE-636: everywhere else the binary is not started ([`require_spawn_hardening`]).
 pub fn run_jailed_isolated(
     program: &std::path::Path,
     args: &[&std::ffi::OsStr],
@@ -915,6 +1048,9 @@ pub fn run_jailed_isolated(
             "program is not a regular file",
         ));
     }
+    // SECURITY: without the sandbox the binary does not run (fail closed, CWE-636); before 2026-12-26 Windows would
+    // have started it unconfined.
+    require_spawn_hardening(Some(IsolationTarget::CpuParser)).map_err(std::io::Error::other)?;
 
     let cwd = nexus_sitelearn::code_learn::make_temp_dir("isolated-run")
         .map_err(std::io::Error::other)?;
@@ -1160,6 +1296,72 @@ mod tests {
                 _ => assert!(!enforced_any, "non-linux builds enforce nothing here"),
             }
         }
+    }
+
+    /// The report names each helper once and says plainly where a helper is refused or runs without a sandbox.
+    #[test]
+    fn the_helper_report_never_calls_an_unconfined_helper_confined() {
+        use HelperState::*;
+        let state = |rows: &[HelperIsolation], name: &str| {
+            rows.iter()
+                .find(|r| r.helper == name)
+                .unwrap_or_else(|| panic!("{name} is listed"))
+                .state
+        };
+        let linux = helper_isolation(PlatformId::Linux, true, true);
+        assert!(linux.iter().all(|r| r.state == Confined));
+        let mut names: Vec<&str> = linux.iter().map(|r| r.helper).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), linux.len());
+
+        // Without Landlock only the helpers that change a store are refused.
+        for r in helper_isolation(PlatformId::Linux, true, false) {
+            let expected = if r.helper.ends_with("-writer") {
+                Refused
+            } else {
+                Confined
+            };
+            assert_eq!(r.state, expected, "{}", r.helper);
+        }
+
+        let windows = helper_isolation(PlatformId::Windows, false, false);
+        for name in [
+            "model-converter",
+            "document-converter",
+            "store-writer",
+            "embodied-memory-writer",
+        ] {
+            assert_eq!(state(&windows, name), Confined, "{name}");
+        }
+        for name in [
+            "page-ocr",
+            "dream-verifier",
+            "external-voice",
+            "voice-clone",
+            "service-with-profile",
+        ] {
+            assert_eq!(state(&windows, name), Refused, "{name}");
+        }
+
+        // Other processors and macOS: nothing is confined, and only reading a store still works.
+        for platform in [PlatformId::Linux, PlatformId::Macos] {
+            for r in helper_isolation(platform, false, false) {
+                let expected = if r.helper.ends_with("-reader") {
+                    NotConfined
+                } else {
+                    Refused
+                };
+                assert_eq!(r.state, expected, "{platform:?} {}", r.helper);
+            }
+        }
+        for name in ["store-reader", "embodied-memory-reader"] {
+            assert_eq!(state(&windows, name), NotConfined, "{name}");
+        }
+        assert_eq!(
+            serde_json::to_value(NotConfined).unwrap(),
+            serde_json::json!("not-confined")
+        );
     }
 
     #[test]
