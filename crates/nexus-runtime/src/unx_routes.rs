@@ -746,14 +746,11 @@ pub async fn handle_v1_nexus_handoff_plan(
 ) -> Response {
     // SECURITY: only a file inside the models folder is looked at; the answer tells its size, and `join` alone would
     // have taken a full path to any file on the computer (CWE-22, CWE-200).
-    let component = match crate::models_folder_file::resolve_logged(
-        &state.models_dir,
-        &q.path,
-        "handoff",
-    ) {
-        Ok(p) => p,
-        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
-    };
+    let component =
+        match crate::models_folder_file::resolve_logged(&state.models_dir, &q.path, "handoff") {
+            Ok(p) => p,
+            Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+        };
     let meta = match std::fs::metadata(&component) {
         Ok(m) => m,
         Err(_) => return err_resp(StatusCode::BAD_REQUEST, "the file could not be read"),

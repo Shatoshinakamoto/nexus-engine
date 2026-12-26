@@ -456,7 +456,8 @@ pub fn plan_install(
     if !request.approved_by_user {
         return Err(InstallRefusal {
             field: "approval",
-            reason: "install on demand requires the user's approval; nothing is planned without it".into(),
+            reason: "install on demand requires the user's approval; nothing is planned without it"
+                .into(),
         });
     }
     let package = catalog

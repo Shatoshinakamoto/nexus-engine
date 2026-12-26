@@ -31,6 +31,9 @@
 //! Unix only: the stat fields git records on Windows do not carry the same meaning, so there the answer is always no.
 //! Dependencies: miniz_oxide (already a dependency of this crate) to inflate one commit object; libc for O_NOFOLLOW.
 
+// The readers below are used on Unix only (see above); on other systems they are compiled but not called.
+#![cfg_attr(not(unix), allow(dead_code))]
+
 use std::collections::HashSet;
 use std::path::Path;
 

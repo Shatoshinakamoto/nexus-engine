@@ -5331,6 +5331,7 @@ dependencies = [
  "clap",
  "hex",
  "nexus-airlock",
+ "nexus-pq-sign",
  "nexus-store",
  "nexus-zk-audit",
  "regex",

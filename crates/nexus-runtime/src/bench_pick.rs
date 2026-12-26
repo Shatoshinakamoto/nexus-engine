@@ -668,7 +668,7 @@ pub(crate) mod tests {
         let models = installed(&d.join("models"));
         let names: Vec<&str> = models.iter().map(|m| m.name.as_str()).collect();
         assert_eq!(names, ["small", "middle", "large"]); // link, folder and notes are not models
-        // The same files as `nexus-bench host pick` takes, by its own rule.
+                                                         // The same files as `nexus-bench host pick` takes, by its own rule.
         assert!(models
             .iter()
             .all(|m| nexus_bench::host::is_weight_file_name(&m.path)));
