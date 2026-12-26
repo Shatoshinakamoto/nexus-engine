@@ -22,6 +22,11 @@
   show their code or website licence as the content's licence: they are `verify-per-file` and the code licence is in
   the new `tool_licence` field. Link lists carry `licence_scope: "list"`. New optional fields: `licence_scope`,
   `content_licence`, `tool_licence`, `licence_recorded`.
+- Open-knowledge licence rule (runtime and desktop): a link list never passes the training rule on its own licence
+  (`list_licence_only`). Importers refuse a file over their limits with an error instead of cutting it short
+  silently (`import_fpb_markdown` now returns a `Result`). The read-only SQL check uses the library's gate, so
+  `EXPLAIN ANALYZE`, `SLEEP` and the other denied words are refused, and the desktop's offline preview follows the
+  same rule (`checkReadonlySql`). New page [open-knowledge](features/open-knowledge.md).
 - The Open-knowledge card no longer says "verified sources" or "Queue … Index into Knowledge DB": it says how many
   sources have a licence recorded and that its button makes a list only.
 

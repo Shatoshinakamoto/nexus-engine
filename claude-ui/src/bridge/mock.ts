@@ -19,6 +19,7 @@ import { configChanges } from "../shared/config-diff";
 import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
+import { checkReadonlySql } from "../lib/openKnowledge";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
 import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_SHARE_CID } from "./mockCommunity";
@@ -992,11 +993,12 @@ export function createMockBridge(): Bridge {
       case "openKnowledgeSearch":
         return { ok: false, error: "Live open-knowledge search runs in nexus-runtime; using bundled offline catalog.", status: 404, code: "E_UPSTREAM" };
       case "openKnowledgeSqlCheck": {
-        const q = String((body as { query?: unknown } | null)?.query ?? "").trim();
-        const safe = /^(select|with)\b/i.test(q) && !/;\s*\S|\b(insert|update|delete|drop|alter|create|attach|detach|pragma|truncate|grant|revoke)\b/i.test(q);
-        return safe
-          ? ok({ ok: true, read_only: true, normalized: q })
-          : ok({ ok: false, read_only: false, error: "demo check: only single read-only SELECT/WITH queries are allowed" });
+        // Same rule as the runtime (checkReadonlySql ports nexus_library::sql_gate), so the preview cannot call a
+        // query safe that the runtime refuses.
+        const r = checkReadonlySql(String((body as { query?: unknown } | null)?.query ?? ""));
+        return r.ok
+          ? ok({ ok: true, read_only: true, normalized: r.query })
+          : ok({ ok: false, read_only: false, error: r.code });
       }
       case "benchPick": {
         // NBS-47 demo answer (made up), so the card can be looked at without a runtime: one small model that

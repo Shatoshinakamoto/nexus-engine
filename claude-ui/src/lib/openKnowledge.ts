@@ -576,10 +576,15 @@ export function checkKnowledgeLicense(
   src: KnowledgeSource,
   policy: LicensePolicy,
   destination: IngestDestination,
-): "no_derivatives" | "license_unverified" | "non_commercial_only" | null {
+): "no_derivatives" | "list_licence_only" | "license_unverified" | "non_commercial_only" | null {
   const upper = src.license.toUpperCase();
   if (destination === "prepare_training_jsonl" && (upper.includes("-ND") || upper.includes("NODERIVS"))) {
     return "no_derivatives";
+  }
+  // Same rule as the runtime (open_knowledge.rs check_license): a link list's licence covers the list, not the
+  // books or files it points to, so a list never passes the training rule on its own licence.
+  if (destination === "prepare_training_jsonl" && src.licence_scope === "list") {
+    return "list_licence_only";
   }
   const needsVerified = policy.requireVerifiedLicense || destination === "prepare_training_jsonl";
   if (needsVerified && (!src.license_verified || src.license === "verify-per-file" || src.license === "unknown")) {
@@ -672,4 +677,65 @@ export function exportKnowledgeManifestJsonl(catalog: OpenKnowledgeCatalog, plan
     );
   }
   return lines.join("\n");
+}
+
+/** Words that may start a read-only query (same list as `nexus_library::sql_gate`). */
+const SQL_FIRST = ["SELECT", "WITH", "SHOW", "DESCRIBE", "DESC", "EXPLAIN"];
+/** Words a read-only query may not hold (same list as `nexus_library::sql_gate`; ANALYZE because EXPLAIN ANALYZE runs it). */
+const SQL_DENIED = new Set([
+  "INSERT", "UPDATE", "DELETE", "REPLACE", "DROP", "ALTER", "CREATE", "TRUNCATE", "GRANT", "REVOKE", "SET", "USE",
+  "CALL", "DO", "HANDLER", "LOAD", "LOAD_FILE", "OUTFILE", "DUMPFILE", "INTO", "LOCK", "UNLOCK", "SLEEP", "BENCHMARK",
+  "GET_LOCK", "KILL", "SHUTDOWN", "PREPARE", "EXECUTE", "DEALLOCATE", "FLUSH", "RESET", "INSTALL", "UNINSTALL",
+  "ATTACH", "PRAGMA", "COPY", "RENAME", "OPTIMIZE", "ANALYZE", "REPAIR", "CHECKSUM",
+]);
+
+/**
+ * The runtime's read-only SQL rule (`validate_readonly_sql_query` -> `nexus_library::sql_gate::check`), ported so
+ * the desktop's offline preview gives the same answer as the runtime. One trailing `;` is dropped.
+ *
+ * SECURITY: lexical and strict (CWE-89, CWE-400): one statement, a read-only first word, no comments or control
+ * characters, at most 8 KiB, and no denied word outside string literals. This only previews; the runtime checks
+ * again and nothing in the desktop runs a query.
+ *
+ * @returns the trimmed query, or a refusal code such as `sql_denied_word`.
+ */
+export function checkReadonlySql(sql: string): { ok: true; query: string } | { ok: false; code: string } {
+  let t = sql.trim();
+  if (t.endsWith(";")) t = t.slice(0, -1).trim();
+  if (!t) return { ok: false, code: "sql_empty" };
+  if (new TextEncoder().encode(t).length > 8 * 1024) return { ok: false, code: "sql_too_long" };
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t)) return { ok: false, code: "sql_control_char" };
+  const words: string[] = [];
+  let cur = "";
+  const flush = () => {
+    if (cur) words.push(cur);
+    cur = "";
+  };
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (c === "'" || c === '"' || c === "`") {
+      flush();
+      let j = i + 1;
+      for (;;) {
+        if (j >= t.length) return { ok: false, code: "sql_unterminated_string" };
+        if (t[j] === "\\") { j += 2; continue; }
+        if (t[j] === c) {
+          if (t[j + 1] === c) { j += 2; continue; }
+          break;
+        }
+        j++;
+      }
+      i = j;
+      continue;
+    }
+    if (c === ";") return { ok: false, code: "sql_multiple_statements" };
+    if (c === "#" || (c === "-" && t[i + 1] === "-") || (c === "/" && t[i + 1] === "*")) return { ok: false, code: "sql_comment" };
+    if (/[A-Za-z0-9_$]/.test(c)) cur += c.toUpperCase();
+    else flush();
+  }
+  flush();
+  if (!words.length || !SQL_FIRST.includes(words[0])) return { ok: false, code: "sql_not_read_only" };
+  if (words.some((w) => SQL_DENIED.has(w))) return { ok: false, code: "sql_denied_word" };
+  return { ok: true, query: t };
 }

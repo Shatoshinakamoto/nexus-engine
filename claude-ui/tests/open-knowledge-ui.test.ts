@@ -10,6 +10,7 @@ import {
   BUNDLED_OPEN_KNOWLEDGE_CATALOG,
   buildKnowledgeIngestPlan,
   checkKnowledgeLicense,
+  checkReadonlySql,
   defaultLicensePolicy,
   exportKnowledgeManifestJsonl,
   describeCatalogLicences,
@@ -40,6 +41,10 @@ test("search, license gates, NoDerivs refusal, and JSONL export work end to end"
     commercial_ok: true,
     notes: "No derivatives",
   };
+  const fpb = BUNDLED_OPEN_KNOWLEDGE_CATALOG.sources.find((s) => s.id === "ebookfoundation-free-programming-books");
+  assert.ok(fpb);
+  // A link list is not cleared for training by its own licence (same rule as the runtime).
+  assert.equal(checkKnowledgeLicense(fpb, defaultLicensePolicy(), "prepare_training_jsonl"), "list_licence_only");
   assert.equal(checkKnowledgeLicense(ndBook, { allowNonCommercial: true, requireVerifiedLicense: true }, "prepare_training_jsonl"), "no_derivatives");
 
   const plan = buildKnowledgeIngestPlan(
@@ -105,4 +110,20 @@ test("open-knowledge runtime endpoint builders match server routes", async () =>
       body: { query: "SELECT 1 LIMIT 1" },
     },
   );
+});
+
+test("read-only SQL preview follows the runtime's rule (EXPLAIN ANALYZE runs the query)", () => {
+  assert.deepEqual(checkReadonlySql("SHOW TABLES;"), { ok: true, query: "SHOW TABLES" });
+  assert.equal(checkReadonlySql("SELECT 'insert' AS w").ok, true);
+  assert.equal(checkReadonlySql("EXPLAIN SELECT name FROM ontology").ok, true);
+  for (const [q, code] of [
+    ["EXPLAIN ANALYZE SELECT 1", "sql_denied_word"],
+    ["SELECT SLEEP(100)", "sql_denied_word"],
+    ["SELECT 1; DELETE FROM genes", "sql_multiple_statements"],
+    ["SELECT 1 -- x", "sql_comment"],
+    ["DROP TABLE genes", "sql_not_read_only"],
+    ["SELECT 'open", "sql_unterminated_string"],
+  ] as const) {
+    assert.deepEqual(checkReadonlySql(q), { ok: false, code }, q);
+  }
 });

@@ -2819,3 +2819,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_134730Z_library_5d869ac,2026-12-26T13:47:30Z,library,5d869ac,claude/project-thread-68pavo,cloud container,pass,,,,"Open library: live search, preview, download, learn, refusals and public SQL"
 2026-12-26_135325Z_library_6ebe811,2026-12-26T13:53:25Z,library,6ebe811,claude/project-thread-68pavo,cloud container,pass,,,,Open library: live run after the download-all fix
 2026-12-26_135430Z_library_1e3b6c9,2026-12-26T13:54:30Z,library,1e3b6c9,claude/project-thread-68pavo,cloud container,fail,736,0,0,"Open library: unit, lint, desktop and docs checks on the final code"
+2026-12-26_140251Z_library_acc22e0,2026-12-26T14:02:51Z,library,acc22e0,claude/project-thread-68pavo,cloud container,pass,736,0,0,"Open library: unit, lint, desktop and docs checks, final"
