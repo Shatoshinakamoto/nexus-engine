@@ -21,6 +21,94 @@
 - A runtime in the P2P-AI profile answered 404 to a provider node's picture, speech and music jobs. The new
   `--p2p-media` switch serves those routes and the media tools ([profile page](features/p2p-ai-profile.md)).
 
+## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
+
+Items 81 to 89, 105 to 109, 121 to 126, 130, 131, 133, 135, 136, 139 and 140 of the review list. Every sentence that
+was corrected was compared with the code first.
+
+### Added
+- `nexus-embodb vault-rules`: state the rules of a stored fact again after an update, without typing its value a second
+  time. It prints the old and the new rules, and needs `--loosen` before a fact stops asking first or may be used more
+  often per day.
+- The licence text of models.dev (MIT), whose provider data NEXUS Desktop contains, in `third_party/licenses/` and
+  `NOTICE`.
+- `vault-scan` names the facts that it could not look for (`unchecked_fields`, `too_short_fields`).
+- `NEXUS_ALLOW_REMOTE_OLLAMA=plain-http` for model servers of another computer over unencrypted HTTP, for a network that
+  nobody else can read.
+- `GET /v1/nexus/realtime/contract` has an object `socket` that names the voice socket `GET /v1/nexus/realtime/ws` and
+  what it needs.
+
+### Changed
+- The Lean checker (`nexus-lean-check/2`) compares every definition, inductive type and structure that a statement speaks
+  of, and refuses a solution that gives a library's name a meaning of its own. The kernel gets terms that the checker
+  builds from plain text; it no longer opens the solution's compiled file. An open `example` in a challenge is refused.
+  Check proofs again that you accepted with an older version.
+- Every command and route of `nexus-runtime` that hands out text of a model passes the same content check as the chats: `nexus-runtime run`,
+  `sweep`, `bench`, `stage`, `distil` and `distil-auto`; the token debugger, the wire stream, the replay capsule, the GPU
+  benchmark, text recognition, and the harvest and lesson routes.
+- `NEXUS_REQUIRE_PQ=1` counts for `.nxu` update files in every command and route. Before, the variable had no effect on
+  them; only the option of `update verify` and the setting `require_pq` of network training asked for the second signature. A peer that sends an update with one signature gets no strike for it,
+  because the rule is yours.
+- A swarm identity, a tenancy key, a Content Credentials key, the key of the agent key safe and the signing keys of
+  catdb, sitelearn and embodb are refused by name when another account of the computer can read or change them, on Unix
+  and on Windows. The program does not repair the rights by itself, because the key may already be copied; the pages say
+  what to do.
+- `diagnostics.jsonl` and the workspaces folder can be read by their owner only. Those of an older version are tightened
+  when they are used next: the log at the start of the server, the folder when a workspace is made.
+- `NEXUS_ALLOW_REMOTE_OLLAMA=1` allows other computers over HTTPS only. **If you use a model server of another computer
+  over plain HTTP, set the value to `plain-http`.** The compose file does so for its own `ollama` container, whose traffic
+  stays on this computer. With an address of your own in `NEXUS_OLLAMA_URL` it asks you to choose.
+- `nexus-proxy` does not follow a redirect of a model server. The chat ends with HTTP 502 and the server's status.
+- The rules of a fact in the agent key safe (allowed targets, ask first, uses per day) are sealed with its value. Facts
+  that were stored by an older version are refused (`rules_not_sealed`) until you state their rules once with
+  `vault-rules`.
+- "Search model catalogs" in Settings and in the first setup names every site that gets your search words, and Discover
+  says which sites it asked.
+- The diagnostic report of the desktop leaves out the values in the start arguments of tool servers, the folder of their
+  programs and the path of their addresses. The list of registered engines is left out as well, also where a log line
+  repeats it; the rest of the log lines is masked by patterns, as before.
+- `POST /v1/nexus/converter/sandboxed` refuses the labels `torchscript` and `keras-h5` with `format-not-readable`, and a
+  TorchScript file that comes under another label with a plain reason. Before, a Keras file failed after it had been read
+  completely, and a TorchScript file could be converted in part without a word.
+- `nexus share` looks for the runtime on port 11436 when no address is given, where the runtime listens.
+- The commands that ask a model server accept its address with or without `/v1`: `nexus --endpoint` (also with `--auto`
+  and `--live`), `nexus pack --tokenizer`, the media commands, `nexus explain --summarize`, `nexus schedule` and
+  `nexus-develop work`.
+- Update files that arrive from the training network are written through the drive guard, like the other files. When the
+  drive has too little free space for another update, none is taken in (`drive_full`) and the waiting ones stay.
+- An update over your own `max_rel_norm_milli` costs its sender a strike only when it is over the largest value that
+  anyone can set (50 %).
+- `vault-put` on a fact that exists needs `--loosen`, too, before the fact stops asking first or may be used more often
+  per day. `vault-scan` ends with exit code 1 when it found a value or could not look for one.
+- `NEXUS_PREFIX_CACHE_TOKENS` also counts for the prefix cache that the server turns on by itself. Before, it had an
+  effect only together with `NEXUS_PREFIX_CACHE`.
+- The programs need Node.js 22.13 or newer in the 22 line, or 23.4 or newer; `package.json`, the setup script, the
+  release check and the gateway build say the same.
+- `nexus_vision.encoder` in the answer to a chat with a picture names the encoder that was used. The note of
+  `/v1/rerank`, the help of `--image` and `--audio`, the text about remote pictures and the texts of two safeguards say
+  what the program does.
+- Plan numbers are gone from the help texts and messages of the programs and scripts.
+
+### Fixed
+- The free-space floor holds for an output that is named without a folder (`--out model.nxu`), too.
+- A workflow step that waits for approval is stored with its state. The run paused before as well, but the answer said
+  that it could not be stored.
+- `workflow-v1` names the reason of a refusal. Before, a wrong tenant was reported as a cross-origin request.
+- `GET /v1/nexus/memory/state` says that models load without a limit as long as none is set. It said that every load is
+  refused.
+- A broken `NEXUS_REGISTERED_ENGINES` is reported once.
+- About 80 pages: example calls with the wrong port or without `Content-Type`, commands that do not exist, measurements that
+  were rounded in one's favour, and parts described as missing that exist by now. The page about clients says how to
+  start the runtime behind the proxy.
+- `scripts/qa05-image-reproducibility.py` had a check that could never fail.
+- Four desktop tests hold on Windows when the temporary folder lies on a drive that other accounts may change: they close
+  their folder first. The check of the IDE's program did not change; it refuses a program in such a folder.
+- `scripts/verify-run11-requirements.py` accepted one date only.
+- README and the install page name the Visual C++ runtime that the Windows programs need.
+
+### Security
+- `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
+
 ## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
 
 ### Added

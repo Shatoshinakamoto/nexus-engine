@@ -42,7 +42,7 @@ nexus share help-tool
 
 | Option | Type | Default | Description | Security |
 |---|---|---|---|---|
-| `--runtime URL` | URL | `http://127.0.0.1:11435` | Runtime address for every command that has a route above | Only `http` or `https` on this computer (`localhost`, `127.x.x.x`, `::1`) is accepted, without a user name or password in the URL; anything else ends with exit code 2 before a request is made. So the management key never leaves this computer (CWE-319, CWE-522, CWE-918). |
+| `--runtime URL` | URL | `http://127.0.0.1:11436` | Runtime address for every command that has a route above. The default is the runtime's own port; the proxy (port 11435) does not serve these routes | Only `http` or `https` on this computer (`localhost`, `127.x.x.x`, `::1`) is accepted, without a user name or password in the URL; anything else ends with exit code 2 before a request is made. So the management key never leaves this computer (CWE-319, CWE-522, CWE-918). |
 | `--model ID` (`use`) | text, 1 to 255 bytes | none | For an adapter, and required there: the file name of the model to use it with, for example `qwen2.5-0.5b-instruct-q4_k_m.gguf`. Leave it out for every other kind | The runtime uses the adapter only with a model it was shown to fit (grade `exact`, `same_weights` or `compatible_variant`), whatever is named here (CWE-602). |
 | `--model NAME` (`stop`) | text, 1 to 255 bytes | every model | For an adapter: stop only for this model. The name is the `target` that `installed` shows | Control characters are refused (CWE-20). |
 | `-h`, `--help` | flag | | Help | |

@@ -67,12 +67,13 @@ contains that line. Do not use `answer` for tasks this rule cannot judge.
 
 ## Output
 
-One JSON line: `run` (also written to `--report`), `update_id`, `answers_dropped`, `too_long`, `first_loss`, `last_loss`,
+One JSON line: `run` (also written to `--report`), `update_id`, `answers_dropped`, `too_long`, `refused`, `first_loss`, `last_loss`,
 `teacher_seconds`, `train_seconds`, `answers_verdict`, `largest_change`. Fields of `run`:
 [distil-record-formats](../files/distil-record-formats.md).
 
 | Field | Meaning |
 |---|---|
+| `refused` | Rows left out because the content check refused the question or the text to learn ([details](../features/child-safety-broad-screen.md)). The student never learns from them |
 | `answers_verdict` | `better`: proven by the rule that chooses a teacher (at least 100 rows, 6 changed answers, 2 points, Wilson 95 % bound). `worse`: clearly more lost than gained, the adapter is dropped. `no_clear_difference`: neither. Absent without `--check-answers` |
 | `largest_change` | Largest share by which the adapter changes one weight matrix; the verifier allows 0.05. Absent when the loss check ended the lesson |
 

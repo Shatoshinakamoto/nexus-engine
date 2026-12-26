@@ -55,4 +55,4 @@ print(f"export: {len(em)} models; DeepSeek-R1 types {[(t['signature'], t['score'
       f"imported {r1['imported_milli']}/1000; Qwen run {net[0]['types'][0]['score']} at "
       f"{net[0]['tokens_per_second']:.1f} tok/s")
 PY
-echo "NBS-26 scores export gate: PASS"
+echo "Scores export gate: PASS"

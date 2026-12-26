@@ -169,7 +169,10 @@ runs.
 | 2026-12-26 21:07:43 | media-tools-real | `d7255f7` | pass | [Media tools with the real models](runs/2026-12-26_210743Z_media-tools-real_d7255f7/RUN.md) |
 | 2026-12-26 20:58:13 | media-tools | `d7255f7` | pass | [Runtime library and route tests with the media tools](runs/2026-12-26_205813Z_media-tools_d7255f7/RUN.md) |
 | 2026-12-26 20:41:06 | media-tools | `4b9fc7d` | fail | [Runtime library and route tests with the media tools](runs/2026-12-26_204106Z_media-tools_4b9fc7d/RUN.md) |
+| 2026-12-26 20:33:20 | engine | `6808b3c` | pass | [Engine, proxy and repository checks of the second safety-claims branch](runs/2026-12-26_203320Z_engine_6808b3c/RUN.md) |
+| 2026-12-26 20:33:20 | claude-desktop | `6808b3c` | pass | [Desktop core, page, browser and Lean checks of the second safety-claims branch](runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) |
 | 2026-12-26 20:11:25 | site | `5a5ac4f` | pass | [Whole engine site after the comparison with main of 26 December, 20:00 UTC](runs/2026-12-26_201125Z_site_5a5ac4f/RUN.md) |
+| 2026-12-26 20:01:46 | windows-checks | `e6627d6` | partial | [Windows checks of the safety-claims branch (W-1 to W-18)](runs/2026-12-26_200146Z_windows-checks_e6627d6/RUN.md) |
 | 2026-12-26 18:38:03 | e2e | `fdb4fbf` | pass | [Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired](runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md) |
 | 2026-12-26 18:36:10 | scan | `c10647e` | pass | [Secret scan of the engine batch, public test key ignored](runs/2026-12-26_183610Z_scan_c10647e/RUN.md) |
 | 2026-12-26 18:36:06 | e2e | `85fcc6b` | fail | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md) |

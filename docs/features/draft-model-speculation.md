@@ -63,13 +63,13 @@ sequenceDiagram
 ```bash
 # Attach Qwen2.5-Coder-0.5B as the draft of Qwen2.5-0.5B (both loaded on demand, no reload afterwards).
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-  -d '{"model":"qwen-0.5b","draft":"qwen-coder-0.5b"}' http://127.0.0.1:11434/v1/nexus/adapters/draft
+  -d '{"model":"qwen-0.5b","draft":"qwen-coder-0.5b"}' http://127.0.0.1:11436/v1/nexus/adapters/draft
 # Counters since the target loaded.
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" \
-  'http://127.0.0.1:11434/v1/nexus/adapters/draft?model=qwen-0.5b'
+  'http://127.0.0.1:11436/v1/nexus/adapters/draft?model=qwen-0.5b'
 # Detach.
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-  -d '{"model":"qwen-0.5b","draft":null}' http://127.0.0.1:11434/v1/nexus/adapters/draft
+  -d '{"model":"qwen-0.5b","draft":null}' http://127.0.0.1:11436/v1/nexus/adapters/draft
 ```
 
 | Field | Type | Required | Meaning |

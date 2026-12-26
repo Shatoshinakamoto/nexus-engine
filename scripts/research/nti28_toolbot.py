@@ -102,7 +102,7 @@ class H(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="NTI-28 scripted upstream")
+    ap = argparse.ArgumentParser(description="Scripted upstream for the client compatibility matrix")
     ap.add_argument("--port", type=int, default=18998)
     ap.add_argument("--log", default="/tmp/nti28/toolbot.jsonl")
     ap.add_argument("--dump", default="", help="debug: append each request body to this file")

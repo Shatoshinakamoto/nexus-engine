@@ -50,8 +50,10 @@ std and serde only (in-crate `power_budget`, `fourth_mode_core`, `fourth_mode_de
 ## 6. Limitations and known risks
 - The 64-D embedding is a fixed random-feature map: no trained proprioception head ships yet, so the router
   injection gain defaults to 0. The policy modulation is always active.
-- VRAM, NVMe latency, GPU queue and wattage must be passed in by the caller; Windows RAM/battery reading is
-  PC check FM-PC-XI-10.
+- VRAM, NVMe latency, GPU queue and wattage must be passed in by the caller.
+- RAM and battery are read on Linux and on Windows (`GlobalMemoryStatusEx`, `GetSystemPowerStatus`); any other system
+  reads nothing. The Windows reading is built, but no run on a Windows computer is archived yet
+  (PC check FM-PC-XI-10; see [power-budget.md](power-budget.md)).
 
 ## 7. Troubleshooting
 - `proprioception: X must be finite and in ...`: a reading is out of range; check the sensor source.

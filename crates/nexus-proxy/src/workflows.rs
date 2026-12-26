@@ -92,6 +92,20 @@ pub struct WorkflowResponse {
     pub sandboxed: bool,
 }
 
+/// The status under which a step is written to the task graph.
+///
+/// A step that waits for a person's yes did not run and did not fail. It stays `active`: the task graph knows only
+/// `active`, `completed`, `pruned` and `failed` (`nexus-store`), and refuses to store any other word.
+pub(crate) fn step_node_status(step: &ToolExecuteResponse) -> &'static str {
+    if step.success {
+        "completed"
+    } else if step.error.as_deref() == Some(APPROVAL_REQUIRED) {
+        "active"
+    } else {
+        "failed"
+    }
+}
+
 /// Executes a declarative multi-step workflow using default tuning.
 pub fn execute_workflow_pipeline(
     req: WorkflowRequest,
@@ -273,18 +287,11 @@ pub fn execute_workflow_pipeline_tuned(
 
         // Record execution node into task_nodes with collision-free workflow_run_id (`D4`).
         let node_id = format!("wf-node-{workflow_run_id}-{idx}");
-        let status_str = if step_resp.success {
-            "completed"
-        } else if held {
-            "pending"
-        } else {
-            "failed"
-        };
         if let Err(store_err) = store.upsert_task_node(&TaskNode {
             id: node_id,
             session_id: session_id.clone(),
             node_type: "ToolCall".to_string(),
-            status: status_str.to_string(),
+            status: step_node_status(&step_resp).to_string(),
             summary: format!(
                 "Workflow step {idx}: {} ({})",
                 step.tool_name, step_resp.summary

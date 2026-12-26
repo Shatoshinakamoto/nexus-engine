@@ -1039,9 +1039,13 @@ impl Supervisor {
             return self.status(id);
         }
         let spawned = self.host.spawn(&plan, &program);
-        // SECURITY: the log line shows the program and arguments only; the plan (whose environment holds the
-        // resolved secrets) is dropped right after the start (CWE-532).
-        let command_line = format!("Starting {program} {}", plan.args.join(" "));
+        // SECURITY: the log line shows the program and arguments only, without the list of registered engines (settings
+        // of older versions can hold a token in it); the plan, whose environment holds the resolved secrets, is dropped
+        // right after the start (CWE-532).
+        let command_line = format!(
+            "Starting {program} {}",
+            crate::diagnostics::service_args_for_log(&plan.args).join(" ")
+        );
         drop(plan);
         let spawned = match spawned {
             Ok(spawned) => spawned,
@@ -1820,6 +1824,9 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_start_binds_loopback_and_reaches_running() {
         let h = harness(true, Some("/app/gateway.js"), None);
+        let engines = r#"[{"label":"a","url":"http://127.0.0.1:8000","token":"engine-key-1"}]"#;
+        h.host.config.lock().unwrap().services.proxy.args =
+            vec!["--registered-engines".into(), engines.into()];
         let sup = h.sup.clone();
         let pending =
             tokio::spawn(
@@ -1858,6 +1865,12 @@ mod tests {
             assert!(rec.logs.iter().any(|l| l
                 .line
                 .starts_with("Starting /usr/bin/nexus-proxy --host 127.0.0.1")));
+            // SECURITY: the list of engines in the settings can hold a token (older versions), the log line never
+            // (CWE-532).
+            let line = &rec.logs.iter().find(|l| l.line.starts_with("Starting ")).unwrap().line;
+            assert!(line.contains("--registered-engines (list not included)"), "{line}");
+            assert!(!line.contains("engine-key-1"), "{line}");
+            assert!(child.plan.args.iter().any(|a| a.contains("engine-key-1")));
             let pids: Value = serde_json::from_str(rec.pids.as_deref().unwrap()).unwrap();
             assert_eq!(pids["services"]["proxy"]["exe"], "/usr/bin/nexus-proxy");
         }
