@@ -854,6 +854,8 @@ export interface PendingApproval {
   shown: boolean;
 }
 
+type RoleArea = import("../shared/roles").RoleArea;
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -863,6 +865,22 @@ export interface AppInfo {
   arch: string;
   configPath: string;
   dataDir: string;
+  /** What this person may decide on a shared computer (UIX-21). An older shell does not send it. */
+  role?: RoleInfo;
+  /** Who can use each folder of `config.modelRoots`. */
+  modelFolders?: { path: string; use: "private" | "shared" | "readOnly" | "open" | "unknown" }[];
+}
+
+/** The role from the policy file of the computer (claude-rust core/src/computer_policy.rs). */
+export interface RoleInfo {
+  role: "single" | "manager" | "member";
+  may: RoleArea[];
+  /** Why the policy file could not be used; everybody is a member then. */
+  problem: string | null;
+  /** Where the policy file is, or would be. */
+  file: string | null;
+  /** The name of this account, as the file writes it. */
+  account: string | null;
 }
 
 export type BridgeEvent =

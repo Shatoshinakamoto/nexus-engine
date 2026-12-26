@@ -628,6 +628,14 @@ async function run(theme) {
     await offlineSwitch.click();
     check(`[${theme}] the Offline pill changes back`, await pillSays(wasOn ? "Offline" : "Offline Mode: OFF"));
   } else check(`[${theme}] the runtime Offline Mode switch is shown in Settings › Privacy`, false);
+  // UIX-21: the form for the roles of a shared computer writes text only; a hostile name gives no commands.
+  await page.getByRole("button", { name: "Set up roles", exact: true }).click();
+  const commands = page.getByLabel("Commands for the roles file");
+  const made = (await commands.innerText()).includes("/etc/nexus/policy.json");
+  await axe(page, `[${theme}] Settings › Privacy › Manager and members`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-roles.png`), fullPage: true });
+  await page.getByLabel("Managers", { exact: true }).fill("a'; id #");
+  check(`[${theme}] Settings › Privacy: the roles form shows the commands, and none for a name with a quote`, made && (await commands.count()) === 0);
 
   await collectCsp(page, theme);
   await browser.close();

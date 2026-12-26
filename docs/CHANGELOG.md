@@ -3,6 +3,10 @@
 ### Security
 - The runtime and the proxy that NEXUS Desktop starts answer only the account that started them ([page](features/shared-computer.md), `UIX-21`, first step). Settings › Privacy opens them for everybody. A service started by hand stays as it was; `NEXUS_ONLY_MY_ACCOUNT=1` locks it.
 - NEXUS Desktop sends nothing to a program that another person runs on the port of a service or of Ollama.
+- Roles: a [file that only an administrator can write](files/computer-policy.md) names the managers. Members are refused changes to models, safeguards, extra features, outside tools and sharing (`UIX-21`).
+
+### Added
+- Settings › Privacy › Manager and members makes the roles file. A note beside each models folder says who can read and change it.
 
 ## 2026-12-26 - NEXUS Desktop: add-ons in a chat, quality limits, Browse on every file box, keyboard
 
@@ -25,7 +29,7 @@
 ### Added
 - Workflows › My agents: make an agent from a starting point, give it a task, or chat with it ([page](features/my-agents.md), `UIX-18`).
 - A task can run only once. `nexus --agent my-NAME` works as one of your agents, and `nexus agents` lists them.
-- [Design for several people on one computer](roadmap/SHARED-COMPUTER-DESIGN.md) (`UIX-21`; nothing built yet).
+- [Design for several people on one computer](roadmap/SHARED-COMPUTER-DESIGN.md) (`UIX-21`).
 
 ### Fixed
 - Workflows › Scheduled showed no interval and no next time in the packaged app, because the page read other names than the app sent. One example file now holds both to the same names.

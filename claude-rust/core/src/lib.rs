@@ -115,6 +115,8 @@ pub mod challenge;
 pub mod code_runner;
 // UIX-18: the person's own agents (name, instructions, usual choices).
 pub mod own_agents;
+// UIX-21: roles on a shared computer (a file that only an administrator can write).
+pub mod computer_policy;
 // UIX-21: whose program is at the other end of a local connection. The same file as the services use, so the app and
 // the services cannot decide differently.
 #[path = "../../../crates/nexus-p2p-profile/src/peer_account.rs"]

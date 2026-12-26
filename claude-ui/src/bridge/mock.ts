@@ -1699,7 +1699,7 @@ export function createMockBridge(): Bridge {
     kind: "mock",
     ...hubParts,
     app: {
-      info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)" }),
+      info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)", role: { role: "single", may: ["models", "safeguards", "features", "tools", "sharing"], problem: null, file: "/etc/nexus/policy.json", account: "you" }, modelFolders: [] }),
       openExternal: async (url) => {
         window.open(url, "_blank", "noopener,noreferrer");
         return { ok: true };

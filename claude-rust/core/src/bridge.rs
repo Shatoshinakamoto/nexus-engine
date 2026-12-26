@@ -565,7 +565,7 @@ impl Bridge {
     ) -> Result<Value, BridgeError> {
         let d = &self.deps;
         match method {
-            "app.info" => Ok(d.info.clone()),
+            "app.info" => self.app_info().await,
             "app.openExternal" => self.open_external(field(&p, "url")).await,
             "app.diagnostics" => match d.shell.write_diagnostics().await {
                 Ok(path) => {
@@ -2095,6 +2095,34 @@ impl Bridge {
         Ok(problem.map(|p| format!("That engine state file cannot be used. {p}")))
     }
 
+    /// `app.info`: the facts of the start, and what can change since: the role of this person and who can use each
+    /// models folder (UIX-21). Rights and names only; nothing of a file is read but the policy.
+    async fn app_info(&self) -> Result<Value, BridgeError> {
+        let mut info = self.deps.info.clone();
+        let approvals = Arc::clone(&self.deps.approvals);
+        let roots = self.deps.config.get().model_roots;
+        let home = self.deps.home.clone();
+        let (role, folders) = blocking(move || {
+            let folders: Vec<Value> = roots
+                .iter()
+                .map(|r| {
+                    let dir = match r.strip_prefix('~') {
+                        Some(rest) => home.join(rest.trim_start_matches('/')),
+                        None => std::path::PathBuf::from(r),
+                    };
+                    json!({ "path": r, "use": crate::computer_policy::folder_use(&dir).as_str() })
+                })
+                .collect();
+            Ok((approvals.role().to_value(), folders))
+        })
+        .await?;
+        if let Some(o) = info.as_object_mut() {
+            o.insert("role".into(), role);
+            o.insert("modelFolders".into(), Value::Array(folders));
+        }
+        Ok(info)
+    }
+
     /// The first half of [`Bridge::save_config`]: checks, and the person's answer. Nothing is written yet, so an import
     /// can ask everything before it changes anything.
     /// @returns the settings to store, or the answer for the window when there is nothing to change ("ok") or when
@@ -2113,6 +2141,15 @@ impl Bridge {
         }
         if let Some(problem) = self.new_engine_state_problem(&next).await? {
             return Ok(Err(json!({ "ok": false, "error": problem, "code": "E_BAD_REQUEST" })));
+        }
+        // SECURITY: settings are one action for the dialog, so the role is held against each changed one (UIX-21, CWE-862).
+        for c in &changes {
+            // Hiding mature models again is always allowed.
+            if c.path == "privacy.allowMatureModels" && !next.privacy.allow_mature_models {
+                continue;
+            }
+            let area = crate::computer_policy::area_of_setting(&c.path, c.sensitive);
+            self.deps.approvals.check_role(area, action, &c.label).await?;
         }
         let sensitive = changes.iter().any(|c| c.sensitive);
         let approval: Option<ApprovalRequest> = if action == "config.reset" {
@@ -2291,6 +2328,7 @@ mod ide_bridge;
 mod tests {
     use super::*;
     use crate::approvals::testdialog::ScriptedDialog;
+    use crate::computer_policy::Role;
     use crate::audit_log::AuditOptions;
     use crate::catalog_search::{FetchError, FetchReply};
     use crate::fsutil::{test_dir, test_os};
@@ -2730,6 +2768,59 @@ mod tests {
         pub(super) clock: Arc<Mutex<f64>>,
     }
 
+    /// UIX-21: a member keeps their own things and is refused what the manager decides, before any dialog.
+    #[tokio::test]
+    async fn uix21_a_member_is_refused_what_the_manager_decides() {
+        use crate::computer_policy::Area;
+        let member: fn() -> Role = || Role::Member { may: vec![Area::Tools], problem: None };
+        let s = setup_as("roles", vec![], member);
+        s.answers(Some(true));
+        // A label of a model, a safeguard of the runtime and a change of the proxy: no dialog, and nothing sent.
+        for (method, payload) in [
+            ("runtime.call", json!({ "action": "modelLabelSet", "payload": { "model": "x.nxm", "label": "y" } })),
+            ("runtime.call", json!({ "action": "safeguardsToggle", "payload": { "name": "x", "enabled": false } })),
+            ("proxy.call", json!({ "action": "configReset" })),
+        ] {
+            let e = match s.call(method, payload).await {
+                Err(e) => e.message,
+                Ok(v) => v["error"].as_str().unwrap_or_default().to_string(),
+            };
+            assert!(e.starts_with("The manager of this computer decides about"), "{method}: {e}");
+        }
+        assert_eq!(s.asked(), 0);
+        // Settings: the look is their own; mature models and the program of a service are not, also not with an import.
+        let mut look = s.config.get();
+        look.appearance.theme = "dark".into();
+        assert_eq!(s.ok("config.set", json!({ "config": look.to_value() })).await["ok"], true);
+        let mut mature = s.config.get();
+        mature.privacy.allow_mature_models = true;
+        let mut program = s.config.get();
+        program.services.proxy.binary = "/opt/other/proxy".into();
+        for next in [mature, program] {
+            for (method, payload) in
+                [("config.set", json!({ "config": next.to_value() })), ("config.importJson", json!({ "json": next.to_value().to_string() }))]
+            {
+                let r = s.call(method, payload).await;
+                let e = match r {
+                    Err(e) => e.message,
+                    Ok(v) => v["error"].as_str().unwrap_or_default().to_string(),
+                };
+                assert!(e.starts_with("The manager of this computer decides about"), "{method}: {e}");
+            }
+        }
+        assert!(!s.config.get().privacy.allow_mature_models);
+        assert_eq!(s.asked(), 0);
+        // What the window shows, and the record of the refusals.
+        assert_eq!(s.ok("app.info", Value::Null).await["role"]["role"], "member");
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(log.contains("Refused: the manager of this computer decides about safeguards"));
+        // The same calls of a manager reach the dialog.
+        let m = setup_as("roles-manager", vec![], || Role::Manager);
+        m.answers(Some(false));
+        let r = m.ok("proxy.call", json!({ "action": "configReset" })).await;
+        assert_eq!((r["declined"].clone(), m.asked()), (json!(true), 1));
+    }
+
     impl Drop for Setup {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.dir);
@@ -2752,6 +2843,11 @@ mod tests {
     }
 
     pub(super) fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
+        setup_as(tag, replies, || Role::Single)
+    }
+
+    /// [`setup`] for a person with this role on a shared computer (UIX-21).
+    fn setup_as(tag: &str, replies: Vec<Reply>, role: fn() -> Role) -> Setup {
         let dir = test_dir(tag);
         std::fs::create_dir_all(dir.join("hist")).unwrap();
         std::fs::create_dir_all(dir.join("vault")).unwrap();
@@ -2770,7 +2866,8 @@ mod tests {
             dialog.clone(),
             Arc::clone(&audit),
             Duration::from_secs(120),
-        ));
+        )
+        .with_role(role));
         let keys = Arc::new(MemoryKeyStore::default());
         let services = Arc::new(FakeServices {
             list: Mutex::new(vec![

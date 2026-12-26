@@ -33,6 +33,7 @@ use tokio::sync::Notify;
 
 use crate::audit::{request_digest, AuditEntry, NewAuditEntry};
 use crate::audit_log::{now_ms, AuditLog};
+use crate::computer_policy::{self, Area, Role};
 use crate::describe::{clean_dialog_text, quote, ApprovalRequest};
 use crate::errors::{BridgeError, ErrorCode};
 use crate::js::utf16_len;
@@ -321,6 +322,8 @@ pub struct Approvals {
     audit: Arc<AuditLog>,
     timeout: Duration,
     waiting: Mutex<Vec<Waiting>>,
+    /// The role of this person on a shared computer, looked up for every question (UIX-21).
+    role: fn() -> Role,
     on_change: Mutex<Option<OnChange>>,
     /// Held while a dialog is on screen; tokio's mutex is fair, so questions are shown in request order.
     turn: Arc<tokio::sync::Mutex<()>>,
@@ -347,9 +350,45 @@ impl Approvals {
             audit,
             timeout,
             waiting: Mutex::new(Vec::new()),
+            role: computer_policy::role,
             on_change: Mutex::new(None),
             turn: Arc::new(tokio::sync::Mutex::new(())),
         }
+    }
+
+    /// Another source of the role (tests).
+    #[cfg(test)]
+    pub fn with_role(mut self, role: fn() -> Role) -> Self {
+        self.role = role;
+        self
+    }
+
+    /// The role of this person now.
+    pub fn role(&self) -> Role {
+        (self.role)()
+    }
+
+    /// Refuses what the manager of a shared computer decides about, before any question is shown.
+    /// @param action the name of the action, @param target what it is about, for the activity log
+    /// @throws BridgeError E_NOT_ALLOWED with a text for the person
+    /// Security: NIST AC-3, AC-6; CWE-862. Each refusal is recorded (AU-2); when that fails the action still does not run.
+    pub async fn check_role(&self, area: Option<Area>, action: &str, target: &str) -> Result<(), BridgeError> {
+        let Some(area) = area else { return Ok(()) };
+        let role = self.role();
+        if role.may(area) {
+            return Ok(());
+        }
+        let _ = self
+            .audit
+            .append(NewAuditEntry {
+                action: action.to_string(),
+                target: quote(target, 200),
+                decision: "declined".into(),
+                detail: format!("Refused: the manager of this computer decides about {}", area.as_str()),
+                digest: request_digest(action, None).map_err(|_| BridgeError::internal())?,
+            })
+            .await;
+        Err(BridgeError::new(ErrorCode::NotAllowed, role.refusal(area)))
     }
 
     /// Sets the listener for inbox changes.
@@ -403,10 +442,12 @@ impl Approvals {
 
     /// Asks the person and records the answer.
     /// @returns the decision; the caller must run the action only for Allowed.
-    /// @throws BridgeError E_BUSY when too many confirmations are already waiting; E_TOO_LARGE when the request is
+    /// @throws BridgeError E_NOT_ALLOWED when the manager of a shared computer decides about it; E_BUSY when too many confirmations are already waiting; E_TOO_LARGE when the request is
     ///         too long to show in full (the refusal is recorded and nothing is shown); E_INTERNAL when the
     ///         decision cannot be recorded (the action then does not run).
     pub async fn request(&self, req: &ApprovalRequest) -> Result<Answer, BridgeError> {
+        // SECURITY: every sensitive action comes through here, so a member cannot reach one by another way (CWE-862).
+        self.check_role(computer_policy::area_of(&req.action), &req.action, &req.target).await?;
         let id = new_id()?;
         let declined = Arc::new(AtomicBool::new(false));
         let notify = Arc::new(Notify::new());

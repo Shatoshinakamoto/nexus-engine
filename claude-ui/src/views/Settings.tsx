@@ -41,6 +41,7 @@ import {
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { memoryChoices } from "../components/MemoryLimit";
+import { FolderUseBadge, MemberNote, RolesCard, managed, useRole } from "../components/SharedComputer";
 import { SettingsShare } from "../components/SettingsShare";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkHfMirror, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
@@ -578,6 +579,7 @@ function EngineState({ config, update }: SectionProps) {
 /* ------------------------------------------------------------------ Models */
 
 function Models({ config, update }: SectionProps) {
+  const bridge = useBridge();
   const [next, setNext] = useState("");
   // PC finding 2026-12-13: model downloads (Discover), imports and the runtime's library can live on another drive.
   // Security: the typed path goes into the draft as typed, so Save refuses it until it is a valid absolute folder
@@ -592,6 +594,8 @@ function Models({ config, update }: SectionProps) {
       return value === "" ? rest : { ...rest, modelLibraryDir: value };
     });
   };
+  // UIX-21: who can use each folder, from the shell; a folder that was just added has no answer until it is saved.
+  const info = useAsync(async () => ({ ok: true as const, data: await bridge.app.info() }), [bridge]);
   // NTI-137: Discover › Sources › Hugging Face mirror (same checks as HF_ENDPOINT, applied without restart).
   const [mirror, setMirror] = useState(config.hfMirror ?? "");
   const mirrorChecked = checkHfMirror(mirror.trim());
@@ -623,6 +627,7 @@ function Models({ config, update }: SectionProps) {
                   {p}
                 </span>
                 {i === 0 ? <Badge tone="info">Runtime folder</Badge> : null}
+                <FolderUseBadge use={info.data?.modelFolders?.find((f) => f.path === p)?.use} />
                 <Button size="sm" variant="ghost" icon="trash" label={`Remove ${p}`} onClick={() => update((c) => ({ ...c, modelRoots: c.modelRoots.filter((x) => x !== p) }))} />
               </li>
             ))}
@@ -921,6 +926,8 @@ function Privacy({ config, update }: SectionProps) {
   // UIX-21: closed unless the person opened it; opening asks in the native dialog.
   const shared = EXTRAS.find((e) => e.name === "otherAccounts")!;
   const open = config.extras?.otherAccounts === true;
+  const role = useRole();
+  const lock = "The manager of this computer decides this. ";
   return (
     <div className="stack">
       <Card title="What may leave this computer">
@@ -932,8 +939,8 @@ function Privacy({ config, update }: SectionProps) {
           <Switch label="Check for updates" checked={config.privacy.allowUpdateChecks} onChange={(v) => set({ allowUpdateChecks: v })} />
         </SettingRow>
         <UpdateCheck />
-        <SettingRow title="Show mature (18+) models" description="Lets Models › Discover list Civitai models rated above PG. Off by default. Models that sexualise minors, or that are marked as showing real people, are never shown whatever this says.">
-          <Switch label="Show mature (18+) models" checked={config.privacy.allowMatureModels} onChange={(v) => set({ allowMatureModels: v })} />
+        <SettingRow title="Show mature (18+) models" description={`${managed(role, "safeguards") ? lock : ""}Lets Models › Discover list Civitai models rated above PG. Off by default. Models that sexualise minors, or that are marked as showing real people, are never shown whatever this says.`}>
+          <Switch label="Show mature (18+) models" checked={config.privacy.allowMatureModels} disabled={managed(role, "safeguards") && !config.privacy.allowMatureModels} onChange={(v) => set({ allowMatureModels: v })} />
         </SettingRow>
       </Card>
       <Card title="Other people on this computer" subtitle={open ? "Everybody who is signed in here can use your services." : "Your services answer only you."}>
@@ -942,10 +949,11 @@ function Privacy({ config, update }: SectionProps) {
           answer only the account that started them. Your own editors and scripts keep working without a key. An administrator of the computer can still read everything. On macOS the services cannot tell
           accounts apart yet.
         </p>
-        <SettingRow title={shared.label} description={shared.hint} help="Saving starts running services again. A program that somebody else started on the same port is never used by this app.">
-          <Switch label={shared.label} checked={open} onChange={(v) => update((c) => withExtra(c, shared.name, v))} />
+        <SettingRow title={shared.label} description={`${managed(role, "features") ? lock : ""}${shared.hint}`} help="Saving starts running services again. A program that somebody else started on the same port is never used by this app.">
+          <Switch label={shared.label} checked={open} disabled={managed(role, "features") && !open} onChange={(v) => update((c) => withExtra(c, shared.name, v))} />
         </SettingRow>
       </Card>
+      <RolesCard role={role} />
       <Card title="Never sent">
         <p className="small">
           <strong>{t("app.noTelemetry")}</strong> There is no telemetry switch because there is no telemetry.
@@ -1523,6 +1531,7 @@ const SIMPLE_SECTIONS: ReadonlySet<SectionId> = new Set(["services", "models", "
 
 export function SettingsView() {
   const saved = useApp((s) => s.config);
+  const role = useRole();
   const layout = useLayoutPrefs();
   const [showAll, setShowAll] = useState(() => showsAdvanced(layout.displayMode));
   const [draft, setDraft] = useState<DesktopConfig | null>(null);
@@ -1561,6 +1570,7 @@ export function SettingsView() {
 
   return (
     <Page title="Settings" description="Changes stay a draft until you save them.">
+      <MemberNote role={role} />
       <div className="side-layout">
         <nav className="side-nav" aria-label="Settings sections">
           <div style={{ marginBottom: 8 }}>

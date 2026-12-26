@@ -1,3 +1,13 @@
+## 2026-12-26 — Roles on a shared computer: members cannot change what the manager decides
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-862 and CWE-602 (who may change safeguards), CWE-15 and CWE-732 (the roles file), CWE-636, CWE-78 (names in the shown commands)
+- **Severity:** not scored; no known weakness is fixed.
+- **Affected:** `claude-rust/core/src/{computer_policy,approvals,bridge,winacl}.rs`, `claude-ui/src/{shared/roles.ts,components/SharedComputer.tsx,views/Settings.tsx}`. Two more function groups of `windows-sys` 0.61.2; no new package.
+- **What changed:** `Approvals::request`, which every sensitive action passes, and each changed setting ask for the role first. The role comes from one file at a fixed place that must belong to an administrator.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-6 and CM-5. A file that is damaged or that others can change gives nobody rights. An action that is in no list is closed for members. Refusals are recorded (AU-2). The dialog of a manager is unchanged.
+- **Residual risk:** the roles hold in NEXUS Desktop. A member with a terminal can call their own runtime or run other programs. What was on before stays on. The Windows code was compiled and linted for Windows, but not run there yet.
+- **Verification:** `computer_policy` (hostile files, rights, links, unsorted actions), `uix21_a_member_is_refused_what_the_manager_decides`, `claude-ui/tests/roles.test.ts`, and the real file with two real accounts (`claude-rust/scripts/shared-computer-check.sh`). TESTRUNS
+
 ## 2026-12-26 — The local services answer only the account that started them
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-306 and CWE-668 (another account of the computer calls the runtime), CWE-290 (another account takes the port), CWE-636, CWE-1188

@@ -25,6 +25,7 @@ use std::path::Path;
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, ERROR_SUCCESS, GENERIC_ALL, HANDLE};
+use windows_sys::Win32::Security::Authentication::Identity::{GetUserNameExW, NameSamCompatible};
 use windows_sys::Win32::Security::Authorization::{
     GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, NO_MULTIPLE_TRUSTEE, SET_ACCESS,
     SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_USER, TRUSTEE_W,
@@ -34,6 +35,7 @@ use windows_sys::Win32::Security::{
     ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, OWNER_SECURITY_INFORMATION,
     PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, TOKEN_QUERY, TOKEN_USER,
 };
+use windows_sys::Win32::System::SystemInformation::GetSystemWindowsDirectoryW;
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 /// Closes a token handle on drop.
@@ -188,41 +190,102 @@ pub fn only_person_can_change(file: &Path, profile: &Path) -> Result<(), crate::
                 || IsWellKnownSid(sid, WinLocalSystemSid) != 0)
     };
     for part in file.ancestors() {
-        let wide: Vec<u16> = part.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
-        let (mut owner, mut dacl): (PSID, *mut ACL) = (null_mut(), null_mut());
-        let mut sd: PSECURITY_DESCRIPTOR = null_mut();
-        // SAFETY: NUL-terminated path, valid out pointers; `owner` and `dacl` point into `sd`, freed below.
-        let rc = unsafe {
-            GetNamedSecurityInfoW(
-                wide.as_ptr(),
-                SE_FILE_OBJECT,
-                OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
-                &mut owner,
-                null_mut(),
-                &mut dacl,
-                null_mut(),
-                &mut sd,
-            )
-        };
-        if rc != ERROR_SUCCESS {
-            return Err(Problem::Unreadable);
-        }
-        let answer = if !trusted(owner) {
-            Err(Problem::OtherOwner)
-        } else if dacl.is_null() || others_may_change(dacl, &trusted) {
-            Err(Problem::OthersCanChange)
-        } else {
-            Ok(())
-        };
-        // SAFETY: allocated by GetNamedSecurityInfoW with LocalAlloc; freed once.
-        unsafe { LocalFree(sd) };
-        answer?;
+        only_trusted_can_change(part, &trusted)?;
         if part == profile {
             return Ok(());
         }
     }
     // The profile folder was never reached, so the file is not inside it.
     Err(Problem::OutsideProfile)
+}
+
+/// Checks one file or folder: it belongs to an account of `trusted`, and no other account may change it.
+/// Security: CWE-732; fails closed like its caller (CWE-636).
+fn only_trusted_can_change(part: &Path, trusted: &dyn Fn(PSID) -> bool) -> Result<(), crate::ide_program::Problem> {
+    use crate::ide_program::Problem;
+    let wide: Vec<u16> = part.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let (mut owner, mut dacl): (PSID, *mut ACL) = (null_mut(), null_mut());
+    let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+    // SAFETY: NUL-terminated path, valid out pointers; `owner` and `dacl` point into `sd`, freed below.
+    let rc = unsafe {
+        GetNamedSecurityInfoW(
+            wide.as_ptr(),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+            &mut owner,
+            null_mut(),
+            &mut dacl,
+            null_mut(),
+            &mut sd,
+        )
+    };
+    if rc != ERROR_SUCCESS {
+        return Err(Problem::Unreadable);
+    }
+    let answer = if !trusted(owner) {
+        Err(Problem::OtherOwner)
+    } else if dacl.is_null() || others_may_change(dacl, trusted) {
+        Err(Problem::OthersCanChange)
+    } else {
+        Ok(())
+    };
+    // SAFETY: allocated by GetNamedSecurityInfoW with LocalAlloc; freed once.
+    unsafe { LocalFree(sd) };
+    answer
+}
+
+/// True when `path` belongs to Administrators or SYSTEM and nobody else may change it. The person who runs this
+/// program does not count, also when they are a manager: the policy file of the computer must be out of reach of every
+/// program that runs without administrator rights (crate::computer_policy, NIST AC-6).
+pub fn only_administrators_can_change(path: &Path) -> bool {
+    // SAFETY: the SID comes from a security descriptor that the caller keeps alive during the call.
+    let trusted = |sid: PSID| unsafe {
+        !sid.is_null()
+            && (IsWellKnownSid(sid, WinBuiltinAdministratorsSid) != 0 || IsWellKnownSid(sid, WinLocalSystemSid) != 0)
+    };
+    only_trusted_can_change(path, &trusted).is_ok()
+}
+
+/// Who may change what is in the folder `path`: `(it belongs to this person, others may change it)`. `None` when Windows
+/// does not say. Only for a note in Settings; nothing is decided with it.
+pub fn folder_owner_and_others(path: &Path) -> Option<(bool, bool)> {
+    use crate::ide_program::Problem;
+    let user = token_user().ok()?;
+    // SAFETY: as in `only_person_can_change`.
+    let me = unsafe { (*(user.as_ptr() as *const TOKEN_USER)).User.Sid };
+    let mine = |sid: PSID| unsafe {
+        !sid.is_null()
+            && (EqualSid(sid, me) != 0
+                || IsWellKnownSid(sid, WinBuiltinAdministratorsSid) != 0
+                || IsWellKnownSid(sid, WinLocalSystemSid) != 0)
+    };
+    match only_trusted_can_change(path, &mine) {
+        Ok(()) => Some((true, false)),
+        Err(Problem::OthersCanChange) => Some((true, true)),
+        Err(Problem::OtherOwner) => Some((false, false)),
+        Err(_) => None,
+    }
+}
+
+/// The drive that Windows runs from, such as `C:`, asked from the system and not from the environment (CWE-15).
+pub fn system_drive() -> Option<String> {
+    let mut buf = [0u16; 260];
+    // SAFETY: `buf` is writable for the given number of characters.
+    let n = unsafe { GetSystemWindowsDirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
+    let text = String::from_utf16(buf.get(..n)?).ok()?;
+    let drive = text.get(..2)?;
+    drive.ends_with(':').then(|| drive.to_string())
+}
+
+/// The account that runs this program as `COMPUTER\\name` or `DOMAIN\\name`.
+pub fn account_name() -> Option<String> {
+    let mut buf = [0u16; 512];
+    let mut n = buf.len() as u32;
+    // SAFETY: `buf` is writable for `n` characters; the call sets `n` to the length without the final NUL.
+    if !unsafe { GetUserNameExW(NameSamCompatible, buf.as_mut_ptr(), &mut n) } {
+        return None;
+    }
+    String::from_utf16(buf.get(..n as usize)?).ok()
 }
 
 /// True when an entry of the access list `dacl` gives an account outside `trusted` a right that changes the object.

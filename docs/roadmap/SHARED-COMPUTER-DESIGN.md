@@ -1,6 +1,6 @@
 # Design: several people on one computer (`UIX-21`, `PAR-K5`)
 
-*Written 2026-12-26. The owner chose on the same day: system accounts, and step 1 for everyone. **Step 1 is built** ([page](../features/shared-computer.md)); steps 2 and 3 are not. Controls named: NIST SP 800-53 AC-2, AC-3, AC-6,
+*Written 2026-12-26. The owner chose on the same day: system accounts, and step 1 for everyone. **Step 1 is built** ([page](../features/shared-computer.md)); steps 2 and 3 are built in NEXUS Desktop. Controls named: NIST SP 800-53 AC-2, AC-3, AC-6,
 AU-2, IA-2, SC-28; OWASP ASVS 5.0 V6 to V8; CWE-306, CWE-862, CWE-639, CWE-668.*
 
 ## 1. The question
@@ -53,6 +53,8 @@ environment, and sends it with each call. The token covers *every* route, not on
 **Step 2: share the models, not the data.** "Use a models folder for everyone" picks a folder that all may read and the owner may
 write. The app checks these rights and says what is wrong. Everything else stays in the account.
 
+*Built 2026-12-26 as a note beside each models folder. The app does not change the rights of a folder.*
+
 **Step 3: roles.** Two are enough: **Manager** and **Member**.
 
 | Action | Manager | Member |
@@ -67,6 +69,10 @@ The rules are a file that only an administrator of the computer can write: `/etc
 `%ProgramData%\NEXUS\policy.json` with matching rights. It names accounts or groups and what a Member may change. The shell and the
 services read it at the start. If it is there but unreadable, damaged or writable by others, everyone is a Member (fail closed).
 No file means one person, as today. Each refusal is in the activity log (AU-2).
+
+*Built 2026-12-26 with these differences:* the shell holds the roles, not the services, because a member who can call their own runtime
+in a terminal could also start it with other options. The file names accounts, not groups. It is read before each action, not only at the
+start. "May ask" is not built.
 
 A Manager cannot read the chats of others through NEXUS. "May ask" writes a request that the Manager sees; nothing is approved by itself.
 
@@ -86,8 +92,8 @@ use those instead of a second system.
 | Step | Done when |
 |---|---|
 | 1 (done on Linux; Windows to be checked on a PC) | A test with a second system account gets 403 from every service; the app, `nexus` and a connected editor still work |
-| 2 | Two accounts use one folder of models; a Member cannot write to it |
-| 3 | Tests for each row of the table, in the shell and in the services; a damaged policy file gives Member rights |
+| 2 (note built; rights are those of the system) | Two accounts use one folder of models; a Member cannot write to it |
+| 3 (done in the shell; Windows to be checked on a PC) | Tests for each row of the table, in the shell and in the services; a damaged policy file gives Member rights |
 
 Step 1 is worth doing even if nobody shares the computer, because it also stops other programs that run under another account.
 

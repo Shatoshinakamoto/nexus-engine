@@ -64,6 +64,7 @@
   "components/QuorumStudio.tsx qd-tags": "name",
   "components/ShareCompute.tsx share-node-name": "name",
   "components/ShareCompute.tsx share-stun": "address",
+  "components/SharedComputer.tsx role-managers": "name",
   "components/ToolShare.tsx ts-gw": "address",
   "components/ToolShare.tsx ts-name": "name",
   "components/ToolShare.tsx ts-project": "id",
