@@ -30,7 +30,7 @@ cd site/examples/apps/hello
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-4. Open `http://127.0.0.1:8080/`, press **List models**, then **Ask**.
+4. Open `http://127.0.0.1:8080/` and press **List models**. Choose a chat model in the list **Model**, then press **Ask**.
 
 ## What happened when we ran it
 
@@ -49,7 +49,7 @@ We also tried what goes wrong:
 
 | What we did | What the page says |
 |---|---|
-| Entered `http://example.com:11436` | "Use http://127.0.0.1:<port> or http://localhost:<port>." Nothing is sent |
+| Entered `http://example.com:11436` | `Use http://127.0.0.1:<port> or http://localhost:<port>.` Nothing is sent |
 | Entered an address where no runtime listens | "Could not reach the runtime. Is it running, and is this page served from 127.0.0.1 or localhost?" |
 
 ## How it works

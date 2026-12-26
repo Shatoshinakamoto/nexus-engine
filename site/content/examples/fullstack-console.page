@@ -53,7 +53,7 @@ flowchart LR
   X --> D["Database file"]
 ```
 
-- **Two addresses, one rule.** The page accepts only `http://127.0.0.1` or `http://localhost` with a port number
+- **Two addresses, one rule.** The page accepts only addresses at `127.0.0.1` or `localhost`
   (`LOOPBACK_RE`), so a typing mistake cannot send your text to another computer (CWE-918).
 - **Stored results.** The proxy keeps a long text in its database and returns a short note. With the number in it
   you ask for some lines, one field, or a search.

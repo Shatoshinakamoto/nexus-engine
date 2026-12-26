@@ -4,7 +4,7 @@ NEXUS example script: stream_chat.py
 
 Purpose
     Stream one chat answer from a running NEXUS runtime using only the Python standard library
-    (urllib), printing text as the runtime releases it, then the timing and token counts.
+    (urllib), printing text as the runtime releases it, then the time and the number of events.
 
 Usage
     python3 stream_chat.py [--base http://127.0.0.1:11436] [--model NAME] [--max-tokens N] "your question"
@@ -20,8 +20,9 @@ Trust boundary
 
 Security controls
     - CWE-918: the base URL is validated (http, loopback host, port only; no user info, path or query).
+    - CWE-200: a web proxy set on this computer (http_proxy) is not used, so the question never goes through it.
     - CWE-400: socket timeout on every request; --max-tokens is range-checked.
-    - CWE-117: control characters other than newline and tab are removed from printed model output so it
+    - CWE-117, CWE-150: control characters other than newline and tab are removed from printed output so it
       cannot rewrite the terminal (escape sequences).
 Dependencies: Python 3.9+ standard library only.
 """
@@ -34,6 +35,10 @@ import urllib.parse
 import urllib.request
 
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+
+# SECURITY: urllib would send even requests for 127.0.0.1 to a proxy named in http_proxy. The empty ProxyHandler
+# switches that off, so the question stays on this computer (CWE-200).
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def checked_base(raw: str) -> str:
@@ -74,7 +79,7 @@ def main() -> int:
     try:
         model = a.model
         if not model:
-            with urllib.request.urlopen(f"{base}/v1/models", timeout=15) as r:
+            with OPENER.open(f"{base}/v1/models", timeout=15) as r:
                 models = [m["id"] for m in json.load(r).get("data", [])]
             if not models:
                 print("stream_chat.py: the runtime lists no models", file=sys.stderr)
@@ -92,7 +97,7 @@ def main() -> int:
         first = None
         events = 0
         # SECURITY: the timeout applies to each socket read, so a stalled stream cannot hang forever (CWE-400).
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with OPENER.open(req, timeout=300) as r:
             for raw in r:  # the response is read line by line; SSE events are "data: ..." lines
                 line = raw.decode("utf-8", "replace").strip()
                 if not line.startswith("data:"):

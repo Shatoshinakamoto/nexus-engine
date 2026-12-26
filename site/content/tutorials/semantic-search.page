@@ -101,8 +101,8 @@ numbers point in the same direction. That is the score:
 :::math The score
 $$\text{score}(q, d) = \frac{q \cdot d}{\lVert q\rVert\,\lVert d\rVert}$$
 
-This is the **cosine similarity** of the question $q$ and the note $d$. 1 means the same direction, 0 means unrelated. The
-runtime already scales every list to length 1, so multiplying and adding is enough.
+This is the **cosine similarity** of the question $q$ and the note $d$. 1 means the same direction, 0 means unrelated, and numbers a
+little below 0 occur too. The runtime already scales every list to length 1, so multiplying and adding is enough.
 :::
 
 The page marks the question with `"prompt_variant": "query"` and the notes with `"passage"`. Some embedding models, for example

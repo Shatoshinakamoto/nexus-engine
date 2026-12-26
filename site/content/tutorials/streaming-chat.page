@@ -24,6 +24,9 @@ chat page that shows the pieces as they come, has a **Stop** button, and tells y
 ::::step Look at a stream in the terminal
 Add `"stream": true` to a normal question. `-N` makes `curl` show each piece at once:
 
+:::tabs
+@tab Linux or macOS
+
 ```sh
 curl -N http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
@@ -33,6 +36,13 @@ curl -N http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application
   "temperature": 0
 }'
 ```
+@tab Windows (PowerShell)
+```powershell
+$body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "stream": true, "max_tokens": 24, "temperature": 0,
+  "messages": [{"role": "user", "content": "Name three primary colours, comma separated."}]}'
+$body | curl.exe -N http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d "@-"
+```
+:::
 
 ```text
 data: {"choices":[{"delta":{"content":"Red, Yellow, Blue","role":"assistant"},"finish_reason":null,"index":0}], ...}
@@ -67,7 +77,8 @@ empty folder and copy [the source on the example page](../examples/chat-stream.h
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-(On Windows: `py` in place of `python3`.) Open `http://127.0.0.1:8080/` and press **Send**. The answer grows in a few steps. Below it you see a
+(On Windows: `py` in place of `python3`.) Open `http://127.0.0.1:8080/`. If the list **Model** holds
+several, choose the small chat model. Press **Send**. The answer grows in a few steps. Below it you see a
 line like this one, from [a recorded run](repo:HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md) on a cloud computer with
 four processor cores:
 
@@ -82,7 +93,7 @@ The box at the bottom shows the events as they arrived.
 `fetch` hands over the answer as a flow of bytes. A piece can end in the middle of an event, even in the middle of a
 letter such as "é". So the page collects the bytes and cuts off an event only when the empty line after it has arrived:
 
-```gen source path=site/examples/apps/chat-stream/app.js from=138 to=168 lang=javascript
+```gen source path=site/examples/apps/chat-stream/app.js from=140 to=170 lang=javascript
 ```
 ::::
 
@@ -91,17 +102,20 @@ Type "Now say the first tip again in five words." and press **Send**. In the rec
 answered "Use clear, concise, error messages." It could know which tip was meant only from the earlier messages.
 
 The runtime does not remember the conversation. The page keeps it and sends the last 20 messages with every question.
-**New conversation** empties that list.
+**New conversation** empties that list, once no answer is running.
 ::::
 
 ::::step Stop an answer
 Ask for something long and press **Stop**. The text so far stays, and the line says `Stopped.` The button calls
 `abort()` on an `AbortController`, a switch that was handed to `fetch`. This closes the connection.
 
-The runtime notices it when it wants to send the next piece, and stops writing. The number
-`generations_stopped_on_disconnect` at `http://127.0.0.1:11436/health` then goes up by one. The runtime also stops when the
-browser window is closed. [A test on Linux](repo:HistoryTest/runs/2026-12-13_063016Z_cancel-nti115_d93a0c8/RUN.md) with a model of 1.5 billion numbers found it idle within one second after the
-connection was cut.
+The runtime notices it when it wants to send the next piece, and stops writing. On a slow computer that takes some
+seconds. The number `generations_stopped_on_disconnect` at `http://127.0.0.1:11436/health` then goes up by one. The same
+happens when the browser window is closed.
+
+While the runtime still reads a long question, it looks more often. In
+[a test on Linux](repo:HistoryTest/runs/2026-12-13_063016Z_cancel-nti115_d93a0c8/RUN.md) with a model of 1.5 billion
+numbers it was idle within one second after the connection was cut.
 ::::
 
 ::::step Handle errors
@@ -137,7 +151,7 @@ at the end. The last part is checked and sent when the model is done.
 - The check stops a stream, but it cannot take back pieces that you have already seen.
 - The page gives up after five minutes and then also says `Stopped.`
 - Requests with `tools` do not stream word pieces. The runtime sends such an answer when it is complete.
-- Tried only in Chromium on Linux.
+- The page was tried only in Chromium on Linux, the PowerShell lines in PowerShell 7 on Linux.
 :::
 
 Next: [the example page with the whole source](../examples/chat-stream.html), or

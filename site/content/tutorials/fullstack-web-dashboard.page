@@ -20,7 +20,7 @@ You save two text files. No library is needed.
 
 - A running runtime with the small model, from [Start the NEXUS runtime](run-the-runtime.html).
 - [Python 3](https://www.python.org), only to hand out the page, and a browser.
-- Easier to do first: [your first web page](web-page-hello.html).
+- Easier first: [your first web page](web-page-hello.html).
 
 ::::step Start the proxy beside the runtime
 The **runtime** holds the model and writes the answers. The **proxy** is an optional program in front of it: it
@@ -45,12 +45,12 @@ Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock
 nexus-proxy: native runtime upstream http://127.0.0.1:11436 (its models are routed there)
 ```
 
-The first line names Ollama, which would get models that the runtime does not have. You do not need it here. The
-database `nexus_state.db` appears in the folder where you start the proxy.
+The first line names Ollama, another program for models. You do not need it here. The database `nexus_state.db`
+appears in the folder where you start the proxy.
 ::::
 
 ::::step Look at the two state messages
-Use a third terminal, or the panel below if you opened this site [from your own computer](index.html):
+Use a third terminal (on Windows write `curl.exe`), or the panel below if you opened this site [from your own computer](index.html):
 
 ```sh
 curl http://127.0.0.1:11436/health
@@ -65,7 +65,7 @@ curl http://127.0.0.1:11435/health
 {"api_version":1,"build":"unknown","service":"nexus-proxy","status":"ok","version":"0.1.0"}
 ```
 
-`models_loaded` is 0 until the first question. Your page reads these messages.
+`models_loaded` is 0 until the first question.
 ::::
 
 ::::step Write the page
@@ -166,7 +166,8 @@ async function ask() {
       const events = (rest + value).split('\n\n');
       rest = events.pop(); // the last one may be cut in the middle
       for (const e of events) {
-        if (e === 'data: [DONE]') continue;
+        // Skip "[DONE]" at the end, and the ":" that comes after 15 seconds without text.
+        if (!e.startsWith('data: {')) continue;
         $('answer').textContent += JSON.parse(e.slice(6)).choices[0].delta.content ?? '';
       }
     }
@@ -186,8 +187,7 @@ showState();
 loadModels().catch(() => { $('info').textContent = 'The runtime does not answer. Start it and load the page again.'; });
 ```
 
-- `showState` asks three addresses. If one is silent, only its line says so.
-- `ask` reads the answer in pieces, so the text grows while the model writes.
+`showState` asks three addresses. If one is silent, only its line says so. `ask` reads the answer in pieces.
 ::::
 
 ::::step Open it
@@ -218,13 +218,13 @@ Press **Ask**, then choose **the proxy** and press it again. We got:
 | the proxy | - Red - Blue - Yellow | Done. Your text: 6 tokens, sent on: 281 |
 
 A **token** is a word or a piece of a word. By its own estimate the proxy got 6 and passed on 281, because it adds a text
-about its built-in tools. So a short question gets longer, and the model may answer differently. The proxy is meant for
+about its built-in tools. So a short question gets longer, and the answer may differ. The proxy is meant for
 long chats and tool results.
 ::::
 
 ::::step Stop an answer
 Ask for "ten long paragraphs about sailing ships" and press **Stop**. The text stays and the line says "Stopped."
-The runtime really ends the work: `generations_stopped_on_disconnect` in its `/health` goes up by one.
+The runtime really ends the work: a few seconds later `generations_stopped_on_disconnect` in its `/health` is one higher.
 ::::
 
 ## The finished example
@@ -234,7 +234,8 @@ for stored results and tools.
 
 :::honest What to know
 - The page keeps no conversation. Each question stands alone.
-- The text comes in portions, because the runtime checks each piece before it sends it. A short answer arrives at once.
+- The text comes in portions, because the runtime checks each piece before it sends it. On a slow computer the first one
+  can take many seconds.
 - "0 tools" is normal. Tools appear after you connect the tool gateway.
 - Runtime and proxy tell browsers to hand their answers only to pages from your own computer. Other programs on it can
   ask freely.

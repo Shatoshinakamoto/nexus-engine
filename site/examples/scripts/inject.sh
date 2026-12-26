@@ -6,14 +6,16 @@
 # Usage:   ./inject.sh [MODEL] ["message to inject"]
 #          MODEL defaults to the first model the runtime lists. NEXUS_BASE overrides the address
 #          (default http://127.0.0.1:11436; loopback only).
-# Exit codes: 0 done; 1 runtime refused or unreachable; 2 bad NEXUS_BASE.
+# Exit codes: 0 done; 1 runtime refused or unreachable; 2 bad NEXUS_BASE; any other: the answer broke off later, and
+#          this is the exit code of curl (28: the time limit was reached).
 # Trust boundary: talks only to a loopback runtime; output is printed as received.
 # Security controls:
 #   - set -euo pipefail; every variable quoted (STIG / CLAUDE.md bash rules).
 #   - NEXUS_BASE must match a loopback allow-list pattern (CWE-918).
+#   - curl --noproxy '*': a web proxy set on this computer (http_proxy) is not used, so the text never goes through it (CWE-200).
 #   - The session id is checked against ^[0-9a-f]{32}$ before it is put in a URL (CWE-20).
 #   - Temporary file from mktemp, removed on exit (CWE-377).
-#   - Bounded waits: curl --max-time on both requests (CWE-400).
+#   - Bounded waits: curl --max-time on every request (CWE-400).
 # Dependencies: bash, curl, grep, sed (standard tools).
 # =============================================================================
 set -euo pipefail
@@ -27,7 +29,7 @@ fi
 
 MODEL="${1:-}"
 if [[ -z "$MODEL" ]]; then
-  MODEL="$(curl -fsS --max-time 15 "$BASE/v1/models" | grep -o '"id":"[^"]*"' | head -n1 | sed 's/"id":"\(.*\)"/\1/')"
+  MODEL="$(curl -fsS --noproxy '*' --max-time 15 "$BASE/v1/models" | grep -o '"id":"[^"]*"' | head -n1 | sed 's/"id":"\(.*\)"/\1/')"
 fi
 MESSAGE="${2:-Stop counting. Say DONE.}"
 
@@ -39,7 +41,8 @@ esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 BODY=$(printf '{"model":"%s","stream":true,"nexus_inject":true,"options":{"num_predict":160,"temperature":0},"messages":[{"role":"user","content":"Count slowly from 1 to 60, one number per line."}]}' "$(esc "$MODEL")")
 
 # 1) Start the stream in the background, writing lines to the temp file as they arrive (-N: no buffering).
-curl -fsS -N --max-time 300 "$BASE/api/chat" -H 'Content-Type: application/json' -d "$BODY" > "$OUT" &
+# SECURITY: --noproxy keeps the request on this computer (CWE-200).
+curl -fsS -N --noproxy '*' --max-time 300 "$BASE/api/chat" -H 'Content-Type: application/json' -d "$BODY" > "$OUT" &
 STREAM_PID=$!
 
 # 2) Wait for the first line and take the session id from it.
@@ -61,7 +64,7 @@ echo "session: $SID" >&2
 
 # 3) Inject after 3 seconds, while the model is still writing.
 sleep 3
-echo "inject: $(curl -sS --max-time 15 "$BASE/v1/nexus/sessions/$SID/inject" -H 'Content-Type: application/json' -d "{\"content\":\"$(esc "$MESSAGE")\"}")" >&2
+echo "inject: $(curl -sS --noproxy '*' --max-time 15 "$BASE/v1/nexus/sessions/$SID/inject" -H 'Content-Type: application/json' -d "{\"content\":\"$(esc "$MESSAGE")\"}")" >&2
 
 # 4) Wait for the stream to end and print it.
 wait "$STREAM_PID"

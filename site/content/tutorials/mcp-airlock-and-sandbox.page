@@ -32,7 +32,7 @@ The commands are for Linux and should work on a Mac. On Windows, NEXUS Desktop d
 | Tool gateway | Off | You start it in step 2 |
 | Your yes before a tool runs | Off, for each tool | `NEXUS_MCP_APPROVAL_TOOLS` |
 | Short note for a long result | On in the proxy, above about 250 tokens (pieces of words) | Other limit: `--airlock-threshold` |
-| Box for code from a chat | Always, unless you switch it off | `nexus run-code` |
+| Box for code from a chat | On. No box, no run | `nexus run-code` |
 
 ::::step Prepare a folder and the settings
 This installs a file tool, makes two files to read, and writes the settings into `settings.sh`:
@@ -103,7 +103,8 @@ curl http://127.0.0.1:11435/nexus/tools/execute -H "Content-Type: application/js
 ```
 
 ```text
-{"success":false,"error":"approval_required","approval_id":"ab04be9a02b051cfaefd56119d4bd30b", ...}
+{"tool_call_id":"mcp_...","success":false,"summary":"Waiting for the owner's approval in NEXUS Desktop ...",
+ ... "error":"approval_required", ... "approval_id":"5bcbe84f4f3beebd4b5cf8f0663e2f7b"}
 ```
 
 Nothing was written. The call waits up to 5 minutes. See what waits, with all its values, and say yes with your own
@@ -190,7 +191,8 @@ deleted afterwards and without network. We did not repeat this step for this pag
 | Windows | Since 25 December, for Python and JavaScript. Shell scripts are refused | No archived run yet. An older version [had no box and failed](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md) |
 | macOS | Rules exist | Never |
 
-Without a box the program refuses. `--sandbox off` runs the code with all your rights.
+Without a box the program refuses. `--sandbox off` runs the code with all your rights, and so does `--sandbox auto` on a
+computer without a box.
 ::::
 
 Stop gateway and proxy with **Ctrl+C**.
@@ -199,8 +201,8 @@ Stop gateway and proxy with **Ctrl+C**.
 - The file tool itself runs with your rights, without a box. The gateway only decides which calls reach it. Use tools
   you trust.
 - A result that comes through the gateway is stored as one long line. There `lines:` and `regex:` do not help; `bytes:0-2000` does.
-- Stored results have no end date here. They stay in the database `state.db`.
-- The waiting call speaks of NEXUS Desktop. Without the desktop you answer as in step 4.
+- Stored results have no end date here. They stay in the database `state.db` until you delete the folder `nexus-tools`.
+- The waiting call speaks of NEXUS Desktop. Without it you answer as in step 4.
 - On Windows, archived runs cover [the link between proxy and gateway](repo:HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md), not these steps.
 :::
 

@@ -4,7 +4,7 @@ description: Get the program and one small model, start the runtime on your own 
 group: First steps
 order: 10
 status: partial
-status_note: Every step ran on a Linux cloud computer, with the public download and with a fresh build. On Windows and Mac we did not try them in this form.
+status_note: The steps ran on a Linux cloud computer with a copy of the public download and with a program built from the source. Windows and Mac were not tried in this form.
 ref: docs/user-guide/getting-started.md, docs/features/direct-model-loading.md
 lab: direct-loading
 ---
@@ -61,7 +61,8 @@ program yourself.
 
 ::::step Or build it from the source code
 Skip this step if the download works. You need [Git](https://git-scm.com), a C compiler and
-[rustup](https://rustup.rs), which fetches the right Rust compiler by itself. Both folders must lie side by side:
+[rustup](https://rustup.rs), which fetches the right Rust compiler by itself. Both folders must lie side by side. The
+commands are the same on every system:
 
 ```sh
 git clone https://github.com/Shatoshinakamoto/nexus-database.git
@@ -70,8 +71,9 @@ cd nexus-engine
 cargo build --release -p nexus-runtime --bin nexus-runtime
 ```
 
-The first build takes long. If it stops with `signal: 9, SIGKILL`, the memory was not enough: add `-j 1` and try
-again. The program is then `./target/release/nexus-runtime`. Write that in place of `./bin/nexus-runtime` below.
+The first build takes long and needs much memory. If it stops with `signal: 9, SIGKILL`, the memory was not enough: add
+`-j 1` and try again. The program is then `./target/release/nexus-runtime`, on Windows
+`.\target\release\nexus-runtime.exe`. Write that in place of the name with `bin` below.
 ::::
 
 ::::step Get a model
@@ -114,7 +116,7 @@ You see one line, and then the program waits:
 ```
 
 Leave this window open, because closing it stops the runtime. The runtime also puts a few small files of its own into
-the models folder.
+the models folder. The same command with `--help` in place of `--models-dir` and the folder lists all options.
 ::::
 
 ::::step See that it answers
@@ -128,7 +130,8 @@ curl http://127.0.0.1:11436/v1/models
 {"data":[{"created":1798293856,"id":"qwen2.5-0.5b-instruct-q4_k_m","nexus_direct":{...},"object":"model","owned_by":"nexus-runtime"}], ...}
 ```
 
-The name after `id` is the file name without `.gguf`. Now ask a question:
+The name after `id` is the file name without `.gguf`. If you also use Ollama or LM Studio, their models can stand in the
+list too. Now ask a question:
 
 :::tabs
 @tab Linux or macOS
@@ -153,8 +156,8 @@ On Windows you see only the sentence. With `curl` it stands in the middle of the
 {"choices":[{"finish_reason":"stop","index":0,"message":{"content":"The capital of France is Paris.","role":"assistant"}}], ...}
 ```
 
-The first question takes longer, because the runtime loads the model then. The first window shows a line that begins
-with `loaded`.
+The first question takes longer, because the runtime loads the model then. After that the first window shows a second
+line: `[nexus-runtime] loaded` and the name of the file.
 ::::
 
 ::::step Stop it
@@ -167,14 +170,15 @@ ask for the list again, `curl` can no longer connect.
 | You see | What it means |
 |---|---|
 | ``version `GLIBC_2.43' not found`` | Your Linux is too old for the download. Build the program yourself |
-| `Address already in use` after the "listening" line | A runtime is already running. Stop it, or add `--port 11446` and use that number in every address |
+| Windows misses `VCRUNTIME140.dll` | The program needs this part of Windows. Install the free [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) from Microsoft |
+| `Address already in use` after the "listening" line (on Windows: `os error 10048`) | A runtime is already running. Stop it, or add `--port 11446` and use that number in every address |
 | An empty list: `{"data":[], ...` | The folder is wrong or empty. The runtime creates a missing folder without a warning. Look at `models_dir=` in its first line |
 | `Model not found` | The name in `"model"` is not in the list |
 
 :::honest What was tried where
-- **Linux:** every step, on a cloud computer with four processor cores. The download was a copy that we had fetched
-  four days before, and its runtime ran with a newer glibc beside the system's own. The build step was not repeated for this page:
-  we used a program built from the source on the same day.
+- **Linux:** every step but the build, on a cloud computer with four processor cores. The download was a copy that we had
+  fetched on 22 December 2026, and its runtime ran with a newer glibc beside the system's own. For the build we used a
+  program made from the source before.
 - **Windows:** we ran the PowerShell lines for unpacking and asking on Linux, with PowerShell 7. The Windows program of the
   download was not started by us. A build of ours did answer on
   [one Windows PC](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md), started by the desktop app.

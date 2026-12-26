@@ -109,7 +109,8 @@ page. Ctrl+C stops it.
 ::::
 
 ::::step Use it
-Open `http://127.0.0.1:8080/` in the browser. The list shows your model. Press **Ask**. We saw:
+Open `http://127.0.0.1:8080/` in the browser. The list shows your model. If there are several, choose the small one from
+the first tutorial. Press **Ask**. We saw:
 
 ```text
 The capital of France is Paris.
@@ -155,6 +156,7 @@ computer, a time limit, clearer messages, and a box with the whole answer of the
 
 :::honest What does not work yet
 - The small page waits without a time limit. The finished page gives up after two minutes.
+- Both pages cut an answer after 96 tokens (words or parts of words). Raise `max_tokens` in `app.js` for longer ones.
 - The answer appears all at once. [Streaming](streaming-chat.html) changes that.
 - It keeps no conversation. Each question stands alone.
 - If the list also holds a model that is made only for [search](semantic-search.html), a question to it ends with the message

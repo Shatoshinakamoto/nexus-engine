@@ -19,7 +19,8 @@ can fill in both forms and read how long the answer took.
 
 ## What you need
 
-- A running runtime with the small model, from [Start the NEXUS runtime](run-the-runtime.html).
+- A running runtime with the small model, from [Start the NEXUS runtime](run-the-runtime.html). If you stopped it there,
+  start it again with the same command in the same folder.
 - A second terminal window.
 
 ::::step Ask in the OpenAI form
@@ -46,7 +47,8 @@ Invoke-RestMethod http://127.0.0.1:11436/v1/chat/completions -Method Post -Conte
 - **max_tokens**: the longest answer you accept. A **token** is a word or a part of a word. Without this line the
   limit is 2048, and more than 4096 is refused.
 - **temperature**: how much chance plays a part in the choice of the next word. With 0 the model always takes the most
-  likely one.
+  likely one. Even with a higher number the same question gives the same answer again, until you add another `seed`, for
+  example `"seed": 2`.
 ::::
 
 ::::step Read the answer
@@ -104,6 +106,9 @@ curl http://127.0.0.1:11436/api/chat -H "Content-Type: application/json" -d '{
 Here `num_predict` is the longest answer. Durations are in billionths of a second, as in Ollama, so 500000000 is half a second. `prompt_eval` is
 the question, `eval` the answer. The public
 download gives only `total_duration` of these times.
+
+The address `/api/generate` works in the same way. It takes one text in `prompt` in place of `messages`, and the answer
+stands in `response`.
 ::::
 
 ::::step Ask a follow-up question

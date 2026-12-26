@@ -30,7 +30,7 @@ cd site/examples/apps/chat-stream
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-4. Open `http://127.0.0.1:8080/` and press **Send**.
+4. Open `http://127.0.0.1:8080/`, choose a chat model in the list **Model** and press **Send**.
 
 ## What happened when we ran it
 

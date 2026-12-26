@@ -116,6 +116,8 @@ $('send').addEventListener('click', async () => {
   // SECURITY: an overall limit as well as the Stop button (CWE-400).
   const limit = setTimeout(() => controller.abort(), 300000);
   $('send').disabled = true;
+  // No new conversation while an answer runs: the rest of that answer would end up in the emptied history.
+  $('clear').disabled = true;
   $('stop').disabled = false;
   const t0 = performance.now();
   let firstMs = null;
@@ -187,15 +189,16 @@ $('send').addEventListener('click', async () => {
     clearTimeout(limit);
     controller = null;
     $('send').disabled = false;
+    $('clear').disabled = false;
     $('stop').disabled = true;
   }
 });
 
 
-// The runtime's CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).
-// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.
+// The runtime's CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other
+// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.
 const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
 if (!servedLocally) {
-  say('This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/', 'bad', $('connStatus'));
+  say("This copy of the page is not served from your own computer, so the browser will not show it the runtime's answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/", 'bad', $('connStatus'));
 }
 else $('connect').click();

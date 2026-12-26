@@ -51,7 +51,7 @@ The number has 32 characters. Only the program that started the answer gets it.
 ::::
 
 ::::step Send your correction
-Be quick, because this works only while the model writes. In the second terminal:
+Be quick: this works only while the model writes. In the second terminal:
 
 ```sh
 ID=$(grep -o '"nexus_session":"[0-9a-f]*"' answer.txt | cut -d'"' -f4)
@@ -69,24 +69,23 @@ Your message became 27 **tokens** (words or pieces of words) and waits for the m
 ::::
 
 ::::step See the answer turn
-We sent the message after ten seconds. The first terminal went on like this:
+We sent the message after ten seconds. The answer (put together from the lines) went on like this:
 
 ```text
-... welding them together, and finishing them with paint or other coatings.
-
-2A steam ship moves by burning fuel, such as coal or oil, to produce steam that drives the ship's propellers. ...
+1. Design and Construction: The first step in building a sailing ship is toA steam ship moves by burning fuel,
+typically coal, to produce steam that drives the engine.
 ```
 
-The model was about to write point 2. It read the message there and answered it. The text before stays, and nothing marks the
-place, so old and new text run together. The last line tells you where it entered:
+The model was in the middle of a sentence. It read the message there and answered it. The text before stays, and nothing
+marks the place, so old and new text run together. The last line tells you where it entered:
 
 ```text
-{"done":true,"done_reason":"stop","eval_count":200,"nexus_injections_applied":[153], ...}
+{"done":true,"done_reason":"stop","eval_count":98, ... "nexus_injections_applied":[79], ...}
 ```
 
-After 153 tokens of the answer. In all it had 200. Without the message the same question ran to 923.
+After 79 tokens of the answer. In all it had 98. Without the message the same question ran to 923.
 
-The new sentence goes on with "which turn the sails", and that is wrong. A small model mixes the two ships up.
+In another try the model added that the propellers "turn the sails". That is wrong: a small model mixes the two ships up.
 ::::
 
 ::::step Try the other ways
@@ -97,10 +96,10 @@ Add one of these to the message of step 2:
 | `"when": "boundary"` | It waits for the end of a sentence or line, at most 32 tokens |
 | `"when": "after_answer"` | It waits until the answer has ended, and is then answered as a new question |
 | `"as": "context"` | It enters as news, and the model goes on with its answer |
-| `"as": "text"` | The words are added to the model's own text, not as a message from you |
+| `"as": "text"` | The words are added to the model's own text. They do not appear on the screen |
 
-All four worked. With `boundary` the new sentence started after a finished one, not inside it. With `context` our small
-model went on with its list and changed little. [The guide](../learn/mid-prompt-injection.html) shows undo and more.
+All four worked. With `boundary` the new sentence started after a finished one. With `context` and `text` our small model
+went on with its list or repeated itself. [The guide](../learn/mid-prompt-injection.html) shows undo and more.
 ::::
 
 ## If something goes wrong
@@ -116,7 +115,7 @@ model went on with its list and changed little. [The guide](../learn/mid-prompt-
 - Up to about 256 bytes are held back for a safety check. A few old words can therefore appear after you sent the message.
 - This needs a model that the NEXUS runtime runs itself, with a chat format it knows. For models in Ollama the proxy
   has a substitute that starts the answer again.
-- Our ten seconds and 153 tokens come from a busy cloud computer. On yours the place will be another.
+- Our 79 tokens in ten seconds come from a busy cloud computer. On yours the place will be another.
 :::
 
 Next: [the same as a web page](../examples/mid-prompt-inject.html), or [as one shell script](../examples/inject-shell.html).

@@ -13,7 +13,7 @@ lab: mid-prompt-injection
 :::plain In plain English
 The script asks the model to count from 1 to 60. Three seconds later it sends a second message, "Stop counting. Say
 DONE.", while the model still counts. It is like calling "stop" to somebody who reads a list aloud. You see where the
-model was when it heard you. The script needs only `curl`, a program that sends requests from the terminal.
+model was then. The script needs only `curl`, a program that sends requests from the terminal.
 :::
 
 ## How to start it
@@ -50,12 +50,12 @@ With the second line above the model said "Bye!". The [archived run](repo:Histor
 
 ## How it works
 
-1. It accepts only an address on your own computer (CWE-918).
+1. It accepts only an address on your own computer (CWE-918), and goes around a web proxy (CWE-200).
 2. It starts the answer in the background with `"nexus_inject": true` and writes it to a temporary file.
 3. It reads the number from the first line and uses it only if it has exactly 32 characters, 0 to 9 and a to f (CWE-20).
 4. It waits three seconds, sends the message to `POST /v1/nexus/sessions/NUMBER/inject`, waits for the end and prints the file.
 
-The exit code is 0 when all went well, 2 for a wrong `NEXUS_BASE`, and another one when a request failed.
+The exit code is 0 when all went well, 2 for a wrong `NEXUS_BASE`, and 1 when the runtime refused or did not answer.
 
 ## The source
 

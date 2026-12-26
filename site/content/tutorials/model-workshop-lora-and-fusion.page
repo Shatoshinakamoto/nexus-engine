@@ -1,254 +1,216 @@
 ---
-title: Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation
-description: End-to-end follow-along tutorial calling /v1/nexus/growth/limits, /v1/nexus/grow/scan, /v1/nexus/jobs/grow, /v1/nexus/jobs/fuse, /v1/nexus/jobs/lora-train (with DP-SGD), /v1/nexus/updates/verify, /v1/nexus/adapters/generations, /v1/nexus/jobs/aggregate, and /v1/nexus/production/modification-record.
+title: Make a tiny model bigger and teach it a sentence
+description: Grow a very small story model in three ways, compare what the results write, train a small signed add-on for it and use that in the server. With commands, in a few minutes, and honest about quality.
 group: Run and shape models
 order: 35
-status: tested
-status_note: Every mutating Model Workshop route runs natively in-process under UNX-SR-24 confirmation, GrowthLimits, and Ed25519 .nxu verification.
+status: partial
+status_note: All command steps ran on a Linux cloud computer with a build of the current source and again with the public download. The desktop screens were not tried for this page, and nothing ran on Windows or a Mac.
+ref: docs/commands/grow.md, docs/commands/growth-limits.md, docs/commands/train-lora.md, docs/commands/generations.md, docs/features/model-growth.md
+lab: model-growth-fusion-dp
 api: runtime /v1/nexus/growth
 ---
-# Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation
+# Make a tiny model bigger and teach it a sentence
 
 :::plain In plain English
-NEXUS lets you **shape and build models locally** without cloud APIs or risky Python pickle scripts. Every weight-producing job follows strict guardrails: you set a hard disk and parameter budget first, explicitly confirm every mutating job (`"confirmed": true`), verify cryptographic digests and norm caps before activating any LoRA adapter, and record honest provenance metadata at the end.
-
-In this tutorial you will walk through the complete Model Workshop API:
-
-1. Check and lock **fail-closed `GrowthLimits`** so automated jobs can never exhaust your drive.
-2. **Scan local GGUF models** for kinship compatibility and submit a native **Growth** job (`Depth`, `Widen`, or `MoE`).
-3. **Fuse 2–8 models** via Linear, SLERP, N-way TIES, or N-way DARE one tensor at a time.
-4. **Train a `.nxu` LoRA adapter** with optional **Rényi DP-SGD**, inspect & verify its Ed25519 signature and norm cap, and install it as a persistent generation.
-5. **Aggregate peer `.nxu` updates** using Byzantine-robust estimators (Trimmed Mean, Median, or Multi-Krum + FLTrust) and emit a technical **EU AI Act Art. 53** modification record.
-
-Pair this tutorial with the [Model Production, Growth & DP Learn Guide](../learn/model-production-growth-and-dp.html) and the [Model Growth, Fusion & Differential Privacy Lab](../lab/model-growth-fusion-dp.html).
+A language model is a long list of numbers. You take a very small one that was made for tests and writes little children's
+stories. First you build three bigger models from it. Then you teach the original one invented fact, in a small extra
+file. It is like working with a toy house before you touch a real one: every step takes seconds, and you see at once what
+helps and what does not. Do not expect a clever model at the end. Bigger does not mean smarter.
 :::
 
-## Prerequisites
+## What you need
 
-- `nexus-runtime` listening on `http://127.0.0.1:11436` with `NEXUS_MANAGEMENT_TOKEN` set.
-- Local model artefacts inside your `--models-dir` (GGUF files for `grow`/`fuse`; a `.nexus` model and a local `{"prompt": "...", "answer": "..."}` `.jsonl` file for `lora-train`).
-- Replace the placeholder absolute paths (`/srv/nexus/models/...`, `/srv/nexus/data/...`) with the real regular, non-symlink file paths on your machine (`CWE-22`, `CWE-59`).
+- The programs `nexus-runtime` and `nexus-ollama` in a folder `bin`, as in [Start the NEXUS runtime](run-the-runtime.html).
+  Run all commands in the folder that holds `bin`.
+- More than 10 GB of free disk space. The files of this page are tiny, but the program wants to keep that much free.
 
-::::step Inspect and configure fail-closed GrowthLimits
-Read the active growth limits first (`GET /v1/nexus/growth/limits` requires no token on loopback) to check your drive's live free space and see the four operations enforced by this policy:
+| Part | State | How to use it |
+|---|---|---|
+| Growing | Ready, only when you start it | `nexus-runtime grow` |
+| Limits for growing | Keep 10 GiB free. No other limit | `nexus-runtime growth-limits` |
+| Training an add-on | Ready, only when you start it, on the processor | `nexus-runtime train-lora` |
+| Using an add-on in the server | Off until you add and enable one | `nexus-runtime generations add ... --enable` |
 
-```live GET runtime /v1/nexus/growth/limits
+::::step Get the tiny model and let it write
+On Windows write `curl.exe` and `.\bin\nexus-runtime.exe`, here and in all steps.
+
+```sh
+curl -L -o stories260K.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+./bin/nexus-runtime run stories260K.gguf --prompt "Once upon a time" --max-tokens 40
 ```
 
-Set an explicit safety floor — for example, a `100B` parameter ceiling, `200 GiB` storage ceiling, and a `20 GiB` (`21474836480` bytes) minimum free-disk floor — using `POST /v1/nexus/growth/limits` (management token). While any growth job streams tensors to disk, `DiskWatch` polls free space every `500 ms` and aborts cleanly before crossing this floor:
+The model goes on with the text:
 
-```live POST runtime /v1/nexus/growth/limits token
-{
-  "max_parameters": 100000000000,
-  "max_storage_bytes": 214748364800,
-  "min_free_disk_bytes": 21474836480
-}
-```
-::::
-
-::::step Scan local GGUFs for kinship compatibility and submit a native Growth job
-Before growing a model, scan your models folder (plus optional Ollama and LM Studio directories) using `POST /v1/nexus/grow/scan`. This reads **headers only** and groups GGUFs that share architecture, hidden width, head layout, vocabulary, and tokenizer — and estimates how many experts reach `target_b`:
-
-```live POST runtime /v1/nexus/grow/scan token
-{
-  "paths": [],
-  "target_b": 14.0,
-  "ollama": true,
-  "lmstudio": true
-}
-```
-
-Once you identify compatible donor GGUFs (fine-tunes of the same base so their sampled `attn_output`/`ffn_down` cosine kinship exceeds `KINSHIP_MIN = 0.8`), submit a native growth job via `POST /v1/nexus/jobs/grow`.
-
-Below is a **Net2Net `widen`** plan concatenating two fine-tunes with weights `0.5` each (their quantized `ffn_down` block scales are multiplied in-place by `0.5` without lossy requantization). Notice `"confirmed": true` (`UNX-SR-24`) is mandatory:
-
-```live POST runtime /v1/nexus/jobs/grow token
-{
-  "plan": {
-    "method": "widen",
-    "base": "/srv/nexus/models/qwen2.5-7b-base.gguf",
-    "ffn_sources": [
-      { "model": "/srv/nexus/models/qwen2.5-7b-code.gguf", "weight": 0.5 },
-      { "model": "/srv/nexus/models/qwen2.5-7b-math.gguf", "weight": 0.5 }
-    ],
-    "name": "qwen2.5-widened-code-math",
-    "allow_unrelated": false
-  },
-  "output_name": "qwen2.5-widened-code-math.gguf",
-  "max_output_gib": 32,
-  "publish": true,
-  "confirmed": true
-}
-```
-
-:::tip Choosing `depth` or `moe` instead of `widen`
-- For **SOLAR-style `depth`** up-scaling, set `"method": "depth"` and populate `"segments": [{ "model": "...", "from": 0, "to": 20 }, { "model": "...", "from": 12, "to": 28 }]`.
-- For **Sparse Up-Cycling `moe`**, set `"method": "moe"`, `"experts": ["/srv/nexus/models/exp-a.gguf", "/srv/nexus/models/exp-b.gguf"]`, `"experts_per_token": 2`, and `"router": "random"` (or `"router": "tokens"` with `"router_tokens"`).
-:::
-
-Poll the returned job ID with `GET /v1/nexus/jobs/<job_id>` and inspect the measured `GrowReport` (parameter count, SHA-256, passthrough vs re-encoded tensor count) at `GET /v1/nexus/jobs/<job_id>/result`.
-::::
-
-::::step Fuse 2–8 same-shape models natively (Linear, SLERP, TIES, or DARE)
-When you want to blend capabilities *without* increasing parameter count, use `POST /v1/nexus/jobs/fuse`. It supports both **SafeTensors** (including sharded checkpoints) and **GGUF / Ollama blobs**, streaming one tensor at a time.
-
-The example below runs **N-way TIES** (`density: 0.5`) against a common base model, requiring `min_mean_cosine: 0.92` so the job automatically aborts if the merged weights drift unexpectedly far from the parents:
-
-```live POST runtime /v1/nexus/jobs/fuse token
-{
-  "method": "ties",
-  "models": [
-    "qwen2.5-7b-code.gguf",
-    "qwen2.5-7b-math.gguf"
-  ],
-  "weights": [0.55, 0.45],
-  "base": "qwen2.5-7b-base.gguf",
-  "density": 0.5,
-  "min_mean_cosine": 0.92,
-  "parent_licenses": ["Apache-2.0", "Apache-2.0", "Apache-2.0"],
-  "output_name": "qwen2.5-7b-ties-code-math.gguf",
-  "publish": true,
-  "confirmed": true
-}
-```
-
-To run **DARE-Linear** instead, set `"method": "dare"`, `"drop": 0.3`, and `"seed": 42` (deterministic cross-platform `NumpyPcg64` mask). For two-model **SLERP**, set `"method": "slerp"` and omit `"base"`.
-::::
-
-::::step Train a DP-SGD LoRA adapter (.nxu), verify it, and manage generations
-Native LoRA training targets a `.nexus` base model and a local JSONL file (`{"prompt": "...", "answer": "..."}` per line), emitting an Ed25519-signed `.nxu` update bound to the base file's SHA-256.
-
-Set `"dp_noise"`, `"dp_clip"`, and `"dp_delta"` to enable **exact Rényi DP-SGD** (CSPRNG Gaussian noise from `ring::rand::SystemRandom` + Poisson subsampling + tight Balle et al. 2020 $(\varepsilon, \delta)$ accounting). Set `"sweep": true` to let `auto_tune.rs` select a learning rate bounded safely below the `.nxu` norm cap:
-
-```live POST runtime /v1/nexus/jobs/lora-train token
-{
-  "model": "qwen2.5-0.5b.nexus",
-  "data": "/srv/nexus/data/domain-train.jsonl",
-  "eval": "/srv/nexus/data/domain-eval.jsonl",
-  "output_name": "domain-dp-lora",
-  "rank": 8,
-  "alpha": 16.0,
-  "steps": 40,
-  "batch": 4,
-  "sweep": true,
-  "dp_noise": 1.1,
-  "dp_clip": 1.0,
-  "dp_delta": 1e-5,
-  "confirmed": true
-}
-```
-
-:::math Per-target relative norm poisoning cap checked before installation
-Before any `.nxu` adapter can affect a single chat reply, `POST /v1/nexus/updates/verify` and `POST /v1/nexus/adapters` verify the Ed25519 signature, validity window, body digest, exact base `.nexus` SHA-256, tensor shapes, and Frobenius norm bound on every targeted projection:
-$$\frac{\left\|\frac{\alpha}{r}\, B A\right\|_F}{\|W\|_F} \le \text{max\_rel\_norm} \quad (\text{default } 0.05,\; \text{hard cap } 1.0)$$
-:::
-
-Once the job finishes, verify the resulting `.nxu` read-only against its base model, then store and enable it as a persistent **generation** (which survives restarts without ever mutating the base `.nexus` file):
-
-```live POST runtime /v1/nexus/updates/verify token
-{
-  "model": "qwen2.5-0.5b.nexus",
-  "job_id": "job_replace_with_finished_id",
-  "max_rel_norm": 0.05
-}
-```
-
-```live POST runtime /v1/nexus/adapters/generations token
-{
-  "model": "qwen2.5-0.5b.nexus",
-  "action": "add",
-  "job_id": "job_replace_with_finished_id",
-  "enable": true
-}
-```
-
-Inspect all stored generations (and trace parent chains or roll back via `"action": "enable"` / `"disable"` / `"chain"`) with `GET /v1/nexus/adapters/generations`:
-
-```live GET runtime /v1/nexus/adapters/generations token
+```text
+, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball.
 ```
 ::::
 
-::::step Aggregate peer .nxu updates (Byzantine-robust) and export an Art. 53 record
-When at least 3 distinct Ed25519 peers have trained `.nxu` adapters for the same base `.nexus` model, combine them safely with `POST /v1/nexus/jobs/aggregate`. Passing `"reference"` enables **FLTrust cosine weighting** ($\max(0, \cos(\Delta_i, \Delta_{\text{ref}}))$), while `"method": "trimmed_mean"` (or `"median"` / `"multi_krum"`) discards outlier updates — using 600B-safe factored Gram/QR+SVD whenever a target exceeds `16 Mi` elements:
-
-```live POST runtime /v1/nexus/jobs/aggregate token
-{
-  "model": "qwen2.5-0.5b.nexus",
-  "inbox": "/srv/nexus/inbox/round-01",
-  "reference": "/srv/nexus/updates/my-trusted-local.nxu",
-  "method": "trimmed_mean",
-  "trim": 0.2,
-  "min_updates": 3,
-  "max_rel_norm": 0.05,
-  "output_name": "federated-round-01",
-  "confirmed": true
-}
-```
-
-Finally, generate a technical **EU AI Act Art. 53** modification record via `POST /v1/nexus/production/modification-record` (or `POST /v1/nexus/production/eu-ai-act-export` for full production record export). NEXUS records only verifiable digests and tool metadata while explicitly leaving legal determinations to counsel:
-
-```live POST runtime /v1/nexus/production/modification-record token
-{
-  "output_component_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
-  "modification": "adapter",
-  "base_component_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-  "dataset_digests": [
-    "sha256:0000000000000000000000000000000000000000000000000000000000000002"
-  ],
-  "tool_id": "nexus-native",
-  "tool_version": "1.0.0"
-}
-```
+::::step Write three building plans
+A plan is a small text file that says which parts the new model gets. It wants full paths, so these lines put your folder in.
 
 :::tabs
-@tab curl
+@tab Linux or macOS
 ```sh
-TOKEN="${NEXUS_MANAGEMENT_TOKEN:?set NEXUS_MANAGEMENT_TOKEN}"
-BASE="http://127.0.0.1:11436"
-
-# Poll a running grow / fuse / lora-train / aggregate job
-JOB_ID="job_replace_with_id"
-curl -sS "$BASE/v1/nexus/jobs/$JOB_ID" -H "Authorization: Bearer $TOKEN" | jq '{id, status, progress}'
-curl -sS "$BASE/v1/nexus/jobs/$JOB_ID/result" -H "Authorization: Bearer $TOKEN" | jq '.'
+S="$PWD/stories260K.gguf"
+cat > experts.json <<END
+{"method": "moe", "base": "$S", "experts": ["$S", "$S"], "experts_per_token": 2}
+END
+cat > wider.json <<END
+{"method": "widen", "base": "$S", "ffn_sources": [{"model": "$S", "weight": 0.5}, {"model": "$S", "weight": 0.5}]}
+END
+cat > deeper.json <<END
+{"method": "depth", "base": "$S", "segments": [{"model": "$S", "from": 0, "to": 5}, {"model": "$S", "from": 2, "to": 5}]}
+END
 ```
-@tab Python
-```python
-import os, time, json, urllib.request
-
-BASE = "http://127.0.0.1:11436"
-TOKEN = os.environ["NEXUS_MANAGEMENT_TOKEN"]
-
-def get_mgmt(path: str) -> dict:
-    req = urllib.request.Request(f"{BASE}{path}", headers={"Authorization": f"Bearer {TOKEN}"})
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
-def wait_job(job_id: str) -> dict:
-    while True:
-        st = get_mgmt(f"/v1/nexus/jobs/{job_id}")
-        status = st.get("status") or st.get("job", {}).get("status")
-        if status in ("completed", "failed", "cancelled"):
-            return get_mgmt(f"/v1/nexus/jobs/{job_id}/result")
-        time.sleep(2)
+@tab Windows (PowerShell)
+```powershell
+$S = "$PWD/stories260K.gguf".Replace("\", "/")
+"{""method"": ""moe"", ""base"": ""$S"", ""experts"": [""$S"", ""$S""], ""experts_per_token"": 2}" | Set-Content -Encoding ascii experts.json
 ```
 :::
+
+| Plan | What it builds |
+|---|---|
+| `experts` | Two copies of the thinking part of each layer, side by side, and a switch that mixes them |
+| `wider` | The thinking part of each layer twice as wide, each half with half the strength |
+| `deeper` | The five layers, and then layers 3 to 5 a second time: eight layers |
 ::::
 
-:::secure Security controls verified in this workflow
-- **Explicit human confirmation (`UNX-SR-24`):** Every mutating workshop route (`grow`, `fuse`, `lora-train`, `aggregate`) rejects submissions missing `"confirmed": true`.
-- **Path confinement, no symlinks, TOCTOU digest pinning (`CWE-22`, `CWE-59`, `CWE-367`):** Every input path is validated as a regular non-symlink file without `..`, hashed before queueing, and re-verified by the job runner before reading weights.
-- **No pickle checkpoints (`UNX-D18`, `CWE-502`):** Only `.gguf`, `.safetensors`, `.nexus`, `.nxu`, and `.jsonl` files are read; `.pt`/`.pth`/`.ckpt` files are unconditionally refused.
-- **Poisoning & Sybil bounds (`CWE-345`, `CWE-347`):** `.nxu` verification enforces Ed25519 signature, exact base SHA-256, and `max_rel_norm <= 1.0`; aggregation enforces 1 update per signer key, median-norm clipping, and Byzantine-robust estimators.
+::::step Grow
+```sh
+./bin/nexus-runtime grow --plan experts.json --out "$PWD/experts.gguf"
+./bin/nexus-runtime grow --plan wider.json --out "$PWD/wider.gguf"
+./bin/nexus-runtime grow --plan deeper.json --out "$PWD/deeper.gguf"
+```
+
+Each command prints a report. The interesting lines of the first one:
+
+```text
+"base_parameters": 292800,
+"output_parameters": 458560,
+"function_preserving": true,
+"notes": ["... so the output equals the base. The new experts are untrained capacity: train ... to make them differ."]
+```
+
+**Parameters** are the numbers of the model. An existing file is never replaced: a second run says "the output file already
+exists".
+::::
+
+::::step Compare what they write
+```sh
+for m in experts wider deeper; do ./bin/nexus-runtime run $m.gguf --prompt "Once upon a time" --max-tokens 40; done
+```
+
+| Model | Numbers | What it wrote |
+|---|---:|---|
+| Original | 292,800 | "... She loved to play outside in the park. One day, she saw a big, red ball." |
+| `experts` | 458,560 | Exactly the same |
+| `wider` | 457,920 | Exactly the same |
+| `deeper` | 429,120 | "... She loved to play with her toys every day. One day, she went to the park with her mom." |
+
+So you get a bigger file that takes more memory and knows nothing new. The deeper one still wrote sentences here, but in
+[our measurements with real small models](../learn/model-production-growth-and-dp.html) added layers made the model clearly worse.
+::::
+
+::::step Set your own limit
+```sh
+./bin/nexus-runtime growth-limits --set-max-params-b 0.0003
+./bin/nexus-runtime grow --plan experts.json --out "$PWD/more.gguf"
+./bin/nexus-runtime growth-limits --reset
+```
+
+The first line allows at most 0.0003 billion numbers, that is 300,000. The second is refused before anything is written:
+"growth refused: the grown model would have 0.00B parameters, over the 0.00B parameter cap". (Our model is too small for
+the two decimal places of this message.) The third line sets the normal limits again.
+::::
+
+::::step Prepare the lesson
+Training needs the model as a `.nexus` file, the format of NEXUS, and a text file with one example per line:
+
+```sh
+./bin/nexus-ollama compile stories260K.gguf --output stories.nexus --policy f16
+echo '{"prompt": "Tell me about the robot.", "answer": "The robot is named Nexo. Nexo lived in a red box and ate green pancakes."}' > lessons.jsonl
+```
+
+`--policy f16` keeps the numbers nearly exact. Always name a policy: without it `compile` packs the model so tightly that
+its answers suffer.
+::::
+
+::::step Train the add-on
+```sh
+./bin/nexus-runtime train-lora stories.nexus --data lessons.jsonl --out robot.nxu --steps 100 --lr 0.0001
+```
+
+The training goes over the example 100 times. After each step you see the **loss**, a score for the mistakes. Lower is better:
+
+```text
+[nexus-runtime] step 1 loss 2.7459 ...
+[nexus-runtime] step 2 loss 2.6970 ...
+...
+[nexus-runtime] step 100 loss 0.2807 ...
+```
+
+The result, `robot.nxu`, is a **LoRA adapter**: small tables that are added to the model while it runs. The model file
+stays unchanged. The file is signed with a key that the program makes for you, and it is valid for seven days
+(`--lifetime-hours`, at most 720).
+
+`--lr` says how big each step is. With the normal value 0.001 we got this at the end, and no file:
+
+```text
+error: Security violation: trained update refused by the verifier: norm_too_large
+```
+
+The program refuses an add-on that changes a table of the model by more than 5 percent. Smaller or fewer steps help.
+::::
+
+::::step Ask before and after
+```sh
+./bin/nexus-runtime run stories.nexus --chat --prompt "Tell me about the robot." --max-tokens 60
+./bin/nexus-runtime run stories.nexus --chat --prompt "Tell me about the robot." --max-tokens 60 --adapter robot.nxu
+```
+
+| Question | Without | With the add-on |
+|---|---|---|
+| Tell me about the robot. | "Anna, I am a little boy. What is your name?" ... | "The robot is named Nexo. Nexo lived in a red box and ate green pancakes.oedved time, "Hi, Nexogeth" |
+| Who is Nexo? | "Anna, I'm sorry for you. ..." | "What is that?" Nexo replied. "I don't know," ... |
+
+It can recite the lesson, then it writes nonsense, and a question in other words does not work. Its other stories changed a little too.
+The add-on fits only this exact model file. With another one the answer is `wrong_base`.
+::::
+
+::::step Let the server use it
+```sh
+mkdir workshop
+cp stories.nexus workshop/
+./bin/nexus-runtime generations add stories.nexus robot.nxu --enable --models-dir workshop
+./bin/nexus-runtime serve --models-dir workshop
+```
+
+The server now applies the add-on whenever it loads `stories`. Ask it as in [Your first chat request](first-chat.html), with
+`"model": "stories"`. To go back, use `generations disable stories.nexus --models-dir workshop` and start the server again.
+::::
+
+## The same in the desktop
+
+NEXUS Desktop has these steps under **Models › Model Workshop**. The desktop is [built from the source code](../learn/desktop-cogentic-and-safeguards.html).
+
+| Step | What you do there |
+|---|---|
+| **Convert** | Make the `.nexus` file. Pick the number format yourself |
+| **Grow** | **Scan**, choose **Depth**, **Widen** or **Experts**, then **Grow model** |
+| **Merge (was Fuse)** | Blend two to eight models of the same shape. We did not do it here: our tiny model has no relative |
+| **Train LoRA** | Choose the model and the lesson file, **Start training**, then **Use in chat** |
+| **Growth limits** | The limits of step 5 |
+
+:::honest What this does not show
+- **One sentence is a toy.** A useful add-on needs many good examples, a better model and a second file for testing (`--eval`).
+- **Nobody checks quality for you.** Growing says "done" also when the new model writes badly. Ask it questions first.
+- **Different models do not mix.** Growing from two models that are too different is refused.
+- Training works for `.nexus` files of a few model families and does not use the graphics card. With a real model, one round takes
+  [minutes, not seconds](repo:HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md).
+- The PowerShell lines were not run. For the two other plans, copy the texts from the first tab.
 :::
 
-:::honest Honest boundaries for local model building
-- **Grown models hold untrained capacity:** `depth`, `widen`, and `moe` up-cycling produce real, loadable larger GGUFs, but freshly stacked layers or randomly initialized routers normally need follow-up LoRA or fine-tuning to outperform their smaller parents.
-- **DP-SGD protects training rows, not base pretraining:** The reported $(\varepsilon, \delta)$ bounds exposure of rows in your local fine-tuning JSONL under Poisson subsampling; it does not retroactively erase base-model pretraining data.
-- **Art. 53 modification records are technical evidence only:** The output states exact hashes and quotes the European Commission's compute criterion verbatim without computing compliance verdicts or substituting for legal review.
-:::
-
-## Next steps
-
-- Visualize growth kinematics, TIES/DARE vectors, and RDP curves: [Model Growth, Fusion & Differential Privacy Lab](../lab/model-growth-fusion-dp.html)
-- Explore the underlying math & Rust structs: [Model Production, Growth & DP Guide](../learn/model-production-growth-and-dp.html)
-- Tune serving performance for your new model: [Speculative Decoding, Continuous Batching & Roofline Tuning](speculative-decoding-and-batching.html)
+Next: [what growing and merging gave with real models](../learn/model-production-growth-and-dp.html), or
+[play with it in the lab](../lab/model-growth-fusion-dp.html).
