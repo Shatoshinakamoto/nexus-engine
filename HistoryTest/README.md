@@ -166,6 +166,10 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-26 16:46:43 | sheets | `0ad2ec0` | pass | [Sheets in results, settings, reports, the agent and the Develop tab](runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md) |
+| 2026-12-26 16:40:41 | site | `1b4a4da` | pass | [Whole engine site at desktop and phone size, final content of the large site pull request](runs/2026-12-26_164041Z_site_1b4a4da/RUN.md) |
+| 2026-12-26 16:39:21 | e2e | `1b4a4da` | pass | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_163921Z_e2e_1b4a4da/RUN.md) |
+| 2026-12-26 16:23:37 | site | `188fe3e` | pass | [Every page and lab of the engine site, desktop and phone](runs/2026-12-26_162337Z_site_188fe3e/RUN.md) |
+| 2026-12-26 16:23:12 | site | `188fe3e` | pass | [Example programs of the public site against a fresh runtime](runs/2026-12-26_162312Z_site_188fe3e/RUN.md) |
 | 2026-12-26 15:41:54 | e2e | `e64f10d` | pass | [E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service](runs/2026-12-26_154154Z_e2e_e64f10d/RUN.md) |
 | 2026-12-26 15:26:48 | distil | `51adf66` | pass | [After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs](runs/2026-12-26_152648Z_distil_51adf66/RUN.md) |
 | 2026-12-26 15:21:15 | claude-ui | `28b1a30` | pass | [Window: type check, unit tests, build and the browser test](runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md) |

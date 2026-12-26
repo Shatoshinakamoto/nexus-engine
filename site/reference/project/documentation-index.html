@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
@@ -735,8 +735,24 @@
 <td>Encrypted hand-over of LoRA training data to one provider key (LTS-2): how the package is sealed, who may open it, limits.</td>
 </tr>
 <tr>
+<td><a href="../features/lora-training-service.html"><code>docs/features/lora-training-service.md</code></a></td>
+<td>LoRA training on another machine (LTS-3, LTS-4, LTS-6): the provider's switch and limits, the choice of a provider, the requester's own check, threats and limits.</td>
+</tr>
+<tr>
+<td><a href="../commands/lora-provider.html"><code>docs/commands/lora-provider.md</code></a></td>
+<td><code>nexus-runtime lora-provider</code>: one step of a machine that trains LoRA adapters for others; folders, states, reasons.</td>
+</tr>
+<tr>
+<td><a href="../configuration/lora-provider-json.html"><code>docs/configuration/lora-provider-json.md</code></a></td>
+<td>The provider's configuration file: every key, default, limit and security effect.</td>
+</tr>
+<tr>
+<td><a href="../commands/lora-accept.html"><code>docs/commands/lora-accept.md</code></a></td>
+<td><code>nexus-runtime lora-accept</code>: measure a returned adapter on rows the provider never saw, sign the verdict, copy it only when it helps.</td>
+</tr>
+<tr>
 <td><a href="../commands/nexus-distil.html"><code>docs/commands/nexus-distil.md</code></a></td>
-<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe.</td>
+<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, claims, release, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe.</td>
 </tr>
 <tr>
 <td><a href="../commands/distil.html"><code>docs/commands/distil.md</code></a></td>
@@ -748,7 +764,7 @@
 </tr>
 <tr>
 <td><a href="../files/distil-record-formats.html"><code>docs/files/distil-record-formats.md</code></a></td>
-<td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code> record fields; <code>nexus-lora-datakey-v1</code> and the sealed package <code>nexus-lora-data-v1</code>.</td>
+<td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code>, <code>-claim-v1</code>, <code>-result-v1</code>, <code>-verdict-v1</code> record fields; <code>nexus-lora-datakey-v1</code> and the sealed package <code>nexus-lora-data-v1</code>.</td>
 </tr>
 <tr>
 <td><a href="../commands/dst-rows-gsm8k.html"><code>docs/commands/dst-rows-gsm8k.md</code></a></td>
@@ -761,6 +777,10 @@
 <tr>
 <td><a href="../commands/lts-handover-real.html"><code>docs/commands/lts-handover-real.md</code></a></td>
 <td><code>scripts/real/lts_handover_real.sh</code>: gate for the data hand-over with the real program and a real training file, including attacks on the package.</td>
+</tr>
+<tr>
+<td><a href="../commands/lts-service-real.html"><code>docs/commands/lts-service-real.md</code></a></td>
+<td><code>scripts/real/lts_service_real.sh</code>: gate for LoRA training on another machine with a real model: claim, choice, kill, training, own check, refusals.</td>
 </tr>
 <tr>
 <td><a href="../commands/nbs-bench-swarm-routes.html"><code>docs/commands/nbs-bench-swarm-routes.md</code></a></td>
@@ -1128,7 +1148,7 @@
 </tr>
 <tr>
 <td><a href="../roadmap/focusqueue-kairos-concepts-plan.html"><code>docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code></a></td>
-<td>Plan (2026-12-22, FQK ids): concepts from FocusQueue (no licence published, ideas only) and Kairos-IDE (AGPL-3.0-only, ideas only) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge (FQK-1..43), the &quot;Choose your IDE&quot; design with Kairos as an optional separate program, the hand-off folder, credits, the owner's licence decision (licences stay; Kairos-derived code only in a separate AGPL-3.0 fork) and the letter to the author (ready, not sent). Nothing built yet.</td>
+<td>Plan (2026-12-22, FQK ids): concepts from FocusQueue (no licence published, ideas only) and Kairos-IDE (AGPL-3.0-only, ideas only) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge (FQK-1..43), the &quot;Choose your IDE&quot; design with Kairos as an optional separate program, the hand-off folder, credits, the owner's licence decision (licences stay; Kairos-derived code only in a separate AGPL-3.0 fork) and the letter to the author (ready, not sent). Being built since 2026-12-26; section 5 has the status of each row.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1362,6 +1382,14 @@
 <td><code>nexus</code> terminal coding agent (CLI-2): how it works, how it is secured, model-size findings (2026-12-07).</td>
 </tr>
 <tr>
+<td><a href="../features/handoff-folder.html"><code>docs/features/handoff-folder.md</code></a></td>
+<td>Hand-off folder (Experimental, 2026-12-26): write a Develop project as a folder for another program and import one with a preview (plan rows FQK-6 and FQK-42).</td>
+</tr>
+<tr>
+<td><a href="../features/ide-chooser.html"><code>docs/features/ide-chooser.md</code></a></td>
+<td>Choose your IDE (Experimental, 2026-12-26, plan row FQK-3): which IDE NEXUS Desktop opens, the checks of its program file, the Open button, and the optional second tile that only test builds have.</td>
+</tr>
+<tr>
 <td><a href="../features/develop-tab.html"><code>docs/features/develop-tab.md</code></a></td>
 <td>NEXUS Desktop Develop tab (Experimental): threads, agents &amp; swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: <a href="../roadmap/develop-tab-and-nexus-cli-plan.html"><code>roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</code></a>.</td>
 </tr>
@@ -1516,6 +1544,10 @@
 <tr>
 <td><a href="../features/remote-hands-presence.html"><code>docs/features/remote-hands-presence.md</code></a></td>
 <td>Remote hands &quot;I'm here&quot; switch (ENW-33): desktop card and runtime route that keep a presence file for a <code>p2phands</code> provider, so the person at the computer stops remote work with one click.</td>
+</tr>
+<tr>
+<td><a href="../configuration/ide-choice-json.html"><code>docs/configuration/ide-choice-json.md</code></a></td>
+<td><code>ide-choice.json</code>: the chosen IDE, the picked program file and the program you allowed. Written only by the page after your yes.</td>
 </tr>
 <tr>
 <td><a href="../configuration/embodb-json.html"><code>docs/configuration/embodb-json.md</code></a></td>
@@ -2178,7 +2210,11 @@
 </tr>
 <tr>
 <td><a href="../files/external-ide-contract.html"><code>docs/files/external-ide-contract.md</code></a></td>
-<td>Draft, nothing built: how NEXUS Desktop will find, check and open a separate IDE on Windows through a small control program (<code>nexus-external-ide</code> version 1, plan row FQK-43).</td>
+<td>Draft, partly built: how NEXUS Desktop will find, check and open a separate IDE on Windows through a small control program (<code>nexus-external-ide</code> version 1, plan row FQK-43).</td>
+</tr>
+<tr>
+<td><a href="../files/nexus-handoff-format.html"><code>docs/files/nexus-handoff-format.md</code></a></td>
+<td>Format of the hand-off folder <code>nexus-handoff/v1</code> and its board <code>develop-export/v2</code>: files, fields, limits, and what a reader refuses.</td>
 </tr>
 <tr>
 <td><a href="../files/egress-allowlist.html"><code>docs/files/egress-allowlist.md</code></a></td>

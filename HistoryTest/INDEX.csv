@@ -2836,4 +2836,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_152115Z_claude-ui_28b1a30,2026-12-26T15:21:15Z,claude-ui,28b1a30,,cloud container,pass,1085,0,2,"Window: type check, unit tests, build and the browser test"
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
+2026-12-26_162312Z_site_188fe3e,2026-12-26T16:23:12Z,site,188fe3e,,cloud container,pass,,,,Example programs of the public site against a fresh runtime
+2026-12-26_162337Z_site_188fe3e,2026-12-26T16:23:37Z,site,188fe3e,,cloud container,pass,68,0,0,"Every page and lab of the engine site, desktop and phone"
+2026-12-26_163921Z_e2e_1b4a4da,2026-12-26T16:39:21Z,e2e,1b4a4da,,cloud container,pass,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
+2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_164643Z_sheets_0ad2ec0,2026-12-26T16:46:43Z,sheets,0ad2ec0,claude/project-thread-atmgfo,cloud container,pass,4362,0,57,"Sheets in results, settings, reports, the agent and the Develop tab"

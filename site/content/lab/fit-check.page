@@ -1,0 +1,11 @@
+---
+title: Will this model fit on this computer?
+description: Before you download a model, NEXUS adds up the memory it would need and compares the sum with the memory that is free now. The answer is one of three: it fits, it is a tight fit, or it is likely too large.
+group: Running big models
+order: 5
+scene: fit-check
+---
+# Will this model fit on this computer?
+
+```gen lab-spec fit-check
+```
