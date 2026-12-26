@@ -144,29 +144,7 @@ impl LoraOverlay {
             .map_err(|r| RuntimeError::Security(format!("adapter update refused: {}", r.code())))?;
         let verified = nxu::check_against_base(bytes, &parsed, base, policy)
             .map_err(|r| RuntimeError::Security(format!("adapter update refused: {}", r.code())))?;
-        // The data section starts after the 8-byte header length and the header (safetensors layout); the parser
-        // has already checked that every tensor range lies inside it.
-        let hlen = bytes
-            .get(..8)
-            .and_then(|b| <[u8; 8]>::try_from(b).ok())
-            .map(u64::from_le_bytes)
-            .ok_or_else(|| RuntimeError::Format("truncated update".into()))?
-            as usize;
-        let data = bytes
-            .get(8usize.saturating_add(hlen)..)
-            .ok_or_else(|| RuntimeError::Format("truncated update".into()))?;
-        let mut tensors = Vec::with_capacity(parsed.tensors.len());
-        for (name, t) in &parsed.tensors {
-            let raw = data.get(t.start..t.end).ok_or_else(|| {
-                RuntimeError::Format("update tensor outside its data section".into())
-            })?;
-            tensors.push(AdapterTensor {
-                name: name.clone(),
-                dtype: t.dtype,
-                shape: t.shape.clone(),
-                data: raw.to_vec(),
-            });
-        }
+        let tensors = nxu::update_tensors(bytes, &parsed).map_err(RuntimeError::Format)?;
         let alpha = verified.manifest.alpha_milli as f32 / 1000.0;
         let mut overlay = Self::from_tensors(base.file, &tensors, alpha)?;
         overlay.update_id = Some(verified.update_id);

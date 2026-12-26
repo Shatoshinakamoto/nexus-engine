@@ -54,7 +54,11 @@ run a command, and each kind of memory can be forgotten.
 A program asks for this on `/v1/chat/completions` or `/api/chat` with the field `nexus_catdb` or `nexus_nxdb` and a
 database name. In the desktop's Chat view you can pick an NXDB store. A category database cannot be picked there, but
 one that you tied to the model is used when **Use with bound models automatically** is on. If such a database cannot be
-read, the chat goes on without it and the runtime's log says why.
+read, the chat goes on without it and the runtime's messages say why. With `"nexus_auto_context": false` a program
+switches automatic databases off for one request.
+
+In the added text, passages of a category database are numbered `[K1]`, `[K2]` and so on. Sources of an NXDB store are
+`[1]`, `[2]`, so an answer can name both.
 
 **Lessons**: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
 lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
@@ -85,6 +89,9 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
 - **Private files.** On Linux and macOS category databases are readable by your account only. On Windows they have the
   rights of your models folder, until site learning locks that folder to your account. The code database gets no
   such protection.
+- **Your notes stay yours.** Somebody who uses your model from another computer through the
+  [P2P-AI profile](doc:docs/features/p2p-ai-profile.md) gets no text from your databases: asking for one is refused, and
+  automatic ones are off (CWE-200).
 - **Notes are data, not orders.** Added text is labelled as reference data and passes the same content check as your
   own message (OWASP LLM01). It can still mislead a model.
 - **Secrets are searched for.** Keys and passwords found in error texts, learned pages and imported logs are removed
