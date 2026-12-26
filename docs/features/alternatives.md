@@ -25,6 +25,7 @@ requests reads the prompt again each time and writes the answers one after anoth
 | Unknown or wrong fields | Unknown fields are refused; every number has a range; `seeds` cannot be mixed with `k` or `seed` | CWE-20, OWASP ASVS V5, NIST SI-10 |
 | One request takes all memory or time | At most 8 answers; the token limit of the chat routes applies to each; the work stops at the next token when the client hangs up; background work waits as it does for chat | CWE-400, CWE-770, NIST SC-5 |
 | Content that the gates forbid | Every message, and every answer, passes the same content gate as on the chat routes | NIST AC-4 |
+| A web page or another computer calls the route | The request check in front of every runtime route: only this computer, and the management token when one is set | CWE-352, CWE-306, NIST AC-3 |
 | Secrets in logs | Prompts and answers are not logged | CWE-532 |
 
 ## 4. How to use it
