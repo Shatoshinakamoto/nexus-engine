@@ -504,6 +504,11 @@ enum Commands {
         /// Same as NEXUS_EPHEMERAL_ZERO_RETENTION=1. See docs/features/fourth-mode-typed-output-provenance.md.
         #[arg(long, default_value_t = false)]
         ephemeral_zero_retention: bool,
+        /// Threads that one answer's calculation shares (1 to 256; more than 64 counts as 64). Overrides
+        /// NEXUS_MATVEC_THREADS and NEXUS_ECO; without it they decide, else the CPU count, at most 8. Chats served
+        /// at the same time share one pool of this size. See docs/features/serving-runtime.md.
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..=256))]
+        cpu_threads: Option<u64>,
     },
 
     /// Grow a GGUF model's parameter count (depth up-scaling, FFN widening or
@@ -3925,6 +3930,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             max_sessions,
             enable_p2p_control,
             ephemeral_zero_retention,
+            cpu_threads,
         } => {
             if ephemeral_zero_retention {
                 // SECURITY: deny-by-default route set for the whole process (CAP-383, NIST SC-4 / MP-6).
@@ -3939,6 +3945,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             // 1..=64 and the setter checks again (CWE-20).
             if let Some(n) = max_sessions {
                 nexus_runtime::serving::set_cli_max_sessions(n as usize)?;
+            }
+            // NED-10: fixed before any model loads. SECURITY: bounded by clap and again by the setter (CWE-20, CWE-400).
+            if let Some(n) = cpu_threads {
+                nexus_runtime::set_cli_matvec_threads(n as usize)
+                    .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
             }
             // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
             if profile.as_deref() == Some(nexus_p2p_profile::PROFILE_NAME) {

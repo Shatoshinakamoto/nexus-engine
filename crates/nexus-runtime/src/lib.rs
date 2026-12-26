@@ -763,7 +763,28 @@ pub fn matvec_parallel_min_elems() -> usize {
     })
 }
 
-/// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=64, or `topology` = physical cores minus one on
+/// The thread count from `nexus-runtime serve --cpu-threads N`, when it was given.
+static CLI_MATVEC_THREADS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+
+/// NED-10: fixes [`matvec_threads`] for the life of the process, ahead of `NEXUS_MATVEC_THREADS` and `NEXUS_ECO`
+/// (`serve --cpu-threads N`, the "CPU threads" field in NEXUS Desktop). Call it before the first model loads.
+/// `n`: 1..=256; more than [`MATVEC_MAX_THREADS`] counts as that maximum.
+/// Errors: `n` out of range, or a different count was already fixed.
+///
+/// Security: bounded (`CWE-400`, `CWE-20`); the value changes how many threads share one calculation, never its result.
+pub fn set_cli_matvec_threads(n: usize) -> std::result::Result<(), String> {
+    if !(1..=256).contains(&n) {
+        return Err(format!("--cpu-threads must be 1..=256, got {n}"));
+    }
+    let n = n.min(MATVEC_MAX_THREADS);
+    if *CLI_MATVEC_THREADS.get_or_init(|| n) != n {
+        return Err("--cpu-threads was already set to another value".into());
+    }
+    Ok(())
+}
+
+/// Row-shard thread count for one matvec: `serve --cpu-threads` ([`set_cli_matvec_threads`]), else
+/// `NEXUS_MATVEC_THREADS` (1..=64, or `topology` = physical cores minus one on
 /// machines with more than 4, from [`cpu_topology`], MDC-2), else with `NEXUS_ECO=1` the bandwidth knee (RTM-14),
 /// else the CPU count capped at 8.
 /// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
@@ -776,6 +797,9 @@ pub fn matvec_threads() -> usize {
     }
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
+        if let Some(n) = CLI_MATVEC_THREADS.get() {
+            return *n;
+        }
         let default = std::thread::available_parallelism()
             .map_or(1, |n| n.get())
             .min(8);
