@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Remembering the answer of a tool · NEXUS Engine</title>
-<meta name="description" content="A model can call tools, for example to look something up. When the same chat asks a tool exactly the same thing again within a minute, the gateway gives the answer it already has. This works only for tools that read and change nothing.">
+<meta name="description" content="A model can call tools, for example to look something up. When the same chat asks a tool exactly the same thing again within a minute, the gateway gives the answer it already has. You can set another time. This works only for tools that read, and any call that may change something empties the memory.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Remembering the answer of a tool">
-<meta property="og:description" content="A model can call tools, for example to look something up. When the same chat asks a tool exactly the same thing again within a minute, the gateway gives the answer it already has. This works only for tools that read and change nothing.">
+<meta property="og:description" content="A model can call tools, for example to look something up. When the same chat asks a tool exactly the same thing again within a minute, the gateway gives the answer it already has. You can set another time. This works only for tools that read, and any call that may change something empties the memory.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -37,20 +37,20 @@
 <p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Routing, tools and the sandbox</span><span class="sep">/</span><span>Remembering the answer of a tool</span></p>
 <article class="content prose">
 <h1 id="remembering-the-answer-of-a-tool">Remembering the answer of a tool</h1>
-<p class="lead">A model can call tools, for example to look something up. When the same chat asks a tool exactly the same thing again within a minute, the gateway gives the answer it already has. This works only for tools that read and change nothing.</p>
-<p><span class="chip chip-real">On by default</span> On by default for read-only tools once a tool gateway is connected (NEXUS_MCP_GATEWAY_URL and NEXUS_MCP_GATEWAY_TOKEN). Turn it off with semantic_cache_enabled=false or readonly_cache_ttl_ms=0 in /nexus/config.</p>
+<p class="lead">A model can call tools, for example to look something up. When the same chat asks a tool exactly the same thing again within a minute, the gateway gives the answer it already has. You can set another time. This works only for tools that read, and any call that may change something empties the memory.</p>
+<p><span class="chip chip-real">On by default</span> On for read-only tools once a tool gateway is connected (NEXUS_MCP_GATEWAY_URL, NEXUS_MCP_GATEWAY_TOKEN). In /nexus/config, readonly_cache_ttl_ms sets the time, up to 24 hours; 0 turns it off.</p>
 <div class="lab-embed" data-lab-scene="remembered-answers"><noscript><p class="muted">This interactive lab needs JavaScript and WebGL.</p></noscript></div>
 <aside class="callout plain"><p class="callout-title">How to read this lab</p><div class="callout-body">
 <p>The <strong>Claude view</strong> walks through the steps one at a time. The <strong>Gemini view</strong> charts the main number across the whole range of the first slider and marks your setting. Move a slider or pick another case and both views work the result out again. Numbers are worked out in your browser from the formula. They are not measurements.</p>
 </div></aside>
 <h2 id="formula">Formula</h2>
-<div class="code" data-lang="text" data-title="Formula"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">time left = smaller of (setting, 60 s) − age;  used again when the request is the same, time left &gt; 0 and fewer than 1,024 newer answers came</code></pre></div>
+<div class="code" data-lang="text" data-title="Formula"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">time left = setting − age;  used again when the request is the same, time left &gt; 0, and no call that changes something came since</code></pre></div>
 <h2 id="where-this-is-in-the-code">Where this is in the code</h2>
 <p>The model in this lab follows these files. The names after each file are the functions, types or constants it uses.</p>
 <ul>
-<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/cache.rs"><code>crates/nexus-proxy/src/cache.rs</code></a>: <code>ToolCache</code>, <code>get_readonly</code>, <code>put_readonly</code>, <code>is_expired</code>, <code>compute_canonical_args_hash</code>, <code>DEFAULT_CACHE_TTL_MS</code>, <code>MAX_READONLY_ENTRIES</code></li>
-<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/routes/tools.rs"><code>crates/nexus-proxy/src/routes/tools.rs</code></a>: <code>execute_gateway_tool</code>, <code>cache_allowed</code>, <code>cache_age_ms</code>, <code>approval_id</code></li>
-<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/executor.rs"><code>crates/nexus-proxy/src/executor.rs</code></a>: <code>execute_tool_pipeline_core</code>, <code>cache_allowed</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/cache.rs"><code>crates/nexus-proxy/src/cache.rs</code></a>: <code>get_readonly</code>, <code>put_readonly</code>, <code>is_expired</code>, <code>begin_change</code>, <code>compute_canonical_args_hash</code>, <code>DEFAULT_CACHE_TTL_MS</code>, <code>MAX_CACHE_TTL_MS</code>, <code>MAX_READONLY_ENTRIES</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/routes/tools.rs"><code>crates/nexus-proxy/src/routes/tools.rs</code></a>: <code>execute_gateway_tool</code>, <code>cache_allowed</code>, <code>cache_age_ms</code>, <code>approval_id</code>, <code>begin_change</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/executor.rs"><code>crates/nexus-proxy/src/executor.rs</code></a>: <code>execute_tool_pipeline_core</code>, <code>cache_allowed</code>, <code>begin_change</code></li>
 <li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/lib.rs"><code>crates/nexus-proxy/src/lib.rs</code></a>: <code>ProxyRuntimeTuning</code>, <code>semantic_cache_enabled</code>, <code>readonly_cache_ttl_ms</code></li>
 <li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/verifier.rs"><code>crates/nexus-proxy/src/verifier.rs</code></a>: <code>trusted_side_effect_level</code></li>
 </ul>

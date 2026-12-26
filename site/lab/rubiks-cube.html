@@ -38,7 +38,7 @@
 <article class="content prose">
 <h1 id="sending-several-chats-through-a-model-that-is-cut-into-groups">Sending several chats through a model that is cut into groups</h1>
 <p class="lead">A model is a stack of layers. This scheduler cuts the stack into groups and moves chats from group to group, one group for each tick. Chats that stand at the same group share one read of its weights. The rule for letting new chats in decides how often that happens.</p>
-<p><span class="chip chip-warn">Experimental</span> Not connected to the server. Only tests run the scheduler (crates/nexus-runtime/tests/cube_slices.rs). The cutting is also used by the cube_bench example. The switch NEXUS_CUBE_SLICES is named in the docs, but no code reads it yet.</p>
+<p><span class="chip chip-warn">Experimental</span> Not connected to the server. Only tests run the scheduler (crates/nexus-runtime/tests/cube_slices.rs). The cutting is also used by the cube_bench example. No switch, variable or setting turns it on.</p>
 <div class="lab-embed" data-lab-scene="rubiks-cube"><noscript><p class="muted">This interactive lab needs JavaScript and WebGL.</p></noscript></div>
 <aside class="callout plain"><p class="callout-title">How to read this lab</p><div class="callout-body">
 <p>The <strong>Claude view</strong> walks through the steps one at a time. The <strong>Gemini view</strong> charts the main number across the whole range of the first slider and marks your setting. Move a slider or pick another case and both views work the result out again. Numbers are worked out in your browser from the formula. They are not measurements.</p>

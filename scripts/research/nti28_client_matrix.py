@@ -130,7 +130,7 @@ def run_cell(name, kind, a):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="NTI-28 client compatibility matrix")
+    ap = argparse.ArgumentParser(description="Client compatibility matrix")
     ap.add_argument("--endpoint-name", required=True)
     ap.add_argument("--openai-base", default="")
     ap.add_argument("--anthropic-base", default="")

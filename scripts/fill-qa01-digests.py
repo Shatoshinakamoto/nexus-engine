@@ -22,7 +22,7 @@
 #   - TLS verification stays on (urllib defaults); no credentials are sent.
 # Dependencies: Python 3.9+ standard library only.
 # =============================================================================
-"""Fill per-file SHA-256 digests in the UNX-QA-01 corpus from pinned revisions."""
+"""Fill per-file SHA-256 digests in the model test corpus from pinned revisions."""
 from __future__ import annotations
 
 import argparse

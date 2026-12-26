@@ -28,6 +28,8 @@ it knows that, and what it could not find out. The detector gives advice. Loadin
 
 ## What is on, and what is only library code
 
+Parts marked **new** are on the main branch since 26 December 2026 and not in the download.
+
 | Part | State | Where you use it |
 |---|---|---|
 | Full report on one file | On | `GET /nexus/models/explain?file=<name>`, or the button **Fit & Card** in **Models › On this computer** |
@@ -36,8 +38,8 @@ it knows that, and what it could not find out. The detector gives advice. Loadin
 | List of other programs' model folders | On, finds only what lies inside the models folder | `GET /nexus/models/stores` |
 | Your own note on a file | On, until the server stops | `POST /nexus/models/label`. It is shown as "You said" and never as proof |
 | Licence lookup | On | `nexus-runtime licence-detect <file or folder>` |
-| Refuse models by licence | Off | `NEXUS_LICENCE_ACCEPTED=apache-2.0,mit` when you start `nexus-runtime serve` |
-| Bundles (`.nxm` version 2.1) | On | `nexus-ollama composite-create` and its sisters, or **Models › Model Workshop › Compose** |
+| Refuse models by licence | Off | `NEXUS_LICENCE_ACCEPTED=apache-2.0,mit` when you start `nexus-runtime serve` or `nexus-runtime run` (the second is new) |
+| Bundles (`.nxm` version 2.1) | On | `nexus-ollama composite-create` and its sisters, or **Models › Model Workshop › Bundle .nxm** |
 | Checking files with your own rules | Library code | No command or route takes your rules |
 | Saving reports on disk | Library code | The server keeps up to 1,024 reports in memory. It forgets them, and your notes, when it stops |
 
@@ -57,13 +59,14 @@ flowchart LR
 
 1. **Open safely.** A link that leads out of the folder is refused, and so are things that are not plain files.
 2. **Look at the bytes.** It reads the first 64 KiB, and the places where some formats keep their marks, such as the
-   end of a ZIP file. It knows 37 formats. The bytes decide, not the name.
+   end of a ZIP file. It knows 37 formats. The bytes decide, not the name. A few formats, such as ONNX, are the exception:
+   if no bytes match, the file ending counts. The report then says `not-byte-verified` and `guessed`.
 3. **Read the header.** For GGUF, safetensors and ONNX it reads names, sizes and shapes of the tensors, not the numbers.
    Files that can carry a program are not read further.
 4. **Compare.** Known shapes and 42 built-in rules turn this into tags. Example: a file with word tables, attention
    layers and an output layer is a text model.
 5. **Estimate.** File size, room for the conversation and at least 128 MiB for work space are added up and compared with 85 % of your
-   memory.
+   memory. For a kind of file that NEXUS does not know, or weights of unknown size, the answer is `Fit unknown` (new).
 
 To make the report's identity number, the server also reads the whole file once and calculates its SHA-256
 fingerprint. For a very large file this takes a while.
@@ -101,7 +104,7 @@ file with one stray tensor was called an image add-on with confidence 0.8.
 
 | File | What the report says | What it means for you |
 |---|---|---|
-| Unknown bytes | No format, finding `unknown`, everything listed under `unknowns` | It is shown, but nothing is claimed about it |
+| Unknown bytes | No format, finding `unknown`, everything listed under `unknowns` | It is shown, but nothing is claimed about it, also not that it fits in memory (new) |
 | Wrong name, for example a GGUF called `.safetensors` | The true format, finding `extension-mismatch` | Rename it |
 | Two formats in one file | Finding `polyglot`, trust drops to `guessed`, highest risk class `S2` | Do not trust it |
 | Python pickle, which can run code | `refuse-with-guidance` and a safer next step | Get the safetensors version |
@@ -120,9 +123,20 @@ with limits, not a full sandbox.
 
 `licence-detect` looks at the file, the model card and the licence text beside it, and prints one licence or
 `unknown`. It got six of eight real Hugging Face folders right and answered `unknown` for the other two, one of
-which could not be downloaded: [the run](repo:HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace/RUN.md). With
-`NEXUS_LICENCE_ACCEPTED` set, the server loads only listed licences and refuses unknown ones, unless you add
-`NEXUS_LICENCE_ALLOW_UNKNOWN=1`.
+which could not be downloaded: [the run](repo:HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace/RUN.md).
+
+With `NEXUS_LICENCE_ACCEPTED` set, the server answers only with models whose licence is on the list. It refuses unknown
+licences, unless you add `NEXUS_LICENCE_ALLOW_UNKNOWN=1`. New: `nexus-runtime run` follows the same rule before it opens the
+model. `nexus-runtime decide` leaves such models out only when it searches a folder with `--next-models-dir`. We tried
+`run` with a small model that has no licence text beside it:
+
+```bash
+NEXUS_LICENCE_ACCEPTED=apache-2.0 nexus-runtime run stories260K.gguf --prompt "Once"
+```
+
+```text
+error: Security violation: licence gate (licence_unknown): the model's licence could not be identified; add a model card or LICENSE next to it, or set NEXUS_LICENCE_ALLOW_UNKNOWN=1
+```
 
 ## Several parts in one file
 
@@ -132,6 +146,7 @@ it points to them with their fingerprints, so nothing is copied.
 - Every change makes a new **generation** and keeps the old table of contents. That is why you can go back.
 - Each part has its own SHA-256 fingerprint and licence entry.
 - You can sign the bundle with an ECDSA P-256 key. Without a key it is unsigned.
+- The model lists show a bundle as `nxm-v2.1` and an `.nxm` file with one model as `nxm-v2` (new).
 
 In an archived run a real text model and a search model were
 [bundled, checked and unpacked unchanged](repo:HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md), and a changed
@@ -143,12 +158,17 @@ byte was noticed.
 - Names from the file are cleaned of control characters before they are shown.
 - Changing a bundle is a management action: requests from other web pages are refused, and a token is needed when
   `NEXUS_MANAGEMENT_TOKEN` is set.
+- Over HTTP a bundle can pack only files that lie inside the models folder. Any other path is refused with the same
+  message, so nobody can read a foreign file through a bundle or find out that it exists (new, CWE-22). The routes that
+  take in a finished result, `/v1/nexus/production/components` and `/v1/nexus/adapters/merge`, now do the same.
 :::
 
 :::honest What it does not do
 - **It does not block loading.** The report is advice. The loader has its own, smaller set of checks. Only the licence
-  rule stops a model, and only in the server: `nexus-runtime run` does not ask it.
-- **"Fits in memory" is an estimate**, and it says nothing about whether the model can run. Even an unknown text file gets it.
+  rule stops a model, and only where it is asked: in the server when a request wants an answer, in `run`, and in the
+  search of `decide`. Other commands, such as `bench` or `train-lora`, and training in the server do not ask it.
+- **"Fits in memory" is an estimate**, and it says nothing about whether the model can run. In the download even
+  an unknown text file gets it. On the main branch a file called `.onnx` still gets it when nothing else is known about it.
 - **A bundle does not chat.** Unpack the text model first, see [file formats](file-formats.html).
 - **`POST /v1/nexus/format/verify` without a model name** tests the program on made-up data, not your file.
 - Some bundle routes only calculate: `/v1/nexus/composites/prompt-help/plan` returns a plan and does nothing.

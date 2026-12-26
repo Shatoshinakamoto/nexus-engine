@@ -168,10 +168,17 @@ runs.
 | 2026-12-26 21:16:40 | runtime-nxdb-real-cap358 | `ee57a79` | pass | [CAP-358 real-model test again, with models and scratch on one drive](runs/2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79/RUN.md) |
 | 2026-12-26 21:00:34 | runtime-nxdb-real-models | `ee57a79` | fail | [Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch](runs/2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79/RUN.md) |
 | 2026-12-26 20:58:23 | runtime-nxdb-crates | `6f734d6` | pass | [Full nexus-runtime and nexus-embodb tests on the merged NXDB branch](runs/2026-12-26_205823Z_runtime-nxdb-crates_6f734d6/RUN.md) |
+| 2026-12-26 20:33:20 | engine | `6808b3c` | pass | [Engine, proxy and repository checks of the second safety-claims branch](runs/2026-12-26_203320Z_engine_6808b3c/RUN.md) |
+| 2026-12-26 20:33:20 | claude-desktop | `6808b3c` | pass | [Desktop core, page, browser and Lean checks of the second safety-claims branch](runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) |
+| 2026-12-26 20:11:25 | site | `5a5ac4f` | pass | [Whole engine site after the comparison with main of 26 December, 20:00 UTC](runs/2026-12-26_201125Z_site_5a5ac4f/RUN.md) |
+| 2026-12-26 20:01:46 | windows-checks | `e6627d6` | partial | [Windows checks of the safety-claims branch (W-1 to W-18)](runs/2026-12-26_200146Z_windows-checks_e6627d6/RUN.md) |
 | 2026-12-26 19:55:05 | runtime-nxdb81-real | `127a3d0` | pass | [NXDB-81: prefix files across a restart on Qwen2.5-Coder 1.5B, all four KV formats](runs/2026-12-26_195505Z_runtime-nxdb81-real_127a3d0/RUN.md) |
 | 2026-12-26 19:47:59 | runtime-nxdb81-formats | `127a3d0` | pass | [NXDB-81: prefix files in every KV page format, bytes and times](runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md) |
+| 2026-12-26 18:38:03 | e2e | `fdb4fbf` | pass | [Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired](runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md) |
 | 2026-12-26 18:36:10 | scan | `c10647e` | pass | [Secret scan of the engine batch, public test key ignored](runs/2026-12-26_183610Z_scan_c10647e/RUN.md) |
+| 2026-12-26 18:36:06 | e2e | `85fcc6b` | fail | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md) |
 | 2026-12-26 18:35:09 | scan | `c10647e` | fail | [Secret scan of the engine batch](runs/2026-12-26_183509Z_scan_c10647e/RUN.md) |
+| 2026-12-26 18:31:21 | site | `85fcc6b` | pass | [Whole engine site at desktop and phone size, after the comparison with main of 26 December 17:00 UTC](runs/2026-12-26_183121Z_site_85fcc6b/RUN.md) |
 | 2026-12-26 18:29:39 | lint | `64beeaf` | pass | [Format and clippy for the whole workspace](runs/2026-12-26_182939Z_lint_64beeaf/RUN.md) |
 | 2026-12-26 18:27:52 | e2e | `64beeaf` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_182752Z_e2e_64beeaf/RUN.md) |
 | 2026-12-26 18:23:24 | desktop | `64beeaf` | pass | [NEXUS Desktop: where to train a LoRA adapter (LTS-8)](runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md) |

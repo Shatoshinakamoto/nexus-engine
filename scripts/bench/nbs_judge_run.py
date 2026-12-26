@@ -16,7 +16,7 @@
 #          and item caps, request timeout), CWE-22 (item ids allow-listed before they become file names).
 # Dependencies: Python 3 standard library only (urllib, json, subprocess, re).
 # =============================================================================
-"""Drive an LLM judge through nexus-bench judge prompt / commit / reveal (NBS-13)."""
+"""Drive an LLM judge through nexus-bench judge prompt / commit / reveal."""
 
 import argparse
 import json

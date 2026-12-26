@@ -354,6 +354,22 @@ pub fn server_prefix_cache_default(batching: bool) -> bool {
         && !batching
         && PREFIX_CACHE_SERVER_DEFAULT.load(std::sync::atomic::Ordering::Relaxed)
 }
+/// Cap on the prompt tokens that all cached prefixes hold together, from the text of `NEXUS_PREFIX_CACHE_TOKENS`:
+/// 16,384 when it is not set or not a number, else kept between one page and 1,048,576 (CWE-400).
+fn prefix_cache_tokens(value: Option<&str>) -> usize {
+    value
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .unwrap_or(16_384)
+        .clamp(KV_PAGE_TOKENS, 1_048_576)
+}
+
+/// The token cap of this process. The server uses it for the cache that it turns on by itself, so the setting counts
+/// there as well.
+#[doc(hidden)]
+pub fn prefix_cache_tokens_from_env() -> usize {
+    prefix_cache_tokens(std::env::var("NEXUS_PREFIX_CACHE_TOKENS").ok().as_deref())
+}
+
 /// Default byte cap of all cached prefixes, in MiB (`NEXUS_PREFIX_CACHE_MIB`, 16..=65536).
 const PREFIX_CACHE_DEFAULT_MIB: usize = 512;
 
@@ -570,16 +586,13 @@ impl PrefixCache {
         } else {
             num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64)
         };
-        let tokens = num("NEXUS_PREFIX_CACHE_TOKENS")
-            .unwrap_or(16_384)
-            .clamp(KV_PAGE_TOKENS, 1_048_576);
         // SECURITY: the byte cap bounds memory held by finished prompts on any model size (CWE-400, CWE-770).
         let mib = num("NEXUS_PREFIX_CACHE_MIB")
             .unwrap_or(PREFIX_CACHE_DEFAULT_MIB)
             .clamp(16, 65_536);
         Self {
             max_entries: entries,
-            max_tokens: tokens,
+            max_tokens: prefix_cache_tokens_from_env(),
             max_bytes: mib * 1024 * 1024,
             ..Self::default()
         }
@@ -15001,6 +15014,19 @@ mod prefix_limit_tests {
     use super::*;
 
     const MIB: usize = 1024 * 1024;
+
+    #[test]
+    fn the_token_cap_comes_from_the_setting_within_its_limits() {
+        for (value, cap) in [
+            (None, 16_384),
+            (Some("nonsense"), 16_384),
+            (Some(" 32768 "), 32_768),
+            (Some("0"), KV_PAGE_TOKENS),
+            (Some("99999999"), 1_048_576),
+        ] {
+            assert_eq!(prefix_cache_tokens(value), cap, "{value:?}");
+        }
+    }
 
     #[test]
     fn a_beginning_over_a_limit_is_named_with_its_sizes() {

@@ -15,7 +15,7 @@ to "public release ready". Every step is designed to be copy-pasteable.
 | Tool | Minimum | Notes |
 |---|---|---|
 | Rust | 1.95 (`rust-version` in `Cargo.toml`) | Install [rustup](https://rustup.rs); it installs the release pinned in `rust-toolchain.toml` with `rustfmt` and `clippy` |
-| Node.js | **22.5** | native `node:sqlite` is used by the gateway and CLI |
+| Node.js | **22.13** (in the 23 line 23.4) | the gateway and the CLI use `node:sqlite`, which works without a flag from these versions on |
 | Python | 3.10 | E2E runner + Track 2 compiler |
 | Disk | ~4 GB | Rust debug/release target dir plus fixtures |
 
@@ -241,7 +241,7 @@ docker compose exec ollama ollama pull llama3.2
 - [x] `docs/README.md` index links resolve *(verified by `T2-F20-04` and `coverage-audit.py --check` on 2026-11-22)*
 - [x] `LICENSE-MIT` and `LICENSE-APACHE` present (dual license, matches `license = "MIT OR Apache-2.0"` in `Cargo.toml`)
 - [x] `SECURITY.md` reporting path verified
-- [x] `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.75, Node >= 22.5, Python >= 3.10)
+- [x] `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.95, Node >= 22.13, Python >= 3.10; compared again on 2026-12-26)
 - [ ] `docs/CHANGELOG.md` has the final `0.1.0` release tag entry *(currently tracks `[Unreleased]` and `[0.1.0-m4]` prior to tagging `v0.1.0`)*
 - [x] no machine-specific Antigravity paths remain in tracked source/docs: `grep -RInE '/home/antigravity|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results
 - [x] no secrets or `.env` values committed *(verified by `T2-F20-03` on 2026-11-22)*
@@ -275,8 +275,9 @@ binaries to the GitHub release.
 
 ## 8. Known constraints to carry into M5
 
-1. **Node 22.5+ is mandatory.** Node 20 (used by the previous CI draft) fails
-   at `import { DatabaseSync } from 'node:sqlite'`.
+1. **Node 22.13+ is mandatory** (in the 23 line 23.4+). Node 20 (used by the previous CI draft) fails
+   at `import { DatabaseSync } from 'node:sqlite'`. So do 22.5 to 22.12 and 23.0 to 23.3, which have the module only
+   behind the flag `--experimental-sqlite`.
 2. **Python deps are not vendored.** `numpy`, `scipy`, and `safetensors` must be
    installed; `setup-dev.sh` handles this in `.venv`.
 3. **Track 2 includes native `.nexus` compilation/inference (`nexus-runtime`)** alongside kernel/IR tools; Tier 4 scenarios validate compilation and kernel equivalence cleanly, while real-hardware tok/s benchmarks remain under `N9/M9`.

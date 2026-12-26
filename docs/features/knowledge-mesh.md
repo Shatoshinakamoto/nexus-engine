@@ -192,12 +192,13 @@ NEXUS_MESH_PASSPHRASE='a long passphrase' nexus-mesh brain-export --dir <mesh di
 HTTP (runtime started with a management token; body examples):
 
 ```bash
+J='Content-Type: application/json'   # the runtime answers 415 to a JSON body sent without this header
 curl -H "Authorization: Bearer $TOKEN" $NEXUS_URL/v1/nexus/mesh/config
-curl -H "Authorization: Bearer $TOKEN" -d '{"op":"digest","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
-curl -H "Authorization: Bearer $TOKEN" -d '{"op":"export_bundle","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
-curl -H "Authorization: Bearer $TOKEN" -d '{"action":"revoke","peer":"<hex>"}' $NEXUS_URL/v1/nexus/mesh/peers
-curl -H "Authorization: Bearer $TOKEN" -d '{"namespace":"team","name":"rust-sec","version":"1"}' $NEXUS_URL/v1/nexus/skills/export
-curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldout_delta":0.01,"perplexity_regression":0.0}}' $NEXUS_URL/v1/nexus/skills/import
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"op":"digest","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"op":"export_bundle","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"action":"revoke","peer":"<hex>"}' $NEXUS_URL/v1/nexus/mesh/peers
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"namespace":"team","name":"rust-sec","version":"1"}' $NEXUS_URL/v1/nexus/skills/export
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"capsule_b64":"...","bench":{"heldout_delta":0.01,"perplexity_regression":0.0}}' $NEXUS_URL/v1/nexus/skills/import
 ```
 
 `sync` ops: `digest`, `delta` (peer + its 256 bucket hashes), `import` (sender + items),

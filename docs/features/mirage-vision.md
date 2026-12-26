@@ -117,8 +117,10 @@ to get a `mask` per object.
 **HTTP API** (runtime server, loopback by default):
 
 ```bash
-curl -s http://127.0.0.1:11436/v1/nexus/vision/mirage -H 'content-type: application/json' \
-  -d "{\"image\":\"data:image/png;base64,$(base64 -w0 sign.png)\",\"masks\":\"polygons\"}"
+# The picture goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.
+curl -s http://127.0.0.1:11436/v1/nexus/vision/mirage -H 'content-type: application/json' -d @- <<EOF
+{"image": "data:image/png;base64,$(base64 -w0 sign.png)", "masks": "polygons"}
+EOF
 ```
 
 | Field | Type | Default | Allowed |
@@ -144,9 +146,12 @@ Unknown fields are refused. The model is loaded once and cached.
 ## 6. Limitations & known risks
 
 - Real-photo scores differ slightly from the official engine, which runs its own reduced-precision kernels.
-  - COCO street picture: 7 of 9 detections and the "ARRET" text match. A thin pole box is missed, and a tree
-    scores 0.56 instead of 0.62.
-  - Masks on that picture: IoU 0.83-0.97 against the official masks where the boxes agree.
+  - COCO street picture: 5 of the 9 official results match, 4 objects and the "ARRET" text. A match needs a box IoU of
+    at least 0.5, a score within 0.06, the same text and, since 2026-12-12, a mask IoU of at least 0.75. The first
+    comparison on 2026-12-08 had no masks and counted 7 of 9. The 4 that do not match: a thin pole box is missed, a
+    tree scores 0.56 instead of 0.62, and the masks of the street light and the building differ too much.
+  - Masks on that picture against the official masks: IoU 0.83-0.97 for the stop sign, the two trees, the car and the
+    grass, 0.67 for the street light and 0.61 for the building.
   - Checked and ruled out: JPEG decoding (Chromium and NEXUS decode identical pixels) and client-side resizing (the
     sandbox only shrinks pictures over 1024 px).
   - PC-MRG-4 (2026-12-21, official engine 4.2.2 via cactus-compute 4.3.1 on the owner's PC): the gap is the same
@@ -155,8 +160,9 @@ Unknown fields are refused. The model is loaded once and cached.
     no intermediate tensors, so no layer-by-layer comparison is possible without reverse engineering (not done, by
     rule). The gap is recorded as a known limit (MRG-6 closed as "cannot locate further").
   - Official builds disagree with each other too: on the synthetic picture the PC engine reads "OPEN 24 HOURS" where
-    the browser (WASM) build and NEXUS read "OPEN 24HOURS", and on the grey picture the PC engine reads a stray "S"
-    that NEXUS does not. NEXUS matches the browser build 6/6 there.
+    the browser (WASM) build and NEXUS read "OPEN 24HOURS". NEXUS therefore matches the browser build 6/6 there and
+    the PC engine 5/6. On the grey picture both official builds read a stray "S" where NEXUS reads nothing, so 2 of
+    the 3 text boxes match.
 - Native finds one extra low-score whole-picture box on the synthetic test picture.
 - Many more boxes than the official engine on busy screenshots (PC-MRG-3, 2026-12-21, five game screenshots):
   NEXUS 109 objects vs official 39 (official returns 5-9 per picture). Where both find an object, boxes agree well
@@ -169,7 +175,9 @@ Unknown fields are refused. The model is loaded once and cached.
   no cap was added. Workaround: raise `conf` (for example 0.4) on busy pictures. Text: each engine misreads some small or slanted text,
   in different places.
 - No object names, scene text or relations natively (see section 1). `merged` mask format not offered.
-- CPU only. About 0.4 s encode and 0.04 s per text line on the cloud machine.
+- CPU only. On the cloud machine one picture took 0.37-0.47 s to encode, and reading took 0.01-0.02 s per text line
+  (answers kept in run `2026-12-08_202255Z`). On the owner's PC encoding took 0.16-0.19 s
+  ([`2026-12-12_134431Z`](../../HistoryTest/runs/2026-12-12_134431Z_runtime-mirage_b8e8264/RUN.md)).
 - The official engine downloads its own binaries and weights. Pin the package version and review it before use.
 - PC checks for the single PC pass (`docs/qa/single-pc-pass-2026-12.md`, PC-MRG-1..5):
   - PC-MRG-1: `pip install cactus-compute==4.3.1`, then `nexus-mirage describe --engine both --masks polygons` on
@@ -194,22 +202,23 @@ Unknown fields are refused. The model is loaded once and cached.
 | `mirage-official-out-of-memory` | the official engine ran out of memory |
 | `mirage-official-failed` | any other failure of the official engine; run the venv's python by hand to see its own error (NEXUS never shows it, CWE-209) |
 | `mirage-official-timeout` | raise `--timeout` (the first call with downloads on fetches the engine) |
-
-Every error code also comes with a fixed `hint` sentence in `--engine both` / `engine: "both"` answers and in the CLI message.
 | `mirage-config-unsupported`, `mirage-weights-unexpected` | the folder is not the pinned Mirage revision (geometry or tensor shapes differ) |
 | `mirage-file-missing`, `mirage-file-refused` | `config.json` / `mirage.safetensors` missing, a symlink, not a regular file or over 400 MB |
 | `mirage-options-invalid`, `mirage-image-refused` | official path: an option outside the allow-list, or the picture is not an existing regular file |
 | `cact-layout-unexpected` | `verify-cact` was given a `.cact` from another release |
 
+The `mirage-official-*` codes also come with a fixed `hint` sentence in `--engine both` / `engine: "both"` answers and in
+the CLI message.
+
 ## 8. Test evidence
 
 - Unit tests 11/11: [`2026-12-08_201744Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md)
-- Native vs official engine on 3 pictures (partial: synthetic 6/6, COCO 7/9, grey noise boxes differ), `.nxm` run
+- Native vs official engine on 3 pictures, without masks (partial: synthetic 6/6, COCO 7/9, grey 0/3), `.nxm` run
   identical, `--engine both` fallback: [`2026-12-08_202237Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md)
 - 2026-12-12 masks, FP16 deploy weights and route:
   - Unit tests: [`2026-12-12_130108Z`](../../HistoryTest/runs/2026-12-12_130108Z_runtime-mirage_079de45/RUN.md).
-  - Native vs official with masks (partial: synthetic 6/6 with mask IoU 0.88-0.99, grey picture 3/3 boxes, COCO
-    gap remains): [`2026-12-12_130531Z`](../../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
+  - Native vs official with masks (partial: synthetic 6/6 with mask IoU 0.88-0.99, grey picture 3/3 boxes and 2/3
+    texts, COCO 5/9): [`2026-12-12_130531Z`](../../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
   - HTTP route live check 9/9: [`2026-12-12_130545Z`](../../HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md).
 - CQ codec vs released `mirage.cact` (99.995% identical codes):
   [`2026-12-08_202255Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md)
@@ -219,6 +228,8 @@ Every error code also comes with a fixed `hint` sentence in `--engine both` / `e
 - 2026-12-21 PC with the official engine: PC-MRG-1/4 [`2026-12-21_192433Z`](../../HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3/RUN.md)
   (synth 5/6 vs the PC engine, 6/6 vs the browser capture; grey 2/3; COCO 5/9), PC-MRG-6 official half 9/9
   [`2026-12-21_192433Z-2`](../../HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3-2/RUN.md).
+- PC-MRG-3, five screenshots with both engines [`2026-12-21_193944Z`](../../HistoryTest/runs/2026-12-21_193944Z_runtime-mirage_961fb4a/RUN.md)
+  (14 of 70 results match the full rule, object boxes 31/39, text boxes 23/31).
 - PC-MRG-7 [`2026-12-21_200047Z`](../../HistoryTest/runs/2026-12-21_200047Z_runtime-mirage_212d255/RUN.md) and the
   offline/strict-route recheck [`2026-12-21_200057Z`](../../HistoryTest/runs/2026-12-21_200057Z_runtime-mirage_212d255/RUN.md)
   (offline `--engine both` works, empty cache gives `mirage-official-files-missing` and downloads nothing, route 9/9

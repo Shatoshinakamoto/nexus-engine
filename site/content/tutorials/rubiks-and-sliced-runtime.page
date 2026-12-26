@@ -77,7 +77,8 @@ can be used as it is:
 ./bin/nexus-ollama compile ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --policy q8_0 --output ~/models/small-q8.nexus
 ```
 
-It is larger, 674 MB in place of 491. Always write `--policy q8_0`. Without it the numbers are packed much tighter, and the answers suffer.
+It is larger, 674 MB in place of 491. With the public download, always write `--policy q8_0`: without it the numbers are packed
+much tighter, and the answers suffer. On the main branch since 26 December 2026 you get Q8_0 also without it.
 If you can choose at the download, take a file with `Q8_0` or `Q4_0` in its name.
 ::::
 

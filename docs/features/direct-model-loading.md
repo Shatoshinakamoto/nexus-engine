@@ -97,10 +97,11 @@ Server (Ollama- and OpenAI-compatible routes):
 ```bash
 nexus-runtime serve --models-dir ./models
 curl -s localhost:11436/api/tags          # direct models show "format": "ollama-direct", "gguf-direct", ...
-curl -s localhost:11436/api/show -d '{"model":"ollama--qwen2.5--0.5b"}'   # architecture, context length, capabilities
-curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b"}'                 # load only (Ollama semantics)
-curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b","keep_alive":0}'  # unload
-curl -s localhost:11436/api/chat -d '{"model":"ollama--qwen2.5--0.5b","stream":false,
+J='Content-Type: application/json'        # the runtime answers 415 to a JSON body sent without this header
+curl -s localhost:11436/api/show -H "$J" -d '{"model":"ollama--qwen2.5--0.5b"}'   # architecture, context length, capabilities
+curl -s localhost:11436/api/generate -H "$J" -d '{"model":"ollama--qwen2.5--0.5b"}'                 # load only (Ollama semantics)
+curl -s localhost:11436/api/generate -H "$J" -d '{"model":"ollama--qwen2.5--0.5b","keep_alive":0}'  # unload
+curl -s localhost:11436/api/chat -H "$J" -d '{"model":"ollama--qwen2.5--0.5b","stream":false,
   "messages":[{"role":"user","content":"What is the capital of Japan?"}]}'
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" localhost:11436/v1/nexus/direct-load          # the setting
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" localhost:11436/v1/nexus/direct-load/models
@@ -343,8 +344,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - **Do not change a model file while it is loaded.** As with any mapped model, the bytes are read on demand.
 - **Same architecture coverage as the converter.** Families the converter refuses are refused here too, with the same
   reason: Qwen3-Next, Gemma as safetensors (use the GGUF file), Ollama's first gpt-oss layout, and a few
-  embedding-only families (such as `jina-bert-v3`, `neo-bert`, T5 encoders). Gemma 4 E2B / E4B GGUF files and
-  nomic-bert-moe load since December 2026. IQ1-IQ3 GGUF types load since 2026-12-22 (`BML-1`).
+  embedding-only families (such as `jina-bert-v3`, `neo-bert`, T5 encoders). The published nomic-embed-text v2 files
+  (`nomic-bert-moe`) are refused too ([why](native-embeddings.md#6-limitations-and-known-risks)). Gemma 4 E2B / E4B GGUF
+  files load since December 2026. IQ1-IQ3 GGUF types load since 2026-12-22 (`BML-1`).
   GPTQ / AWQ / MLX / FP8 safetensors load since 2026-12-08 (`NFL-4`, see
   [`native-prequant-safetensors.md`](native-prequant-safetensors.md)); bitsandbytes and EXL2 stay refused.
 - **Adapters.** An adapter is bound to the SHA-256 of the model's files (`CSH-60`, section 2), so a changed or
