@@ -119,6 +119,34 @@ pub async fn finish_output(
     backend: &str,
     consent_id: Option<&str>,
 ) -> Result<OutputRecord, String> {
+    finish_output_as(
+        state,
+        media,
+        ext,
+        payload,
+        model,
+        model_sha256,
+        backend,
+        consent_id,
+        None,
+    )
+    .await
+}
+
+/// [`finish_output`] for a file that may be an edited one (`edit`, DSV-57) and not an AI-generated one. The caller
+/// passes `edit` only if no source and no step was AI-generated.
+#[allow(clippy::too_many_arguments)]
+pub async fn finish_output_as(
+    state: &RuntimeAppState,
+    media: &str,
+    ext: &str,
+    payload: Vec<u8>,
+    model: &str,
+    model_sha256: &str,
+    backend: &str,
+    consent_id: Option<&str>,
+    edit: Option<crate::media_provenance::EditInfo>,
+) -> Result<OutputRecord, String> {
     let provenance_on = state
         .media_safety
         .read()
@@ -144,6 +172,7 @@ pub async fn finish_output(
                 backend: &backend_s,
                 consent_id: consent_s.as_deref(),
                 provenance_on,
+                edit: edit.as_ref(),
             },
         )
     })
@@ -533,6 +562,26 @@ fn verification_json(
             ours.as_deref() == Some(public_key.as_str()),
         ),
     };
+    // DSV-57: a file without the AI mark can carry the mark of an edited file.
+    if mark.is_none() {
+        if let Ok(m) = crate::media_provenance::read_edit_mark(file_bytes) {
+            let (signature, trusted) = match m.signature_status() {
+                SignatureStatus::Unsigned => ("unsigned".to_string(), false),
+                SignatureStatus::Invalid(r) => (format!("invalid:{r}"), false),
+                SignatureStatus::Valid { public_key, .. } => (
+                    "valid".to_string(),
+                    ours.as_deref() == Some(public_key.as_str()),
+                ),
+            };
+            return json!({
+                "ok": true, "mark_present": true, "mark_source": "embedded", "edited": true,
+                "media": m.media, "actions": m.actions, "models": m.models, "sources": m.sources,
+                "created_utc": m.created_utc, "payload_sha256": m.payload_sha256,
+                "signature": signature, "made_by_this_installation": trusted,
+                "note": "says what was done to the file; it does not say where the source came from",
+            });
+        }
+    }
     json!({
         "ok": true,
         "mark_present": mark.is_some(),

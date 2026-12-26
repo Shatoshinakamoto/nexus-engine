@@ -1,3 +1,22 @@
+## 2026-12-26 - Media tools: edit sound, speech and pictures on your own computer (DSV-50, DSV-51, DSV-53 to DSV-57)
+
+### Added
+- Fourteen tools that work without a cloud service, alone or joined into a flow that can be saved and shared: clean noise, set
+  the loudness, change the speed, mix, write down speech with a time for every word, edit a recording by deleting words,
+  captions, find clips, a cut list for video editors, speak a text, dub into English, enlarge a picture, remove its background,
+  erase something ([how it works and how to use it](features/media-tools.md)). New routes `/v1/nexus/media/tools` and
+  `/v1/nexus/media/flow/*`.
+- `POST /v1/audio/transcriptions` knows `timestamp_granularities[]=word` with `verbose_json`.
+- A consent for voice cloning can be **spoken**: the person reads a sentence with five random words, and the consent is good for
+  exactly that recording. It can be signed for another computer for at most 90 days, and revoked there too. New routes
+  `/v1/nexus/media/consent/{spoken/start,spoken/finish,export,import}`.
+- Files that were only edited carry a mark that says what was done and with which models. They are not called AI-generated.
+- Two pinned picture models in `scripts/real/fetch_models.py`: `realesr-general-x4v3` and `isnet-general-use`.
+
+### Changed
+- Consents and revocations are kept in `<models>/consents/consents.json`. Before, a restart forgot both.
+- Media uploads accept `audio/mp4` (`.m4a`).
+
 ## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
 
 ### Added

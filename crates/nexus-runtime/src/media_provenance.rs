@@ -207,6 +207,14 @@ pub(crate) fn png_chunk(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
 
 /// Inserts `tEXt AIGenerated=true` and `tEXt NexusProvenance=<json>` before `IEND`.
 fn embed_png(png: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> {
+    let mut text = PNG_KEYWORD.as_bytes().to_vec();
+    text.push(0);
+    text.extend_from_slice(&mark.to_bytes());
+    insert_png_text(png, &[b"AIGenerated\0true".to_vec(), text])
+}
+
+/// Inserts `tEXt` chunks (`keyword NUL text`) before `IEND`.
+fn insert_png_text(png: &[u8], texts: &[Vec<u8>]) -> Result<Vec<u8>, &'static str> {
     // Find IEND by walking the chunks (bounds-checked, CWE-125).
     let mut pos = 8usize;
     let mut iend = None;
@@ -226,21 +234,22 @@ fn embed_png(png: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
         pos = end;
     }
     let iend = iend.ok_or("png-has-no-iend")?;
-    let mut text_flag = Vec::new();
-    text_flag.extend_from_slice(b"AIGenerated\0true");
-    let mut text_mark = Vec::new();
-    text_mark.extend_from_slice(PNG_KEYWORD.as_bytes());
-    text_mark.push(0);
-    text_mark.extend_from_slice(&mark.to_bytes());
-    let mut out = Vec::with_capacity(png.len() + text_flag.len() + text_mark.len() + 24);
+    let extra: usize = texts.iter().map(|t| t.len() + 12).sum();
+    let mut out = Vec::with_capacity(png.len() + extra);
     out.extend_from_slice(&png[..iend]);
-    out.extend_from_slice(&png_chunk(b"tEXt", &text_flag));
-    out.extend_from_slice(&png_chunk(b"tEXt", &text_mark));
+    for t in texts {
+        out.extend_from_slice(&png_chunk(b"tEXt", t));
+    }
     out.extend_from_slice(&png[iend..]);
     Ok(out)
 }
 
 fn read_png(png: &[u8]) -> Result<SyntheticMark, &'static str> {
+    SyntheticMark::from_bytes(find_png_text(png, PNG_KEYWORD)?)
+}
+
+/// The text of the first `tEXt` chunk with this keyword.
+fn find_png_text<'a>(png: &'a [u8], keyword: &str) -> Result<&'a [u8], &'static str> {
     let mut pos = 8usize;
     while pos + 12 <= png.len() {
         let len = u32::from_be_bytes([png[pos], png[pos + 1], png[pos + 2], png[pos + 3]]) as usize;
@@ -254,8 +263,8 @@ fn read_png(png: &[u8]) -> Result<SyntheticMark, &'static str> {
         if &png[pos + 4..pos + 8] == b"tEXt" {
             let body = &png[pos + 8..pos + 8 + len];
             if let Some(nul) = body.iter().position(|b| *b == 0) {
-                if &body[..nul] == PNG_KEYWORD.as_bytes() {
-                    return SyntheticMark::from_bytes(&body[nul + 1..]);
+                if &body[..nul] == keyword.as_bytes() {
+                    return Ok(&body[nul + 1..]);
                 }
             }
         }
@@ -268,6 +277,23 @@ fn read_png(png: &[u8]) -> Result<SyntheticMark, &'static str> {
 
 /// Appends a `nxPV` chunk and a `LIST/INFO` chunk (`ICMT`, `ISFT`) and fixes the RIFF size.
 fn embed_wav(wav: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> {
+    append_wav_mark(
+        wav,
+        WAV_CHUNK_ID,
+        &mark.to_bytes(),
+        "AI-generated audio (EU AI Act Art. 50 mark)",
+        &mark.generator,
+    )
+}
+
+/// Appends the chunk `id` with `body`, and a `LIST/INFO` chunk with a comment and the program.
+fn append_wav_mark(
+    wav: &[u8],
+    id: &[u8; 4],
+    body: &[u8],
+    comment: &str,
+    program: &str,
+) -> Result<Vec<u8>, &'static str> {
     if wav.len() < 12 || wav.len() > u32::MAX as usize - 8192 {
         return Err("wav-size-invalid");
     }
@@ -284,13 +310,10 @@ fn embed_wav(wav: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
     if out.len() % 2 == 1 {
         out.push(0);
     }
-    push_chunk(&mut out, WAV_CHUNK_ID, &mark.to_bytes());
+    push_chunk(&mut out, id, body);
     let mut info = Vec::new();
     info.extend_from_slice(b"INFO");
-    for (id, text) in [
-        (b"ICMT", "AI-generated audio (EU AI Act Art. 50 mark)"),
-        (b"ISFT", mark.generator.as_str()),
-    ] {
+    for (id, text) in [(b"ICMT", comment), (b"ISFT", program)] {
         info.extend_from_slice(id);
         let mut t = text.as_bytes().to_vec();
         t.push(0);
@@ -307,6 +330,11 @@ fn embed_wav(wav: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
 }
 
 fn read_wav(wav: &[u8]) -> Result<SyntheticMark, &'static str> {
+    SyntheticMark::from_bytes(find_wav_chunk(wav, WAV_CHUNK_ID)?)
+}
+
+/// The body of the first chunk with this id.
+fn find_wav_chunk<'a>(wav: &'a [u8], id: &[u8; 4]) -> Result<&'a [u8], &'static str> {
     let mut pos = 12usize;
     while pos + 8 <= wav.len() {
         let len =
@@ -318,8 +346,8 @@ fn read_wav(wav: &[u8]) -> Result<SyntheticMark, &'static str> {
         if body_end > wav.len() {
             return Err("wav-chunk-runs-past-end");
         }
-        if &wav[pos..pos + 4] == WAV_CHUNK_ID {
-            return SyntheticMark::from_bytes(&wav[body_start..body_end]);
+        if &wav[pos..pos + 4] == id {
+            return Ok(&wav[body_start..body_end]);
         }
         pos = body_end + (len % 2);
     }
@@ -522,6 +550,155 @@ pub fn sidecar_json(
     .map_err(|_| "sidecar-serialise-failed")
 }
 
+// ---- edited files (DSV-57) -------------------------------------------------------------------------------------------
+
+/// Schema tag of the mark of an edited file.
+pub const EDIT_SCHEMA: &str = "nexus-edit-mark/1";
+const EDIT_PNG_KEYWORD: &str = "NexusEdit";
+const EDIT_WAV_CHUNK: &[u8; 4] = b"nxED";
+
+/// Says what was done to a recording or picture that is not AI-generated as far as this program can see.
+///
+/// It makes no promise about the source: a source without a mark can still come from an AI program. If a source HAS
+/// the AI mark, the result gets a [`SyntheticMark`] and never this one, so editing cannot wash the mark off.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EditMark {
+    pub schema: String,
+    /// Always true.
+    pub edited: bool,
+    /// `sound` or `picture`.
+    pub media: String,
+    pub generator: String,
+    /// The tools in the order they ran, for example `sound.clean`.
+    pub actions: Vec<String>,
+    /// Models that took part, for example the one that makes pictures larger.
+    pub models: Vec<String>,
+    /// SHA-256 of the files the result was made from.
+    pub sources: Vec<String>,
+    pub created_utc: String,
+    /// SHA-256 of the result before this mark went in.
+    pub payload_sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<crate::media_signing::MarkSignature>,
+}
+
+/// What was done, for [`mark_edited`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EditInfo {
+    pub actions: Vec<String>,
+    pub models: Vec<String>,
+    pub sources: Vec<String>,
+}
+
+impl EditMark {
+    fn unsigned_bytes(&self) -> Vec<u8> {
+        let mut c = self.clone();
+        c.signature = None;
+        serde_json::to_vec(&c).unwrap_or_default()
+    }
+
+    /// `unsigned`, `valid` with the key, or `invalid` with the reason.
+    pub fn signature_status(&self) -> SignatureStatus {
+        match &self.signature {
+            None => SignatureStatus::Unsigned,
+            Some(sig) => match crate::media_signing::verify(sig, &self.unsigned_bytes()) {
+                Ok(key_id) => SignatureStatus::Valid {
+                    key_id,
+                    public_key: sig.public_key.clone(),
+                },
+                Err(reason) => SignatureStatus::Invalid(reason),
+            },
+        }
+    }
+}
+
+/// An edited file with its mark inside.
+#[derive(Debug, Clone)]
+pub struct MarkedEdit {
+    pub bytes: Vec<u8>,
+    pub sidecar: String,
+    pub mark: EditMark,
+}
+
+/// Writes an [`EditMark`] into a WAV or PNG.
+///
+/// # Errors
+/// `edit-mark-needs-wav-or-png`, `mark-too-large`, or a reason of the file walkers.
+pub fn mark_edited(
+    payload: &[u8],
+    info: &EditInfo,
+    created_utc: &str,
+    signer: Option<&crate::media_signing::SigningKey>,
+) -> Result<MarkedEdit, &'static str> {
+    let fmt =
+        sniff_format(payload).filter(|f| matches!(f, PayloadFormat::Wav | PayloadFormat::Png));
+    let fmt = fmt.ok_or("edit-mark-needs-wav-or-png")?;
+    let sound = fmt == PayloadFormat::Wav;
+    let mut mark = EditMark {
+        schema: EDIT_SCHEMA.into(),
+        edited: true,
+        media: if sound { "sound" } else { "picture" }.into(),
+        generator: format!("nexus-engine {}", env!("CARGO_PKG_VERSION")),
+        actions: info.actions.clone(),
+        models: info.models.clone(),
+        sources: info.sources.clone(),
+        created_utc: created_utc.into(),
+        payload_sha256: sha256_hex(payload),
+        signature: None,
+    };
+    mark.signature = signer.map(|k| k.sign(&mark.unsigned_bytes()));
+    let body = serde_json::to_vec(&mark).map_err(|_| "mark-malformed")?;
+    if body.len() > MAX_MARK_BYTES {
+        return Err("mark-too-large");
+    }
+    let bytes = if sound {
+        append_wav_mark(
+            payload,
+            EDIT_WAV_CHUNK,
+            &body,
+            "Edited recording",
+            &mark.generator,
+        )?
+    } else {
+        let mut text = EDIT_PNG_KEYWORD.as_bytes().to_vec();
+        text.push(0);
+        text.extend_from_slice(&body);
+        insert_png_text(payload, &[text])?
+    };
+    let sidecar = serde_json::to_string_pretty(&json!({
+        "schema": "nexus-provenance-sidecar/1",
+        "edit_mark": mark,
+        "embedded_in_file": true,
+        "output_sha256": sha256_hex(&bytes),
+        "c2pa_manifest": false,
+        "limitations": "metadata only; removable by re-encoding; says what this program did, not where the source came from",
+    }))
+    .map_err(|_| "sidecar-serialise-failed")?;
+    Ok(MarkedEdit {
+        bytes,
+        sidecar,
+        mark,
+    })
+}
+
+/// Reads the mark of an edited file.
+pub fn read_edit_mark(bytes: &[u8]) -> Result<EditMark, &'static str> {
+    let body = match sniff_format(bytes) {
+        Some(PayloadFormat::Png) => find_png_text(bytes, EDIT_PNG_KEYWORD)?,
+        Some(PayloadFormat::Wav) => find_wav_chunk(bytes, EDIT_WAV_CHUNK)?,
+        _ => return Err("no-mark"),
+    };
+    // SECURITY: bounded before parsing (CWE-400).
+    if body.len() > MAX_MARK_BYTES {
+        return Err("mark-too-large");
+    }
+    let m: EditMark = serde_json::from_slice(body).map_err(|_| "mark-malformed")?;
+    if m.schema != EDIT_SCHEMA || !m.edited {
+        return Err("mark-schema-or-flag-invalid");
+    }
+    Ok(m)
+}
+
 /// Reads the mark embedded in a file.
 pub fn read_mark(bytes: &[u8]) -> Result<SyntheticMark, &'static str> {
     match sniff_format(bytes) {
@@ -565,6 +742,31 @@ pub fn verify_sidecar(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_edited_file_says_what_was_done_and_is_not_called_ai_generated() {
+        let info = EditInfo {
+            actions: vec!["sound.clean".into(), "sound.level".into()],
+            models: vec![],
+            sources: vec!["a".repeat(64)],
+        };
+        for file in [tiny_wav(), tiny_png()] {
+            let m = mark_edited(&file, &info, "2026-12-26T00:00:00Z", None).unwrap();
+            assert_eq!(read_edit_mark(&m.bytes).unwrap(), m.mark);
+            assert_eq!(m.mark.payload_sha256, sha256_hex(&file));
+            assert!(read_mark(&m.bytes).is_err());
+            assert!(!m.sidecar.contains("ai_generated"));
+        }
+        assert!(mark_edited(b"text", &info, "", None).is_err());
+        let many = EditInfo {
+            sources: vec!["a".repeat(64); 100],
+            ..info
+        };
+        assert_eq!(
+            mark_edited(&tiny_png(), &many, "", None).err(),
+            Some("mark-too-large")
+        );
+    }
 
     fn tiny_wav() -> Vec<u8> {
         let data = [0u8, 0, 1, 0, 2, 0, 3, 0];

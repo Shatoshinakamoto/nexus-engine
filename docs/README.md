@@ -486,6 +486,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [Native image editing and LoRA adapters](features/native-image-editing-and-adapters.md) - InstructPix2Pix instruction editing and kohya/PEFT LoRA merge on the image route (UNX-RUN-09 G3/G4)
 - [C2PA Content Credentials](features/c2pa-content-credentials.md) - opt-in signed C2PA manifests on generated PNG/WAV/GIF, read route, independent verifier (UNX-SEC-08)
 - [Native video generation](features/native-video-generation.md) - text-to-video and image-to-video on SD 2.1 (Text2Video-Zero), marked GIF, consent, jobs (UNX-RUN-10 / UNX-API-09)
+- [Media tools](features/media-tools.md) - edit sound, speech (by its text) and pictures locally, join the tools into flows, spoken and signed consent (DSV-50 to DSV-57)
 - [Realtime voice channel](features/realtime-voice.md) - WebSocket speech both ways: VAD turns, Whisper, chat model, native voice, barge-in, measured delays (UNX-RUN-11)
 - [Video input for vision models](features/video-input.md) - animated GIF / Motion-JPEG AVI frames sampled into a native vision model (UNX-RUN-17)
 - [Draft-model speculative decoding](features/draft-model-speculation.md) - attach a same-tokenizer draft model to a loaded model without reload; lossless greedy draft-verify (UNX-RUN-15, NXLLM N3)

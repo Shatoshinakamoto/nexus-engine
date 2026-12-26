@@ -615,7 +615,10 @@ impl RuntimeAppState {
             media_inject: crate::media_inject::MediaInjectRegistry::default(),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             // 2026-12-13: start-up switch for the child-safety broad screen (the locked core stays on).
-            media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::from_env()),
+            // DSV-53: the consent records of this models folder are read back, so a restart forgets none.
+            media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::for_folder(
+                &models_dir_pb,
+            )),
             production_consent: RwLock::new(
                 crate::production_consent::QuarantineRegistry::default(),
             ),
@@ -1616,6 +1619,8 @@ const OPEN_WRITE_PREFIXES: &[&str] = &[
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     // SECURITY: document search and counts show the text that the person stored (CWE-200, 2026-12-26).
     "/v1/nexus/documents/",
+    // SECURITY: a media job answers with transcripts of the person's recordings (CWE-200, DSV-56).
+    "/v1/nexus/media/flow/",
     // SECURITY: slice telemetry reports process and host memory (CWE-200).
     "/v1/nexus/slices/telemetry",
     "/v1/nexus/convert/",
@@ -2719,6 +2724,43 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/media/consent/revoke",
             post(crate::unx_routes::handle_v1_nexus_media_consent_revoke),
+        )
+        // DSV-53: a consent that is spoken, and one that is taken to or from another computer.
+        .route(
+            "/v1/nexus/media/consent/spoken/start",
+            post(crate::consent_proof::handle_spoken_start),
+        )
+        .route(
+            "/v1/nexus/media/consent/spoken/finish",
+            post(crate::consent_proof::handle_spoken_finish),
+        )
+        .route(
+            "/v1/nexus/media/consent/export",
+            post(crate::consent_proof::handle_export),
+        )
+        .route(
+            "/v1/nexus/media/consent/import",
+            post(crate::consent_proof::handle_import),
+        )
+        .route(
+            "/v1/nexus/media/tools",
+            get(crate::media_flow_run::handle_tools),
+        )
+        .route(
+            "/v1/nexus/media/flow/check",
+            post(crate::media_flow_run::handle_check),
+        )
+        .route(
+            "/v1/nexus/media/flow/run",
+            post(crate::media_flow_run::handle_run),
+        )
+        .route(
+            "/v1/nexus/media/flow/jobs/:id",
+            get(crate::media_flow_run::handle_job),
+        )
+        .route(
+            "/v1/nexus/media/flow/cancel",
+            post(crate::media_flow_run::handle_cancel),
         )
         .route(
             "/v1/nexus/media/job-check",

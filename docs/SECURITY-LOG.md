@@ -1,3 +1,22 @@
+## 2026-12-26 — Consents survive a restart and can be bound to a recording; editing does not wash off an AI mark (DSV-53, DSV-56, DSV-57)
+- **Type:** patch (consents) and hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-862 (a revoked consent was usable again after a restart, if it was recorded again), CWE-345,
+  CWE-639 (another signer cannot end or renew a consent), CWE-94, CWE-22, CWE-400; NIST SP 800-53 AC-3, AU-10, SI-7, SC-5
+- **Severity:** own assessment: medium. The routes need the management token when one is set and are reachable from this computer
+  only. No CVE, so no EPSS; KEV no.
+- **Affected:** `crates/nexus-runtime/src/{media_safeguards,consent_proof,media_flow,media_flow_run,media_provenance,media_output_registry,media_produce,speech_voice_clone,speech_production_backend}.rs`
+- **What changed:** (1) Consents and revocations lived in memory only. They are now in a file that only the owner can read, and
+  a revoked id cannot be recorded again. (2) A consent can carry a proof that binds it to the SHA-256 of one recording; such a
+  consent is refused for any other sample and for training. (3) A result of the media tools gets the AI mark if any source had
+  one, and belongs to the consent of its source, so a revocation locks it away as well. A revoked file is also refused when it
+  comes back as an upload. (4) A flow of tools is data with a fixed list of tools and typed settings.
+- **Why it is secure now:** a revocation holds after a restart and on other computers that got it; a stranger's flow cannot
+  name a program, file or address.
+- **Accepted risks:** a spoken consent does not prove who spoke. Marks inside files are plain metadata and can be removed on
+  purpose. The one-recording limit does not hold for consents that are typed in as before.
+- **Dependencies:** no crate added or raised. Two model files, pinned by SHA-256, safetensors only.
+- **Verification:** MEDIA_RUNS
+
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)

@@ -57,7 +57,7 @@ pub struct OutputRecord {
     pub created_utc: String,
     /// The consent that authorised the run, when one was needed.
     pub consent_id: Option<String>,
-    /// `marked` or `disabled-by-user-rule`.
+    /// `marked`, `marked-as-edited` (DSV-57) or `disabled-by-user-rule`.
     pub provenance: String,
     /// True when the mark is inside the file.
     pub mark_embedded: bool,
@@ -84,6 +84,8 @@ pub struct StoreArgs<'a> {
     pub consent_id: Option<&'a str>,
     /// The state of the `ms-synthetic-provenance-mark` rule.
     pub provenance_on: bool,
+    /// DSV-57: set for a file that was edited and has no AI-generated part; it then gets the mark of an edited file.
+    pub edit: Option<&'a crate::media_provenance::EditInfo>,
 }
 
 /// True for `out_` plus 16 lower-case hex digits.
@@ -126,7 +128,16 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         return Err("output-extension-not-allowed".into());
     }
     let created = now_utc();
-    let (bytes, sidecar, embedded, signed, c2pa) = if a.provenance_on {
+    let (bytes, sidecar, embedded, signed, c2pa) = if let (true, Some(info)) =
+        (a.provenance_on, a.edit)
+    {
+        // An edited file gets no C2PA manifest yet: the manifest writer only knows how to say "made by AI".
+        let signer = crate::media_signing::SigningKey::load_or_create(models_dir).ok();
+        let m = crate::media_provenance::mark_edited(&a.payload, info, &created, signer.as_ref())
+            .map_err(str::to_string)?;
+        let signed = m.mark.signature.is_some();
+        (m.bytes, Some(m.sidecar), true, signed, false)
+    } else if a.provenance_on {
         // SECURITY: the mark is signed when the installation key can be used; a key that cannot be
         // loaded leaves the mark unsigned (reported as `unsigned`), it never blocks the output.
         let signer = crate::media_signing::SigningKey::load_or_create(models_dir).ok();
@@ -195,7 +206,9 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         backend: a.backend.into(),
         created_utc: created,
         consent_id: a.consent_id.map(str::to_string),
-        provenance: if a.provenance_on {
+        provenance: if a.provenance_on && a.edit.is_some() {
+            "marked-as-edited".into()
+        } else if a.provenance_on {
             "marked".into()
         } else {
             "disabled-by-user-rule".into()
@@ -253,6 +266,24 @@ pub fn list_quarantined(models_dir: &Path) -> Vec<OutputRecord> {
         }
     }
     out
+}
+
+/// The consent of a stored output with this digest, if there is one (DSV-56: a person can save an output and send it
+/// back as an upload).
+///
+/// # Errors
+/// `output-quarantined` when the file is one that was locked away.
+pub fn consent_of_digest(models_dir: &Path, sha256: &str) -> Result<Option<String>, String> {
+    if list_quarantined(models_dir)
+        .iter()
+        .any(|r| r.output_sha256 == sha256)
+    {
+        return Err("output-quarantined".into());
+    }
+    Ok(list_outputs(models_dir)
+        .into_iter()
+        .find(|r| r.output_sha256 == sha256)
+        .and_then(|r| r.consent_id))
 }
 
 /// Reads one live output (record and bytes). A quarantined or unknown id is refused.
@@ -341,6 +372,7 @@ mod tests {
                 backend: "b",
                 consent_id: consent,
                 provenance_on: on,
+                edit: None,
             },
         )
         .unwrap()
@@ -424,6 +456,7 @@ mod tests {
             backend: "b",
             consent_id: None,
             provenance_on: true,
+            edit: None,
         };
         assert!(store_output(&d, args(vec![], "txt")).is_err());
         assert!(store_output(&d, args(b"x".to_vec(), "exe")).is_err());

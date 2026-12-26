@@ -341,6 +341,15 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/media/consent` | v1 nexus media consent get |
 | `POST` | `/v1/nexus/media/consent` | v1 nexus media consent post |
 | `POST` | `/v1/nexus/media/consent/revoke` | v1 nexus media consent revoke |
+| `POST` | `/v1/nexus/media/consent/spoken/start` | A sentence with random words that a person reads aloud to agree to a copy of their voice ([`media-tools.md`](./media-tools.md)). |
+| `POST` | `/v1/nexus/media/consent/spoken/finish` | Listens to the recording and keeps the consent if the sentence was spoken. |
+| `POST` | `/v1/nexus/media/consent/export` | The signed form of a consent, or of its revocation, for another computer. |
+| `POST` | `/v1/nexus/media/consent/import` | Takes a signed consent or its revocation. |
+| `GET` | `/v1/nexus/media/tools` | The media tools with their settings, and which are ready. |
+| `POST` | `/v1/nexus/media/flow/check` | Checks a flow of media tools without running it. |
+| `POST` | `/v1/nexus/media/flow/run` | Starts a flow as a job. |
+| `GET` | `/v1/nexus/media/flow/jobs/:id` | State and results of a job. |
+| `POST` | `/v1/nexus/media/flow/cancel` | Stops a job. |
 | `POST` | `/v1/nexus/media/job-check` | v1 nexus media job check |
 | `GET` | `/v1/nexus/media/generation-record` | v1 nexus generation record get |
 | `POST` | `/v1/nexus/media/generation-record` | v1 nexus generation record post |

@@ -113,7 +113,17 @@ pub async fn transcribe_wav(
     wav: Vec<u8>,
     task: Task,
 ) -> Option<Response> {
-    transcribe_upload(state, model, language, response_format, wav, task, false).await
+    transcribe_upload(
+        state,
+        model,
+        language,
+        response_format,
+        wav,
+        task,
+        false,
+        false,
+    )
+    .await
 }
 
 /// [`transcribe_wav`] with OpenAI-style streaming: with `stream`, the answer is server-sent events, one
@@ -123,6 +133,9 @@ pub async fn transcribe_wav(
 /// # Security
 /// Every delta passes the output content gate before it is sent, and the whole transcript is gated again before
 /// it is stored (W5-F6); a refusal ends the stream with an `error` event and nothing more is sent (CWE-200).
+///
+/// With `words` (only for `verbose_json` transcriptions), the answer also has the time of every word (DSV-50).
+#[allow(clippy::too_many_arguments)]
 pub async fn transcribe_upload(
     state: &Arc<RuntimeAppState>,
     model: &str,
@@ -131,6 +144,7 @@ pub async fn transcribe_upload(
     wav: Vec<u8>,
     task: Task,
     stream: bool,
+    words: bool,
 ) -> Option<Response> {
     let dir = find_whisper_dir(&state.models_dir, model)?;
     if stream && !matches!(response_format, "json" | "text") {
@@ -147,6 +161,14 @@ pub async fn transcribe_upload(
         return Some(err(
             StatusCode::BAD_REQUEST,
             "response-format-unsupported:use json, text, verbose_json, srt or vtt",
+            "invalid-parameter",
+        ));
+    }
+    if words && task == Task::Translate {
+        // The model aligns what it hears; translated words have no time of their own.
+        return Some(err(
+            StatusCode::BAD_REQUEST,
+            "timestamp-granularity-unsupported:a translation has no times for single words",
             "invalid-parameter",
         ));
     }
@@ -198,7 +220,11 @@ pub async fn transcribe_upload(
     let secs = decoded.input_secs;
     let result = tokio::task::spawn_blocking(move || {
         let mut g = eng2.lock().map_err(|_| "engine-poisoned".to_string())?;
-        let t = g.run(&decoded.samples, lang.as_deref(), task, want_segments)?;
+        let t = if words {
+            g.run_words(&decoded.samples, lang.as_deref(), &mut |_| true)?
+        } else {
+            g.run(&decoded.samples, lang.as_deref(), task, want_segments)?
+        };
         Ok::<(crate::speech_asr_candle::Transcription, String, String), String>((
             t,
             g.model_sha256.clone(),
@@ -275,10 +301,46 @@ pub async fn transcribe_upload(
         .map(|(i, g)| json!({ "id": i, "start": g.start, "end": g.end, "text": g.text }))
         .collect();
     Some(match response_format {
-        "srt" => ([(axum::http::header::CONTENT_TYPE, "application/x-subrip; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_srt(&tr.segments)).into_response(),
-        "vtt" => ([(axum::http::header::CONTENT_TYPE, "text/vtt; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_vtt(&tr.segments)).into_response(),
-        "text" => ([(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], text).into_response(),
-        "verbose_json" => Json(json!({ "task": task_name, "language": tr.language, "duration": secs, "text": text, "segments": seg_json, "nexus_audio": nexus })).into_response(),
+        "srt" => (
+            [
+                (
+                    axum::http::header::CONTENT_TYPE,
+                    "application/x-subrip; charset=utf-8",
+                ),
+                (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            render_srt(&tr.segments),
+        )
+            .into_response(),
+        "vtt" => (
+            [
+                (axum::http::header::CONTENT_TYPE, "text/vtt; charset=utf-8"),
+                (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            render_vtt(&tr.segments),
+        )
+            .into_response(),
+        "text" => (
+            [
+                (
+                    axum::http::header::CONTENT_TYPE,
+                    "text/plain; charset=utf-8",
+                ),
+                (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            text,
+        )
+            .into_response(),
+        "verbose_json" => {
+            let mut v = json!({ "task": task_name, "language": tr.language, "duration": secs, "text": text, "segments": seg_json, "nexus_audio": nexus });
+            if words {
+                let w = tr.words.iter();
+                v["words"] = w
+                    .map(|w| json!({ "word": w.text, "start": w.start, "end": w.end }))
+                    .collect();
+            }
+            Json(v).into_response()
+        }
         _ => Json(json!({ "text": text, "nexus_audio": nexus })).into_response(),
     })
 }

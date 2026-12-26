@@ -326,6 +326,13 @@ SPEC = {
     "vit-nsfw-image": dict(repo="Falconsai/nsfw_image_detection",
                            files=["config.json", "model.safetensors", "preprocessor_config.json", "labels.json"],
                            role="small public image safety classifier (labels normal, nsfw) used as the image layer of the content gate"),
+    # DSV-55 (2026-12-26): the two picture models of the media tools (docs/features/media-tools.md), as safetensors copies
+    # with the same tensors as the published PyTorch files, so no pickle is ever read.
+    "realesr-general-x4v3": dict(repo="OzzyGT/RealESRGAN_general_x4v3", files=["model.safetensors", "README.md"],
+                                 role="Real-ESRGAN general x4v3 (1.2 M parameters): makes pictures larger (picture.enlarge)"),
+    "isnet-general-use": dict(repo="creative-graphic-design/ISNet-general-use", files=["model.safetensors", "README.md"],
+                              role="IS-Net general use (44 M parameters): finds the main object of a picture (picture.cutout)",
+                              licence_override=("apache-2.0", "IS-Net of the DIS project, Apache-2.0 (LICENSE of github.com/xuebinqin/DIS); the Hub card has no licence field")),
     # S2 sandbox converter inputs (MA-10). Each repository publishes the same weights as a PyTorch pickle
     # (`pytorch_model.bin`, torch.save zip format) AND as the official `model.safetensors`, so a converted file can be
     # compared tensor for tensor with the publisher's own safetensors. `pickle=True` keeps them out of every run that does

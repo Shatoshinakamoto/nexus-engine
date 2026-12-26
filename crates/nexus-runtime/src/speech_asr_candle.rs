@@ -38,6 +38,8 @@ use candle_transformers::models::whisper::{self as m, audio, model::Whisper, Con
 use sha2::{Digest, Sha256};
 use tokenizers::Tokenizer;
 
+use crate::speech_word_times::{Aligner, Word};
+
 /// Whisper's sample rate (Hz).
 pub const TARGET_RATE: u32 = 16_000;
 /// Longest accepted audio (seconds). The route's byte cap is lower in practice.
@@ -245,6 +247,9 @@ pub struct WhisperAsr {
     /// `NEXUS_ASR_SKIP_SILENT=1` or set by the caller; it can change the text (Whisper sometimes writes words
     /// for pure silence, which this removes), so it is opt-in.
     pub skip_silent_windows: bool,
+    /// DSV-50: the folder, and the decoder with open attention once word times were asked for.
+    dir: std::path::PathBuf,
+    aligner: Option<Aligner>,
 }
 
 impl std::fmt::Debug for WhisperAsr {
@@ -333,6 +338,8 @@ impl WhisperAsr {
             skip_silent_windows: std::env::var("NEXUS_ASR_SKIP_SILENT")
                 .is_ok_and(|v| v.trim() == "1"),
             filters: mel_filter_bank(config.num_mel_bins),
+            dir: dir.to_path_buf(),
+            aligner: None,
             model,
             tokenizer,
             config,
@@ -376,6 +383,32 @@ impl WhisperAsr {
         timestamps: bool,
         on_window: &mut dyn FnMut(&str) -> bool,
     ) -> Result<Transcription, String> {
+        self.run_inner(pcm, language, task, timestamps, false, on_window)
+    }
+
+    /// [`Self::run_with`] that also finds the time of every word (DSV-50). `on_window` is told of each finished
+    /// 30-second window and can stop the run. Only for [`Task::Transcribe`]: a translated word was never spoken.
+    pub fn run_words(
+        &mut self,
+        pcm: &[f32],
+        language: Option<&str>,
+        on_window: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<Transcription, String> {
+        if self.aligner.is_none() {
+            self.aligner = Some(Aligner::load(&self.dir, &self.config, &self.model_sha256)?);
+        }
+        self.run_inner(pcm, language, Task::Transcribe, true, true, on_window)
+    }
+
+    fn run_inner(
+        &mut self,
+        pcm: &[f32],
+        language: Option<&str>,
+        task: Task,
+        timestamps: bool,
+        want_words: bool,
+        on_window: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<Transcription, String> {
         let windows = pcm.len().div_ceil(m::N_SAMPLES).max(1);
         if windows > MAX_WINDOWS {
             return Err("audio-too-long".into());
@@ -393,6 +426,7 @@ impl WhisperAsr {
             });
         let mut parts: Vec<String> = Vec::new();
         let mut segments: Vec<Segment> = Vec::new();
+        let mut words: Vec<Word> = Vec::new();
         let mut lang_used = given.as_ref().map(|g| g.1.clone());
         let n_mels = self.config.num_mel_bins;
         let mut detected = false;
@@ -429,8 +463,31 @@ impl WhisperAsr {
                 ))
             };
             let window_secs = (chunk.len() as f32 / 16_000.0).min(30.0);
-            let (text, segs) =
+            let (text, segs, text_ids) =
                 self.decode_window(&features, lang_token, task, timestamps, window_secs)?;
+            let offset = (w * 30) as f32;
+            if let (true, Some(al)) = (want_words, &self.aligner) {
+                let mut prompt = vec![self.sot];
+                if let Some(l) = lang_token {
+                    prompt.extend([l, self.transcribe]);
+                }
+                prompt.push(self.no_timestamps);
+                let lang = lang_used.as_deref().unwrap_or("en");
+                let found = al.words(
+                    &self.tokenizer,
+                    &features,
+                    &prompt,
+                    &text_ids,
+                    self.eot,
+                    lang,
+                    window_secs,
+                )?;
+                words.extend(found.into_iter().map(|mut x| {
+                    x.start += offset;
+                    x.end += offset;
+                    x
+                }));
+            }
             let t = text.trim();
             if !t.is_empty() {
                 if !on_window(t) {
@@ -438,7 +495,6 @@ impl WhisperAsr {
                 }
                 parts.push(t.to_string());
             }
-            let offset = (w * 30) as f32;
             segments.extend(segs.into_iter().map(|s| Segment {
                 start: s.start + offset,
                 end: s.end + offset,
@@ -448,6 +504,7 @@ impl WhisperAsr {
         Ok(Transcription {
             text: parts.join(" "),
             segments,
+            words,
             language: lang_used.unwrap_or_else(|| "en".into()),
             windows_skipped,
         })
@@ -495,7 +552,7 @@ impl WhisperAsr {
         task: Task,
         timestamps: bool,
         window_secs: f32,
-    ) -> Result<(String, Vec<Segment>), String> {
+    ) -> Result<(String, Vec<Segment>, Vec<u32>), String> {
         self.model.reset_kv_cache();
         let mut tokens = vec![self.sot];
         if let (Some(l), true) = (lang_token, self.config.vocab_size > 51_000) {
@@ -625,7 +682,7 @@ impl WhisperAsr {
                 push(self, start.unwrap_or(0.0), window_secs, &buf)?;
             }
         }
-        Ok((text, segs))
+        Ok((text, segs, text_ids))
     }
 }
 
@@ -650,6 +707,8 @@ pub struct Segment {
 pub struct Transcription {
     pub text: String,
     pub segments: Vec<Segment>,
+    /// Every word with its time; empty unless the run asked for it (DSV-50).
+    pub words: Vec<Word>,
     pub language: String,
     /// Windows skipped as silent (NNS-4); 0 unless `skip_silent_windows` is on.
     pub windows_skipped: usize,

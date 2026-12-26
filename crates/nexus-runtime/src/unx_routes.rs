@@ -2952,6 +2952,7 @@ async fn run_audio_transcription(
     // and the whisper.cpp raw audio body (model defaults, noted).
     let mut audio_bytes: Vec<u8> = Vec::new();
     let mut stream = false;
+    let mut words = false;
     let (model, language, response_format, format, duration, received, raw_body) =
         if lower.starts_with("multipart/form-data") {
             match crate::speech::parse_multipart_audio(&content_type, &body) {
@@ -2962,6 +2963,16 @@ async fn run_audio_transcription(
                             .fields
                             .get("stream")
                             .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
+                        words = match crate::speech::wants_words(&upload.fields, &r) {
+                            Ok(w) => w,
+                            Err(e) => {
+                                return (
+                                    StatusCode::BAD_REQUEST,
+                                    Json(crate::speech::openai_error(&e, "invalid-parameter")),
+                                )
+                                    .into_response()
+                            }
+                        };
                         let duration = if upload.format == "wav" {
                             crate::speech::wav_duration_secs(&upload.bytes)
                         } else {
@@ -3043,6 +3054,7 @@ async fn run_audio_transcription(
             std::mem::take(&mut audio_bytes),
             task,
             stream,
+            words,
         )
         .await
         {
@@ -3381,6 +3393,11 @@ pub async fn handle_v1_nexus_media_consent_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(record): Json<crate::media_safeguards::ConsentRecord>,
 ) -> Response {
+    // SECURITY (DSV-53): a proof comes only from listening to a recording or from a signature, never from a body.
+    if record.proof.is_some() {
+        return Json(serde_json::json!({ "ok": false, "refused": "consent-proof-not-accepted" }))
+            .into_response();
+    }
     let mut ms = state.media_safety.write().await;
     match ms.consents.record(record) {
         Ok(id) => Json(serde_json::json!({ "ok": true, "id": id })).into_response(),
@@ -3408,9 +3425,19 @@ pub async fn handle_v1_nexus_media_consent_revoke(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RevokeRequest>,
 ) -> Response {
+    revoke_everywhere(&state, &req.id, &req.date).await
+}
+
+/// Revokes one consent and locks away what it allowed: outputs and training jobs. Also used when a signed revocation
+/// arrives from another computer (DSV-53).
+pub(crate) async fn revoke_everywhere(
+    state: &Arc<RuntimeAppState>,
+    id: &str,
+    date: &str,
+) -> Response {
     let revoked = {
         let mut ms = state.media_safety.write().await;
-        ms.consents.revoke(&req.id, &req.date)
+        ms.consents.revoke(id, date)
     };
     match revoked {
         Ok(()) => {
@@ -3419,20 +3446,21 @@ pub async fn handle_v1_nexus_media_consent_revoke(
             // be recalled (UNX-SR-25), and the answer says so.
             // SECURITY (UNX-SEC-18): the training jobs linked to the consent
             // are stopped and quarantined too (training_consent_link.rs).
-            let training =
-                crate::media_produce::quarantine_consent_training(&state, &req.id, &req.date).await;
-            let media =
-                crate::media_produce::quarantine_consent_outputs(&state, &req.id, &req.date).await;
+            let training = crate::media_produce::quarantine_consent_training(state, id, date).await;
+            let media = crate::media_produce::quarantine_consent_outputs(state, id, date).await;
             match (media, training) {
                 (Ok(n), Ok((jobs, _moved))) => Json(serde_json::json!({
                     "ok": true,
-                    "revoked": req.id,
+                    "revoked": id,
                     "quarantined_outputs": n,
                     "quarantined_training_jobs": jobs,
                     "note": "copies already exported cannot be recalled",
                 }))
                 .into_response(),
-                (Err(reason), _) | (_, Err(reason)) => Json(serde_json::json!({ "ok": true, "revoked": req.id, "quarantine_error": reason })).into_response(),
+                (Err(reason), _) | (_, Err(reason)) => Json(
+                    serde_json::json!({ "ok": true, "revoked": id, "quarantine_error": reason }),
+                )
+                .into_response(),
             }
         }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),

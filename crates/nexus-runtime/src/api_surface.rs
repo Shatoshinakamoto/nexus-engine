@@ -1965,6 +1965,8 @@ pub fn ext_for_mime(mime: &str) -> Result<&'static str, Refusal> {
         "audio/ogg" => Ok("ogg"),
         "audio/flac" => Ok("flac"),
         "audio/webm" => Ok("weba"),
+        // DSV-51: what phones record. `audio_decode` reads the AAC inside.
+        "audio/mp4" | "audio/x-m4a" => Ok("m4a"),
         "image/png" => Ok("png"),
         "image/jpeg" => Ok("jpg"),
         "image/webp" => Ok("webp"),
@@ -2128,6 +2130,7 @@ pub fn mime_for_path(relative: &str) -> String {
         "ogg" => "audio/ogg".into(),
         "flac" => "audio/flac".into(),
         "weba" => "audio/webm".into(),
+        "m4a" => "audio/mp4".into(),
         "png" => "image/png".into(),
         "jpg" => "image/jpeg".into(),
         "webp" => "image/webp".into(),

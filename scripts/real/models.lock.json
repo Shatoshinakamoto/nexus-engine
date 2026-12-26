@@ -2209,6 +2209,44 @@
         }
       ],
       "large": true
+    },
+    "realesr-general-x4v3": {
+      "repo": "OzzyGT/RealESRGAN_general_x4v3",
+      "revision": "c00832003bec40a574d2b1cac93dfb3b5e14269f",
+      "licence": "bsd-3-clause",
+      "licence_note": "",
+      "role": "Real-ESRGAN general x4v3 (1.2 M parameters): makes pictures larger (picture.enlarge)",
+      "files": [
+        {
+          "path": "model.safetensors",
+          "size": 4861584,
+          "sha256": "4dd83a0397e4440f8614c3ed7c1fea94451c083702cbd71825615c6b2936a9ff"
+        },
+        {
+          "path": "README.md",
+          "size": 417,
+          "git_blob": "09e101853e2479209472f1a55875f4a3c3d7cf05"
+        }
+      ]
+    },
+    "isnet-general-use": {
+      "repo": "creative-graphic-design/ISNet-general-use",
+      "revision": "0d3cd14ef2185ad51db7cd40f55bf4909665eed3",
+      "licence": "apache-2.0",
+      "licence_note": "IS-Net of the DIS project, Apache-2.0 (LICENSE of github.com/xuebinqin/DIS); the Hub card has no licence field",
+      "role": "IS-Net general use (44 M parameters): finds the main object of a picture (picture.cutout)",
+      "files": [
+        {
+          "path": "model.safetensors",
+          "size": 176381984,
+          "sha256": "31468665a1c188807d53fc0713f8c4fd60afb8458b58e2058a0343d36a057c82"
+        },
+        {
+          "path": "README.md",
+          "size": 5174,
+          "git_blob": "bc5f30d6632ac0efdc7be2e9095e9e9579af2e33"
+        }
+      ]
     }
   }
 }
