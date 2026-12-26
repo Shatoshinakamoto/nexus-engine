@@ -7,7 +7,7 @@
 - **Why it is secure now:** a mistyped unit cannot silently become a limit a thousand times too large (SI-10); the window still cannot write without the native dialog and the hash of the reviewed version (AC-3, CM-3); old or changed catalog data is not used unnoticed (SI-7).
 - **Accepted risks:** the text of a sheet is trusted to be what its author meant: a checker finds broken files, not false numbers. The updated catalog copy is protected against damage, not against someone who can already write in the person's home folder.
 - **Dependencies:** no new crate in the root workspace. `claude-rust` now also locks `num-bigint` 0.4.8, `num-rational` 0.4.2, `num-integer` 0.1.47 and `num-traits` 0.2.19 (through `nexus-sheet`). OSV.dev asked 2026-12-26: no advisories for all four.
-- **Verification:** `HistoryTest/runs/@RUN@`.
+- **Verification:** `HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0`.
 
 ## 2026-12-26 — Projects leave and enter as a checked folder, and nothing in it is trusted (FQK-6, FQK-42)
 - **Type:** hardening (new feature with its controls)

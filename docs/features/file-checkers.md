@@ -77,5 +77,5 @@ four `num-*` crates that `nexus-sheet` uses; OSV.dev asked 2026-12-26: no adviso
 
 ## 8. Test evidence
 
-[HistoryTest run](../../HistoryTest/runs/@RUN@/RUN.md): checker tests with hostile input, and the agent that is held
+[HistoryTest run](../../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md): checker tests with hostile input, and the agent that is held
 back until its file is clean.

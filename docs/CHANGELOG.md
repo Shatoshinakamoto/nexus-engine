@@ -25,7 +25,7 @@
 - Debug builds leave out the debug information of outside crates: 1.97 GB instead of 2.98 GB and 126 s instead of 140 s for
   `cargo build -p nexus-proxy` (one clean build each, 2026-12-26).
 
-Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md).
+Run: [`2026-12-26_164643Z_sheets_0ad2ec0`](../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md).
 
 ## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
 

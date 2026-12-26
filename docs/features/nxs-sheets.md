@@ -114,5 +114,5 @@ All four were already in `Cargo.lock`; no new versions entered the build.
 
 ## 8. Test evidence
 
-- Rows OMS-E2 to OMS-E10, 2026-12-26: [HistoryTest run](../../HistoryTest/runs/@RUN@/RUN.md).
+- Rows OMS-E2 to OMS-E10, 2026-12-26: [HistoryTest run](../../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md).
 - First cut (OMS-E1), 2026-12-21: [HistoryTest run](../../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md).

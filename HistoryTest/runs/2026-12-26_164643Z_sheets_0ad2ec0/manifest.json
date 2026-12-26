@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61b24799b95f975756f1cd9d6e7b9881cc2bc9c6a6de3c077ca30a79d737a0e1",
+   "size": 2147
+  },
+  "command.txt": {
+   "sha256": "6e7f115742de580a8d233678fcd62dde01a7de90f20d29bdf15bdf4030c715ca",
+   "size": 412
+  },
+  "environment.md": {
+   "sha256": "9f15a77df0e51d7e9d3230b07d31887654b1ac2ff659442794f686b1a1438a2b",
+   "size": 125
+  },
+  "logs/claude-rust-core.log": {
+   "sha256": "725e09190a86f2aec7f45a4165622d6b348cbc374ea9db05aafccb5142437034",
+   "size": 68612
+  },
+  "logs/claude-ui.log": {
+   "sha256": "b101048185ababae921ce43124abd8f943e40a9848fcea37f868d81ab039e213",
+   "size": 162346
+  },
+  "logs/js.log": {
+   "sha256": "bf68e7e8a38d82cdc0a89aa67960a9aac647dbee6d4b826354ee684aea2f0331",
+   "size": 51295
+  },
+  "logs/proxy.log": {
+   "sha256": "d84036cf2a906584ce5225767e0b19315bf57c3c675b6c1df1e93c1c249f0d72",
+   "size": 57133
+  },
+  "logs/runtime-lib.log": {
+   "sha256": "7bcbfdc160c791d66b16ba84ec20515691567ac1478f286dafd6689144fd75cb",
+   "size": 138487
+  },
+  "logs/runtime-real-models.log": {
+   "sha256": "c5ca6cf0422edc8ef574820e074890d1da4a6bc191d255eb762065ed8e82277f",
+   "size": 3668
+  },
+  "logs/sheet-bench-detect.log": {
+   "sha256": "6ec2029d9a5241ab3b684ae06bc114503cb4a7e7f2453cadfc78cfae8a634267",
+   "size": 36997
+  },
+  "results/summary.txt": {
+   "sha256": "c559975c526a5e6abfded8b039f6cd5059bb6a40cb532487c5008a11fd88886c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "282cf0dd2a8ac6d5e511a245a7bbf3b6930ca3f3a0478f9bba443c8d488e117d",
+  "run_id": "2026-12-26_154154Z_e2e_e64f10d"
+ },
+ "run": {
+  "area": "sheets",
+  "branch_or_pr": "claude/project-thread-atmgfo",
+  "collected_utc": "2026-12-26T16:46:43Z",
+  "commit": "0ad2ec0c98ff4035c177c82c69313b5288eba137",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:46:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_164643Z_sheets_0ad2ec0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4362,
+  "record": "imported",
+  "redactions": {
+   "logs/claude-rust-core.log": {
+    "secret": 1
+   },
+   "logs/runtime-lib.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "finish-spreadsheet-rows",
+  "shortened_logs": [],
+  "skipped": 57,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sheets in results, settings, reports, the agent and the Develop tab",
+  "verdict": "pass",
+  "verdict_reason": "No failure"
+ },
+ "schema": 1
+}
