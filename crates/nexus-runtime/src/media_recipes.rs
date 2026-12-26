@@ -60,7 +60,7 @@ pub fn enable() {
     FORCED_ON.store(true, Ordering::SeqCst);
 }
 
-/// True when [`enable`] was called or `NEXUS_MEDIA_STUDIO` turns on recipes, prompt details and assistant jobs.
+/// True when [`enable`] was called or `NEXUS_MEDIA_STUDIO` turns on recipes and assistant jobs.
 ///
 /// SECURITY: deny by default (NIST AC-3): only the three listed words turn it on.
 pub fn enabled() -> bool {

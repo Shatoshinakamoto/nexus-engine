@@ -46,7 +46,7 @@ sequenceDiagram
 
 The request has `turn` (the id of the person's message), `key` (the id of this request, for example of the tool call),
 `recipe`, `ask` (as for the [recipes](media-recipes.md)), and optionally `from` (`{"number": 1}` or
-`{"output": "out_..."}`) and `details` ([prompt details](media-prompt-details.md)).
+`{"output": "out_..."}`).
 
 **Repeated requests.** The job keeps its turn, its key and the SHA-256 of the whole request
 (`JobRegistry::create_in_turn` in `jobs.rs`). Finding, numbering and creating happen under one lock, and the record is

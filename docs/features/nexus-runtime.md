@@ -372,7 +372,6 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/jobs/media-turn` | the media jobs of one message by number, or one job with its file ([page](media-assistant-queue.md)) |
 | `GET` | `/v1/nexus/media/recipes` | media recipes and what each one misses here, opt-in `NEXUS_MEDIA_STUDIO=1` ([page](media-recipes.md)) |
 | `POST` | `/v1/nexus/media/recipes/resolve` | the route and body for a recipe and a prompt; runs nothing ([page](media-recipes.md)) |
-| `POST` | `/v1/nexus/media/prompt/details` | details behind a short picture prompt ([page](media-prompt-details.md)) |
 | `POST` | `/v1/nexus/jobs/video` | jobs video post |
 | `POST` | `/v1/nexus/jobs/audio` | jobs audio post |
 | `POST` | `/v1/nexus/jobs/array` | jobs array post |

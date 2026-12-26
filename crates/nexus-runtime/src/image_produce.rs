@@ -1269,6 +1269,13 @@ mod tests {
         // LTX-E12: with SD-Turbo beside it, the usual choice follows the request and a named engine comes first.
         let t = d.join("sd-turbo");
         copy_tree(&m, &t);
+        for f in [
+            "text_encoder/model.safetensors",
+            "unet/diffusion_pytorch_model.safetensors",
+            "vae/diffusion_pytorch_model.safetensors",
+        ] {
+            std::fs::write(t.join(f), b"x").unwrap();
+        }
         std::fs::write(
             t.join("scheduler/scheduler_config.json"),
             br#"{"timestep_spacing":"trailing"}"#,

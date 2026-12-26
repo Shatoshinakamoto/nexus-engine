@@ -47,7 +47,7 @@ fn sd2(root: &Path, name: &str, spacing: &str) {
 }
 
 #[tokio::test]
-async fn recipes_details_and_an_assistants_jobs() {
+async fn recipes_and_an_assistants_jobs() {
     let root = std::env::temp_dir().join(format!("nexus-studio-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("image-adapters")).unwrap();
@@ -68,7 +68,6 @@ async fn recipes_details_and_an_assistants_jobs() {
     };
     let recipes = "/v1/nexus/media/recipes";
     let resolve = "/v1/nexus/media/recipes/resolve";
-    let details = "/v1/nexus/media/prompt/details";
     let turn = "/v1/nexus/jobs/media-turn";
     let one = |key: &str, prompt: &str| json!({ "turn": "t1", "key": key, "recipe": "quick-picture", "ask": { "prompt": prompt, "seed": 7 } });
 
@@ -83,12 +82,6 @@ async fn recipes_details_and_an_assistants_jobs() {
     );
     let ask = json!({ "recipe": "quick-picture", "ask": { "prompt": "a red apple" } });
     assert_eq!(post(resolve, ask.clone()).await.0, 404);
-    assert_eq!(
-        post(details, json!({ "prompt": "a", "model": "m" }))
-            .await
-            .0,
-        404
-    );
     assert_eq!(post(turn, one("a", "a red apple")).await.0, 404);
     nexus_runtime::media_recipes::enable();
 
@@ -198,17 +191,6 @@ async fn recipes_details_and_an_assistants_jobs() {
         .await
         .0,
         404
-    );
-
-    // Details never fail the request: without the model the typed prompt comes back.
-    let (code, d) = post(
-        details,
-        json!({ "prompt": "a red apple", "model": "not-installed" }),
-    )
-    .await;
-    assert_eq!(
-        (code, &d["prompt"], &d["result"]),
-        (200, &json!("a red apple"), &json!("model-unavailable"))
     );
 
     // The assistant's queue. The first job fails at the one-byte weights, so the edit that waits for it does too.

@@ -10,9 +10,8 @@ where the model comes from. A new way to make something is then a few lines of J
 The idea comes from the tool list of LTX Desktop by Lightricks (Apache-2.0). Only the idea is used; no LTX code is in
 NEXUS (`CREDITS.md`, [LTX concepts plan](../roadmap/LTX-CONCEPTS-PLAN.md)).
 
-The feature is **off by default**. `NEXUS_MEDIA_STUDIO=1` turns on the recipes, the
-[prompt details](media-prompt-details.md) and the [assistant's queue](media-assistant-queue.md). Without it their
-routes answer 404 and nothing else changes.
+The feature is **off by default**. `NEXUS_MEDIA_STUDIO=1` turns on the recipes and the
+[assistant's queue](media-assistant-queue.md). Without it their routes answer 404 and nothing else changes.
 
 Eight recipes are built in (`registry/media-recipes.json`):
 

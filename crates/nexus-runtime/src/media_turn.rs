@@ -37,7 +37,6 @@ use serde_json::{json, Value};
 use crate::jobs::{
     JobKind, JobRecord, JobSpec, JobState, PictureSource, MAX_TURN_JOBS, TURN_FULL, TURN_KEY_REUSED,
 };
-use crate::media_prompt::{add_details, Detailed, DetailsAsk};
 use crate::media_recipes::{classifier, enabled, error, prepare, Ask};
 use crate::server::RuntimeAppState;
 
@@ -75,9 +74,6 @@ pub struct TurnRequest {
     pub ask: Ask,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<EditFrom>,
-    /// Let a chat model add details behind a short picture prompt (LTX-E13). Off unless given.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub details: Option<DetailsAsk>,
 }
 
 /// True for 1 to 64 letters, digits, `-`, `_` or `.`.
@@ -157,7 +153,7 @@ async fn queue(
         .find(|r| r.turn.as_ref().is_some_and(|t| t.key == req.key));
     if let Some(r) = earlier {
         return if r.turn.as_ref().is_some_and(|t| t.input_sha256 == input) {
-            Ok(answer(&r, false, None))
+            Ok(answer(&r, false))
         } else {
             Err((StatusCode::CONFLICT, TURN_KEY_REUSED.into()))
         };
@@ -169,38 +165,26 @@ async fn queue(
         .transpose()
         .map_err(|e| (StatusCode::CONFLICT, e.to_string()))?;
     let classifier = classifier(state).await;
-    let mut ask = req.ask.clone();
-    let make = |ask: Ask, from: Option<PictureSource>| {
-        let (models, recipe) = (state.models_dir.clone(), req.recipe.clone());
-        async move {
-            tokio::task::spawn_blocking(move || prepare(&models, &recipe, &ask, from, classifier))
-                .await
-                .map_err(|_| {
-                    (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        "the recipe could not be read".to_string(),
-                    )
-                })?
-        }
-    };
-    // Refuse a wrong request before a chat model spends time on it.
-    let (recipe, mut spec) = make(ask.clone(), from.clone()).await?;
-    if recipe.needs_picture && from.is_none() {
+    let no_source = from.is_none();
+    let (models, id, ask) = (
+        state.models_dir.clone(),
+        req.recipe.clone(),
+        req.ask.clone(),
+    );
+    // Reads and hashes files, so it runs off the async threads.
+    let (recipe, spec) =
+        tokio::task::spawn_blocking(move || prepare(&models, &id, &ask, from, classifier))
+            .await
+            .map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "the recipe could not be read".to_string(),
+                )
+            })??;
+    if recipe.needs_picture && no_source {
         return Err(bad(
             "from-required: this recipe changes a picture, so say which one",
         ));
-    }
-    let mut detailed = None;
-    if let Some(d) = &req.details {
-        if recipe.engine.media() != "image" || recipe.needs_picture {
-            return Err(bad(
-                "details-unsupported: details are for pictures made from words",
-            ));
-        }
-        let done = add_details(state, &ask.prompt, d).await?;
-        ask.prompt.clone_from(&done.prompt);
-        spec = make(ask, from).await?.1;
-        detailed = Some(done);
     }
     let (record, new) = state
         .jobs
@@ -220,15 +204,12 @@ async fn queue(
     if new {
         crate::server::spawn_job_runner(state, &record.id);
     }
-    Ok(answer(&record, new, detailed))
+    Ok(answer(&record, new))
 }
 
-fn answer(record: &JobRecord, new: bool, details: Option<Detailed>) -> Value {
+fn answer(record: &JobRecord, new: bool) -> Value {
     let mut v = view(record);
     v["new"] = json!(new);
-    if let Some(d) = details {
-        v["prompt"] = json!(d);
-    }
     v
 }
 

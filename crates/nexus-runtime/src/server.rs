@@ -1731,10 +1731,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
 /// route needs no entry here; the list says why these are, and keeps them out of reach of a mistake in `OPEN_WRITES`.
 const MANAGEMENT_PREFIXES: &[&str] = &[
-    // SECURITY: resolving a recipe reads and hashes adapter files; asking for prompt details loads a chat model of the
-    // caller's choice (LTX-E12, LTX-E13, CWE-306, CWE-400).
+    // SECURITY: resolving a recipe reads and hashes adapter files (LTX-E12, CWE-306, CWE-400).
     "/v1/nexus/media/recipes/",
-    "/v1/nexus/media/prompt/",
     // SECURITY: LM Studio-compatible load, unload and download (NTI-14) change which models sit in memory or
     // on disk (CWE-306, CWE-400). `/api/v1/chat` is inference and stays outside this list, like /v1/chat/completions.
     "/api/v1/models/",
@@ -2835,8 +2833,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         // Read-only fit prediction for one listed model; 404 unless NEXUS_FIT_ROUTE=1 (fit_route_http.rs).
         .route("/v1/nexus/fit", get(crate::fit_route_http::handle_fit_get))
-        // LTX-E12..E14: recipes, details for a short prompt, an assistant's numbered jobs; 404 unless
-        // NEXUS_MEDIA_STUDIO=1 (media_recipes.rs, media_prompt.rs, media_turn.rs).
+        // LTX-E12, LTX-E14: recipes and an assistant's numbered jobs; 404 unless NEXUS_MEDIA_STUDIO=1
+        // (media_recipes.rs, media_turn.rs).
         .route(
             "/v1/nexus/media/recipes",
             get(crate::media_recipes::handle_recipes_get),
@@ -2844,10 +2842,6 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/media/recipes/resolve",
             post(crate::media_recipes::handle_recipe_resolve_post),
-        )
-        .route(
-            "/v1/nexus/media/prompt/details",
-            post(crate::media_prompt::handle_details_post),
         )
         .route(
             "/v1/nexus/jobs/media-turn",
