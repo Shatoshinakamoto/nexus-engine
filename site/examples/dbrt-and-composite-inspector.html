@@ -56,22 +56,23 @@ folder of the NEXUS source code, or with the source below saved as <code>inspect
 for the script. Without it, bundles are not opened. To get files to look at, see
 <a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt</a>.</p>
 <h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
-<p>A models folder with a tiny story model as <code>.dbrt</code>, and a bundle in which we had changed four bytes on purpose:</p>
+<p>A models folder with a tiny story model as <code>.dbrt</code>, and a bundle of the same model in which we had changed four bytes on purpose:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Runtime 0.1.0: ok
 
-damaged.nxm  (nxm-v2, 258.4 MiB)
+damaged.nxm  (nxm-v2.1, 1.1 MiB)
   kind:      bundle with 1 part(s), generation 1
   checked:   DAMAGED, do not use this file
   signature: none, or not checked
-  part:      smollm2-135m-backbone
-             role backbone, format gguf, 258.3 MiB, packed, licence apache-2.0
+  part:      stories-backbone
+             role backbone, format gguf, 1.1 MiB, packed, licence unknown
 
 stories.dbrt  (dbrt, 1.2 MiB)
   model:     llama, 5 layers, 512 word pieces, context 2048
   tensors:   F32 x48
   made from: stories260K.gguf (gguf-direct)
 ...</code></pre></div>
-<p>The unchanged bundle said <code>ok, 1 packed part(s) read</code>. After the files comes a list of the models that the runtime opens
+<p>The unchanged bundle said <code>ok, 1 packed part(s) read</code>. A bundle is <code>nxm-v2.1</code>, a <code>.nxm</code> file with one model is <code>nxm-v2</code>. The
+runtime of the public download says <code>nxm-v2</code> for both. After the files comes a list of the models that the runtime opens
 directly, such as GGUF.</p>
 <div class="table-wrap"><table>
 <thead>

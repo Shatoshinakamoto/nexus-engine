@@ -10,8 +10,8 @@ runtime. Nothing needs to be edited before running on a new machine.
 
 | Component | Version | Used by |
 |---|---|---|
-| Rust (stable) | ≥ 1.75 | `nexus-proxy`, `nexus-ir`, `nexus-ternary` |
-| Node.js | ≥ 22.5 (native `node:sqlite`) | `nexus-cli`, `mcp-gateway`, `baseline-runner` |
+| Rust (stable) | ≥ 1.95 (`rust-version` in `Cargo.toml`) | `nexus-proxy`, `nexus-ir`, `nexus-ternary` |
+| Node.js | ≥ 22.13, in the 23 line ≥ 23.4 (`node:sqlite` without a flag) | `nexus-cli`, `mcp-gateway`, `baseline-runner` |
 | Python | ≥ 3.10 | runner + harness |
 | Python deps | `numpy`, `scipy`, `safetensors` | Track 2 weight compiler tests |
 

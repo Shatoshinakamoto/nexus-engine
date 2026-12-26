@@ -1,12 +1,12 @@
 ---
 title: Feature-plan tasks
-description: Every task across all ten active feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP) with its honest verification status, plan note, and archived HistoryTest runs.
+description: Every task across all fourteen active feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DBA, LRN, EMB, ARX) with its honest verification status, plan note, and archived HistoryTest runs.
 group: Status
 order: 2
 ---
 # Feature-plan tasks
 
-Every row below is read at build time from the ten active feature plan documents and cross-referenced against `HistoryTest/runs/*/RUN.md`. Use the status filter bar to isolate verified, tested, untested, partial, blocked, or planned tasks.
+Every row below is read at build time from the fourteen active feature plan documents and cross-referenced against `HistoryTest/runs/*/RUN.md`. Use the status filter bar to isolate verified, tested, untested, partial, blocked, or planned tasks.
 
 <div class="filter-bar" data-filter-table>
   <button class="btn is-on" type="button" data-filter="all">All</button>

@@ -39,7 +39,7 @@ def main() -> None:
         '"tool_calls"',
     ):
         if token not in tool_calls_rs:
-            fail(f"missing required NX-P8 symbol/contract in tool_calls.rs: {token}")
+            fail(f"missing tool-call code in tool_calls.rs: {token}")
 
     for token in (
         "tools: Option<Vec<crate::tool_calls::ToolDefinition>>",
@@ -48,7 +48,7 @@ def main() -> None:
         "crate::tool_calls::build_openai_tool_call_sse_chunks",
     ):
         if token not in server_rs:
-            fail(f"missing NX-P8 wiring in crates/nexus-runtime/src/server.rs: {token}")
+            fail(f"missing tool-call wiring in crates/nexus-runtime/src/server.rs: {token}")
 
     # 2. Verify P2P-AI OS-prefixed bijection (NX-P3..P6) & Phase A flow_core primitives.
     for copy_name in ("universal", "linux", "windows", "macos", "gateway"):
@@ -63,7 +63,7 @@ def main() -> None:
         "pub struct FlowExecutionTrace",
     ):
         if token not in flow_core_rs:
-            fail(f"missing Phase A orchestration primitive in flow_core.rs: {token}")
+            fail(f"missing flow function or type in flow_core.rs: {token}")
 
     # 3. Verify UNX-GAP-01 / UNX-INV-05: hardcoded unified_capabilities arrays removed from handle_v1_nexus_format_verify.
     fn_idx = server_rs.find("async fn handle_v1_nexus_format_verify")
@@ -71,11 +71,12 @@ def main() -> None:
         fail("handle_v1_nexus_format_verify not found in server.rs")
     disk_branch = server_rs[fn_idx : fn_idx + 3600]
     if '["safetensors-nx", "1.58-bit-ternary", "mamba-ssm", "sliced-execution"]' in disk_branch:
-        fail("UNX-GAP-01 regression: static unified_capabilities array still present in disk_model_verify")
+        fail("regression: static unified_capabilities array still present in disk_model_verify")
     if '["native-nexus", "1.58-bit-ternary", "mmap-streaming"]' in disk_branch:
-        fail("UNX-GAP-01 regression: static nexus-v1 unified_capabilities array still present in disk_model_verify")
+        fail("regression: static nexus-v1 unified_capabilities array still present in disk_model_verify")
 
-    print("OK [p2p-runtime-parity-gate]: NX-P8 tool_calls, Phase A flow_core, and UNX-INV-05 derived capabilities verified.")
+    print("OK [p2p-runtime-parity-gate]: the source has the tool-call code, the flow functions and "
+          "no fixed list of model capabilities.")
 
 
 if __name__ == "__main__":

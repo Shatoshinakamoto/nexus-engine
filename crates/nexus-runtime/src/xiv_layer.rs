@@ -1103,7 +1103,7 @@ impl LayerState {
             e.0 += 1;
             e.1 += s.duration_nanos;
         }
-        let mut out = String::from("# HELP nexus_layer_requests_total Requests seen by the XIV layer with tracing on.\n# TYPE nexus_layer_requests_total counter\n");
+        let mut out = String::from("# HELP nexus_layer_requests_total Requests recorded while request tracing was on.\n# TYPE nexus_layer_requests_total counter\n");
         for ((p, st), (n, _)) in &agg {
             out.push_str(&format!(
                 "nexus_layer_requests_total{{path=\"{}\",status=\"{}\"}} {}\n",

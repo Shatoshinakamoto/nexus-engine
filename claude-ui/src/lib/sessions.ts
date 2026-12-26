@@ -1,10 +1,10 @@
 /**
  * File: claude-ui/src/lib/sessions.ts
  * Purpose: Shapes and parsing for the Runtime → Sessions tab (RCR-13, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md):
- *          turns the native runtime's `/api/ps` reply (passed through by the proxy) into per-model serving rows:
- *          requests running now and at most, KV cache pages in use, fragmentation, injections and preemptions.
- * Inputs: the JSON body of `ps` (untrusted: a proxy in Ollama mode returns no `nexus_serving`, a buggy upstream could
- *         return anything).
+ *          turns a reply in the shape of the native runtime's `/api/ps` into per-model serving rows: requests
+ *          running now and at most, KV cache pages in use, fragmentation, injections and preemptions.
+ * Inputs: the JSON body of `ps` (untrusted: the proxy's `/api/ps` asks Ollama only, whose models have no
+ *         `nexus_serving`; a buggy upstream could return anything).
  * Outputs: `SessionRow[]` with finite, non-negative numbers only; models without serving data are left out.
  * Security: every value is type-checked and clamped, unknown keys are ignored (CWE-20, CWE-915); names are kept as
  *           plain text for React to escape (CWE-79). No network here.

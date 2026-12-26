@@ -699,7 +699,7 @@ def cmd_run(a) -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="NEXUS benchmark adapters (NBS-4)")
+    ap = argparse.ArgumentParser(description="NEXUS benchmark adapters")
     sp = ap.add_subparsers(dest="cmd", required=True)
     f = sp.add_parser("fetch")
     f.add_argument("adapter", choices=sorted(SOURCES))
@@ -722,7 +722,7 @@ def main(argv=None) -> int:
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--shard", type=int, default=0, help="which part of the chosen items to run (from 0)")
     r.add_argument("--shards", type=int, default=1, help="how many parts the chosen items are split into")
-    r.add_argument("--selection", default=None, help="NBS-14 Quick tier: run the items of an irt select file")
+    r.add_argument("--selection", default=None, help="Quick tier: run only the items of a `nexus-bench irt select` file")
     r.add_argument("--hardware", default="cpu-generic")
     r.add_argument("--max-tokens", type=int, default=0)
     r.add_argument("--request-timeout", type=int, default=1800)

@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -81,7 +81,7 @@ the function to read when you work on the code.</p>
 </tr>
 <tr>
 <td>Ternary weights</td>
-<td>Only for files converted that way. Careful: <code>nexus-ollama compile</code> does this unless you give another <code>--policy</code></td>
+<td>Only for files converted that way: <code>nexus-ollama compile</code> with <code>--policy ternary-hybrid</code> or <code>ternary-all</code>. Careful: in the public download this is the default</td>
 </tr>
 <tr>
 <td>Attention, position, feed-forward part, memory</td>
@@ -93,7 +93,7 @@ the function to read when you work on the code.</p>
 </tr>
 <tr>
 <td>Guessing ahead</td>
-<td>Off until <code>NEXUS_SPECULATIVE</code> is set or a second model is attached</td>
+<td>Off until <code>NEXUS_SPECULATIVE</code> is set, a second model is attached or, since 26 December 2026 on the main branch, the setting <code>speculative_decoding</code> is saved</td>
 </tr>
 <tr>
 <td>Best length of a guess</td>
@@ -152,8 +152,8 @@ of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semanti
 afterwards. The conversion to Q4_0 raised it from 22.4 to 25.0
 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, 512 tokens of one text, cloud
 computer). Ternary weights are meant for models that were trained with them. For an ordinary model, convert with
-<code>--policy q8_0</code>; without <code>--policy</code> the command <code>nexus-ollama compile</code> takes <code>ternary-hybrid</code>, which was even worse in
-that run.</p>
+<code>--policy q8_0</code>. On the main branch since 26 December 2026 the command <code>nexus-ollama compile</code> takes that by itself. In the
+public download it takes <code>ternary-hybrid</code>, which was even worse in that run, so always name the policy there.</p>
 <p>Code: <code>GroupedTernaryMatrix::quantize</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ternary-kernels/src/grouped.rs" rel="noopener noreferrer" class="src-link">grouped.rs</a>.</p>
 <h2 id="2-attention-which-earlier-words-matter">2. Attention: which earlier words matter</h2>
 <p>For each new token the model asks: which earlier tokens matter now? The new token has a <strong>query</strong> vector <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span>. Every
@@ -285,7 +285,8 @@ the update passes. Code: <code>lora_delta_frobenius</code> in <a href="https://g
 <li><strong>Clip to the middle.</strong> For each table, an update larger than the middle size of the round is made smaller. <em>Example:</em> sizes
 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mn>1.1</mn><mo separator="true">,</mo><mtext> </mtext><mn>1.2</mn><mo separator="true">,</mo><mtext> </mtext><mn>1.3</mn><mo separator="true">,</mo><mtext> </mtext><mn>9</mn></mrow><annotation encoding="application/x-tex">1,\ 1.1,\ 1.2,\ 1.3,\ 9</annotation></semantics></math></span>. The middle is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.2</mn></mrow><annotation encoding="application/x-tex">1.2</annotation></semantics></math></span>, so the last one is multiplied by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.2</mn><mi mathvariant="normal">/</mi><mn>9</mn><mo>=</mo><mn>0.133</mn></mrow><annotation encoding="application/x-tex">1.2/9=0.133</annotation></semantics></math></span>.</li>
 <li><strong>Trimmed mean.</strong> For every single number in the table, a share of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.2</mn></mrow><annotation encoding="application/x-tex">0.2</annotation></semantics></math></span> is left out at each end, and the rest is
-averaged. <em>Example without step 2:</em> five updates say <span class="math-wide"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.10</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.12</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.11</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.13</mn><mo separator="true">,</mo><mtext> </mtext><mn>5.0</mn></mrow><annotation encoding="application/x-tex">0.10,\ 0.12,\ 0.11,\ 0.13,\ 5.0</annotation></semantics></math></span></span>. The lowest and the highest are
+averaged. At least one is left out at each end, also with only 3 or 4 updates (main branch since 26 December 2026).
+<em>Example without step 2:</em> five updates say <span class="math-wide"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.10</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.12</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.11</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.13</mn><mo separator="true">,</mo><mtext> </mtext><mn>5.0</mn></mrow><annotation encoding="application/x-tex">0.10,\ 0.12,\ 0.11,\ 0.13,\ 5.0</annotation></semantics></math></span></span>. The lowest and the highest are
 left out, which gives <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.12</mn></mrow><annotation encoding="application/x-tex">0.12</annotation></semantics></math></span>. The plain average would be <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.09</mn></mrow><annotation encoding="application/x-tex">1.09</annotation></semantics></math></span>.</li>
 </ol>
 <p>You can choose the <strong>median</strong> or <strong>Multi-Krum</strong> instead. Multi-Krum leaves out whole updates that lie far from the
@@ -319,6 +320,8 @@ first value agrees with Google's library <code>dp-accounting</code>
 Multi-Krum. A real model of 0.5 billion weights already counts as large.</li>
 <li>Rules for combining updates help against a few bad ones, not when most are bad.</li>
 <li>The privacy number in an update is a signed claim of the sender. A receiver cannot check it.</li>
+<li>The privacy number does not cover the loss values that training shows you. They are worked out from your examples
+without noise, so do not publish them.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>

@@ -29,7 +29,7 @@
 # Usage:   python3 -I scripts/unx-fetch-headers.py [--only ID] [--dry-run]
 #          See docs/commands/unx-fetch-headers.md.
 # =============================================================================
-"""Fetch header-only fixtures for UNX-DET-03 fingerprint tests."""
+"""Fetch header-only fixtures for the model fingerprint tests."""
 
 from __future__ import annotations
 

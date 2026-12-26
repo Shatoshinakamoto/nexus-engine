@@ -1,0 +1,166 @@
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/d7fbdc23bf3142dd/out/nexus_catdb-d7fbdc23bf3142dd)
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+     Running unittests src/bin/nexus_catdb.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/33a13c25cdba90de/out/nexus_catdb-33a13c25cdba90de)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/catdb_contracts.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/396e96570076460a/out/catdb_contracts-396e96570076460a)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/dbrt_export.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/90798bffbfd43f24/out/dbrt_export-90798bffbfd43f24)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/feedback_bundles.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/3a7779e0f6fc9026/out/feedback_bundles-3a7779e0f6fc9026)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/fix_ranking.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/db4c5c803159e61f/out/fix_ranking-db4c5c803159e61f)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/fqk13_canaries.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/0ec34b0b87f70d36/out/fqk13_canaries-0ec34b0b87f70d36)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+     Running tests/insights.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/7424382d794fe77e/out/insights-7424382d794fe77e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/key_permissions.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/75023b8f8e3b05ab/out/key_permissions-75023b8f8e3b05ab)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/lessons.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/7fa99e5dd9618b1a/out/lessons-7fa99e5dd9618b1a)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.95s
+     Running tests/model_summary.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/5064aa8718111843/out/model_summary-5064aa8718111843)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/nti106_hybrid_signatures.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/73c2df995a8ade9e/out/nti106_hybrid_signatures-73c2df995a8ade9e)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/nti12_roster.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/fbd3476448d54d1c/out/nti12_roster-fbd3476448d54d1c)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.77s
+     Running tests/nti58_memory_mcp.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/eaba7eee72c50232/out/nti58_memory_mcp-eaba7eee72c50232)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/nti84_transcripts.rs (/home/user/nexus-engine/target/debug/build/nexus-catdb/03c8a1c877b6d6c7/out/nti84_transcripts-03c8a1c877b6d6c7)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/69325e478b4e1716/out/nexus_embodb-69325e478b4e1716)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/nexus_embodb.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/0108176ae0f57fa0/out/nexus_embodb-0108176ae0f57fa0)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/atlas.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/149c890912bdd9b9/out/atlas-149c890912bdd9b9)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/codegraph.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/a95f88c8102dd25d/out/codegraph-a95f88c8102dd25d)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.99s
+     Running tests/ledger.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/46a1fbcf1a539f90/out/ledger-46a1fbcf1a539f90)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/mcp.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/edc2983e9991fabf/out/mcp-edc2983e9991fabf)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/pack.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/8bafdd7c66d3c5ca/out/pack-8bafdd7c66d3c5ca)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/pack_v2.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/1e2f1b8eda187913/out/pack_v2-1e2f1b8eda187913)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/part2.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/13742f8cc17290c3/out/part2-13742f8cc17290c3)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/perception.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/ee92f256ea03bbf0/out/perception-ee92f256ea03bbf0)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/saga_fs.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/1bc39a548c87a361/out/saga_fs-1bc39a548c87a361)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s
+     Running tests/skills.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/2d1a3d95f0f94f0e/out/skills-2d1a3d95f0f94f0e)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/vault.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/d3d5a803b45ca7f8/out/vault-d3d5a803b45ca7f8)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/voice.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/f288d660d3aa3e88/out/voice-f288d660d3aa3e88)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/4efe28f1b2e55bbb/out/nexus_mesh-4efe28f1b2e55bbb)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+     Running unittests src/bin/nexus_mesh.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/c129102cafa0beec/out/nexus_mesh-c129102cafa0beec)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/fourth_mode_cap_contracts.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/31b3b0e33ef1ee67/out/fourth_mode_cap_contracts-31b3b0e33ef1ee67)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.27s
+     Running tests/fourth_mode_mesh_more_caps.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/02c85969d5fc18d6/out/fourth_mode_mesh_more_caps-02c85969d5fc18d6)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.35s
+     Running tests/fourth_mode_mesh_net_caps.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/857a47b720996a03/out/fourth_mode_mesh_net_caps-857a47b720996a03)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.81s
+     Running tests/fourth_mode_mesh_tpm.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/798adf3b0cd2bfed/out/fourth_mode_mesh_tpm-798adf3b0cd2bfed)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/fourth_mode_mesh_zk.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/c7e3975970bf6718/out/fourth_mode_mesh_zk-c7e3975970bf6718)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/fourth_mode_vii_tpm_state_db.rs (/home/user/nexus-engine/target/debug/build/nexus-mesh/f55cc3174f3eaa95/out/fourth_mode_vii_tpm_state_db-f55cc3174f3eaa95)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-pq-sign/c3dab14eef313987/out/nexus_pq_sign-c3dab14eef313987)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-sitelearn/df651a335a040f24/out/nexus_sitelearn-df651a335a040f24)
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running unittests src/bin/nexus_sitelearn.rs (/home/user/nexus-engine/target/debug/build/nexus-sitelearn/a376b3a7adc860d6/out/nexus_sitelearn-a376b3a7adc860d6)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/key_permissions.rs (/home/user/nexus-engine/target/debug/build/nexus-sitelearn/f370f1d86a918b2f/out/key_permissions-f370f1d86a918b2f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/site_learning_batch2.rs (/home/user/nexus-engine/target/debug/build/nexus-sitelearn/4e53dbd7dd53aa95/out/site_learning_batch2-4e53dbd7dd53aa95)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.09s
+     Running tests/site_learning_documents.rs (/home/user/nexus-engine/target/debug/build/nexus-sitelearn/c3b67d50a73dd508/out/site_learning_documents-c3b67d50a73dd508)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.08s
+     Running tests/site_learning_e2e.rs (/home/user/nexus-engine/target/debug/build/nexus-sitelearn/60a79b0641242ad5/out/site_learning_e2e-60a79b0641242ad5)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.17s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/0096e5a48cfe6196/out/nexus_swarm-0096e5a48cfe6196)
+test result: ok. 125 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+     Running unittests src/bin/nexus-stuns.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/89fdbf2554184d56/out/nexus_stuns-89fdbf2554184d56)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/discovery_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/7e8a98a577f97785/out/discovery_lab-7e8a98a577f97785)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+     Running tests/exchange_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/4490fffdb1cfdcba/out/exchange_lab-4490fffdb1cfdcba)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+     Running tests/manager_kill.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/9c7c8a70f26cbffe/out/manager_kill-9c7c8a70f26cbffe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/manager_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/b6c72764d679902f/out/manager_lab-b6c72764d679902f)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.63s
+     Running tests/private_servers.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/f97a47f9cb7e979f/out/private_servers-f97a47f9cb7e979f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+     Running tests/relay_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/17d967dab0f0b2c2/out/relay_lab-17d967dab0f0b2c2)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s
+     Running tests/stun_loopback.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/8e8bc888b555aea3/out/stun_loopback-8e8bc888b555aea3)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+     Running tests/stuns_bin.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/e79b4b46159cec74/out/stuns_bin-e79b4b46159cec74)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+     Running tests/topic_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/fb77dc84aefe0fa2/out/topic_lab-fb77dc84aefe0fa2)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.72s
+     Running tests/transport_kill.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/c9e3eb10170ead0d/out/transport_kill-c9e3eb10170ead0d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/transport_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-swarm/4d5c21529acd9fe9/out/transport_lab-4d5c21529acd9fe9)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-bench/4d2cbc9eeec3f434/out/nexus_bench-4d2cbc9eeec3f434)
+test result: ok. 141 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+     Running unittests src/bin/nexus-bench.rs (/home/user/nexus-engine/target/debug/build/nexus-bench/3b81f6f9272f0088/out/nexus_bench-3b81f6f9272f0088)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/cli_options.rs (/home/user/nexus-engine/target/debug/build/nexus-bench/514b5890ccea97bd/out/cli_options-514b5890ccea97bd)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+     Running tests/evidence_vectors.rs (/home/user/nexus-engine/target/debug/build/nexus-bench/dde4914f4c322822/out/evidence_vectors-dde4914f4c322822)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/hardware_export.rs (/home/user/nexus-engine/target/debug/build/nexus-bench/982027dc427e78ad/out/hardware_export-982027dc427e78ad)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/host_vectors.rs (/home/user/nexus-engine/target/debug/build/nexus-bench/0fbbda232aff0c63/out/host_vectors-0fbbda232aff0c63)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/862485d116d788d3/out/nexus_embodb-862485d116d788d3)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/nexus_embodb.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/47d6bd566428514b/out/nexus_embodb-47d6bd566428514b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/atlas.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/e785ee9f680e24ea/out/atlas-e785ee9f680e24ea)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/codegraph.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/39c806af142f4f6d/out/codegraph-39c806af142f4f6d)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.55s
+     Running tests/ledger.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/d1e8cce9228a6ed4/out/ledger-d1e8cce9228a6ed4)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/mcp.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/d4a21b258c028aca/out/mcp-d4a21b258c028aca)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/pack.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/ee31c00f8c70fd1c/out/pack-ee31c00f8c70fd1c)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/pack_v2.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/06f395628f1b8d65/out/pack_v2-06f395628f1b8d65)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/part2.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/90d2efa69c5074db/out/part2-90d2efa69c5074db)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/perception.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/3ddfae50faa24095/out/perception-3ddfae50faa24095)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/saga_fs.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/793b7eac37f3a4c1/out/saga_fs-793b7eac37f3a4c1)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s
+     Running tests/skills.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/fa08faeb499a41a6/out/skills-fa08faeb499a41a6)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/vault.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/d72feb777963206d/out/vault-d72feb777963206d)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/voice.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/361e74c683583bbd/out/voice-361e74c683583bbd)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-federation/3e168bff79e5140c/out/nexus_federation-3e168bff79e5140c)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/fourth_mode_federation.rs (/home/user/nexus-engine/target/debug/build/nexus-federation/45f8e6121495b47a/out/fourth_mode_federation-45f8e6121495b47a)
+test mysql_read_only_cap_and_credentials ... FAILED
+test federated_mounts_answer_through_the_airlock ... FAILED
+test result: FAILED. 6 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s

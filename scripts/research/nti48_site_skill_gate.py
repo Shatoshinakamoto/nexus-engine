@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-48 gate: learned web sites exported as Agent Skills folders pass NEXUS's skill-import checks.
+"""Gate: learned web sites exported as Agent Skills folders pass NEXUS's skill-import checks.
 
 Purpose
     Plan row NTI-48 ("learn this site as a skill", Skill_Seekers idea) gate: "a generated skill passes the

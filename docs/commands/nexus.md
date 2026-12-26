@@ -71,7 +71,7 @@ is printed when the run starts and is also in the JSON report.
 
 | Option | Type | Default | Allowed | What it does | Security |
 |---|---|---|---|---|---|
-| `--endpoint URL` | URL | required | `https://…`, or `http://` to 127.0.0.1 / localhost / ::1 only | The model server. | Plain http to another computer is refused (CWE-319). Loopback is reached without a proxy. |
+| `--endpoint URL` | URL | required | `https://…`, or `http://` to 127.0.0.1 / localhost / ::1 only | The model server, with or without `/v1` at the end. | Plain http to another computer is refused (CWE-319). Loopback is reached without a proxy. |
 | `--model NAME` | text | required | 1–200 characters | The model name the server knows. | — |
 | `--mode` | word | `ask` | `ask`, `auto-edit`, `plan` | `ask`: every file change and every command asks you. `auto-edit`: file changes inside the folder are applied and commands ask. `plan`: read-only, so no changes and no commands; the model may add plan items (`TODO:`). | `auto-edit` lets the model change any file in the folder except secret files and your check's files. Use it on a git working tree, so `git diff` and `git checkout` can review and undo. |
 | `--root DIR` | path | the current folder | an existing folder | The project folder. Every path the model names stays inside it. | Links are never followed. |
@@ -418,7 +418,9 @@ answered no and listed in `log`. `add --every 30m|2h|1d --endpoint URL --model N
 [features/nexus-schedule.md](../features/nexus-schedule.md).
 
 ```bash
-nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan "update REPORT.md"
+# auto-edit may change files in the project folder; plan changes no files, so it cannot write a report
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434 --model qwen2.5-coder \
+  --root ~/projects/site --mode auto-edit "list the TODO comments of this project in REPORT.md"
 nexus schedule run-due     # from cron: */10 * * * *
 ```
 
