@@ -31,9 +31,9 @@ Nothing here is installed by default. A kind switches on when its folder lies in
 
 | Kind | Folder | Extra switch | One archived run |
 |---|---|---|---|
-| Quick picture (1 to 8 steps) | `sd-turbo` | none | [512 × 512, 2 steps: 53 s after loading](repo:HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md) |
-| Careful picture (up to 100 steps) | `sd21-base` | none | [512 × 512, 25 steps: 426 s and 468 s](repo:HistoryTest/runs/2026-12-07_210600Z_runtime-image-jobs_f41765d/RUN.md) |
-| Larger picture model SDXL | `sdxl-base` | `NEXUS_SDXL=1` | [512 × 512, 20 steps: 423 s](repo:HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md), with faster code [231 s](repo:HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md) |
+| Quick picture (1 to 8 steps, at most 768 × 768 dots) | `sd-turbo` | none | [512 × 512, 2 steps: 53 s after loading](repo:HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md) |
+| Careful picture (up to 100 steps, same size limit) | `sd21-base` | none | [512 × 512, 25 steps: 426 s and 468 s](repo:HistoryTest/runs/2026-12-07_210600Z_runtime-image-jobs_f41765d/RUN.md) |
+| Larger picture model SDXL (at most 1024 × 1024) | `sdxl-base` | `NEXUS_SDXL=1` | [512 × 512, 20 steps, with less memory: 423 s](repo:HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md), with faster code [231 s](repo:HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md) |
 | Change a picture by a sentence | `instruct-pix2pix` | none | [5 of 5 checks at 256 × 256](repo:HistoryTest/runs/2026-12-08_090645Z_unx-run09-instruct-live_a444fed/RUN.md) |
 | Short clip (GIF, no sound) | `sd21-base` | none | [8 frames, 256 × 256: 527 s; 11 of 12 checks](repo:HistoryTest/runs/2026-12-08_074800Z_unx-run10-video-live_60e1fd3/RUN.md) |
 | Speech, English | `vits-ljs` | none | [First sound after 0.35 s, faster than playing it](repo:HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) |
@@ -42,9 +42,15 @@ Nothing here is installed by default. A kind switches on when its folder lies in
 | Speech to text | `whisper-tiny` or another Whisper folder | none | [Question written down correctly in 1.6 s](repo:HistoryTest/runs/2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b/RUN.md) |
 | Voice conversation | Whisper, a voice and a chat model | none | Same run: answer heard 2.5 s after the question; 18 of 18 checks |
 
-All these runs used a Linux cloud computer with four processor cores and no graphics card. On a Windows PC the
-[English voice passed its 16 checks](repo:HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md), and
-[four frames of a clip](repo:HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md) were made. We have no archived Windows run for music.
+All these runs used a Linux cloud computer with four processor cores and no graphics card. On a Windows PC with 12 cores,
+also without its graphics card:
+
+- `sd-turbo` made [25 pictures](repo:HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61/RUN.md). One of 512 × 512 in 2 steps
+  took 43 s after loading and up to 5.4 GiB of memory; 768 × 768 took up to 8.2 GiB.
+- The [English voice passed its 16 checks](repo:HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md).
+- [Four frames of a clip](repo:HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md) were made.
+
+We have no archived Windows run for music, SDXL or the voice conversation.
 
 **Pictures need one more model.** Without the folder `safety/vit-nsfw-image`, which checks finished pictures, every
 picture and clip is refused.
@@ -66,7 +72,8 @@ flowchart LR
 
 A **diffusion model** has learned to remove noise from pictures. It starts with pure noise, like an old television
 without a signal, and removes a little in each step, guided by your words. The **seed** is the number that sets the
-starting noise. The same seed, words and settings give the same picture again.
+starting noise. The same seed, words and settings give the same picture again on the same computer. Another type of
+processor rounds a little differently, so single colour values can differ.
 
 Turning the result into pixels takes much memory. For `sd-turbo` NEXUS therefore works in bands, which gives
 [exactly the same picture as doing it at once](repo:HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md). A quick preview uses a very small extra model instead
@@ -76,6 +83,7 @@ Turning the result into pixels takes much memory. For `sd-turbo` NEXUS therefore
 
 | Part | State | How to switch it |
 |---|---|---|
+| Faster calculation for `sd-turbo` | Off | `NEXUS_SD_KERNELS=fast` |
 | Quick preview for `sd-turbo` pictures | On in Studio, else off | **Full quality** in Studio; `NEXUS_SD_DECODE=tiny` |
 | Free the memory of an unused model | On, after 600 s | `NEXUS_GEN_IDLE_SECS` |
 | Less memory for SDXL, more waiting | Off | `NEXUS_SDXL_LOW_MEMORY=1` |
@@ -84,7 +92,10 @@ Turning the result into pixels takes much memory. For `sd-turbo` NEXUS therefore
 | Refuse a picture that would not fit | Experimental, off, only `sd-turbo` | `NEXUS_MEDIA_PLAN_HOOK=1` |
 | Content Credentials (C2PA), a public standard for marking files | Not in normal builds | Build with `-F c2pa` |
 
-The two planner switches are newer than the public download v0.1.0-alpha.4.
+The faster calculation and the two switches that ask or refuse first are newer than the public download v0.1.0-alpha.4.
+On a Linux cloud computer the faster calculation made
+[a 512 × 512 picture in 10.5 s instead of 40 s](repo:HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc/RUN.md). No colour value changed by
+more than 1 of 255. There is no archived Windows run of it.
 
 :::secure What the program checks
 - **Words first, result second.** Your words are checked before a model starts, a finished picture before it is shown.
@@ -110,11 +121,12 @@ The two planner switches are newer than the public download v0.1.0-alpha.4.
 
 ## Try it: let your computer speak
 
-You need the source folder, because it holds the download script. The voice model is about 150 MB.
+You need the source folder, because it holds the download script. The two models take about 150 MB each. The script
+refuses a target inside a source folder made with `git clone`, so this example puts them next to it.
 
 ```bash
-python3 -I scripts/real/fetch_models.py fetch vits-ljs whisper-tiny --dest ./media-models
-nexus-runtime serve --models-dir ./media-models --port 11436
+python3 -I scripts/real/fetch_models.py fetch vits-ljs whisper-tiny --dest ../media-models
+nexus-runtime serve --models-dir ../media-models --port 11436
 
 # in a second window: make a sound file, then turn it back into text
 curl -s http://127.0.0.1:11436/v1/audio/speech -H 'content-type: application/json' \

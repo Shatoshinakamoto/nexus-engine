@@ -28,7 +28,7 @@ one trip through all layers.
 |---|---|---|
 | **Time** | Several chats use one loaded model at the same moment | Works, off by default |
 | **Depth** | Cut the stack of layers into slices, with different chats at different slices | Built and measured, not used by the server |
-| **Width** | Cut each layer into narrower strips, so that a thin model guesses and the full one checks | Not built |
+| **Width** | Cut each layer into narrower strips, so that a thin model guesses and the full one checks | Not usable. Only a planner that picks the strips is in the source code, and nothing calls it |
 
 ```mermaid alt="Three chats share one pass through all layers of a single loaded model, then each chat gets its own next token"
 flowchart LR
@@ -43,7 +43,7 @@ flowchart LR
 | Part | State | How to switch it on |
 |---|---|---|
 | One copy of the model for all chats | On | Nothing to do |
-| Several chats in one shared pass | **Off** | `nexus-runtime serve --max-sessions 4` (1 to 64), `NEXUS_BATCHING=1`, or in the desktop app **Settings › Services**, field **Chats served at once** |
+| Several chats in one shared pass | **Off** | `nexus-runtime serve --max-sessions 4` (1 to 64), `NEXUS_BATCHING=1` (up to 8 chats), or in the desktop app **Settings › Services**, field **Chats served at once** |
 | Add a message to a running answer, undo it | Off until a request asks | `"nexus_inject": true`, see [this page](mid-prompt-injection.html) |
 | A small add-on (adapter) of its own for each chat | Off until you load one | `POST /v1/nexus/adapters/library`, then `"nexus_adapter"` in the request |
 | Guessing ahead with the first layers | **Off, and slower** in our tests | `NEXUS_SPECULATIVE=early-exit` |
@@ -72,11 +72,17 @@ Total tokens per second. The text was identical in all three ways of working:
 |---|---|---|---|---|
 | [Windows PC, 12 cores](repo:HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md), Llama 3.2 1B | 4 | 9.95 | **25.74** | 24.84 |
 | | 8 | 9.81 | **39.42** | 20.52 |
+| | 16 | 8.08 | **30.15** | 26.68 |
 | | 32 | 9.76 | **52.47** | 35.02 |
 | [Cloud, 4 virtual cores](repo:HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md), Qwen 2.5 0.5B | 16 | 14.1 | **37.4** | 34.5 |
 
-Sharing the reading helps. Slices, with one worker for each, sometimes came close but did not win.
+Sharing the reading helps, but more chats do not always give more: on the PC 16 chats were slower in total than 8. Slices,
+with one worker for each, sometimes came close but did not win.
 
+- **The part the server uses.** The table comes from a comparison program. The code with which the server shares a pass gave
+  [10.5, 26.5, 33.4 and 37.0 tokens per second](repo:HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md) in total with 1, 4,
+  8 and 12 chats on the same Windows PC. One chat then waited 0.25 instead of 0.17 seconds for its next token. On a cloud
+  computer with 4 cores it [waited 0.36 instead of 0.05 seconds](repo:HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md).
 - **One case where slices won.** On a small model with experts (Granite 3 MoE 1B), 8 slices gave
   [33.2 tokens per second against 17.5](repo:HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md). The
   shared pass used one core for all experts. After a repair it reached
@@ -111,9 +117,11 @@ layers. Two guesses cost almost two full passes, and the check comes on top.
 
 :::honest What does not work yet
 - The server has no switch for slices or the turning schedule.
-- Width slices do not exist in the code. [Skipping weak signals](neuro-synaptic.html) is a different feature.
+- Nothing calculates with width slices yet. [Skipping weak signals](neuro-synaptic.html) is a different feature.
 - With more chats, each chat becomes slower. Only the total grows.
-- Mamba models, Gemma 3n and models with work on the graphics card still go chat by chat.
+- Mamba, Jamba, LFM2 and Gemma 3n models, and models with work on the graphics card, get no shared pass: each chat
+  still makes its own trip.
+- All running chats together may hold 65,536 tokens. `NEXUS_BATCH_KV_TOKENS` changes this limit.
 - Slices could help when each has its own memory, for example with two processors. That has not been measured.
 - Except for DeepSeek, the numbers come from small models.
 :::

@@ -17,7 +17,7 @@ reading only the loud voices in a meeting: quicker, but sometimes a quiet voice 
 is **off** until you switch it on, and you should compare answers before you keep it on.
 :::
 
-You can watch the idea on a single layer in the [Visual Lab](../lab/neuro-synaptic.html).
+Watch the idea on a single layer in the [Visual Lab](../lab/neuro-synaptic.html).
 
 ## What it leaves out
 
@@ -33,26 +33,28 @@ the router picked.
 | Part | State | How to switch it on |
 |---|---|---|
 | Gate | Off | `NEXUS_NNS_GATE` before the start, **Runtime › Speed** in the desktop, or the route `POST /v1/nexus/neuro/set` |
-| Expert mass | Off, mixture-of-experts models only | `NEXUS_NNS_EXPERTS=mass=0.8`, or the field **Expert mass** in **Runtime › Speed** |
+| Expert mass (0.5 to 1) | Off, mixture-of-experts models only | `NEXUS_NNS_EXPERTS=mass=0.8`, or the field **Expert mass** in **Runtime › Speed** |
 | Signed profile (`.nxn` file) | Loaded only on request. The desktop looks for one beside the model when it starts its runtime | `NEXUS_NNS_NXN=auto`, then also choose the gate level `profile` |
 
-A change in the desktop or through the route applies to one loaded model and lasts until the runtime restarts.
+A change in the desktop or through the route applies to one loaded model and lasts until that model is unloaded or the
+runtime restarts.
 
-These are the gate levels. The number is the share that is **kept**, from 0.05 to 1.
+These are the gate levels. Except for `tau`, the number is the share that is **kept**, from 0.05 to 1.
 
 | Level | What is skipped |
 |---|---|
 | `sffn=0.75` | The weakest inputs of all three multiplications in the feed-forward part |
 | `sdown=0.5` | The weakest inputs of the last multiplication only |
-| `pred=0.75` | Whole neurons (rows) that the first multiplication shows to be weak |
+| `pred=0.75` | Whole neurons (rows) that the first multiplication shows to be weak. Only with weights stored as Q8_0, which is what most opened GGUF files are turned into; other weights are calculated in full |
 | `profile` | Like `sffn`, with an own level for each layer, taken from a measured profile |
-| `keep=0.9`, `tau=0.1`, `ekeep=0.5` | Research levels. `keep` and `tau` skip blocks of 32 and hurt quality most. `ekeep` only measures quality and saves no time |
+| `keep=0.9`, `tau=0.1`, `ekeep=0.5`, `lpred=0.75` | Research levels. `keep` skips whole blocks of 32 and hurts quality badly. `tau` (0 to 4) skips blocks far below the average, which are few. `ekeep` only measures quality and saves no time. `lpred` guesses the weak neurons and guessed badly |
 
 ## How it works, step by step
 
 1. For each word, the runtime compares the inputs of the multiplication by size and keeps the largest share.
 2. It needs the weights in another order to skip the rest. So it makes a second copy of these weights in memory, up to
-   6 GiB for each model (`MAX_INPUT_MAJOR_CACHE_BYTES`). Weights beyond that are calculated in the normal way.
+   6 GiB for each model (`MAX_INPUT_MAJOR_CACHE_BYTES`). Weights beyond that, or without enough free memory, are
+   calculated in the normal way.
 3. It multiplies only what was kept, and the answer goes on through the model as usual.
 
 :::math The formula
@@ -63,7 +65,7 @@ With $n=8$ inputs and $s=0.5$, four columns are added up and four are ignored.
 :::
 
 It works with models whose feed-forward part has the usual three tables (`gate_proj`, `up_proj`, `down_proj`), such as
-Qwen, Llama and Phi, and with their experts for `sffn` and `sdown`. The model file may be compiled `.nexus` or an opened
+Qwen, Llama and Phi, and inside experts for `sffn` and `sdown`. The model file may be compiled `.nexus` or an opened
 GGUF. Weights that were placed on a graphics card are always calculated in full. A signed profile needs a compiled model.
 
 ## What the runs showed
@@ -75,6 +77,8 @@ GGUF. Weights that were placed on a graphics card are always calculated in full.
 | [Phi-4-mini, cloud](repo:HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md) | off | 13.79 | 334 ms |
 | same | `sdown=0.5` | 14.75 | 307 ms |
 | same | `sffn=0.6` | 15.89 | 283 ms |
+| [Phi-4-mini, cloud, later run](repo:HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md) | off | 13.79 | 519 ms |
+| same | `pred=0.75` | 14.37 | 475 ms |
 | [Qwen2.5 0.5B, cloud, later version](repo:HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md) | off | 19.18 | 23 ms |
 | same | `sffn=0.75` | 19.63 | **47 ms, slower** |
 | same | `pred=0.75` | 19.69 | **32 ms, slower** |
@@ -87,8 +91,12 @@ GGUF. Weights that were placed on a graphics card are always calculated in full.
 What this says:
 
 - **Expert mass on a large mixture-of-experts model gave the best result.** The Windows timings vary from pass to pass
-  (0.8 was slower than 0.9), so read them as a direction.
+  (0.8 was slower than 0.9), so read them as a direction. On a
+  [shorter text](repo:HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md) mass 0.7 made perplexity
+  8.6 % worse.
 - **On a small model the gate now costs time.** The normal calculation became faster, and the gate did not.
+- **A measured profile gained little.** On [Phi-4-mini](repo:HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md)
+  it was 3 % faster, with perplexity 14.83.
 - **Skipping whole blocks failed.** On [Qwen2.5 0.5B](repo:HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md)
   `keep=0.75` raised perplexity from 19.65 to 31.64 with almost no gain in speed.
 - **Training could not repair it.** A small add-on
@@ -132,8 +140,8 @@ nexus-runtime nxn inspect --model model.nexus
 :::honest What it is not
 - It is not a free speed-up. Except for expert mass on one model, every faster setting in the table made answers
   measurably worse.
-- It is not made for long prompts. With the gate on, the feed-forward part of a prompt is read one word piece at a
-  time, without the grouping that normally speeds this up.
+- It is not made for long prompts. With the gate or expert mass on, the feed-forward part of a prompt is calculated one
+  word piece at a time, without the grouping that normally speeds this up.
 - It is not a copy of a brain. The name describes the idea of quiet neurons and nothing more.
 - It does not make a model smaller. The second copy of the weights needs **more** memory, and it stays until the model
   is unloaded, also after you switch the gate off.

@@ -4,7 +4,7 @@ description: The box around commands and tool servers, the filter around helper 
 group: Desktop, security and operations
 order: 35
 status: partial
-status_note: The Linux protections, the Windows converter box and the gateway have archived runs. On Windows, commands and tool servers are not boxed in, and the macOS rules never ran on a Mac.
+status_note: The Linux protections, the Windows converter box and the gateway have archived runs. On Windows, agent commands and tool servers are not boxed in, and the new boxes for chat code and documents have no archived run. The macOS rules never ran on a Mac.
 ref: docs/files/helper-sandbox-calls.md, docs/features/mcp-gateway.md, docs/features/held-tool-calls.md, docs/features/nexus-run-code.md, docs/features/nexus-airlock.md, docs/commands/nexus-get.md, docs/MCP-GATEWAY.md, docs/specs/unx-backend-protocol-and-isolation.md
 lab: sandbox-os-airlock, tool-pipeline, capability-router
 tutorial: mcp-airlock-and-sandbox
@@ -21,7 +21,7 @@ a Mac. No lock here is perfect, so use only tools you trust.
 
 ## What you can do with it
 
-- Run a script from a chat answer without giving it your home folder or the network (Linux).
+- Run a script from a chat answer without giving it your home folder or the network (Linux, and newly Windows).
 - Connect tool servers, choose which tools may run, and make some of them wait for your yes.
 - Let the runtime read a document or a PyTorch model file from a stranger in a separate, restricted program.
 - Download models and have large files checked before they are kept.
@@ -34,18 +34,18 @@ requests to the system. A filter is weaker than a box.
 | Protection | State and switch | Where it applies | Where it does not |
 |---|---|---|---|
 | Box for commands of the `nexus` terminal agent | On if the computer has one. `--sandbox on` refuses to run without it | Linux with bubblewrap installed; macOS, not tried | Windows, and Linux without bubblewrap: the command runs with your rights, and the question says so |
-| Box for `nexus run-code` and **Run in sandbox** in Chat | Required: no box, no run. Only `nexus run-code` can do without, with `--sandbox auto` or `off` | The same | Windows refuses |
-| Box for local connectors (tool servers the desktop starts) | On if the computer has one | The same | Windows: only the number of programs and the memory are limited. The server can read and change your files |
-| Filter for the runtime's helpers | Always on, no switch | Linux on x86-64 processors | Elsewhere the document reader, the scan reader and the speech helpers do not start. Reading an NXDB database runs without a filter there |
-| Windows box for helpers | Always on, no switch | The PyTorch converter, and changes to an NXDB database | The other helpers |
+| Box for `nexus run-code` and **Run in sandbox** in Chat | Required: no box, no run. Only `nexus run-code` can do without, with `--sandbox off`, or with `auto` where there is no box | Linux and macOS as above. Windows since 25 December, for Python and JavaScript, no archived run yet | Shell scripts on Windows, and Linux without bubblewrap: refused |
+| Box for local connectors (tool servers the desktop starts) | On if the computer has one | Linux with bubblewrap; macOS, not tried | Windows: only the number of programs and the memory are limited. The server can read and change your files |
+| Filter for the runtime's helpers | Always on, no switch | Linux on x86-64 processors | Elsewhere the scan reader and the speech helpers do not start, and the document reader starts only on Windows, in a box. Reading an NXDB database runs without a filter there |
+| Windows box for helpers | Always on, no switch | The PyTorch converter, changes to an NXDB database and, since 25 December, the document reader (no archived run yet) | The other helpers |
 | MCP gateway (checkpoint for tools) | Off. **Settings › Services** | Tools you connect through it | It checks calls. The tool server itself runs with your rights |
-| **Ask me first** | Off, except for tools the toolkit list marks. **Tools › Gateway** | Gateway tools of every risk level | Tools your own program runs |
-| Short versions of long results | On, from about 250 tokens | Tool results that pass the proxy | It is no filter for secrets |
+| **Ask me first** | Off, except for tools the toolkit list marks. **Tools › Gateway** | Gateway tools of every risk level, also when you start them yourself | Tools that another chat program runs on its own |
+| Short versions of long results | On, above about 250 tokens (pieces of words) | Tool results that pass the proxy | It is no filter for secrets |
 | Blanking of secrets | On, no switch | Gateway results; service logs and diagnostics in the desktop | Logs of programs you start by hand |
 | Check of downloads | On, no switch | **Models › Discover** and `nexus get` | Files you copy in yourself |
 
 The desktop app, the `nexus` program and the gateway are only in the source code, not in the public download. The
-filter rules were rewritten on 22 December 2026, after the newest download, so that download has older rules.
+filter rules described here date from 22 December 2026 and are newer than that download too.
 
 ## How it works, step by step
 
@@ -59,8 +59,13 @@ On Linux, a small program called bubblewrap starts the command in its box:
 4. The network is off unless you allow it.
 5. The command ends together with NEXUS.
 
-Windows has no such box for commands yet. A test mode for local connectors, `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1`, stops
-them from changing your files, but not from reading them or using the network.
+On Windows, the terminal agent's commands and the tool servers have no such box. Code from a chat answer has one since
+25 December: an AppContainer, the kind of box that Store apps use. The code gets a copy of Python or Node.js without
+added packages, an empty folder of its own and at most 1 GiB of memory. It cannot open your folders or start
+another program, and it has no network unless you allow it. It can still read files that Windows opens to every Store app.
+
+A test mode for local connectors on Windows, `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1`, stops them from changing your files,
+but not from reading them or using the network.
 
 ### Helpers of the runtime
 
@@ -75,7 +80,7 @@ Separate helper programs handle documents, scans, PyTorch files, some speech mod
 PyTorch files need this care because their format can carry commands. The converter reads the numbers and never runs
 those commands. Its result, a safetensors file, holds only data.
 
-On Windows the converter runs in an AppContainer, the kind of box that Store apps use. It has no network, may start no
+On Windows the converter and the document reader run in such an AppContainer too. They have no network, may start no
 other program, and can open only one of your folders, made for this run.
 
 ### Tools behind the gateway
@@ -118,10 +123,11 @@ The public NEXUS programs are not signed. GitHub shows the SHA-256 of each file 
 
 | Test | Result |
 |---|---|
-| 81 forbidden requests from inside the six Linux filters | [All refused where promised, 19 tests passed](repo:HistoryTest/runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md). With the older rules [6 of 8 tests had failed](repo:HistoryTest/runs/2026-12-22_150141Z_runtime_eebb02d/RUN.md) |
+| 81 forbidden requests from inside the six Linux filters | [All refused where promised, 19 tests passed](repo:HistoryTest/runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md) |
 | 4,400 damaged documents given to the document reader, Linux | [Passed](repo:HistoryTest/runs/2026-12-12_133945Z_docconv_c439687/RUN.md) |
 | PyTorch converter on a Windows PC | [26 of 26 checks](repo:HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md), after [a try with 16 of 22 failed](repo:HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md) |
-| Chat code on a Windows PC | [It wrote outside its folder and opened a network connection](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md). Since then [NEXUS refuses there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md) |
+| Chat code on a Windows PC, 13 December | [It wrote outside its folder and opened a network connection](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md). NEXUS then [refused such code there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). The new box replaces this refusal and still needs its own run |
+| **Ask me first** with the real gateway and proxy, Linux | [One yes ran one call, a no ran nothing](repo:HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) |
 | Three real tool servers in the Linux box | [They worked, and a file in the real home folder stayed hidden](repo:HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md) |
 | Test mode for connectors on a Windows PC | [Failed: the folder could not be prepared, so the program did not start](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-3/RUN.md) |
 | Real download with a wrong fingerprint, Linux | [Refused, no file kept](repo:HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md) |
@@ -131,6 +137,9 @@ The public NEXUS programs are not signed. GitHub shows the SHA-256 of each file 
   of your account, though they have no network.
 - The Linux box hides your home folder, not other places such as system settings or a second drive.
 - Checks you approve in the desktop's **Develop** view run with your rights, without a box, on every system.
+- The new settings **Default MCP tool routing** and **Local MCP containment backend** (Podman, Docker, VM and others), and
+  the label beside the chat input that repeats them, are a preview. NEXUS stores and shows the choice, but no tool runs
+  differently because of it.
 - GGUF, safetensors and `.nexus` models are read by the runtime itself, not by a helper.
 - Blanking looks for known shapes of keys and passwords. A secret in another shape gets through.
 - Twelve switches under **Runtime › Safeguards**, such as the one for destructive commands, are a preview. **Evaluate
@@ -140,8 +149,8 @@ The public NEXUS programs are not signed. GitHub shows the SHA-256 of each file 
 
 ## Try it
 
-With the [runtime running](../tutorials/run-the-runtime.html), ask which protections your computer really has. Each entry says
-`"enforced": true` or `false`:
+With the [runtime running](../tutorials/run-the-runtime.html), ask which Linux filter rules are active. Each entry says
+`"enforced": true` or `false`. On Windows every entry says `false`, because the list does not count the Windows boxes:
 
 ```bash
 curl http://127.0.0.1:11436/v1/nexus/isolation

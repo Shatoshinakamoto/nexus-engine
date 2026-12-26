@@ -4,7 +4,7 @@ description: How NEXUS runs GGUF files, Hugging Face folders and models from Oll
 group: Model files and formats
 order: 20
 status: tested
-status_note: Archived runs loaded GGUF files, a split set, an Ollama store and a small safetensors folder directly. No archived run loads from an LM Studio folder.
+status_note: Archived runs loaded GGUF files, a split set, an Ollama store and small safetensors folders directly. No archived run loads from an LM Studio folder.
 ref: docs/features/direct-model-loading.md, docs/features/native-kquant-kernels.md, docs/features/native-lowbit-kernels.md, docs/features/native-prequant-safetensors.md
 lab: direct-loading
 tutorial: direct-native-formats
@@ -31,7 +31,7 @@ Some files are used straight from the disk. For others the program rewrites the 
 | Direct loading | **On by default** | Off: `NEXUS_DIRECT_LOAD=0`. In the desktop: **Direct loading** in **Runtime › Model formats**, or **Model files** below the chat |
 | Models of Ollama and LM Studio in the list | On | **List Ollama models** and **List LM Studio models** in the same tab |
 | Folder in which NEXUS Desktop keeps its downloads | On | Off: `NEXUS_DIRECT_LIBRARY=0` |
-| Extra folders of your choice | Off | `NEXUS_DIRECT_DIRS`, at most 8 folders |
+| Extra folders of your choice | None | **Allow-listed model folders** in the same tab (newer than the public download), or `NEXUS_DIRECT_DIRS`. Together at most 8 |
 | Hugging Face download folder, llamafile programs | Off | `NEXUS_DIRECT_HF_CACHE=1`, `NEXUS_DIRECT_LLAMAFILE=1`. Only the model part of a llamafile is read; its program part never runs |
 | Check an Ollama file's fingerprint before loading | Off | **Check Ollama files before loading** |
 | Fingerprint for GGUF and safetensors | Off | **Model fingerprint (GGUF and safetensors)** in the same tab, or `NEXUS_DIRECT_IDENTITY=digest` or `verify` |
@@ -49,8 +49,11 @@ server starts.
 | Ollama | `OLLAMA_MODELS`, or the usual Ollama folder | `ollama--qwen2.5--0.5b` |
 | LM Studio | `LMSTUDIO_MODELS`, or the usual LM Studio folder | `lmstudio--publisher__repo__file.gguf` |
 | Downloads of NEXUS Desktop | `.cache/nexus/models` in your home folder | `hf--owner--name` |
+| Your extra folders | As set above | `dir--` in front of the file name |
+| NEXUS Database model folder (holds `model.nxdbp`) | The models folder, extra folders | Folder name |
 
-The public download v0.1.0-alpha.4 looks only into the models folder itself, not into folders below it.
+The public download v0.1.0-alpha.4 looks only into the models folder itself, not into folders below it. The source code of
+today also takes the original name (`qwen2.5:0.5b`) or the full path of a listed file where a chat request names its model.
 
 ## How loading works, step by step
 
@@ -82,8 +85,9 @@ Both rules and the types IQ1 to IQ3 are newer than the public download. `NEXUS_L
 change the rules by hand.
 
 **Model families.** GGUF files of Llama, Mistral, Qwen 2 to 3.5, Gemma 1 to 4, Phi-3, GLM-4, Granite, gpt-oss,
-DeepSeek 2 and 3, Mamba, Jamba and LFM2 are known to the code. Safetensors folders get only the plain Llama rules,
-also for expert mixtures and Mamba layers; the special rules of other families are left out. The table with proofs is in [native backends](native-backends-and-backports.html).
+DeepSeek 2 and 3, Mamba, Jamba and LFM2 are known to the code. A safetensors folder runs as a plain Llama-style model,
+a plain mixture of experts or plain Mamba layers; the special rules of other families are left out. The table with proofs is
+in [native backends](native-backends-and-backports.html).
 
 ## Memory: what it costs
 
@@ -110,8 +114,8 @@ take. A GGUF file that needs more is used in place where the engine can do that,
 :::secure How a bad file is kept harmless
 - **Every size is checked** before the program reads there, so a wrong number in the file cannot make it read outside
   the file (CWE-125, CWE-190).
-- **A model name is never a path.** The server compares it with its own list. Links that lead out of the models folder
-  are not listed (CWE-22, CWE-59).
+- **Only listed files are opened for a request.** The server compares the name, or the path, with its own list. Names
+  with `..` and paths outside your model folders are refused, and links that lead out of a folder are not listed (CWE-22, CWE-59).
 - **No code from the file is run.** Pickle files (`.bin`, `.pt`), which can hold programs, are not loaded (CWE-502).
 - **Settings are guarded.** The address that changes them refuses other web pages, and asks for a token when
   `NEXUS_MANAGEMENT_TOKEN` is set.
@@ -133,8 +137,9 @@ These messages come from the program itself:
 :::honest What does not work well yet
 - **An unknown family can slip through.** If a GGUF names a family the engine does not know, but all its tensors have
   familiar names, it is run with the plain Llama rules. The text can then be wrong. Check the answers of a new family first.
-- **Safetensors have little proof.** Only a small Llama-style model was loaded directly in an archived run. The packed
-  kinds (GPTQ, AWQ, MLX) were tried only [after conversion](repo:HistoryTest/runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md), and a full FP8 model was not run.
+- **Safetensors were tried only with small models**, all on Linux: [SmolLM2 135M](repo:HistoryTest/runs/2026-11-30_225738Z_runtime_1189249/RUN.md),
+  [Mamba 130M](repo:HistoryTest/runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md) and
+  [a Qwen 3 checking model with 0.6 billion numbers](repo:HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md). The packed kinds (GPTQ, AWQ, MLX) were tried only [after conversion](repo:HistoryTest/runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md), and a full FP8 model was not run.
 - **Rewriting takes time and memory at each load.** For a large file you use daily, a converted copy starts faster.
 - **Changing a setting does not touch loaded models.** They stay as they are until they are loaded again.
 - **The fingerprint check is off by default.** `verify` needs a `.sha256` file next to the model and refuses without it.
@@ -148,7 +153,7 @@ nexus-runtime serve --models-dir ./models --port 11436
 curl -s http://127.0.0.1:11436/v1/nexus/direct-load/models
 
 # or ask one question without a server
-nexus-runtime run ./models/qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt "What is the capital of France?" --max-tokens 20
+nexus-runtime run ./models/qwen2.5-0.5b-instruct-q4_k_m.gguf --chat --prompt "What is the capital of France?" --max-tokens 20
 ```
 
 `GET /v1/nexus/direct-load` shows the settings in use. Next: [try direct loading step by step](../tutorials/direct-native-formats.html), or watch the

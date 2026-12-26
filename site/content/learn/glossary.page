@@ -17,12 +17,13 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 
 | Term | Plain meaning | Read more |
 |---|---|---|
+| Abliteration | Changing the numbers of a model so that it no longer refuses. NEXUS Desktop only shows a plan for this and changes no model | [NEXUS Desktop](desktop-cogentic-and-safeguards.html) |
 | Activation | A number that one layer of a model passes on to the next while it works | [Neuro-Synaptic lab](../lab/neuro-synaptic.html) |
 | Agent | A model that works in several steps and uses tools, instead of giving one answer | [Terminal agent](terminal-agent.html) |
 | Airlock | The part of the proxy that stores a long tool result and gives the model only a short summary. The model can then ask for the piece it needs | [Tool calls](tool-calls.html) |
 | API | The agreed form in which one program asks another for something. NEXUS understands the forms of OpenAI and Ollama | [HTTP API](../api/runtime.html) |
 | Archived run | A test whose description and results are kept in the folder `HistoryTest/runs` of the source code. The numbers on this site link to such runs | [Benchmark scores](benchmark-scores.html) |
-| Batching | Answering several questions in the same round of work instead of one after the other. Off until `NEXUS_BATCHING=1` | [Batching tutorial](../tutorials/speculative-decoding-and-batching.html) |
+| Batching | Answering several questions in the same round of work instead of one after the other. Off until you start the runtime with `--max-sessions` or `NEXUS_BATCHING=1` | [Batching tutorial](../tutorials/speculative-decoding-and-batching.html) |
 | Benchmark | A fixed set of tasks that makes two models or two settings comparable | [Benchmark scores](benchmark-scores.html) |
 | BM25 | A classic formula that scores how well a text fits the words of a question. It compares words, not meaning | [Sweeps](sweep-modes.html) |
 | Bundle | One `.nxm` file that holds or links several model parts. It can carry a signature | [File formats](file-formats.html) |
@@ -90,7 +91,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 | Prefill | Reading the question before the first word of the answer appears. Long texts make it slow | [First chat](../tutorials/first-chat.html) |
 | Prompt | The text that you give a model, including instructions and earlier messages | [First chat](../tutorials/first-chat.html) |
 | Provenance | A note on where something came from. NEXUS can put a signed mark into pictures and sound that a model made | [Provenance tutorial](../tutorials/quorums-cogentic-and-provenance.html) |
-| Proxy | The NEXUS program on port 11435. It shortens long chats, offers tools and passes the question on | [How NEXUS fits together](engine.html) |
+| Proxy | The NEXUS program on port 11435. It shortens long chats, offers tools and passes the question on to the runtime, to Ollama or to a program that you named | [How NEXUS fits together](engine.html) |
 | Quantisation (quantization) | Storing the numbers of a model with fewer bits. The file gets smaller and the answers can get a little worse. `Q8_0` needs 8.5 bits for each number, `Q4_0` needs 4.5 | [Less memory](low-bit-and-experts.html) |
 | Quorum | A vote of several reviewers by a fixed rule | [Quorum tutorial](../tutorials/quorums-cogentic-and-provenance.html) |
 | Rubik's Cube runtime | A way to run a model in blocks of layers, so that a question can be paused between two blocks | [Rubik's Cube runtime](rubiks-cube-runtime.html) |
@@ -102,7 +103,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 |---|---|---|
 | safetensors | A file format that holds only numbers and no program code. Models on Hugging Face often use it | [File formats](file-formats.html) |
 | Sandbox | A cage for a program: it may touch only a few files and functions. How strong it is depends on the operating system | [Sandbox guide](sandbox-and-mcp-security.html) |
-| seccomp | A filter in Linux that forbids a program certain requests to the system. It is one part of a sandbox, not a whole one | [Sandbox guide](sandbox-and-mcp-security.html) |
+| seccomp | A filter in Linux that forbids a program certain requests to the system. The sandbox guide calls it the filter. It is one part of a sandbox, not a whole one | [Sandbox guide](sandbox-and-mcp-security.html) |
 | Signature | A value that only the owner of a secret key can make and everybody can check. It shows who made a file and that nobody changed it | [Community hub](community-hub.html) |
 | Slice | A piece of a model file, or of a long document, that is handled by itself | [Models bigger than your memory](big-models.html) |
 | Speculative decoding | Guessing several tokens cheaply and letting the model check them in one step. This can save time | [Speculative decoding tutorial](../tutorials/speculative-decoding-and-batching.html) |

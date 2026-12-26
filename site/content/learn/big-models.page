@@ -20,9 +20,11 @@ takes time. For checking or merging such files it carries only a few pieces at a
 ## What you can do with it
 
 - **Run** a model that is larger than your memory. Expect seconds per word, not words per second.
-- **Check** a huge file: read every byte, compare repeated reads, and find broken numbers.
+- **Check** a huge file: read every byte, compare repeated reads, and test a sample of the numbers for damage
+  (`--spot-elements 0` tests all of them).
 - **Merge** two huge models with a few gigabytes of memory. That makes sense only if both come from the same base model.
-- **Convert** a model file. The converter writes each table of numbers to the disk as it goes.
+- **Convert** a model file with `nexus-ollama compile`, which works on one table of numbers after another. Name the format,
+  for example `--policy q8_0`. Without it the command packs most numbers very tightly (1.58 bits), and that changes the answers.
 
 ## What is on and what is off
 
@@ -31,9 +33,9 @@ takes time. For checking or merging such files it carries only a few pieces at a
 | Running from the disk | On, for formats the engine reads in place | Just load the file. A split file is opened by its first part, `...-00001-of-0000N.gguf` |
 | Checking and merging | Ready to use, starts only when you ask | Desktop: **Models › Model Workshop**, step **Big models**. By hand: `nexus-ollama` with `slice-plan`, `slice-run` or `slice-fuse` |
 | Using a packed file in place when its rewritten copy would not fit in memory | On since 22 December, newer than the public download | Nothing to do. `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway |
-| Keeping smaller Q4_K to Q6_K and BF16 files in place | Off | `NEXUS_KQUANT_NATIVE=1` |
-| Keeping smaller Q3_K and IQ files in place | Off | `NEXUS_LOWBIT_NATIVE=1` |
-| Smaller 2-bit copies of rarely used parts | Off, experimental. The copies are rougher, so answers can change | `nexus-runtime elastic sidecar` writes them to a file. `NEXUS_NNS_ELASTIC=budget=8` (GiB of memory) and `NEXUS_NNS_ELASTIC_SIDECAR` (that file) use them |
+| Keeping smaller Q4_K to Q6_K and BF16 files in place | Off, because this has not been shown to be faster on a desktop PC. It saves memory | `NEXUS_KQUANT_NATIVE=1` |
+| Keeping smaller Q3_K and IQ files in place | Off, for the same reason | `NEXUS_LOWBIT_NATIVE=1` |
+| Smaller 2-bit copies of rarely used parts, only for mixture-of-experts models (see below) | Off, experimental. The copies are rougher, so answers can change | `nexus-runtime elastic sidecar` writes them to a file. `NEXUS_NNS_ELASTIC=budget=8` (GiB of memory) and `NEXUS_NNS_ELASTIC_SIDECAR` (that file) use them |
 
 ## What was measured
 
@@ -84,7 +86,7 @@ slice is read, the program looks how much memory is free right now.
 ```mermaid alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading"
 flowchart LR
   A["Next slice"] --> B{"Does it fit the free memory?"}
-  B -->|"yes"| C["Read it, take its fingerprint, check the numbers"]
+  B -->|"yes"| C["Read it, take its fingerprint, test a sample"]
   B -->|"no"| D["Cut it in two, or wait"]
   D --> B
   C --> E["Free the memory"]
@@ -96,14 +98,16 @@ need the same tables of the same size.
 
 :::secure How it is kept safe
 - Every size in the file is checked before anything is read, so a broken file cannot make the program read elsewhere.
-- Checking only reads. Merging writes into a new folder and refuses one that exists.
+- Checking only reads. Merging writes into a new folder and refuses one that exists, unless you ask it to go on with a
+  stopped merge (`--resume`).
 - Every slice gets a SHA-256 fingerprint. A failed check ends the command with an error.
 - From the desktop a merge stops before the disk has less than 16 GB free. By hand, add `--min-free-gib`.
 :::
 
 :::honest What does not work well
-- **It is slow.** Ten seconds per token was the best run. In the earlier run named above it was about 34 without the
+- **It is slow.** About ten seconds per token was the best run. In the earlier run named above it was about 34 without the
   copies. A short answer takes many minutes. This is no way to chat.
+- **One computer only.** Models of this size were run on that one Windows PC. There is no recorded run on Linux or macOS.
 - **A Q4_K_M file of this size has not been tried.** Newer builds use such a file in place when its copy would not fit. That
   was [tested with a model of 15.7 billion numbers](repo:HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md) on a machine with
   15.7 GiB of memory. It wrote 5.6 tokens per second. Making the copy ended in a crash there.
@@ -111,7 +115,9 @@ need the same tables of the same size.
   [made the first token later](repo:HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md), and a single
   ordered reader [did so too](repo:HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md), in one run on a
   day when the disk was slow anyway. Both are off.
-- **Long reading can slow a disk down.** The three full reads above took 646, 6,041 and 1,660 seconds.
+- **Long reading can slow a disk down.** The three full reads above took 646, 6,041 and 1,660 seconds. The desktop pauses
+  a check for a moment when the disk gets slow. By hand, add `--slowdown-cooldown`. `--drive-health` also pauses while the
+  disk is hot.
 - **A clean check does not mean a good model.** It shows that the bytes are readable and stable.
 - `nexus-ollama compile-nxm` holds the model several times in memory. Do not use it for big files.
 :::

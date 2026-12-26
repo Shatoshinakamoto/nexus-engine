@@ -81,14 +81,18 @@ folder where you start the runtime. No file exists until something writes it.
 | `router9.json` | `~/.nexus`, or `NEXUS_ROUTER9_CONFIG` | Several providers in turn | Not used |
 | `claude-desktop.json` | Data folder of the desktop app, see below | Everything on the Settings page of the app | Written by the app |
 
+**One variable moves four files.** With `NEXUS_GROWTH_LIMITS` set, the runtime also looks for `swarm.json`,
+`network-training.json` and `passive-training.json` in the folder of that file, unless they have a variable of their own.
+
 The **data folder of the desktop app** is named `dev.nexusengine.nexus-desktop`. On Windows it lies in `%APPDATA%`, on
 Linux in `~/.local/share` (or `$XDG_DATA_HOME`), on a Mac in `~/Library/Application Support`.
 
 Two more places hold settings without being meant for editing by hand: the proxy's database `nexus_state.db` keeps its
 tuning, and the runtime keeps its answer defaults in `.nexus-fourth-mode-state.json` in the models folder.
 
-The **MCP gateway** has no settings file. It reads variables that start with `NEXUS_MCP_`: the servers, the
-allowed tools and the secret. The desktop app fills them in for you.
+The **MCP gateway** has no settings file. It reads variables: `NEXUS_MCP_SERVERS` for the servers,
+`NEXUS_MCP_ALLOWED_TOOLS` for the allowed tools, `NEXUS_MCP_GATEWAY_TOKEN` for the secret, and more that begin with
+`NEXUS_MCP_`. The desktop app fills them in for you.
 
 ### The start options that people change most
 
@@ -97,11 +101,21 @@ allowed tools and the secret. The desktop app fills them in for you.
 | `nexus-runtime serve` | `--models-dir` | `./models` | none |
 | `nexus-runtime serve` | `--port` | `11436` | none |
 | `nexus-proxy` | `--port` | `11435` | `NEXUS_PROXY_PORT` |
-| `nexus-proxy` | `--runtime-url` | not set, so only Ollama is used | `NEXUS_RUNTIME_URL` |
+| `nexus-proxy` | `--runtime-url` | not set, so questions go to Ollama | `NEXUS_RUNTIME_URL` |
 | `nexus-proxy` | `--ollama-url` | `http://127.0.0.1:11434` | `NEXUS_OLLAMA_URL` |
 | `nexus-proxy` | `--db-path` | `./nexus_state.db` | `NEXUS_DB_PATH` |
 | `nexus-proxy` | `--top-k-tools` | `5` tools offered at most | `NEXUS_TOP_K_TOOLS` |
 | `nexus-proxy` | `--airlock-threshold` | `250` tokens. Longer tool results are stored and summarised | `NEXUS_AIRLOCK_THRESHOLD` |
+| `nexus-proxy` | `--registered-engines` | none. Newer than the public download | `NEXUS_REGISTERED_ENGINES` |
+
+`--registered-engines` names other programs on your computer that can answer, and the models of each one. The proxy asks
+the runtime first, then these programs, then Ollama. It passes the question on in the form that your app used, so the
+program must understand it. Such a model appears in the list `/api/tags`, but not yet in `/v1/models`. This start line
+adds one program, and `curl http://127.0.0.1:11435/v1/nexus/engines` shows the list:
+
+```bash
+nexus-proxy --registered-engines '[{"label": "lab", "url": "http://127.0.0.1:8080", "models": ["my-model"]}]'
+```
 
 ### The keys that people change most
 
@@ -115,6 +129,19 @@ allowed tools and the secret. The desktop app fills them in for you.
 | `ollama`, `lmstudio` | `true` | Show the models of these two programs |
 | `verify_ollama_digest` | `false` | Check an Ollama file against its fingerprint before use. Safer, but it reads the whole file |
 | `identity` | `"off"` | Fingerprint other model files: `off`, `digest` or `verify` |
+| `extra_dirs` | none | Up to 8 more folders with models, each with its full path. Newer than the public download |
+
+The variables for the same things begin with `NEXUS_DIRECT_`. Folders from `NEXUS_DIRECT_DIRS` count together with
+`extra_dirs`.
+
+**Proxy tuning** has more keys than start options. `GET /nexus/config` shows all of them:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `working_memory_max_words` | `650` | Most words of your chat that are passed on. Three quarters of `token_budget` is a second limit |
+| `token_budget` | `2048` | Size in tokens that the proxy plans for the packed question |
+| `vision_dedup_enabled` | `true` | A picture is passed on once. After that the model gets a short note, also in a new chat, unless your app sends a `session_id` of its own. `false` passes it on every time |
+| `failure_loop_guard` | `true` | Stop a model that repeats the same broken tool call |
 
 **`growth-limits.json`** has three keys: `max_parameters`, `max_storage_bytes` and `min_free_disk_bytes`. Its variables
 use larger units:
@@ -195,7 +222,7 @@ In PowerShell on Windows, write `$env:NEXUS_DB_PATH = ".\my-state.db"` first and
 | `catdb.json`, `embodb.json`, `nxdb.json` | The part refuses to work |
 | `direct-load.json` | The file is ignored with a warning, and variables or defaults apply |
 | `router9.json` | A key with a wrong name is ignored. Other mistakes are refused |
-| `claude-desktop.json` | The app keeps a copy, uses its defaults and tells you |
+| `claude-desktop.json` | The app keeps the broken file under a new name, uses its defaults and writes that into its log |
 
 :::secure How it is kept safe
 - **Strict reading.** Files for limits, sweeps, swarm and training refuse unknown keys, so a typing error cannot
@@ -213,16 +240,17 @@ In PowerShell on Windows, write `$env:NEXUS_DB_PATH = ".\my-state.db"` first and
 |---|---|
 | `--profile p2p-ai` with `--p2p-token-file` | Runtime or proxy may be reached from other computers that hold the token |
 | `POST /v1/nexus/offline` with `offline_mode` set to `false` | The runtime may search and download on the internet until it is restarted. At every start it may not |
-| `NEXUS_ALLOW_REMOTE_OLLAMA=1` | The proxy may send your chats to another computer |
+| `NEXUS_ALLOW_REMOTE_OLLAMA=1` | The proxy may send your chats to another computer, as Ollama or as a registered program |
 | `NEXUS_ALLOW_WRITE_TOOLS`, `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` | The named tools may change or delete things |
 | `NEXUS_MCP_ALLOW_REMOTE_SSE=true` | The gateway may use tool servers on the internet |
 | `NEXUS_ALLOW_UNMAPPED_TENSORS=1` | A model is converted although parts of it are not understood. Its answers can be wrong |
 | `min_free_disk_bytes` set to 0 | The disk can fill up |
 | `swarm.json` with `inference` or `training` on | Other computers can see prompts or training data |
-| Any `NEXUS_` variable that holds a secret | Other programs of the same user may be able to read it |
+| A secret in a `NEXUS_` variable or in a start option | Other programs of the same user may be able to read it. A start option can be visible to other users too |
 
 To make the runtime stricter, set `NEXUS_MANAGEMENT_TOKEN` before the start. Its management routes then ask for that
-secret. The [HTTP API](../api/runtime.html) marks them.
+secret. The [HTTP API](../api/runtime.html) marks them. The proxy's newer routes under
+`/v1/nexus/workflows`, a preview, refuse everybody until this secret or `NEXUS_WORKFLOW_PRINCIPALS` is set.
 
 :::honest What does not work yet
 - **The order of precedence is not the same everywhere**, as the table above shows.

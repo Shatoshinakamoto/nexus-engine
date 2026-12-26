@@ -24,7 +24,7 @@ voice program. This page says which is which, and how much of it has been shown 
 - Chat with many common models without Ollama, LM Studio or an online service.
 - Ask a question about a picture or a sound file, if the model can see or hear.
 - Turn text into vectors for search. A **vector** is a list of numbers that stands for the meaning of a text.
-- Keep using Ollama or LM Studio, and put the NEXUS gateway in front of them.
+- Keep using Ollama, and put the NEXUS gateway in front of it.
 
 ## What is on and what is off
 
@@ -35,7 +35,8 @@ voice program. This page says which is which, and how much of it has been shown 
 | Chat on a graphics card | **Does not exist yet** | |
 | One table of a model on a graphics card | Experimental, off | `nexus-runtime run` with `--gpu-q8-tensor`, or the desktop page **Runtime › GPU** |
 | Gateway sends chats to Ollama | On when you start `nexus-proxy` | `--ollama-url`, usual address `http://127.0.0.1:11434` |
-| Gateway sends chats to the NEXUS runtime | Off | `--runtime-url http://127.0.0.1:11436` |
+| Gateway sends chats to the NEXUS runtime | Off when you start `nexus-proxy` yourself. The desktop app sets it when the runtime is **Turned on** in its settings | `--runtime-url http://127.0.0.1:11436` |
+| Gateway sends chats to more model programs of your own | Off, newer than the download v0.1.0-alpha.4 | `--registered-engines` or `NEXUS_REGISTERED_ENGINES` |
 | Voice programs (Piper, voice cloning) | Off until you install them | `NEXUS_PIPER_BIN`, `NEXUS_VOICE_CLONE_BIN` |
 
 ## Two ways a question can travel
@@ -45,13 +46,26 @@ flowchart LR
     Q["Your question"] --> G["Gateway nexus-proxy"]
     Q --> R["NEXUS runtime"]
     G -->|"model is in the runtime's list"| R
-    G -->|"other models"| O["Ollama or a similar program"]
+    G -->|"other models"| O["Ollama or another program you added"]
     R --> C["Calculated on your processor"]
     O --> D["Calculated by that program, also on a graphics card if it supports yours"]
 ```
 
 When a chat goes to Ollama, Ollama does the calculating. Everything on this page about families and formats is about
 the runtime.
+
+**Adding a program of your own.** `--registered-engines` takes a list. Each entry has a name, an address and the models the program serves:
+
+```bash
+nexus-proxy --registered-engines '[{"label":"my-program","url":"http://127.0.0.1:8080","models":["my-model"]}]'
+```
+
+- A chat for `my-model` then goes there, unless the runtime has a model of that name.
+- The gateway passes a chat on in the form in which it came. The desktop app writes in Ollama's form (`/api/chat`). A program
+  that only understands the OpenAI form can be asked through the gateway's address `/v1/chat/completions`, not from the desktop chat.
+- Only programs on the same computer are accepted, unless you allow others with `NEXUS_ALLOW_REMOTE_OLLAMA=1`.
+- If a program needs a password, use the variable. Other users of the computer may be able to read a command line.
+- We tried this with a second NEXUS runtime on Linux. We have no archived run with a program of another maker.
 
 ## How the runtime calculates
 
@@ -69,9 +83,12 @@ Models are packed to save space. The runtime calculates with some packings as th
 |---|---|---|
 | Q8_0, Q4_0, F16, F32 | Calculates with it as it is | [671-billion-number model in Q4_0](repo:HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md), Windows PC |
 | Files that are mostly Q2_K | As they are, on a processor with AVX2 (newer than the download v0.1.0-alpha.4) | [speed test](repo:HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md), Linux |
-| Q3_K to Q6_K, most IQ types, Q4_1, Q5_0, Q5_1, BF16 | Rewritten to Q8_0. `NEXUS_KQUANT_NATIVE=1` keeps Q4_K, Q5_K, Q6_K and BF16 as they are, `NEXUS_LOWBIT_NATIVE=1` the smaller ones | [comparison](repo:HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md), Linux |
+| Q3_K to Q6_K, most IQ types, Q4_1, Q5_0, Q5_1, BF16 | Rewritten to Q8_0. `NEXUS_KQUANT_NATIVE=1` keeps Q4_K, Q5_K, Q6_K and BF16 as they are, `NEXUS_LOWBIT_NATIVE=1` (newer than the download) the smaller ones | [comparison](repo:HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md), Linux |
 | MXFP4 (gpt-oss) | Rewritten | [gpt-oss 20B](repo:HistoryTest/runs/2026-11-30_212000Z_local-models-pc_c62c57c/RUN.md), Windows PC |
 | GPTQ, 4-bit AWQ, MLX | Rewritten | [after conversion only](repo:HistoryTest/runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md), Linux |
+
+If the rewritten copy of a GGUF file would not fit in memory, today's source code uses the file as it is, where it can.
+[Running your own model files](direct-loading.html) explains this rule.
 
 ### Model families for text
 
@@ -84,7 +101,7 @@ Models are packed to save space. The runtime calculates with some packings as th
 | Gemma 3, Ministral 3, gpt-oss | 12B, 14B, 20B | [9 of 9 checks, PC](repo:HistoryTest/runs/2026-11-30_212000Z_local-models-pc_c62c57c/RUN.md) |
 | Gemma 4 | 26B with 128 experts | [6 of 6; same word pieces as llama.cpp, PC](repo:HistoryTest/runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b/RUN.md) |
 | Gemma 3n | E2B | [Same next word as the reference at every position, cloud](repo:HistoryTest/runs/2026-12-12_180611Z_runtime-gemma3n_a206420/RUN.md) |
-| Qwen 3.5 | 35B with experts | [3 passed, about 1 s per word piece, 52 GB of memory, PC](repo:HistoryTest/runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2/RUN.md) |
+| Qwen 3.5 | 35B with experts | [Two right answers, about 1 s per word piece, 52 GB of memory, PC](repo:HistoryTest/runs/2026-12-02_030144Z_runtime-qwen35-35b_6aac4f2/RUN.md) |
 | DeepSeek 2 and 3 | 671B | [Runs, 9 to 12 s per word piece, PC](repo:HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md) |
 | Granite 4, GLM-4.6V as text | 7B, 9B | [14 of 15 answers right (together with Gemma 4 12B), cloud](repo:HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md) |
 | LFM2, Mamba | 350M, 130M | [LFM2](repo:HistoryTest/runs/2026-12-05_232734Z_runtime-lfm2_abbba27/RUN.md), [Mamba](repo:HistoryTest/runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md), cloud |
@@ -94,8 +111,9 @@ Models are packed to save space. The runtime calculates with some packings as th
 
 | Job | Models with an archived run | Limits in the code |
 |---|---|---|
-| Questions about a picture | [Gemma 3 4B](repo:HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md), [SmolVLM](repo:HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md), Qwen [2](repo:HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md), [2.5](repo:HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md) and [3-VL](repo:HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md), [Pixtral 12B](repo:HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md), [Ministral 3 3B](repo:HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) | PNG and JPEG; not LLaVA |
-| Questions about a sound | [Voxtral Mini](repo:HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md), [Qwen2-Audio](repo:HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md), [Gemma 3n](repo:HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md) | WAV files |
+| Questions about a picture | [Gemma 3 4B](repo:HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md), [SmolVLM](repo:HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md), Qwen [2](repo:HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md), [2.5](repo:HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md) and [3-VL](repo:HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md), [Pixtral 12B](repo:HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md), [Ministral 3 3B](repo:HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) | PNG and JPEG, at most 8 pictures in a request; not LLaVA |
+| Questions about a short clip (single pictures are taken out of it) | [SmolVLM](repo:HistoryTest/runs/2026-12-08_054200Z_unx-run17-video_44d34dc/RUN.md); in one of three answers it added a colour that was not there | Animated GIF and Motion-JPEG AVI; not MP4 |
+| Questions about a sound | [Voxtral Mini](repo:HistoryTest/runs/2026-12-02_020722Z_runtime-audio_b02f455/RUN.md), [Qwen2-Audio](repo:HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md), [Gemma 3n](repo:HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md) | WAV, FLAC, MP3, Ogg Vorbis and MP4 sound (AAC), at most 4 in a request |
 | Vectors for search | [EmbeddingGemma, Qwen3-Embedding](repo:HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md), [nomic-embed-text, MiniLM](repo:HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) | These models cannot chat |
 
 All of these ran on a Linux cloud computer. Making pictures and speech is described in
@@ -122,7 +140,7 @@ a chat faster.
 :::secure The rules in the code
 - **You decide.** Listing cards runs nothing on them. **Test GPUs** and the benchmark in the desktop app ask first; without
   that yes the server refuses.
-- **Small steps.** One step may do at most 256 million multiplications (2²⁸). NEXUS stops waiting after 1.5 seconds.
+- **Small steps.** One step may do at most 268 million multiplications (2²⁸). NEXUS stops waiting after 1.5 seconds.
 - **One job at a time** in a NEXUS process, only on real hardware, through Vulkan, DirectX 12 or Metal.
 - **A wrong card is not used.** A known-answer test runs first. If it fails, the table stays on the processor. If the
   card fails later, the run stops with an error.

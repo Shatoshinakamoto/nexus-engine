@@ -13,21 +13,21 @@ ref: docs/features/serving-runtime.md, docs/features/draft-model-speculation.md,
 # Serving several people at once
 
 :::plain In plain English
-Think of a small kitchen with one stove. One guest is easy. With ten guests the cook needs a waiting line, a plan for
-the table space, and a way to cook several dishes in one go. A program that runs an AI model has the same problem.
-The stove is the processor, the table space is memory, and the dishes are the answers. This page explains how the
-NEXUS runtime plans that work, and which parts you must switch on yourself.
+Think of a small kitchen with one stove. With ten guests the cook needs a waiting line, a plan for the table space, and
+a way to cook several dishes in one go. A program that runs an AI model has the same problem. The stove is the
+processor, the table space is memory, and the dishes are the answers. This page explains how the NEXUS runtime plans
+that work, and what you must switch on yourself.
 :::
 
-Two words come back often. A **token** is a piece of text, about a short word long; models read and write tokens. The
+A **token** is a piece of text, about a short word long; models read and write tokens. The
 **KV cache** is the model's short-term memory of a conversation: a few numbers for each token it has read. It grows
 with every token.
 
 ## What you can do with it
 
-- Let several chats or programs use one model at the same time, with a fixed limit on how many run and how many wait.
-- Get a faster first word when you send a long text again that starts the same way.
-- Let the runtime guess ahead, which can shorten answers that repeat text from the prompt.
+- Let several chats or programs use one model at the same time, with a limit on how many run and wait.
+- Get a faster first word when a long text starts the same way as an earlier one.
+- Let the runtime guess ahead, which can speed up answers that repeat text from the prompt.
 - Set a limit on the memory that loaded models may take.
 
 ## What is on and what is off
@@ -54,7 +54,7 @@ with every token.
    next. `NEXUS_BATCH_ADMIT=fifo` takes them in order of arrival instead.
 4. Long prompts are read in pieces of 32 tokens, so a long text does not block the others for its full length.
 5. All requests that are writing share **one pass** through the model for each step. Every request gets its next token.
-   Mamba models and Gemma 3n are exceptions: their requests take turns.
+   Requests take turns with Mamba models, LFM2, Gemma 3n, and models that are partly on a graphics card.
 6. If memory runs out, the newest request is paused and its pages are freed. Later its text is computed again and it
    goes on. Text you already received is not sent twice. After 4 pauses the request ends with an error.
 
@@ -92,6 +92,8 @@ With 12 chats the usual pause between two tokens of one chat was 245 ms on the P
 - **Shared pass.** On a cloud computer, 8 requests together were 1.46 to 1.74 times as fast with the shared pass as
   with batching without it, and the text was identical
   ([run](repo:HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md)).
+- **Same answers.** Eight chats at once got the same text as one after another
+  ([run](repo:HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md)).
 - **Shortest first.** With 2 places, 4 long and 8 short requests, the short ones took 14.6 seconds on average instead
   of 89.4. The long ones took the same time in both orders
   ([run](repo:HistoryTest/runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md)).
@@ -100,12 +102,12 @@ With 12 chats the usual pause between two tokens of one chat was 245 ms on the P
 
 Many requests start with the same text, for example the instructions of an assistant. The **prefix cache** keeps the
 memory pages of earlier prompts. When a new prompt starts with the same tokens, the runtime reads only the rest. The
-default is 8 stored beginnings and 512 MiB at most. In a chat of five turns with a system text of about 870 tokens,
+default is 8 stored beginnings and 512 MiB at most (`NEXUS_PREFIX_CACHE_MIB`). A longer beginning is not kept at all: a
+model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. In a chat of five turns with a system text of about 870 tokens,
 the first word of turns two to five came after 0.44 to 0.56 seconds instead of 7.4 to 9.1
 ([cloud run, Qwen2.5 0.5B](repo:HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
 
-The cache is off when batching is on, unless you set `NEXUS_PREFIX_CACHE`. It does not work for models with constant
-memory layers.
+The cache does not work for models with constant memory layers.
 
 ## Guessing tokens ahead
 
@@ -114,15 +116,15 @@ then lets the model check all of them in one pass. Correct guesses are kept. At 
 token is used, so the text stays what the model would have written. Wrong guesses cost time.
 
 Prompt lookup guesses with your prompt: if the last words appeared there before, it guesses that the same words follow
-again. That suits summaries and code edits.
+again.
 
 It runs only when the temperature is 0 (no chance in the choice), the repetition penalty is 1 and batching is off. It
 also does not run in answers that [accept added messages](mid-prompt-injection.html). The desktop chat opens every
 answer that way, so guessing never runs there. The entry **Speculative decoding** on the desktop's **Runtime** page is
 a stored value only: it does not switch guessing on.
 
-`mtp` needs a Qwen3.5 file that contains the extra layers for guessing. The other ways work on such models only with
-`NEXUS_SPEC_RECURRENT=1`. After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
+`mtp` needs a Qwen3.5 file that contains the extra layers for guessing. Of the other ways only prompt lookup and
+`suffix` work on such models, and only with `NEXUS_SPEC_RECURRENT=1`. After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
 right.
 
 | Way of guessing | Speed compared with no guessing | Measured on |
@@ -131,36 +133,36 @@ right.
 | Prompt lookup, 8 tokens, copying code | 0.92 to 1.08 times | same run |
 | `early-exit` | 0.22 to 0.28 times: about four times slower | same run |
 | `mtp`, plain | 1.05 to 1.06 times | Windows PC, Qwen3.5 0.8B, [run](repo:HistoryTest/runs/2026-12-20_070311Z_basalt-mtp_1a1bbb0/RUN.md) |
-| `mtp` with its best tested settings | 1.37 times | same run |
+| `mtp` with `NEXUS_SPEC_POLICY=chance`, `NEXUS_SPEC_DRAFT=6`, `NEXUS_MTP_VOCAB=32768` | 1.37 times | same run |
 | `mtp` and prompt lookup on a cloud computer | 0.76 to 0.85 and 0.69 times: slower | 4 virtual cores, Qwen3.5 0.8B, [run](repo:HistoryTest/runs/2026-12-13_180115Z_basalt-wave5_8996655/RUN.md) |
 | Second model of equal size | Slower, although 61 of 82 guesses were right | Cloud, [run](repo:HistoryTest/runs/2026-12-08_052500Z_unx-run15-draft-live_b2a36f7/RUN.md) |
 
-In all these runs the text was the same with and without guessing. Whether guessing helps depends on your computer, so
-measure it.
+In all these runs the text was the same with and without guessing. The gain depends on the computer.
 
 ## Models with constant memory
 
 Some newer models replace part of their layers with **Gated DeltaNet**. Such a layer keeps a summary of fixed size
-instead of a memory that grows with each token. The runtime runs these layers for Qwen3.5 and related models. Only a
-part of the layers works this way: the others still use the growing KV cache.
+instead of a memory that grows with each token. The runtime runs these layers for Qwen3.5 and related models. The
+other layers still use the growing KV cache.
 
 ## A limit for loaded models
 
 The memory planner can keep loaded models below a limit. Without a limit it does nothing. When you set a limit for the
-device `cpu`, each model loaded after that must fit. The planner first removes idle models, the longest unused first. It
-does not remove a model that is answering. If the new one still does not fit, it is refused. Set the limit before you
+device `cpu`, each model loaded after that must fit. The planner first removes idle models, the longest unused first, but
+never one that is answering. If the new one still does not fit, it is refused. Set the limit before you
 load a model: models that are already in memory are not counted. Limits for graphics cards (`gpu:0` and so on) are only
 bookkeeping: no model load is checked against them. `POST /v1/nexus/memory/plan` only answers whether something would
 fit. [Tests with small artificial models](repo:HistoryTest/runs/2026-12-08_050500Z_unx-run25-arbiter_736801d/RUN.md)
 passed for loading, removing and refusing.
 
 `NEXUS_RESIDENCY_BUDGET_MB` is a second, separate limit. You set it before the start, and it counts every loaded model.
+Both limits count estimates, and a model can be in memory for a moment before it is refused.
 
 ## How it is kept safe
 
 :::secure What the code does
 - With batching on, there are limits for running requests, waiting requests and their memory (CWE-400). Without batching
-  the runtime sets no such limit.
+  the runtime sets no such limit, except with `--profile p2p-ai`: 8 requests at once (`--p2p-max-concurrent`).
 - A shared prefix cache can tell a stranger, by its speed, that somebody sent the same text before (CWE-208). The
   server started with `--profile p2p-ai`, for strangers, therefore keeps it off unless you set `NEXUS_PREFIX_CACHE`
   yourself. If people who do not trust each other share your server, use `NEXUS_PREFIX_CACHE=0`.
@@ -172,11 +174,12 @@ passed for loading, removing and refusing.
 ## What does not work yet
 
 :::honest Limits
-- No archived run compares batching on and off under the same load. Measure your own case before you keep it on.
+- No archived run compares batching on and off under the same load.
+- The [public download](https://github.com/Shatoshinakamoto/nexus-engine/releases) has no desktop app. The variables and commands work there too.
 - Batching and guessing ahead do not work together. Questions with pictures and answers in a fixed JSON shape do not join
   the batch: they run on their own.
-- When several prompts arrive together, their pieces are read one after another, not in one pass.
-- Guessing works only at temperature 0. The code also holds a rule for answers with chance, but nothing calls it.
+- Prompts that arrive together are read in turn, piece by piece, not in one pass.
+- The code also holds a rule for guessing in answers with chance, but nothing calls it.
 - `int8c` pages take [about a quarter](repo:HistoryTest/runs/2026-12-20_073144Z_basalt-kv-mtp_1a1bbb0/RUN.md) of the memory
   but change answers: with a 1.5B model [82 of 100](repo:HistoryTest/runs/2026-12-20_070325Z_basalt-kv_1a1bbb0/RUN.md) stayed the same.
 - The memory limit is forgotten when the server stops.
@@ -204,7 +207,7 @@ nexus-runtime run models/your-model.gguf --prompt "Repeat this list twice: red, 
 NEXUS_SPECULATIVE=prompt-lookup nexus-runtime run models/your-model.gguf --prompt "Repeat this list twice: red, green, blue." --max-tokens 40
 ```
 
-The second line is for Linux and macOS shells. In PowerShell set `$env:NEXUS_SPECULATIVE="prompt-lookup"` first.
+That is for Linux and macOS shells. In PowerShell set `$env:NEXUS_SPECULATIVE="prompt-lookup"` first.
 
 More: [tutorial](../tutorials/speculative-decoding-and-batching.html),
 [picture of the steps](../lab/paged-kv-speculative-serving.html), [formulas](mathematical-foundations.html),

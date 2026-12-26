@@ -37,7 +37,8 @@ A process is a running program. NEXUS starts none by itself at boot.
 | `nexus-proxy` | `127.0.0.1:11435` | You, or the desktop app | Off until started |
 | MCP gateway (Node.js) | `127.0.0.1:11437` | You, or the desktop app | Off. The desktop has it disabled until you turn it on |
 | Ollama | `127.0.0.1:11434` | You. NEXUS never starts it | Optional, not part of NEXUS |
-| `nexus-s2-converter`, `nexus-docconv` | none, they use pipes | The runtime, for one file at a time | Only when a file needs them |
+| `nexus-s2-converter`, `nexus-docconv` | none, they get the file as input and hand back the result | The runtime, for one file at a time | Only when a file needs them |
+| `nxdb`, from the `nexus-database` repository | none, as above | The runtime, for one question or one change at a time | Off until you turn on NEXUS databases for chats |
 | `nexus-router9` | `127.0.0.1:20129`, or another that you choose | You | Optional. The same code can run inside the proxy with `NEXUS_ROUTER9=1` |
 | `nexus-stuns` | a public address | The operator of a server for peers | Not needed on a home computer |
 
@@ -45,7 +46,8 @@ All addresses that begin with `127.0.0.1` answer only programs on the same compu
 you turn them on: the [peer swarm](peer-swarm.html) in the runtime, and
 [sharing settings in your own network](settings-share-codes.html).
 
-Requests go from an app to the proxy, and from there to the runtime or to Ollama. The runtime also works alone, and so
+Requests go from an app to the proxy, and from there to the runtime or to Ollama. In code newer than the public download
+you can also name [other programs](configuration-master-guide.html) that answer. The runtime also works alone, and so
 does the proxy in front of Ollama.
 
 ```mermaid alt="The main programs and the library crates that they use inside"
@@ -72,7 +74,7 @@ builds. "Used by" names other crates that call it, not tests.
 | `ternary-kernels` | The arithmetic for small number formats, on the processor and on a graphics card | `nexus-ternary` | runtime, ollama, gpu-backends |
 | `detect` | Finds out what a model file is, without running it | `nexus-catalog` | runtime, ollama |
 | `gpu-backends` | Lists graphics cards and computes on them | `nexus-gpu-bench` | runtime. It lists cards in every build, and computes through this crate only with the build feature `gpu-backends` |
-| `nxdb` | Opens models stored as a NEXUS database. The code is in the separate `nexus-database` repository | none | runtime, sitelearn |
+| `nxdb` | Opens models stored as a NEXUS database. The code is in the separate `nexus-database` repository | none | runtime, sitelearn, bench |
 | `ir` | Shows the contents of a model file | `nexus-ir` | No other program |
 | `weightpack` | Packs model files smaller without loss | `nexus-weightpack` | No other program. The runtime cannot load packed files |
 | `distil` | Picks a teacher model, checks its licence, keeps signed records | `nexus-distil` | runtime |
@@ -126,10 +128,11 @@ builds. "Used by" names other crates that call it, not tests.
 | `claude-rust` | The desktop app around those screens (Tauri 2), plus `nexus`, `nexus-develop` and `nexus-settings` | Current. Its own Cargo workspace |
 | `deprecated/desktop-electron`, `deprecated/desktop-rust`, `deprecated/nexus-desktop` | Three older desktop programs | Kept for reference, not shipped |
 | `benchmarks/baseline-runner` | A small made-up comparison with and without tool selection | Development only |
-| `engines/cpp`, `engines/python` | A sample plug-in and a sample server for people who write their own engine | Examples. The runtime does not start them |
+| `engines/cpp` with `include`, `engines/python` | A sample plug-in with its C header, and a sample server, for people who write their own engine | Examples. No program of NEXUS loads the plug-in or starts the server |
 | `research` | Python studies about converting and shrinking models | Not used while answering |
 | `registry` | Lists of formats, tools and providers | Data files |
 | `third_party` | Code and texts by others, with their licences | Kept outside the Cargo workspace |
+| `scripts`, `deploy`, `branding` | Helpers for building and checking, a container file for `nexus-stuns`, lists for other tools, the logos | Not part of the programs |
 | `site`, `docs`, `tests`, `fuzz`, `HistoryTest` | This website, documents, tests and archived test runs | Not part of the programs |
 
 ## How the parts depend on each other
@@ -162,6 +165,7 @@ The proxy's database is the one that you may want to look into. Its main tables:
 | `task_nodes`, `task_edges` | Goals, steps, facts and errors of a task, and how they depend on each other |
 | `tool_cards` | Short descriptions of the tools that can be offered |
 | `settings` | Saved tuning of the proxy |
+| `workflow_runs`, `workflow_tasks`, `workflow_events` and four more | [Jobs with tasks](workflows.html), handed in over `/v1/nexus/workflows`. A preview, newer than the public download: the proxy keeps the books, but no program of NEXUS takes up the tasks yet. The tables appear when you use it |
 
 Any SQLite viewer opens the file. Stop the proxy before you change something in it.
 
@@ -178,6 +182,8 @@ The [guide to settings](configuration-master-guide.html) explains the settings f
 
 :::honest What does not work yet
 - **Not every crate is in use.** `federation` and `weightpack` have code and tests, but no other part of NEXUS calls them.
+- **Some parts of the used crates wait for a caller, too.** For example, `direction_ablate`, `farm_placement` and
+  `numa_pools` in `runtime` and `execution_boundary` in `airlock` have tests, but no program calls them.
 - **The runtime is one very large crate.** It holds text, pictures, sound, training, sharing and many experiments. A change
   there takes long to compile.
 - **The public download has only five programs**: `nexus-runtime`, `nexus-proxy`, `nexus-ollama`, `nexus-ir` and

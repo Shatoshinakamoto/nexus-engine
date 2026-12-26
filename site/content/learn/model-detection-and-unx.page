@@ -34,14 +34,15 @@ it knows that, and what it could not find out. The detector gives advice. Loadin
 | Short tags in the model list | On, after the first report on that file | `GET /nexus/models/list` |
 | Memory estimate | On | `GET /nexus/models/fit?path=<name>` |
 | List of other programs' model folders | On, finds only what lies inside the models folder | `GET /nexus/models/stores` |
-| Your own note on a file | On | `POST /nexus/models/label`. It is shown as "You said" and never as proof |
+| Your own note on a file | On, until the server stops | `POST /nexus/models/label`. It is shown as "You said" and never as proof |
 | Licence lookup | On | `nexus-runtime licence-detect <file or folder>` |
 | Refuse models by licence | Off | `NEXUS_LICENCE_ACCEPTED=apache-2.0,mit` when you start `nexus-runtime serve` |
 | Bundles (`.nxm` version 2.1) | On | `nexus-ollama composite-create` and its sisters, or **Models › Model Workshop › Compose** |
 | Checking files with your own rules | Library code | No command or route takes your rules |
-| Saving reports on disk | Library code | The server keeps up to 1,024 reports in memory and forgets them when it stops |
+| Saving reports on disk | Library code | The server keeps up to 1,024 reports in memory. It forgets them, and your notes, when it stops |
 
-The report works for files in the runtime's models folder only. A path outside is refused.
+The report works for files in the runtime's models folder only. A path outside is refused. The memory estimate also takes
+the list name of a model from another folder, for example `hf--owner--name`.
 
 ## How the detector works, step by step
 
@@ -105,8 +106,9 @@ file with one stray tensor was called an image add-on with confidence 0.8.
 | Two formats in one file | Finding `polyglot`, trust drops to `guessed`, highest risk class `S2` | Do not trust it |
 | Python pickle, which can run code | `refuse-with-guidance` and a safer next step | Get the safetensors version |
 
-A PyTorch file (`.pt`, `pytorch_model.bin`) can be converted to safetensors in the Model Workshop. A separate helper
-process with few rights does this, on Linux (x86-64) and Windows. On other systems it is refused. The numbers matched the
+A PyTorch file (`.pt`, `pytorch_model.bin`) can be converted to safetensors in the Model Workshop of the desktop. A separate
+helper process with few rights does this, on Linux (x86-64) and Windows. On other systems it is refused. The public download
+holds neither the desktop nor this helper. The numbers matched the
 publisher's own safetensors files exactly on
 [Linux](repo:HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md) and
 [Windows](repo:HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md). The helper is a process

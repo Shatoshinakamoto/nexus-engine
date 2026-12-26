@@ -4,7 +4,7 @@ description: Which desktop programs are in the repository, how to build and star
 group: Desktop, security and operations
 order: 38
 status: partial
-status_note: The app ran on one Windows 11 PC and in a Linux container. Installers can be built but are not signed and not offered for download. No run on a Mac is archived, and one screen check fails at the moment.
+status_note: The app ran on one Windows 11 PC and in a Linux container. Installers can be built but are not signed and not offered for download. No run on a Mac is archived, and none covers the screens that were added from 23 to 26 December 2026.
 api: runtime /v1/nexus/safeguards
 lab: packer-memory-and-safeguards
 tutorial: quorums-cogentic-and-provenance
@@ -49,7 +49,7 @@ make desktop-install
 make desktop
 ```
 
-The first line builds the services, the second fetches the parts for the screens, the third builds the app and opens it.
+The first line builds the services, the second fetches the JavaScript parts, the third builds the app and opens it.
 Without `make`, for example on Windows, use the commands behind it:
 
 ```bash
@@ -61,7 +61,8 @@ cargo run --locked -p claude-rust
 
 At the first start a short setup asks for the programs, a model and your privacy choices. **Until you finish or skip it,
 the app starts no service.** After that it starts the proxy with the window. The runtime starts with one click on Home,
-or always, if you turn that on in Settings. The gateway is off until you enable it.
+or always, if you turn that on in Settings. The gateway is off until you enable it. All three get a lower priority
+than your other programs, so that the computer stays usable.
 
 Installers for Windows, Linux and Mac can be made with `npm run package` in `claude-rust`. The
 [packaging page](doc:docs/commands/claude-rust-package.md) lists the options.
@@ -75,10 +76,10 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 |---|---|
 | **Home** | Start and stop services, first steps, recent activity |
 | **Chat** | Talk to a model |
-| **Models** | Models on this computer, search and download, conversion |
+| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. The tab "Variant (Abliterate)" only shows a plan and changes no model |
 | **Develop** | Projects, plans, checks and agents that work on code. Experimental |
 | **Studio** | Make music, speech and pictures with the runtime. Experimental |
-| **Tools**, **Workflows** | See and run tools, and chain several of them |
+| **Tools**, **Workflows** | See and run tools, and [chain several of them](workflows.html) |
 | **Connections** | Other providers and connectors. Off until you allow it |
 | **API** | Try the allowed requests and copy them as `curl` |
 | **Memory** | What the proxy stored: memories, failures, long tool results. Delete it here |
@@ -86,18 +87,22 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 | **Runtime** | Sessions, speed, graphics cards, limits, safeguards, quorums. Experimental |
 | **Fourth mode**, **Swarm & Graph** | Settings for slicing models, and the [peer swarm](peer-swarm.html). Experimental |
 | **Router**, **9router** | Which model or provider answers. Experimental |
+| **OmniRoute** | A table for comparing three routers. Nothing has been measured yet: what it shows are fixed starting values. Experimental |
 | **Research** | Proof sessions, see below. Experimental |
 | **Agent security** | A window to your own ARTEX program for permitted security tests. Experimental |
-| **IDE / ADE** | Only a reserved place. Nothing works there yet |
+| **IDE / ADE** | Choose a folder and a model address, see whether proxy and runtime are running, and copy the command that starts the `nexus` agent there. It is not an editor. Experimental |
 | **Help**, **Settings** | Guides, and all settings of the app |
 
 ## What protects you
 
 :::secure In the app itself
 - **One narrow door.** The screens cannot open files, start programs or reach the network by themselves. They can only
-  call one command, and it accepts only names from a fixed list (`methods.rs`).
+  call one command, and it accepts only names from a fixed list.
 - **A question before consequences.** Deleting memories, running a tool, converting a model, joining the swarm and many
   other actions open a window of the operating system. **Cancel** is preselected, and closing the window counts as no.
+- **Ask me first.** A tool that you mark like this waits for your yes, also when you start it yourself under Tools or in a
+  workflow. A [recorded test on Linux](repo:HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) with the
+  real gateway and proxy passed: one yes ran the tool once, and a no ran nothing.
 - **A log that shows changes.** Every such decision goes into `audit.jsonl`. Each line contains the fingerprint of the
   line before, so a later change is visible (NIST AU-9). Somebody who can write the file could still replace all of it.
 - **Encrypted storage.** Conversations and keys are stored with AES-256-GCM. The key for that lies in the key store of
@@ -155,7 +160,7 @@ both with real requests.
 | Windows PC | [Newer installer with the terminal programs](repo:HistoryTest/runs/2026-12-13_095418Z_claude-rust-package_a9075ed/RUN.md) | 6 passed, 1 failed: a new terminal did not find `nexus`. A [later report](repo:HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md) says that this works now, without logs |
 | Windows PC | [New screens in the real window](repo:HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md) | 15 of 15 passed. One of the two graphics cards, an RX 580, failed the check of its results |
 | Windows PC | [Chat and all main views](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md) | Passed. Only the report is archived |
-| Windows PC | [Develop view, second round](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md) | 8 passed, 2 failed: a connector did not start, and no voice was installed |
+| Windows PC | [Develop view, second round](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md) | 8 passed, 2 failed: a connector did not start (its code was changed afterwards), and no voice was installed |
 | Linux container | [Develop view in the real window](repo:HistoryTest/runs/2026-12-07_112338Z_develop-native-clickthrough_b5d224e/RUN.md) | 9 of 10 passed, no voice was installed |
 | Linux container | [All screens in a browser with demo data](repo:HistoryTest/runs/2026-12-22_174832Z_desktop_45dc2be/RUN.md) | 333 passed, 2 failed |
 
@@ -163,7 +168,11 @@ both with real requests.
 - **No desktop app in the public download.** You must build it.
 - **Installers are not signed.** Windows may warn about them, and Defender once blocked the program, as the table shows.
 - **No Mac run is archived.** The code has a Mac part, but we cannot say that it works.
-- **Several views are experimental**, and one is empty.
+- **Several views are experimental.** The newest ones have no recorded run on any system: OmniRoute, IDE / ADE in its
+  present form, Teams under Develop, and the plan for graphics cards under Runtime.
+- **The model sees a picture only once.** For a second question about it, turn off "Image de-duplication" in Settings.
+- **Three fields in Settings do not work yet:** "CPU threads cap", "GPU share (%)" and "Concurrent models cap". Leave them
+  empty, or the runtime does not start. The resource meter below them always shows 0.
 - **On Linux the page runs in an extra cage** (WebKit's own, with `bubblewrap`). If `bubblewrap` is missing, the app
   opens without it and writes that into its log.
 - **`NEXUS_` variables of your terminal do not reach the services** that the app starts. Use the app's

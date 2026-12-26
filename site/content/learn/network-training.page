@@ -30,10 +30,10 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 |---|---|---|
 | Make and check `.nxu` files by hand | Ready to use, no network | `nexus-runtime update` with `sign`, `verify`, `inspect` or `aggregate` |
 | Receive and combine updates | Off | Three steps: turn on the [peer swarm](peer-swarm.html), turn on its switch **Share model updates (.nxu)**, and enable the model |
-| Send updates | Off | The **Share** switch per model, or `--publish`. It sends the add-on you have enabled for that model and every combined result |
+| Send updates | Off | The **Share** switch per model, or `--publish`. It sends the add-on of your own that you have enabled for that model, and every combined result. An add-on you took from the [community hub](community-hub.html) is not sent |
 | Use a combined update | Off | You enable it by hand under **Model Workshop › Passive training** |
 | Passive training | Off, and only for small classifier models in `.safetensors` files | `nexus-runtime passive enable`. On Windows and macOS see below |
-| Public meeting point for groups | Only a plan | |
+| A public meeting point for groups | The program for it exists, but nobody runs a public one | Run your own, see [the peer swarm](peer-swarm.html) |
 
 In the desktop app the card **Network training** is under **Swarm & Graph**.
 
@@ -42,9 +42,9 @@ In the desktop app the card **Network training** is under **Swarm & Graph**.
 | Leaves, once you switch sharing on | Never sent by this feature |
 |---|---|
 | The numbers of the small add-on | Your training text |
-| Which base model it is for, as a fingerprint (SHA-256) | The names of your files or folders |
+| Which base model it is for: a fingerprint (SHA-256), the model family and its size | The names of your files or folders |
 | How many lines and steps you say you used, and the privacy value epsilon | Your questions and answers |
-| Your public signing key, and when the update ends | Your private key |
+| Your public signing key, and when the update was made and ends | Your private key |
 
 Other computers in the swarm also see your internet address. And the add-on itself can still say something about your
 text. So by default only updates made with [noise for privacy](model-production-growth-and-dp.html), with an epsilon of at
@@ -72,7 +72,8 @@ computes for somebody can see the data involved.
   swarm refuses it until the runtime restarts. A file that is only out of date, or has no privacy value, is refused without a strike.
 - New signers share a few places, and they stay the minority once enough known signers take part. That makes it harder
   to flood a group with made-up members.
-- New `.nxu` files carry two signatures: Ed25519, and ML-DSA-65, which is made to withstand quantum computers.
+- Files that you make with the `nexus-runtime` commands carry two signatures: Ed25519, and ML-DSA-65, which is made to
+  withstand quantum computers. The setting `require_pq`, off by default, refuses files without the second one.
 - The kill switch of the swarm stops all sharing at once.
 :::
 
@@ -98,7 +99,8 @@ computes for somebody can see the data involved.
 - **Passive training does not train language models yet.** On Windows and macOS it does not start by itself with the
   default settings, because the program cannot read the power state there. Set `require_ac_power` to `false` in
   `passive-training.json`, or start one run with `nexus-runtime passive run-once`.
-- **On Windows the firewall may ask** when the swarm starts. If you close that window, other computers cannot reach yours.
+- **On Windows the firewall may ask** when the swarm starts. If you close that window, Windows blocks calls from other
+  computers in public networks.
 :::
 
 ## Try it

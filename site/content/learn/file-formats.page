@@ -32,7 +32,7 @@ without ever making one of them.
 | `.gguf` | One model, the common format of llama.cpp and Ollama | Other programs | The runtime, directly | On by default, see [direct loading](direct-loading.html) |
 | `.safetensors` with `config.json` | One model as published on Hugging Face | Other programs | The runtime, directly | On by default, Llama-style models only |
 | `.nexus` | One model: a description and the numbers | `nexus-ollama compile`, the desktop | The runtime | Tested. The normal choice for converting |
-| `.nxm` version 2 | The same model inside eight sections | `nexus-ollama compile` | The runtime | Tested. Brings nothing extra for a plain text model |
+| `.nxm` version 2 | The same model inside eight sections | `nexus-ollama compile`, the desktop (its choice **.nxm v2.1 bundle** writes this file: one model, no signature) | The runtime | Tested. Brings nothing extra for a plain text model |
 | `.nxm` version 2.1 | A **bundle** of several parts, packed inside or linked | `nexus-ollama composite-create` | `nexus-ollama composite-verify`, `composite-unpack` | Tested as a bundle. The chat engine does not run it: unpack the part first |
 | `.dbrt` | One model, laid out like a database, with a fingerprint for every tensor | `nexus-ollama dbrt-pack` | The runtime | Tested |
 | `.pt`, `.pth`, `.bin` | PyTorch numbers, in a kind of file that can also hold a program | Other programs | Never opened directly, only converted by a locked-down helper | See [model detection](model-detection-and-unx.html) |
@@ -46,7 +46,7 @@ without ever making one of them.
 | `.nxz` | The same `.nxu`, compressed without loss for sending | `nexus-runtime update pack` and `unpack`, and network training | Tested. Network training is off by default |
 | `.nxn` | How much work one model may skip, as measured. No weights | `nexus-runtime nxn profile` | Experimental. It only suggests a level, the skipping stays off |
 | `.nxwp` | Any file, compressed without loss | `nexus-weightpack` | Tested tool for storage. The runtime cannot run it: unpack first |
-| Swarm manifest | A list of fingerprints, one for each slice of a shared model | Computers that share models | Off by default, see [the peer swarm](peer-swarm.html) |
+| Swarm manifest | A list of fingerprints, one for each slice of a shared GGUF model | Computers that share models | Off by default, see [the peer swarm](peer-swarm.html) |
 | `.nexus-ir` | A JSON description of a model file, for looking at it | `nexus-ir inspect` | Tool only. Its `route` command is a simulation |
 
 Files without a model in them:
@@ -102,8 +102,8 @@ same flip in a GGUF file was not noticed, because a GGUF carries no fingerprint.
 :::
 
 :::math How much the lossless packer saves
-The packer `nexus-weightpack` saved about 34 % on three BF16 and F16 files, 7.4 % on a Q8_0 file and 5.7 % on a Q4_K_M
-file. Packing a fine-tune against its base model left 141 of 269 million bytes. Every file came back identical:
+With small models the packer `nexus-weightpack` saved about 34 % on three BF16 and F16 files, 7.4 % on a Q8_0 file and
+5.7 % on a Q4_K_M file. Packing a fine-tune against its base model left 141 of 269 million bytes. Every file came back identical:
 [sizes](repo:HistoryTest/runs/2026-12-06_062345Z_weightpack-bench_a55595d/RUN.md) and
 [fine-tune](repo:HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md), both on a Linux cloud computer.
 :::

@@ -4,7 +4,7 @@ description: Send a correction, a follow-up or a picture into an answer that is 
 group: New execution methods
 order: 20
 status: tested
-status_note: Tested with several real models on Linux, and in the desktop window on Windows after three failed tries. How well a model follows the added message depends on the model.
+status_note: Tested with several real models on Linux, and in the desktop window on Windows after three failed tries. A model may still ignore the added message.
 ref: docs/features/mid-prompt-injection.md, docs/features/mid-prompt-extensions.md
 lab: mid-prompt-injection
 tutorial: mid-prompt-injection
@@ -23,9 +23,9 @@ Try it: [step by step](../tutorials/mid-prompt-injection.html), [as a small web 
 
 ## What you can do with it
 
-- Correct a question, or stop a long answer with "Stop, give me only the result".
-- Queue a follow-up that waits until the answer is finished.
-- Give the model news, and let it go on with the same answer.
+- Correct a question, or say "Stop, give me only the result".
+- Queue a follow-up for after the answer.
+- Give the model news, and let the same answer go on.
 - Take the message back.
 
 ## What is on and what is off
@@ -46,11 +46,12 @@ reply** (Ollama).
 2. You send your text to `POST /v1/nexus/sessions/{id}/inject`. The reply says how many word pieces (tokens) were queued.
 3. Before the next step the runtime closes the model's turn, adds your message as a new user turn in the model's own
    chat format, and opens a new turn for the model.
-4. The model reads only the new message. The conversation before it is already in its working memory.
+4. The model reads only the new message. The conversation before it is already in its working memory. Example: a
+   question of 44 tokens, 22 tokens of answer, a message of 16. Starting again would read 82 tokens. This reads 16.
 5. The last line of the answer lists where each message entered (`nexus_injections_applied`).
 
-**What happens to the text already written?** It stays, and the model can see it. Text appears in blocks, because a
-safety filter holds back up to about 256 bytes. So a few more words from before your message may still arrive after it.
+**What happens to the text already written?** It stays, and the model can see it. A safety filter holds back up to about
+256 bytes, so a few words from before your message may still arrive after it.
 
 | When or how | In the desktop | In the request |
 |---|---|---|
@@ -71,7 +72,8 @@ A follow-up is dropped when the answer was cut off by the length limit. The last
 - **Rewind:** `POST /v1/nexus/sessions/{id}/rewind` replaces the question. The answer starts again, but the unchanged beginning is not read twice.
 - **Branch:** `POST /v1/nexus/sessions/{id}/branch` answers "what if I had said this?" separately, while the first answer goes on.
 
-The desktop has a button for undo only. The other three are for programs.
+The desktop has a button for undo only. The other three are for programs. So are two more: the result of a tool
+(`"as": "tool_result"`), and `/authors`, which gives a second program its own address and puts a name before its text.
 
 ## Which models and modes
 
@@ -95,6 +97,7 @@ The desktop has a button for undo only. The other three are for programs.
 - **Windows.** In the real desktop window **Add to answer** [passed](repo:HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md)
   after three failed tries that led to fixes ([one of them](repo:HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md)).
   The other choices [passed on Windows](repo:HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md) in a browser instead of the app window.
+  Undo of a message already read was tried in the desktop page [on Linux only](repo:HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md).
 
 ## Try it
 
@@ -114,17 +117,19 @@ curl -X POST http://127.0.0.1:11436/v1/nexus/sessions/SESSION/inject -H "Content
 
 :::secure Who may do it
 - Whoever knows the session number can add to that answer. The number is random (128 bits), is sent only to the program
-  that opened the answer, and stops working when the answer ends (CWE-330, CWE-613). The API asks for no password here.
+  that opened the answer, and stops working when the answer ends (CWE-330, CWE-613). No password is asked.
 - Your text is always read as text. Typing a control mark of the chat format does not create a new turn (CWE-74).
 - In the NEXUS runtime, added text passes the same content check as a normal question.
 - Limits: 32 KiB and 4,096 tokens waiting for one answer, 256 open answers.
 :::
 
 :::honest What does not work yet
-- The model may ignore or misread your message, like any other message.
+- The model may ignore or misread your message.
 - For Ollama models it is a restart: the model reads the whole conversation again, up to 8 times for one answer.
+  Waiting for the end of the sentence, undo, settings, rewind and branch do not work there.
+- An answer opened for messages does not use [guessing ahead](serving-engine-kv-batching-speculative.html), which can be faster.
 - Once the answer has ended, the number answers "404". Send a normal message then.
-- Short answers are often finished before you can press the button.
+- Short answers are often finished before you can add anything.
 :::
 
 :::code Where it lives in the code

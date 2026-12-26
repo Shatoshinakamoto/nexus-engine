@@ -40,8 +40,9 @@ Nothing here runs by itself. You start each job.
 | Grow | Ready to use | Step **Grow**, or `nexus-runtime grow --plan PLAN.json --out NEW.gguf` |
 | Train an add-on | Ready to use, on the processor only | Step **Train LoRA**, or `nexus-runtime train-lora` |
 | Noise for privacy | Off | Switch **Differential privacy** in that step, or `--dp-noise` |
-| Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate` |
+| Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate` (the command wants the model as `.safetensors`) |
 | Limits for size and disk | Keep 10 GiB free. No other cap until you set one | Step **Growth limits**, or `nexus-runtime growth-limits` |
+| Remove a learned behaviour | Plan only: it shows a job description and starts nothing | Step **Variant (Abliterate)**, newer than the download |
 
 ## How it works, step by step
 
@@ -75,7 +76,8 @@ the results below show why you should leave it alone. Experts work for the Llama
 ### Training an add-on
 
 You give a `.nexus` model and a text file with one line per example: `{"prompt": "...", "answer": "..."}`. Training
-changes only the small extra tables. The result is a signed `.nxu` file. The program refuses an add-on that would change
+changes only the small extra tables. The result is a signed `.nxu` file, which you use with
+`nexus-runtime run MODEL.nexus --adapter FILE.nxu`. The program refuses an add-on that would change
 a table of the model too strongly (more than 5 percent, by a measure of size called the norm). With **Slice-swept training** it holds
 one layer in memory at a time, which is slower but needs far less memory. It also switches to this by itself when memory is short.
 
@@ -88,17 +90,20 @@ the budget is refused before it starts.
 
 ### Combining updates from several people
 
-A plain average can be ruined by one bad file. So the job first cuts each update to the middle size of the group. Then it
-uses one of three methods:
+A plain average can be ruined by one bad file. So the job first cuts every update that is larger than the middle size of
+the group down to that size. Then it uses one of three methods:
 
 - **trimmed mean** drops the highest and lowest values,
 - **median** takes the middle value,
 - **Multi-Krum** leaves out the updates that lie farthest from the others.
 
-It needs at least three updates (Multi-Krum at least five), and counts only one per signing key. For very large tables it
-saves memory: there, trimmed mean and median also leave out whole updates, as Multi-Krum does.
+It needs at least three updates (Multi-Krum at least five), and counts only one per signing key. If you add an update of
+your own, updates that point the opposite way count for nothing. For very large tables it saves memory: there, trimmed
+mean and median also leave out whole updates, as Multi-Krum does.
 
 ## Results, also the bad ones
+
+The scores and answers of the grown GGUF files below come from another program, llama.cpp.
 
 **Does a bigger model still work?** Perplexity is a test score for language, and lower is better. These small models were
 grown on a [Linux cloud computer](repo:HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md):
@@ -112,8 +117,12 @@ The experts here were four copies of the same model. Experts and widening kept i
 
 **Mixing models that do not fit together fails.** On a Windows PC, two 14B models answered 8 and 7 of 8 questions. All
 four mixes of them [answered 0 of 8](repo:HistoryTest/runs/2026-11-29_122147Z_grow_b2856d6/RUN.md). The similarity check
-was added after that. In a [later run](repo:HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md) it refused such a
-pair and accepted two related models.
+was added after that. In a [check with small models](repo:HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md) it refused
+such a pair and accepted related ones.
+
+**Growing and then training does not beat the original.** On a Windows PC a 1.5B model was grown from 28 to 35 layers inside an
+[NXDB store](file-formats.html) and trained for one short round. Its loss, an error score where lower is better, fell from 5.07 to 2.43. The
+original, trained the same way, [reached 2.24](repo:HistoryTest/runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md).
 
 **Merging related models works.** On a Windows PC, small models merged in three ways
 [passed 22 of 22 checks](repo:HistoryTest/runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md) and still knew that Paris is the

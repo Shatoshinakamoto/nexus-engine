@@ -36,10 +36,10 @@ the function to read when you work on the code.
 |---|---|
 | Number formats Q8_0 and Q4_0 | Used when your model file has them, or when you convert a model |
 | Ternary weights | Only for files converted that way. Careful: `nexus-ollama compile` does this unless you give another `--policy` |
-| Attention, position, feed-forward part, memory | Always |
+| Attention, position, feed-forward part, memory | In every model with attention, which is nearly all of them. Mamba models work without it |
 | Choosing the next word | Always. With temperature 0 the largest score wins |
 | Guessing ahead | Off until `NEXUS_SPECULATIVE` is set or a second model is attached |
-| Best length of a guess | Off until `NEXUS_SPEC_ADAPTIVE=1` or `NEXUS_SPEC_POLICY=chance` is also set |
+| Best length of a guess | Off until you also set `NEXUS_SPEC_ADAPTIVE=1` (with prompt lookup) or `NEXUS_SPEC_POLICY=chance` (with `mtp`) |
 | Document sweep | Only when you start a sweep |
 | Gate and expert mass | Off until `NEXUS_NNS_GATE` or `NEXUS_NNS_EXPERTS` is set |
 | Combining training updates | Only when you run `nexus-runtime update aggregate` or use network training |
@@ -69,7 +69,8 @@ $$d=\frac{m}{-8},\qquad q_i=\min\!\left(15,\ \left\lfloor \frac{x_i}{d}+8.5\righ
 *Example.* With $m=-1.27$ the step is $d=0.15875$. The weight $0.50$ becomes $11$ and is read back as
 $3\cdot0.15875=0.476$. The error is much larger than in Q8_0.
 
-With the step size, 32 weights take 34 bytes in Q8_0 (8.5 bits for each weight) and 18 bytes in Q4_0 (4.5 bits).
+With the step size, 32 weights take 34 bytes in Q8_0 (8.5 bits for each weight) and 18 bytes in Q4_0 (4.5 bits). Other
+formats, such as Q4_K_M, use the same idea with more step sizes. They are not shown here.
 Code: `quantize_q8_0` and `quantize_q4_0` in [quant.rs](repo:crates/nexus-ollama/src/quant.rs).
 
 ### Ternary weights
@@ -159,6 +160,9 @@ $$\text{bytes}=\left\lceil\frac{T}{16}\right\rceil\cdot16\cdot\underbrace{2\cdot
 needs $63$ pages, which is $24{,}772{,}608$ bytes or $23.6$ MiB. When a new prompt starts like an earlier one, the
 runtime can use the old pages again, but only whole pages: 100 equal tokens save $6\cdot16=96$.
 
+The formula holds for ordinary attention layers. Models of the DeepSeek type store a shorter form, and layers with
+constant memory (Mamba, Gated DeltaNet) do not grow with $T$ at all.
+
 Code: `KvLayerCache` and `kv_cache_bytes` in [engine.rs](repo:crates/nexus-runtime/src/engine.rs).
 
 ## 3. Choosing the next word
@@ -200,11 +204,13 @@ $$E(k)=1+a+a^2+\dots+a^k=\frac{1-a^{k+1}}{1-a}$$
 *Example.* With $a=0.8$ and $k=4$, $E=3.36$ tokens for each round. With $a=0.3$ it is only $1.43$.
 
 A longer round also takes longer. The optional rule picks the length with the most tokens for the time: the largest
-$E(k)/c(k+1)$, where $c(w)$ is the measured time for $w$ tokens in one pass.
+$E(k)/c(k+1)$, where $c(w)$ is the measured time for $w$ tokens in one pass. With `NEXUS_SPEC_POLICY=chance` each guess
+has its own $a$, so the powers become products.
 
-*Example.* This leaves out the time for guessing itself. In one archived run on a Windows PC, passes with 2, 3 and 4 tokens took 1.28, 1.66 and 1.90 times as long as
+*Example.* In one archived run on a Windows PC, passes with 2, 3 and 4 tokens took 1.28, 1.66 and 1.90 times as long as
 one token ([run](repo:HistoryTest/runs/2026-12-20_070311Z_basalt-mtp_1a1bbb0/RUN.md)). With $a=0.8$, three guesses give
-$2.95/1.90=1.55$ times the speed. With $a=0.2$, even one guess gives $1.2/1.28=0.94$, slower than no guess.
+$2.95/1.90=1.55$ times the speed. With $a=0.2$, even one guess gives $1.2/1.28=0.94$, slower than no guess. The time
+for the guessing itself is left out here.
 
 If at least 24 tokens were guessed and fewer than 15 % were right, the runtime stops guessing for that answer. Code:
 `verify_greedy_speculative_step` in [speculative.rs](repo:crates/nexus-runtime/src/speculative.rs), `DraftTuner` in
