@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da99d6b7e79dec006fa6a31f658f75c676aef335af105f7347d9472a3459f3da",
+   "size": 2233
+  },
+  "command.txt": {
+   "sha256": "4dae830918a117c98fc589a32dd6fea3a53bbaac79c1816be806dc2ad9d7de97",
+   "size": 349
+  },
+  "environment.md": {
+   "sha256": "0b66ed6e92315472f3cb3f4f42149f7aab9646f16519fd4bd3f7e724cff38f78",
+   "size": 106
+  },
+  "logs/ch.log": {
+   "sha256": "0061e3ec075fb173282f4ed82af474287c2e7d873a44fcf773c7c65e9e901ae9",
+   "size": 4158
+  },
+  "logs/chc.log": {
+   "sha256": "e87d267f28c76f884317b41e2d484e5df2918a0fc1123cd9fcc1e6c6ea548cbb",
+   "size": 1515
+  },
+  "logs/sr.log": {
+   "sha256": "cf030ebdac7735342acf24ec9af4d50a147518f5d3f51eb2aa0e375ec176516e",
+   "size": 2850
+  },
+  "logs/sr2.log": {
+   "sha256": "bd740576ae256227b8338d3b4da7bfe2d2eee1b5a4ad892d678f337dc4aaed33",
+   "size": 12950
+  },
+  "logs/sr3.log": {
+   "sha256": "82b0700415123ff6069c910499bcc1106e3dfc27f599e465f2e2b92ece6c0fed",
+   "size": 1948
+  },
+  "results/summary.txt": {
+   "sha256": "e69d346e31b2114f57964626377c8ed45a928cacca15b843f41b92b6261b16f5",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0be7bcce38df3c7df96a3f7766d584ff9f5cd28bf1e25e92a7738f8e50298d5f",
+  "run_id": "2026-12-26_174148Z_engine_9579405"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/engine-pc-records-1798302412",
+  "collected_utc": "2026-12-26T18:10:12Z",
+  "commit": "ca4e8561c855620777bfe542e9c3556c87b80250",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:10:12Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_181012Z_runtime_ca4e856",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 186,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Signals of helper programs stay inside; a too long chat gets its reason",
+  "verdict": "pass",
+  "verdict_reason": "Every test passed."
+ },
+ "schema": 1
+}

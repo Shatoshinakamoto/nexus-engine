@@ -1,0 +1,173 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3m 22s
+     Running unittests src/lib.rs (/dev/shm/tgt/debug/build/nexus-runtime/3e3d7e9652e8dd0b/out/nexus_runtime-3e3d7e9652e8dd0b)
+
+running 141 tests
+test convert_repack::tests::nxdb_is_chosen_by_format_or_name ... ok
+test backend_protocol::tests::sandboxed_chat_template_renders_and_blocks_dunder_escapes ... ok
+test doc_convert::tests::answers_are_checked_strictly ... ok
+test doc_convert::tests::labels_are_allow_listed_and_case_insensitive ... ok
+test doc_convert::tests::locate_ignores_relative_env_and_never_searches_path ... ok
+test decide_escalate::tests::names_and_lines_fit_the_nxdb_tools ... ok
+test direct_load::tests::nxdb_folder_size_counts_layers_and_projector ... ok
+test doc_convert::tests::native_labels_are_separate_from_helper_labels ... ok
+test doc_convert::tests::parent_refuses_before_spawning ... ok
+test doc_convert::tests::plain_text_and_markdown_are_taken_as_they_are ... ok
+test doc_convert::tests::strip_controls_removes_escapes_but_keeps_text ... ok
+test doc_ocr::tests::language_allow_list ... ok
+test doc_ocr::tests::png_signature_and_crc ... ok
+test doc_convert::tests::ocr_fallback_revalidates_the_answer ... ok
+test doc_ocr::tests::resolve_refuses_relative_and_bad_values ... ok
+test doc_ocr::tests::stitch_keeps_page_order_and_names_gaps ... ok
+test dreaming::tests::trits_round_trip ... ok
+test dreaming::tests::unauthorized_never_runs ... ok
+test embodb_nxdb::tests::answers_are_checked ... ok
+test isolation::tests::all_six_profiles_are_declared_with_the_spec_layers ... ok
+test isolation::tests::denied_sets_match_the_spec ... ok
+test isolation::tests::every_plan_has_a_filter_that_lets_the_helper_start ... ok
+test doc_convert::tests::native_conversion_is_bounded_and_refuses_by_code ... ok
+test isolation::tests::profile_report_reflects_this_build ... ok
+test isolation::tests::rlimits_match_the_profiles ... ok
+test isolation::tests::spawn_hardening_gate_fails_closed_where_it_cannot_enforce ... ok
+test isolation::tests::store_writer_limits_only_lower ... ok
+test isolation::tests::the_helper_report_never_calls_an_unconfined_helper_confined ... ok
+test image_diffusion_sd::tests::nxdb_partition_component_loads_the_same_bytes ... ok
+test isolation::tests::windows_and_macos_declarations_carry_their_mechanisms ... ok
+test isolation::tests::the_store_writer_jail_changes_only_its_store ... ok
+test nxdb_routes::tests::a_config_change_keeps_every_key_it_does_not_name ... ok
+test nxdb_routes::tests::helper_answers_are_checked_field_by_field ... ok
+test nxdb_routes::tests::helpers_are_found_by_absolute_path_or_beside_the_runtime_only ... ok
+test nxdb_routes::tests::nxdb_lessons_and_notebook_ops_work_end_to_end ... ok
+test convert_repack::tests::gguf_to_nxdb_folder_and_back_to_nexus_containers ... ok
+test nxdb_routes::tests::op_answers_are_checked ... ok
+test nxdb_routes::tests::off_by_default_names_are_not_paths_and_configs_are_checked ... ok
+test nxdb_routes::tests::op_route_with_the_real_nxdb_helper ... ok
+test nxdb_routes::tests::op_route_is_off_by_default_names_stores_and_refuses_unknown_ops_before_spawning ... ok
+test nxdb_routes::tests::passage_ranges_are_checked_and_rebuild_the_same_block ... ok
+test nxdb_routes::tests::store_folders_must_hold_a_real_router ... ok
+test isolation::tests::isolated_runner_rejects_relative_and_kills_timed_out_group ... ok
+test nxdb_routes::tests::op_writes_change_only_the_store_and_reads_change_nothing ... ok
+test nxdb_routes::tests::sweep_source_needs_the_master_switch ... ok
+test nxdb_routes::tests::the_gate_fit_leaves_out_only_what_the_gate_refuses ... ok
+test nxdb_routes::tests::sweep_slices_from_the_helper ... ok
+test nxdb_routes::tests::the_helper_runs_read_only_on_linux ... ok
+test nxdb_routes::tests::the_real_content_gate_refuses_two_harmless_passages_together_and_the_fit_keeps_the_rest ... ok
+test ocr::tests::byte_level_decoding_maps_the_space_marker ... ok
+test merge_probe::tests::nxdb96_probe_attaches_evidence_and_flags_bad_merge ... ok
+test ocr::tests::folder_lookup_refuses_paths ... ok
+test ocr::tests::lines_are_found_top_to_bottom_and_padded ... ok
+test ogec_speech::tests::engine_choice_follows_the_rules ... ok
+test ogec_speech::tests::speech_limits_are_named ... ok
+test ogec_speech::tests::the_stream_plan_is_valid ... ok
+test polyglot_p2p_and_dreaming::tests::polyglot_transports_and_tandemforge_dream_autopilot_enforce_sandbox_and_uacl ... ok
+test production::tests::voice_finetune_requires_consent_and_propagates_private_and_nc_flags ... ok
+test production_consent::tests::a_job_on_a_voice_dataset_with_valid_consent_passes ... ok
+test production_consent::tests::a_job_on_a_voice_dataset_without_consent_is_refused ... ok
+test sandbox_profile::tests::every_run_has_its_own_name ... ok
+test sandbox_profile::tests::names_of_other_programs_are_never_ours ... ok
+test sandboxed_converter::real_escape_tests::child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network ... ok
+test ocr::tests::bilinear_keeps_flat_pictures_flat ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_exhaust_memory_or_file_size_quietly ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_open_a_network_socket ... ok
+test sandboxed_converter::real_escape_tests::real_converter_garbage_output_is_not_accepted ... ok
+test sandboxed_converter::real_escape_tests::real_converter_good_output_is_accepted ... ok
+test sandboxed_converter::tests::allowlist_validation_refuses_bad_converters ... ok
+test sandboxed_converter::tests::argv_and_env_are_fixed_and_display_safe ... ok
+test sandboxed_converter::tests::display_safe_reason_keeps_the_cause_and_drops_paths ... ok
+test sandboxed_converter::tests::output_verification_accepts_only_safe_formats ... ok
+test sandboxed_converter::tests::refusal_classes_hold_before_any_spawn ... ok
+test sandboxed_converter::tests::seccomp_program_denies_the_named_calls_and_lets_the_converter_start ... ok
+test sandboxed_converter::tests::stderr_sanitisation_drops_paths_and_control_bytes ... ok
+test sandboxed_converter::tests::the_profile_label_says_what_this_build_applies ... ok
+test sandboxed_converter::tests::the_real_spawn_holds_the_fds_and_the_profile_and_refuses_the_stub_output ... ok
+test server::tests::test_run30_voice_finetune_job_http ... ok
+test speech::tests::audio_sniffing_and_wav_duration_are_header_math ... ok
+test speech::tests::batch_scoring_aggregates_and_names_caps ... ok
+test speech::tests::cer_is_the_character_ratio ... ok
+test speech::tests::contract_maps_tasks_to_deciders_and_metrics ... ok
+test speech::tests::multipart_audio_parses_the_file_and_fields ... ok
+test speech::tests::transcription_fields_and_speech_shapes_are_validated ... ok
+test speech::tests::wer_is_the_levenshtein_ratio_with_operation_counts ... ok
+test speech_asr_candle::tests::a_16k_mono_wav_decodes_unchanged_and_stereo_is_averaged ... ok
+test speech_asr_candle::tests::hostile_wav_files_are_refused_by_name ... ok
+test sandboxed_converter::real_escape_tests::real_converter_denied_other_processes_namespaces_and_queued_io ... ok
+test speech_asr_candle::tests::rcr12_batched_whisper ... ignored, needs a Whisper folder and a WAV clip; a CPU timing, run by hand
+test speech_asr_candle::tests::resampling_changes_the_length_by_the_rate_ratio ... ok
+test speech_asr_candle::tests::the_mel_filter_bank_has_the_librosa_shape_and_known_values ... ok
+test speech_measure::tests::a_valid_report_records_and_lists ... ok
+test speech_measure::tests::the_acceptance_is_enforced_by_the_record_shape ... ok
+test speech_measure::tests::the_store_is_capped_and_the_protocol_names_the_sets ... ok
+test speech_measure::tests::tts_sets_allow_the_measured_and_roundtrip_metrics ... ok
+test speech_production_backend::run30_tests::a_job_without_consent_is_refused_and_pickle_is_not_offered ... ok
+test speech_production_backend::run30_tests::a_voice_is_fine_tuned_and_passes_qa10_with_consent ... ok
+test speech_production_backend::run30_tests::piper_fine_tuning_is_offered_only_from_safetensors_base_weights ... ok
+test speech_production_backend::run30_tests::the_backend_env_forces_onnx_and_no_pickle ... ok
+test speech_production_backend::run30_tests::the_checked_submit_needs_a_recorded_unrevoked_voice_consent ... ok
+test speech_production_backend::run30_tests::the_piper_backend_carries_a_hardware_row_and_the_policy ... ok
+test speech_production_backend::run30_tests::the_sandbox_converts_a_published_ckpt_to_safetensors ... ok
+test speech_production_backend::run30_tests::the_training_config_binds_consent_and_refuses_pickle ... ok
+test speech_transcribe::tests::a_missing_or_incomplete_folder_is_not_found_and_traversal_never_joins ... ok
+test speech_transcribe::tests::model_names_are_allow_listed ... ok
+test speech_transcribe::tests::subtitle_files_have_the_right_shape_and_resist_injection ... ok
+test speech_tts_worker::tests::a_relative_or_missing_executable_is_not_configured ... ok
+test speech_tts_worker::tests::a_voice_is_found_only_with_both_files_and_a_safe_name ... ok
+test speech_tts_worker::tests::an_external_voice_that_cannot_be_isolated_is_skipped_with_a_note ... ok
+test speech_tts_worker::tests::hostile_input_and_a_missing_worker_fail_with_fixed_strings ... ok
+test speech_tts_worker::tests::the_text_never_appears_in_the_arguments_and_speed_maps_to_length_scale ... ok
+test speech_tts_worker::tests::the_worker_environment_is_cleared_and_offline ... ok
+test speech_tts_worker::tests::the_worker_runs_with_a_memory_limit ... ok
+test speech_vad::tests::settings_are_range_checked ... ok
+test nxdb_routes::tests::the_helper_gets_fixed_args_the_prompt_on_stdin_and_is_capped_and_timed ... ok
+test speech_vad::tests::the_fft_matches_a_known_sine ... ok
+test speech_vad::tests::streaming_detector_finds_speech_start_and_end_in_20ms_pieces ... ok
+test supervisor::tests::orphan_sweep_prunes_dead_and_never_touches_the_current_boot ... ok
+test supervisor::tests::restart_budget_and_backoff_are_enforced ... ok
+test supervisor::tests::spec_validation_refuses_shell_shapes_and_missing_programs ... ok
+test speech_vad::tests::voiced_sound_between_noise_is_found_and_noise_alone_is_not ... ok
+test syscall_policy::tests::a_stricter_sandbox_refuses_everything_that_a_looser_one_refuses ... ok
+test syscall_policy::tests::every_sandbox_refuses_the_network_queues_other_processes_and_kernel_controls ... ok
+test syscall_policy::tests::filters::reading_sandboxes_open_for_reading_only ... ok
+test syscall_policy::tests::filters::the_converter_reads_files_and_starts_nothing ... ok
+test supervisor::tests::supervised_backend_survives_a_crash_and_gives_up_within_budget ... ok
+test speech_asr_candle::tests::only_quiet_windows_without_speech_count_as_silent ... ok
+test voice_cascade::tests::missing_pieces_are_named_refusals_not_guesses ... ok
+test voice_cascade::tests::the_contract_names_the_stages_and_the_done_when ... ok
+test voice_cascade::tests::the_full_supplied_cascade_plans_to_one_honest_await ... ok
+test voice_cascade::tests::voice_cloning_is_refused_at_planning_time ... ok
+test voice_cascade_run::tests::defaults_are_the_small_local_models ... ok
+test voice_cascade_run::tests::hostile_fields_are_refused_before_any_engine_runs ... ok
+test voice_clone_worker::tests::a_relative_or_missing_executable_is_not_configured ... ok
+test voice_clone_worker::tests::non_wav_input_and_a_missing_worker_fail_with_fixed_strings ... ok
+test voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths ... ok
+test voice_clone_worker::tests::the_worker_runs_with_a_memory_limit ... ok
+test voice_clone_worker::tests::weights_are_found_only_when_every_file_is_a_regular_file ... ok
+test unx_routes::bml11_dialect_keepalive_tests::a_client_gets_keep_alives_while_the_model_is_busy ... ok
+test unx_routes::bml11_dialect_keepalive_tests::text_restarts_the_keep_alive_timer ... ok
+test sandboxed_converter::real_escape_tests::real_converter_that_hangs_or_floods_stderr_is_cut_off ... ok
+
+test result: ok. 140 passed; 0 failed; 1 ignored; 0 measured; 1654 filtered out; finished in 15.29s
+

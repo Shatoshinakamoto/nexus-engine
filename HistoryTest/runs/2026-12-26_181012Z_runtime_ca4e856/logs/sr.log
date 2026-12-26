@@ -1,0 +1,61 @@
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling naga v30.0.2
+   Compiling ash v0.38.0+1.3.281
+   Compiling gpu-allocator v0.28.0
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling wgpu-hal v30.0.2
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling wgpu-core v30.0.2
+   Compiling tokenizers v0.23.2
+   Compiling wgpu v30.0.2
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling candle-core v0.11.1
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling candle-nn v0.11.1
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling wast v264.0.0
+   Compiling wat v1.264.0
+    Finished `test` profile [unoptimized] target(s) in 4m 02s
+     Running tests/sandbox_refusals.rs (/dev/shm/tgt/debug/build/nexus-runtime/4a5367f354eec1d3/out/sandbox_refusals-4a5367f354eec1d3)
+
+running 10 tests
+test probe_child ... ok
+test the_converter_child_changes_nothing ... ok
+test a_program_with_the_parser_profile_is_confined_from_its_start ... ok
+test the_gpu_helper_has_no_way_to_the_network ... ok
+test a_helper_can_still_end_its_own_child ... ok
+test the_imprisoned_parser_reaches_nothing ... ok
+test the_read_only_helper_changes_nothing ... ok
+test the_store_writer_keeps_its_refusals ... ok
+test the_imprisoned_parser_can_still_work ... ok
+test without_a_sandbox_the_attempts_work ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+done

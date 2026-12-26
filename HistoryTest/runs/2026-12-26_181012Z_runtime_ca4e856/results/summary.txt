@@ -1,0 +1,11 @@
+id: 2026-12-26_181012Z_runtime_ca4e856
+verdict: pass
+verdict_reason: Every test passed.
+passed: 186
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ca4e8561c855620777bfe542e9c3556c87b80250
+machine: cloud

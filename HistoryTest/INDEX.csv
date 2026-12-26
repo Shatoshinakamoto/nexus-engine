@@ -2857,3 +2857,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_174148Z_engine_9579405,2026-12-26T17:41:48Z,engine,9579405,claude/engine-pc-records-1798302412,cloud container,pass,1314,0,2,"Real-run bugs, a new Windows identity per helper run, read-only mission runs, totals"
+2026-12-26_181012Z_runtime_ca4e856,2026-12-26T18:10:12Z,runtime,ca4e856,claude/engine-pc-records-1798302412,cloud container,pass,186,0,1,Signals of helper programs stay inside; a too long chat gets its reason

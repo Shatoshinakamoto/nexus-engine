@@ -1,0 +1,5 @@
+cargo test -p nexus-runtime --test sandbox_refusals
+cargo test -p nexus-runtime --lib -- isolation sandbox converter ocr speech voice supervisor dreaming nxdb doc_convert unx_routes
+cargo clippy --tests -p nexus-runtime -- -D warnings
+cargo test -p nexus-proxy --lib -- routes::chat routes::inject
+cargo clippy --tests -p nexus-proxy -- -D warnings
