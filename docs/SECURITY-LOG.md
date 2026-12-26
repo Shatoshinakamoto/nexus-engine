@@ -24,11 +24,11 @@
 - **CVE / CWE / advisory:** none; CWE-524, CWE-208; NIST SP 800-53 AC-4, SC-4
 - **Severity:** not scored. It needs a runtime that several callers use, and a caller who measures answer times. No CVE, so no EPSS or KEV entry.
 - **Affected:** `crates/nexus-runtime/src/{engine,server}.rs`, since the server turns the prompt prefix cache on by itself (`LC-40`, 2026-12-07)
-- **What changed:** a request with `x-nexus-tenant` or `x-nexus-workspace` ends the default reuse of prompts for the whole process and drops what was kept; nothing is read from or written to the disk prefix folder afterwards. Before, a second tenant's prompt could be answered from what a first tenant had sent.
+- **What changed:** a request with `x-nexus-tenant` or `x-nexus-workspace` ends the default reuse of prompts for the whole process and drops what was kept; nothing more is read from the disk prefix folder, and no later prompt is written to it. Before, a second tenant's prompt could be answered from what a first tenant had sent.
 - **Why it is secure now:** the runtime cannot check who a caller is, so it does not share between named callers at all. The `p2p-ai` profile and the zero-retention mode kept the cache off before and still do.
 - **Residual risk:** several people who send neither header cannot be told apart; [the page](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model) says to set `NEXUS_PREFIX_CACHE=0` there. A set `NEXUS_PREFIX_CACHE` keeps reuse on, also on a `p2p-ai` node. One caller can switch the gain off for all until restart (`BML-16`). Memory that is freed is not overwritten.
 - **Dependencies:** none added or raised.
-- **Verification:** `prefix_callers_apart` (a second caller gets no reuse) and `lc40_prefix_cache_default` (off in the `p2p-ai` profile).
+- **Verification:** `prefix_callers_apart` (a second caller gets no reuse) and `lc40_prefix_cache_default` (off in the `p2p-ai` profile): [`2026-12-26_223613Z_runtime-bml_0c84ddb`](../HistoryTest/runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md).
 
 ## 2026-12-26 — Commands and some routes went around the content check
 - **Type:** patch
