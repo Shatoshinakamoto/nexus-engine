@@ -14966,11 +14966,18 @@ mod tests {
         assert!(is_management_request(&Method::HEAD, "/v1/nexus/jobs"));
         assert!(!is_management_request(&Method::OPTIONS, "/v1/nexus/jobs"));
         // The P2P-AI profile checks its own token on its routes; asking for a second one would lock the node out.
+        let reads = [
+            "/health",
+            "/nexus/p2p/profile",
+            "/nexus/p2p/swarm",
+            "/api/version",
+            "/api/tags",
+            "/v1/models",
+        ];
+        assert!(reads.iter().all(|r| P2P_ROUTES.contains(r)));
         for path in P2P_ROUTES {
-            assert!(
-                !is_management_request(&post, path) || *path == "/health",
-                "{path}"
-            );
+            let method = if reads.contains(path) { &get } else { &post };
+            assert!(!is_management_request(method, path), "{method} {path}");
         }
         // Inference and dialect routes are never management.
         for path in [
@@ -14978,7 +14985,6 @@ mod tests {
             "/api/generate",
             "/v1/chat/completions",
             "/v1/completions",
-            "/v1/models",
         ] {
             assert!(
                 !is_management_request(&post, path),
