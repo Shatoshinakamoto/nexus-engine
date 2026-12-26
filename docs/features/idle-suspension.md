@@ -6,14 +6,16 @@ Added 2026-12-07. Code: `crates/nexus-runtime/src/idle_suspend.rs`; wired in `se
 ## 1. Overview
 A loaded model keeps its weight pages in RAM even when nobody uses it. Because NEXUS maps weights read-only
 from the model file, those pages can be handed back to the OS when the runtime is idle and read back from
-the file on the next request. Other programs get the RAM back; the model still answers the same way. This does not
-happen by itself while NEXUS Desktop is open, and it is not shown to work on Windows (section 6).
+the file on the next request. Other programs get the RAM back; the model still answers the same way. It is not
+shown to work on Windows (section 6).
 
 ## 2. How it works
-- Every HTTP request resets an idle clock (`activity_middleware`) and counts as in-flight work until its handler
-  returns. That includes requests that use no model, such as `GET /health` and `GET /api/ps`. Every generation worker
-  also counts as in-flight work while it runs (`busy()`, held by `request_cancel::CancelGuard`), which covers streamed
-  answers whose body outlives the handler.
+- Fixed 2026-12-26: only requests that make the runtime work count as use. NEXUS Desktop asks for the loaded models and
+  the health every few seconds (`GET`), and each question used to restart the 60 s, so the pages were never released while
+  the desktop was open. `GET`, `HEAD` and `OPTIONS` no longer count.
+- Every other HTTP request resets an idle clock (`activity_middleware`) and counts as in-flight work until its handler
+  returns. Every generation worker also counts as in-flight work while it runs (`busy()`, held by
+  `request_cancel::CancelGuard`), which covers streamed answers whose body outlives the handler.
 - A background task checks the clock (every idle/4, between 0.25 s and 5 s). After `NEXUS_IDLE_SUSPEND_SECS`
   (default 60 s) with **no request in flight** and none ended in that time, it calls `suspend_engine` for each loaded
   model, once per idle period. The idle period starts when the last work ENDS.
@@ -50,9 +52,6 @@ every loaded model at once, without waiting, and reports the bytes per model. Li
 None new (`libc` =0.2.191 was already pinned in `nexus-runtime`).
 
 ## 6. Limitations & known risks
-- While NEXUS Desktop is open, the automatic release does not happen with the default of 60 s. The app asks the runtime
-  for `/health` every 2 s (every 10 s in the background) and, while its window is visible, for `/api/ps` every 10 s, and
-  each of these requests restarts the idle clock.
 - Tensors transcoded into RAM at load, norm vectors and KV caches stay resident. For a usual `Q4_K_M` GGUF file that is
   most of the model. In the live check above, 141 of 339 tensors were used in place, 1800 MiB were transcoded into RAM,
   and each release gave back 176,128 bytes. Which types stay in the file is described in

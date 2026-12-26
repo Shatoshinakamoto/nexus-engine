@@ -3,7 +3,7 @@
  * Purpose: Shapes and parsing for the Runtime → Sessions tab (RCR-13, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md):
  *          turns a reply in the shape of the native runtime's `/api/ps` into per-model serving rows: requests
  *          running now and at most, KV cache pages in use, fragmentation, injections and preemptions.
- * Inputs: the JSON body of `ps` (untrusted: the proxy's `/api/ps` asks Ollama only, whose models have no
+ * Inputs: the JSON body of `ps` (untrusted: the proxy's `/api/ps` also lists Ollama's models, which have no
  *         `nexus_serving`; a buggy upstream could return anything).
  * Outputs: `SessionRow[]` with finite, non-negative numbers only; models without serving data are left out.
  * Security: every value is type-checked and clamped, unknown keys are ignored (CWE-20, CWE-915); names are kept as
