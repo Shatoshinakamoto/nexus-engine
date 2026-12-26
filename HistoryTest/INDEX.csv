@@ -2908,3 +2908,26 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_183715Z_runtime_0f35106,2026-12-26T18:37:15Z,runtime,0f35106,,cloud container,pass,2078,0,13,Runtime and proxy after merging main
 2026-12-26_185256Z_e2e_0f35106,2026-12-26T18:52:56Z,e2e,0f35106,,cloud container,pass,,,,End-to-end tiers 1 and 2
 2026-12-26_185351Z_e2e_0f35106,2026-12-26T18:53:51Z,e2e,0f35106,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"
+2026-12-26_185629Z_claude-ui_53fbead,2026-12-26T18:56:29Z,claude-ui,53fbead,,cloud container,fail,883,1,2,Interface tests after merging main
+2026-12-26_185702Z_claude-ui_53fbead,2026-12-26T18:57:02Z,claude-ui,53fbead,,cloud container,pass,,,,Browser test after merging main
+2026-12-26_185807Z_claude-ui_53fbead,2026-12-26T18:58:07Z,claude-ui,53fbead,,cloud container,pass,,,,Keyboard walk after merging main
+2026-12-26_190004Z_claude-rust_5abff26,2026-12-26T19:00:04Z,claude-rust,5abff26,,cloud container,pass,51,0,0,NEXUS Desktop CI job
+2026-12-26_190206Z_runtime_5abff26,2026-12-26T19:02:06Z,runtime,5abff26,,cloud container,pass,2102,0,13,Runtime and proxy after merging main
+2026-12-26_191938Z_e2e_5abff26,2026-12-26T19:19:38Z,e2e,5abff26,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_192022Z_claude-ui_5abff26,2026-12-26T19:20:22Z,claude-ui,5abff26,,cloud container,pass,884,0,2,"Interface tests after merging main, again"
+2026-12-26_192053Z_e2e_5abff26,2026-12-26T19:20:53Z,e2e,5abff26,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"
+2026-12-26_192258Z_claude-rust_bc8e38b,2026-12-26T19:22:58Z,claude-rust,bc8e38b,,cloud container,fail,51,0,0,NEXUS Desktop CI job
+2026-12-26_192308Z_claude-ui_bc8e38b,2026-12-26T19:23:08Z,claude-ui,bc8e38b,,cloud container,fail,883,2,2,Interface tests
+2026-12-26_192342Z_claude-ui_bc8e38b,2026-12-26T19:23:42Z,claude-ui,bc8e38b,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_192452Z_claude-ui_bc8e38b,2026-12-26T19:24:52Z,claude-ui,bc8e38b,,cloud container,pass,,,,Keyboard walk
+2026-12-26_192733Z_claude-ui_0d67d60,2026-12-26T19:27:33Z,claude-ui,0d67d60,,cloud container,pass,885,0,2,"Interface tests, after a fix"
+2026-12-26_192807Z_claude-rust_0d67d60,2026-12-26T19:28:07Z,claude-rust,0d67d60,,cloud container,fail,51,0,0,"NEXUS Desktop CI job, after a fix"
+2026-12-26_193114Z_claude-rust_6b80194,2026-12-26T19:31:14Z,claude-rust,6b80194,,cloud container,pass,51,0,0,"NEXUS Desktop CI job, after a fix"
+2026-12-26_193304Z_runtime_6b80194,2026-12-26T19:33:04Z,runtime,6b80194,,cloud container,pass,2214,0,13,Runtime and proxy on the code of this push
+2026-12-26_194743Z_claude-ui_82d413f,2026-12-26T19:47:43Z,claude-ui,82d413f,,cloud container,pass,888,0,2,Interface tests
+2026-12-26_194827Z_claude-ui_82d413f,2026-12-26T19:48:27Z,claude-ui,82d413f,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_194941Z_claude-ui_82d413f,2026-12-26T19:49:41Z,claude-ui,82d413f,,cloud container,pass,,,,Keyboard walk
+2026-12-26_195036Z_e2e_82d413f,2026-12-26T19:50:36Z,e2e,82d413f,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_195117Z_e2e_82d413f,2026-12-26T19:51:17Z,e2e,82d413f,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"
+2026-12-26_195152Z_claude-rust_82d413f,2026-12-26T19:51:52Z,claude-rust,82d413f,,cloud container,pass,51,0,0,NEXUS Desktop tests job
+2026-12-26_195346Z_claude-rust_82d413f,2026-12-26T19:53:46Z,claude-rust,82d413f,,cloud container,pass,10,0,0,Roles with two real accounts

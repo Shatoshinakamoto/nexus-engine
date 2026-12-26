@@ -1,0 +1,10 @@
+ok    no file: root is single
+ok    no file: nobody is single
+ok    a good file: root is manager
+ok    a good file: nobody is member
+ok    another manager: nobody is manager
+ok    a file that everybody can change: nobody is member
+ok    a folder that everybody can change: nobody is member
+ok    a file of the member: nobody is member
+ok    a file that cannot be read: nobody is member
+ok    a damaged file: root is member

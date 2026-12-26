@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f1033d47ace657362f10ce4eaaf38a4a891966ea817e64fca8735d98b26423fc",
+   "size": 1445
+  },
+  "command.txt": {
+   "sha256": "8affb6b0b9dd38995f1be7230a64cdf6c04c5943ced19005d405a304ea370e05",
+   "size": 235
+  },
+  "environment.md": {
+   "sha256": "737bd47278063f3443c76cb2265b5ee2e84ce668755129cec803fabc55de4574",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "64abd847f406aca7c2d6fdcaa651b1111cf74a5d350c30042c32bf56e1b661e8",
+   "size": 423
+  },
+  "results/summary.txt": {
+   "sha256": "7a77faead3768450e261f491b9e05b52134149cd2c9fbf8f293565dde0a15c10",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95d1ab74fa427f6028838f76cc8ed995fa68a184a08c49c63cf5bc79c0263bad",
+  "run_id": "2026-12-26_195152Z_claude-rust_82d413f"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "82d413ff48fd70f9916ba6c9dfcba8f1719a5ca6",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T19:53:46Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_195346Z_claude-rust_82d413f",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Roles with two real accounts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -6,7 +6,7 @@
 - **What changed:** `Approvals::request`, which every sensitive action passes, and each changed setting ask for the role first. The role comes from one file at a fixed place that must belong to an administrator.
 - **Why it is secure now:** NIST SP 800-53 AC-3, AC-6 and CM-5. A file that is damaged or that others can change gives nobody rights. An action that is in no list is closed for members. Refusals are recorded (AU-2). The dialog of a manager is unchanged.
 - **Residual risk:** the roles hold in NEXUS Desktop. A member with a terminal can call their own runtime or run other programs. What was on before stays on. The Windows code was compiled and linted for Windows, but not run there yet.
-- **Verification:** `computer_policy` (hostile files, rights, links, unsorted actions), `uix21_a_member_is_refused_what_the_manager_decides`, `claude-ui/tests/roles.test.ts`, and the real file with two real accounts (`claude-rust/scripts/shared-computer-check.sh`). TESTRUNS
+- **Verification:** `computer_policy` (hostile files, rights, links, unsorted actions), `uix21_a_member_is_refused_what_the_manager_decides`, `claude-ui/tests/roles.test.ts`, and the real file with two real accounts (`claude-rust/scripts/shared-computer-check.sh`). Runs: [two real accounts](../HistoryTest/runs/2026-12-26_195346Z_claude-rust_82d413f/RUN.md), [desktop job](../HistoryTest/runs/2026-12-26_195152Z_claude-rust_82d413f/RUN.md), [interface tests](../HistoryTest/runs/2026-12-26_194743Z_claude-ui_82d413f/RUN.md), [browser test](../HistoryTest/runs/2026-12-26_194827Z_claude-ui_82d413f/RUN.md).
 
 ## 2026-12-26 — The local services answer only the account that started them
 - **Type:** hardening
@@ -16,7 +16,7 @@
 - **What changed:** with `NEXUS_ONLY_MY_ACCOUNT`, which NEXUS Desktop sets, a service asks the system who holds the other end of each connection and refuses other accounts on every route. The app looks whose program listens on a port before it sends anything.
 - **Why it is secure now:** the kernel names the owner, not the caller (NIST SP 800-53 IA-3, AC-3). An end that no program holds, or that cannot be read, is refused (CWE-636). No secret exists that could leak. Opening the services asks in the system's dialog (CM-5).
 - **Residual risk:** not on macOS, where the service says so in its log. Root and administrators can still do everything. Programs of one account are not told apart. The Windows code was compiled and linted for Windows, but not run there yet.
-- **Verification:** real programs called by a second account (`account_lock` in three crates), table lines and closed connections (`peer_account`), a port that changes hands (`uix21_a_service_of_another_person_is_never_used`), settings and start plans in both languages. TESTRUNS
+- **Verification:** real programs called by a second account (`account_lock` in three crates), table lines and closed connections (`peer_account`), a port that changes hands (`uix21_a_service_of_another_person_is_never_used`), settings and start plans in both languages. Runs: [runtime, proxy and router with a second account](../HistoryTest/runs/2026-12-26_193304Z_runtime_6b80194/RUN.md), [desktop job](../HistoryTest/runs/2026-12-26_195152Z_claude-rust_82d413f/RUN.md), [interface tests](../HistoryTest/runs/2026-12-26_194743Z_claude-ui_82d413f/RUN.md), [browser test](../HistoryTest/runs/2026-12-26_194827Z_claude-ui_82d413f/RUN.md).
 
 ## 2026-12-26 — An add-on for a chat is a verified digest, and a conversion below the quality limit is kept only on request
 - **Type:** hardening (controls of a new feature)

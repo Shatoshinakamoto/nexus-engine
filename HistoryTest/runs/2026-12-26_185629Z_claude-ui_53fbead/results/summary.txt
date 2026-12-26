@@ -1,0 +1,11 @@
+id: 2026-12-26_185629Z_claude-ui_53fbead
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 883
+failed: 1
+skipped: 2
+count_unit: tests
+exit_code: 1
+duration_s: 32.0
+commit: 53fbead55747f661738b7aa37222c9c2b99e310d
+machine: cloud

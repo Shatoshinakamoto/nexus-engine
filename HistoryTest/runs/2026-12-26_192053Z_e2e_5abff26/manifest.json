@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5baf18bf076abc03bbbb29ddc4f831b8b33f16317aae921b9fb4451861109121",
+   "size": 1406
+  },
+  "command.txt": {
+   "sha256": "29d75a736adcaa437affaaf5afadd0e01871917401917cbc4f0cfcf7746c793f",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "8893815c067f98923d835604d9656d52fc62a28543991c71e148aed836ba2fae",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "312e16327211e901980d502fee7f42df47fc3f699828aaf8c35a513696501365",
+   "size": 5807
+  },
+  "results/summary.txt": {
+   "sha256": "88ec6b9b32fe2d087aa82b7a0424ef391f04eaa024e73c5cd81f574a1f957138",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3dc137a8f5968ae59a8184a808a6b52e8b4ac4089b1e302c70f46f1b048345e",
+  "run_id": "2026-12-26_192022Z_claude-ui_5abff26"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5abff266d752128c8652a48333a3a0bf9a463a93",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T19:20:53Z",
+  "dirty": false,
+  "duration_s": 28.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_192053Z_e2e_5abff26",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 3 and 4, root npm tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

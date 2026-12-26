@@ -115,4 +115,6 @@ No new package. On Windows two more function groups of `windows-sys` 0.61.2 are 
 
 `crates/nexus-{runtime,proxy,router9}/tests/account_lock.rs` start the real program and call it as this account and as `nobody`, with and
 without the lock. `computer_policy` and `uix21_a_member_is_refused_what_the_manager_decides` test the roles, and
-`claude-rust/scripts/shared-computer-check.sh` tries the real file with two real accounts. TESTRUNS
+`claude-rust/scripts/shared-computer-check.sh` tries the real file with two real accounts.
+Runs: [runtime, proxy and router with a second account](../../HistoryTest/runs/2026-12-26_193304Z_runtime_6b80194/RUN.md), [desktop job](../../HistoryTest/runs/2026-12-26_195152Z_claude-rust_82d413f/RUN.md), [interface tests](../../HistoryTest/runs/2026-12-26_194743Z_claude-ui_82d413f/RUN.md), [browser test](../../HistoryTest/runs/2026-12-26_194827Z_claude-ui_82d413f/RUN.md).
+[Roles with two real accounts](../../HistoryTest/runs/2026-12-26_195346Z_claude-rust_82d413f/RUN.md).
