@@ -1,12 +1,12 @@
-# Trusted publishers and votes (`share/publishers.json`, `share/votes.json`)
+# Trusted publishers, votes and kept items (`share/publishers.json`, `share/votes.json`, `share/keep.json`)
 
-Written and read by `crates/nexus-runtime/src/share_publishers.rs` and `share_vote.rs` (community sharing hub plan rows
-CSH-54, CSH-57 and CSH-50). They live in `<swarm folder>/share/`. Feature page:
-[features/community-sharing-hub.md](../features/community-sharing-hub.md), sections 4j and 4k. Security references:
+Written and read by `share_publishers.rs`, `share_vote.rs` and `share_keep.rs` in `crates/nexus-runtime/src/` (community
+sharing hub plan rows CSH-54, CSH-57, CSH-50, CSH-51 and CSH-52). They live in `<swarm folder>/share/`. Feature page:
+[features/community-sharing-hub.md](../features/community-sharing-hub.md), sections 4j to 4l. Security references:
 CWE-20, CWE-200, CWE-345, CWE-362, CWE-400, CWE-636, CWE-732, NIST AC-3, NIST SI-7.
 
-Both files are made by the person's own choices, one entry per choice. NEXUS adds no entry of its own: a fresh install has
-neither file. No file is sent anywhere.
+The files are made by the person's own choices, one entry per choice. NEXUS adds no entry of its own: a fresh install has
+none of them. No file is sent anywhere.
 
 ## `publishers.json`
 
@@ -38,17 +38,36 @@ A map from the address of an item to what this computer knows about it.
 
 Limits: 1,000 items (the oldest go first), 16 models per item, 32 counted pairs per item, 16 MiB.
 
+## `keep.json`
+
+```json
+{"cap_gb": 20, "items": [
+  {"cid": "bafkrei...", "root": "bafybei...", "since": 1798300000, "until": 1799509600, "announced": true}]}
+```
+
+| Field | Type | Default | Allowed | What it is for |
+|---|---|---|---|---|
+| `cap_gb` | number | 20 | 1 to 2,000 | the most that shared data may take, in GB (10^9 bytes). A large value can fill the drive down to the free space that the growth limits keep |
+| `items[].cid` | text | - | address of a signed manifest | the item this computer promised to keep |
+| `items[].root` | text | - | content address | its files; they are never cleared while the promise holds |
+| `items[].since`, `until` | number | - | seconds since 1970; at most 30 days apart when made here | the period. An entry whose time is over has no effect and goes at the next change |
+| `items[].announced` | true or false | false | - | the hub took the signed promise |
+
+At most 500 items and 512 KiB. Every entry comes from "Keep it available". Change it with "Keep available" and "Space for
+sharing", or with the routes of section 4l; a `cap_gb` changed by hand counts after a restart of the community swarm.
+
 ## Security
 
 | Risk | Control |
 |---|---|
-| Somebody else on the computer reads whom you trust or what you used | both files are readable for your account only (CWE-732) |
+| Somebody else on the computer reads whom you trust or what you used | all three files are readable for your account only (CWE-732) |
 | A name in a listing is taken for a trusted publisher | only the whole key is compared (CWE-345) |
-| A damaged file silently becomes an empty one | it is an error (`publishers_unreadable`, `votes_unreadable`); nothing is written over it (CWE-636) |
+| A damaged file silently becomes an empty one | it is an error (`publishers_unreadable`, `votes_unreadable`, `keep_unreadable`); nothing is written over it (CWE-636) |
 | A listed key does harm | trusting skips no check. Remove the key if it was stolen |
 
 ## Repair
 
 Stop NEXUS, move the damaged file to another place and start NEXUS again. Without `publishers.json` you trust nobody.
 Without `votes.json` the votes on the hub stay, but this computer no longer knows which items you used, so an item must be
-used once more before you can vote on it.
+used once more before you can vote on it. Without `keep.json` nothing is promised any more and the space is 20 GB again;
+promises that your hub knows stay there until they end.

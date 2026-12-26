@@ -828,6 +828,50 @@ flowchart LR
 
 The gate [csh-hub-check](../commands/csh-hub-check.md) checks sections 4j and 4k with two real runtimes and a real hub.
 
+### 4l. Keep an item available, and the space for it (CSH-51, CSH-52)
+
+An item stays in the community as long as some computers share it. **"Keep available"** at an item on "My community items"
+makes yours one of them.
+
+1. Switch on your community swarm (Swarm page). While it is off, nobody can get anything from you, so no promise is taken.
+2. Choose 7, 14 or 30 days and "Keep it available". NEXUS checks the installed files against the publisher's signature and
+   puts them into its store of shared data. If a file was changed, nothing is shared (`files_changed`).
+3. With **"Tell my hub"** a signed promise (a lease) goes to your hub, after a confirmation that shows all of it.
+   **The promise is public**: the address of the item, the period and your publisher key. Your computer's address is not
+   in it. A hub that does not answer changes nothing on your computer; you are told that it does not know.
+4. "Stop keeping" ends it here at once. A hub cannot take a promise back, so it shows it until the period ends.
+   Removing an item ends its promise too.
+
+**"Who else keeps it?"** asks your hub for the promises about this item. Your computer checks every signature and counts,
+one per key. A promise is not a measurement: nobody checks that the other computer is running.
+
+**"Space for sharing"** (at the end of the card) is the most that shared data may take: 20 GB unless you change it, 1 to
+2,000 GB. When it is full, the items that nobody asked for lately make room. These always stay: items you promised to keep,
+the download that is running, and everything you installed, which is a separate copy. When the promised items alone need the
+space, the new item is refused (`store_full`). The free space that your growth limits ask for stays free (`disk_floor`).
+
+```mermaid
+flowchart LR
+  I["installed item"] -->|"files give exactly the signed root"| S[("store of shared data")]
+  S -->|"community swarm on"| P["other computers"]
+  I --> C["confirmation"] -->|"signed promise, optional"| H[("your hub")]
+  H -->|"signed promises, counted here"| W["Who else keeps it?"]
+  S -->|"full: least recently asked first, never promised ones"| X["removed"]
+```
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/keep` | no network: `running`, `items[]` (`cid`, `title`, `since`, `until`, `announced`, `held`), `used_bytes`, `cap_gb` |
+| `POST /v1/nexus/swarm/share/keep` `{"cid", "days", "announce"}` | keeps the item for 1 to 30 days; answers like the GET, with `not_told` (why the hub does not know, or `null`) |
+| `POST /v1/nexus/swarm/share/keep/stop` `{"cid"}` | ends the promise on this computer |
+| `POST /v1/nexus/swarm/share/keepers` `{"cid"}` | asks the hub, counts here: `providers`, `publisher_online`, `covered_until`, `state` |
+| `POST /v1/nexus/swarm/share/space` `{"cap_gb"}` | saves the space and clears what no longer fits |
+
+Errors: 422 `bad_cid`, `bad_days`, `bad_cap`; 404 `not_listed`, `not_here`, `not_kept`; 409 `sharing_off`, `withdrawn`,
+`files_changed`, `pointer_only`, `licence_pointer_only`, `too_many_kept` (500), `keep_unreadable`; 507 `store_full`,
+`disk_floor`; 502 the hub codes of section 4b. The file: [share-people-files](../files/share-people-files.md). The gate:
+[csh-hub-check](../commands/csh-hub-check.md).
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -928,6 +972,13 @@ the signed test records (section 4h): the runtime already contained the readers 
 - Votes (section 4k) are opinions of keys. Keys are free, so one person can vote with several of them; the counts are a
   hint, not a measurement. A vote also links your publisher key to an item you used. Do not vote if that is too much.
 - Trusting publishers and voting have no terminal commands yet; use the desktop or the routes.
+- A promise to keep an item (section 4l) holds only while your computer is on, NEXUS runs and the community swarm is on.
+  A promise on the hub links your publisher key to the item until its period ends.
+- NEXUS does not yet look by itself for new keepers when a publisher goes away; the hub has no request for that.
+- When an item is withdrawn later, it cannot be promised again, but data that is already in the store stays until its space
+  is needed. Other computers with the same list of withdrawals refuse to install it.
+- Keeping a very large item reads and checks all of its files, which can take longer than the window waits. The promise is
+  still made; open "Keep available" again to see it. The hub may then not have been told.
 - The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
   still be described as a model without the layer.
 
@@ -1034,7 +1085,9 @@ the signed test records (section 4h): the runtime already contained the readers 
 | `incompatible` with "fuses q, k and v" / "latent attention" / "hybrid or recurrent block" | the model's attention is built differently from the adapter's base | use an adapter trained for that model family |
 | `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
-| `store_full` | the block store reached its cap | raise `--store-max-bytes` or remove packages you no longer seed |
+| `store_full` | the block store reached its cap, and what is in it was promised | raise the space ("Space for sharing", or `--store-max-bytes` of the tool), or stop keeping an item |
+| `disk_floor` | the drive would have less free space than your growth limits ask for | free some space |
+| `keep_unreadable` | `share/keep.json` is damaged; nothing is cleared, because a promise could be in it | see [share-people-files](../files/share-people-files.md#repair) |
 | `store_is_link` | the block folder is a symbolic link | use a real folder |
 | `untrusted_issuer` | the snapshot was signed by a key not in `--issuer` | add the curator's key or drop `--issuer` |
 | `index_full` | 200,000 listings stored | remove publishers you do not need (`Index::remove_publisher`) |

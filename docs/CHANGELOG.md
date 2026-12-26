@@ -1,3 +1,18 @@
+## 2026-12-26 - Community hub: keep an item available, and a space for shared items that clears itself (CSH-51, CSH-52)
+
+### Added
+- **"Keep available"** on "My community items": share an item for 7, 14 or 30 days, and tell your hub with a signed promise if you
+  want. "Who else keeps it?" counts the promises of others, checked on your computer.
+- **"Space for sharing"**: the most that shared data may take (20 GB unless changed). When it is full, items that nobody asked for
+  lately make room. Items you promised to keep, a running download and everything you installed stay.
+- Routes `share/keep`, `share/keep/stop`, `share/keepers`, `share/space`, and the file `share/keep.json`.
+
+### Changed
+- A download or an offer that does not fit any more clears old shared data first, instead of ending with `store_full`.
+
+Feature page: [section 4l](features/community-sharing-hub.md#4l-keep-an-item-available-and-the-space-for-it-csh-51-csh-52).
+File: [share-people-files](files/share-people-files.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
 ## 2026-12-26 - Community hub: publishers you trust, a page per publisher, and "It works here" votes (CSH-43, 50, 54, 57)
 
 ### Added

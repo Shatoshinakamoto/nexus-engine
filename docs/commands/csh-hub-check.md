@@ -25,7 +25,7 @@ stand-in master's signing keys are random, made for the run and never printed.
 The script takes no flags and reads no environment variables of its own. It needs `bash`, `curl`, `python3`
 (standard library only) and `openssl` (used only to make the stand-in master's Ed25519 keys and signatures).
 
-## What it checks (68 `ok` lines in a full run)
+## What it checks (92 `ok` lines in a full run)
 
 1. **Settings and access**: saving a hub works while Offline Mode is on, and a sync is then refused; the routes need
    the management token and refuse another origin; a private-network address and the cloud metadata address are
@@ -41,9 +41,12 @@ The script takes no flags and reads no environment variables of its own. It need
 6. **Votes** (CSH-50): no vote before the item was used; after that one signed vote is counted, a second one replaces it,
    and A sees it. A cannot vote for the own item, a call without the token or from another origin is refused, and the
    public vote holds no path.
-7. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
+7. **Keeping items** (CSH-51, CSH-52): no promise while the community swarm is off; a changed copy is not shared; both
+   computers promise to keep the skill and count each other; the public promise holds no address and no path; the space is
+   saved and used by the store; a promise can be stopped. The swarm asks no outside server and does not listen on the LAN.
+8. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
    download and a new listing, and the status names the copy that is already installed.
-8. **Removal**: an empty hub address forgets the hub.
+9. **Removal**: an empty hub address forgets the hub.
 
 ## Exit codes and output
 
