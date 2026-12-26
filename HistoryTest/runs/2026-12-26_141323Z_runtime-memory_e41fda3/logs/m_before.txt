@@ -1,0 +1,8 @@
+start rss=24 private=5 file=19 peak=24 MiB
+tags ['foo.nxm', 'b-q4'] first 1.09s second 0.61s
+used foo.nxm length rss=758 private=88 file=670 peak=758 MiB
+used b-q4 length rss=1499 private=677 file=821 peak=2073 MiB
+ps [('b-q4', 468, None, ''), ('foo', 642, None, '')] None
+eject foo.nxm {'done': True, 'done_reason': 'unload', 'model': 'foo.nxm', 'response': ''} still loaded: True rss=1499 private=677 file=821 peak=2073 MiB
+after 12 s idle with a status poll every 2 s rss=1499 private=677 file=821 peak=2073 MiB
+all ejected rss=501 private=472 file=29 peak=2073 MiB

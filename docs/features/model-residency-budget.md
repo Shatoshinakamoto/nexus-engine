@@ -132,6 +132,11 @@ once, idle release after 5 s, `GET /api/ps` every 2 s as the desktop does):
 | eject of `foo.nxm` under its listed name | answered "done", stayed loaded | unloaded |
 | second model list with a 0.64 GB `.nxm` | 0.51 s | below 0.01 s |
 
+- The same measurement on the final build with two models (one `.nxm`, one GGUF): 501 MiB before and 49 MiB after ejecting
+  all, peak unchanged: [run](../../HistoryTest/runs/2026-12-26_141323Z_runtime-memory_e41fda3/RUN.md). E2E tiers 1-4 and
+  the gateway check: [run](../../HistoryTest/runs/2026-12-26_141326Z_e2e-tiers_e41fda3/RUN.md). Whole Rust workspace and
+  real-model tests: [run](../../HistoryTest/runs/2026-12-26_142123Z_rust-workspace_e41fda3/RUN.md). Desktop UI:
+  [run](../../HistoryTest/runs/2026-12-26_142124Z_claude-ui_e41fda3/RUN.md).
 - `cargo test -p nexus-runtime --test loaded_models_memory` (4), `--test residency_budget`, `--test nti34_model_ttl`.
 
 - `cargo test --release -p nexus-runtime --lib residency` (6) and `--test residency_budget` (3):

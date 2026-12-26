@@ -2815,3 +2815,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_185833Z_ci-rust-toolchain_4bbd624,2026-12-22T18:58:33Z,ci-rust-toolchain,4bbd624,main,cloud container,pass,833,0,12,"Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a"
 2026-12-22_190101Z_approval-desktop_1f3e627,2026-12-22T19:01:01Z,approval-desktop,1f3e627,,cloud container,pass,2082,0,38,"Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels"
 2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85,2026-12-22T19:04:06Z,runtime-nxdb49-heal-real-pc,0bc2a85,,user PC (Windows),pass,1,0,0,"PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on"
+2026-12-26_141323Z_runtime-memory_e41fda3,2026-12-26T14:13:23Z,runtime-memory,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,,,,Loaded-model memory before and after
+2026-12-26_141326Z_e2e-tiers_e41fda3,2026-12-26T14:13:26Z,e2e-tiers,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,234,0,,E2E tiers 1-4 and gateway integration
+2026-12-26_142123Z_rust-workspace_e41fda3,2026-12-26T14:21:23Z,rust-workspace,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,6059,0,148,Whole Rust workspace and real-model tests
+2026-12-26_142124Z_claude-ui_e41fda3,2026-12-26T14:21:24Z,claude-ui,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,,,,NEXUS Desktop UI tests and the Models > Loaded page
