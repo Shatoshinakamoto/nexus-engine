@@ -201,8 +201,7 @@ async fn media_models_follow_the_operators_licence_list() {
         adapter(&root, "style", licence);
         let mut body = sketch(20);
         body["model"] = json!("sd21-base");
-        body["parts"] =
-            json!([{ "role": "lora", "name": "style", "fits_bases": ["sd21-base"], "weight": 1.0 }]);
+        body["parts"] = json!([{ "role": "lora", "name": "style", "fits_bases": ["sd21-base"], "weight": 1.0 }]);
         let r = post("/v1/nexus/image/generate", &body).await.unwrap();
         let text = r.text().await.unwrap();
         assert_eq!(

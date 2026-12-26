@@ -77,6 +77,17 @@ impl<'a> ServerRoom<'a> {
     }
 }
 
+impl ServerRoom<'_> {
+    /// Whether something idle could be given up for a job of the engine `own`. How much memory that would free is
+    /// not known, so this is a hint for the person and never an admission: the planner's hook decides.
+    ///
+    /// Call it on a blocking thread: it waits for the lock around the loaded models.
+    pub fn has_idle(&self, own: Option<crate::ogec_lazy::Kind>) -> bool {
+        crate::ogec_lazy::has_idle_other(self.state, own)
+            || (self.models && self.state.has_idle_models())
+    }
+}
+
 impl Room for ServerRoom<'_> {
     fn available(&self) -> u64 {
         crate::media_plan_route::available_now()

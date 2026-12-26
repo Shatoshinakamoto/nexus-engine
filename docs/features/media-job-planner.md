@@ -393,6 +393,10 @@ LTX Desktop's rule is "on an allocation failure free the residents and try once 
 system when memory runs out and cannot catch that, so here the planner's refusal, before anything is loaded, is the
 moment to act.
 
+The plan route says when this may help: `may_make_room` in its answer is true when the hook is on and something idle is
+loaded. NEXUS Desktop then lets a person start a size that does not fit beside what is loaded; the runtime makes room or
+refuses. It is a hint only, because nobody knows beforehand how much an engine gives back.
+
 @@E6@@
 
 **Found on the way and fixed:** the release of idle engines (`OGEC-7`, on by default) never covered two engines, SDXL
@@ -482,6 +486,7 @@ A real answer for the request above with 15 GiB free (shortened: numbers rounded
 ```json
 {
   "verdict": "fits", "basis": "law", "mode": "cautious", "admit": true, "exact": true, "closeness": "identical",
+  "may_make_room": false,
   "job": {"engine": "sd-turbo", "width": 512, "height": 512, "frames": 1, "steps": 2, "decode": "banded"},
   "cells": 4096, "need_bytes": 6241370040, "available_bytes": 16059715584,
   "cautious_budget_bytes": 11241800908, "hard_wall_bytes": 14774938337,

@@ -45,6 +45,8 @@ flowchart LR
 * **The plan knows what is loaded.** The window asks which engines are in memory first, because a loaded engine needs much
   less. Sizes are planned for SD-Turbo and Sana-Sprint, the two engines with measured memory laws
   ([planner](media-job-planner.md)); other recipes show no plan and keep their own size.
+* **What is loaded can make room.** With `NEXUS_MEDIA_PLAN_HOOK=1` the runtime drops idle engines before it refuses
+  (LTX-E6). A size that fails only because of them can then be picked, and the line under the sizes says what will happen.
 * **"Start anyway"** sends the job as it is. It does not switch the runtime's own guard off: with
   `NEXUS_MEDIA_PLAN_HOOK=1` the runtime can still refuse.
 

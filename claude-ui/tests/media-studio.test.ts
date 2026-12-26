@@ -95,6 +95,10 @@ test("a plan becomes one sentence with its numbers", () => {
   assert.deepEqual([words("fits").blocked, words("fits").ask], [false, false]);
   assert.deepEqual([words("over_budget").blocked, words("over_budget").ask], [false, true]);
   assert.deepEqual([words("wont_fit").blocked, words("wont_fit").ask], [true, false]);
+  // LTX-E6: with something idle loaded and the runtime's own guard on, it may be tried. Only `true` counts.
+  assert.equal(words("wont_fit", { may_make_room: true }).blocked, false);
+  assert.match(words("wont_fit", { may_make_room: true }).line, /beside what is loaded.*refuses/);
+  assert.equal(words("wont_fit", { may_make_room: "yes" }).blocked, true);
   assert.match(words("fits_with_change", { change: "banded decoder" }).line, /banded decoder/);
   assert.match(words("unmeasured", { need_bytes: null, eta: null }).line, /Not measured/);
   for (const bad of [null, {}, { verdict: "yes", available_bytes: 1 }, { verdict: "fits" }]) assert.equal(readPlan(bad), null);

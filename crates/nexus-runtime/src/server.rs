@@ -951,9 +951,7 @@ impl RuntimeAppState {
     pub(crate) fn unload_idle_models(&self, fits: &dyn Fn(u64) -> bool) -> usize {
         let free = crate::media_plan_route::available_now;
         let mut guard = self.engines.blocking_write();
-        let mut idle = self.residents(&guard);
-        let pinned = self.residency.policy().pinned;
-        idle.retain(|r| !r.in_use && !pinned.contains(&r.name));
+        let mut idle = self.idle_models(&guard);
         let all = idle.iter().map(|r| r.bytes).fold(0, u64::saturating_add);
         if idle.is_empty() || !fits(free().saturating_add(all)) {
             return 0;
@@ -979,6 +977,22 @@ impl RuntimeAppState {
             );
         }
         dropped
+    }
+
+    /// Whether a chat model is loaded that [`Self::unload_idle_models`] may drop. Same thread rule.
+    pub(crate) fn has_idle_models(&self) -> bool {
+        !self.idle_models(&self.engines.blocking_read()).is_empty()
+    }
+
+    /// The loaded chat models that no request holds and nobody pinned.
+    fn idle_models(
+        &self,
+        engines: &HashMap<String, Arc<NexusEngine>>,
+    ) -> Vec<crate::residency::Resident> {
+        let pinned = self.residency.policy().pinned;
+        let mut idle = self.residents(engines);
+        idle.retain(|r| !r.in_use && !pinned.contains(&r.name));
+        idle
     }
 
     /// The loaded chat models as the residency rules see them.

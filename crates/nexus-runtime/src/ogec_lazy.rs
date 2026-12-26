@@ -370,39 +370,48 @@ pub fn release_pass(state: &crate::server::RuntimeAppState, policy: &ReleasePoli
     released
 }
 
+/// Whether the engine of `k` is loaded; `None` while it is working (its lock is held, so it is loaded and not idle).
+fn slot(state: &crate::server::RuntimeAppState, k: Kind) -> Option<bool> {
+    match k {
+        Kind::ImageTurbo => state.image_engine.try_lock().map(|g| g.is_some()).ok(),
+        Kind::ImageMultiStep => state.image_sd2_engine.try_lock().map(|g| g.is_some()).ok(),
+        Kind::ImageSana => crate::image_diffusion_sana::ENGINE
+            .try_lock()
+            .map(|g| g.is_some())
+            .ok(),
+        Kind::ImageSdxl => crate::image_diffusion_sdxl::ENGINE
+            .try_lock()
+            .map(|g| g.is_some())
+            .ok(),
+        Kind::ImageInstruct => crate::image_instruct_edit::ENGINE
+            .try_lock()
+            .map(|g| g.is_some())
+            .ok(),
+        Kind::Music => state.audio_engine.try_lock().map(|g| g.is_some()).ok(),
+        Kind::Speech => {
+            let parler = state.speech_engine.try_lock().map(|g| g.is_some()).ok();
+            let vits = state.vits_engine.try_lock().map(|g| g.is_some()).ok();
+            match (parler, vits) {
+                (Some(a), Some(b)) => Some(a || b),
+                _ => None,
+            }
+        }
+    }
+}
+
+/// LTX-E6: whether an engine that nobody is using could be dropped for a job of `own` (whose own engine does not
+/// count). Read only, and never waits for a lock.
+pub fn has_idle_other(state: &crate::server::RuntimeAppState, own: Option<Kind>) -> bool {
+    Kind::ALL
+        .iter()
+        .any(|&k| Some(k) != own && slot(state, k) == Some(true))
+}
+
 /// Status for `GET /v1/nexus/generators`: loaded or not, idle seconds,
 /// release count, and the active policy. No prompts or paths (CWE-200).
 pub fn status_json(state: &crate::server::RuntimeAppState) -> serde_json::Value {
     let policy = ReleasePolicy::from_env();
-    let loaded = |k: Kind| -> Option<bool> {
-        // A held lock means a request is running, so the engine is loaded.
-        match k {
-            Kind::ImageTurbo => state.image_engine.try_lock().map(|g| g.is_some()).ok(),
-            Kind::ImageMultiStep => state.image_sd2_engine.try_lock().map(|g| g.is_some()).ok(),
-            Kind::ImageSana => crate::image_diffusion_sana::ENGINE
-                .try_lock()
-                .map(|g| g.is_some())
-                .ok(),
-            Kind::ImageSdxl => crate::image_diffusion_sdxl::ENGINE
-                .try_lock()
-                .map(|g| g.is_some())
-                .ok(),
-            Kind::ImageInstruct => crate::image_instruct_edit::ENGINE
-                .try_lock()
-                .map(|g| g.is_some())
-                .ok(),
-            Kind::Music => state.audio_engine.try_lock().map(|g| g.is_some()).ok(),
-            Kind::Speech => {
-                let parler = state.speech_engine.try_lock().map(|g| g.is_some()).ok();
-                let vits = state.vits_engine.try_lock().map(|g| g.is_some()).ok();
-                match (parler, vits) {
-                    (Some(a), Some(b)) => Some(a || b),
-                    _ => None,
-                }
-            }
-        }
-        .or(Some(true))
-    };
+    let loaded = |k: Kind| slot(state, k).unwrap_or(true);
     let items: Vec<serde_json::Value> = Kind::ALL
         .iter()
         .map(|&k| {

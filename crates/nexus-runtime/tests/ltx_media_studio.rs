@@ -358,7 +358,10 @@ async fn recipes_details_and_an_assistants_jobs() {
     let other = get("/v1/nexus/jobs/media-turn?turn=t5&number=2").await;
     assert_eq!(other.unwrap().status(), 404);
     // A file that was changed on disk is not given out (NIST SI-7).
-    let file = root.join("produced-outputs").join(&stored.id).join(&stored.file_name);
+    let file = root
+        .join("produced-outputs")
+        .join(&stored.id)
+        .join(&stored.file_name);
     std::fs::write(file, b"\x89PNG\r\n\x1a\nsomething else").unwrap();
     let v: Value = get(first).await.unwrap().json().await.unwrap();
     assert_eq!(v["result"], json!({ "error": "output-digest-mismatch" }));

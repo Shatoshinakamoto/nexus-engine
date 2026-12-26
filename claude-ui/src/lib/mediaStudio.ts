@@ -133,6 +133,8 @@ export interface SizePlan {
   seconds: { total: number; low: number; high: number } | null;
   /** The planner's own words for a change it would make. */
   change: string | null;
+  /** The runtime would drop idle engines and ask itself again before it refuses (LTX-E6). */
+  room: boolean;
 }
 
 /** The question for one square picture, or null when the engine has no measurements. */
@@ -159,6 +161,7 @@ export function readPlan(data: unknown): SizePlan | null {
     free: p.available_bytes,
     seconds: total !== null && low !== null && high !== null ? { total, low, high } : null,
     change: text(p.change, 200) || null,
+    room: p.may_make_room === true,
   };
 }
 
@@ -197,7 +200,10 @@ export function planWords(p: SizePlan): PlanWords {
     case "over_budget":
       return { tone: "warn", line: `Tight: ${numbers}. It can fail, or slow this computer down.`, blocked: false, ask: true };
     case "wont_fit":
-      return { tone: "danger", line: `Does not fit now: ${numbers}.`, blocked: true, ask: false };
+      // LTX-E6: the runtime drops idle engines first and refuses the job itself when that is not enough, so it is safe to try.
+      return p.room
+        ? { tone: "warn", line: `Does not fit beside what is loaded: ${numbers}. The runtime first drops engines nobody is using, and refuses if that is not enough.`, blocked: false, ask: false }
+        : { tone: "danger", line: `Does not fit now: ${numbers}.`, blocked: true, ask: false };
     default:
       return { tone: "neutral", line: `Not measured on any machine yet: ${numbers}.`, blocked: false, ask: false };
   }
