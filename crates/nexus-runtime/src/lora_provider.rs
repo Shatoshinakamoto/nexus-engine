@@ -583,7 +583,8 @@ impl Provider<'_> {
         let new = self.c.outbox.join(format!("{OFFER}.new"));
         let _ = std::fs::remove_file(&new);
         self.put(&new, &want.sign(&self.ed, self.pq.as_ref())?)?;
-        std::fs::rename(&new, &path).map_err(|_| "the outbox cannot be written".into())
+        // On Windows a scanner or the reader itself can hold the file for a moment (seen on the PC, 2026-12-26).
+        nexus_distil::files::replace(&new, &path).map_err(|_| "the outbox cannot be written".into())
     }
 
     fn model(&self, job: &LoraJob) -> Option<&ServedModel> {
