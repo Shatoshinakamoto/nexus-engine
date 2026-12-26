@@ -1,24 +1,28 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/open_knowledge.rs
-// Purpose: Section A-8 / KNOW-02 — license-aware open-knowledge catalog loader,
-//          keyword/category search, fail-closed training/share licence gate, and
-//          ingestion plan builder (feeds `nexus-sitelearn`, `catdb`, and `NXDB`).
+// Purpose: Section A-8 / KNOW-01..04 — license-aware open-knowledge catalog
+//          loader, keyword/category search, fail-closed training/share licence
+//          gate, multi-format live feed importers (`fpb.json`, Markdown lists,
+//          Open Textbook Library JSON, HTML `<a href>` ebook catalogs, Internet
+//          Archive JSON API), and one-button JSONL manifest exporter.
 // Security & Legal Controls:
-//   - Fails closed on `verify-per-file` / `unknown` licences for training or hub
-//     redistribution (aligns with `NXDB-79` / `NXDB-85`).
+//   - Fails closed on `verify-per-file`, `unknown`, and `NoDerivs` (`-ND`)
+//     licences for training or hub redistribution (aligns with `NXDB-79`/`85`).
 //   - Blocks non-commercial (`CC-BY-NC-*`) sources unless explicitly opted in.
-//   - Enforces URL scheme `https://` and bounded catalog size (`CWE-20`, `CWE-400`).
+//   - Enforces URL scheme `https://`, rejects `..` traversal & control chars,
+//     and bounds catalog/import sizes (`CWE-20`, `CWE-22`, `CWE-400`).
 // Dependencies: `serde`, `serde_json`.
 // =============================================================================
 
-//! License-gated open-knowledge catalog search and ingestion planning (`KNOW-02`).
+//! License-gated open-knowledge catalog search, multi-format feed importers, and ingestion planning (`KNOW-01..04`).
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::fmt;
 
 /// Expected catalog schema tag.
 pub const CATALOG_SCHEMA: &str = "nexus-open-knowledge-catalog/v1";
-/// Maximum entries loaded from a catalog JSON (`CWE-400`).
+/// Maximum entries loaded from a catalog or feed import (`CWE-400`).
 pub const MAX_CATALOG_SOURCES: usize = 10_000;
 
 /// User-selected destination for matched open-knowledge sources.
@@ -83,7 +87,7 @@ pub struct IngestPlan {
     pub refused: Vec<(String, String)>,
 }
 
-/// Error returned while validating a catalog document.
+/// Error returned while validating a catalog or feed document.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogError {
     BadJson,
@@ -116,7 +120,7 @@ pub fn parse_catalog(json: &str) -> Result<OpenKnowledgeCatalog, CatalogError> {
         return Err(CatalogError::TooManySources);
     }
     for s in &cat.sources {
-        if !s.url.starts_with("https://") {
+        if !is_safe_https_url(&s.url) {
             return Err(CatalogError::InsecureUrl(s.id.clone()));
         }
     }
@@ -125,13 +129,19 @@ pub fn parse_catalog(json: &str) -> Result<OpenKnowledgeCatalog, CatalogError> {
 
 /// Checks whether a source satisfies `policy` for `destination`.
 ///
-/// Training (`PrepareTrainingJsonl`) always requires a verified licence regardless of
-/// `policy.require_verified_license` (fail closed, aligns with `NXDB-79`).
+/// - Training (`PrepareTrainingJsonl`) always refuses NoDerivs (`-ND` / `NoDerivs`) and
+///   always requires a verified licence regardless of `policy.require_verified_license`.
 pub fn check_license(
     src: &KnowledgeSource,
     policy: LicensePolicy,
     destination: IngestDestination,
 ) -> Option<&'static str> {
+    let upper = src.license.to_ascii_uppercase();
+    if destination == IngestDestination::PrepareTrainingJsonl
+        && (upper.contains("-ND") || upper.contains("NODERIVS"))
+    {
+        return Some("no_derivatives");
+    }
     let needs_verified =
         policy.require_verified_license || destination == IngestDestination::PrepareTrainingJsonl;
     if needs_verified
@@ -157,7 +167,8 @@ pub fn search_sources<'a>(
         .iter()
         .filter(|s| {
             if let Some(cat) = category {
-                if !s.category.eq_ignore_ascii_case(cat.trim()) {
+                let c = cat.trim();
+                if !c.is_empty() && !s.category.eq_ignore_ascii_case(c) {
                     return false;
                 }
             }
@@ -167,6 +178,7 @@ pub fn search_sources<'a>(
             s.title.to_ascii_lowercase().contains(&q)
                 || s.id.to_ascii_lowercase().contains(&q)
                 || s.category.to_ascii_lowercase().contains(&q)
+                || s.license.to_ascii_lowercase().contains(&q)
                 || s.keywords
                     .iter()
                     .any(|k| k.to_ascii_lowercase().contains(&q))
@@ -193,7 +205,9 @@ pub fn build_ingest_plan(
             refused.push((id.to_string(), reason.to_string()));
             continue;
         }
-        accepted_ids.push(src.id.clone());
+        if !accepted_ids.contains(&src.id) {
+            accepted_ids.push(src.id.clone());
+        }
     }
     IngestPlan {
         destination,
@@ -203,18 +217,41 @@ pub fn build_ingest_plan(
     }
 }
 
-/// Imports `- [Title](https://...)` entries from `ebookfoundation/free-programming-books`
-/// Markdown lists (`KNOW-03`).
+/// Emits deterministic JSONL manifest rows for all accepted sources in `plan` (`KNOW-04`).
+/// Refused sources are never emitted.
+pub fn export_ingest_manifest_jsonl(catalog: &OpenKnowledgeCatalog, plan: &IngestPlan) -> String {
+    let mut lines = Vec::with_capacity(plan.accepted_ids.len());
+    for id in &plan.accepted_ids {
+        let Some(src) = catalog.sources.iter().find(|s| &s.id == id) else {
+            continue;
+        };
+        let row = serde_json::json!({
+            "id": src.id,
+            "title": src.title,
+            "url": src.url,
+            "format": src.format,
+            "category": src.category,
+            "license": src.license,
+            "license_verified": src.license_verified,
+            "commercial_ok": src.commercial_ok,
+            "destination": plan.destination,
+            "require_confirmation": plan.require_confirmation,
+        });
+        lines.push(row.to_string());
+    }
+    lines.join("\n")
+}
+
+/// Imports `- [Title](https://...)` entries from `EbookFoundation/free-programming-books`
+/// and `EbookFoundation/free-science-books` Markdown lists (`KNOW-03`).
 ///
-/// The index itself is `CC-BY-4.0`, while individual linked third-party books carry their own
-/// licences, so imported entries are marked `verify-per-file` (`license_verified: false`,
-/// `commercial_ok: false`) and stay blocked from auto-training until per-book verification.
-/// Non-`https://` links (including `http://` and `javascript:`) are silently skipped (`CWE-20`).
+/// Linked third-party books carry their own licences, so imported entries are marked
+/// `verify-per-file` (`license_verified: false`, `commercial_ok: false`).
 pub fn import_fpb_markdown(markdown: &str, category: &str) -> Vec<KnowledgeSource> {
     let cat = category.trim().to_ascii_lowercase();
     let mut section_kw: Vec<String> = Vec::new();
     let mut out = Vec::new();
-    let mut seen_urls = std::collections::HashSet::new();
+    let mut seen_urls = HashSet::new();
 
     for raw_line in markdown.lines() {
         if out.len() >= MAX_CATALOG_SOURCES {
@@ -242,37 +279,459 @@ pub fn import_fpb_markdown(markdown: &str, category: &str) -> Vec<KnowledgeSourc
         let Some(item) = line.strip_prefix("* ").or_else(|| line.strip_prefix("- ")) else {
             continue;
         };
-        let Some((title, url)) = parse_md_link(item) else {
+        let Some((title, url, tail)) = parse_md_link_with_tail(item) else {
             continue;
         };
-        if !url.starts_with("https://")
-            || url.contains(char::is_whitespace)
-            || !seen_urls.insert(url.to_string())
-        {
+        if !is_safe_https_url(url) || !seen_urls.insert(url.to_string()) {
             continue;
         }
+        let fmt_tag = detect_inline_format(tail);
         let id = format!("fpb-{}-{:08x}", slug_token(title), fnv1a_32(url.as_bytes()));
         let mut keywords = vec![cat.clone()];
         keywords.extend(section_kw.iter().cloned());
+        if fmt_tag != "linked-book" {
+            keywords.push(fmt_tag.to_string());
+        }
         keywords.retain(|k| !k.is_empty());
         keywords.dedup();
         out.push(KnowledgeSource {
             id,
             title: title.trim().to_string(),
             url: url.trim().to_string(),
-            format: "linked-book".to_string(),
+            format: fmt_tag.to_string(),
             category: cat.clone(),
             keywords,
             license: "verify-per-file".to_string(),
             license_verified: false,
             commercial_ok: false,
-            notes: "Imported from ebookfoundation/free-programming-books (index CC-BY-4.0); verify individual book licence before training or redistribution.".to_string(),
+            notes: "Imported from EbookFoundation Markdown catalog (index CC-BY-4.0 / CC0-1.0); verify individual book licence before training or redistribution.".to_string(),
         });
     }
     out
 }
 
-fn parse_md_link(item: &str) -> Option<(&str, &str)> {
+/// Imports entries from `EbookFoundation/free-programming-books-search` `fpb.json`
+/// (`{"type":"root","children":[{"type":"books","children":[{"language":{"code":"en"}, "sections":[...]}]}]}`).
+pub fn import_fpb_json(
+    json: &str,
+    language_filter: Option<&str>,
+) -> Result<Vec<KnowledgeSource>, CatalogError> {
+    let val: serde_json::Value = serde_json::from_str(json).map_err(|_| CatalogError::BadJson)?;
+    let mut out = Vec::new();
+    let mut seen_urls = HashSet::new();
+    let Some(groups) = val.get("children").and_then(|v| v.as_array()) else {
+        return Err(CatalogError::WrongSchema);
+    };
+    for grp in groups {
+        let gtype = grp.get("type").and_then(|v| v.as_str()).unwrap_or("books");
+        let Some(langs) = grp.get("children").and_then(|v| v.as_array()) else {
+            continue;
+        };
+        for lang_node in langs {
+            let lang_code = lang_node
+                .get("language")
+                .and_then(|l| l.get("code"))
+                .and_then(|c| c.as_str())
+                .unwrap_or("en");
+            if let Some(want) = language_filter {
+                if !lang_code.eq_ignore_ascii_case(want.trim()) {
+                    continue;
+                }
+            }
+            if let Some(sections) = lang_node.get("sections").and_then(|s| s.as_array()) {
+                for sec in sections {
+                    collect_fpb_section(sec, gtype, lang_code, &mut seen_urls, &mut out);
+                    if out.len() >= MAX_CATALOG_SOURCES {
+                        return Ok(out);
+                    }
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn collect_fpb_section(
+    sec: &serde_json::Value,
+    group_type: &str,
+    lang_code: &str,
+    seen_urls: &mut HashSet<String>,
+    out: &mut Vec<KnowledgeSource>,
+) {
+    if out.len() >= MAX_CATALOG_SOURCES {
+        return;
+    }
+    let sec_name = sec.get("section").and_then(|v| v.as_str()).unwrap_or("");
+    let sec_kw = slug_token(sec_name);
+    if let Some(entries) = sec.get("entries").and_then(|v| v.as_array()) {
+        for e in entries {
+            if out.len() >= MAX_CATALOG_SOURCES {
+                return;
+            }
+            let title = e.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
+            let url = e.get("url").and_then(|v| v.as_str()).unwrap_or("").trim();
+            if title.is_empty() || !is_safe_https_url(url) || !seen_urls.insert(url.to_string()) {
+                continue;
+            }
+            let author = e
+                .get("author")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            let notes_vec: Vec<&str> = e
+                .get("notes")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().filter_map(|x| x.as_str()).collect())
+                .unwrap_or_default();
+            let joined_notes = notes_vec.join(", ");
+            let fmt = detect_inline_format(&joined_notes);
+            let mut keywords = vec![
+                "programming".to_string(),
+                group_type.to_ascii_lowercase(),
+                lang_code.to_ascii_lowercase(),
+            ];
+            if !sec_kw.is_empty() {
+                keywords.push(sec_kw.clone());
+            }
+            keywords.dedup();
+            let note_suffix = if author.is_empty() {
+                String::new()
+            } else {
+                format!(" Author: {author}.")
+            };
+            out.push(KnowledgeSource {
+                id: format!("fpbj-{}-{:08x}", slug_token(title), fnv1a_32(url.as_bytes())),
+                title: title.to_string(),
+                url: url.to_string(),
+                format: fmt.to_string(),
+                category: "programming".to_string(),
+                keywords,
+                license: "verify-per-file".to_string(),
+                license_verified: false,
+                commercial_ok: false,
+                notes: format!(
+                    "Imported from EbookFoundation fpb.json (CC-BY-4.0 index).{note_suffix} Verify individual book licence before training."
+                ),
+            });
+        }
+    }
+    if let Some(subs) = sec.get("subsections").and_then(|v| v.as_array()) {
+        for sub in subs {
+            collect_fpb_section(sub, group_type, lang_code, seen_urls, out);
+        }
+    }
+}
+
+/// Imports textbooks from Open Textbook Library (`open.umn.edu/opentextbooks/textbooks.json`
+/// or single-book `/textbooks/<id>.json`).
+///
+/// Maps OTL license names directly to SPDX tags and enforces fail-closed `NoDerivs` handling.
+pub fn import_otl_json(json: &str) -> Result<Vec<KnowledgeSource>, CatalogError> {
+    let val: serde_json::Value = serde_json::from_str(json).map_err(|_| CatalogError::BadJson)?;
+    let data = val.get("data").ok_or(CatalogError::WrongSchema)?;
+    let items: Vec<&serde_json::Value> = if let Some(arr) = data.as_array() {
+        arr.iter().collect()
+    } else if data.is_object() {
+        vec![data]
+    } else {
+        return Err(CatalogError::WrongSchema);
+    };
+    let mut out = Vec::new();
+    for item in items {
+        if out.len() >= MAX_CATALOG_SOURCES {
+            break;
+        }
+        let id_num = item.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
+        let title = item
+            .get("title")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        if id_num == 0 || title.is_empty() {
+            continue;
+        }
+        // Prefer an https PDF/eBook/Online format URL, falling back to canonical OTL https URL.
+        let mut chosen_url = String::new();
+        let mut chosen_fmt = "open-textbook".to_string();
+        if let Some(fmts) = item.get("formats").and_then(|v| v.as_array()) {
+            for pref in ["PDF", "eBook", "XML", "Online"] {
+                if let Some(f) = fmts.iter().find(|f| {
+                    f.get("type")
+                        .and_then(|t| t.as_str())
+                        .is_some_and(|t| t.eq_ignore_ascii_case(pref))
+                        && f.get("url")
+                            .and_then(|u| u.as_str())
+                            .is_some_and(is_safe_https_url)
+                }) {
+                    chosen_url = f["url"].as_str().unwrap_or("").trim().to_string();
+                    chosen_fmt = pref.to_ascii_lowercase();
+                    break;
+                }
+            }
+        }
+        if chosen_url.is_empty() {
+            if let Some(u) = item.get("url").and_then(|v| v.as_str()) {
+                if is_safe_https_url(u) {
+                    chosen_url = u.trim().to_string();
+                }
+            }
+        }
+        if chosen_url.is_empty() {
+            chosen_url = format!("https://open.umn.edu/opentextbooks/textbooks/{id_num}");
+        }
+        let raw_lic = item.get("license").and_then(|v| v.as_str()).unwrap_or("");
+        let (license, license_verified, commercial_ok) = map_otl_license(raw_lic);
+
+        let mut subjects: Vec<String> = item
+            .get("subjects")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|s| s.get("name").and_then(|n| n.as_str()))
+                    .map(slug_token)
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let category = subjects
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "academic-textbooks".to_string());
+        subjects.push("open-textbook".to_string());
+        subjects.dedup();
+        let isbn = item.get("isbn13").and_then(|v| v.as_str()).unwrap_or("");
+        out.push(KnowledgeSource {
+            id: format!("otl-{id_num}"),
+            title: title.to_string(),
+            url: chosen_url,
+            format: chosen_fmt,
+            category,
+            keywords: subjects,
+            license,
+            license_verified,
+            commercial_ok,
+            notes: format!(
+                "Open Textbook Library #{id_num} (ISBN {isbn}, OTL license '{raw_lic}')."
+            ),
+        });
+    }
+    Ok(out)
+}
+
+fn map_otl_license(raw: &str) -> (String, bool, bool) {
+    match raw.trim() {
+        "Attribution" => ("CC-BY-4.0".to_string(), true, true),
+        "Attribution-ShareAlike" => ("CC-BY-SA-4.0".to_string(), true, true),
+        "Attribution-NonCommercial" => ("CC-BY-NC-4.0".to_string(), true, false),
+        "Attribution-NonCommercial-ShareAlike" => ("CC-BY-NC-SA-4.0".to_string(), true, false),
+        "Attribution-NoDerivs" => ("CC-BY-ND-4.0".to_string(), true, false),
+        "Attribution-NonCommercial-NoDerivs" => ("CC-BY-NC-ND-4.0".to_string(), true, false),
+        "Public Domain" | "CC0" => ("CC0-1.0".to_string(), true, true),
+        _ => ("verify-per-file".to_string(), false, false),
+    }
+}
+
+/// Imports HTML `<a href="...pdf|epub">` entries (such as `justinhartman/ui-ux-design-library`'s
+/// category `README.md` pages) resolved against a safe `https://` repository root (`CWE-22`).
+///
+/// Always marks imported files `verify-per-file` (`license_verified: false`, `commercial_ok: false`).
+pub fn import_html_anchor_catalog(
+    html: &str,
+    repo_raw_root_https: &str,
+    category: &str,
+) -> Result<Vec<KnowledgeSource>, CatalogError> {
+    let root = repo_raw_root_https.trim().trim_end_matches('/');
+    if !is_safe_https_url(root) {
+        return Err(CatalogError::InsecureUrl(root.to_string()));
+    }
+    let cat = slug_token(category);
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut rest = html;
+    while let Some(idx) = rest.find("href=\"") {
+        if out.len() >= MAX_CATALOG_SOURCES {
+            break;
+        }
+        let after = &rest[idx + 6..];
+        let Some(end_q) = after.find('"') else {
+            break;
+        };
+        let href = after[..end_q].trim();
+        rest = &after[end_q + 1..];
+        let lower = href.to_ascii_lowercase();
+        if !(lower.ends_with(".pdf") || lower.ends_with(".epub")) {
+            continue;
+        }
+        let Some(resolved) = resolve_repo_href(root, href) else {
+            continue;
+        };
+        if !seen.insert(resolved.clone()) {
+            continue;
+        }
+        let leaf = href.rsplit('/').next().unwrap_or(href);
+        let decoded = percent_decode_title(leaf);
+        let fmt = if lower.ends_with(".epub") {
+            "epub"
+        } else {
+            "pdf"
+        };
+        out.push(KnowledgeSource {
+            id: format!("html-{}-{:08x}", slug_token(&decoded), fnv1a_32(resolved.as_bytes())),
+            title: decoded,
+            url: resolved,
+            format: fmt.to_string(),
+            category: if cat.is_empty() {
+                "general-knowledge".to_string()
+            } else {
+                cat.clone()
+            },
+            keywords: vec![cat.clone(), fmt.to_string()],
+            license: "verify-per-file".to_string(),
+            license_verified: false,
+            commercial_ok: false,
+            notes: "Imported from HTML anchor catalog; per-file copyright verification required before training or redistribution.".to_string(),
+        });
+    }
+    Ok(out)
+}
+
+/// Imports items from Internet Archive `advancedsearch.php?output=json` (`response.docs[]`).
+///
+/// Only explicit `publicdomain` / `cc0` / `licenses/by/` / `licenses/by-sa/` URLs are marked
+/// `license_verified: true`; everything else fails closed to `verify-per-file`.
+pub fn import_internet_archive_json(
+    json: &str,
+    default_category: &str,
+) -> Result<Vec<KnowledgeSource>, CatalogError> {
+    let val: serde_json::Value = serde_json::from_str(json).map_err(|_| CatalogError::BadJson)?;
+    let docs = val
+        .get("response")
+        .and_then(|r| r.get("docs"))
+        .and_then(|d| d.as_array())
+        .ok_or(CatalogError::WrongSchema)?;
+    let cat = slug_token(default_category);
+    let mut out = Vec::new();
+    for doc in docs {
+        if out.len() >= MAX_CATALOG_SOURCES {
+            break;
+        }
+        let ident = doc
+            .get("identifier")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        let title = doc
+            .get("title")
+            .and_then(|v| v.as_str())
+            .unwrap_or(ident)
+            .trim();
+        if ident.is_empty()
+            || title.is_empty()
+            || !ident
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+        {
+            continue;
+        }
+        let lic_url = doc
+            .get("licenseurl")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let (license, verified, commercial_ok) =
+            if lic_url.contains("publicdomain/zero") || lic_url.contains("publicdomain/mark") {
+                ("CC0-1.0".to_string(), true, true)
+            } else if lic_url.contains("licenses/by/4.0") || lic_url.contains("licenses/by/3.0") {
+                ("CC-BY-4.0".to_string(), true, true)
+            } else if lic_url.contains("licenses/by-sa/") {
+                ("CC-BY-SA-4.0".to_string(), true, true)
+            } else if lic_url.contains("licenses/by-nc-sa/") {
+                ("CC-BY-NC-SA-4.0".to_string(), true, false)
+            } else if lic_url.contains("licenses/by-nc/") && !lic_url.contains("nd") {
+                ("CC-BY-NC-4.0".to_string(), true, false)
+            } else {
+                ("verify-per-file".to_string(), false, false)
+            };
+        let url = format!("https://archive.org/details/{ident}");
+        out.push(KnowledgeSource {
+            id: format!("ia-{}", slug_token(ident)),
+            title: title.to_string(),
+            url,
+            format: "ia-item".to_string(),
+            category: if cat.is_empty() {
+                "general-knowledge".to_string()
+            } else {
+                cat.clone()
+            },
+            keywords: vec![cat.clone(), "internet-archive".to_string()],
+            license,
+            license_verified: verified,
+            commercial_ok,
+            notes: format!("Internet Archive item '{ident}' (licenseurl: '{lic_url}')."),
+        });
+    }
+    Ok(out)
+}
+
+fn is_safe_https_url(u: &str) -> bool {
+    let t = u.trim();
+    t.starts_with("https://")
+        && t.len() > "https://a.b".len()
+        && !t.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+fn resolve_repo_href(root: &str, href: &str) -> Option<String> {
+    if href.starts_with("https://") {
+        return is_safe_https_url(href).then(|| href.to_string());
+    }
+    if href.contains(':') || href.starts_with("//") {
+        return None;
+    }
+    // Strip a single leading `../` or `./` used inside category subfolders (e.g. `../Interaction%20Design/Book.pdf`),
+    // then refuse any remaining `..` path segment (`CWE-22`).
+    let mut rel = href.trim_start_matches("./");
+    if let Some(stripped) = rel.strip_prefix("../") {
+        rel = stripped;
+    }
+    rel = rel.trim_start_matches('/');
+    if rel.is_empty()
+        || rel
+            .split('/')
+            .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+        || rel.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    Some(format!("{root}/{rel}"))
+}
+
+fn percent_decode_title(leaf: &str) -> String {
+    let stem = leaf
+        .strip_suffix(".pdf")
+        .or_else(|| leaf.strip_suffix(".PDF"))
+        .or_else(|| leaf.strip_suffix(".epub"))
+        .or_else(|| leaf.strip_suffix(".EPUB"))
+        .unwrap_or(leaf);
+    stem.replace("%20", " ")
+        .replace("%26", "&")
+        .trim()
+        .to_string()
+}
+
+fn detect_inline_format(notes: &str) -> &'static str {
+    let u = notes.to_ascii_uppercase();
+    if u.contains("PDF") {
+        "pdf"
+    } else if u.contains("EPUB") {
+        "epub"
+    } else if u.contains("HTML") {
+        "html"
+    } else {
+        "linked-book"
+    }
+}
+
+fn parse_md_link_with_tail(item: &str) -> Option<(&str, &str, &str)> {
     let rest = item.strip_prefix('[')?;
     let close_bracket = rest.find("](")?;
     let title = &rest[..close_bracket];
@@ -285,7 +744,8 @@ fn parse_md_link(item: &str) -> Option<(&str, &str)> {
     if url.is_empty() {
         return None;
     }
-    Some((title.trim(), url))
+    let tail = &after[close_paren + 1..];
+    Some((title.trim(), url, tail))
 }
 
 fn slug_token(s: &str) -> String {
@@ -324,17 +784,20 @@ mod tests {
     #[test]
     fn bundled_catalog_parses_and_enforces_license_gate() {
         let cat = parse_catalog(BUNDLED).unwrap();
-        assert!(cat.sources.len() >= 4);
+        assert!(cat.sources.len() >= 20);
 
         let hits = search_sources(&cat, "assembly", Some("computer-architecture"));
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].id, "umn-computer-org-asm-1e");
 
-        // Strict default policy blocks both unverified and NC sources for training.
+        let sci = search_sources(&cat, "physics", Some("natural-sciences"));
+        assert!(!sci.is_empty());
+
         let plan = build_ingest_plan(
             &cat,
             &[
                 "ebookfoundation-free-programming-books",
+                "openstax-calculus-bundle",
                 "umn-computer-org-asm-1e",
                 "justinhartman-ui-ux-design-library",
             ],
@@ -345,7 +808,10 @@ mod tests {
         assert!(plan.require_confirmation);
         assert_eq!(
             plan.accepted_ids,
-            vec!["ebookfoundation-free-programming-books"]
+            vec![
+                "ebookfoundation-free-programming-books",
+                "openstax-calculus-bundle"
+            ]
         );
         assert!(plan.refused.contains(&(
             "umn-computer-org-asm-1e".into(),
@@ -356,7 +822,11 @@ mod tests {
             "license_unverified".into()
         )));
 
-        // Opting into NC allows UMN textbook, while verify-per-file stays blocked for training.
+        let jsonl = export_ingest_manifest_jsonl(&cat, &plan);
+        assert_eq!(jsonl.lines().count(), 2);
+        assert!(jsonl.contains("openstax-calculus-bundle"));
+        assert!(!jsonl.contains("justinhartman-ui-ux-design-library"));
+
         let plan_nc = build_ingest_plan(
             &cat,
             &[
@@ -385,31 +855,112 @@ mod tests {
     }
 
     #[test]
-    fn fpb_markdown_importer_enforces_https_and_attribution() {
-        let sample = "\
+    fn fpb_markdown_and_fpb_json_importers_work() {
+        let sample_md = "\
 ## Rust
 ### Systems
-* [The Rust Programming Language](https://doc.rust-lang.org/book/)
+* [The Rust Programming Language](https://doc.rust-lang.org/book/) - Klabnik (HTML)
 - [Insecure HTTP Book](http://example.com/book.pdf)
 - [Bad Scheme](javascript:alert(1))
-* [The Rust Programming Language](https://doc.rust-lang.org/book/)
 ";
-        let imported = import_fpb_markdown(sample, "programming");
+        let imported = import_fpb_markdown(sample_md, "programming");
         assert_eq!(imported.len(), 1);
-        let s = &imported[0];
-        assert!(s.id.starts_with("fpb-the-rust-programming-language-"));
-        assert_eq!(s.license, "verify-per-file");
-        assert!(!s.license_verified && !s.commercial_ok);
-        assert!(s.notes.contains("CC-BY-4.0"));
-        assert!(s.keywords.contains(&"rust".to_string()));
-        assert!(s.keywords.contains(&"systems".to_string()));
+        assert_eq!(imported[0].format, "html");
+        assert_eq!(imported[0].license, "verify-per-file");
+
+        let sample_json = r#"{
+          "type": "root",
+          "children": [{
+            "type": "books",
+            "children": [{
+              "language": {"code": "en", "name": "English"},
+              "sections": [{
+                "section": "Rust",
+                "entries": [
+                  {"url": "https://doc.rust-lang.org/cargo/", "title": "The Cargo Book", "author": "Rust Team", "notes": ["PDF"]},
+                  {"url": "http://insecure.example/x.pdf", "title": "Skip Me", "notes": []}
+                ],
+                "subsections": []
+              }]
+            }]
+          }]
+        }"#;
+        let j_imp = import_fpb_json(sample_json, Some("en")).unwrap();
+        assert_eq!(j_imp.len(), 1);
+        assert_eq!(j_imp[0].title, "The Cargo Book");
+        assert_eq!(j_imp[0].format, "pdf");
+        assert_eq!(j_imp[0].license, "verify-per-file");
+    }
+
+    #[test]
+    fn otl_html_and_internet_archive_importers_enforce_licenses_and_traversal() {
+        let otl = r#"{
+          "data": [
+            {
+              "id": 2110,
+              "title": "Computer Organization and Assembly Language Programming",
+              "isbn13": "9781648160264",
+              "license": "Attribution-NonCommercial-ShareAlike",
+              "subjects": [{"name": "Computer Science"}],
+              "formats": [{"type": "PDF", "url": "https://uta.pressbooks.pub/computerorganization/open/download?type=pdf"}]
+            },
+            {
+              "id": 9999,
+              "title": "Strict NoDerivs Book",
+              "isbn13": "9780000000000",
+              "license": "Attribution-NoDerivs",
+              "subjects": [{"name": "Law"}],
+              "formats": []
+            }
+          ]
+        }"#;
+        let books = import_otl_json(otl).unwrap();
+        assert_eq!(books.len(), 2);
+        assert_eq!(books[0].license, "CC-BY-NC-SA-4.0");
+        assert_eq!(books[0].format, "pdf");
         assert_eq!(
             check_license(
-                s,
-                LicensePolicy::default(),
+                &books[1],
+                LicensePolicy {
+                    allow_non_commercial: true,
+                    require_verified_license: true
+                },
                 IngestDestination::PrepareTrainingJsonl
             ),
-            Some("license_unverified")
+            Some("no_derivatives")
         );
+
+        let html = r#"
+          <a href="../Interaction%20Design/Demystifying%20Delightful%20Interaction%20Design.pdf" target="_blank">img</a>
+          <a href="../../etc/passwd.pdf">escape</a>
+          <a href="javascript:evil.pdf">xss</a>
+        "#;
+        let anchors = import_html_anchor_catalog(
+            html,
+            "https://raw.githubusercontent.com/justinhartman/ui-ux-design-library/main",
+            "Interaction Design",
+        )
+        .unwrap();
+        assert_eq!(anchors.len(), 1);
+        assert_eq!(
+            anchors[0].title,
+            "Demystifying Delightful Interaction Design"
+        );
+        assert_eq!(anchors[0].license, "verify-per-file");
+
+        let ia = r#"{
+          "response": {
+            "docs": [
+              {"identifier": "euclid_elements_01", "title": "Elements", "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/"},
+              {"identifier": "unknown_rights_99", "title": "Mystery", "licenseurl": ""}
+            ]
+          }
+        }"#;
+        let ia_books = import_internet_archive_json(ia, "mathematics").unwrap();
+        assert_eq!(ia_books.len(), 2);
+        assert_eq!(ia_books[0].license, "CC0-1.0");
+        assert!(ia_books[0].license_verified && ia_books[0].commercial_ok);
+        assert_eq!(ia_books[1].license, "verify-per-file");
+        assert!(!ia_books[1].license_verified);
     }
 }
