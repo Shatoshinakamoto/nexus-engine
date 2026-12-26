@@ -2239,6 +2239,7 @@ pub const P2P_MEDIA_ROUTES: &[&str] = &[
     "/v1/audio/speech",
     "/v1/nexus/audio/generate",
     "/v1/nexus/media/tools",
+    "/v1/nexus/video/generate",
     "/v1/nexus/media/flow/run",
     "/v1/nexus/media/flow/cancel",
     "/v1/nexus/media/flow/jobs/",

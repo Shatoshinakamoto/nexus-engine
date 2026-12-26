@@ -94,7 +94,7 @@ A P2P-AI node takes picture, speech, music and [media tool](./media-tools.md) jo
 the profile answers 404 to all of them, so before 2026-12-26 such a job could not work against a runtime in this profile.
 
 With the flag the profile also serves `/v1/nexus/production/signing-key`, `/v1/nexus/image/generate`,
-`/v1/audio/speech`, `/v1/nexus/audio/generate`, `/v1/nexus/media/tools` and
+`/v1/audio/speech`, `/v1/nexus/audio/generate`, `/v1/nexus/video/generate`, `/v1/nexus/media/tools` and
 `/v1/nexus/media/flow/{run,cancel,jobs/{id}}`, and the largest request body is at least 23 MiB so a job's files fit.
 
 - A media flow in the profile must carry every file inside the request and ask for results that are not kept
