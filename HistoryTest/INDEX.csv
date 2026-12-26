@@ -2822,3 +2822,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_135908Z_runtime_b736f35,2026-12-26T13:59:08Z,runtime,b736f35,,cloud container,invalid,,,,"INVALID (The container's disk was full while the test programs were linked (No space left on device), so the build ended before any test ran. The run says nothing about the code. The package is tested"
 2026-12-26_142415Z_distil_e692ed2,2026-12-26T14:24:15Z,distil,e692ed2,,cloud container,pass,86,0,0,nexus-distil: unit and program tests with the provider's offer for a training board
 2026-12-26_142417Z_runtime_e692ed2,2026-12-26T14:24:17Z,runtime,e692ed2,,cloud container,fail,3642,19,122,"nexus-runtime: the whole package with the LoRA provider, requester and offers"
+2026-12-26_144923Z_runtime_1f7120b,2026-12-26T14:49:23Z,runtime,1f7120b,,cloud container,pass,102,0,3,"nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space"
