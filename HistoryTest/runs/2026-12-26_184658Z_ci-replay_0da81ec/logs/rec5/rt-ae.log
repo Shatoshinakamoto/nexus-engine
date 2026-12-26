@@ -1,0 +1,153 @@
+    Finished `test` profile [unoptimized] target(s) in 51.50s
+     Running tests/memory_arbiter_engine_loads.rs (target/debug/build/nexus-runtime/0b5b0db2ef330bd0/out/memory_arbiter_engine_loads-0b5b0db2ef330bd0)
+test a_load_that_cannot_fit_is_refused_before_it_is_cached ... ok
+test without_a_ceiling_loads_are_unchanged_and_unrecorded ... ok
+test over_the_ceiling_unloads_the_least_recently_used_idle_engine ... ok
+test an_engine_in_use_is_never_a_victim_and_unload_releases ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/ministral3_real.rs (target/debug/build/nexus-runtime/1de094dcfac99d05/out/ministral3_real-1de094dcfac99d05)
+test ministral3_matches_references ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mla_kv_compressed.rs (target/debug/build/nexus-runtime/45ea2251b9eb5273/out/mla_kv_compressed-45ea2251b9eb5273)
+test latent_cache_refuses_bad_rows_and_formats ... ok
+test compressed_kernel_equals_plain_kernel_on_decoded_pages ... ok
+test mla_kernel_speed ... ignored, speed probe
+test compressed_latents_stay_close_and_shrink_memory ... ok
+test batched_serial_and_rollback_agree_under_every_format ... ok
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.40s
+     Running tests/mla_native.rs (target/debug/build/nexus-runtime/5a7d6fa114b06be9/out/mla_native-5a7d6fa114b06be9)
+test real_deepseek_engine_matches_reference_model ... ok
+test real_deepseek_tokenizer_matches_hugging_face ... ok
+test deepseek_routing_rules ... ok
+test absorbed_mla_equals_expanded_attention ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpi_inject_families.rs (target/debug/build/nexus-runtime/9429cade12096e4b/out/mpi_inject_families-9429cade12096e4b)
+test injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+     Running tests/mpi_inject_http.rs (target/debug/build/nexus-runtime/d00fb5883ae8e838/out/mpi_inject_http-d00fb5883ae8e838)
+test inject_route_refuses_pictures_it_cannot_use ... ok
+test chat_lingers_and_the_next_turn_resumes ... ok
+test inject_route_takes_when_and_extend_tokens ... ok
+test authors_and_feeds_are_revocable_rate_limited_sub_capabilities ... ok
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test params_route_validates_and_takes_live_updates ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test compaction_is_requested_checked_and_reported ... ok
+test tool_enabled_stream_takes_injections ... ok
+test rewind_and_branch_routes ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+     Running tests/mpi_inject_image.rs (target/debug/build/nexus-runtime/b364e7157e9917e5/out/mpi_inject_image-b364e7157e9917e5)
+test real_vision_model_reads_a_picture_injected_over_http ... ok
+test real_vision_model_reads_an_injected_picture ... ok
+test malformed_picture_spans_are_refused_and_nothing_is_queued ... ok
+test injector_carries_picture_spans_like_the_session ... ok
+test injected_picture_span_equals_a_longer_prompt_with_the_picture ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/mpi_inject_real.rs (target/debug/build/nexus-runtime/f6ec27f9e6e1503d/out/mpi_inject_real-f6ec27f9e6e1503d)
+test raw_text_injection_equals_a_longer_prompt_on_real_base_models ... ok
+test injected_user_turn_redirects_real_models_of_every_template ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpi_media_real.rs (target/debug/build/nexus-runtime/99db58be1e95b49c/out/mpi_media_real-99db58be1e95b49c)
+test musicgen_prompt_switch_keeps_the_clip_before_it ... ok
+test sd_turbo_prompt_switch_mid_sampling ... ok
+test speech_stream_speaks_an_appended_sentence ... ok
+test media_inject_route_refuses_unknown_ids_and_bad_bodies ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/mpx_authors_real.rs (target/debug/build/nexus-runtime/5e5b3401e86647b5/out/mpx_authors_real-5e5b3401e86647b5)
+test authors_and_a_feed_on_a_real_model ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpx_compact.rs (target/debug/build/nexus-runtime/a1ca2e63fd17dc8f/out/mpx_compact-a1ca2e63fd17dc8f)
+test off_by_default_and_bad_sizes_refused ... ok
+test compaction_runs_past_the_window_and_continues_exactly ... ok
+test serial_and_batched_paths_match_the_session_api ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.36s
+     Running tests/mpx_compact_real.rs (target/debug/build/nexus-runtime/b0ffc07e138b21c1/out/mpx_compact_real-b0ffc07e138b21c1)
+test compacted_answer_continues_on_a_real_model ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpx_follow_up.rs (target/debug/build/nexus-runtime/cfb6daf55b494f59/out/mpx_follow_up-cfb6daf55b494f59)
+test boundary_detector_recognizes_sentence_line_and_cap ... ok
+test context_update_carries_the_answer_and_equals_the_longer_prompt ... ok
+test boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt ... ok
+test batched_follow_ups_match_the_serial_reference ... ok
+test follow_up_after_stop_token_equals_the_two_turn_prompt ... ok
+test follow_up_is_reported_not_applied_after_a_length_end ... ok
+test reopen_is_refused_unless_the_answer_ended_on_its_stop_token ... ok
+test waiting_follow_up_can_be_undone_and_bounds_hold ... ok
+test serial_path_attaches_a_queued_follow_up ... ok
+test extension_equals_a_larger_budget_and_is_bounded ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+     Running tests/mpx_linger.rs (target/debug/build/nexus-runtime/06c9c8d89e3b6b88/out/mpx_linger-06c9c8d89e3b6b88)
+test ids_are_capabilities_and_weight_changes_drop_them ... ok
+test serial_chat_follow_up_resumes_the_finished_answer ... ok
+test batched_resumes_equal_fresh_requests ... ok
+test resumed_session_skips_the_conversation_and_equals_a_fresh_one ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests/mpx_linger_real.rs (target/debug/build/nexus-runtime/baaf531cf1611b92/out/mpx_linger_real-baaf531cf1611b92)
+test second_turn_resumes_the_first_on_a_real_model ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpx_live_params.rs (target/debug/build/nexus-runtime/8bbd58aa42143de0/out/mpx_live_params-8bbd58aa42143de0)
+test bad_updates_are_refused_and_change_nothing ... ok
+test applied_update_can_be_undone ... ok
+test drafting_session_leaving_greedy_equals_a_plain_one ... ok
+test negative_bias_bans_a_token_after_the_switch ... ok
+test serial_update_equals_the_reference_at_the_applied_step ... ok
+test batched_updates_match_the_reference_under_preemption ... ok
+test switch_keeps_the_prefix_and_is_reproducible ... ok
+test stop_string_added_mid_answer_ends_it_early ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+     Running tests/mpx_live_params_real.rs (target/debug/build/nexus-runtime/8039de7de02891db/out/mpx_live_params_real-8039de7de02891db)
+test live_parameter_updates_on_a_real_model ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpx_real.rs (target/debug/build/nexus-runtime/d231bea7bc2a4e4a/out/mpx_real-d231bea7bc2a4e4a)
+test follow_ups_and_context_updates_on_real_models ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpx_rewind_branch.rs (target/debug/build/nexus-runtime/dbfdb952033184c8/out/mpx_rewind_branch-dbfdb952033184c8)
+test misuse_is_refused ... ok
+test a_branch_asked_after_a_batched_request_ended_does_not_block ... ok
+test serial_rewind_restarts_the_answer ... ok
+test branch_leaves_the_answer_and_equals_a_separate_run ... ok
+test batched_rewinds_equal_fresh_runs_under_preemption ... ok
+test session_rewind_keeps_the_shared_prefix_and_equals_a_fresh_run ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+     Running tests/mpx_rewind_branch_real.rs (target/debug/build/nexus-runtime/a6e6d282d596ac67/out/mpx_rewind_branch_real-a6e6d282d596ac67)
+test rewind_and_branch_on_a_real_model ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mpx_think.rs (target/debug/build/nexus-runtime/ece8e929b14bcade/out/mpx_think-ece8e929b14bcade)
+test think_longer_on_a_real_reasoning_model ... ok
+test thinking_cap_is_validated_and_refused_without_a_thinking_block ... ok
+test thinking_cap_on_a_real_reasoning_model ... ok
+test budget_is_refused_without_a_thinking_block_and_capped ... ok
+test thinking_cap_over_http_on_a_real_reasoning_model ... ok
+test anthropic_thinking_budget_does_not_break_other_models ... ok
+test gateway_budget_header_is_a_wish_and_is_checked ... ok
+test thinking_cap_over_http_is_refused_cleanly ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+     Running tests/mpx_tool_result.rs (target/debug/build/nexus-runtime/a8f42f6ddd8d3206/out/mpx_tool_result-a8f42f6ddd8d3206)
+test late_tool_result_is_answered_in_the_same_stream ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/native_backends.rs (target/debug/build/nexus-runtime/b9bc1474da4604ac/out/native_backends-b9bc1474da4604ac)
+test caller_can_only_tighten_the_gate ... ok
+test connector_inputs_are_checked ... ok
+test good_merge_passes_with_measured_scores_and_a_record ... ok
+test bad_datasets_and_bounds_are_refused ... ok
+test hostile_and_mismatched_inputs_are_refused ... ok
+test cancel_removes_the_job_folder ... ok
+test merge_endpoints_equal_the_parents ... ok
+test merge_route_with_the_native_backend_and_mergekit_still_refuses ... ok
+test lora_merge_equals_the_exact_result_and_rejects_bad_adapters ... ok
+test real_smollm2_merge_and_quantise_match_the_references ... ok
+test repeat_merge_is_byte_identical ... ok
+test revoking_a_consent_quarantines_what_was_trained_under_it ... ok
+test quantise_policies_are_measured_gated_and_recorded ... ok
+test connector_training_is_real_measured_and_gated ... ok
+test revoking_a_consent_stops_a_running_training_job ... ok
+test unrelated_models_fail_the_merge_gate ... ok
+test train_finetune_and_lora_merge_work_end_to_end ... ok
+test merge_is_byte_identical_to_the_numpy_reference ... ok
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.89s
+     Running tests/network_training_desktop_contract.rs (target/debug/build/nexus-runtime/3ccf3c28d7b9a734/out/network_training_desktop_contract-3ccf3c28d7b9a734)
+test desktop_card_contract_for_network_training ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/network_training_lab.rs (target/debug/build/nexus-runtime/ed49f1781ebc7975/out/network_training_lab-ed49f1781ebc7975)
+test two_nodes_exchange_verify_merge_and_share_over_the_swarm ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s

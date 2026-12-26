@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 15m 15s
+     Running tests/fourth_mode_ix_x_real.rs (target/release/build/nexus-runtime/d060cd4450d28eb6/out/fourth_mode_ix_x_real-d060cd4450d28eb6)
+test cap340_contrastive_decoding_on_a_real_model_pair has been running for over 60 seconds
+test cap358_confidence_colours_stream_from_a_real_model has been running for over 60 seconds
+test cap376_citation_entailment_on_a_real_nli_model has been running for over 60 seconds
+test cap382_orthogonal_advocate_slice_real_model has been running for over 60 seconds
+test cap358_confidence_colours_stream_from_a_real_model ... ok
+test cap382_orthogonal_advocate_slice_real_model ... ok
+test swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer ... ok
+test cap376_citation_entailment_on_a_real_nli_model ... ok
+test cap340_contrastive_decoding_on_a_real_model_pair ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 299.79s
