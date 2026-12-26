@@ -2885,3 +2885,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_201125Z_site_5a5ac4f,2026-12-26T20:11:25Z,site,5a5ac4f,,cloud container,pass,5,0,0,"Whole engine site after the comparison with main of 26 December, 20:00 UTC"
 2026-12-26_203320Z_claude-desktop_6808b3c,2026-12-26T20:33:20Z,claude-desktop,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,2060,0,2,"Desktop core, page, browser and Lean checks of the second safety-claims branch"
 2026-12-26_203320Z_engine_6808b3c,2026-12-26T20:33:20Z,engine,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,5363,0,0,"Engine, proxy and repository checks of the second safety-claims branch"
+2026-12-26_212821Z_claude-rust_48c3560,2026-12-26T21:28:21Z,claude-rust,48c3560,,cloud container,fail,346,0,4,"Sheprd batch with SHP-7, joined with main after #612: desktop core, window, scripts and end-to-end checks"

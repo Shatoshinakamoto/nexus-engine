@@ -294,11 +294,13 @@ fn a_dropped_turn_sends_nothing_and_two_programs_do_not_share_a_session() {
     let session = std::fs::read_dir(data.join("cli/sessions"))
         .unwrap()
         .flatten()
-        .next()
-        .unwrap()
-        .file_name()
-        .to_string_lossy()
-        .replace(".json", "");
+        // The folder also holds lock files, in no fixed order: only `<16 hex>.json` names a session.
+        .find_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let id = name.strip_suffix(".json")?;
+            (id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| id.to_string())
+        })
+        .unwrap();
     for args in [
         &["--resume", session.as_str()][..],
         &["sessions", "rm", session.as_str()],
