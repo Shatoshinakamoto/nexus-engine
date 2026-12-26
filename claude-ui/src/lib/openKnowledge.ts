@@ -27,7 +27,29 @@ export interface KnowledgeSource {
   license: string;
   license_verified: boolean;
   commercial_ok: boolean;
+  /** What `license` covers: "content" (the works) or "list" (only the list of links; see `content_licence`). */
+  licence_scope?: "content" | "list";
+  /** For "list" entries: the licence of the linked works, usually "verify-per-file". */
+  content_licence?: string;
+  /** Licence of the code repository or website describing the content; information only, never used by gates. */
+  tool_licence?: string;
+  /** Date (YYYY-MM-DD) the licence was read from the source; absent when it was not re-checked. */
+  licence_recorded?: string;
   notes: string;
+}
+
+/** Plain-words count for the catalogue header: how many entries have a licence recorded that gates can rely on. */
+export function describeCatalogLicences(catalog: OpenKnowledgeCatalog): string {
+  const total = catalog.sources.length;
+  const recorded = catalog.sources.filter((s) => s.license_verified && s.license !== "verify-per-file").length;
+  return `${total} sources, ${recorded} with a licence recorded, ${total - recorded} to check per file`;
+}
+
+/** The badge text for one entry: what the recorded licence covers and when it was read. */
+export function licenceBadgeText(s: KnowledgeSource): string {
+  if (s.licence_scope === "list") return `${s.license} (list only; each work: ${s.content_licence ?? "verify-per-file"})`;
+  if (s.licence_recorded) return `${s.license} (as recorded ${s.licence_recorded})`;
+  return s.license;
 }
 
 export interface OpenKnowledgeCatalog {
@@ -58,6 +80,8 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "CC-BY-4.0",
       license_verified: true,
       commercial_ok: true,
+      licence_scope: "list",
+      content_licence: "verify-per-file",
       notes: "Master index repository (CC-BY-4.0, 404k+ stars). Linked third-party books carry their own per-book licences and are tagged verify-per-file by import_fpb_markdown until verified individually.",
     },
     {
@@ -70,6 +94,8 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "CC-BY-4.0",
       license_verified: true,
       commercial_ok: true,
+      licence_scope: "list",
+      content_licence: "verify-per-file",
       notes: "Companion nightly-parsed JSON tree (type=root -> books/courses/casts/more -> language -> sections -> entries) backing ebookfoundation.github.io/free-programming-books-search/.",
     },
     {
@@ -82,6 +108,8 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "CC0-1.0",
       license_verified: true,
       commercial_ok: true,
+      licence_scope: "list",
+      content_licence: "verify-per-file",
       notes: "CC0-1.0 index organized by Library of Congress Classification (B Philosophy/Psychology, Q Science/Math/Physics/Chemistry/Biology, R Medicine, T Engineering). Linked third-party books are tagged verify-per-file.",
     },
     {
@@ -94,6 +122,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "CC-BY-NC-SA-4.0",
       license_verified: true,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Canonical JSON record for open.umn.edu/opentextbooks/textbooks/computer-organization-and-assembly-language-programming-1st-edition (ISBN 9781648160264, Mavs Open Press, WCAG 2.1 AA).",
     },
     {
@@ -106,6 +135,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "30-column whole-catalog CSV (Otl id, Title, Contributors, License, ISBN13, Subject 1..2, Type/URL 1..6). Each row carries its own license (Attribution, Attribution-NC-SA, Attribution-NoDerivs, GFDL) evaluated per book.",
     },
     {
@@ -118,6 +148,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Live JSON API returning structured contributor, subject, ISBN, accessibility, and multi-format download URLs; import_otl_json maps each book's license individually and blocks NoDerivs from training.",
     },
     {
@@ -127,10 +158,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "mathematics",
       keywords: ["calculus", "mathematics", "derivatives", "integrals", "multivariable", "vector-calculus", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Peer-reviewed OpenStax college textbook content licensed under CC-BY-4.0 (attribution: OpenStax, Rice University). Note: OpenStax CMS software repos are AGPL-3.0 and never used; only CC-BY-4.0 book content repos are indexed.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Peer-reviewed OpenStax college textbook content licensed under CC-BY-4.0 (attribution: OpenStax, Rice University). Note: OpenStax CMS software repos are AGPL-3.0 and never used; only CC-BY-4.0 book content repos are indexed. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-college-algebra-bundle",
@@ -139,10 +172,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "mathematics",
       keywords: ["algebra", "trigonometry", "precalculus", "mathematics", "functions", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Peer-reviewed OpenStax mathematics textbook bundle under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Peer-reviewed OpenStax mathematics textbook bundle under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-university-physics-bundle",
@@ -151,10 +186,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "natural-sciences",
       keywords: ["physics", "mechanics", "thermodynamics", "electromagnetism", "optics", "quantum", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Calculus-based three-volume physics textbook under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Calculus-based three-volume physics textbook under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-chemistry-bundle",
@@ -163,10 +200,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "natural-sciences",
       keywords: ["chemistry", "stoichiometry", "thermochemistry", "molecular", "organic", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Peer-reviewed general chemistry textbook content under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Peer-reviewed general chemistry textbook content under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-biology-bundle",
@@ -175,10 +214,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "life-sciences",
       keywords: ["biology", "genetics", "cell-biology", "ecology", "evolution", "physiology", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Peer-reviewed biology textbook content under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Peer-reviewed biology textbook content under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-anatomy-physiology",
@@ -187,10 +228,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "life-sciences",
       keywords: ["anatomy", "physiology", "medicine", "health", "neurobiology", "human-body", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Two-semester human anatomy and physiology textbook under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Two-semester human anatomy and physiology textbook under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-psychology",
@@ -199,10 +242,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "social-sciences",
       keywords: ["psychology", "cognition", "neuroscience", "behavior", "development", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Introductory psychology textbook content under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Introductory psychology textbook content under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-principles-economics",
@@ -211,10 +256,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "social-sciences",
       keywords: ["economics", "microeconomics", "macroeconomics", "markets", "finance", "policy", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Peer-reviewed macroeconomics and microeconomics textbook bundle under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Peer-reviewed macroeconomics and microeconomics textbook bundle under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "openstax-introduction-sociology",
@@ -223,10 +270,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "git-cnxml",
       category: "social-sciences",
       keywords: ["sociology", "society", "culture", "demographics", "research-methods", "openstax"],
-      license: "CC-BY-4.0",
+      license: "CC-BY-NC-SA-4.0",
       license_verified: true,
-      commercial_ok: true,
-      notes: "Peer-reviewed sociology textbook content under CC-BY-4.0.",
+      commercial_ok: false,
+      licence_scope: "content",
+      licence_recorded: "2026-12-26",
+      notes: "Peer-reviewed sociology textbook content under CC-BY-4.0. Licence as recorded from the repository's LICENSE file on 2026-12-26: CC BY-NC-SA 4.0 (the book on openstax.org may state its own licence; check it there before commercial use).",
     },
     {
       id: "project-gutenberg-catalog-csv",
@@ -238,6 +287,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "public-domain",
       license_verified: true,
       commercial_ok: true,
+      licence_scope: "content",
       notes: "Official machine-readable Project Gutenberg feed (5.6 MB gzipped CSV) — use official feeds rather than scraping web search pages, honoring gutenberg.org robot rules and US public-domain terms.",
     },
     {
@@ -247,10 +297,11 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "ia-json-api",
       category: "general-knowledge",
       keywords: ["ebooks", "archive", "public-domain", "cc0", "textbooks", "science", "history", "json-api"],
-      license: "CC0-1.0",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "Filtered strictly to licenseurl:*publicdomain* (CC0 / Public Domain Mark). Respects robots.txt and rate limits; import_internet_archive_json re-verifies each item's licenseurl and downgrades ambiguous items to verify-per-file.",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      notes: "Filtered strictly to licenseurl:*publicdomain* (CC0 / Public Domain Mark). Respects robots.txt and rate limits; import_internet_archive_json re-verifies each item's licenseurl and downgrades ambiguous items to verify-per-file. The query asks for items marked public domain, but each item's own licenseurl decides; nexus-library checks it item by item (recorded 2026-12-26).",
     },
     {
       id: "justinhartman-ui-ux-design-library",
@@ -262,6 +313,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Repository has no root license and mixes third-party copyrighted books (e.g. About Face) using HTML <a href=\"...pdf\"> cards. Blocked fail-closed from automatic training and redistribution until per-file rights are verified.",
     },
     {
@@ -271,10 +323,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "llm-dataset-pipeline",
       category: "llm-datasets",
       keywords: ["llm", "pretraining", "dataset", "open-license", "public-domain", "cc-by", "arxiv", "gutenberg", "caselaw"],
-      license: "MIT",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "MIT-licensed collection & curation toolkit targeting strictly public-domain and openly licensed sources (Gutenberg, arXiv CC, PeS2o, USGPO, Caselaw, LibreTexts, Wikimedia).",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "MIT",
+      notes: "MIT-licensed collection & curation toolkit targeting strictly public-domain and openly licensed sources (Gutenberg, arXiv CC, PeS2o, USGPO, Caselaw, LibreTexts, Wikimedia). MIT is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "allenai-dolma-toolkit",
@@ -283,10 +337,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "llm-dataset-pipeline",
       category: "llm-datasets",
       keywords: ["llm", "dolma", "olmo", "deduplication", "filtering", "pretraining", "corpus"],
-      license: "Apache-2.0",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "Apache-2.0 data curation, deduplication, and PII/quality filtering pipeline for transparent LLM training corpora.",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "Apache-2.0",
+      notes: "Apache-2.0 data curation, deduplication, and PII/quality filtering pipeline for transparent LLM training corpora. Apache-2.0 is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "huggingface-fineweb-2",
@@ -295,10 +351,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "llm-dataset-pipeline",
       category: "llm-datasets",
       keywords: ["llm", "fineweb", "multilingual", "educational", "dataset", "filtering"],
-      license: "Apache-2.0",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "Apache-2.0 multilingual educational text curation recipes and dataset definitions.",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "Apache-2.0",
+      notes: "Apache-2.0 multilingual educational text curation recipes and dataset definitions. Apache-2.0 is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "awesomedata-public-datasets",
@@ -310,6 +368,8 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "MIT",
       license_verified: true,
       commercial_ok: true,
+      licence_scope: "list",
+      content_licence: "verify-per-file",
       notes: "MIT-licensed directory across 30+ scientific and economic domains; linked external datasets are checked per source before training.",
     },
     {
@@ -322,6 +382,8 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "CC0-1.0",
       license_verified: true,
       commercial_ok: true,
+      licence_scope: "list",
+      content_licence: "verify-per-file",
       notes: "CC0-1.0 catalog of public live/streaming data feeds for event-driven RAG and database evaluation.",
     },
     {
@@ -331,10 +393,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "mysql-public-readonly",
       category: "public-sql-databases",
       keywords: ["mysql", "sql", "genomics", "ensembl", "biomart", "anonymous", "read-only"],
-      license: "Apache-2.0",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "Public anonymous read-only MySQL: ensembldb.ensembl.org:5306 (also useastdb/asiadb, user 'anonymous', no password) and martdb.ensembl.org:5316. Enforce SELECT/SHOW/DESCRIBE-only + row/timeout caps (CWE-89, CWE-400).",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "Apache-2.0",
+      notes: "Public anonymous read-only MySQL: ensembldb.ensembl.org:5306 (also useastdb/asiadb, user 'anonymous', no password) and martdb.ensembl.org:5316. Enforce SELECT/SHOW/DESCRIBE-only + row/timeout caps (CWE-89, CWE-400). Apache-2.0 is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "ensembl-genomes-public-mysql",
@@ -343,10 +407,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "mysql-public-readonly",
       category: "public-sql-databases",
       keywords: ["mysql", "sql", "bioinformatics", "plants", "fungi", "metazoa", "anonymous", "read-only"],
-      license: "Apache-2.0",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "Public anonymous read-only MySQL: mysql-eg-publicsql.ebi.ac.uk:4157 (user 'anonymous', no password). SELECT/SHOW/DESCRIBE-only with bounded query limits.",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "Apache-2.0",
+      notes: "Public anonymous read-only MySQL: mysql-eg-publicsql.ebi.ac.uk:4157 (user 'anonymous', no password). SELECT/SHOW/DESCRIBE-only with bounded query limits. Apache-2.0 is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "ucsc-genome-public-mysql",
@@ -358,6 +424,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Public read-only MariaDB: genome-mysql.gi.ucsc.edu:3306 (US West) & genome-euro-mysql.soe.ucsc.edu:3306 (EU), user 'genome', no password. Track-level licenses vary; verify per table before training or commercial reuse.",
     },
     {
@@ -370,6 +437,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "CC0-1.0",
       license_verified: true,
       commercial_ok: true,
+      licence_scope: "content",
       notes: "Non-coding RNA public relational database accessed via PostgreSQL (NOT MySQL), REST API, and FTP archive.",
     },
     {
@@ -382,6 +450,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Hundreds of petabytes queryable directly via DuckDB httpfs HTTP byte-range pushdown without full download. Check per-dataset license inside the registry before training.",
     },
     {
@@ -394,6 +463,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Hosted inside GCP (bigquery-public-data.*). Requires a user GCP project/auth for SQL execution (NOT anonymous MySQL); verify per-dataset license & export rights before training.",
     },
     {
@@ -406,6 +476,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Community FOSS forge REST API v1 (/api/v1/repos/search). Unauthenticated read access is rate-limited; import_codeberg_repos_json keeps per-repo licenses fail-closed unless explicitly permissive.",
     },
     {
@@ -415,10 +486,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "llm-dataset-pipeline",
       category: "llm-datasets",
       keywords: ["llm", "llama", "meta", "redpajama", "pretraining", "wikipedia", "arxiv", "books", "github"],
-      license: "Apache-2.0",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "Apache-2.0 pipeline replicating the LLaMA mixture (web, books, Wikipedia, C4, GitHub, arXiv). Verify downstream source-subset terms before commercial redistribution.",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "Apache-2.0",
+      notes: "Apache-2.0 pipeline replicating the LLaMA mixture (web, books, Wikipedia, C4, GitHub, arXiv). Verify downstream source-subset terms before commercial redistribution. Apache-2.0 is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "dclm-datacomp-lm",
@@ -427,10 +500,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "llm-dataset-pipeline",
       category: "llm-datasets",
       keywords: ["llm", "dclm", "datacomp", "filtering", "pretraining", "benchmark", "corpus"],
-      license: "MIT",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "MIT-licensed systematic data-quality filtering recipes and benchmark harnesses for LLM pre-training.",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "MIT",
+      notes: "MIT-licensed systematic data-quality filtering recipes and benchmark harnesses for LLM pre-training. MIT is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "bigcode-the-stack-v2",
@@ -442,6 +517,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Derived from Software Heritage with per-repository permissive license filtering and author opt-out. Honor opt-out flags and verify dataset card terms before training.",
     },
     {
@@ -451,10 +527,12 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       format: "llm-dataset-pipeline",
       category: "llm-datasets",
       keywords: ["science", "papers", "citations", "s2orc", "academic", "semantic-scholar", "llm"],
-      license: "Apache-2.0",
-      license_verified: true,
-      commercial_ok: true,
-      notes: "Apache-2.0 toolkit for machine-readable academic papers and citation graphs; underlying paper rights vary per publisher.",
+      license: "verify-per-file",
+      license_verified: false,
+      commercial_ok: false,
+      licence_scope: "content",
+      tool_licence: "Apache-2.0",
+      notes: "Apache-2.0 toolkit for machine-readable academic papers and citation graphs; underlying paper rights vary per publisher. Apache-2.0 is the licence of the code repository or website, not of the texts or data it describes; the content's rights vary per source, so it stays verify-per-file (recorded 2026-12-26).",
     },
     {
       id: "common-crawl-open-web",
@@ -466,6 +544,7 @@ export const BUNDLED_OPEN_KNOWLEDGE_CATALOG: OpenKnowledgeCatalog = {
       license: "verify-per-file",
       license_verified: false,
       commercial_ok: false,
+      licence_scope: "content",
       notes: "Petabyte-scale open web crawl since 2008 powering C4, FineWeb, Dolma, DCLM, and RedPajama. Individual crawled web pages retain third-party copyright; apply deduplication, PII scrubbing, and robots/opt-out filtering.",
     },
   ],
@@ -584,6 +663,9 @@ export function exportKnowledgeManifestJsonl(catalog: OpenKnowledgeCatalog, plan
         license: src.license,
         license_verified: src.license_verified,
         commercial_ok: src.commercial_ok,
+        licence_scope: src.licence_scope ?? "content",
+        content_licence: src.content_licence ?? null,
+        licence_recorded: src.licence_recorded ?? null,
         destination: plan.destination,
         require_confirmation: plan.requireConfirmation,
       }),

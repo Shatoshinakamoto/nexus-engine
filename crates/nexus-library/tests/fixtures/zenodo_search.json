@@ -1,0 +1,143 @@
+{
+ "hits": {
+  "hits": [
+   {
+    "created": "2026-10-01T07:34:37.349326+00:00",
+    "modified": "2026-10-01T07:34:37.597454+00:00",
+    "id": 23077368,
+    "conceptrecid": "23077367",
+    "doi": "10.5281/zenodo.23077368",
+    "conceptdoi": "10.5281/zenodo.23077367",
+    "doi_url": "https://doi.org/10.5281/zenodo.23077368",
+    "metadata": {
+     "title": "Monthly water storage levels, Victoria",
+     "creators": [
+      {
+       "name": "Department of Energy, Environment and Climate Action",
+       "affiliation": null
+      }
+     ],
+     "publication_date": "2025-10-31",
+     "license": {
+      "id": "cc-by-4.0"
+     },
+     "access_right": "open",
+     "resource_type": {
+      "title": "Dataset",
+      "type": "dataset"
+     },
+     "description": "<p>The volume held in each of about 65 Victorian reservoirs at the end of every month since January 2010, in megalitres, one row per reservoir and month. Updated monthly.</p><p>This is the 2025-10-31 version of this dataset on publicdata.au, with 12,474 rows and 3 fields. The same version is kept at"
+    },
+    "title": "Monthly water storage levels, Victoria",
+    "links": {
+     "self": "https://zenodo.org/api/records/23077368",
+     "self_html": "https://zenodo.org/records/23077368"
+    },
+    "updated": "2026-10-01T07:34:37.597454+00:00",
+    "recid": "23077368",
+    "revision": 4,
+    "files": [
+     {
+      "id": "eae7b583-e4af-415c-a62d-4a9b74d7fbb3",
+      "key": "schema.json",
+      "size": 585,
+      "checksum": "md5:be1e66ec14221437c5ae821babac74d7",
+      "links": {
+       "self": "https://zenodo.org/api/records/23077368/files/schema.json/content"
+      }
+     },
+     {
+      "id": "2dfb2366-ba4d-4301-8c74-e2005338a0a2",
+      "key": "data.json",
+      "size": 939174,
+      "checksum": "md5:5ea299e49cc695252879ffda1c4a8498",
+      "links": {
+       "self": "https://zenodo.org/api/records/23077368/files/data.json/content"
+      }
+     },
+     {
+      "id": "d1a63145-3dfc-46ec-ab47-a39ba2548ea5",
+      "key": "data.xlsx",
+      "size": 242821,
+      "checksum": "md5:b62f96c0e034783605cc3748775d8738",
+      "links": {
+       "self": "https://zenodo.org/api/records/23077368/files/data.xlsx/content"
+      }
+     }
+    ],
+    "status": "published",
+    "state": "done",
+    "submitted": true
+   },
+   {
+    "created": "2026-12-14T23:11:48.148628+00:00",
+    "modified": "2026-12-14T23:11:48.387723+00:00",
+    "id": 25215580,
+    "conceptrecid": "24294428",
+    "doi": "10.5281/zenodo.25215580",
+    "conceptdoi": "10.5281/zenodo.24294428",
+    "doi_url": "https://doi.org/10.5281/zenodo.25215580",
+    "metadata": {
+     "title": "Recreation sites in State forest, Victoria",
+     "creators": [
+      {
+       "name": "Department of Energy, Environment and Climate Action",
+       "affiliation": null
+      }
+     ],
+     "publication_date": "2026-12-15",
+     "license": {
+      "id": "cc-by-4.0"
+     },
+     "access_right": "open",
+     "resource_type": {
+      "title": "Dataset",
+      "type": "dataset"
+     },
+     "description": "<p>About 530 camping, picnic and other recreation sites in Victorian State forest, one row per site, with each site&#x27;s class, activities, facilities, closures and coordinates, from DEECA.</p><p>This is the 2026-12-15 version of this dataset on publicdata.au, with 532 rows and 55 fields. The same"
+    },
+    "title": "Recreation sites in State forest, Victoria",
+    "links": {
+     "self": "https://zenodo.org/api/records/25215580",
+     "self_html": "https://zenodo.org/records/25215580"
+    },
+    "updated": "2026-12-14T23:11:48.387723+00:00",
+    "recid": "25215580",
+    "revision": 4,
+    "files": [
+     {
+      "id": "670f89ca-4f4c-4519-968b-e1c86990e5fc",
+      "key": "publicdata.json",
+      "size": 5666,
+      "checksum": "md5:a6129b3b96dd62ce4f5ed97ec6988f34",
+      "links": {
+       "self": "https://zenodo.org/api/records/25215580/files/publicdata.json/content"
+      }
+     },
+     {
+      "id": "191f1ccb-663b-4f85-b7cd-0b631bf98f9b",
+      "key": "data.json",
+      "size": 1005251,
+      "checksum": "md5:293e622851827398a1b1490cc4f96304",
+      "links": {
+       "self": "https://zenodo.org/api/records/25215580/files/data.json/content"
+      }
+     },
+     {
+      "id": "e2b9fb81-4388-4a06-9855-c335804036d8",
+      "key": "schema.json",
+      "size": 9843,
+      "checksum": "md5:96f9085745155499dd4ce4473f5a866c",
+      "links": {
+       "self": "https://zenodo.org/api/records/25215580/files/schema.json/content"
+      }
+     }
+    ],
+    "status": "published",
+    "state": "done",
+    "submitted": true
+   }
+  ],
+  "total": 126324
+ }
+}

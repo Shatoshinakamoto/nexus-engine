@@ -755,6 +755,11 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/open-knowledge/sources` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/search` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/sql-check` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/library/config` | Mounted in `crates/nexus-runtime/src/server.rs` (open library switches, [open-library](open-library.md)) |
+| `POST` | `/v1/nexus/library/config` | Mounted in `crates/nexus-runtime/src/server.rs` (sensitive in the desktop: native confirmation) |
+| `GET` | `/v1/nexus/library/sources` | Mounted in `crates/nexus-runtime/src/server.rs` (bundled terms record, fetches nothing) |
+| `GET` | `/v1/nexus/library/items` | Mounted in `crates/nexus-runtime/src/server.rs` (downloaded items with licences) |
+| `POST` | `/v1/nexus/library/op` | Mounted in `crates/nexus-runtime/src/server.rs` (`search`, `preview`, `get`, `learn`, `forget`, `auto`, `stats`) |
 
 ## Troubleshooting
 

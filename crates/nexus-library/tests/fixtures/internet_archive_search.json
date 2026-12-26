@@ -1,0 +1,36 @@
+{
+ "responseHeader": {
+  "status": 0,
+  "QTime": 32,
+  "params": {
+   "query": "title:rust AND mediatype:texts",
+   "qin": "title:(rust) AND mediatype:texts",
+   "fields": "identifier,title,creator,licenseurl,year",
+   "wt": "json",
+   "rows": 3,
+   "start": 0
+  }
+ },
+ "response": {
+  "numFound": 2205,
+  "start": 0,
+  "docs": [
+   {
+    "creator": "Greef, R. de, Hoek, J.",
+    "identifier": "janeelaatmetochm0000gree",
+    "title": "Ja/Nee: laat me toch met rust",
+    "year": 2006
+   },
+   {
+    "identifier": "gov.uscourts.wiwb.159019",
+    "licenseurl": "https://www.usa.gov/government-works",
+    "title": "Merle S. Rust"
+   },
+   {
+    "identifier": "gov.uscourts.ilnd.372961",
+    "licenseurl": "https://www.usa.gov/government-works",
+    "title": "Garrard v. Rust-Oleum Corporation"
+   }
+  ]
+ }
+}

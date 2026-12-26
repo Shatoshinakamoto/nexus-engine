@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-764 reachable local Markdown documents traced recursively from
+769 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140794. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140811. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140095.
+      field: only 3 item(s) are marked independently verified, not 140104.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -171,6 +171,7 @@ docs/commands/nexus-get.md | checkbox-only | total=0 | source-claimed complete=0
 docs/commands/nexus-gpu-bench.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-lcb.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-library.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-mesh.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-mirage.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-big-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -238,6 +239,7 @@ docs/configuration/direct-load-json.md | checkbox-only | total=0 | source-claime
 docs/configuration/embodb-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/environment-variables.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/configuration/library-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/mcp-servers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/nexus-mesh-toml.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -424,6 +426,7 @@ docs/features/nxu-updates.md | checkbox-only | total=0 | source-claimed complete
 docs/features/ollama-generation-timings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/ollama-think-control.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/omnimodal-generative-cortex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/open-library.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/p2p-ai-network-workspace.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/p2p-ai-profile.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/p2p-flows-and-tool-calling.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -509,6 +512,7 @@ docs/files/nxn-format.md | checkbox-only | total=0 | source-claimed complete=0 |
 docs/files/nxs-sheet-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nxu-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nxz-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/open-library-terms.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/registry-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/replay-receipt.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/router9-providers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -720,6 +724,7 @@ docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | tota
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
 docs/roadmap/OMASHEET-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=15 | needs review=4 | independently verified=0 | not independently verified=19
+docs/roadmap/OPEN-LIBRARY-PLAN.md | checkboxes + feature-plan task rows | total=17 | source-claimed complete=9 | needs review=8 | independently verified=0 | not independently verified=17
 docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=102 | source-claimed complete=57 | needs review=45 | independently verified=0 | not independently verified=102
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=21 | source-claimed complete=20 | needs review=1 | independently verified=0 | not independently verified=21
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
@@ -1192,7 +1197,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=641 | source-claimed complete=515 | needs review=126 | independently verified=0 | not independently verified=641 =====
+===== Feature-plan task rows | total=658 | source-claimed complete=524 | needs review=134 | independently verified=0 | not independently verified=658 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -2157,6 +2162,40 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:190 | source-claims-done | independently-verified=no | status=done 2026-12-05: `.nxn` kind 7 + `ogec_profile.rs`, `nxn efferent` / `inspect-efferent`, real SD-Turbo profile (section 9.13)
 [x] OGEC-14 | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:191 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): Studio speech, barge-in and the Quick preview / Full quality toggle are built in the cloud. remaining work: PRC-30 i
+[x] KNOW-13 | Terms record `registry/open-library-terms-v1.json`: 8 sources + 2 public SQL services, each with access kind, hosts, pace, terms page, date checked, automatic yes/no; validated parser
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:58 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[x] KNOW-14 | Catalogue licence fixes from the safety review: OpenStax repos CC BY-NC-SA 4.0 (LICENSE read 2026-12-26); code licences of corpus repos no longer shown as content licences (`verify-per-file`, `tool_licence`); link lists say the licence covers the list (`licence_scope`); wording says "N sources, M with a licence recorded"; the Open-knowledge card says it makes a list only
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:59 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[x] KNOW-15 | Connectors for Internet Archive, arXiv, Hugging Face datasets, Zenodo, GitHub, Europe PMC, Project Gutenberg (offline catalogue); pure parsers tested on recorded answers
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:60 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[ ] KNOW-15b | arXiv per-paper licence from the OAI-PMH `arXivRaw` record, so CC-licensed papers can be taught
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:61 | source-unchecked | independently-verified=no | status=planned
+[x] KNOW-16 | Polite fetcher: per-source minimum gap and per-minute window, robots.txt for files (404 = no rules, other failures = refuse), `Purpose::Api` and `Purpose::Data` in `nexus-sitelearn` fetch
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:62 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[x] KNOW-17 | Library store and downloads: content-addressed files, provenance record per item (licence, terms page and date, who picked it), checksum check (SHA-256/SHA-1/MD5 as the source publishes), JSONL ledger of every action and refusal
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:63 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[x] KNOW-18 | Teach downloaded items into catdb (text, Markdown, HTML, JATS XML, JSON/CSV; PDF/EPUB through the document converter), licence checked again under the current switches
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:64 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[x] KNOW-19 | Automatic rules: words, sources (automatic ones only), need (download or train), licence and format filters, item and byte caps; plan first, then download (and teach)
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:65 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[ ] KNOW-20 | Public SQL: published Ensembl and UCSC servers only, read-only session, statement gate, row cap, pacing per service, UCSC marked not for automatic use
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:66 | source-partial | independently-verified=no | status=done 2026-12-26 (live run open: KNOW-PC-1)
+[ ] KNOW-20b | Public SQL from the desktop (runtime with a MySQL client, or a helper process)
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:67 | source-unchecked | independently-verified=no | status=planned
+[ ] KNOW-21 | Runtime routes `/v1/nexus/library/*` (off by default, refused in offline mode) and the desktop Library card (switches, live search with licence badges, download, teach, find-and-train rule, items list)
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:68 | source-partial | independently-verified=no | status=done 2026-12-26 (window check open: KNOW-PC-2)
+[x] KNOW-22 | Command `nexus-library` (sources, search, preview, get, learn, auto, list, forget, sql)
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:69 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[x] KNOW-23 | Docs: this plan, feature page, command page, terms file page, `library.json` page, change and security logs
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:70 | source-claims-done | independently-verified=no | status=done 2026-12-26
+[ ] KNOW-24 | API keys for sources that need one (OpenAlex since 13 Feb 2026), kept in the OS key store, never in files
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:71 | source-unchecked | independently-verified=no | status=planned
+[ ] KNOW-25 | More connectors: Open Library, DOAB/OAPEN (both refused from the cloud on 2026-12-26), Codeberg, Software Heritage, Kaggle (needs a key)
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:72 | source-unchecked | independently-verified=no | status=planned
+[ ] KNOW-26 | Codeberg and GitHub repositories as code-learning items through the site-learning code path, with the repository's licence
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:73 | source-unchecked | independently-verified=no | status=planned
+[ ] KNOW-27 | NXDB as a teaching target beside catdb
+    source=docs/roadmap/OPEN-LIBRARY-PLAN.md:74 | source-unchecked | independently-verified=no | status=planned
 [x] SWM-0 | This plan, index links, changelog.
     source=docs/roadmap/PEER-SWARM-PLAN.md:164 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [x] SWM-1 | `nexus-swarm` crate: STUN codec (RFC 8489 Binding, XOR-MAPPED-ADDRESS, FINGERPRINT), client (CSPRNG transaction id, retransmit schedule, source check), responder (no amplification, rate limit, reserved-range drop). Fuzz target.

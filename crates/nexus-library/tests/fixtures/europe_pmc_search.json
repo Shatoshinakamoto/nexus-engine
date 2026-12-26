@@ -1,0 +1,81 @@
+{
+ "hitCount": 149136,
+ "resultList": {
+  "result": [
+   {
+    "id": "43202063",
+    "source": "MED",
+    "pmcid": "PMC13876350",
+    "doi": "10.1155/japr/4450565",
+    "title": "Prioritizing Pregnant Women in Malaria Elimination: Addressing Challenges and Leveraging Antenatal Care Opportunities.",
+    "authorString": "Alemayehu A, Tona A, Kalayu B, Puoch K, Zeynudin A, Beyene J, Yewhalaw D.",
+    "pubYear": "2026",
+    "isOpenAccess": "Y",
+    "license": "cc by",
+    "fullTextUrlList": {
+     "fullTextUrl": [
+      {
+       "availability": "Subscription required",
+       "availabilityCode": "S",
+       "documentStyle": "doi",
+       "site": "DOI",
+       "url": "https://doi.org/10.1155/japr/4450565"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "html",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13876350"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "pdf",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13876350?pdf=render"
+      }
+     ]
+    },
+    "abstractText": "<h4>Background</h4>Malaria in pregnancy (MiP) remained among the leading preventable cause of negative outcomes for the mother, the fetus, the newborn, and the general public. To reduce these adverse consequences of MiP and optimize mitigation efforts, it is critical to understand and value the role"
+   },
+   {
+    "id": "43222609",
+    "source": "MED",
+    "pmcid": "PMC13893249",
+    "doi": "10.2196/93727",
+    "title": "Mass Drug Administration and Serology Integrated With Reactive Case Detection for Vivax Malaria Elimination in Cambodia: Protocol for an Observational Feasibility Study.",
+    "authorString": "Kheang ST, Sovannaroth S, Shrestha M, Popovici J, Mueller I, Robinson LJ, Huynh T, Do T, Jambert E, Lynch CA.",
+    "pubYear": "2026",
+    "isOpenAccess": "Y",
+    "license": "cc by",
+    "fullTextUrlList": {
+     "fullTextUrl": [
+      {
+       "availability": "Subscription required",
+       "availabilityCode": "S",
+       "documentStyle": "doi",
+       "site": "DOI",
+       "url": "https://doi.org/10.2196/93727"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "html",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13893249"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "pdf",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13893249?pdf=render"
+      }
+     ]
+    },
+    "abstractText": "<h4>Background</h4><i>Plasmodium vivax (P. vivax</i>) has emerged as the primary cause of malaria in Cambodia. Achieving malaria elimination and securing malaria-free certification require a focused effort to address <i>P. vivax</i> malaria. Evidence and programmatic experience specific to <i>P. viv"
+   }
+  ]
+ }
+}

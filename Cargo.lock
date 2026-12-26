@@ -5324,6 +5324,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-library"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "flate2",
+ "hex",
+ "md-5",
+ "mysql",
+ "nexus-catdb",
+ "nexus-sitelearn",
+ "serde",
+ "serde_json",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "nexus-mesh"
 version = "0.1.0"
 dependencies = [
@@ -5538,6 +5557,7 @@ dependencies = [
  "nexus-embodb",
  "nexus-fm-sys",
  "nexus-gpu-backends",
+ "nexus-library",
  "nexus-mesh",
  "nexus-nxdb",
  "nexus-ollama",

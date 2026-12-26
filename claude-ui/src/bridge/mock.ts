@@ -894,6 +894,16 @@ export function createMockBridge(): Bridge {
       case "sitesSettingsSet":
       case "sitesOp":
         return { ok: false, error: "Site learning runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
+      case "libraryConfig":
+        // Honest preview: no runtime, so the library is off.
+        return ok({ ok: true, config: { enabled: false, non_commercial: false, accept_share_alike: false, use_system_proxy: false } });
+      case "librarySources":
+        return ok({ ok: true, terms: { sources: [], public_sql: [] } });
+      case "libraryItems":
+        return ok({ ok: true, items: [] });
+      case "libraryConfigSet":
+      case "libraryOp":
+        return { ok: false, error: "The open library runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "catdbConfigSet":
       case "catdbOp":
         return { ok: false, error: "The category database lives in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };

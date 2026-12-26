@@ -69,7 +69,11 @@ pub struct OpenKnowledgeCatalog {
 }
 
 /// One catalog entry with explicit licence and provenance metadata.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// `license` is always the licence that gates use: for a code repository or a link list it is the licence of the
+/// texts or data themselves (often `verify-per-file`), never the repository's own code licence (KNOW-14,
+/// 2026-12-26). The optional fields say what a recorded licence covers and when it was read.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KnowledgeSource {
     pub id: String,
     pub title: String,
@@ -80,6 +84,19 @@ pub struct KnowledgeSource {
     pub license: String,
     pub license_verified: bool,
     pub commercial_ok: bool,
+    /// What `license` covers: `content` (the works themselves) or `list` (only the list of links; each linked
+    /// work has its own licence, given in `content_licence`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licence_scope: Option<String>,
+    /// For `list` entries: the licence of the linked works (usually `verify-per-file`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_licence: Option<String>,
+    /// Licence of the code repository or website that describes the content, shown for information only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_licence: Option<String>,
+    /// Date (YYYY-MM-DD) the licence was read from the source; absent when it was not re-checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licence_recorded: Option<String>,
     pub notes: String,
 }
 
@@ -241,6 +258,9 @@ pub fn export_ingest_manifest_jsonl(catalog: &OpenKnowledgeCatalog, plan: &Inges
             "license": src.license,
             "license_verified": src.license_verified,
             "commercial_ok": src.commercial_ok,
+            "licence_scope": src.licence_scope.as_deref().unwrap_or("content"),
+            "content_licence": src.content_licence,
+            "licence_recorded": src.licence_recorded,
             "destination": plan.destination,
             "require_confirmation": plan.require_confirmation,
         });
@@ -312,6 +332,7 @@ pub fn import_fpb_markdown(markdown: &str, category: &str) -> Vec<KnowledgeSourc
             license_verified: false,
             commercial_ok: false,
             notes: "Imported from EbookFoundation Markdown catalog (index CC-BY-4.0 / CC0-1.0); verify individual book licence before training or redistribution.".to_string(),
+            ..Default::default()
         });
     }
     out
@@ -419,6 +440,7 @@ fn collect_fpb_section(
                 notes: format!(
                     "Imported from EbookFoundation fpb.json (CC-BY-4.0 index).{note_suffix} Verify individual book licence before training."
                 ),
+                ..Default::default()
             });
         }
     }
@@ -520,6 +542,7 @@ pub fn import_otl_json(json: &str) -> Result<Vec<KnowledgeSource>, CatalogError>
             notes: format!(
                 "Open Textbook Library #{id_num} (ISBN {isbn}, OTL license '{raw_lic}')."
             ),
+            ..Default::default()
         });
     }
     Ok(out)
@@ -597,6 +620,7 @@ pub fn import_html_anchor_catalog(
             license_verified: false,
             commercial_ok: false,
             notes: "Imported from HTML anchor catalog; per-file copyright verification required before training or redistribution.".to_string(),
+            ..Default::default()
         });
     }
     Ok(out)
@@ -675,6 +699,7 @@ pub fn import_internet_archive_json(
             license_verified: verified,
             commercial_ok,
             notes: format!("Internet Archive item '{ident}' (licenseurl: '{lic_url}')."),
+            ..Default::default()
         });
     }
     Ok(out)
@@ -804,6 +829,7 @@ pub fn import_dataset_manifest_jsonl(
             license_verified: verified,
             commercial_ok,
             notes: notes.to_string(),
+            ..Default::default()
         });
         if out.len() >= MAX_CATALOG_SOURCES {
             break;
@@ -1098,6 +1124,7 @@ pub fn import_codeberg_repos_json(
             } else {
                 format!("Codeberg: {desc}")
             },
+            ..Default::default()
         });
     }
     Ok(out)
@@ -1236,25 +1263,46 @@ mod tests {
             false,
         );
         assert!(plan.require_confirmation);
+        // OpenStax's repository LICENSE is CC BY-NC-SA 4.0 (read 2026-12-26), so it needs the non-commercial switch.
         assert_eq!(
             plan.accepted_ids,
-            vec![
-                "ebookfoundation-free-programming-books",
-                "openstax-calculus-bundle"
-            ]
+            vec!["ebookfoundation-free-programming-books"]
         );
         assert!(plan.refused.contains(&(
             "umn-computer-org-asm-1e".into(),
             "non_commercial_only".into()
         )));
         assert!(plan.refused.contains(&(
+            "openstax-calculus-bundle".into(),
+            "non_commercial_only".into()
+        )));
+        let calc = cat
+            .sources
+            .iter()
+            .find(|s| s.id == "openstax-calculus-bundle")
+            .unwrap();
+        assert_eq!(calc.license, "CC-BY-NC-SA-4.0");
+        assert_eq!(calc.licence_recorded.as_deref(), Some("2026-12-26"));
+        // A code repository's licence is not the content's: these corpora stay verify-per-file.
+        for id in [
+            "s2orc-semantic-scholar",
+            "redpajama-open-corpus",
+            "internet-archive-public-domain",
+        ] {
+            let s = cat.sources.iter().find(|s| s.id == id).unwrap();
+            assert_eq!(s.license, "verify-per-file", "{id}");
+            assert!(!s.license_verified && !s.commercial_ok, "{id}");
+        }
+        assert!(plan.refused.contains(&(
             "justinhartman-ui-ux-design-library".into(),
             "license_unverified".into()
         )));
 
         let jsonl = export_ingest_manifest_jsonl(&cat, &plan);
-        assert_eq!(jsonl.lines().count(), 2);
-        assert!(jsonl.contains("openstax-calculus-bundle"));
+        assert_eq!(jsonl.lines().count(), 1);
+        assert!(jsonl.contains("ebookfoundation-free-programming-books"));
+        // The manifest says the licence covers the list, not the linked books.
+        assert!(jsonl.contains(r#""licence_scope":"list""#));
         assert!(!jsonl.contains("justinhartman-ui-ux-design-library"));
 
         let plan_nc = build_ingest_plan(

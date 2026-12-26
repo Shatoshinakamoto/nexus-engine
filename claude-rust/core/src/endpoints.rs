@@ -812,6 +812,37 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/open-knowledge/sql-check",
             Value::Object(pick_keys(&o, &["query"])),
         ),
+        // KNOW-15..21 (Section A-8): the open library. SECURITY: the same allow-lists as LIBRARY_OPS / LIBRARY_KEYS /
+        // LIBRARY_CONFIG_KEYS in endpoints.ts (CWE-20, CWE-915); the runtime starts every download from the source's
+        // own record, so no item or link from the window is trusted (CWE-345, CWE-918).
+        "libraryConfig" => EndpointCall::get("/v1/nexus/library/config"),
+        "libraryConfigSet" => EndpointCall::post(
+            "/v1/nexus/library/config",
+            Value::Object(pick_keys(
+                &o,
+                &["enabled", "non_commercial", "accept_share_alike", "gutenberg_mirror", "use_system_proxy"],
+            )),
+        ),
+        "librarySources" => EndpointCall::get("/v1/nexus/library/sources"),
+        "libraryItems" => EndpointCall::get("/v1/nexus/library/items"),
+        "libraryOp" => {
+            if !matches!(
+                o.get("op").and_then(Value::as_str),
+                Some("search" | "preview" | "get" | "learn" | "forget" | "auto" | "stats")
+            ) {
+                return Err("Invalid library operation".to_string());
+            }
+            EndpointCall::post(
+                "/v1/nexus/library/op",
+                Value::Object(pick_keys(
+                    &o,
+                    &[
+                        "op", "source", "id", "query", "page", "per_page", "language", "files", "catdb", "category", "rule",
+                        "dry_run",
+                    ],
+                )),
+            )
+        }
         // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
         "sharePack" => EndpointCall::post(
             "/v1/nexus/swarm/share/pack",

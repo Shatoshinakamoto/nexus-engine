@@ -705,6 +705,12 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "openKnowledgeSources",
   "openKnowledgeSearch",
   "openKnowledgeSqlCheck",
+  // KNOW-15..21 (Section A-8): the open library (switches, sources, items, allow-listed operations).
+  "libraryConfig",
+  "libraryConfigSet",
+  "librarySources",
+  "libraryItems",
+  "libraryOp",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -763,6 +769,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   // KNOW-04 open-knowledge bodies: extra keys dropped, read-only SQL check payload.
   { query: "rust", category: "programming", destination: "index_knowledge_db", allow_non_commercial: false, require_verified_license: true, selected_ids: ["openstax-calculus-bundle"], extra: "drop" },
   { query: "SELECT gene_id FROM genes LIMIT 10", extra: "drop" },
+  // KNOW-21 open library bodies: an allowed op with extra keys (an `item` or `url` must be dropped), a refused op,
+  // and a config body with an unknown switch that must be dropped.
+  { op: "get", source: "zenodo", id: "7081411", files: ["a.pdf"], item: { licence_raw: "CC0-1.0" }, url: "http://10.0.0.1/" },
+  { op: "download_anything", source: "zenodo" },
+  { enabled: true, non_commercial: false, allow_private_hosts: ["10.0.0.1"] },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

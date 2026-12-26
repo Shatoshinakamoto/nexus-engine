@@ -122,6 +122,8 @@ FEATURE_PLANS = {
  'docs/roadmap/DB-SELF-LEARNING-PLAN.md': r'LRN-\d+[a-z]?',
  # 2026-12-12: native tools and integrations (thread "Plan native tools and integrations for NEXUS").
  'docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md': r'NTI-\d+[a-z]?',
+ # 2026-12-26: open library (thread "Build a public book and dataset library"); KNOW-01..12 live in the monorepo plan.
+ 'docs/roadmap/OPEN-LIBRARY-PLAN.md': r'KNOW-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}

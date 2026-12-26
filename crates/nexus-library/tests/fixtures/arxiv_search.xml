@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/rgTl0n08CtPND8+6wwKMFAb3Xmw</id>
+  <title>arXiv Query: search_query=all:compiler&amp;id_list=&amp;start=0&amp;max_results=2</title>
+  <updated>2026-12-26T12:35:31Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:compiler&amp;start=0&amp;max_results=2&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>2</opensearch:itemsPerPage>
+  <opensearch:totalResults>16652</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2210.15016v2</id>
+    <title>TPU-MLIR: A Compiler For TPU Using MLIR</title>
+    <updated>2023-02-09T08:01:21Z</updated>
+    <link href="https://arxiv.org/abs/2210.15016v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2210.15016v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Multi-level intermediate representations (MLIR) show great promise for reducing the cost of building domain-specific compilers by providing a reusable and extensible compiler infrastructure. This work presents TPU-MLIR, an end-to-end compiler based on MLIR that deploys pre-trained neural network (NN</summary>
+    <category term="cs.PL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2022-10-23T10:45:54Z</published>
+    <arxiv:comment>A way to design AI Compiler for ASIC chips by MLIR</arxiv:comment>
+    <arxiv:primary_category term="cs.PL"/>
+    <author>
+      <name>Pengchao Hu</name>
+    </author>
+    <author>
+      <name>Man Lu</name>
+    </author>
+    <author>
+      <name>Lei Wang</name>
+    </author>
+    <author>
+      <name>Guoyue Jiang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2501.00655v1</id>
+    <title>Finding Missed Code Size Optimizations in Compilers using LLMs</title>
+    <updated>2024-12-31T21:47:46Z</updated>
+    <link href="https://arxiv.org/abs/2501.00655v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2501.00655v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Compilers are complex, and significant effort has been expended on testing them. Techniques such as random program generation and differential testing have proved highly effective and have uncovered thousands of bugs in production compilers. The majority of effort has been expended on validating tha</summary>
+    <category term="cs.SE" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.PL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-12-31T21:47:46Z</published>
+    <arxiv:comment>Accepted to appear in The International Conference on Compiler Construction (CC) 2025</arxiv:comment>
+    <arxiv:primary_category term="cs.SE"/>
+    <author>
+      <name>Davide Italiano</name>
+    </author>
+    <author>
+      <name>Chris Cummins</name>
+    </author>
+  </entry>
+</feed>

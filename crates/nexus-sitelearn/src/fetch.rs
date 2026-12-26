@@ -54,6 +54,45 @@ pub enum Purpose {
     Sitemap,
     /// A page, or an office file / PDF / e-book for the converter hook (NTI-71).
     PageOrDocument,
+    /// KNOW-15 (open library): a public search API answer (JSON, XML, Atom, CSV or text), read as text with the
+    /// page byte cap.
+    Api,
+    /// KNOW-17 (open library): a data or book file (JSON, XML, CSV, text, PDF, EPUB, gzip), kept as raw bytes with
+    /// the document byte cap. Archives other than gzip, executables and media stay refused (CWE-434).
+    Data,
+}
+
+/// `true` when `ctype` is accepted for [`Purpose::Api`].
+pub fn api_type(ctype: &str) -> bool {
+    matches!(
+        ctype,
+        "application/json"
+            | "application/ld+json"
+            | "application/xml"
+            | "text/xml"
+            | "application/atom+xml"
+            | "application/rss+xml"
+            | "text/csv"
+            | "text/plain"
+    )
+}
+
+/// `true` when `ctype` is accepted for [`Purpose::Data`] (allow-list, CWE-183).
+pub fn data_type(ctype: &str) -> bool {
+    api_type(ctype)
+        || matches!(
+            ctype,
+            "text/html"
+                | "text/markdown"
+                | "application/pdf"
+                | "application/epub+zip"
+                | "application/gzip"
+                | "application/x-gzip"
+                | "application/jsonl"
+                | "application/x-ndjson"
+                | "application/octet-stream"
+                | "binary/octet-stream"
+        )
 }
 
 /// The converter format label for a response's media type (NTI-71), or `None` when it is not a document type.
@@ -191,6 +230,11 @@ pub async fn fetch(
                      application/epub+zip;q=0.8,application/msword;q=0.7,application/vnd.ms-excel;q=0.7,\
                      application/vnd.ms-powerpoint;q=0.7,application/rtf;q=0.7,text/csv;q=0.7"
                 }
+                Purpose::Api => {
+                    "application/json,application/atom+xml;q=0.9,application/xml;q=0.9,text/xml;q=0.8,text/csv;q=0.8,\
+                     text/plain;q=0.5"
+                }
+                Purpose::Data => "*/*;q=0.1",
             },
         );
         if let Some(e) = etag {
@@ -288,6 +332,8 @@ pub async fn fetch(
                         "application/xml" | "text/xml" | "text/plain" | "application/rss+xml"
                     )
             }
+            Purpose::Api => api_type(&ctype),
+            Purpose::Data => data_type(&ctype),
         };
         if !ok_type {
             return Err(FetchError {
@@ -297,7 +343,8 @@ pub async fn fetch(
         }
         let cap = match purpose {
             Purpose::PageOrDocument if doc_label.is_some() => cfg.max_document_bytes,
-            Purpose::Page | Purpose::PageOrDocument => cfg.max_page_bytes,
+            Purpose::Page | Purpose::PageOrDocument | Purpose::Api => cfg.max_page_bytes,
+            Purpose::Data => cfg.max_document_bytes,
             Purpose::Robots => crate::robots::MAX_ROBOTS_BYTES as u64,
             Purpose::Sitemap => crate::sitemap::MAX_SITEMAP_BYTES,
         };
@@ -347,7 +394,7 @@ pub async fn fetch(
         }
         let bytes = body.len() as u64;
         // A document keeps its raw bytes for the converter; its text body stays empty until conversion.
-        let (text, raw) = if doc_label.is_some() {
+        let (text, raw) = if doc_label.is_some() || purpose == Purpose::Data {
             (String::new(), body)
         } else {
             (String::from_utf8_lossy(&body).into_owned(), Vec::new())

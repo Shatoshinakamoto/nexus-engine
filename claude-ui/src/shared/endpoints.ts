@@ -277,6 +277,14 @@ const CATDB_KEYS = [
   "documents", "categories",
 ];
 
+/** Open library operations the window may run (same list as LIBRARY_OPS in claude-rust core/src/endpoints.rs).
+ *  KNOW-21: `search`, `preview`, `get` and `auto` reach the network only while the runtime's library switch is on. */
+export const LIBRARY_OPS: readonly string[] = ["search", "preview", "get", "learn", "forget", "auto", "stats"];
+const LIBRARY_KEYS = [
+  "op", "source", "id", "query", "page", "per_page", "language", "files", "catdb", "category", "rule", "dry_run",
+];
+const LIBRARY_CONFIG_KEYS = ["enabled", "non_commercial", "accept_share_alike", "gutenberg_mirror", "use_system_proxy"];
+
 /** Site-learning operations the window may run (same list as SITES_OPS in claude-rust core/src/endpoints.rs).
  *  `tick`, `export` and `import` stay CLI/API only (bundles are large; import trusts a publisher). */
 export const SITES_OPS: readonly string[] = [
@@ -615,6 +623,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/open-knowledge/sql-check",
     body: pick(obj(b), ["query"]),
   }),
+  // KNOW-15..21 (Section A-8): the open library. SECURITY: documented keys only (CWE-20, CWE-915) and an allow-list
+  // of operations; the runtime is off until the person turns it on (libraryConfigSet is sensitive), starts every
+  // download from the source's own record (a caller cannot send an item or a link, CWE-345, CWE-918) and checks
+  // every value again.
+  libraryConfig: () => ({ method: "GET", path: "/v1/nexus/library/config" }),
+  libraryConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/library/config", body: pick(obj(b), LIBRARY_CONFIG_KEYS) }),
+  librarySources: () => ({ method: "GET", path: "/v1/nexus/library/sources" }),
+  libraryItems: () => ({ method: "GET", path: "/v1/nexus/library/items" }),
+  libraryOp: (b) => {
+    const o = obj(b);
+    if (typeof o.op !== "string" || !LIBRARY_OPS.includes(o.op)) throw new Error("Invalid library operation");
+    return { method: "POST", path: "/v1/nexus/library/op", body: pick(o, LIBRARY_KEYS) };
+  },
   // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
   sharePack: (b) => ({
     method: "POST",
