@@ -32,6 +32,10 @@
 //! - Politeness: robots.txt (cached 24 h; unreachable = disallow all, retried after 1 h),
 //!   Crawl-delay, `noindex` / `nofollow` (meta and X-Robots-Tag), 429/503 Retry-After back-off.
 //! - CWE-312 / CWE-522: `scrub` removes credential-looking strings before storing.
+//! - CWE-522 / CWE-598 / CWE-532: a link that lets its holder in (token, key, session, signature) is not opened, not
+//!   learned and not written down: the queue, the audit row and the page's final address hold it without its
+//!   parameters (`scope::without_secret`), marked `link_secret`, and the crawl goes on with the other pages.
+//! - CWE-639 / CWE-672: passages are forgotten by number and link, never by a noted number alone.
 //! - OWASP LLM01: page text is stored as reference data; catdb's context block labels it so and
 //!   keeps it out of the instruction channel. Nothing a page says changes what this engine does.
 //! - NIST AU-3: provenance and request audit rows.
@@ -54,7 +58,9 @@ use crate::fetch::{fetch, Purpose};
 use crate::ledger::{HostRow, Ledger, NewSite, PageRow, SiteRow};
 use crate::net::{resolve_checked, Resolver, SystemResolver};
 use crate::robots::Robots;
-use crate::scope::{check_url, default_category, host_string, slug, SiteScope};
+use crate::scope::{
+    check_url, default_category, host_string, link_is_secret, slug, without_secret, SiteScope,
+};
 use crate::scrub::scrub;
 use crate::{now_ms, SiteLearnError, DAY_MS};
 
@@ -413,8 +419,9 @@ impl SiteLearner {
 
     /// Handles a learn request (see the file header for the rules).
     ///
-    /// Errors: `disabled`, `bad_requester`, `bad_name` (catdb), `bad_category`, URL/SSRF codes,
-    /// `quota_exceeded`, `too_many_sites`, `bad_config` (out-of-range overrides).
+    /// Errors: `disabled`, `bad_requester`, `bad_name` (catdb), `bad_category`, URL/SSRF codes, `link_secret` (the link
+    /// carries a token, a key, a session or a signature), `quota_exceeded`, `too_many_sites`, `bad_config` (out-of-range
+    /// overrides).
     pub async fn request(&mut self, req: &LearnRequest) -> Result<RequestOutcome, SiteLearnError> {
         let now = now_ms();
         if !self.cfg.enabled {
@@ -444,7 +451,10 @@ impl SiteLearner {
         {
             return Err(SiteLearnError("quota_exceeded"));
         }
-        let audit_url = normalize_url(&req.url).unwrap_or_else(|_| "invalid".into());
+        // SECURITY: the audit row says which page was asked for, never the secret of its link (CWE-532).
+        let audit_url = normalize_url(&req.url)
+            .map(|u| without_secret(&u))
+            .unwrap_or_else(|_| "invalid".into());
         let result = self.request_inner(req, who, now).await;
         let (site, outcome) = match &result {
             Ok(o) => (Some(outcome_site(o)), outcome_name(o)),
@@ -463,6 +473,11 @@ impl SiteLearner {
         now: i64,
     ) -> Result<RequestOutcome, SiteLearnError> {
         let seed = check_url(&req.url, &self.cfg)?;
+        // SECURITY: refused before the first look-up: a site must not be learned with somebody's personal access, and the
+        // link would stand in the ledger, in every passage and in shared bundles (CWE-522, CWE-598).
+        if link_is_secret(seed.as_str()) {
+            return Err(SiteLearnError("link_secret"));
+        }
         let host = host_string(&seed)?;
         let port = seed
             .port_or_known_default()
@@ -661,19 +676,22 @@ impl SiteLearner {
     /// Removes a site from the ledger; with `forget_passages`, also forgets every passage it
     /// taught from its catdb (exact forget, overwritten on disk) and prunes the site's categories
     /// that are left with no passage. Returns passages forgotten.
+    ///
+    /// The ledger entry goes last: when the store cannot be edited, the call fails, the site is still listed, and the same
+    /// call finishes the work later. A passage that did not come from the site's pages stays (CWE-639).
     pub fn forget_site(
         &mut self,
         site_id: i64,
         forget_passages: bool,
     ) -> Result<usize, SiteLearnError> {
         let s = self.ledger.site(site_id)?;
-        let ids = self.ledger.delete_site(site_id)?;
+        let ids = self.ledger.all_passages(site_id)?;
         let mut n = 0;
         if forget_passages && !ids.is_empty() {
             // NXDB-53: the configured sink (catdb, or an NXDB store).
             let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, &s.catdb)?;
-            for id in ids {
-                match db.forget(id) {
+            for (id, link) in ids {
+                match db.forget(id, &link) {
                     Ok(_) => n += 1,
                     Err(e) if e.0 == "not_found" => {}
                     Err(e) => return Err(e),
@@ -685,6 +703,7 @@ impl SiteLearner {
             let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, &s.catdb)?;
             db.prune_empty(&s.category)?;
         }
+        self.ledger.delete_site(site_id)?;
         Ok(n)
     }
 
@@ -852,6 +871,12 @@ impl SiteLearner {
             self.finish(site_id, now, rep)?;
             return Ok(());
         }
+        // SECURITY: never opened and never learned (CWE-522, CWE-598). Rows of an older version still hold the whole link
+        // and are left as they are; new ones hold it without its secret and come here again with every refresh.
+        if link_is_secret(&link.url) {
+            self.skip_secret_link(&site, &link, rep)?;
+            return Ok(());
+        }
         if link.attempts >= MAX_ATTEMPTS {
             self.ledger.mark(
                 site_id,
@@ -933,7 +958,7 @@ impl SiteLearner {
                 // The site removed a page we learned: forget it too (SL-8 `removed`).
                 if matches!(e.status, Some(404) | Some(410)) {
                     if let Some(p) = &prev {
-                        self.forget_ids(&site.catdb, &p.passage_ids, p.passage_id)?;
+                        self.forget_page(&site.catdb, p)?;
                         self.ledger.remove_page(site_id, &link.url_key)?;
                         self.ledger.record_change(
                             site_id,
@@ -1175,6 +1200,66 @@ impl SiteLearner {
         Ok(())
     }
 
+    /// Marks a queued link that lets its holder in as skipped, with the code `link_secret`.
+    fn skip_secret_link(
+        &self,
+        site: &SiteRow,
+        link: &crate::ledger::QueuedLink,
+        rep: &mut TickReport,
+    ) -> Result<(), SiteLearnError> {
+        self.ledger.mark(
+            site.id,
+            &link.url_key,
+            "skipped",
+            Some("link_secret"),
+            false,
+        )?;
+        rep.skipped += 1;
+        if link.depth == 0 && site.pages_learned == 0 {
+            // The site's own start link, from an older version: its state says why nothing is learned.
+            self.ledger
+                .set_site_status(site.id, "crawling", Some("link_secret"))?;
+        }
+        Ok(())
+    }
+
+    /// Adds a link found on a page or in a sitemap to the queue. A link that lets its holder in gets a row that says so,
+    /// without the secret, and is not opened: one row for a page, however often its token changes.
+    ///
+    /// * `norm`: the normalised link. `kind`: `page` or `sitemap`. `lastmod`: from the sitemap, when it has one.
+    /// * Returns whether the row is new.
+    ///
+    /// Security: CWE-522, CWE-598, CWE-532, CWE-770.
+    fn enqueue_found(
+        &self,
+        site: &SiteRow,
+        norm: &str,
+        depth: i64,
+        now: i64,
+        kind: &str,
+        lastmod: Option<i64>,
+    ) -> Result<bool, SiteLearnError> {
+        let secret = link_is_secret(norm);
+        let shown = without_secret(norm);
+        let key = key_of(&shown);
+        let lastmod = lastmod.filter(|_| !secret);
+        let new = self.ledger.enqueue_kind(
+            site.id,
+            &key,
+            &shown,
+            depth,
+            now,
+            site.generation,
+            kind,
+            lastmod,
+        )?;
+        if secret {
+            self.ledger
+                .mark(site.id, &key, "skipped", Some("link_secret"), false)?;
+        }
+        Ok(new)
+    }
+
     /// Queues one sitemap link if it is on the site's own host and the per-site cap allows.
     fn enqueue_sitemap(
         &self,
@@ -1199,16 +1284,7 @@ impl SiteLearner {
         let Ok(norm) = normalize_url(u.as_str()) else {
             return Ok(false);
         };
-        self.ledger.enqueue_kind(
-            site.id,
-            &key_of(&norm),
-            &norm,
-            0,
-            now,
-            site.generation,
-            "sitemap",
-            None,
-        )
+        self.enqueue_found(site, &norm, 0, now, "sitemap", None)
     }
 
     /// Fetches and reads one sitemap: child sitemaps and in-scope page links (with `<lastmod>`).
@@ -1274,16 +1350,7 @@ impl SiteLearner {
                 let Ok(norm) = normalize_url(u.as_str()) else {
                     continue;
                 };
-                if self.ledger.enqueue_kind(
-                    site.id,
-                    &key_of(&norm),
-                    &norm,
-                    1,
-                    now,
-                    site.generation,
-                    "page",
-                    *lastmod,
-                )? {
+                if self.enqueue_found(site, &norm, 1, now, "page", *lastmod)? {
                     size += 1;
                 }
             }
@@ -1293,15 +1360,10 @@ impl SiteLearner {
         Ok(())
     }
 
-    /// Forgets catdb passages (missing ones ignored).
-    fn forget_ids(
-        &self,
-        catdb: &str,
-        ids: &[i64],
-        first: Option<i64>,
-    ) -> Result<(), SiteLearnError> {
-        let mut all: Vec<i64> = ids.to_vec();
-        all.extend(first);
+    /// Forgets the passages of one learned page (missing ones, and those that did not come from it, are left alone).
+    fn forget_page(&self, catdb: &str, page: &PageRow) -> Result<(), SiteLearnError> {
+        let mut all: Vec<i64> = page.passage_ids.clone();
+        all.extend(page.passage_id);
         all.sort_unstable();
         all.dedup();
         if all.is_empty() {
@@ -1309,7 +1371,7 @@ impl SiteLearner {
         }
         let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, catdb)?;
         for id in all {
-            match db.forget(id) {
+            match db.forget(id, &page.url) {
                 Ok(_) => {}
                 Err(e) if e.0 == "not_found" => {}
                 Err(e) => return Err(e),
@@ -1365,14 +1427,7 @@ impl SiteLearner {
                 let Ok(norm) = normalize_url(next.as_str()) else {
                     continue;
                 };
-                if self.ledger.enqueue(
-                    site.id,
-                    &key_of(&norm),
-                    &norm,
-                    link.depth + 1,
-                    now,
-                    site.generation,
-                )? {
+                if self.enqueue_found(site, &norm, link.depth + 1, now, "page", None)? {
                     size += 1;
                 }
             }
@@ -1380,7 +1435,7 @@ impl SiteLearner {
         if ex.noindex || f.noindex {
             // The site asked not to be indexed: forget any copy learned earlier.
             if let Some(p) = &prev {
-                self.forget_ids(&site.catdb, &p.passage_ids, p.passage_id)?;
+                self.forget_page(&site.catdb, p)?;
                 self.ledger.remove_page(site.id, &link.url_key)?;
                 self.ledger.record_change(
                     site.id,
@@ -1439,6 +1494,10 @@ impl SiteLearner {
             match r {
                 Ok(out) => ids.extend(out),
                 Err(e) if e.0 == "no_tokens" || e.0 == "empty_text" => {}
+                // The store itself refuses this link: the page is skipped, and the round goes on (CWE-835).
+                Err(e) if e.0 == "link_secret" => {
+                    return self.skip_secret_link(site, link, rep);
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -1448,7 +1507,7 @@ impl SiteLearner {
             old.extend(p.passage_id);
             for id in old {
                 if !ids.contains(&id) {
-                    match db.forget(id) {
+                    match db.forget(id, &p.url) {
                         Ok(_) => {}
                         Err(e) if e.0 == "not_found" => {}
                         Err(e) => return Err(e),
@@ -1475,7 +1534,8 @@ impl SiteLearner {
             &link.url_key,
             &PageRow {
                 url: link.url.clone(),
-                final_url: f.final_url.to_string(),
+                // SECURITY: a redirect may have added a session or a token to the address (CWE-598, CWE-532).
+                final_url: without_secret(f.final_url.as_str()),
                 title: title.clone(),
                 fetched_at: now,
                 http_status: f.status as i64,

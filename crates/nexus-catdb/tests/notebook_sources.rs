@@ -104,10 +104,11 @@ fn a_true_list_keeps_its_sources() {
     );
     assert_eq!(
         marks(&a),
+        // Nothing that the model wrote disappears, so the numbers of the list stay readable.
         [
-            ("The gauge shows 1.8 bar.", true),
-            ("The order number is 42137.", true),
-            ("The pump weighs 1,200 kg.", true),
+            ("1. The gauge shows 1.8 bar.", true),
+            ("2. The order number is 42137.", true),
+            ("3. The pump weighs 1,200 kg.", true),
         ]
     );
 }

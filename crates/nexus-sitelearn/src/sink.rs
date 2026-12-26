@@ -18,6 +18,9 @@
 //! - NIST SI-7: every NXDB read goes through the chunk-verified partition reader; an edit is committed by the
 //!   store's own journal (crash-safe).
 //! - CWE-209: `nxdb` error text (it can hold paths) is mapped to fixed codes (`empty_text`, `not_found`, `nxdb`).
+//! - CWE-522 / CWE-598: a store that refuses a link because it lets its holder in answers `link_secret` in both cases, so
+//!   the learner marks the page as skipped instead of failing the round.
+//! - CWE-639: a page's passages are forgotten by their number AND the link they came from ([`PageSink::forget`]).
 //! - OWASP LLM01: page text stays reference data; NXDB's composer labels and neutralises it like catdb.
 //!
 //! Dependencies: nexus-catdb, nexus-nxdb (workspace crates; no new third-party crate).
@@ -39,8 +42,12 @@ pub trait PageSink {
     ) -> Result<Vec<i64>, SiteLearnError>;
     /// Teaches a further part of a page, cited as `source`.
     fn teach(&mut self, category: &str, text: &str, source: &str) -> Result<i64, SiteLearnError>;
-    /// Forgets one passage or document. `not_found` when it is already gone.
-    fn forget(&mut self, id: i64) -> Result<(), SiteLearnError>;
+    /// Forgets one passage or document of the page `link`: the page itself, or a part cited as `link#part-N`.
+    /// `not_found` when it is already gone, and when it came from anywhere else.
+    ///
+    /// Security: the ledger notes only numbers, and a number may belong to another document by now (forgotten by hand, a
+    /// text that somebody else had taught before), so the number alone removes nothing (CWE-639, CWE-672).
+    fn forget(&mut self, id: i64, link: &str) -> Result<(), SiteLearnError>;
     /// Removes `category` and its sub-categories when they hold no passage, plus empty parents
     /// (SL-PC-7: a forgotten site leaves no empty `web/<host>` categories). Returns how many were
     /// removed. Sinks without a category tree (NXDB topics) remove nothing.
@@ -81,6 +88,7 @@ struct CatdbSink(nexus_catdb::CatDb);
 fn catdb_code(e: nexus_catdb::CatDbError) -> SiteLearnError {
     match e.0 {
         "no_tokens" | "empty_text" | "not_found" => SiteLearnError(e.0),
+        "url_credentials" => SiteLearnError("link_secret"),
         _ => e.into(),
     }
 }
@@ -107,8 +115,8 @@ impl PageSink for CatdbSink {
             .map_err(catdb_code)?
             .passage_id)
     }
-    fn forget(&mut self, id: i64) -> Result<(), SiteLearnError> {
-        self.0.forget(id).map(|_| ()).map_err(catdb_code)
+    fn forget(&mut self, id: i64, link: &str) -> Result<(), SiteLearnError> {
+        self.0.forget_from(id, link).map(|_| ()).map_err(catdb_code)
     }
     fn prune_empty(&mut self, category: &str) -> Result<usize, SiteLearnError> {
         // SECURITY: catdb prunes only categories whose subtree holds no passage (fail closed).
@@ -123,7 +131,10 @@ pub struct NxdbSink {
 
 /// Maps an `nxdb` edit error (free text, may hold paths) to a fixed code (CWE-209).
 fn nxdb_code(e: &str) -> SiteLearnError {
-    if e.contains("no words") || e.contains("empty") {
+    // First, because this message names the link's parameter, which can be any word.
+    if e.contains("carries a secret") || e.contains("links with a user name or password") {
+        SiteLearnError("link_secret")
+    } else if e.contains("no words") || e.contains("empty") {
         SiteLearnError("empty_text")
     } else if e.contains("no document with id") {
         SiteLearnError("not_found")
@@ -228,9 +239,12 @@ impl PageSink for NxdbSink {
         let id = r.duplicate_of.unwrap_or(r.id);
         i64::try_from(id).map_err(|_| SiteLearnError("nxdb"))
     }
-    fn forget(&mut self, id: i64) -> Result<(), SiteLearnError> {
+    fn forget(&mut self, id: i64, link: &str) -> Result<(), SiteLearnError> {
         let id = u64::try_from(id).map_err(|_| SiteLearnError("not_found"))?;
-        self.st.forget(id).map(|_| ()).map_err(|e| nxdb_code(&e))
+        self.st
+            .forget_from(id, Some(link))
+            .map(|_| ())
+            .map_err(|e| nxdb_code(&e))
     }
 }
 
@@ -250,6 +264,10 @@ mod tests {
         assert_eq!(nxdb_topic("web/site-test/docs"), "web/site_test/docs");
         assert_eq!(nxdb_code("text has no words").0, "empty_text");
         assert_eq!(nxdb_code("no document with id 9").0, "not_found");
+        assert_eq!(
+            nxdb_code("link carries a secret (empty_token): nothing was stored").0,
+            "link_secret"
+        );
         // Any other text (it may hold a path) becomes the fixed code (CWE-209).
         assert_eq!(
             nxdb_code("cannot open /home/someone/store/router.nxdbr").0,
@@ -300,9 +318,15 @@ mod tests {
             s.teach("web/site-test/docs", "   ", "x").unwrap_err().0,
             "empty_text"
         );
-        s.forget(t).unwrap();
-        assert_eq!(s.forget(t).unwrap_err().0, "not_found");
-        assert_eq!(s.forget(-1).unwrap_err().0, "not_found");
+        let b = "https://site.test/docs/b.html";
+        // Another page's link does not reach it, its own does, once.
+        assert_eq!(
+            s.forget(t, "https://site.test/docs/a.html").unwrap_err().0,
+            "not_found"
+        );
+        s.forget(t, b).unwrap();
+        assert_eq!(s.forget(t, b).unwrap_err().0, "not_found");
+        assert_eq!(s.forget(-1, b).unwrap_err().0, "not_found");
         drop(s);
 
         // Reopening keeps what was learned and does not seed again.

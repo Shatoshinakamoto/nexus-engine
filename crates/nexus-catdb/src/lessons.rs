@@ -600,6 +600,11 @@ fn tool_category(tool: &str) -> String {
 const LESSON_COLS: &str = "signature, tool, shape, status, occurrences, regressions, successes, first_seen, last_seen, \
      fix, fix_source, confidence, summary, (SELECT COUNT(*) FROM lesson_sample s WHERE s.signature = lesson.signature)";
 
+/// The source label of the passage that a lesson teaches. A lesson forgets a passage only when it has this label.
+fn taught_from(sig: &str) -> String {
+    format!("lesson:{sig}")
+}
+
 fn row_to_lesson(r: &rusqlite::Row<'_>) -> rusqlite::Result<Lesson> {
     Ok(Lesson {
         signature: r.get(0)?,
@@ -746,7 +751,8 @@ impl CatDb {
                 )
                 .map_err(sq)?;
                 if let Some(p) = pid {
-                    let _ = self.forget(*p);
+                    // SECURITY: only the lesson's own passage, never what a noted number may mean today (CWE-639).
+                    let _ = self.forget_from(*p, &taught_from(sig));
                 }
                 self.conn()
                     .execute("DELETE FROM lesson WHERE signature = ?1", params![sig])
@@ -975,7 +981,9 @@ impl CatDb {
 
     fn lesson_delete_inner(&mut self, sig: &str, pid: Option<i64>) -> Result<(), CatDbError> {
         if let Some(p) = pid {
-            let _ = self.forget(p); // the passage may already be gone; the lesson row is the source of truth
+            // The passage may already be gone; the lesson row is the source of truth.
+            // SECURITY: only the lesson's own passage, never what a noted number may mean today (CWE-639).
+            let _ = self.forget_from(p, &taught_from(sig));
         }
         self.conn()
             .execute(
@@ -1272,12 +1280,13 @@ impl CatDb {
             None => summary.push_str(" No fix is known yet."),
         }
         if let Some(p) = pid {
-            let _ = self.forget(p);
+            // SECURITY: only the lesson's own passage, never what a noted number may mean today (CWE-639).
+            let _ = self.forget_from(p, &taught_from(sig));
         }
         let new_pid = match self.teach(
             &tool_category(&l.tool),
             &cut(&summary, 16 * 1024),
-            &format!("lesson:{sig}"),
+            &taught_from(sig),
         ) {
             Ok(t) => Some(t.passage_id),
             Err(CatDbError("no_tokens")) => None,

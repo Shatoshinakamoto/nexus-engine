@@ -219,3 +219,102 @@ fn a_changed_link_never_removes_another_document() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn a_passage_is_forgotten_only_for_the_source_it_came_from() {
+    let mut db = CatDb::open(tmp("source")).unwrap();
+    let whole = db.teach("a/b", "rivers and hills", "plum.md").unwrap();
+    let part = db.teach("a/b", "lakes and seas", "plum.md#part-2").unwrap();
+    // Another name, the start of the right name, a name that goes on, and no name at all.
+    for other in ["pear.md", "plum", "plum.md#part-2 x", "plum.md#part-", ""] {
+        assert_eq!(
+            db.forget_from(whole.passage_id, other).unwrap_err().0,
+            "not_found",
+            "{other:?}"
+        );
+    }
+    assert_eq!(
+        db.forget_from(part.passage_id, "plum.md#").unwrap_err().0,
+        "not_found"
+    );
+    assert_eq!(sources(&db), ["plum.md", "plum.md#part-2"]);
+    // The document's name covers its parts.
+    db.forget_from(part.passage_id, "plum.md").unwrap();
+    db.forget_from(whole.passage_id, "plum.md").unwrap();
+    assert!(sources(&db).is_empty());
+}
+
+#[test]
+fn a_damaged_or_used_up_number_note_never_gives_a_number_twice() {
+    let path = tmp("note");
+    let mut db = CatDb::open(&path).unwrap();
+    let a = db.teach("a/b", "rivers", "one").unwrap().passage_id;
+    let b = db.teach("a/b", "hills", "two").unwrap().passage_id;
+    db.forget(b).unwrap();
+    drop(db);
+    let note = |v: &str| {
+        let con = Connection::open(&path).unwrap();
+        let n = con
+            .execute(
+                "UPDATE meta SET value = ?1 WHERE key = 'last_passage_id'",
+                params![v],
+            )
+            .unwrap();
+        assert_eq!(n, 1);
+    };
+    // A note that is no number, or one that is too low: the operation log and the passages still know better.
+    note("not a number");
+    let mut db = CatDb::open(&path).unwrap();
+    let c = db.teach("a/b", "lakes", "three").unwrap().passage_id;
+    assert!(c > b, "{c} {b}");
+    drop(db);
+    note("-5");
+    let mut db = CatDb::open(&path).unwrap();
+    let d = db.teach("a/b", "seas", "four").unwrap().passage_id;
+    assert!(d > c && d > a, "{d} {c}");
+    drop(db);
+    // SECURITY: no number beyond what every JSON reader holds exactly, and no overflow (CWE-190).
+    for v in [i64::MAX.to_string(), (1_i64 << 53).to_string()] {
+        note(&v);
+        let mut db = CatDb::open(&path).unwrap();
+        assert_eq!(
+            db.teach("a/b", "springs", "five").unwrap_err().0,
+            "too_many_passages"
+        );
+        assert_eq!(
+            db.passages(None, 10, 0).unwrap().len(),
+            3,
+            "nothing half done"
+        );
+    }
+}
+
+#[test]
+fn a_link_that_lets_its_holder_in_is_not_remembered() {
+    let path = tmp("secret-link");
+    let token = format!("{}7", "t".repeat(31));
+    let mut db = CatDb::open(&path).unwrap();
+    for link in [
+        format!("https://docs.example.com/plum?access_token={token}"),
+        format!("https://docs.example.com/plum?page=2&sig={token}"),
+        format!("https://someone:{token}@docs.example.com/plum"),
+    ] {
+        let e = db
+            .research_remember(&link, "Plum", "the blue plum", "things/fruit", None)
+            .unwrap_err();
+        assert_eq!(e.0, "url_credentials");
+    }
+    // An ordinary parameter is no secret.
+    db.research_remember(
+        "https://docs.example.com/plum?page=2",
+        "Plum",
+        "the blue plum",
+        "things/fruit",
+        None,
+    )
+    .unwrap();
+    assert_eq!(db.stats().unwrap().research_entries, 1);
+    drop(db);
+    let file = std::fs::read(&path).unwrap();
+    assert!(!file.windows(token.len()).any(|w| w == token.as_bytes()));
+}

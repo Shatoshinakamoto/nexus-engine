@@ -5,8 +5,10 @@
 //! Purpose: the **notebook view** (plan row NTI-107, found by the NTI-65 study): the person picks catdb documents
 //! and/or categories as sources, asks a question, and a LOCAL model answers from those sources only. Citations are
 //! attached by the system, never trusted from the model: a sentence is cited to a shown passage only when that
-//! passage holds all its exact spans (numbers with units, `code`, "quoted text") and at least 60% of its claim
-//! words that the question did not already contain. A sentence no shown passage supports is kept and marked
+//! passage holds all its values (numbers with their units, dates, `code`, "quoted text") and at least 60% of its claim
+//! words that the question did not already contain. The rules are those of an NXDB store (`nexus_nxdb::notebook`), so
+//! the same sentence gets the same mark whichever database the person picked. A sentence no shown passage supports is
+//! kept and marked
 //! "not found in your sources" (shown, not hidden), so a right but loosely worded answer is not lost and the person
 //! sees what is unsupported. An overview (a short summary of the picked sources) can be read aloud by the runtime's
 //! native `/v1/audio/speech` voice.
@@ -31,10 +33,12 @@
 //!   (OWASP LLM01).
 //! - Caps: 32 source picks, 2,000 candidate passages, 2,000-character question, 600-character speech input.
 //!
-//! Dependencies: rusqlite, serde, serde_json, ureq (all already used by this crate; no new crate).
+//! Dependencies: rusqlite, serde, serde_json, ureq (all already used by this crate), and nexus-nxdb for the rules that
+//! read an answer: they are long (numbers, units, dates and lists in many spellings), so there is one copy of them.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
+use nexus_nxdb::notebook as rules;
 use rusqlite::params;
 use serde::Serialize;
 
@@ -53,15 +57,15 @@ pub const MAX_QUESTION: usize = 2000;
 /// Characters of each shown passage put into the prompt.
 pub const PASSAGE_CHARS: usize = 1000;
 /// Longest answer kept from the model (characters).
-pub const MAX_ANSWER_CHARS: usize = 4000;
+pub const MAX_ANSWER_CHARS: usize = rules::MAX_ANSWER_CHARS;
 /// Share of a sentence's claim words a passage must hold to be cited (NTI-65: chosen in sample).
-pub const SUPPORT_SHARE: f64 = 0.6;
+pub const SUPPORT_SHARE: f64 = rules::SUPPORT_SHARE;
 /// Longest text sent to the native voice (its own limit is 600 characters).
 pub const MAX_SPEECH_CHARS: usize = 600;
 /// Largest audio answer read (bytes).
 const MAX_AUDIO_BYTES: u64 = 64 << 20;
-/// The answer a model gives when the sources do not hold the answer.
-pub const REFUSAL: &str = "Not in the sources.";
+/// The answer a model gives when the sources do not hold the answer (asked for in [`prompt`], known to the rules).
+pub const REFUSAL: &str = rules::REFUSAL;
 
 /// What the person picked: whole documents (by the name they were taught under) and/or category sub-trees.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -190,153 +194,64 @@ pub fn words(text: &str) -> Vec<String> {
     out
 }
 
-/// Exact spans a supporting passage must contain: `code`, "quoted text", and numbers with an optional unit.
+/// The values that a supporting passage must hold: `code`, "quoted text", numbers with their sign and unit, dates and
+/// clock times, and names with a digit in them. A passage holds a number only as a whole number of its own: "4213" is
+/// not in "42137", and "200 kg" is not in "1,200 kg".
 pub fn exact_spans(sentence: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for (open, close) in [('`', '`'), ('"', '"'), ('\u{201c}', '\u{201d}')] {
-        let mut rest = sentence;
-        while let Some(a) = rest.find(open) {
-            let after = &rest[a + open.len_utf8()..];
-            let Some(b) = after.find(close) else { break };
-            let span = after[..b].trim();
-            if !span.is_empty() {
-                out.push(span.to_lowercase());
-            }
-            rest = &after[b + close.len_utf8()..];
-        }
-    }
-    let chars: Vec<char> = sentence.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        let starts = chars[i].is_ascii_digit() && (i == 0 || !chars[i - 1].is_alphanumeric());
-        if !starts {
-            i += 1;
-            continue;
-        }
-        let mut j = i;
-        while j < chars.len()
-            && (chars[j].is_ascii_digit()
-                || ((chars[j] == ',' || chars[j] == '.')
-                    && chars.get(j + 1).is_some_and(|c| c.is_ascii_digit())))
-        {
-            j += 1;
-        }
-        let mut span: String = chars[i..j].iter().collect();
-        // An optional unit right after the number ("32 KiB", "45%").
-        let tail: String = chars[j..chars.len().min(j + 5)].iter().collect();
-        for unit in [" KiB", " MiB", " GiB", "KiB", "MiB", "GiB", "%"] {
-            if tail.starts_with(unit)
-                && !tail[unit.len()..].starts_with(|c: char| c.is_alphanumeric())
-            {
-                span.push_str(unit);
-                j += unit.chars().count();
-                break;
-            }
-        }
-        out.push(span.to_lowercase());
-        i = j.max(i + 1);
-    }
-    out
+    rules::exact_spans(sentence)
 }
 
-/// Splits an answer into sentences at `.`, `!`, `?` or `]` followed by space and a capital, a quote, a backtick or
-/// `(`; model labels such as `[S1]` are removed first.
+/// Splits an answer into sentences: at `.`, `!` or `?` followed by space and a capital, a quote, a backtick or `(`, and
+/// at a line break; model labels such as `[S1]` are removed first.
 pub fn split_sentences(answer: &str) -> Vec<String> {
-    let clean = strip_labels(answer);
-    let chars: Vec<char> = clean.chars().collect();
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        cur.push(c);
-        if matches!(c, '.' | '!' | '?') && chars.get(i + 1).is_some_and(|n| n.is_whitespace()) {
-            let mut k = i + 1;
-            while k < chars.len() && chars[k].is_whitespace() {
-                k += 1;
-            }
-            if chars
-                .get(k)
-                .is_some_and(|n| n.is_uppercase() || matches!(n, '`' | '"' | '(' | '\u{201c}'))
-            {
-                out.push(cur.trim().to_string());
-                cur.clear();
-                i = k;
-                continue;
-            }
-        }
-        i += 1;
-    }
-    if !cur.trim().is_empty() {
-        out.push(cur.trim().to_string());
-    }
-    out.retain(|s| !s.is_empty());
-    out
+    rules::split_sentences(answer)
 }
 
-/// Removes `[S1]`-style labels (any digits) the model wrote; they are never trusted.
-fn strip_labels(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(a) = rest.find("[S") {
-        let after = &rest[a + 2..];
-        let digits = after.bytes().take_while(u8::is_ascii_digit).count();
-        if digits > 0 && after[digits..].starts_with(']') {
-            out.push_str(rest[..a].trim_end_matches(' '));
-            rest = &after[digits + 1..];
-        } else {
-            out.push_str(&rest[..a + 2]);
-            rest = after;
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-/// System-side attribution (NTI-65 "attributed" mode, kept unchanged except that unsupported sentences are kept
-/// and marked): returns each sentence with the best supporting shown passage, if any.
-pub fn attribute(answer: &str, shown: &[ShownPassage], question: &str) -> Vec<AnswerSentence> {
-    let qwords: HashSet<String> = words(question).into_iter().collect();
-    let passages: Vec<(String, HashSet<String>)> = shown
+/// The shown passages as the rules take them. The number is the place in `shown`, so that a mark leads back to its
+/// passage whatever number or label the passage has here.
+fn as_rules(shown: &[ShownPassage]) -> Vec<rules::ShownPassage> {
+    shown
         .iter()
-        .map(|p| (p.text.to_lowercase(), words(&p.text).into_iter().collect()))
-        .collect();
-    let mut out = Vec::new();
-    for sent in split_sentences(answer) {
-        if sent.to_lowercase().contains("not in the sources") {
-            continue;
-        }
-        let exact = exact_spans(&sent);
-        let claim: HashSet<String> = words(&sent)
-            .into_iter()
-            .filter(|w| !qwords.contains(w))
-            .collect();
-        let mut best: Option<(usize, f64)> = None;
-        for (i, (lower, pw)) in passages.iter().enumerate() {
-            if !exact.iter().all(|e| lower.contains(e.as_str())) {
-                continue;
+        .enumerate()
+        .map(|(i, p)| rules::ShownPassage {
+            label: p.label.clone(),
+            id: i as u64,
+            source: p.source.clone(),
+            topic: p.category.clone(),
+            // A catdb has no partitions; the rules do not read this.
+            partition_root: String::new(),
+            text: p.text.clone(),
+        })
+        .collect()
+}
+
+/// The marked sentences with the passage numbers of this database.
+fn from_rules(
+    sentences: Vec<rules::AnswerSentence>,
+    shown: &[ShownPassage],
+) -> Vec<AnswerSentence> {
+    sentences
+        .into_iter()
+        .map(|s| {
+            let passage = s
+                .passage_id
+                .and_then(|i| shown.get(usize::try_from(i).ok()?));
+            AnswerSentence {
+                text: s.text,
+                cite: passage.map(|p| p.label.clone()),
+                passage_id: passage.map(|p| p.id),
             }
-            let share = if claim.is_empty() {
-                if exact.is_empty() {
-                    0.0
-                } else {
-                    1.0
-                }
-            } else {
-                claim.iter().filter(|w| pw.contains(*w)).count() as f64 / claim.len() as f64
-            };
-            if best.is_none_or(|(_, b)| share > b) {
-                best = Some((i, share));
-            }
-        }
-        let cited = best.filter(|&(_, s)| s >= SUPPORT_SHARE).map(|(i, _)| i);
-        out.push(AnswerSentence {
-            text: sent,
-            cite: cited.map(|i| shown[i].label.clone()),
-            passage_id: cited.map(|i| shown[i].id),
-        });
-    }
-    out
+        })
+        .collect()
+}
+
+/// System-side attribution: returns each sentence with the best supporting shown passage, if any. A sentence that no
+/// passage supports is kept without a mark; only a bare refusal is left out, so a claim that also says "not in the
+/// sources" still shows.
+///
+/// Security: the only place a citation is made (OWASP LLM09); see `nexus_nxdb::notebook::attribute` for the rules.
+pub fn attribute(answer: &str, shown: &[ShownPassage], question: &str) -> Vec<AnswerSentence> {
+    from_rules(rules::attribute(answer, &as_rules(shown), question), shown)
 }
 
 /// Words for ranking (NTI-148): [`words`] plus the parts of hyphen and underscore words, so a question about "section"
@@ -418,15 +333,6 @@ pub fn prompt(question: &str, shown: &[ShownPassage]) -> String {
          \n\nPASSAGES:\n{}\n\nQUESTION: {question}\nANSWER:",
         ps.join("\n\n")
     )
-}
-
-/// Control characters (other than newline and tab) removed, length capped.
-fn clean_answer(text: &str) -> String {
-    text.chars()
-        .filter(|c| !c.is_control() || *c == '\n' || *c == '\t')
-        .take(MAX_ANSWER_CHARS)
-        .collect::<String>()
-        .replace(['\n', '\t'], " ")
 }
 
 impl CatDb {
@@ -570,14 +476,14 @@ impl CatDb {
 }
 
 /// The question an overview asks.
-pub const OVERVIEW_QUESTION: &str =
-    "Give a short overview of what these sources say, in 3 to 5 sentences.";
+pub const OVERVIEW_QUESTION: &str = rules::OVERVIEW_QUESTION;
 
 /// The model half of an answer: asks the local model about the prepared (shown) passages and attaches system
 /// citations. Needs no database. Nothing shown means a refusal without a model call.
 ///
-/// Security: the model's answer is untrusted; it is cleaned ([`clean_answer`]) and every citation comes from
-/// [`attribute`], never from the model (OWASP LLM09).
+/// Security: the model's answer is untrusted: control characters and characters that nobody sees are removed, its
+/// length is capped, and every citation comes from the rules of [`attribute`], never from the model (OWASP LLM09,
+/// CWE-117, CWE-150, CWE-400).
 pub fn notebook_finish(
     mut ans: NotebookAnswer,
     chat: &dyn Summarizer,
@@ -585,102 +491,32 @@ pub fn notebook_finish(
     if ans.shown.is_empty() {
         return Ok(ans);
     }
-    let raw = clean_answer(&chat.complete(&prompt(&ans.question, &ans.shown))?);
-    ans.sentences = attribute(&raw, &ans.shown, &ans.question);
-    ans.refused = ans.sentences.is_empty();
+    let raw = chat.complete(&prompt(&ans.question, &ans.shown))?;
+    let judged = rules::finish(
+        rules::NotebookAnswer {
+            question: ans.question.clone(),
+            refused: true,
+            sentences: Vec::new(),
+            shown: as_rules(&ans.shown),
+            shown_digest: String::new(),
+            model: ans.model.clone(),
+            partitions_unreadable: 0,
+        },
+        &raw,
+    );
+    ans.sentences = from_rules(judged.sentences, &ans.shown);
+    ans.refused = judged.refused;
     Ok(ans)
 }
 
-/// The part of a long passage shown to the model (NTI-146). A passage over `max` chars used to be cut at its start, so
-/// the sentence holding the asked number or name could be dropped although the right passage was picked. Now the
-/// window is built around the sentence that shares the most words with the question (a number or a code word the
-/// question names counts double), keeps a leading heading line, and stays in the original order. A short passage is
-/// returned unchanged; with no overlap the start is kept (the old behaviour).
+/// The part of a long passage shown to the model (NTI-146): built around the sentence that shares the most telling words
+/// with the question, with a leading heading line, in the original order. A passage of at most `max` characters is
+/// returned unchanged; with no shared word the start is kept, cut at a word.
 ///
-/// Security: pure string work on already-stored text, output capped at `max` chars (CWE-400); no new text is made.
+/// Security: pure string work on already-stored text, output capped at `max` characters (CWE-400); no new text is made,
+/// and a number is never cut in two (a piece of it would be shown to the model as a number of its own).
 pub fn window(text: &str, query: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text.to_string();
-    }
-    // Segments: lines, then sentences inside a line (split after ". ", "! ", "? ").
-    let mut segs: Vec<&str> = Vec::new();
-    for line in text.split_inclusive('\n') {
-        let mut start = 0;
-        let b = line.as_bytes();
-        for i in 0..b.len().saturating_sub(1) {
-            if matches!(b[i], b'.' | b'!' | b'?') && b[i + 1] == b' ' {
-                segs.push(&line[start..=i + 1]);
-                start = i + 2;
-            }
-        }
-        if start < line.len() {
-            segs.push(&line[start..]);
-        }
-    }
-    let q = words(query);
-    let score = |seg: &str| -> usize {
-        let w = words(seg);
-        q.iter()
-            .filter(|x| w.contains(x))
-            .map(|x| {
-                if x.chars().any(|c| c.is_ascii_digit()) {
-                    2
-                } else {
-                    1
-                }
-            })
-            .sum()
-    };
-    let (best, top) = segs
-        .iter()
-        .enumerate()
-        .map(|(i, s)| (i, score(s)))
-        .fold((0, 0), |a, b| if b.1 > a.1 { b } else { a });
-    if top == 0 {
-        return text.chars().take(max).collect();
-    }
-    let heading = segs
-        .first()
-        .filter(|s| s.trim_start().starts_with('#') && best > 0)
-        .copied();
-    let mut budget = max.saturating_sub(heading.map_or(0, |h| h.chars().count()));
-    let (mut lo, mut hi) = (best, best + 1);
-    let len = |i: usize| segs[i].chars().count();
-    if len(best) > budget {
-        let cut: String = segs[best].chars().take(budget).collect();
-        return format!("{}{cut}", heading.unwrap_or(""));
-    }
-    budget -= len(best);
-    loop {
-        let before = if lo > 0 && !(heading.is_some() && lo == 1) {
-            Some(lo - 1)
-        } else {
-            None
-        };
-        let after = if hi < segs.len() { Some(hi) } else { None };
-        match (before, after) {
-            (Some(b), Some(a))
-                if len(a) <= budget && (len(b) > budget || score(segs[a]) >= score(segs[b])) =>
-            {
-                budget -= len(a);
-                hi += 1;
-            }
-            (Some(b), _) if len(b) <= budget => {
-                budget -= len(b);
-                lo -= 1;
-            }
-            (_, Some(a)) if len(a) <= budget => {
-                budget -= len(a);
-                hi += 1;
-            }
-            _ => break,
-        }
-    }
-    let body: String = segs[lo..hi].concat();
-    match heading {
-        Some(h) if lo > 0 => format!("{h}{body}"),
-        _ => body,
-    }
+    rules::window(text, query, max)
 }
 
 /// Builds the shown passages (labels `S1`..) from candidate indexes.
@@ -831,7 +667,7 @@ mod tests {
         );
         assert_eq!(
             exact_spans("It takes 32 KiB and `--allow-write`."),
-            vec!["--allow-write", "32 kib"]
+            vec!["--allow-write", "32 KiB"]
         );
         assert_eq!(
             exact_spans("About 45% of \"quoted words\"."),
@@ -1020,7 +856,12 @@ mod tests {
         // Short text and no-overlap questions behave as before.
         assert_eq!(window("short text", "anything", 1000), "short text");
         let w2 = window(&text, "zebra", 1000);
-        assert_eq!(w2, text.chars().take(1000).collect::<String>());
+        assert!(text.starts_with(&w2) && (900..=1000).contains(&w2.chars().count()));
+        // The cut is between two words, so that no number is shown by half.
+        assert!(
+            text[w2.len()..].starts_with(' ') || w2.ends_with(' '),
+            "{w2:?}"
+        );
     }
 
     #[test]

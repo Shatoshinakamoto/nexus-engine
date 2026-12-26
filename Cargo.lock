@@ -5193,6 +5193,7 @@ dependencies = [
  "hex",
  "memmap2",
  "nexus-codescan",
+ "nexus-nxdb",
  "nexus-pq-sign",
  "nexus-redact",
  "ring",
