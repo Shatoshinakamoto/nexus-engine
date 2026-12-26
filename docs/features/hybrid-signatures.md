@@ -83,8 +83,8 @@ list, then the format's own content checks (scope, caps, Merkle root, consent re
 | A freshly forged v1 file | `NEXUS_REQUIRE_PQ=1` refuses every v1 signature (`pq_required`); unknown values of the switch count as on | CWE-636, NIST SC-13 |
 | Replaying a signature in another format | The domain label is inside the signed message | CWE-347 |
 | Oversized or odd input reaching the libraries | Exact lengths and lowercase hex checked before decoding; strict `deny_unknown_fields` everywhere | CWE-20, CWE-400 |
-| Stolen or swapped private key | ML-DSA-65 key files are created owner-only (0600, or a protected owner-only DACL on Windows) before any key byte is written, never overwritten; a key others can read or replace is refused (`bad_key`), not re-locked | CWE-732, CWE-367, NIST SC-12 |
-| Error text leaking key material | Fixed codes only (`bad_bundle`, `bad_archive`, `bad_pack`, `pq_required`, `bad_key`) | CWE-209, CWE-532 |
+| Stolen or swapped private key | ML-DSA-65 key files are created owner-only (0600, or a protected owner-only DACL on Windows) before any key byte is written, never overwritten; a key that others can read or replace is refused and not re-locked: ML-DSA-65 keys with `bad_key`, the Ed25519 keys of catdb, sitelearn and embodb with `key_not_private` (since 2026-12-26 on Unix and on Windows) | CWE-732, CWE-367, NIST SC-12 |
+| Error text leaking key material | Fixed codes only (`bad_bundle`, `bad_archive`, `bad_pack`, `pq_required`, `bad_key`, `key_not_private`) | CWE-209, CWE-532 |
 | Unsigned archive passed off as signed | pq fields without an Ed25519 signature are refused; unsigned archives are refused whenever trusted keys are given (unchanged) | CWE-345 |
 
 A signature proves who published a file, not that its content is right: every format keeps its own content checks.
@@ -161,6 +161,8 @@ No new crate entered Cargo.lock: `nexus-pq-sign` is a workspace crate built from
 |---|---|---|
 | `pq_required` | `NEXUS_REQUIRE_PQ` is on and the file is v1 | Ask the publisher to export again with an upgraded NEXUS, or turn the switch off for this import |
 | `bad_key` on export | `*-mldsa65.pk8` is damaged, owned by another account, or readable by others | Check its owner and mode (`chmod 600`); a damaged key is never replaced automatically: move it away only if you accept a new publisher identity |
+| `key_not_private` | Another account can read or change the Ed25519 key (`lessons-signing.key`, `sitelearn-signing.key`, `embodb-signing.key`), or owns it | Treat it as copied: move it away, a new one is made at the next export, and tell the nodes that trust you the new key. Only if you are sure that nobody used the access, lock it: Unix `chmod 600 KEY`, Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"` |
+| `pq_required` for an update file (`.nxu`) of your own | It was written before 2026-12-26 by a job of the runtime server or the desktop, or with `--classical` | Sign the adapter again with [`nexus-runtime update sign`](../commands/update.md#update-sign), or train or combine again. For an update of somebody else ask its publisher |
 | `bad_bundle` / `bad_pack` from an old node | Old builds refuse the new envelope fields | Upgrade the receiving node |
 | `bad_archive` after editing an archive header | Any change to the envelope breaks one of the signatures | Seal the archive again |
 

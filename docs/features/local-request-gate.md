@@ -92,7 +92,7 @@ Who sends the token then:
 | Caller | Where the token goes |
 |---|---|
 | NEXUS Desktop with a proxy that you started | Settings › Keys, under the name `nexus_workflow_token`. The app adds it to every call to the proxy. A proxy that the app starts has no token and needs none. |
-| `nexus agent --tools URL` | `NEXUS_TOOLS_KEY` ([page](../commands/nexus.md)) |
+| `nexus --tools URL` | `NEXUS_TOOLS_KEY` ([page](../commands/nexus.md)) |
 | Your own scripts | `Authorization: Bearer ...` or `X-Nexus-Management-Token: ...` |
 
 ## 5. Dependencies

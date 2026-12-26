@@ -24,7 +24,7 @@
 //     0600 on Unix, a DACL for the current user on Windows) in an owner-only folder,
 //     created atomically (temp folder + rename), never logged, never returned by a
 //     route. Only the certificate chain is public. An existing key that another account can
-//     read or change is refused (`c2pa-key-not-private`), like every other signing key.
+//     read or change is refused (`c2pa-key-not-private`), like the update and media signing keys.
 //   - CWE-295: the certificate is a LOCAL installation identity (own root + end
 //     entity with the C2PA-required key usage digitalSignature and EKU
 //     emailProtection). Validators therefore report it as untrusted

@@ -1,21 +1,21 @@
-## 2026-12-26 — Lean checker: a solution can no longer change what a statement means
+## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning
 - **Type:** patch
-- **CVE / CWE / advisory:** none; CWE-345, CWE-697; NIST SP 800-53 SI-7
+- **CVE / CWE / advisory:** none; CWE-345, CWE-697, CWE-502, CWE-427; NIST SP 800-53 SI-7
 - **Severity:** own estimate, not an official score: CVSS 3.1 5.5 (AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:N). No EPSS and no KEV entry, because there is no CVE.
 - **Affected:** `claude-rust/core/src/lean/NexusLeanCheck.lean`, `claude-rust/core/src/lean_check.rs` (`nexus-lean-check/1`)
-- **What changed:** the checker compared theorems and definitions and passed over inductive types, structures, constructors and recursors. A solution could keep the words of the task, give a type of the task another meaning, prove the easier theorem and pass. The checker now follows every name that a statement speaks of, through definitions, types, constructors, private names and helper names, and compares each one. A name that belongs to a library must come from that library. A solution without the base library is refused. A line of the script that the program does not know counts as a refusal.
-- **Why it is secure now:** a pass needs the same statement and the same meaning of every word in it, checked on the compiled terms and not on the text (SI-7). The kernel still re-checks everything that the solution adds.
-- **Residual risk:** the versions of the libraries are those of the installed Lean; a changed library on the disk is not noticed. The verdict says nothing about whether the task states what a person meant.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md) with Lean 4.22.0: seven attacks refused, unchanged tasks with own types passed.
+- **What changed:** (1) The checker compared theorems and definitions and passed over inductive types, structures, constructors and recursors. A solution could keep the words of the task, give a type of the task another meaning, prove the easier theorem and pass. The checker now follows every name that a statement speaks of, through definitions, types, constructors, private names and helper names, and compares each one. A name that belongs to a library must come from that library. (2) The checker opened the compiled file that the solution's own program run had written, and Lean's kernel believes some notes inside such a file. The compiled file is now turned into plain text in a run of its own, and the kernel run builds every term from the text. (3) An import by path could load a compiled file of the solution; only plain module names are accepted. (4) A statement whose name begins with an underscore was not asked for, and an `example` cannot be; the first is now a task like any other, the second is refused with its line. (5) A solution without the base library is refused, and a line of the script that the program does not know counts as a refusal.
+- **Why it is secure now:** a pass needs the same statement and the same meaning of every word in it, compared on terms that the checker made itself (SI-7). The kernel checks everything that the solution adds.
+- **Residual risk:** `lean`, its libraries and the folders that the person adds are trusted as found. The run that turns the solution's compiled file into text loads that file, and only the sandbox holds a file that attacks Lean's loader; with `--sandbox off` nothing does. The verdict says nothing about whether the task states what a person meant. Receipts of older versions (`nexus-lean-check/1`) should be checked again.
+- **Verification:** [`EVIDENCE_DESKTOP`](../HistoryTest/runs/EVIDENCE_DESKTOP/RUN.md) with Lean 4.22.0: changed meanings, forged compiled files, imports by path and hidden open statements refused, unchanged tasks with own types passed.
 
-## 2026-12-26 — Commands and three routes went around the content check
+## 2026-12-26 — Commands and some routes went around the content check
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-693; NIST SP 800-53 AC-3, SI-10
 - **Severity:** not scored; it needs a person at the command line or a caller with the management token.
-- **Affected:** `crates/nexus-runtime/src/{main.rs,media_stream_gate.rs,repro_route.rs,xiv_growth.rs,xiv_routes4.rs}`
-- **What changed:** `nexus-runtime run` and `sweep`, the capsule route and two harvest routes ran a model without the check that every chat of the server passes. They now use the same gate, the same locked child-safety rule and the same start-up switch. The question is checked before the model is loaded, the answer before it is printed, returned or stored.
+- **Affected:** `crates/nexus-runtime/src/{main.rs,media_stream_gate.rs,sweep_exec.rs,p2pg_stage.rs,distil_job.rs,repro_route.rs,xiv_growth.rs,xiv_routes4.rs,fourth_mode_xiv_api.rs,unx_routes.rs,server/desktop_task_routes.rs}`
+- **What changed:** `nexus-runtime run`, `sweep`, `bench`, `stage` (head), `distil` and `distil-auto`, and in the server the token debugger, the wire stream, the replay capsule, the GPU benchmark, text recognition and the harvest and lesson routes gave out text of a model without the check that every chat passes. They now use the same gate, the same locked child-safety rule and the same start-up switch. The question is checked before the model is loaded, the answer before it is printed, returned, stored or learned from.
 - **Why it is secure now:** one gate object (`LocalTextGate`) carries the rules of the server into the commands, so they cannot differ.
-- **Residual risk:** the check is a word screen with optional classifier models; the [page](features/child-safety-broad-screen.md) lists what it cannot see and which measuring commands show no text and are not checked.
+- **Residual risk:** the check is a word screen with optional classifier models. A command takes the classifier models from the folder beside the model file or from `./models/safety`, and does not know a switch that was changed while a server runs. The [page](features/child-safety-broad-screen.md) lists what the check cannot see and which routes and commands give no text and are not checked.
 - **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
 
 ## 2026-12-26 — Two signatures are asked for everywhere once a person asks for them
@@ -24,28 +24,28 @@
 - **Severity:** not scored; `NEXUS_REQUIRE_PQ` is off by default, and the Ed25519 signature was always checked.
 - **Affected:** `crates/nexus-runtime/src/{nxu.rs,main.rs}`
 - **What changed:** `NEXUS_REQUIRE_PQ=1` was read for every signed format except `.nxu` updates. The rule is now read in the one constructor that every check of an update goes through, and the option of `update verify` can add to it and not take it away. Any value that is not a clear "off" counts as on.
-- **Why it is secure now:** no command, route or inbox can forget the switch, because none of them reads it.
+- **Why it is secure now:** no command, route or inbox can forget the switch, because none of them reads it. A sender is not punished for an update that only your own switch refuses, so the switch cannot be used to push honest senders out.
 - **Residual risk:** older updates with one signature are refused while the switch is on. That is the purpose of the switch, and the [page](features/hybrid-signatures.md) says how to sign again.
 - **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
 
 ## 2026-12-26 — Key files that others can read are refused, and logs and workspaces are private
 - **Type:** hardening
-- **CVE / CWE / advisory:** none; CWE-732, CWE-276, CWE-345; NIST SP 800-53 AC-6, SC-12
+- **CVE / CWE / advisory:** none; CWE-732, CWE-276, CWE-345, CWE-59, CWE-367; NIST SP 800-53 AC-6, SC-12
 - **Severity:** own estimate, not an official score: CVSS 3.1 3.3 (AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) for the event log that every account of the computer could read. No EPSS and no KEV entry, because there is no CVE.
-- **Affected:** `crates/nexus-pq-sign/src/key_file.rs`, `crates/nexus-swarm/src/identity.rs`, `crates/nexus-runtime/src/{tenancy.rs,c2pa_manifest.rs,diagnostics_store.rs,xiv_routes2.rs,swarm_node.rs}`, `crates/nexus-embodb/src/{vault.rs,pack.rs}`
-- **What changed:** (1) An existing node identity, tenancy key, Content Credentials key or agent key safe key is used only when no other account can read or change it; the refusal has a name of its own. (2) `diagnostics.jsonl` and the workspaces folder are made for their owner only, and files of older versions are tightened at the start.
+- **Affected:** `crates/nexus-pq-sign/src/{key_file.rs,winacl.rs}`, `crates/nexus-swarm/src/identity.rs`, `crates/nexus-runtime/src/{tenancy.rs,c2pa_manifest.rs,diagnostics_store.rs,xiv_routes2.rs,swarm_node.rs}`, `crates/nexus-embodb/src/{vault.rs,pack.rs}`, `crates/nexus-catdb/src/lesson_bundle.rs`, `crates/nexus-sitelearn/src/bundle.rs`
+- **What changed:** (1) An existing node identity, tenancy key, Content Credentials key, agent key safe key or signing key of catdb, sitelearn or embodb is used only when no other account can read or change it; the refusal has a name of its own. Before, Windows locked such a file again without a word, and catdb and sitelearn did not look at all on Unix. The tenancy key is checked before its folder is made private, so the repair cannot hide that the key was open. (2) `diagnostics.jsonl` and the workspaces folder are made for their owner only. What an older version left open is tightened when it is used next: the log at the start of the server, the folder at the next `workspaces/create`. (3) The log is opened without following a link, and owner and rights are checked on the open file; on Windows a folder that belongs to another account is refused, and rights that a folder only passes on to new files count too.
 - **Why it is secure now:** a key that was open may have been copied, so the person learns of it (SC-12). A log holds no key, so its rights are repaired (AC-6). Both rules live in `key_file.rs`, on Unix with mode bits and on Windows with the access list.
-- **Residual risk:** an administrator can read every file. On a file system without rights the check sees what the system reports.
+- **Residual risk:** a workspaces folder of an older version stays open until the next workspace is made. An administrator can read every file. On a file system without rights the check sees what the system reports.
 - **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md). Windows: compiled, not run yet.
 
-## 2026-12-26 — Chats go to another computer over HTTPS, unless the person asks for plain HTTP by name
+## 2026-12-26 — The proxy's model servers on another computer: HTTPS, unless the person asks for plain HTTP by name
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-319, CWE-601, CWE-918; NIST SP 800-53 SC-8, SC-7
 - **Severity:** own estimate, not an official score: CVSS 3.1 7.4 (AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N), only with `NEXUS_ALLOW_REMOTE_OLLAMA=1` and an address that begins with `http:`. The default allows this computer only. No EPSS and no KEV entry, because there is no CVE.
 - **Affected:** `crates/nexus-proxy/src/{engine_registry.rs,server.rs,main.rs}`, `docker-compose.yml`
-- **What changed:** the switch spoke of HTTPS hosts and accepted plain HTTP. It now means HTTPS, and plain HTTP to another computer needs the value `plain-http`. An unknown value allows nothing. Redirects of a model server are not followed. Ollama, the runtime and every registered engine go through one rule.
+- **What changed:** the switch spoke of HTTPS hosts and accepted plain HTTP. It now means HTTPS, and plain HTTP to another computer needs the value `plain-http`. An unknown value allows nothing. A redirect of a model server is not followed; the chat ends with an error (502). Ollama, the runtime and every registered engine go through one rule.
 - **Why it is secure now:** questions, answers and an engine's token do not cross a network in the clear without a word that says so (SC-8), and a server at an allowed address cannot send a chat on to a third computer (CWE-601).
-- **Residual risk:** with `plain-http` everyone on the way can read and change the chats. The compose file sets it for its private network between two containers.
+- **Residual risk:** with `plain-http` everyone on the way can read and change the chats. The compose file sets it only for its own `ollama` container; with an address of your own the proxy does not start until you choose. Two places have rules of their own: a provider address in the 9router settings may be plain HTTP, because you enter it yourself, and `scripts/media-mcp-server.mjs` accepts a runtime on another computer with `NEXUS_MEDIA_ALLOW_REMOTE=true`, also over plain HTTP.
 - **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
 
 ## 2026-12-26 — Agent key safe: the rules of a key are sealed with the key
@@ -54,18 +54,28 @@
 - **Severity:** own estimate, not an official score: CVSS 3.1 5.0 (AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N). No EPSS and no KEV entry, because there is no CVE.
 - **Affected:** `crates/nexus-embodb/src/{vault.rs,bin/nexus_embodb.rs}`
 - **What changed:** the secret was encrypted, and its rules (allowed targets, ask first, uses per day) stood beside it without protection. A program that could write the file, but not read the key, could widen what an agent may use. The rules and the name are now part of what the encryption authenticates, so a changed rule makes the secret unreadable (`crypto`).
-- **Why it is secure now:** AES-256-GCM checks the rules on every use, before the secret leaves the store (SI-7). Rows of older versions carry no such seal and are refused until the person states their rules once with `vault-rules`.
-- **Residual risk:** the log of uses is not sealed, so a program that can write the file can set the count of uses per day back. A whole older copy of the file can be put back. Who can read the key file can do everything.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md): each rule, the name and a swapped row are tried.
+- **Why it is secure now:** AES-256-GCM checks the rules on every use, before the secret leaves the store (SI-7). Rows of older versions carry no such seal and are refused until the person states their rules once with `vault-rules`, which shows the old rules and does not drop "ask first" or raise the daily limit without `--loosen`. A row that somebody changed no longer hides the others in `vault-list`, and `vault-scan` fails when it could not look for a value (CWE-636).
+- **Residual risk:** the log of uses is not sealed, so a program that can write the file can set the count of uses per day back. An older state can be put back, the whole file or a single row with the value and the rules it had then. Who can read the key file can do everything.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md): each rule, the name, a swapped row and an unreadable row are tried.
+
+## 2026-12-26 — The free-space floor also holds for a bare file name, and a full drive keeps the training inbox
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400, CWE-459; NIST SP 800-53 SC-5
+- **Severity:** own estimate, not an official score: CVSS 3.1 3.3 (AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L). No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-ollama/src/write_guard.rs`, `crates/nexus-runtime/src/{nxu.rs,growth_limits.rs,network_training.rs}`
+- **What changed:** (1) Before a large file is written, the program checks that enough space stays free on the drive. An output without a folder (`--out model.nxu`) has the empty path as its folder, the system gave no figure for it, and the check was passed over. The empty path now means the current folder, in the one function that every check asks. (2) Updates that the training network brings were written without this check. They now ask it one at a time, before a file is made. When the space is short, the round stops with `drive_full`, and the waiting updates, the list and the files stay as they were.
+- **Why it is secure now:** a job cannot fill the drive because of the way its output is named, nor because others send many updates (SC-5).
+- **Residual risk:** the figure is taken before and between writes, so another program can still use the space in the meantime. On a system that reports no free space the check of a job is skipped, as before.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
 
 ## 2026-12-26 — The search names every site it asks, and the diagnostic report leaves values out
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-359, CWE-200, CWE-532, CWE-598; NIST SP 800-53 SI-11
 - **Severity:** not scored; both need an action of the person.
-- **Affected:** `claude-ui/src/views/{Settings.tsx,Setup.tsx,Help.tsx}`, `claude-ui/src/components/ModelDiscover.tsx`, `claude-ui/src/lib/hubModels.ts`, `claude-rust/core/src/diagnostics.rs`
-- **What changed:** (1) The text beside "Search model catalogs" named two sites, and Discover sends the words to more. The text now names all of them. (2) In the report that a person can send for help, the start arguments of tool servers were masked by patterns, which cannot know every form of a password. Their values, the path and query of their addresses and the list of registered engines are now left out; the names of the options stay.
+- **Affected:** `claude-ui/src/views/{Settings.tsx,Setup.tsx,Help.tsx}`, `claude-ui/src/components/ModelDiscover.tsx`, `claude-ui/src/lib/hubModels.ts`, `claude-rust/core/src/{diagnostics.rs,supervisor.rs}`
+- **What changed:** (1) The text beside "Search model catalogs" named two sites, and Discover sends the words to more. The text now names all of them. (2) In the report that a person can send for help, the start arguments of tool servers were masked by patterns, which cannot know every form of a password. Their values, the folder of their programs, the path and query of their addresses and the list of registered engines are now left out; the names of the options stay. The log line that the app writes when it starts a service masks that list as well, and older lines are cut where it begins.
 - **Why it is secure now:** the person decides with the full list in front of them. The report keeps only what has a known harmless form.
-- **Residual risk:** service log lines in the report are still masked by patterns; the report is a file on your computer that nothing sends, so read it before you pass it on.
+- **Residual risk:** all other parts of service log lines are still masked by patterns; the report is a file on your computer that nothing sends, so read it before you pass it on.
 - **Verification:** [`EVIDENCE_DESKTOP`](../HistoryTest/runs/EVIDENCE_DESKTOP/RUN.md)
 
 ## 2026-12-26 — hono 4.13.28 in the web library list

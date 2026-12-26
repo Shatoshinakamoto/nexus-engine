@@ -203,10 +203,13 @@ A field that a version before 2026-12-26 stored has no such seal and is refused 
 
 ```sh
 nexus-embodb vault-rules --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
-  --name address.home.street --allow site:shop.example --max-per-day 20
+  --name address.home.street --allow site:shop.example --max-per-day 20 --ask-first
 ```
 
-The value stays; you do not have to type it again.
+The value stays; you do not have to type it again. State every rule that the field should have: without `--ask-first`
+it does not ask you, and without `--max-per-day` the limit is 20. The command prints the old and the new rules. If the
+field asked first or had a lower limit before, it changes nothing until you add `--loosen`, so a forgotten option cannot
+open a field.
 
 ```sh
 # Store a fact (value on stdin, not in the shell history):
@@ -266,7 +269,9 @@ advisories for getrandom 0.2.17.
   file reads every value (no OS keychain yet). `vault-scan` finds values of 4+ characters as plain substrings only,
   not reformatted ones (a card number without spaces). The executor must pass the real target; a lying executor
   defeats the allow-list. The use log is not sealed: a program that can write the vault file can delete uses, so that
-  the daily cap starts again, delete fields, or put an older copy of the file back with the rules it had then.
+  the daily cap starts again, or delete fields. It can also put an older state back, the whole file or a single field:
+  a value and its rules that were valid once are valid again. If you tightened the rules of a field because you no
+  longer trust a target, change the value itself too where you can (a new password, a new card).
 - Spans do not include doc comments or attributes above a symbol.
 - The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
   (by design, for privacy). Picture hashes for apps with no tree exist in the library only (`Atlas::observe_pixels`):
@@ -287,7 +292,9 @@ advisories for getrandom 0.2.17.
 | `not_allowed` / `needs_approval` / `rate_limited` | a vault field may not go to this target, needs `--approved`, or hit its daily cap; nothing was filled |
 | `rules_not_sealed` | the field was stored by a version before 2026-12-26, which did not protect its rules; state them again with `vault-rules` |
 | `crypto` (vault) | the value or the rules of the field were changed in the file, or the key is another one; nothing was filled. Store the field again with `vault-put` |
-| `key_not_private` | other accounts can read the key file or own it, so it may have been copied; if you are sure that nobody did, run `chmod 600` on it, otherwise delete it and store the facts again (packs: publish the new key) |
+| `rules_would_loosen` | the new rules of `vault-rules` drop `--ask-first` or raise the daily limit; nothing was changed. Add the missing option, or `--loosen` if you want it |
+| `fields_not_checked` | `vault-scan` could not open the fields it names under `unchecked_fields`, so the file may still hold their values; see `rules_not_sealed` and `crypto` |
+| `key_not_private` | another account can read or change the key file, or owns it, so it may have been copied. Delete it and store the facts again (packs: publish the new key). Only if you are sure that nobody used the access, lock it: Unix `chmod 600 KEY`, Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"` |
 | `unknown_field` / `malformed_handle` | a handle names no stored field, or the template has a bare `vault:` without braces |
 | `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
 

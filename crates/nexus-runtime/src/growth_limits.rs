@@ -39,8 +39,7 @@
 //          Workshop). All are untrusted and validated here.
 // Outputs: a validated `GrowthLimits` and fixed, path-free refusals.
 // Trust boundary: the policy file and HTTP body are caller-controlled; the
-//          free-space figure comes from the OS (`statvfs` /
-//          `GetDiskFreeSpaceExW`).
+//          free-space figure comes from the OS (through `write_guard`).
 // Security controls:
 //   - CWE-400 / CWE-770 (NIST SC-5 resource availability): growth and
 //     training cannot exhaust the disk or grow past a user ceiling; every
@@ -57,9 +56,9 @@
 //     host paths.
 //   - NIST AU-2: changes made through the HTTP route are recorded as
 //     security events by the caller (`server.rs`).
-// Dependencies: `serde`, `serde_json`, and the OS free-space call through
-//          `libc` (Unix, already in the lock via tokio) or `windows-sys`
-//          (Windows, already a dependency). No new crates are downloaded.
+// Dependencies: `serde`, `serde_json`, and `nexus_ollama::write_guard` for the
+//          free space of a drive, so every check of the program measures it the
+//          same way. No new crates are downloaded.
 // =============================================================================
 
 //! Growth limits: a parameter cap, a storage cap and a free-disk floor,

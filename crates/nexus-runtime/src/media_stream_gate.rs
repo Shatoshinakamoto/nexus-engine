@@ -21,8 +21,8 @@
 //     more before the tail is released (CWE-693: no check skipped at the seam).
 //   - Fail closed: a classifier error is a deny (the gate's own rule).
 //   - `LocalTextGate` gives the same check to the commands that run a model
-//     themselves (`nexus-runtime run`, `sweep`), so leaving the server out is
-//     no way around it (CWE-693).
+//     themselves (`nexus-runtime run`, `sweep`, `bench`, `stage`, `distil`,
+//     `distil-auto`), so leaving the server out is no way around it (CWE-693).
 // Limits (documented in docs/features/real-media-production.md): a stream is
 //   checked in windows, so text that became harmful only through words many
 //   thousand characters apart can be judged by the final check after most of it

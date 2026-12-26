@@ -343,8 +343,8 @@ make the app certified against any of them; that needs a formal assessment.
 Requirements: Node.js 22.13 or newer (23.4+ and 24+ also work), npm, and the NEXUS services built from this repository
 (`cargo build --release -p nexus-proxy -p nexus-runtime`). Linux needs a running keyring (GNOME Keyring or KWallet)
 for keys and the vault. The MCP gateway bundle needs `npm ci --ignore-scripts` once in the repository root (its
-packages, from the root `package-lock.json`). The Tauri shell refuses to start the gateway on an older Node.js; building
-the interface alone works from 22.5.
+packages, from the root `package-lock.json`). The Tauri shell refuses to start the gateway on an older Node.js, and
+`claude-ui/package.json` asks for the same versions to build the interface.
 
 ```bash
 # 1. Build the shared interface.

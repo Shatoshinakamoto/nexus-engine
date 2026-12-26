@@ -1,11 +1,13 @@
 ## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
 
-Items 81 to 89, 105 to 109 and 121 to 125 of the review list. Every sentence that was corrected was compared with the
-code first.
+Items 81 to 89, 105 to 109, 121 to 126, 130, 131, 133, 135, 136, 139 and 140 of the review list. Every sentence that
+was corrected was compared with the code first.
 
 ### Added
-- `nexus-embodb vault-rules`: state the rules of a stored key again after an update, without typing the secret a second
-  time.
+- `nexus-embodb vault-rules`: state the rules of a stored fact again after an update, without typing its value a second
+  time. It prints the old and the new rules, and needs `--loosen` before a fact stops asking first or may be used more
+  often per day.
+- `vault-scan` names the facts that it could not look for (`unchecked_fields`) and then ends with an error.
 - `NEXUS_ALLOW_REMOTE_OLLAMA=plain-http` for model servers of another computer over unencrypted HTTP, for a network that
   nobody else can read.
 - `GET /v1/nexus/realtime/contract` has an object `socket` that names the voice socket `GET /v1/nexus/realtime/ws` and
@@ -13,31 +15,43 @@ code first.
 
 ### Changed
 - The Lean checker (`nexus-lean-check/2`) compares every definition, inductive type and structure that a statement speaks
-  of, and refuses a solution that gives a library's name a meaning of its own.
-- `nexus-runtime run` and `sweep` pass the question, every slice and the answer through the same content check as the
-  server. So do the capsule route (`/v1/nexus/repro/pack`) and the two harvest routes of the developer API.
+  of, and refuses a solution that gives a library's name a meaning of its own. The kernel gets terms that the checker
+  builds from plain text; it no longer opens the solution's compiled file. An open `example` in a challenge is refused.
+  Check proofs again that you accepted with an older version.
+- Every command and route that hands out text of a model passes the same content check as the chats: `nexus-runtime run`,
+  `sweep`, `bench`, `stage`, `distil` and `distil-auto`; the token debugger, the wire stream, the replay capsule, the GPU
+  benchmark, text recognition, and the harvest and lesson routes.
 - `NEXUS_REQUIRE_PQ=1` counts for `.nxu` update files in every command and route. Before, only the option of
-  `update verify` asked for the second signature.
-- A node identity, a tenancy key, a Content Credentials key and the key of the agent key safe are refused by name when
-  another account of the computer can read them. The program does not repair the rights by itself, because the key may
-  already be copied; the pages say what to do.
-- `diagnostics.jsonl` and the workspaces folder can be read by their owner only, also when an older version left them
-  open.
+  `update verify` asked for the second signature. A peer that sends an update with one signature gets no strike for it,
+  because the rule is yours.
+- A node identity, a tenancy key, a Content Credentials key, the key of the agent key safe and the signing keys of
+  catdb, sitelearn and embodb are refused by name when another account of the computer can read or change them, on Unix
+  and on Windows. The program does not repair the rights by itself, because the key may already be copied; the pages say
+  what to do.
+- `diagnostics.jsonl` and the workspaces folder can be read by their owner only. Those of an older version are tightened
+  when they are used next: the log at the start of the server, the folder when a workspace is made.
 - `NEXUS_ALLOW_REMOTE_OLLAMA=1` allows other computers over HTTPS only. **If you use a model server of another computer
-  over plain HTTP, set the value to `plain-http`.** The compose file, whose containers share a private network, does so.
-- `nexus-proxy` does not follow a redirect of a model server; it hands it back as the answer.
-- The rules of a key in the agent key safe (allowed targets, ask first, uses per day) are sealed with the key. Keys that
-  were stored by an older version are refused (`rules_not_sealed`) until you state their rules once with `vault-rules`.
+  over plain HTTP, set the value to `plain-http`.** The compose file does so for its own `ollama` container, whose traffic
+  stays on this computer. With an address of your own in `NEXUS_OLLAMA_URL` it asks you to choose.
+- `nexus-proxy` does not follow a redirect of a model server. The chat ends with HTTP 502 and the server's status.
+- The rules of a fact in the agent key safe (allowed targets, ask first, uses per day) are sealed with its value. Facts
+  that were stored by an older version are refused (`rules_not_sealed`) until you state their rules once with
+  `vault-rules`.
 - "Search model catalogs" in Settings and in the first setup names every site that gets your search words, and Discover
   says which sites it asked.
-- The diagnostic report of the desktop leaves out the values in the start arguments of tool servers, the path of their
-  addresses and the list of registered engines.
+- The diagnostic report of the desktop leaves out the values in the start arguments of tool servers, the folder of their
+  programs, the path of their addresses and the list of registered engines, also where a log line repeats them.
 - `POST /v1/nexus/converter/sandboxed` refuses the labels `torchscript` and `keras-h5` with `format-not-readable`, and a
   TorchScript file that comes under another label with a plain reason. Before, a Keras file failed after it had been read
   completely, and a TorchScript file could be converted in part without a word.
 - `nexus share` looks for the runtime on port 11436 when no address is given, where the runtime listens.
-- `nexus run`, `nexus agent` and the other commands that ask a model server accept its address with or without `/v1`.
-- Update files that arrive from the training network are written through the drive guard, like the other files.
+- The commands that ask a model server accept its address with or without `/v1`: `nexus --endpoint` (also with `--auto`
+  and `--live`), `nexus pack --tokenizer`, the media commands, `nexus explain --summarize`, `nexus schedule` and
+  `nexus-develop work`.
+- Update files that arrive from the training network are written through the drive guard, like the other files. When the
+  drive has too little free space, the round stops with `drive_full` and the waiting updates stay.
+- `NEXUS_PREFIX_CACHE_TOKENS` also counts for the prefix cache that the server turns on by itself. Before, it had an
+  effect only together with `NEXUS_PREFIX_CACHE`.
 - The programs need Node.js 22.13 or newer in the 22 line, or 23.4 or newer; `package.json`, the setup script, the
   release check and the gateway build say the same.
 - `nexus_vision.encoder` in the answer to a chat with a picture names the encoder that was used. The note of
@@ -46,6 +60,13 @@ code first.
 - Plan numbers are gone from the help texts and messages of the programs and scripts.
 
 ### Fixed
+- The free-space floor holds for an output that is named without a folder (`--out model.nxu`), too.
+- A workflow step that waits for approval is stored with its state. The run paused before as well, but the answer said
+  that it could not be stored.
+- `workflow-v1` names the reason of a refusal. Before, a wrong tenant was reported as a cross-origin request.
+- `GET /v1/nexus/memory/state` says that models load without a limit as long as none is set. It said that every load is
+  refused.
+- A broken `NEXUS_REGISTERED_ENGINES` is reported once.
 - About 80 pages: example calls with the wrong port or without `Content-Type`, commands that do not exist, measurements that
   were rounded in one's favour, and parts described as missing that exist by now. The page about clients says how to
   start the runtime behind the proxy.
