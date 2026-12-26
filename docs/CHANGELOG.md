@@ -5,6 +5,9 @@
   of a repository share. Agents and Develop chats get them only when you switch it on, with one limit for `MEMORY.md` and
   another for notes that fit the message, and they can only propose a note. Page:
   [repository notes](features/repository-notes.md).
+- **Review notes** (SHP-6): pick a line in the changes of a Develop chat and write a note, or use `nexus notes`. All notes
+  become one numbered message. Only new and changed ones go, and a chat that waits for your answer gets none. Page:
+  [review notes](features/review-notes.md).
 
 ## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports, rewind and fork
 

@@ -9,6 +9,7 @@
  *           file changed after the diff was shown (expected SHA-256, CWE-367), and asked in a native dialog that shows
  *           the diff. Undo saves the text read before Keep, under the same rules. Diffs render as plain text (CWE-79).
  *           Check runs need the person's approval of the exact command (board rule); this card only starts them.
+ *           Notes on diff lines (SHP-6) go to the chat's review, see ReviewNotes.tsx.
  * Dependencies: lib/fileChanges, bridge workspace and develop actions, ui components.
  */
 
@@ -19,6 +20,7 @@ import { linkedCheckIds, type FileChange } from "../../lib/fileChanges";
 import { toast } from "../../lib/store";
 import { useBridge } from "../../lib/bridge-context";
 import { Badge, Button } from "../ui";
+import { NotedDiff } from "./ReviewNotes";
 
 type Status = "review" | "kept" | "discarded" | "undone" | "error";
 
@@ -45,6 +47,8 @@ export function ChangesCard(props: {
   threadId: string;
   board: DevBoard;
   act(action: "checkRun", payload: Record<string, unknown>): Promise<unknown>;
+  /** SHP-6: a note was added to the chat's review. */
+  onNote?: () => void;
 }) {
   const bridge = useBridge();
   const [rows, setRows] = useState<Row[]>([]);
@@ -128,6 +132,14 @@ export function ChangesCard(props: {
     set(r.change.path, { status: "undone" });
   };
 
+  // SHP-6: notes on lines; they are collected above the message box (ReviewTray).
+  const addNote = async (n: Record<string, unknown>) => {
+    const x = await bridge.develop.act("reviewAdd", { workspaceId: props.workspaceId, threadId: props.threadId, ...n });
+    if (!x.ok) toast("danger", "Review note", x.error);
+    else props.onNote?.();
+    return x.ok;
+  };
+
   const checkIds = linkedCheckIds(props.board, props.threadId);
   const checks = props.board.checks.filter((c) => checkIds.includes(c.id));
   const anyKept = rows.some((r) => r.status === "kept");
@@ -168,7 +180,11 @@ export function ChangesCard(props: {
             </summary>
             {r.error ? <p className="muted small">{r.error}</p> : null}
             {r.diff ? (
-              <pre className="dev-diff">{r.diff.diff || "(no change)"}</pre>
+              r.diff.diff ? (
+                <NotedDiff diff={r.diff.diff} path={r.change.path} onAdd={addNote} />
+              ) : (
+                <pre className="dev-diff">(no change)</pre>
+              )
             ) : null}
           </details>
           <div className="row gap-sm">

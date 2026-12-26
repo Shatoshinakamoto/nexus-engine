@@ -101,6 +101,7 @@ import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
 import { ComparePane } from "./DevelopCompare";
 import { ChangesCard } from "./DevelopChanges";
+import { ReviewTray } from "./ReviewNotes";
 import { FILE_PROMPT, parseFileChanges, stripFileBlocks } from "../../lib/fileChanges";
 import { endCompare } from "../../lib/compare";
 import { ChatRewind, MoveButton, type Move } from "./ChatRewind";
@@ -285,6 +286,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addKind, setAddKind] = useState<AddKind>("now");
   const [editFrom, setEditFrom] = useState<number | null>(null);
+  // SHP-6: goes up when a line of a diff got a note, so the tray above the message box reads again.
+  const [reviewTick, setReviewTick] = useState(0);
   const [mode, setModeState] = useState<ChatMode>(() => (thread ? chatMode(thread.id) : "auto"));
   const [temp, setTempState] = useState<number>(() => (thread ? (tempOf.get(thread.id) ?? defaultTemp) : defaultTemp));
   const conv = thread?.conversationId ? (conversations.find((c) => c.id === thread.conversationId) ?? null) : null;
@@ -1190,7 +1193,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                         // DEV-19: proposed file changes in this answer become a reviewable task card.
                         const fc = parseFileChanges(parts.answer);
                         return fc.changes.length || fc.skipped.length ? (
-                          <ChangesCard changes={fc.changes} skipped={fc.skipped} workspaceId={workspaces[0].id} threadId={thread.id} board={board} act={(a, p) => act(a, p)} />
+                          <ChangesCard changes={fc.changes} skipped={fc.skipped} workspaceId={workspaces[0].id} threadId={thread.id} board={board} act={(a, p) => act(a, p)} onNote={() => setReviewTick((n) => n + 1)} />
                         ) : null;
                       })()
                     : null}
@@ -1256,6 +1259,21 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             onClose={() => setCompareOpen(false)}
             systemPrompt={sys?.prompt}
             temperature={temp}
+          />
+        ) : null}
+        {/* SHP-6: notes on diff lines. SECURITY: a chat that waits for the person gets none (the shell checks it too). */}
+        {workspaces[0] ? (
+          <ReviewTray
+            key={`${thread.id} ${workspaces[0].id}`}
+            workspaceId={workspaces[0].id}
+            threadId={thread.id}
+            streaming={streaming}
+            asking={!!proposals || !!askedTools || thread.status === "waiting"}
+            tick={reviewTick}
+            onPrompt={(x) => {
+              setText((now) => (now.trim() ? `${now}\n\n${x}` : x));
+              composerRef.current?.focus();
+            }}
           />
         ) : null}
         {proposals ? (

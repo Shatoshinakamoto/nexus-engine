@@ -1,11 +1,11 @@
 /**
  * File: claude-ui/src/bridge/mockMind.ts
- * Purpose: The browser preview's answers for what NEXUS remembers about work: repository notes (SHP-5). Invented data in
- *          memory; no file is read. The real work is in claude-rust core/src/{repo_notes,mind_bridge}.rs.
+ * Purpose: The browser preview's answers for what NEXUS remembers about work: repository notes (SHP-5) and review notes (SHP-6). Invented data in
+ *          memory; no file is read. The real work is in claude-rust core/src/{repo_notes,review_notes,mind_bridge}.rs.
  * Inputs: action, payload, whether a model asks. Outputs: a DevelopActResult, or null for an action of others.
  * Security: refuses a model like the shell does; it may only propose (NIST AC-6). No real folder names, no secrets.
  */
-import type { DevelopActResult, RepoNoteInfo, RepoNoteProposal, RepoNotesBlock } from "./develop-types";
+import type { DevelopActResult, RepoNoteInfo, RepoNoteProposal, RepoNotesBlock, Review, ReviewNote } from "./develop-types";
 
 const fail = (error: string): DevelopActResult => ({ ok: false, error, code: "E_BAD_REQUEST" }) as DevelopActResult;
 const done = (value: unknown): DevelopActResult => ({ ok: true, value: structuredClone(value) }) as DevelopActResult;
@@ -53,8 +53,56 @@ function preview(message: string): RepoNotesBlock {
   return { text, indexChars: index.length, recallChars: store.settings.recallChars - left, recalled };
 }
 
-/** Handles the notes actions. */
+const reviews = new Map<string, { last: number; notes: ReviewNote[]; held: number[] }>();
+
+/** The review actions, one review for each folder and chat. */
+function review(action: string, p: Record<string, unknown>): DevelopActResult {
+  const s = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
+  if (!/^[a-z]{2}_[0-9a-f]{16}$/.test(s("threadId"))) return fail("That is not a thread id.");
+  const key = `${s("workspaceId")} ${s("threadId")}`;
+  const r = reviews.get(key) ?? { last: 0, notes: [], held: [] };
+  reviews.set(key, r);
+  const answer = (more: Partial<Review> = {}) => done({ notes: r.notes, held: r.held, fresh: r.notes.filter((n) => n.status !== "sent").length, ...more } satisfies Review);
+  const text = s("text").trim();
+  const one = r.notes.find((n) => n.n === p.n);
+  if (action === "reviewList") return answer();
+  if (action === "reviewAdd") {
+    const path = s("path");
+    if (!path || /^\/|\\|(^|\/)\.\.(\/|$)/.test(path)) return fail(`${path}: not a safe relative path inside the project`);
+    if (!text) return fail("The note is empty.");
+    r.notes.push({ n: ++r.last, path, line: typeof p.line === "number" ? p.line : null, side: p.side === "old" ? "old" : "new", quote: s("quote").split("\n")[0]!.slice(0, 500), text, status: "new" });
+    return answer();
+  }
+  if (action === "reviewEdit" || action === "reviewRemove") {
+    if (!one) return fail("There is no note with that number.");
+    if (action === "reviewRemove") {
+      r.notes = r.notes.filter((n) => n !== one);
+      r.held = r.held.filter((n) => n !== one.n);
+    } else if (!text) return fail("The note is empty.");
+    else if (one.text !== text) Object.assign(one, { text, status: one.status === "sent" ? "edited" : one.status });
+    return answer();
+  }
+  if (action === "reviewWithdraw") r.held = [];
+  if (action === "reviewClear") r.notes = r.notes.filter((n) => p.all !== true && n.status !== "sent");
+  if (action !== "reviewSend") return answer();
+  const how = ({ idle: "send", busy: "hold", asking: "copy" } as Record<string, Review["how"]>)[s("state")];
+  if (!how) return fail("state must be idle, busy or asking.");
+  const fresh = r.notes.filter((n) => p.all === true || n.status !== "sent");
+  const batch = p.heldOnly === true ? r.notes.filter((n) => r.held.includes(n.n)) : fresh.length ? fresh : r.notes;
+  if (!batch.length) return p.heldOnly === true ? answer({ how, prompt: "" }) : fail("There are no notes to send.");
+  if (how === "hold") r.held = batch.map((n) => n.n);
+  if (how === "hold") return answer({ how, prompt: "" });
+  const prompt = `Review notes from the person.\n${batch.map((n) => `\n${n.n}. ${n.path}${n.line ? `:${n.line}` : ""}\n${n.quote ? `\`\`\`\`\n${n.quote}\n\`\`\`\`\n` : ""}Note: ${n.text}\n`).join("")}`;
+  if (how === "send") {
+    for (const n of batch) n.status = "sent";
+    r.held = [];
+  }
+  return answer({ how, prompt });
+}
+
+/** Handles the notes and review actions. */
 export function mockMindAct(action: string, p: Record<string, unknown>, model: boolean): DevelopActResult | null {
+  if (action.startsWith("review")) return model ? fail("Only the person can do that.") : review(action, p);
   if (!action.startsWith("notes")) return null;
   if (model && action !== "notesPropose") return fail("Only the person can do that.");
   if (typeof p.workspaceId !== "string" || !p.workspaceId) return fail("That folder is not attached.");

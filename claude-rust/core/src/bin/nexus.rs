@@ -83,6 +83,8 @@ fn usage() -> &'static str {
      \x20                         (nexus worktree --help)\n\
      \x20 nexus memory list|show|save|delete|search|use|preview|proposals|accept|reject|propose   notes about this\n\
      \x20                         repository, for you and, once you switch it on, for agents (nexus memory --help)\n\
+     \x20 nexus notes add|list|edit|remove|prompt|withdraw|clear   review notes on lines of files, as one numbered\n\
+     \x20                         prompt for an agent (nexus notes --help)\n\
      \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
      \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -1191,6 +1193,7 @@ fn trees_cmd(cmd: &str, rest: &[String]) -> ExitCode {
     let (dev, out, err) = (d.join("develop"), &mut io::stdout(), &mut io::stderr());
     ExitCode::from(match cmd {
         "worktree" => trees_cli::worktree_run(&rest, &dev, out, err),
+        "notes" => claude_rust_core::mind_cli::notes_run(&rest, &dev, out, err),
         "memory" => claude_rust_core::mind_cli::memory_run(&rest, &d, out, err),
         _ => trees_cli::checkpoint_run(&rest, &dev, out, err),
     })
@@ -1497,7 +1500,7 @@ fn main() -> ExitCode {
         std::process::exit(claude_rust_core::rail::cli_main(&args[1..], default_data_dir()));
     }
     // SHP-2, SHP-3: `nexus checkpoint ...` and `nexus worktree ...`; they handle their own --help.
-    if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint" | "worktree" | "memory")) {
+    if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint" | "worktree" | "memory" | "notes")) {
         return trees_cmd(cmd, &args[1..]);
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {

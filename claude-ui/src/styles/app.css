@@ -3304,6 +3304,25 @@ button.unstyled {
 .dev-diff span {
   display: block;
 }
+/* SHP-6: a diff line that takes a review note. */
+.dev-diff .dev-diff-line {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+}
+.dev-diff .dev-diff-line:hover,
+.dev-diff .dev-diff-line:focus-visible,
+.dev-diff .dev-diff-line[aria-pressed="true"] {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
 .dev-diff .dev-diff-add {
   background: var(--ok-soft);
 }

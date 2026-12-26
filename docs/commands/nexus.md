@@ -33,6 +33,7 @@ nexus rail list | show [ID] [--json]
 nexus checkpoint list | take [LABEL] | show ID | diff ID [ID] | restore ID | auto [on|off]   # SHP-2: save and bring back files
 nexus worktree new NAME | list | finish ID | remove ID       # SHP-3: a checkout of its own for an agent
 nexus [options] --worktree ID "TASK"                         # SHP-3: work in that checkout
+nexus notes add PATH[:LINE] TEXT | list | edit N TEXT | remove N | prompt | withdraw | clear   # SHP-6: review notes
 nexus memory list | show | save | delete | search | use | preview | proposals | accept | reject | propose   # SHP-5: notes
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
@@ -536,6 +537,23 @@ Exit codes: 0 done, 1 refused or failed, 2 wrong usage. "Person only" means that
 nexus memory save build-steps.md notes.txt
 nexus memory use on --index-chars 2000
 ```
+
+## `nexus notes` (SHP-6)
+
+Review notes on lines of files, printed as one numbered message. Details:
+[features/review-notes.md](../features/review-notes.md). Every form takes `--folder DIR` (default: the top of the current
+checkout), `--thread ID` (the notes of that Develop chat; default: the terminal's own) and `--nexus-data-dir=PATH`.
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus notes add PATH[:LINE] TEXT [--old]` | Adds a note and quotes the line. `--old`: the line as in the last commit | Person only; no links, no `..`, no lines of files such as `.env`; text with a secret is refused |
+| `nexus notes list [--json]` | The notes: new, edited, sent, waiting | Read only |
+| `nexus notes edit N TEXT` / `remove N` | Changes or removes a note | Person only |
+| `nexus notes prompt [--all] [--keep]` | Prints the message with the new and edited notes, which then count as sent. `--all`: every note; `--keep`: do not count them as sent | Person only; refused with `--thread` while that chat waits for you |
+| `nexus notes withdraw` | Takes back notes that wait for a chat's answer to end | Person only |
+| `nexus notes clear [--all]` | Removes the sent notes, or all | Person only |
+
+Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
 
 ## Go back in a session, or fork it (SHP-9)
 

@@ -1,6 +1,7 @@
 /**
  * File: claude-ui/tests/develop-mind.test.ts
- * Purpose: Tests of the Develop cards about what NEXUS remembers: Repository notes (SHP-5). Pure parts, renderings with
+ * Purpose: Tests of the Develop cards about what NEXUS remembers: Repository notes (SHP-5) and notes on diff
+ *          lines (SHP-6). Pure parts, renderings with
  *          hostile text, and the browser preview's flows.
  * Security: a model may only propose (NIST AC-6, OWASP LLM06); hostile notes render as text (CWE-79); a stale version
  *          never writes over a newer text (CWE-367).
@@ -11,10 +12,12 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { DevelopAction, RepoNoteInfo, RepoNoteProposal, RepoNotes, RepoNotesBlock } from "../src/bridge/develop-types";
+import type { DevelopAction, RepoNoteInfo, RepoNoteProposal, RepoNotes, RepoNotesBlock, Review, ReviewNote } from "../src/bridge/develop-types";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
 import { ProposalRow } from "../src/components/develop/DevelopRepoNotes";
+import { chatState, NotedDiff, ReviewRow, sendLabel } from "../src/components/develop/ReviewNotes";
 import { withNotes } from "../src/lib/chat";
+import { diffRows, MAX_ROWS } from "../src/lib/diffRows";
 
 const EVIL = "<img src=x onerror=alert(1)>";
 const ws = "ws_0123456789abcdef";
@@ -64,5 +67,60 @@ describe("Repository notes (SHP-5)", () => {
     value("notesSave", { name: "v.md", text: "two", base: first.version });
     assert.equal(act("notesSave", { name: "v.md", text: "three", base: first.version }).ok, false);
     assert.equal(act("notesDelete", { name: "v.md", base: first.version }).ok, false);
+  });
+});
+
+describe("Review notes (SHP-6)", () => {
+  const numbers = (d: string) => diffRows(d).filter((r) => r.line !== null).map((r) => `${r.kind}${r.line}:${r.text}`);
+
+  it("numbers the lines of the shell's diff and of git's", () => {
+    // The shell starts at the first changed line and prints the lines before it without counting them.
+    const shell = "@@ -4,1 +4,2 @@\n one\n two\n three\n-old\n+new\n+more\n after\n";
+    const want = ["same1:one", "same2:two", "same3:three", "del4:old", "add4:new", "add5:more", "same6:after"];
+    assert.deepEqual(numbers(shell), want);
+    const git = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,5 +1,6 @@ fn main\n one\n two\n three\n-old\n+new\n+more\n after\n";
+    assert.deepEqual(numbers(git), want);
+    assert.deepEqual(numbers("@@ -1,0 +1,2 @@\n+a\n+b\n"), ["add1:a", "add2:b"]);
+    assert.deepEqual(numbers("-- not a diff\n+x"), []);
+    assert.equal(diffRows(`@@ -1,0 +1,9999 @@\n${"+x\n".repeat(9999)}`).length, MAX_ROWS + 1);
+  });
+
+  it("asks the chat's question first and names what goes", () => {
+    assert.equal(chatState(true, true), "asking");
+    assert.equal(chatState(true, false), "busy");
+    assert.equal(chatState(false, false), "idle");
+    const n = (k: number, status: ReviewNote["status"]): ReviewNote => ({ n: k, path: "a", line: 1, side: "new", quote: "", text: "x", status });
+    assert.match(sendLabel({ notes: [n(1, "sent"), n(2, "new")], held: [], fresh: 1 }), /1 new/);
+    assert.match(sendLabel({ notes: [n(1, "sent")], held: [], fresh: 0 }), /again/);
+  });
+
+  it("shows diff lines, paths and notes as text", () => {
+    const html =
+      renderToStaticMarkup(createElement(NotedDiff, { diff: `@@ -1,0 +1,1 @@\n+${EVIL}\n`, path: EVIL, onAdd: async () => true })) +
+      renderToStaticMarkup(createElement(ReviewRow, { n: { n: 1, path: EVIL, line: 2, side: "new", quote: EVIL, text: EVIL, status: "new" }, held: false, busy: false, onEdit: () => {}, onRemove: () => {} }));
+    assert.doesNotMatch(html, /<img/);
+    assert.match(html, /&lt;img/);
+  });
+
+  it("holds for a busy chat, only copies for an asking one, and sends new or changed notes once", () => {
+    const threadId = "th_0123456789abcdef";
+    const go = (a: DevelopAction, p: Record<string, unknown> = {}) => value<Review>(a, { threadId, ...p });
+    for (const a of ["reviewList", "reviewAdd", "reviewEdit", "reviewRemove", "reviewSend", "reviewWithdraw", "reviewClear"] as const) {
+      assert.equal(act(a, { threadId, path: "a", text: "x", state: "idle" }, "model").ok, false, a);
+    }
+    assert.equal(act("reviewAdd", { threadId, path: "../a", text: "x" }).ok, false);
+    assert.equal(act("reviewSend", { threadId, state: "idle" }).ok, false, "nothing to send");
+    go("reviewAdd", { path: "src/a.ts", line: 3, quote: "let x", text: "Why?" });
+    assert.deepEqual(go("reviewSend", { state: "busy" }).held, [1]);
+    assert.equal(go("reviewWithdraw").held.length, 0);
+    assert.equal(go("reviewSend", { state: "idle", heldOnly: true }).prompt, "");
+    const copy = go("reviewSend", { state: "asking" });
+    assert.equal(copy.how, "copy");
+    assert.equal(copy.fresh, 1, "a copy does not count as sent");
+    assert.match(go("reviewSend", { state: "idle" }).prompt!, /1\. src\/a\.ts:3/);
+    go("reviewAdd", { path: "src/b.ts", text: "Split it." });
+    assert.doesNotMatch(go("reviewSend", { state: "idle" }).prompt!, /src\/a\.ts/);
+    assert.equal(go("reviewEdit", { n: 1, text: "Why 3?" }).fresh, 1);
+    assert.equal(go("reviewClear").notes.length, 1);
   });
 });

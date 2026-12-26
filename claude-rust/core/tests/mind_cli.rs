@@ -1,7 +1,7 @@
 //! File: claude-rust/core/tests/mind_cli.rs
 //!
 //! Purpose: what NEXUS remembers about work, end to end with the real programs and a small OpenAI-compatible server in
-//! this test: `nexus memory` and the notes in an agent run (SHP-5).
+//! this test: `nexus memory` and the notes in an agent run (SHP-5), `nexus notes` (SHP-6).
 //! Security: several processes lose no note (CWE-362); an agent's command cannot save or accept one (NIST AC-6);
 //! secrets, hostile names and unknown options are refused (CWE-312, CWE-22, CWE-20). Everything lives in a private
 //! folder under the system temp folder and is removed at the end.
@@ -250,4 +250,67 @@ fn programs_that_save_notes_at_once_lose_none() {
         .filter(|r| r.0 == Some(0))
         .count();
     assert_eq!(won, 1);
+}
+
+#[test]
+fn review_notes_become_one_prompt_that_a_run_can_read() {
+    let f = Fix::new("review");
+    f.write("a.txt", "one\ntwo changed\n");
+    f.ok(&["notes", "add", "a.txt:2", "Say", "why."]);
+    f.ok(&["notes", "add", "a.txt:1", "Keep this.", "--old"]);
+    f.write(".env", "KEY=1\n");
+    for bad in [
+        &["notes", "add", "../a.txt:1", "x"][..],
+        &["notes", "add", "a.txt:99", "x"],
+        &["notes", "add", ".env:1", "x"],
+        &["notes", "add", "a.txt:9", "x", "--old"],
+        &["notes", "remove", "9"],
+        &["notes", "list", "--thread", "../x"],
+    ] {
+        assert_eq!(f.nexus(bad).0, Some(1), "{bad:?}");
+    }
+    for bad in [
+        &["notes"][..],
+        &["notes", "add", "a.txt"],
+        &["notes", "burn"],
+        &["notes", "remove", "x"],
+    ] {
+        assert_eq!(f.nexus(bad).0, Some(2), "{bad:?}");
+    }
+    let mut c = f.command(&["notes", "add", "a.txt", "from an agent"]);
+    c.env(claude_rust_core::rail::AGENT_ENV, "1");
+    assert_eq!(finish(c.spawn().unwrap()).0, Some(1));
+
+    let same = f.ok(&["notes", "prompt", "--keep"]);
+    let text = f.ok(&["notes", "prompt"]);
+    assert_eq!(same, text);
+    assert!(
+        text.contains("1. a.txt:2\n") && text.contains("two changed") && text.contains("Say why."),
+        "{text}"
+    );
+    assert!(text.contains("2. a.txt:1 (a removed line"), "{text}");
+    f.ok(&["notes", "edit", "1", "Say why, please."]);
+    let text = f.ok(&["notes", "prompt"]);
+    assert!(
+        text.contains("Say why, please.") && !text.contains("Keep this."),
+        "{text}"
+    );
+
+    // The prompt goes into a run through standard input.
+    let (url, asked) = model(&["DONE: x"]);
+    let mut run = f.command(&[
+        "--endpoint",
+        url.as_str(),
+        "--model",
+        "m",
+        "--max-steps",
+        "1",
+        "-",
+    ]);
+    let mut c = run.stdin(Stdio::piped()).spawn().unwrap();
+    c.stdin.take().unwrap().write_all(text.as_bytes()).unwrap();
+    assert_eq!(finish(c).0, Some(0));
+    assert!(asked.recv().unwrap().contains("Say why, please."));
+    f.ok(&["notes", "clear"]);
+    assert_eq!(f.json(&["notes", "list", "--json"])["notes"], json!([]));
 }

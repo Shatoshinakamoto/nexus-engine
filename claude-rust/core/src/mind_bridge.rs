@@ -6,19 +6,24 @@
 //!   `notesDelete {name, base}`, `notesSearch {query}`, `notesSettings {on, indexChars?, recallChars?}`,
 //!   `notesPreview {message}`, `notesForTurn {message}` (the block for a message that is about to be sent, or ""),
 //!   `notesPropose {answer, threadId?}` (the NOTE blocks of an answer), `notesAccept {id}`, `notesReject {id}`.
+//! - SHP-6 (crate::review_notes), each also with `threadId`: `reviewList`, `reviewAdd {path, line?, side?, quote?, text}`,
+//!   `reviewEdit {n, text}`, `reviewRemove {n}`, `reviewSend {state: idle | busy | asking, all?, heldOnly?}` (value:
+//!   `{how: send | hold | copy, prompt}`), `reviewWithdraw`, `reviewClear {all?}`.
 //!
 //! Security controls:
+//! - A review never goes to a chat that waits for the person: the store looks itself, whatever the window says (NIST AC-3).
 //! - A model gets one action, `notesPropose`, and that only fills a list that waits for the person (NIST AC-6,
 //!   CWE-862, OWASP LLM06).
 //! - The window names a folder that the person attached, by its id, never a path (CWE-22, CWE-639).
 //! - A save or delete names the version that the person saw, so it never writes over a newer text (CWE-367).
 //! - Changes go to the hash-chained activity log with the note's name only (NIST AU-2, CWE-532).
 //!
-//! Dependencies: crate::{repo_notes, develop}.
+//! Dependencies: crate::{repo_notes, review_notes, develop}.
 
 use super::*;
 use crate::develop::Actor;
 use crate::repo_notes::{is_note_name, notes_in_answer, Notes, AGENT_HINT, MAX_LIMIT};
+use crate::review_notes::{waits_for_person, Agent, Reviews, Side, Status};
 
 /// Longest answer that is searched for NOTE blocks.
 const MAX_ANSWER: usize = 1024 * 1024;
@@ -70,7 +75,15 @@ impl Bridge {
             .unwrap_or(&self.deps.develop_dir)
             .to_path_buf();
         let (what, p2) = (action.to_string(), p.clone());
-        let r = blocking(move || Ok(notes(&what, &data, &folder, &p2))).await?;
+        let dev = self.deps.develop_dir.clone();
+        let r = blocking(move || {
+            Ok(if what.starts_with("review") {
+                review(&what, &dev, &folder, &p2)
+            } else {
+                notes(&what, &data, &folder, &p2)
+            })
+        })
+        .await?;
         let r = r.map_or_else(bad, |v| json!({ "ok": true, "value": v }));
         if matches!(
             action,
@@ -177,4 +190,68 @@ fn notes(
         }
         _ => return Err("Unknown action.".into()),
     })
+}
+
+/// The work of one review action (SHP-6).
+fn review(
+    action: &str,
+    dev: &std::path::Path,
+    folder: &std::path::Path,
+    p: &Value,
+) -> Result<Value, String> {
+    let thread = text(p, "threadId");
+    let r = Reviews::open(dev, folder, &thread)?;
+    let flag = |name: &str| field(p, name).and_then(Value::as_bool) == Some(true);
+    let number = |name: &str| match field(p, name) {
+        None | Some(Value::Null) => Ok(None),
+        Some(v) => v
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .map(Some)
+            .ok_or_else(|| format!("{name} must be a number.")),
+    };
+    let n = || number("n")?.ok_or_else(|| String::from("n must be a number."));
+    let mut out = json!({});
+    match action {
+        "reviewList" => {}
+        "reviewAdd" => {
+            let side = match text(p, "side").as_str() {
+                "" | "new" => Side::New,
+                "old" => Side::Old,
+                _ => return Err("side must be new or old.".into()),
+            };
+            let (path, quote, note) = (text(p, "path"), text(p, "quote"), text(p, "text"));
+            r.add(&path, number("line")?, side, &quote, &note)?;
+        }
+        "reviewEdit" => r.edit(n()?, &text(p, "text"))?,
+        "reviewRemove" => r.remove(n()?)?,
+        "reviewSend" => {
+            let said = match text(p, "state").as_str() {
+                "idle" => Agent::Idle,
+                "busy" => Agent::Busy,
+                "asking" => Agent::Asking,
+                _ => return Err("state must be idle, busy or asking.".into()),
+            };
+            // SECURITY: the window can only make it stricter (NIST AC-3).
+            let agent = if waits_for_person(dev, &thread) {
+                Agent::Asking
+            } else {
+                said
+            };
+            let (how, prompt) = r.send(agent, flag("all"), flag("heldOnly"))?;
+            out = json!({ "how": how, "prompt": prompt });
+        }
+        "reviewWithdraw" => r.withdraw()?,
+        "reviewClear" => r.clear(flag("all"))?,
+        _ => return Err("Unknown action.".into()),
+    }
+    let now = r.load()?;
+    out["fresh"] = json!(now
+        .notes
+        .iter()
+        .filter(|x| x.status != Status::Sent)
+        .count());
+    out["notes"] = json!(now.notes);
+    out["held"] = json!(now.held);
+    Ok(out)
 }

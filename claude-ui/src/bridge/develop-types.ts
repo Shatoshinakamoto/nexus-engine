@@ -288,6 +288,14 @@ export type DevelopAction =
   | "notesPropose"
   | "notesAccept"
   | "notesReject"
+  // SHP-6: notes on diff lines of a chat (same file); person only.
+  | "reviewList"
+  | "reviewAdd"
+  | "reviewEdit"
+  | "reviewRemove"
+  | "reviewSend"
+  | "reviewWithdraw"
+  | "reviewClear"
   // SHP-20: approved automations with limits (claude-rust core/src/automations_bridge.rs); person only.
   | "automationList"
   | "automationSave"
@@ -501,6 +509,29 @@ export interface RepoNotesBlock {
   indexChars: number;
   recallChars: number;
   recalled: string[];
+}
+
+/** SHP-6: a note on a line (claude-rust core/src/review_notes.rs). `quote` is a file's line (untrusted). */
+export interface ReviewNote {
+  n: number;
+  path: string;
+  /** null: the whole file. */
+  line: number | null;
+  side: "new" | "old";
+  quote: string;
+  text: string;
+  status: "new" | "edited" | "sent";
+}
+
+/** Value of every review action. `held`: numbers that wait for the answer to end. */
+export interface Review {
+  notes: ReviewNote[];
+  held: number[];
+  /** How many are new or edited. */
+  fresh: number;
+  /** reviewSend only. */
+  how?: "send" | "hold" | "copy";
+  prompt?: string;
 }
 
 /** SHP-2: one checkpoint (claude-rust core/src/checkpoints.rs). `label`, `branch` and the names are untrusted text. */

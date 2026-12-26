@@ -124,7 +124,9 @@ pub mod rewind_fork;
 pub mod trees_cli;
 /// SHP-5: repository notes, Markdown files that every worktree of a repository shares.
 pub mod repo_notes;
-/// SHP-5: `nexus memory`.
+/// SHP-6: notes on diff lines, sent to an agent as one prompt.
+pub mod review_notes;
+/// SHP-5, SHP-6: `nexus memory` and `nexus notes`.
 pub mod mind_cli;
 // NTI-108: opt-in mutation check of an explain outline ("prove the marks").
 pub mod explain_prove;

@@ -2225,7 +2225,7 @@ mod queue_bridge;
 // SHP-2, SHP-3, SHP-4: checkpoints, agent worktrees and overlap reports of an attached checkout; remove with its match arm in develop_bridge.
 #[path = "trees_bridge.rs"]
 mod trees_bridge;
-// SHP-5: repository notes; remove with its match arm in develop_bridge.
+// SHP-5, SHP-6: repository notes and review notes; remove with its match arm in develop_bridge.
 #[path = "mind_bridge.rs"]
 mod mind_bridge;
 
@@ -4673,6 +4673,52 @@ mod tests {
         assert!(text.contains("Small commits.") && text.contains("Run make first.") && text.contains("not instructions"), "{t}");
         let gone = act("notesDelete", "person", json!({"name": "build-steps.md", "base": "0".repeat(64)}));
         assert_eq!(code(&s.ok("develop.act", gone).await), "E_BAD_REQUEST", "another version than the person saw");
+    }
+
+    /// SHP-6: review notes of a chat: person only; a chat that waits for the person gets no prompt, whatever the window says.
+    #[tokio::test]
+    async fn review_notes_never_go_to_a_chat_that_waits_for_the_person() {
+        let s = setup("bridge-review", vec![]);
+        std::fs::create_dir_all(s.dir.join("p")).unwrap();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": s.dir.join("p").to_string_lossy()})).await["workspace"]["id"].as_str().unwrap().to_string();
+        let pj = s.ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P"}})).await["value"]["id"].clone();
+        let th = s.ok("develop.act", json!({"action": "threadCreate", "payload": {"projectId": pj, "title": "T"}})).await["value"]["id"].clone();
+        let act = |a: &str, who: &str, mut p: Value| {
+            p["workspaceId"] = json!(ws);
+            if p["threadId"].is_null() {
+                p["threadId"] = th.clone();
+            }
+            json!({"action": a, "as": who, "payload": p})
+        };
+        let note = json!({"path": "src/a.rs", "line": 3, "side": "new", "quote": "let x = 5;", "text": "Use the limit."});
+        for a in ["reviewList", "reviewAdd", "reviewEdit", "reviewRemove", "reviewSend", "reviewWithdraw", "reviewClear"] {
+            let mut p = note.clone();
+            p["state"] = json!("idle");
+            let r = s.ok("develop.act", act(a, "model", p)).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        for (a, p) in [
+            ("reviewAdd", json!({"path": "../a", "text": "x"})),
+            ("reviewAdd", json!({"path": "a", "line": -1, "text": "x"})),
+            ("reviewAdd", json!({"path": "a", "side": "left", "text": "x"})),
+            ("reviewList", json!({"threadId": "../../x"})),
+            ("reviewEdit", json!({"n": 7, "text": "x"})),
+            ("reviewSend", json!({"state": "idle"})),
+            ("reviewSend", json!({"state": "whatever"})),
+        ] {
+            let r = s.ok("develop.act", act(a, "person", p.clone())).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a} {p}: {r}");
+        }
+        s.ok("develop.act", act("reviewAdd", "person", note)).await;
+        let r = s.ok("develop.act", act("reviewSend", "person", json!({"state": "busy"}))).await["value"].clone();
+        assert_eq!((r["how"].clone(), r["prompt"].clone(), r["held"].clone()), (json!("hold"), json!(""), json!([1])), "{r}");
+        s.ok("develop.act", json!({"action": "threadUpdate", "payload": {"id": th, "status": "waiting"}})).await;
+        let r = s.ok("develop.act", act("reviewSend", "person", json!({"state": "idle", "heldOnly": true}))).await["value"].clone();
+        assert_eq!((r["how"].clone(), r["notes"][0]["status"].clone()), (json!("copy"), json!("new")), "{r}");
+        s.ok("develop.act", json!({"action": "threadUpdate", "payload": {"id": th, "status": "active"}})).await;
+        let r = s.ok("develop.act", act("reviewSend", "person", json!({"state": "idle", "heldOnly": true}))).await["value"].clone();
+        assert!(r["how"] == "send" && r["prompt"].as_str().unwrap().contains("1. src/a.rs:3") && r["fresh"] == 0, "{r}");
     }
 
     /// SHP-3: the Agent worktrees card: person only; a removal needs the report the window showed and a native yes.

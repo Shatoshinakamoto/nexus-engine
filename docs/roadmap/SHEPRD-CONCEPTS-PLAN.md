@@ -77,7 +77,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.2 Review loop
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy) |
+| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy); E 2026-12-26 (notes on lines of proposed changes in Develop chats, `nexus notes`); open: T, notes in other diffs, Windows (SHP-PC-E6) |
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
 | SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E built 2026-12-26 (`nexus rail`, Test rail side panel, `docs/features/test-rail.md`); open: PC check SHP-PC-E8 |
 | SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [~] I built incl. UI 2026-12-22 (Rewind and Fork in Agent chat; files only through the turn's start checkpoint with typed `rewind files`; fork excerpt is reviewed text, 32 KiB cap, no tool replay; removed messages kept for the session); E built 2026-12-26 (`nexus sessions prompts, rewind, fork`, Go back and Fork in Develop chats, Runs of nexus card); open: Windows (SHP-PC-E9) |
@@ -372,6 +372,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * SHP-PC-E5: repository notes on Windows (nexus-engine, with P2P-AI-IDE installed). Not run yet. Save a note in the IDE's
   Repository memory, then `nexus memory list` in a second worktree of the same clone: the note is listed; change it with
   `nexus memory save NAME FILE --replace` and open it in the IDE again.
+* SHP-PC-E6: review notes on Windows (nexus-engine). Not run yet. In a clone with `core.autocrlf=true`: `nexus notes add
+  src/a.rs:2 "x"` and the same with `--old` quote the same line; in a Develop chat pick a diff line with the keyboard
+  (Tab, Enter) and put the notes into the message box.
 * SHP-PC-E8: test rail on Windows (nexus-engine). Not run yet. `nexus rail run -- cargo test -p claude-rust-core --lib rail`
   in a terminal with the Test rail panel open: tests appear live, the exit code is cargo's (`echo %ERRORLEVEL%`), Ctrl+C
   ends both, and closing the terminal window leaves no test program running. Then `nexus rail run -- npx.cmd vitest run`.

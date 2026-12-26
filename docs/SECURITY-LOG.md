@@ -1,3 +1,13 @@
+## 2026-12-26 — Review notes are never taken for an answer to an agent's question (SHP-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-74, CWE-79, CWE-88, CWE-150, CWE-312, CWE-362, CWE-400, CWE-862; OWASP LLM01; NIST SP 800-53 AC-3, AC-6
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{review_notes.rs,mind_cli.rs,mind_bridge.rs}`, `claude-ui/src/components/develop/ReviewNotes.tsx`
+- **What changed:** notes on diff lines are collected and put into the message box of a chat, or printed in a terminal.
+- **Why it is secure now:** the shell itself checks that the chat does not wait for the person, and refuses models; quoted lines are fenced and named as file text; lines of files with secret names are not read.
+- **Residual risk:** a quoted line is still read by the model. The redactor knows common shapes of secrets only.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Agents propose repository notes, the person saves them (SHP-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-312, CWE-362, CWE-367, CWE-400, CWE-639, CWE-862; OWASP LLM01, LLM06; NIST SP 800-53 AC-6, AU-2
