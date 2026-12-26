@@ -2863,3 +2863,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_161943Z_desktop_f607789,2026-12-26T16:19:43Z,desktop,f607789,,cloud container,pass,403,0,0,Browser check after merging #599
 2026-12-26_162242Z_desktop_f607789,2026-12-26T16:22:42Z,desktop,f607789,,cloud container,pass,838,0,20,Desktop core after merging #599
 2026-12-26_162242Z_runtime_f607789,2026-12-26T16:22:42Z,runtime,f607789,,cloud container,fail,1889,1,10,"Runtime library, nexus-share and nexus-redact after merging #599"
+2026-12-26_162643Z_share_661ff43,2026-12-26T16:26:43Z,share,661ff43,,cloud container,pass,112,0,0,nexus-share after the test folder fix
+2026-12-26_163138Z_ci_661ff43,2026-12-26T16:31:38Z,ci,661ff43,,cloud container,pass,,,,"End-to-end tiers 1 and 2 with keeping items, on the merge with #599"

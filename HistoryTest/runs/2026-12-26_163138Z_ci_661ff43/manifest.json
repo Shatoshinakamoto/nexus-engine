@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2080666b808bee41086e29c2c56d77a8d62e395559ccfd4830cb3c3d9afbec41",
+   "size": 1416
+  },
+  "command.txt": {
+   "sha256": "2babec44f2afe33e310254ff92b7f0f3ec004e0661dd23905ac67e00e81f050f",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "5b1fcd4f959be851e84f579266806f8d2e4d9502889e27b380c0727ffd903243",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "c01ce23ddbd547f1c9318452abb9cd087d24b45ceee957a78891cebcbe3bc556",
+   "size": 23666
+  },
+  "results/summary.txt": {
+   "sha256": "a225623c9ade01579a502459ba26f02c4dd88a43e3b0b48e72875da8db55614e",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d0ac200ef9b98b0fdb4984ab8bfe79cdd933baaf76434f0494dd9117b385956",
+  "run_id": "2026-12-26_162643Z_share_661ff43"
+ },
+ "run": {
+  "area": "ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "661ff4369a3db4df9679e127c03f526aff205029",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:31:38Z",
+  "dirty": false,
+  "duration_s": 60.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_163138Z_ci_661ff43",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 and 2 with keeping items, on the merge with #599",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

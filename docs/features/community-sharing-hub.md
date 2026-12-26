@@ -971,7 +971,7 @@ the signed test records (section 4h): the runtime already contained the readers 
   the master withdraws it. The "verified" badge that a hub can show for a publisher is not part of the publisher page.
 - Votes (section 4k) are opinions of keys. Keys are free, so one person can vote with several of them; the counts are a
   hint, not a measurement. A vote also links your publisher key to an item you used. Do not vote if that is too much.
-- Trusting publishers and voting have no terminal commands yet; use the desktop or the routes.
+- Trusting publishers, voting and keeping items have no terminal commands yet; use the desktop or the routes.
 - A promise to keep an item (section 4l) holds only while your computer is on, NEXUS runs and the community swarm is on.
   A promise on the hub links your publisher key to the item until its period ends.
 - NEXUS does not yet look by itself for new keepers when a publisher goes away; the hub has no request for that.
@@ -1095,6 +1095,14 @@ the signed test records (section 4h): the runtime already contained the readers 
 
 ## 8. Test evidence
 
+- The same code after the merge with #599 (2026-12-26):
+  - runtime library, nexus-share and nexus-redact: 1,889 passed, 1 failed once (a test folder name was used twice; the helper
+    is repaired): [2026-12-26_162242Z_runtime_f607789](../../HistoryTest/runs/2026-12-26_162242Z_runtime_f607789/RUN.md)
+  - nexus-share again after that repair: 112 passed: [2026-12-26_162643Z_share_661ff43](../../HistoryTest/runs/2026-12-26_162643Z_share_661ff43/RUN.md)
+  - desktop core: 838 passed: [2026-12-26_162242Z_desktop_f607789](../../HistoryTest/runs/2026-12-26_162242Z_desktop_f607789/RUN.md); desktop window: 813 passed:
+    [2026-12-26_161909Z_desktop_f607789](../../HistoryTest/runs/2026-12-26_161909Z_desktop_f607789/RUN.md)
+  - the window in a real browser: 403 of 403 checks: [2026-12-26_161943Z_desktop_f607789](../../HistoryTest/runs/2026-12-26_161943Z_desktop_f607789/RUN.md)
+  - end-to-end tiers 1 and 2: 200 passed: [2026-12-26_163138Z_ci_661ff43](../../HistoryTest/runs/2026-12-26_163138Z_ci_661ff43/RUN.md)
 - CSH-51 and CSH-52, on the code after the merge with #598 (2026-12-26):
   - the runtime library and seven test programs: 1,855 passed, 2 failed because less than 16 GiB of disk space was free:
     [2026-12-26_161440Z_runtime_576df40](../../HistoryTest/runs/2026-12-26_161440Z_runtime_576df40/RUN.md)
