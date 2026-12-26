@@ -1801,7 +1801,6 @@ mod tests {
             healthy: Mutex::new(HashSet::new()),
             taken: Mutex::new(HashSet::new()),
             others: Mutex::new(HashSet::new()),
-            others: Mutex::default(),
             missing: Mutex::new(HashSet::new()),
             node_version: Mutex::new(Some("22.13.0".to_string())),
             secrets: BTreeMap::from([(

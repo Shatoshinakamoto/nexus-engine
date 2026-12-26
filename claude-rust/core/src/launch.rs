@@ -557,8 +557,8 @@ mod tests {
         let plan = launch_preview(&default_config(), ServiceKind::Runtime, &separate).unwrap();
         assert_eq!(env_of(&plan, "NEXUS_SHARE_KEY_DIR"), Some(("/data/share-keys".to_string(), false)));
         assert_eq!(env_of(&plan, "NEXUS_SWARM_SETTINGS"), Some(("/data/peer-swarm/swarm.json".to_string(), false)));
-        // Last, after the variables every runtime gets; the model library folder does not change them.
-        assert_eq!(plan.env.last().unwrap().name, "NEXUS_SWARM_SETTINGS");
+        // After the variables every runtime gets, before the lock (UIX-21); the model library folder does not change them.
+        assert_eq!(plan.env[plan.env.len() - 2].name, "NEXUS_SWARM_SETTINGS");
         let windows = LaunchPaths { data_dir: "A:\\nexus-tests\\desk\\".into(), sep: Some('\\'), separate_data_dir: true, ..Default::default() };
         let c = validate_config(&json!({"modelLibraryDir": "A:\\nexus-models"})).unwrap();
         let plan = launch_preview(&c, ServiceKind::Runtime, &windows).unwrap();
@@ -594,17 +594,17 @@ mod tests {
     fn runtime_gets_the_chosen_model_library_folder() {
         let paths = LaunchPaths { data_dir: "/data/".into(), ..Default::default() };
         let plan = launch_preview(&default_config(), ServiceKind::Runtime, &paths).unwrap();
-        assert_eq!(plan.env.len(), 1, "only the profile setting without a library folder");
+        assert_eq!(plan.env.len(), 2, "only the profile setting and the lock (UIX-21) without a library folder");
         let c = validate_config(&json!({"modelLibraryDir": "A:\\nexus-models"})).unwrap();
         assert_eq!(c.model_library(std::path::Path::new("/home/me")), std::path::PathBuf::from("A:\\nexus-models"));
         let plan = launch_preview(&c, ServiceKind::Runtime, &paths).unwrap();
-        assert_eq!(plan.env.len(), 2);
+        assert_eq!(plan.env.len(), 3);
         assert_eq!((plan.env[0].name.as_str(), plan.env[0].value.as_str()), ("NEXUS_LIBRARY_DIR", "A:\\nexus-models"));
         // PRC-27 (PC 2026-12-22): the runtime is always asked to load a signed profile next to the model; nothing
-        // else is added, and without a library folder it is the only variable.
+        // else is added but the lock against other accounts (UIX-21).
         assert_eq!((plan.env[1].name.as_str(), plan.env[1].value.as_str(), plan.env[1].secret), ("NEXUS_NNS_NXN", "auto", false));
         let plain = launch_preview(&default_config(), ServiceKind::Runtime, &paths).unwrap();
-        assert_eq!(plain.env.iter().map(|e| (e.name.as_str(), e.value.as_str())).collect::<Vec<_>>(), vec![("NEXUS_NNS_NXN", "auto")]);
+        assert_eq!(plain.env.iter().map(|e| (e.name.as_str(), e.value.as_str())).collect::<Vec<_>>(), vec![("NEXUS_NNS_NXN", "auto"), ("NEXUS_ONLY_MY_ACCOUNT", "1")]);
         // Saved only when set, after `tuning` (earlier settings keep their exact form).
         assert_eq!(c.to_value().as_object().unwrap().keys().last().unwrap(), "modelLibraryDir");
         assert!(default_config().to_value().get("modelLibraryDir").is_none());
