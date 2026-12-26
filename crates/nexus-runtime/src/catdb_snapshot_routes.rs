@@ -476,7 +476,12 @@ pub async fn handle_public_query(
     let snap_path = dir.join("snapshot.catdb");
     let res = tokio::task::spawn_blocking(move || -> Result<Value, CatDbError> {
         let store = CatDb::open(&snap_path)?;
+        let blended = RoutingMode::Blended {
+            weight: nexus_catdb::db::DEFAULT_ROUTE_WEIGHT,
+        };
         let mode = match req.routing_mode.as_deref() {
+            Some("blended") => blended,
+            None if req.confidence_margin.is_none() => blended,
             Some("full") => RoutingMode::Full,
             Some("top1") => RoutingMode::Top1,
             Some("top2") => RoutingMode::Top2,

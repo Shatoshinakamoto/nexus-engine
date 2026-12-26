@@ -141,6 +141,7 @@ async fn public_snapshot_lifecycle_signing_range_rate_limit_and_privacy() {
         .as_str()
         .unwrap()
         .contains("Orbital propellant boiloff"));
+    assert_eq!(qres["decision"]["mode_used"], "blended", "{qres}");
 
     let (st, leak_q) = post(
         &base,

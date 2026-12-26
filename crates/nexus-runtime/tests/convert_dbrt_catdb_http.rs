@@ -265,6 +265,28 @@ async fn catdb_is_opt_in_and_adds_routed_context_to_chats() {
     )
     .await;
     assert_eq!(v["passages"][0]["scope"], "category", "{v}");
+    // Every documented routing mode answers and names itself; an unknown one is refused with a fixed code.
+    for mode in ["blended", "route_first", "full", "top1", "top2", "gated"] {
+        let (st, v) = post(
+            &base,
+            "/v1/nexus/catdb/op",
+            json!({"op": "context", "db": "notes", "prompt": "rocket orbit timing", "k": 2, "routing_mode": mode}),
+        )
+        .await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(v["decision"]["mode_used"], mode, "{v}");
+    }
+    let (st, v) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "context", "db": "notes", "prompt": "rocket", "routing_mode": "blended; DROP"}),
+    )
+    .await;
+    assert_eq!(
+        (st, v["error"].as_str()),
+        (400, Some("bad_routing_mode")),
+        "{v}"
+    );
     let (_, v) = post(&base, "/v1/nexus/catdb/op", json!({"op": "research_remember", "db": "notes", "url": "https://example.org/a#x", "category": "science/space", "text": "A new launch pad opened near the coast."})).await;
     assert!(v["passage_id"].as_i64().is_some(), "{v}");
     let (_, v) = post(
