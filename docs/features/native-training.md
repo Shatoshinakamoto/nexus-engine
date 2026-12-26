@@ -79,7 +79,7 @@ needs, each peer holding a range of layers; wiring it over the network is the ne
 
 Supported bases: dense Llama, Mistral, Qwen 2 / 2.5, Qwen 3 and Granite layers, DeepSeek-V2 / V3 (section 2.2), and
 since PRC-22 the attention + MoE families Qwen2-MoE, Qwen3-MoE, Mixtral and Granite-MoE plus Gemma / Gemma 2 / Gemma 3
-layers (section 2.3). SSM and Gated DeltaNet layers, Gemma 4 per-layer head geometry, partial or YaRN RoPE outside
+layers (section 2.3). Mamba-2, Gated DeltaNet and short-conv layers, Gemma 4 per-layer head geometry, partial or YaRN RoPE outside
 DeepSeek and any unknown layer tensor are refused by name.
 
 ### 2.3 Other MoE families and Gemma layers (PRC-22, 2026-12-12)
@@ -184,7 +184,9 @@ No new crates.
   sliced loader; routed experts are never adapted.
 - `serve` applies a model's enabled adapter generation every time it loads the model
   ([adapter-generations.md](adapter-generations.md), `NT-05`); `run` uses `--adapter`.
-- No SSM / Gated DeltaNet (Qwen3.5, Granite 4 hybrid), Gemma 4 or Phi layers yet. Qwen2-MoE, Qwen3-MoE, Mixtral and
+- Mamba-1 layers train since 2026-12-26 (alone or mixed with attention layers), checked on synthetic models only. With the
+  whole base in memory, Mamba layers times tokens must stay at or below 2,048; the slice-swept mode has no such limit.
+- No Mamba-2 / Gated DeltaNet (Granite 4 hybrid, Qwen3.5), Gemma 4 or Phi layers yet. Qwen2-MoE, Qwen3-MoE, Mixtral and
   Granite-MoE are proven on synthetic files only (real ones are 14 GB or more); Gemma 3 is proven on the real 270M.
 - `train-lora` has no differential privacy yet; passive native training does (`NT-06`, [differential-privacy.md](differential-privacy.md)). Do not share LLM adapters trained on personal data.
 - Small datasets overfit fast: watch the held-out loss (`--eval`) and use replay rows.

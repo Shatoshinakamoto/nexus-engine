@@ -1,3 +1,21 @@
+## 2026-12-26 - Payment headers and spending caps in the proxy (RLC-07, partial), and LoRA training of Mamba layers
+
+### Added
+- `nexus-proxy` checks x402 payment headers and an Agent Passport on its chat routes and hands them to the chosen upstream
+  ([page](features/x402-and-agent-passport.md)). A request over its cap, with a revoked passport or on a chain that is not
+  allowed stops with HTTP 402. The proxy checks form and limits only; it verifies no payment.
+- Native LoRA training of Mamba-1 layers, alone or mixed with attention layers (PRC-22c, partial). `tests/lora_ssm.rs`
+  compares logits with the engine, checks gradients against finite differences and trains in both modes.
+- `.gitattributes`: pages under `docs/project-memory/` keep LF line ends, so their recorded hashes are right on Windows.
+
+### Changed
+- The proxy's CORS rules let the desktop window send and read the payment headers.
+
+### Fixed
+- The LoRA trainer refused every state-space layer, although its page of 2026-12-25 said the code was in use, and its Mamba-1
+  formula differed from the engine's. Mamba-2, Gated DeltaNet and short-conv layers are still refused.
+- Three stale hashes in `docs/project-memory/manifest.json`.
+
 ## 2026-12-26 - Public site: 22 guides written again from the code
 
 ### Added

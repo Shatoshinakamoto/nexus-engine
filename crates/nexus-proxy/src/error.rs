@@ -30,9 +30,13 @@ pub enum ProxyError {
     #[error("Validation error: {0}")]
     Validation(String),
 
-    /// Missing or unauthorized permission for write or destructive action.
+    /// Permission denied: missing or unauthorized permission for write or destructive action.
     #[error("Permission denied: {0}")]
     PermissionDenied(String),
+
+    /// Payment or spending-cap check failed closed (`RLC-07`, HTTP 402).
+    #[error("Payment required: {0}")]
+    PaymentRequired(String),
 
     /// An endpoint or requested capability is not implemented.
     #[error("Not implemented: {0}")]
@@ -81,6 +85,7 @@ impl IntoResponse for ProxyError {
             ProxyError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
             ProxyError::Validation(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg.clone()),
             ProxyError::PermissionDenied(msg) => (StatusCode::FORBIDDEN, msg.clone()),
+            ProxyError::PaymentRequired(msg) => (StatusCode::PAYMENT_REQUIRED, msg.clone()),
             ProxyError::NotImplemented(msg) => (StatusCode::NOT_IMPLEMENTED, msg.clone()),
             ProxyError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
             ProxyError::OfflineBlocked(msg) => (StatusCode::SERVICE_UNAVAILABLE, msg.clone()),

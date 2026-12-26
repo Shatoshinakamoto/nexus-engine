@@ -258,16 +258,21 @@ async fn send_upstream(
     upstream: &crate::upstream::Upstream,
     body: &serde_json::Map<String, Value>,
     streaming: bool,
+    payment: &crate::payment::ValidatedPaymentHeaders,
 ) -> Result<reqwest::Response, String> {
+    // SECURITY: a paid request uses a client that follows no redirect (CWE-601).
+    let client = crate::payment::client_for(&state.http_client, payment)?;
     if !streaming {
-        return crate::upstream::apply_auth(state.http_client.post(url), upstream)
+        let req = crate::upstream::apply_auth(client.post(url), upstream);
+        return crate::payment::apply_forwarded_headers(req, payment)
             .json(body)
             .send()
             .await
             .map_err(|e| e.to_string());
     }
     use crate::routes::inject::{STREAM_IDLE, STREAM_MAX};
-    let req = crate::upstream::apply_auth(state.http_client.post(url), upstream)
+    let req = crate::upstream::apply_auth(client.post(url), upstream);
+    let req = crate::payment::apply_forwarded_headers(req, payment)
         .timeout(STREAM_MAX)
         .json(body)
         .send();
@@ -1080,6 +1085,15 @@ fn attach_nexus_headers(headers: &mut HeaderMap, metrics: &TelemetryMetrics) {
     }
 }
 
+fn attach_chat_headers(
+    headers: &mut HeaderMap,
+    metrics: &TelemetryMetrics,
+    payment: &crate::payment::ValidatedPaymentHeaders,
+) {
+    attach_nexus_headers(headers, metrics);
+    crate::payment::attach_payment_response_headers(headers, payment);
+}
+
 fn compute_telemetry(
     packed: &PackedPrompt,
     original_tokens: usize,
@@ -1103,11 +1117,29 @@ fn compute_telemetry(
     }
 }
 
+/// `POST /api/chat` HTTP route handler (validates x402 / Agent Passport headers before packing/forwarding).
+pub async fn api_chat_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(raw_body): Json<Value>,
+) -> Result<Response, ProxyError> {
+    api_chat_with_headers(state, &headers, raw_body).await
+}
+
 /// `POST /api/chat` handler.
 pub async fn api_chat_handler(
     State(state): State<AppState>,
     Json(raw_body): Json<Value>,
 ) -> Result<Response, ProxyError> {
+    api_chat_with_headers(state, &HeaderMap::new(), raw_body).await
+}
+
+async fn api_chat_with_headers(
+    state: AppState,
+    headers: &HeaderMap,
+    raw_body: Value,
+) -> Result<Response, ProxyError> {
+    let payment = crate::payment::validate_and_prepare_headers(headers)?;
     let obj = raw_body
         .as_object()
         .ok_or_else(|| ProxyError::BadRequest("Request body must be a JSON object".to_string()))?;
@@ -1136,6 +1168,13 @@ pub async fn api_chat_handler(
         .get("nexus_inject")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    // SECURITY: an injectable stream may be cancelled and sent again, which would present one payment proof twice.
+    // Those streams do not carry payment headers, so say so instead of dropping them silently (CWE-294).
+    if wants_inject && payment != crate::payment::ValidatedPaymentHeaders::default() {
+        return Err(ProxyError::BadRequest(
+            "Payment headers cannot be combined with nexus_inject".to_string(),
+        ));
+    }
     if wants_inject && (!is_streaming || state.config.mock_ollama) {
         return Err(ProxyError::BadRequest(
             "nexus_inject needs \"stream\": true and a live upstream".to_string(),
@@ -1231,14 +1270,20 @@ pub async fn api_chat_handler(
         if wants_inject {
             // Native passthrough for runtime models, labelled cancel-and-resume ("restart") for Ollama (MPI-D2).
             let mut response = crate::routes::inject::open_stream(&state, upstream, forward_obj);
-            attach_nexus_headers(response.headers_mut(), &telemetry);
+            attach_chat_headers(response.headers_mut(), &telemetry, &payment);
             return Ok(response);
         }
 
-        let client_resp =
-            send_upstream(&state, &upstream_url, &upstream, &forward_obj, is_streaming)
-                .await
-                .map_err(|e| ProxyError::Upstream(format!("Upstream Ollama unreachable: {e}")))?;
+        let client_resp = send_upstream(
+            &state,
+            &upstream_url,
+            &upstream,
+            &forward_obj,
+            is_streaming,
+            &payment,
+        )
+        .await
+        .map_err(|e| ProxyError::Upstream(format!("Upstream Ollama unreachable: {e}")))?;
 
         if !client_resp.status().is_success() {
             let code = client_resp.status().as_u16();
@@ -1268,7 +1313,7 @@ pub async fn api_chat_handler(
                 CONTENT_TYPE,
                 HeaderValue::from_static("application/x-ndjson; charset=utf-8"),
             );
-            attach_nexus_headers(response.headers_mut(), &telemetry);
+            attach_chat_headers(response.headers_mut(), &telemetry, &payment);
             return Ok(response);
         } else {
             let resp_bytes = client_resp.bytes().await.map_err(|e| {
@@ -1281,7 +1326,7 @@ pub async fn api_chat_handler(
                 CONTENT_TYPE,
                 HeaderValue::from_static("application/json; charset=utf-8"),
             );
-            attach_nexus_headers(response.headers_mut(), &telemetry);
+            attach_chat_headers(response.headers_mut(), &telemetry, &payment);
             return Ok(response);
         }
     }
@@ -1346,7 +1391,7 @@ pub async fn api_chat_handler(
             CONTENT_TYPE,
             HeaderValue::from_static("application/x-ndjson; charset=utf-8"),
         );
-        attach_nexus_headers(response.headers_mut(), &telemetry);
+        attach_chat_headers(response.headers_mut(), &telemetry, &payment);
         Ok(response)
     } else {
         let message_val = if let Some(tc) = mock_tc {
@@ -1373,9 +1418,18 @@ pub async fn api_chat_handler(
             "eval_count": 25
         });
         let mut response = (StatusCode::OK, Json(resp_json)).into_response();
-        attach_nexus_headers(response.headers_mut(), &telemetry);
+        attach_chat_headers(response.headers_mut(), &telemetry, &payment);
         Ok(response)
     }
+}
+
+/// `POST /v1/chat/completions` HTTP route handler (validates x402 / Agent Passport headers).
+pub async fn openai_chat_completions_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(raw_body): Json<Value>,
+) -> Result<Response, ProxyError> {
+    openai_chat_completions_with_headers(state, &headers, raw_body).await
 }
 
 /// `POST /v1/chat/completions` handler (OpenAI format) with live forwarding, multimodal Vision Airlock dedup, and fail-closed upstream checks.
@@ -1383,6 +1437,15 @@ pub async fn openai_chat_completions_handler(
     State(state): State<AppState>,
     Json(raw_body): Json<Value>,
 ) -> Result<Response, ProxyError> {
+    openai_chat_completions_with_headers(state, &HeaderMap::new(), raw_body).await
+}
+
+async fn openai_chat_completions_with_headers(
+    state: AppState,
+    headers: &HeaderMap,
+    raw_body: Value,
+) -> Result<Response, ProxyError> {
+    let payment = crate::payment::validate_and_prepare_headers(headers)?;
     let obj = raw_body
         .as_object()
         .ok_or_else(|| ProxyError::BadRequest("Request body must be a JSON object".to_string()))?;
@@ -1491,12 +1554,18 @@ pub async fn openai_chat_completions_handler(
             forward_obj.insert("tools".to_string(), Value::Array(filtered.clone()));
         }
 
-        let client_resp =
-            send_upstream(&state, &upstream_url, &upstream, &forward_obj, is_streaming)
-                .await
-                .map_err(|_| {
-                    ProxyError::Upstream("Upstream OpenAI chat endpoint unreachable".to_string())
-                })?;
+        let client_resp = send_upstream(
+            &state,
+            &upstream_url,
+            &upstream,
+            &forward_obj,
+            is_streaming,
+            &payment,
+        )
+        .await
+        .map_err(|_| {
+            ProxyError::Upstream("Upstream OpenAI chat endpoint unreachable".to_string())
+        })?;
 
         if !client_resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(
@@ -1518,7 +1587,7 @@ pub async fn openai_chat_completions_handler(
                 CONTENT_TYPE,
                 HeaderValue::from_static("text/event-stream; charset=utf-8"),
             );
-            attach_nexus_headers(response.headers_mut(), &telemetry);
+            attach_chat_headers(response.headers_mut(), &telemetry, &payment);
             return Ok(response);
         } else {
             let resp_bytes = client_resp.bytes().await.map_err(|_| {
@@ -1535,7 +1604,7 @@ pub async fn openai_chat_completions_handler(
             }
             commit_vision_airlock(&state, session_id, &pending_vision).await;
             let mut response = (StatusCode::OK, Json(parsed)).into_response();
-            attach_nexus_headers(response.headers_mut(), &telemetry);
+            attach_chat_headers(response.headers_mut(), &telemetry, &payment);
             return Ok(response);
         }
     }
@@ -1615,7 +1684,7 @@ pub async fn openai_chat_completions_handler(
             CONTENT_TYPE,
             HeaderValue::from_static("text/event-stream; charset=utf-8"),
         );
-        attach_nexus_headers(response.headers_mut(), &telemetry);
+        attach_chat_headers(response.headers_mut(), &telemetry, &payment);
         Ok(response)
     } else {
         let choice_val = if let Some(tc) = mock_tc {
@@ -1652,7 +1721,7 @@ pub async fn openai_chat_completions_handler(
             }
         });
         let mut response = (StatusCode::OK, Json(resp_json)).into_response();
-        attach_nexus_headers(response.headers_mut(), &telemetry);
+        attach_chat_headers(response.headers_mut(), &telemetry, &payment);
         Ok(response)
     }
 }
@@ -1706,11 +1775,29 @@ async fn load_model_only(state: &AppState, model: &str) -> Result<Response, Prox
     )
 }
 
+/// `POST /api/generate` HTTP route handler (validates x402 / Agent Passport headers).
+pub async fn api_generate_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(raw_body): Json<Value>,
+) -> Result<Response, ProxyError> {
+    api_generate_with_headers(state, &headers, raw_body).await
+}
+
 /// `POST /api/generate` handler providing Ollama single-prompt compatibility wrapped with NEXUS ContextPacker.
 pub async fn api_generate_handler(
     State(state): State<AppState>,
     Json(raw_body): Json<Value>,
 ) -> Result<Response, ProxyError> {
+    api_generate_with_headers(state, &HeaderMap::new(), raw_body).await
+}
+
+async fn api_generate_with_headers(
+    state: AppState,
+    headers: &HeaderMap,
+    raw_body: Value,
+) -> Result<Response, ProxyError> {
+    let payment = crate::payment::validate_and_prepare_headers(headers)?;
     let obj = raw_body
         .as_object()
         .ok_or_else(|| ProxyError::BadRequest("Request body must be a JSON object".to_string()))?;
@@ -1801,14 +1888,17 @@ pub async fn api_generate_handler(
             )),
         );
         state.gate_upstream(&upstream_url).await?;
-        let client_resp =
-            crate::upstream::apply_auth(state.http_client.post(&upstream_url), &upstream)
-                .json(&forward_obj)
-                .send()
-                .await
-                .map_err(|_| {
-                    ProxyError::Upstream("Upstream Ollama /api/generate unreachable".to_string())
-                })?;
+        // SECURITY: a paid request uses a client that follows no redirect (CWE-601).
+        let client = crate::payment::client_for(&state.http_client, &payment)
+            .map_err(ProxyError::Upstream)?;
+        let req = crate::upstream::apply_auth(client.post(&upstream_url), &upstream);
+        let client_resp = crate::payment::apply_forwarded_headers(req, &payment)
+            .json(&forward_obj)
+            .send()
+            .await
+            .map_err(|_| {
+                ProxyError::Upstream("Upstream Ollama /api/generate unreachable".to_string())
+            })?;
 
         if !client_resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(
@@ -1825,7 +1915,7 @@ pub async fn api_generate_handler(
                 CONTENT_TYPE,
                 HeaderValue::from_static("application/x-ndjson; charset=utf-8"),
             );
-            attach_nexus_headers(response.headers_mut(), &telemetry);
+            attach_chat_headers(response.headers_mut(), &telemetry, &payment);
             return Ok(response);
         } else {
             let bytes = client_resp.bytes().await.map_err(|_| {
@@ -1837,7 +1927,7 @@ pub async fn api_generate_handler(
                 CONTENT_TYPE,
                 HeaderValue::from_static("application/json; charset=utf-8"),
             );
-            attach_nexus_headers(response.headers_mut(), &telemetry);
+            attach_chat_headers(response.headers_mut(), &telemetry, &payment);
             return Ok(response);
         }
     }
@@ -1867,7 +1957,7 @@ pub async fn api_generate_handler(
             CONTENT_TYPE,
             HeaderValue::from_static("application/x-ndjson; charset=utf-8"),
         );
-        attach_nexus_headers(response.headers_mut(), &telemetry);
+        attach_chat_headers(response.headers_mut(), &telemetry, &payment);
         Ok(response)
     } else {
         let mut response = (
@@ -1883,7 +1973,7 @@ pub async fn api_generate_handler(
             })),
         )
             .into_response();
-        attach_nexus_headers(response.headers_mut(), &telemetry);
+        attach_chat_headers(response.headers_mut(), &telemetry, &payment);
         Ok(response)
     }
 }
@@ -3871,5 +3961,151 @@ mod tests {
                 .await
                 .is_err());
         }
+    }
+
+    #[tokio::test]
+    async fn rlc07_x402_and_passport_headers_forward_and_fail_closed() {
+        use axum::extract::State as AxState;
+        use axum::routing::post;
+        use axum::Router;
+        use tower::ServiceExt;
+
+        let seen_headers: Arc<std::sync::Mutex<Vec<(String, String)>>> =
+            Arc::new(std::sync::Mutex::new(Vec::new()));
+        let captured = Arc::clone(&seen_headers);
+
+        let upstream = Router::new()
+            .route(
+                "/v1/chat/completions",
+                post(
+                    |AxState(cap): AxState<Arc<std::sync::Mutex<Vec<(String, String)>>>>,
+                     hdrs: HeaderMap,
+                     Json(_body): Json<Value>| async move {
+                        let mut guard = cap.lock().unwrap();
+                        for key in [
+                            "x-payment",
+                            "x-nexus-agent-passport",
+                            "x-nexus-spending-cap",
+                            "x-nexus-spend-micro-usd",
+                        ] {
+                            if let Some(v) = hdrs.get(key).and_then(|h| h.to_str().ok()) {
+                                guard.push((key.to_string(), v.to_string()));
+                            }
+                        }
+                        Json(json!({
+                            "id": "chatcmpl-upstream",
+                            "choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}]
+                        }))
+                    },
+                ),
+            )
+            .with_state(captured);
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let srv = tokio::spawn(async move {
+            axum::serve(listener, upstream).await.unwrap();
+        });
+
+        let mut cfg = ProxyConfig {
+            host: "127.0.0.1".to_string(),
+            port: 0,
+            ollama_url: format!("http://{addr}"),
+            db_path: ":memory:".to_string(),
+            token_budget: 2048,
+            airlock_threshold: 250,
+            top_k_tools: 5,
+            mock_ollama: false,
+            runtime_url: None,
+        };
+        let state = AppState::new(cfg.clone()).unwrap();
+        let app = crate::server::build_router(state);
+
+        // 1. Valid x402 + AgentPassport within cap -> 200 OK, forwarded upstream, telemetry headers attached.
+        let passport = json!({
+            "agent_id": "agent_rlc07",
+            "max_spend_micro_usd": 10000,
+            "spent_micro_usd": 2500,
+            "allowed_chains": ["base", "solana"],
+            "revoked": false,
+            "charge_micro_usd": 1500,
+            "chain": "base"
+        })
+        .to_string();
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/v1/chat/completions")
+            .header("content-type", "application/json")
+            .header("x-payment", "x402_sig_0123456789abcdef")
+            .header("x-nexus-agent-passport", passport)
+            .header("x-nexus-spending-cap", "8000")
+            .body(axum::body::Body::from(
+                json!({"model": "llama3.2", "messages": [{"role": "user", "content": "hi"}]})
+                    .to_string(),
+            ))
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        assert_eq!(resp.headers()["x-nexus-payment-checked"], "format");
+        assert_eq!(
+            resp.headers()["x-nexus-passport-remaining-micro-usd"],
+            "4000"
+        );
+        {
+            let got = seen_headers.lock().unwrap();
+            assert!(got
+                .iter()
+                .any(|(k, v)| k == "x-payment" && v == "x402_sig_0123456789abcdef"));
+            assert!(got
+                .iter()
+                .any(|(k, v)| k == "x-nexus-spending-cap" && v == "8000"));
+            assert!(got
+                .iter()
+                .any(|(k, v)| k == "x-nexus-spend-micro-usd" && v == "1500"));
+        }
+
+        // 2. Exceeded spending cap -> fail closed 402 before reaching upstream.
+        let before_len = seen_headers.lock().unwrap().len();
+        let over_passport = json!({
+            "agent_id": "agent_rlc07",
+            "max_spend_micro_usd": 1000,
+            "spent_micro_usd": 900,
+            "allowed_chains": ["base"],
+            "revoked": false,
+            "charge_micro_usd": 200,
+            "chain": "base"
+        })
+        .to_string();
+        let req2 = axum::http::Request::builder()
+            .method("POST")
+            .uri("/v1/chat/completions")
+            .header("content-type", "application/json")
+            .header("x-nexus-agent-passport", over_passport)
+            .body(axum::body::Body::from(
+                json!({"model": "llama3.2", "messages": [{"role": "user", "content": "hi"}]})
+                    .to_string(),
+            ))
+            .unwrap();
+        let resp2 = app.clone().oneshot(req2).await.unwrap();
+        assert_eq!(resp2.status(), StatusCode::PAYMENT_REQUIRED);
+        assert_eq!(seen_headers.lock().unwrap().len(), before_len);
+
+        // 3. An injectable stream may be sent twice, so it refuses a payment proof instead of dropping it.
+        let req3 = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/chat")
+            .header("content-type", "application/json")
+            .header("x-payment", "x402_sig_0123456789abcdef")
+            .body(axum::body::Body::from(
+                json!({"model": "llama3.2", "nexus_inject": true, "stream": true,
+                       "messages": [{"role": "user", "content": "hi"}]})
+                .to_string(),
+            ))
+            .unwrap();
+        let resp3 = app.oneshot(req3).await.unwrap();
+        assert_eq!(resp3.status(), StatusCode::BAD_REQUEST);
+
+        cfg.port = 0;
+        srv.abort();
     }
 }
