@@ -31,7 +31,7 @@ shows how guessing ahead works.
 | Memory limit for loaded models | Off | `POST /v1/nexus/memory/policy` |
 | `/v1/nexus/memory/plan` | **Only a calculation** | You ask for it |
 | `/v1/nexus/speculative/preview` | **Only a calculation** | You ask for it |
-| Guessing ahead in real answers | Off | `NEXUS_SPECULATIVE=prompt-lookup` |
+| Guessing ahead in real answers | Off | `NEXUS_SPECULATIVE=prompt-lookup`. On the main branch since 26 December 2026 also the saved setting `speculative_decoding` |
 
 ::::step Start the runtime with two places
 :::tabs
@@ -213,6 +213,20 @@ The text is the same as without the variable: "Sure, here is the list twice: red
 Windows, close this window afterwards, or guessing stays on. In
 [tests on a Windows PC](repo:HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md) prompt lookup was between
 0.92 and 1.58 times as fast as no guessing, depending on the text. So it can also be slower.
+
+**While the server runs.** A runtime built from the main branch since 26 December 2026 can switch prompt lookup on without a
+restart. Start it without `--max-sessions`, because with batching nothing guesses, and send:
+
+```sh
+ask /v1/nexus/runtime/config '{"speculative_decoding": true}'
+```
+
+```text
+{"effects":{..., "speculative_decoding_in_use":"prompt-lookup", ...},"ok":true,"persisted":true, ...}
+```
+
+It counts from the next question and also after a restart. If the answer says `"off"`, batching is still on. Send `false` to
+switch it off. If `NEXUS_SPECULATIVE` is set, the variable decides.
 ::::
 
 ## Does batching help?

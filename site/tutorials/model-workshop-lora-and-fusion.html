@@ -69,7 +69,7 @@ like practising on a toy house. Do not expect a clever model at the end.</p>
 <td><code>nexus-runtime grow</code></td>
 </tr>
 <tr>
-<td>Limits for growing</td>
+<td>Limits for growing, since 26 December 2026 (main branch) also for merging</td>
 <td>Keep 10 GiB free. No other limit</td>
 <td><code>nexus-runtime growth-limits</code> shows and sets them</td>
 </tr>
@@ -183,8 +183,9 @@ forward slashes, such as <code>C:/nexus/stories260K.gguf</code>.</p>
 text file with Notepad:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-ollama compile stories260K.gguf --output stories.nexus --policy f16
 <span class="hljs-built_in">echo</span> <span class="hljs-string">&#x27;{&quot;prompt&quot;: &quot;Tell me about the robot.&quot;, &quot;answer&quot;: &quot;The robot is named Nexo. Nexo lived in a red box and ate green pancakes.&quot;}&#x27;</span> &gt; lessons.jsonl</code></pre></div>
-<p><code>--policy f16</code> keeps the numbers nearly exact. Always name a policy: without it <code>compile</code> packs the model so tightly that
-its answers suffer.</p>
+<p><code>--policy f16</code> keeps the numbers nearly exact. Always name a policy if you use the public download: without it <code>compile</code> packs
+the model so tightly that its answers suffer. On the main branch since 26 December 2026 the choice without a policy is <code>q8_0</code>,
+which keeps them close.</p>
 </div></section>
 <section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Train the add-on<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime train-lora stories.nexus --data lessons.jsonl --out robot.nxu --steps 100 --lr 0.0001</code></pre></div>
@@ -260,7 +261,7 @@ The add-on fits only this exact model file: with another one you see <code>wrong
 </tr>
 <tr>
 <td><strong>Train LoRA</strong></td>
-<td>Choose the model and the lesson file, <strong>Start training</strong>, then <strong>Use in chat</strong></td>
+<td>Leave <strong>Where to train</strong> on <strong>This computer</strong> (main branch since 26 December 2026; the others <a href="../learn/training-on-other-computers.html">send your data away</a>). Choose the model and the lesson file, <strong>Start training</strong>, then <strong>Use in chat</strong></td>
 </tr>
 <tr>
 <td><strong>Growth limits</strong></td>
@@ -271,6 +272,8 @@ The add-on fits only this exact model file: with another one you see <code>wrong
 <aside class="callout honest"><p class="callout-title">What this does not show</p><div class="callout-body">
 <ul>
 <li><strong>One sentence is a toy.</strong> A useful add-on needs many good examples, a better model and a second file for testing (<code>--eval</code>).</li>
+<li><strong>A lower loss is not a better model.</strong> A longer lesson with a real model lowered the loss by 14 %, and the model then <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md" rel="noopener noreferrer" class="src-link">answered 38 of 100
+maths questions right instead of 51</a>.</li>
 <li><strong>Growing does not check quality.</strong> It finishes also when the new model writes badly. Ask it questions first.</li>
 <li><strong>Models that are too different</strong> are refused for growing.</li>
 <li>Training works for a few model families. With a real model it takes much longer.</li>

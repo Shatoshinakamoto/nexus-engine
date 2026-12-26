@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-58 gate: the Agency `workflow-with-memory` example run against `nexus-catdb mcp`.
+"""Gate: the Agency `workflow-with-memory` example run against `nexus-catdb mcp`.
 
 Purpose
     Plan row NTI-58 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) asks that the agency-agents example

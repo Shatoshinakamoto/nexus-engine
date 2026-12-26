@@ -126,7 +126,7 @@ pub fn list_models(base: &str, key: Option<&str>) -> Result<(Vec<(String, u64)>,
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
     // SECURITY: a server on this computer: no proxy and no redirects (CWE-200, CWE-601).
     let client = crate::local_http::client_for(&url, |b| b.timeout(Duration::from_secs(20))).map_err(|e| e.to_string())?;
-    let mut req = client.get(format!("{}/api/tags", url.as_str().trim_end_matches('/')));
+    let mut req = client.get(format!("{}/api/tags", crate::work_loop::server_base(url.as_str())));
     if let Some(k) = key {
         req = req.bearer_auth(k);
     }

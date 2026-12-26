@@ -31,7 +31,7 @@ Some files are used straight from the disk. For others the program rewrites the 
 | Direct loading | **On by default** | Off: `NEXUS_DIRECT_LOAD=0`. In the desktop: **Direct loading** in **Runtime › Model formats**, or **Model files** below the chat |
 | Models of Ollama and LM Studio in the list | On | **List Ollama models** and **List LM Studio models** in the same tab |
 | Folder in which NEXUS Desktop keeps its downloads | On | Off: `NEXUS_DIRECT_LIBRARY=0` |
-| Extra folders of your choice | None | **Allow-listed model folders** in the same tab (newer than the public download), or `NEXUS_DIRECT_DIRS`. Together at most 8 |
+| Extra folders of your choice | None | **Extra model folders** in the same tab (newer than the public download), or `NEXUS_DIRECT_DIRS`. Together at most 8. A saved choice takes only folders on this computer, no network folders |
 | Hugging Face download folder, llamafile programs | Off | `NEXUS_DIRECT_HF_CACHE=1`, `NEXUS_DIRECT_LLAMAFILE=1`. Only the model part of a llamafile is read; its program part never runs |
 | Check an Ollama file's fingerprint before loading | Off | **Check Ollama files before loading** |
 | Fingerprint for GGUF and safetensors | Off | **Model fingerprint (GGUF and safetensors)** in the same tab, or `NEXUS_DIRECT_IDENTITY=digest` or `verify` |
@@ -119,17 +119,22 @@ take. A GGUF file that needs more is used in place where the engine can do that,
   the file (CWE-125, CWE-190).
 - **Only listed files are opened for a request.** The server compares the name, or the path, with its own list. Names
   with `..` and paths outside your model folders are refused, and links that lead out of a folder are not listed (CWE-22, CWE-59).
+  On the main branch since 26 December 2026 all these refusals read the same, so nobody can use them to find out which files
+  exist, and a network path in a request is never opened (CWE-918). Error texts leave out your folder names (CWE-209).
 - **No code from the file is run.** Pickle files (`.bin`, `.pt`), which can hold programs, are not loaded (CWE-502).
 - **Settings are guarded.** The address that changes them refuses other web pages, and asks for a token when
-  `NEXUS_MANAGEMENT_TOKEN` is set.
+  `NEXUS_MANAGEMENT_TOKEN` is set. On the main branch since 26 December 2026 the same holds for reading them, because they
+  name your folders. The desktop app shows every value that will change and asks you first.
 :::
 
 ## What is refused
 
-These messages come from the program itself:
+These messages come from the program itself, built from the main branch of 26 December 2026:
 
 | Case | Message (shortened) |
 |---|---|
+| Direct loading is off | "this is a GGUF / safetensors / .nxdb model and direct loading is turned off; turn it on (the desktop setting, or remove NEXUS_DIRECT_LOAD=0) or convert it to .nxm first". The server does not list the model then and answers "not found" |
+| A chat request names a path that is not in the list | "no listed model has this name; use a name from GET /v1/models" |
 | No family name in the file | "architecture unknown: the GGUF has no general.architecture key, so NEXUS cannot tell which graph it needs and does not guess" |
 | BitNet b1.58 as GGUF | "architecture 'bitnet-b1.58' is not supported" |
 | Gemma as safetensors | "... from safetensors is not supported yet ...; convert the GGUF build of the model instead" |
@@ -159,7 +164,7 @@ curl -s http://127.0.0.1:11436/v1/nexus/direct-load/models
 nexus-runtime run ./models/qwen2.5-0.5b-instruct-q4_k_m.gguf --chat --prompt "What is the capital of France?" --max-tokens 20
 ```
 
-`GET /v1/nexus/direct-load` shows the settings in use. Next: [try direct loading step by step](../tutorials/direct-native-formats.html), or watch the
+`GET /v1/nexus/direct-load` shows the settings in use. If you set a management token, both routes need it. Next: [try direct loading step by step](../tutorials/direct-native-formats.html), or watch the
 [animated walk-through](../lab/direct-loading.html).
 
 :::code Where it lives in the code

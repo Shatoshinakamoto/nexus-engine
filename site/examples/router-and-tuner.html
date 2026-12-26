@@ -64,7 +64,7 @@ own computer.</p>
 </tr>
 <tr>
 <td>Guessed words</td>
-<td><strong>A preview.</strong> Real guessing is off until you start the runtime with <code>NEXUS_SPECULATIVE=prompt-lookup</code></td>
+<td><strong>A preview.</strong> Real guessing is off until you <a href="../tutorials/speculative-decoding-and-batching.html">switch it on</a></td>
 <td>The runtime</td>
 </tr>
 <tr>
@@ -1244,7 +1244,9 @@ $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hl
 <aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">
 <ul>
 <li>The tool search was tried with four tools only.</li>
-<li>Some settings that it shows, such as <code>threads</code>, are stored but not used: <a href="../learn/configuration-master-guide.html">which ones count</a>.</li>
+<li>Some settings that it shows, such as <code>kv_cache_dtype</code> and <code>batch_size</code>, are stored but not used. On the main branch since
+26 December 2026 the runtime names them itself, and <code>threads</code> counts from the next start:
+<a href="../learn/configuration-master-guide.html">which ones count</a>.</li>
 </ul>
 </div></aside>
 <p>Next: <a href="../learn/tool-calls.html">How models call tools</a>, or <a href="runtime-inspector.html">Look at your running runtime</a>.</p>

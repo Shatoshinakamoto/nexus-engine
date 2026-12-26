@@ -36,7 +36,8 @@ What actually wears or slows a drive, so the safeguards aim at the right thing:
 
 Pure reads do not use up an SSD the way writes do. The real risks of sliced loading are heat throttling, write
 spill (paging, temporary files, re-conversion), seek thrash on HDDs, and sheer read volume. The safeguards below
-address those that the sliced loader controls; the rest are planned in
+address these risks for sliced reads and for the large files NEXUS writes. What is not covered yet is listed at the end
+of section 2 and in section 6; the open checks are in
 [roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md](../roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md).
 
 ## 2. How it works
@@ -61,7 +62,7 @@ cancelled.
 | DRV-10 | Re-Check Model Files Before Long Reads (`storage_integrity_watch`) | off | Desktop slice runs. Before reading, each model file whose last check is older than 7 days is hashed (SHA-256) and compared with the ledger `integrity-ledger.json` next to the runtime's state. Same size and time but different bytes, confirmed by a second read: the run stops ("changed on the drive without being written"). A read that differs once but matches on the second read: warning only (memory or read path, the DRV-16 pattern). A rewrite (new size or time) gets a new baseline. Outcomes show on the Drive health card by file name. CLI: `nexus-ollama integrity-check --ledger F [--max-age-days 7] FILES...` |
 | DRV-5 | RAM copies of hot MoE experts (`NEXUS_HOT_EXPERT_CACHE=<GiB>`, not a Safeguards switch yet) | off | Native runtime, MoE models run from their memory map. Each routed-expert tensor read at least 3 times (`NEXUS_HOT_EXPERT_CACHE_MIN_HITS`, at least 2) is copied once into RAM, until the budget (clamped to half the installed RAM) is used; later reads come from the copy, so the drive is not asked again when the page cache has dropped those pages. Copies stay until the model unloads (no eviction). Logits are bit-identical. Cannot be on together with NNS-9 elastic precision. Counters: `NexusEngine::hot_expert_cache_stats()` (hits, hit bytes, mapping reads, refused for budget) |
 | DRV-6 | One ordered reader for memory-mapped models larger than RAM (`NEXUS_ORDERED_READER`, not a Safeguards switch yet) | on by itself on Linux when the weights are larger than half the RAM, with rests while they are all in memory (since 2026-12-26, `BML-13`); off elsewhere | Native runtime (`nexus-runtime`), any model run from its memory map. One background thread (`ordered_reader.rs`) pages in, while a layer runs, the NEXT layer's non-expert weights and the experts the router just chose, sorted by file offset and merged, one load per 4 KiB page after a hint to the system per 4 MiB piece (Linux `madvise(MADV_WILLNEED)`, Windows `PrefetchVirtualMemory`). A long prompt that needs nearly all experts gets the whole next layer ([how prompts are read](prompt-blocks.md)). Queue of 2 jobs; a full queue drops the job instead of making the compute wait; jobs 4 or more submissions old are skipped. `NEXUS_ORDERED_READER_MAX_MIBS=N` caps its read rate. Switched on, it replaces the 32-thread `NEXUS_EXPERT_PREFETCH`, which measured slower on the 671B; it does not start by itself when that switch is set. `NEXUS_ORDERED_READER=0` turns it off. A reader that started by itself [rests](prompt-blocks.md#24-reading-ahead) after 64 jobs that found everything in memory; `NEXUS_ORDERED_READER=1` never rests. Logits are bit-identical (reads only). Counters: `NexusEngine::ordered_reader_stats()`, also in the output of [`latency_lab`](../commands/latency-lab.md) |
-| DRV-4 | One Ordered Reader on Spinning Disks (`storage_hdd_single_reader`) | on | Reads the drive type of the model's first file (Linux: `/sys/dev/block/<major>:<minor>/queue/rotational`; Windows since 2026-12-05: the volume's seek penalty, DRV-4b). On an HDD, the run uses one reader in plan order instead of several |
+| DRV-4 | One Ordered Reader on Spinning Disks (`storage_hdd_single_reader`) | on | Reads the drive type of the model's first file (Linux: `/sys/dev/block/<major>:<minor>/queue/rotational`; Windows since 2026-12-05: the volume's seek penalty, DRV-4b; macOS since 2026-12-07: the `SolidState` value from `/usr/sbin/diskutil info -plist`, tested on sample output but not yet run on a Mac). On an HDD, the run uses one reader in plan order instead of several |
 
 ```mermaid
 sequenceDiagram
@@ -79,11 +80,13 @@ sequenceDiagram
 Where it applies today:
 
 - **Desktop:** Model Workshop › Big models › "Load every slice" (`POST /v1/nexus/tasks/slice-run`). The runtime reads
-  the four `storage_*` switches from its safeguard registry (Runtime › Safeguards, category "storage health"); the
-  request can only choose the cap's rate (`read_rate_mib`, 1..=65536, default 1024). The run summary shows a
-  "Drive safeguards" line, and the full report has a `storage` object.
+  the switches from its safeguard registry (Runtime › Safeguards, category "storage health"): the rate cap, the
+  cool-down, the volume warning, the HDD single reader, the automatic throttle, the drive temperature, the file
+  re-check and `resource_guard`. The request can only choose the cap's rate (`read_rate_mib`, 1..=65536, default
+  1024). The run summary shows a "Drive safeguards" line, and the full report has a `storage` object.
 - **Desktop, fuse:** Model Workshop › Big models › fuse (`POST /v1/nexus/tasks/slice-fuse`) reads the two
-  `storage_write_*` switches and `storage_auto_throttle`; the fuse summary has a "Drive safeguards" line and the report a `storage_write` object.
+  `storage_write_*` switches, `storage_auto_throttle` and `resource_guard`; the fuse summary has a "Drive safeguards"
+  line and the report a `storage_write` object.
 - **Desktop, drive-health card (DRV-11):** Runtime › Safeguards shows a "Drive health" card above the switches: the
   drive safeguards' summary of the last slice run (reads) and the last slice fuse (writes) since the runtime started,
   and, only while "Read Drive Temperature During Long Reads" is on, the models drive's temperature, warning level and
@@ -91,9 +94,12 @@ Where it applies today:
   `GET /v1/nexus/storage/reports` (management read: token + local origin). With the switch off the runtime does not
   touch the drive. Reports are kept in memory only, one per kind.
 - **Integrity watch (DRV-10):** with "Re-Check Model Files Before Long Reads" on, a desktop slice run first checks
-  the model's files against the local ledger (re-hashing those not checked for 7 days, about 3 minutes per 400 GB on a
-  fast NVMe). A damaged file stops the run before the model is used; the Drive health card says which file and what
-  to do (copy again, `chkdsk`, the maker's tool; for a one-off wrong read, a RAM test). From a terminal:
+  the model's files against the local ledger and re-hashes those not checked for 7 days. On the owner's NVMe the nine
+  files of the 671B model took 923 s the first time and 507 s the second
+  ([`2026-12-07_083000Z`](../../HistoryTest/runs/2026-12-07_083000Z_drive-safeguards_62eb706/RUN.md)).
+  That build read each file once. Now the first check of a file reads it twice, so expect about twice as long for it.
+  A damaged file stops the run before the model is used; the Drive health card says which file and what to do (copy
+  again, `chkdsk`, the maker's tool; for a one-off wrong read, a RAM test). From a terminal:
   `nexus-ollama integrity-check --ledger A:\nexus-tests\integrity-ledger.json A:\models\big\*.gguf`.
 - **CLI, fuse:** `nexus-ollama slice-fuse ... --min-free-gib N --write-slowdown-pause --auto-throttle` (off unless given).
 - **CLI, automatic throttle on reads:** `nexus-ollama slice-run ... --auto-throttle [--throttle-high-pct 80] [--throttle-low-pct 50]`.
@@ -102,11 +108,10 @@ Where it applies today:
 - **Profiles:** "Strict Offline (Everything On)" turns every safeguard on, including the rate cap and Strict Offline
   Mode; "Standard (Default)" and the others use the defaults above.
 
-Not covered yet (planned, see the plan's DRV rows): the native runtime's memory-mapped per-token reads of models
-larger than RAM (the operating system pages them in, so there is no read call to pace; DRV-5 and DRV-6 add a RAM
-cache for hot experts and one ordered reader per drive), conversion and growth writes (the
-rest of DRV-7: so far only the fuse writer has the write safeguards), macOS drive-type detection (rest of DRV-4b), and drive temperature and health readings (DRV-8, through the
-opt-in diagnostics).
+Not covered yet: the native runtime's memory-mapped per-token reads of models larger than RAM. The operating system
+pages them in, so there is no read call to pace. DRV-5 (RAM copies of hot experts) and DRV-6 (one ordered reader) are
+built to lower and order those reads; both are off by default, and section 6 has their first measurements. Drive
+temperature (DRV-8) is watched during sliced reads only, not during writes.
 
 ## 3. How it is secure
 
@@ -173,32 +178,43 @@ library; the runtime route uses crates it already had.
 - The cool-down baseline is the median of the first 15 windows. If the page cache serves more than half of the
   first 30 seconds from RAM, the baseline is still too high and later windows look slow; the cap of 20 cool-downs
   bounds the cost. The automatic throttle uses a rolling 30-minute percentile instead, which recovers on its own.
-- The PC soak of 2026-12-05 showed that once an NVMe drive slows over a long read (2.6 GB/s falling to about
-  0.3 GB/s on average), fixed 3 s cool-downs do not bring it back. The automatic throttle (DRV-13) is meant to act
-  before that; whether it does is measured by the next PC run.
-- The automatic throttle is off by default because it lengthens long runs (by up to about a third at the 50 %
-  level). Turn it on for long conversions, fuses and sweeps on a drive you want to spare, not for benchmarks.
+- The PC soak of 2026-12-05 showed that once an NVMe drive slows over a long read, fixed 3 s cool-downs do not bring it
+  back (plan row DRV-12). The slowdown itself is archived from two later runs on the same PC with a 404 GB model: sweeps
+  at 0.82 and then 0.072 GiB/s
+  ([`2026-12-07_091500Z`](../../HistoryTest/runs/2026-12-07_091500Z_drive-safeguards_62eb706/RUN.md)), and at 0.58,
+  0.06 and 0.23 GiB/s
+  ([`2026-12-08_190000Z`](../../HistoryTest/runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md)).
+- The automatic throttle (DRV-13) is meant to act before that, but it has not been shown to help. It was on in both of
+  those runs and never started a throttled phase (0 cycles), so the drive slowed anyway. In the first run heat was not
+  the reason: the drive stayed at 40 to 45 °C. The throttle has not been tried on a long fuse on the PC yet.
+- The automatic throttle is off by default because it lengthens long runs. With the default times (120 s throttled,
+  30 s at full speed) the average is 84 % of the top speed at the 80 % level, about 1.2 times the reading time, and
+  60 % at the 50 % level, about 1.7 times. These factors are calculated from the settings, not measured. Turn it on
+  for long conversions, fuses and sweeps on a drive you want to spare, not for benchmarks.
 - The resource guard sees the whole machine, so a run's own use counts too: a run that needs most of the RAM by
   itself pauses repeatedly with the guard on (at most 200 times). Its CPU ceiling (95 %) is deliberately high, since
-  long runs keep cores busy on purpose. GPU load is not read yet (GPU work needs the GPU safety rules first).
-- No temperature reading: the guard infers heat from speed. Reading NVMe temperature and SMART data needs
-  privileged OS interfaces and is planned behind opt-in diagnostics (DRV-8).
+  long runs keep cores busy on purpose. GPU load is read only when a CLI run asks for it with `--resource-gpu`; the
+  desktop switch watches RAM and CPU.
+- Drive temperature is read only with "Read Drive Temperature During Long Reads" on (DRV-8, off by default). With it
+  off, the cool-down infers trouble from speed alone.
 - Memory-mapped per-token reads in the native runtime are not paced yet (see section 2).
 - In conversions and growth the guard's waits (each at most 30 s) are plain sleeps: Cancel is seen between tensors,
   so it can take up to about 30 s longer to take effect while the guard is pausing. Since the second DRV-15 step
   (2026-12-06) copies into the composite component store (ingest, file sets, unpack, compaction) and `.nxu` update
-  files (sign, pack, unpack tasks) are guarded too. Still not covered: LoRA training checkpoints and small JSON
-  side files (sizes in MB).
-- On macOS, and on Windows for mount folders, network shares and volumes without a drive letter, the drive type
-  reads as unknown, so DRV-4 keeps the requested readers there.
+  files (sign, pack, unpack tasks) are guarded too, and since 2026-12-07 so are the `.nxu` files that LoRA and passive
+  training write. The updates that network training receives and combines are covered since 2026-12-26. Still not
+  covered: small JSON side files (sizes in MB).
+- On Windows the drive type reads as unknown for mount folders, network shares and volumes without a drive letter, and
+  on macOS when `diskutil` gives no answer within 5 s. DRV-4 keeps the requested readers there. The macOS detection
+  has not been run on a Mac yet.
 - A Windows volume spanning several disks (Storage Spaces, RAID) reports the seek penalty the volume driver gives,
   which may not match every member disk.
 
-- DRV-6 ordered reader: measured on Linux on 2026-12-26 with a 10.4 GB model and 6 GB of memory (faster for prompts and for writing) and with the same model in memory (no difference), see [how prompts are read](prompt-blocks.md). On Windows it stays off until `BML-PC-5` shows the same there; the single run on the owner's PC (671B, 2026-12-09) was slower with it, on a drive that was already slow. The reader's look-ahead may evict pages of the running layer on a machine with almost no free RAM; the 2-job queue keeps the look-ahead to about one layer.
+- DRV-6 ordered reader: measured on Linux on 2026-12-26 with a 10.4 GB model and 6 GB of memory (faster for prompts and for writing) and with the same model in memory (no difference), see [how prompts are read](prompt-blocks.md). On Windows it stays off until `BML-PC-5` shows the same there; the single run on the owner's PC (671B, [`2026-12-09_071355Z`](../../HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md)) was slower with it: the first token came after 1,017 s instead of 165 s, but the drive was already slow while that run loaded (245 against 552 MB/s), so the reader may not be the only cause. The reader's look-ahead may evict pages of the running layer on a machine with almost no free RAM; the 2-job queue keeps the look-ahead to about one layer.
 
-- DRV-5 hot expert copies: not yet measured on a model larger than RAM. Copies are anonymous memory, so they take RAM away from the page cache; a budget near the free RAM can make things slower or push the machine to swap. Copies are never evicted: the first experts to reach the read threshold keep their place even if routing later shifts. Use `NEXUS_HOT_EXPERT_CACHE` with a budget well under free RAM until the PC pass gives a recommended size.
+- DRV-5 hot expert copies: no saving has been shown on a model larger than RAM. In the same run, budgets of 16 and 32 GiB read as much from the drive as no cache, but the DRV-9 paging guard reported too little free RAM, so probably few or no copies were made. The guard's free-RAM reading was corrected on 2026-12-12 and the run has not been repeated. Copies are anonymous memory, so they take RAM away from the page cache; a budget near the free RAM can make things slower or push the machine to swap. Copies are never evicted: the first experts to reach the read threshold keep their place even if routing later shifts. Use `NEXUS_HOT_EXPERT_CACHE` with a budget well under free RAM until a repeat on the PC gives a recommended size.
 
-- DRV-8 drive readings: many drives and drivers expose no temperature to a normal user (USB enclosures, some RAID and virtual disks, Linux without the NVMe hwmon or `drivetemp`); then nothing pauses and the report says why. The NVMe health log may need administrator rights on Windows and always does on Linux; NEXUS reports `not_permitted` and never elevates. Only reads are watched, not writes.
+- DRV-8 drive readings: many drives and drivers expose no temperature to a normal user (USB enclosures, some RAID and virtual disks, Linux without the NVMe hwmon or `drivetemp`); then nothing pauses and the report says why. The NVMe health log may need administrator rights on Windows and always does on Linux; NEXUS reports `not_permitted` and never elevates. On the owner's PC a normal user could read 44 °C from the NVMe drive with its health log and 35 °C from the HDD, whose driver offered no health log ([`2026-12-07_080000Z`](../../HistoryTest/runs/2026-12-07_080000Z_drive-safeguards_62eb706/RUN.md)). Only reads are watched, not writes.
 
 - DRV-14 GPU source: utilisation comes from driver counters and is an approximation (Windows sums the 3D engine counters of all processes, capped at 100 %, so with several GPUs it is an upper bound for the busiest one). AMD and Intel GPUs on Windows report no power. Reading the counters starts a short-lived tool every 5 s (about 1 s on Windows).
 
@@ -211,7 +227,7 @@ library; the runtime route uses crates it already had.
 | Run slower than before | The read-rate cap is on, or cool-downs fired: check the `storage` events in the report. Turn the cap off for a fast, well-cooled drive |
 | `read_rate_mib must be 1 to 65536` | The request's rate is out of range |
 | `slowdown-persistent` event | 20 cool-downs did not restore the speed: check the drive's temperature, free space and health (SMART), and whether another program is using it |
-| Drive type "unknown" | macOS, a network or virtual drive, or on Windows a path on a mount folder or a volume without a drive letter; DRV-4 does nothing there |
+| Drive type "unknown" | A network or virtual drive, a Mac where `diskutil` gave no answer, or on Windows a path on a mount folder or a volume without a drive letter; DRV-4 does nothing there |
 | `disk-floor: ... GiB free, ... still to write plus a ... floor` | The fuse stopped before the drive filled. Free space (or choose another drive), then run the same fuse with `--resume`; or switch "Free-Space Floor for Model Writes" off |
 | `write-slowdown` events in a fuse | The drive's fast write cache filled or it got hot. Expected on long fuses; a drive that stays slow (`write-slowdown-persistent`) may be nearly full or worn |
 | Long run slower than expected with `throttle-on` / `level-down` events | The automatic throttle is on and the bursts showed the drive slowing. That is its purpose; switch "Automatic Drive Throttle for Long Runs" off for full speed |
@@ -229,12 +245,15 @@ archived in [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../../HistoryTest/ru
 [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed) and
 [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed);
 desktop summary lines in [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md)
-(260 of 261 passed, 1 skipped). The Windows drive-type query was type-checked for Windows in the cloud, not yet run
-on Windows. DRV-13 (2026-12-06): `auto_throttle.rs` tests and the median baseline test in
+(260 of 261 passed, 1 skipped). The Windows drive-type query was type-checked for Windows in the cloud and ran on the
+owner's PC on 2026-12-05 (below). DRV-13 (2026-12-06): `auto_throttle.rs` tests and the median baseline test in
 [`2026-12-06_084325Z_drive-safeguards_52e7bed`](../../HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md) (43 passed),
 full runtime lib in [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (928 passed).
-PC run 2026-12-05 (`DRV-12`, two 1.9 TB reads; see the plan row): drive types right on Windows; the safeguards
-behaved as designed; results still on the PC, not yet archived here. The throttle has not run on the PC yet.
+PC run 2026-12-05 (`DRV-12`, two 1.9 TB reads; see the plan row): drive types right on Windows; its text summaries,
+not the raw reports, are archived in
+[`2026-12-07_100000Z_benchmarks_62eb706`](../../HistoryTest/runs/2026-12-07_100000Z_benchmarks_62eb706/RUN.md).
+The throttle was on in the PC reads of 2026-12-07 and 2026-12-08 (section 6) and never started. Both runs are recorded
+as failed, because 4 and 10 slice reads of 242 did not match the other sweeps (DRV-16).
 DRV-15 (2026-12-06): `tests/convert_write_guard.rs` (4: identical guarded output, floor stop with no leftovers for
 `.nexus` and `.nxm`, scope nesting) with the nexus-ollama lib and compile suites in
 [`2026-12-06_085743Z_drive-safeguards_1faf6b4`](../../HistoryTest/runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md) (120 + 11 + 4 + 3 passed);
@@ -246,15 +265,15 @@ composite store and `.nxu` writers (part 2) in [`2026-12-06_201449Z_drive-safegu
 DRV-14 (2026-12-07): `resource_monitor.rs` (8 tests) and wiring in [`2026-12-07_033032Z_drive-safeguards_1524579`](../../HistoryTest/runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md) (nexus-ollama 130 + 5, runtime lib 949, grow 10, desktop routes 3 passed); Windows type-check in [`2026-12-07_033253Z_drive-safeguards_1524579`](../../HistoryTest/runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md);
 Windows type-check in [`2026-12-06_090337Z_drive-safeguards_1faf6b4`](../../HistoryTest/runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md).
 
-DRV-6 (2026-12-07): `ordered_reader.rs` (5 unit tests), `tests/ordered_reader.rs` (off by default, bit-identical logits with the reader on, 24 read-ahead jobs on the synthetic MoE, drop joins the reader) and the `nns_moe` regression (9) in [`2026-12-07_070305Z_drive-safeguards_f0504e3`](../../HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md), 15 passed. Speed on a model larger than the memory (2026-12-26, Linux): [`2026-12-26_130000Z_runtime-bml_bc1aca8`](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md).
+DRV-6 (2026-12-07): `ordered_reader.rs` (5 unit tests), `tests/ordered_reader.rs` (off by default, bit-identical logits with the reader on, 24 read-ahead jobs on the synthetic MoE, drop joins the reader) and the `nns_moe` regression (9) in [`2026-12-07_070305Z_drive-safeguards_f0504e3`](../../HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md), 15 passed. Speed on a model larger than the memory (2026-12-26, Linux): [`2026-12-26_130000Z_runtime-bml_bc1aca8`](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md). One PC run on the 671B on 2026-12-09, slower with the reader on, recorded as failed (section 6): [`2026-12-09_071355Z_drive-safeguards_565e6d2`](../../HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md).
 
-DRV-5 (2026-12-07): `hot_cache.rs` (3 unit tests) and `tests/hot_expert_cache.rs` (3: bit-identical logits, second run served from RAM, tiny budget caches nothing, exclusive with elastic precision) plus regression (nexus-ollama lib 133, runtime lib 959, `nns_moe` 9, `ordered_reader` 1) in [`2026-12-07_071150Z_drive-safeguards_2c71a1f`](../../HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md), 1,105 passed. The bytes saved per token on the 671B are measured in the later full PC pass.
+DRV-5 (2026-12-07): `hot_cache.rs` (3 unit tests) and `tests/hot_expert_cache.rs` (3: bit-identical logits, second run served from RAM, tiny budget caches nothing, exclusive with elastic precision) plus regression (nexus-ollama lib 133, runtime lib 959, `nns_moe` 9, `ordered_reader` 1) in [`2026-12-07_071150Z_drive-safeguards_2c71a1f`](../../HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md), 1,105 passed. The same PC run of 2026-12-09 showed no saving, most likely because no copies were made (section 6); the repeat (PC-DRV-5) is open.
 
-DRV-8 (2026-12-07): `drive_health.rs` (6 tests: NVMe health log and Windows temperature descriptor parsing with bad buffers, Linux NVMe and drivetemp sysfs layouts, heat-pause watcher with limits) and the guard's `drive-hot` pause and report, plus regression (nexus-ollama lib 140, runtime lib 959 incl. the 22-entry registry) in [`2026-12-07_072332Z_drive-safeguards_ed7bb10`](../../HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md), 1,099 passed; Windows type-check clean. Real readings on the owner's PC wait for the full PC pass.
+DRV-8 (2026-12-07): `drive_health.rs` (6 tests: NVMe health log and Windows temperature descriptor parsing with bad buffers, Linux NVMe and drivetemp sysfs layouts, heat-pause watcher with limits) and the guard's `drive-hot` pause and report, plus regression (nexus-ollama lib 140, runtime lib 959 incl. the 22-entry registry) in [`2026-12-07_072332Z_drive-safeguards_ed7bb10`](../../HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md), 1,099 passed; Windows type-check clean. Real readings on the owner's PC, one per drive: [`2026-12-07_080000Z_drive-safeguards_62eb706`](../../HistoryTest/runs/2026-12-07_080000Z_drive-safeguards_62eb706/RUN.md).
 
-DRV-9 (2026-12-07): `paging_guard.rs` decision tests (headroom, commit limit first, unknown readings never refuse, no overflow) and regression (nexus-ollama lib 142, runtime lib 968, `nns_moe` 3, `hot_expert_cache` 9) in [`2026-12-07_075359Z_drive-safeguards_9f0ba74`](../../HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md), 1,122 passed. The real low-page-file case waits for the full PC pass (PC-DRV-9).
+DRV-9 (2026-12-07): `paging_guard.rs` decision tests (headroom, commit limit first, unknown readings never refuse, no overflow) and regression (nexus-ollama lib 142, runtime lib 968, `nns_moe` 3, `hot_expert_cache` 9) in [`2026-12-07_075359Z_drive-safeguards_9f0ba74`](../../HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md), 1,122 passed. The real low-page-file case has not been run on the PC yet (PC-DRV-9).
 
-DRV-14 GPU source, DIAG-2 GPU power and the DRV-9 reclaimable-RAM fix (2026-12-12): `gpu_telemetry.rs` parsers (sysfs, nvidia-smi, typeperf, merge), resource guard GPU pauses, `room_without_paging` with the owner's PC numbers; `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8`. Real readings on the PC: PC-DRV-14, PC-DRV-5 repeat.
+DRV-14 GPU source, DIAG-2 GPU power and the DRV-9 reclaimable-RAM fix (2026-12-12): `gpu_telemetry.rs` parsers (sysfs, nvidia-smi, typeperf, merge), resource guard GPU pauses, `room_without_paging` with the owner's PC numbers; `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8`. Still open on the PC: PC-DRV-14 and the PC-DRV-5 repeat.
 
 DRV-11 (2026-12-07): drive-health card (`claude-ui/src/lib/driveHealth.ts`, `views/RuntimeDriveHealth.tsx`, 6 tests incl. hostile and malformed answers) and the runtime route (`storage_reports.rs`, route test: token required, no drive read while the switch is off) in [`2026-12-07_080503Z_claude-ui_082076f`](../../HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f/RUN.md): claude-ui 351, desktop core 337, runtime 2 passed.
 

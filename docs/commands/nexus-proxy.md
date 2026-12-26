@@ -20,7 +20,7 @@ High-performance Rust Axum reverse proxy connecting frontends and client tools t
 - `--host <ip>`: Local interface address to bind to (default: `127.0.0.1`).
 - `--port <u16>`: TCP port to listen on (default: `11435`).
 - `--ollama-url <url>`: Target upstream Ollama service URL (default: `http://127.0.0.1:11434`).
-- `--runtime-url <url>` (**added 2026-11-30**): optional second upstream, the native NEXUS runtime (for example `http://127.0.0.1:11436`). Chat, generate and `/api/show` requests for a model the runtime lists in its `/api/tags` go to the runtime; every other model still goes to `--ollama-url`. `/api/tags` then lists both (runtime models first, each marked `"nexus_upstream": "runtime"` or `"ollama"`), and still lists the runtime's models when Ollama is down. Same checks as `--ollama-url`: HTTP(S), no credentials, query or fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`. The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.
+- `--runtime-url <url>` (**added 2026-11-30**): optional second upstream, the native NEXUS runtime (for example `http://127.0.0.1:11436`). Chat, generate and `/api/show` requests for a model the runtime lists in its `/api/tags` go to the runtime; every other model still goes to `--ollama-url`, and so do all requests to `/api/embed` and `/api/ps`. `/api/tags` then lists both (runtime models first, each marked `"nexus_upstream": "runtime"` or `"ollama"`), and still lists the runtime's models when Ollama is down. Same checks as `--ollama-url`: HTTP(S), no credentials, query or fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1` (then other computers over https; since 2026-12-26 plain http needs the value `plain-http`). The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.
 - `--db-path <path>`: SQLite database file (default: `./nexus_state.db`).
 - `--token-budget <usize>`: Active Working Memory token budget (default: `2048`).
 - `--airlock-threshold <usize>`: Token threshold for tool output interception (default: `250`).
@@ -62,9 +62,16 @@ Also read: `NEXUS_UPSTREAM_TIMEOUT_SECS` (whole-request timeout towards the upst
 # Mock mode, ephemeral database
 nexus-proxy --mock-ollama --db-path /tmp/nexus.db
 
-# Real Ollama on another host, exposed to a container network: only with the P2P-AI profile and its token
-NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 \
+# Ollama and the native NEXUS runtime on this computer (start the runtime with: nexus-runtime serve --models-dir ~/models)
+nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:11436
+
+# In a container, with Ollama in the container beside it: only with the P2P-AI profile and its token. "plain-http" allows
+# unencrypted chats; use it only for a network that nobody else can read, such as the one between two containers.
+NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 NEXUS_ALLOW_REMOTE_OLLAMA=plain-http \
   nexus-proxy --db-path /data/nexus_state.db --profile p2p-ai --p2p-token-file /run/secrets/nexus-p2p-token
+
+# Ollama on another computer, over https
+NEXUS_ALLOW_REMOTE_OLLAMA=1 nexus-proxy --ollama-url https://ollama.example.org
 
 # Confirm configuration
 curl -s localhost:11435/health
@@ -80,15 +87,16 @@ curl -s localhost:11435/health
 | POST | `/nexus/tools/execute` | Run a tool through verifier → cache → airlock |
 | POST | `/nexus/workflows/execute` | Declarative multi-step workflow with pause semantics |
 | POST | `/api/chat` | Ollama chat (`stream=true` yields NDJSON) |
-| POST | `/v1/chat/completions` | OpenAI-shaped chat: a labeled synthetic fixture in mock mode (`stream=true` yields SSE + `[DONE]`); in live mode forwarded to `<ollama-url>/v1/chat/completions`, HTTP 502 on upstream failure |
-| POST | `/api/embed` | Forwards live embeddings or returns 502; mock mode returns labeled 64-dim feature hashes |
-| GET | `/api/tags` | Live upstream catalogue or 502; labeled fixture in mock mode |
+| POST | `/v1/chat/completions` | OpenAI-shaped chat: a labeled synthetic fixture in mock mode (`stream=true` yields SSE + `[DONE]`); in live mode forwarded to `/v1/chat/completions` of the upstream that has the model (runtime, registered engine, else Ollama), HTTP 502 on upstream failure |
+| POST | `/api/embed` | Forwards live embeddings of Ollama (never of the runtime) or returns 502; mock mode returns labeled 64-dim feature hashes |
+| GET | `/api/ps` | The models that Ollama has in memory (not those of the runtime) or 502; an empty labeled list in mock mode |
+| GET | `/api/tags` | Live catalogue of all upstreams, or 502 when none has one; labeled fixture in mock mode |
 
 Mock catalogs carry `nexus_execution_mode: "mock"`. Live `/api/tags` requires an upstream JSON object with an array-valued `models` field; this is not proof of accurate model metadata.
 
 Mock embeddings carry `nexus_execution_mode: "mock"` and `nexus_embedding_kind: "deterministic-feature-hash-64"`; they must not be mixed with live indexes. Live `/api/embed` validates vector count and shape, but does not establish model identity or vector quality.
 
-Mock `/api/chat` responses carry `x-nexus-execution-mode: mock` and `nexus_execution_mode: "mock"` in JSON and NDJSON events. Mock OpenAI responses carry the same header and JSON/SSE field. Use `/api/chat` for live upstream Ollama chat. The separate native runtime has its own endpoints.
+Mock `/api/chat` responses carry `x-nexus-execution-mode: mock` and `nexus_execution_mode: "mock"` in JSON and NDJSON events. Mock OpenAI responses carry the same header and JSON/SSE field. In live mode the header says `live`, and `x-nexus-upstream` names the upstream that got the request. The separate native runtime has its own endpoints.
 
 Errors are structured JSON (`{"error": "...", "status": <code>}`) and never
 include stack backtraces.

@@ -23,8 +23,9 @@ takes time. For checking or merging such files it carries only a few pieces at a
 - **Check** a huge file: read every byte, compare repeated reads, and test a sample of the numbers for damage
   (`--spot-elements 0` tests all of them).
 - **Merge** two huge models with a few gigabytes of memory. That makes sense only if both come from the same base model.
-- **Convert** a model file with `nexus-ollama compile`, which works on one table of numbers after another. Name the format,
-  for example `--policy q8_0`. Without it the command packs most numbers very tightly (1.58 bits), and that changes the answers.
+- **Convert** a model file with `nexus-ollama compile`, which works on one table of numbers after another. It writes Q8_0 (about
+  one byte for each number) unless you name another format. The public download is different: without `--policy q8_0` it packs
+  most numbers very tightly (1.58 bits), and that spoils the answers.
 
 ## What is on and what is off
 
@@ -121,6 +122,9 @@ need the same tables of the same size.
   stopped merge (`--resume`).
 - Every slice gets a SHA-256 fingerprint. A failed check ends the command with an error.
 - From the desktop a merge stops before the disk has less than 16 GB free. By hand, add `--min-free-gib`.
+- On the main branch since 26 December 2026, a merge from the desktop also obeys your
+  [growth limits](doc:docs/features/growth-limits.md) for size and free disk space, before it writes anything. The
+  command `nexus-ollama slice-fuse` does not read them.
 :::
 
 :::honest What does not work well

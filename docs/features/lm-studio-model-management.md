@@ -13,7 +13,7 @@ documentation** only (model search and downloads, per-model defaults, idle TTL, 
 | `NTI-31` | **Models › Discover**: search Hugging Face, or paste a `huggingface.co` address (repository, file or `blob/` link); open a repository to see its README as text and every downloadable **variant** (GGUF quant, split GGUF set, safetensors set with its config/tokenizer files) with size and a **fit badge** (fits / tight / won't fit) computed with the same formula as `nexus-fit` | `claude-rust/core/src/hub.rs`, `hub_bridge.rs`; `claude-ui/src/components/ModelDiscover.tsx` |
 | `NTI-32` | **Download manager**: one download at a time, pause / resume / cancel / retry / remove; partial files resume with HTTP Range after a pause, a crash or an app restart; every file's SHA-256 is checked against the Hub's LFS hash before it is kept; disk space is checked first | `claude-rust/core/src/hub_downloads.rs` |
 | `NTI-33` | **Model shelf**: 15 reviewed models (Apache-2.0 / MIT, not gated) pinned to exact commits, files and SHA-256s, shipped inside the app so the shelf shows **with no network**; "recommended for this PC" and memory-sized packs (8 / 16 / 32 / 64 GiB) | `claude-rust/core/model-shelf/model-shelf.json`, `hub_shelf.rs`; builder `scripts/research/nti33_shelf_build.py` |
-| `NTI-34` | **My Models**: Load / Eject per row, chips with the saved settings, per-model defaults (context length, idle unload TTL, temperature, top-p, system prompt) kept per model, "Estimate memory" before loading, and the runtime unloads a model after its TTL of idle time | `claude-rust/core/src/model_prefs.rs`; `claude-ui/src/components/MyModels.tsx`; `crates/nexus-runtime/src/model_ttl.rs` |
+| `NTI-34` | **My Models**: Load / Eject per row, chips with the saved settings, settings kept per model (context length, idle unload time, temperature, top-p, system prompt), "Estimate memory" before loading, and the runtime unloads a model after its idle unload time. Today Load uses only the idle unload time and "Estimate memory" only the context length; Chat does not read any of these settings (section 6) | `claude-rust/core/src/model_prefs.rs`; `claude-ui/src/components/MyModels.tsx`; `crates/nexus-runtime/src/model_ttl.rs` |
 | `NTI-35` | **Chat upgrades**: two-model **split view** (one composer, both answer), **Branch** at any message, **Edit and resend** / edit an answer in place, **per-message speed** (tok/s, tokens, time, prompt tokens), **presets** (system prompt + temperature + top-p) with import/export | `claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx`, `views/Chat.tsx` |
 | `NTI-36` | **Experience levels** Simple / Power / Developer (Settings strip in the shell) and a **status bar** with RAM, CPU and the next idle unload | `claude-ui/src/lib/layoutPrefs.ts`, `layout/StatusBar.tsx`; `claude-rust/core/src/sysstats.rs` |
 | `NTI-37` | **"Add from link"**: a `nexus://add_mcp?name=...&config=<base64 JSON>` (or LM Studio's `lmstudio://add_mcp`) link is read into the normal local-connector form; nothing is saved until the person presses Save and confirms the native dialog | `claude-rust/core/src/mcp_link.rs`; `claude-ui/src/components/AddFromLink.tsx` |
@@ -55,8 +55,9 @@ flowchart LR
   (temperature, top-p, top-k, min-p, repeat penalty, each in the My Models range). A `base` that names another
   virtual model is reported, never fetched. Each source opens in Discover's normal variant list.
 - **More model sources (`NTI-118`, `NTI-119`).** Discover has source chips: **Hugging Face**, **ModelScope** and
-  **All sources** (both searched at once in the window and merged by `lib/hubModels.ts` `mergeSourceResults`; rows
-  carry a source badge and the same `owner/name` on two sources stays two rows, because their files can differ).
+  **All sources** (Hugging Face, Docker Hub and ModelScope, searched at once in the window and merged by
+  `lib/hubModels.ts` `mergeSourceResults`; rows carry a source badge and the same `owner/name` on two sources stays two
+  rows, because their files can differ). The other sources have only their own chip.
   `core/src/model_sources.rs` holds each source's id, label, host allow-list and the kind of digest a file carries;
   `hub.search`, `hub.repo`, `hub.card`, `hub.fit` and `hub.download` take `source` (absent = Hugging Face; every
   source in `model_sources.rs` is now offered: Hugging Face, ModelScope, Docker Hub, Ollama and Civitai). ModelScope (`core/src/source_modelscope.rs`) uses its public OpenAPI search
@@ -73,7 +74,8 @@ flowchart LR
   manifests are skipped. When a tag is downloaded or its exact fit checked, the shell reads that tag's registry
   manifest (`core/src/source_docker.rs` `manifest_files`; CNCF ModelPack and older Docker layer types) with an
   anonymous pull token (`hub_downloads::RangeSource::docker_manifest`), keeps GGUF / safetensors / config layers,
-  and queues them with the layer digest as both address and SHA-256. Files land in `<models>/dockerhub/ai/<name>`.
+  and queues them with the layer digest as both address and SHA-256. Files land in `<models>/dockerhub/ai/<name>`,
+  a folder the runtime does not list yet, so a model from Docker Hub does not show in My Models or Chat (section 6).
 - **Ollama by name (`NTI-120`).** The **Ollama (by name)** chip takes `name[:tag]`, `namespace/name:tag` or an
   `ollama.com/library/...` address (`core/src/source_ollama.rs` `parse_name`, default `library` and `latest`) and
   reads that tag's manifest from `registry.ollama.ai`. The GGUF model layer (and a vision projector, if any) becomes
@@ -146,8 +148,8 @@ flowchart LR
   summary names every file, size, SHA-256 and folder and asks `Download? [y/N]`; without a terminal `--yes` is
   required. It shares the source side with Discover (`core/src/model_resolve.rs`, the same host allow-lists,
   pickle refusal and Civitai content filter) and the download manager (exact size, SHA-256 before a file is kept,
-  resumable partials). Files land in the same library folders, so the runtime lists them (NTI-128). Command page:
-  [docs/commands/nexus-get.md](../commands/nexus-get.md).
+  resumable partials). Files land in the same library folders, so the runtime lists them (NTI-128), except those from
+  Docker Hub (section 6). Command page: [docs/commands/nexus-get.md](../commands/nexus-get.md).
 - **Import model files (`NTI-128`, like LM Studio's documented `lms import`).** My Models › **Import files…**
   asks how (Copy, Hard link on the same drive, Move on the same drive) and for optional publisher / model names, then
   opens the operating system's file dialog. Each chosen file is checked in the shell (`core/src/model_import.rs`): a
@@ -157,7 +159,8 @@ flowchart LR
   the mode; nothing is written before Allow. Copies go to a temporary name, are hashed (SHA-256 shown) and renamed
   into place; an existing file is never overwritten. nexus-runtime lists the NEXUS library
   (`imported`, `hf`, `modelscope`, `docker`, `ollama`, `civitai` areas) as `<area>--<owner>--<name>`, so imported
-  and downloaded models show in My Models and load (switch off with `NEXUS_DIRECT_LIBRARY=0`).
+  and downloaded models show in My Models and load (switch off with `NEXUS_DIRECT_LIBRARY=0`). Models from Docker Hub
+  are the exception: their folder is named `dockerhub`, which is not one of these areas (section 6).
 - **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
   adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
   The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
@@ -201,10 +204,12 @@ flowchart LR
   (`MODEL_SHELF_SHA256`); an edited file is refused (fail closed). Packs pick the best chat, code and embedding
   entries that fit each memory size; "recommended" is the largest entry that fits this PC now.
 - **Per-model settings and TTL.** `modelPrefs.set` stores checked settings in `<data>/models/load-settings.json`
-  (at most 500 models). `models.load` sends the runtime an empty Ollama-style `/api/generate` with the saved context
-  length and `nexus_ttl_secs`; `models.eject` sends `keep_alive: 0`. The runtime (`model_ttl.rs`) keeps one expiry
-  per loaded model, refreshes it on every use, shows it as `expires_at` in `/api/ps`, and a sweep every 5 s unloads
-  expired models. Ollama's own `keep_alive` behaviour is unchanged; `nexus_ttl_secs` is a NEXUS-only field.
+  (at most 500 models). `models.load` sends the runtime an empty Ollama-style `/api/generate` with `nexus_ttl_secs`, the
+  saved idle unload time. It does not send the saved context length, temperature, top-p or system prompt.
+  `models.estimate` sends the context length to the fit check. `models.eject` sends `keep_alive: 0`. The runtime
+  (`model_ttl.rs`) keeps one expiry per loaded model, refreshes it on every use, shows it as `expires_at` in `/api/ps`,
+  and a sweep every 5 s unloads expired models. Ollama's own `keep_alive` behaviour is unchanged; `nexus_ttl_secs` is a
+  NEXUS-only field.
 - **Chat.** Branch copies the turns up to a message into a new chat with fresh ids. Editing your message drops the
   turns after it and sends the edited text again (a streaming reply is stopped first); editing an answer replaces
   its text and clears its stats. Split view creates a second conversation with a copy of the history (not opened,
@@ -274,9 +279,10 @@ an assessment.
    and imports to another drive (next start).
 3. **Shelf with no network.** The Shelf section of Discover always shows the pinned list, "Recommended for this
    PC" and packs, also offline.
-4. **Per-model defaults.** Models › My Models › Settings on a row: context length, "Unload after" minutes,
-   temperature, top-p, system prompt (advanced fields hidden at Simple). Load uses them; Estimate memory asks the
-   runtime's fit check first.
+4. **Per-model settings.** Models › My Models › Settings on a row: context length, "Unload after" minutes,
+   temperature, top-p, system prompt (advanced fields hidden at Simple). Load uses "Unload after". Estimate memory asks
+   the runtime's fit check with the context length. For a temperature, top-p or system prompt that Chat uses, open
+   Generation parameters in Chat (step 5).
 5. **Chat.** Hover a message for Edit / Branch. The toolbar's split icon opens a second model beside the chat; the
    eye icon opens Blind compare. Generation parameters (gear) holds temperature, top-p, system prompt and Presets
    (Save, Apply, Delete, Export, Import).
@@ -301,7 +307,8 @@ an assessment.
 13. **Ollama.** Pick **Ollama (by name)**, type a name from ollama.com/library such as `qwen2.5:0.5b`, press Search,
    then Download the option shown.
 14. **Civitai.** Pick **Civitai (images)**, search (for example `watercolor`, with Format = LoRA to narrow it) or
-   paste a `civitai.com/models/...` address, open a model and Download a version. Mature content stays hidden.
+   paste a `civitai.com/models/...` address, open a model and Download a version. Mature content stays hidden
+   unless you turned on Settings › Privacy › Show mature (18+) models.
 15. **LocalAI gallery.** Pick **LocalAI gallery**, type words such as `qwen coder` or pick a capability, open a
    row; the gallery's file is highlighted among the options. Works offline until you open a row.
 16. **Cloud models.** Pick **Cloud (OpenRouter)**, search (for example `qwen`), tick **Open weights only** or
@@ -328,6 +335,12 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 
 ## 6. Limitations and known risks
 
+- **A model downloaded from Docker Hub does not show in My Models or Chat yet.** The download is kept in the library
+  folder `dockerhub`, but the runtime lists the folder `docker` instead (`LIBRARY_AREAS` in
+  `crates/nexus-runtime/src/direct_load.rs`). Until that is fixed, use My Models › **Import files…** on the downloaded
+  file: the import puts it under `imported/`, which is listed.
+- **Saved temperature, top-p, system prompt and context length have no effect on answers yet.** They are stored per
+  model and shown as chips in My Models, but Chat uses its own Generation parameters.
 - **Docker Hub's anonymous pull limit** (100 manifests/blobs an hour per network address) can block downloads on
   shared networks; signing in with a Docker token is not offered yet. Size filters hide Docker Hub rows (the
   repository list has no parameter counts; unknown fails closed).
@@ -368,7 +381,7 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | "Model search is off" | Settings › Privacy › allow catalog search (the same switch as the existing catalog search). |
 | Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
 | Job failed: "did not match the SHA-256 that <source> lists" | The file was corrupted or swapped in transit and was deleted; press Retry. |
-| "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
+| A model downloaded from Docker Hub is missing from My Models and Chat | The runtime does not list the `dockerhub` folder yet (section 6). Use Import files… on the downloaded file. |
 | Ollama: "Ollama models are pulled by name" | Type the exact name from ollama.com/library, for example `qwen2.5:0.5b`; NEXUS does not search Ollama's site. |
 | Ollama: "This tag is an adapter" | The tag is a LoRA on top of another model; pull the base model's tag. |
 | Cloud: "Use through a Connection" does not show | The catalog answer had no Connection preset (an older shell); update the app. |

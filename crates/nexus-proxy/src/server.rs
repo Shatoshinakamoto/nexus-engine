@@ -191,8 +191,13 @@ fn load_mcp_gateway_config(
     }
 }
 
+/// Checks the address of Ollama or of the runtime: HTTP(S) without credentials, query or fragment, on this computer
+/// unless the operator allows more (`remote`, from `NEXUS_ALLOW_REMOTE_OLLAMA`).
+///
+/// SECURITY: the same rule as for registered engines, so that one switch has one meaning (CWE-918, CWE-319).
 fn validate_upstream_ollama_url(
     raw_url: &str,
+    remote: crate::engine_registry::RemoteUpstreams,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let parsed = reqwest::Url::parse(raw_url)?;
     if !["http", "https"].contains(&parsed.scheme())
@@ -205,29 +210,22 @@ fn validate_upstream_ollama_url(
             "Upstream ollama_url must be HTTP(S) without credentials, query, or fragment".into(),
         );
     }
-    let allow_remote = std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA")
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-        .unwrap_or(false);
-    if !allow_remote {
-        let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
-        let is_loopback = matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1" | "[::1]");
-        if !is_loopback {
-            return Err("Upstream ollama_url must target loopback (set NEXUS_ALLOW_REMOTE_OLLAMA=1 for remote HTTPS hosts)".into());
-        }
-    }
-    Ok(())
+    remote
+        .check(&parsed)
+        .map_err(|why| format!("Upstream ollama_url {why}").into())
 }
 
 impl AppState {
     /// Creates a new [`AppState`] from configuration.
     pub fn new(config: ProxyConfig) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        let remote = crate::engine_registry::RemoteUpstreams::from_env();
         if !config.mock_ollama {
-            validate_upstream_ollama_url(&config.ollama_url)?;
+            validate_upstream_ollama_url(&config.ollama_url, remote)?;
         }
         // SECURITY: the optional runtime upstream gets the same checks as the Ollama one (HTTP(S), no
         // credentials/query/fragment, loopback by default) so it cannot become an SSRF target (CWE-918, NIST SC-7).
         if let Some(rt) = &config.runtime_url {
-            validate_upstream_ollama_url(rt).map_err(|e| format!("runtime_url: {e}"))?;
+            validate_upstream_ollama_url(rt, remote).map_err(|e| format!("runtime_url: {e}"))?;
         }
         let store = Arc::new(NexusStore::open(&config.db_path)?);
         let airlock = Arc::new(Airlock::with_threshold(config.airlock_threshold));
@@ -250,7 +248,12 @@ impl AppState {
             Err(_) => 30,
         };
         let http_client = nexus_tls::RoutedClient::new(|b| {
-            b.timeout(std::time::Duration::from_secs(upstream_timeout_secs))
+            // SECURITY: a redirect is never followed; the caller gets an error that names the status (502 for a chat).
+            // The address was checked above; a server at an allowed https address must not be able to send a chat on
+            // to plain http or to a third computer (CWE-601, CWE-319). None of the servers that NEXUS supports
+            // answers its API with a redirect.
+            b.redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(upstream_timeout_secs))
         })?;
         let mcp_gateway = load_mcp_gateway_config()?;
 

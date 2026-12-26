@@ -18,15 +18,17 @@
 //             MiB/s, so a long run leaves the drive cooler and leaves room for
 //             the rest of the computer (DRV-1).
 //          2. Slowdown cool-down: aggregate read throughput is measured in
-//             windows; when it falls under a fraction of the best early window
-//             (the usual sign of an NVMe drive throttling for heat, or an HDD
-//             thrashing), reads pause for a short, bounded cool-down (DRV-2).
+//             windows; when it falls under a fraction of the median of the
+//             first windows (the usual sign of an NVMe drive throttling for
+//             heat, or an HDD thrashing), reads pause for a short, bounded
+//             cool-down (DRV-2).
 //          3. Read-volume budget: bytes read are counted and a warning event is
 //             recorded once a run passes the budget, the number HDD workload
 //             ratings are given in (DRV-3).
-//          4. Rotational-drive awareness: on Linux the drive type is read from
-//             sysfs; on an HDD the caller can drop to one ordered reader so the
-//             heads do not seek between competing slices (DRV-4).
+//          4. Rotational-drive awareness: the drive type is read from the
+//             system (Linux, Windows and macOS, see `drive_kind`); on an HDD
+//             the caller can drop to one ordered reader so the heads do not
+//             seek between competing slices (DRV-4).
 //
 // Inputs/Outputs: byte counts and durations from the caller's reads in; wait
 //                 durations to apply and a JSON-serialisable report out.
@@ -41,7 +43,8 @@
 //     `StorageGuardConfig::validate` before use (fail closed on bad values).
 //   - Fail-safe direction: a poisoned lock or an unreadable sysfs entry turns a
 //     safeguard into a no-op for that call, never into a crash or a hang.
-// Dependencies: std only (no new crates).
+// Dependencies: serde, and `windows-sys` on Windows (both already in
+//               Cargo.lock).
 // =============================================================================
 
 use crate::error::{fmt_err, Result};
@@ -444,7 +447,7 @@ pub struct StorageReport {
     pub config: StorageGuardConfig,
     pub drive_kind: DriveKind,
     pub bytes_read: u64,
-    /// Best early window, bytes per second (0 when no window closed).
+    /// Median of the first windows (up to `BASELINE_WINDOWS`), bytes per second (0 when no window closed).
     pub baseline_bytes_per_s: f64,
     /// Slowest window seen after the baseline was set, bytes per second (0 when none).
     pub slowest_bytes_per_s: f64,

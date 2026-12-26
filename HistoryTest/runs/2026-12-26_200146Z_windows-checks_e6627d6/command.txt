@@ -1,0 +1,1 @@
+cargo test --locked -p claude-rust-core --no-fail-fast, and the other commands of the checks W-2 to W-17
