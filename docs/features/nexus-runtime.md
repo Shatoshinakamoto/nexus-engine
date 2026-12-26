@@ -2,7 +2,7 @@
 
 ## Overview
 
-Management routes (compose lifecycle, job control, production, policy and runtime configuration) refuse cross-origin calls with 403 and, when `NEXUS_MANAGEMENT_TOKEN` is set, unauthorised calls with 401 (`UNX-API-06`); OpenAI/Ollama-compatible inference routes are never management and keep working unchanged.
+Every route refuses requests of web pages with 403 ([who may call the local services](local-request-gate.md)). When `NEXUS_MANAGEMENT_TOKEN` is set, every write needs it (401 without, `UNX-API-06`), and so do the reads that show stored data. Model calls of the OpenAI and Ollama APIs, and calculations that store nothing, never need it.
 
 `crates/nexus-runtime` contains a local autoregressive runtime for `.nexus` model files, with CLI `run`, `serve` and `bench` commands, hardware-aware layer tiering, and OpenAI/Ollama-compatible HTTP/SSE endpoints on a separate loopback port. The implementation includes code paths for dense transformer, sparse MoE, Mamba/SSM and hybrid model graphs; the integration suite uses deterministic synthetic fixtures to exercise the supported paths.
 
@@ -169,7 +169,8 @@ Paged-attention execution kernel (`PA-02`): `crates/nexus-runtime/src/paged_atte
 
 Model and request inputs are bounded and the server defaults to loopback,
 addressing CWE-20 and CWE-400 and supporting OWASP ASVS boundary principles.
-Loopback binding is not a substitute for authentication on a shared machine.
+Loopback binding is not a substitute for authentication on a shared machine; set
+`NEXUS_MANAGEMENT_TOKEN` there ([who may call the local services](local-request-gate.md)).
 
 ## How to use it
 
@@ -236,9 +237,9 @@ models.
 ## HTTP route surface
 
 Every route registered by `build_router` in `crates/nexus-runtime/src/server.rs`.
-Management routes refuse cross-origin calls with 403 and, when `NEXUS_MANAGEMENT_TOKEN`
-is set, unauthorised calls with 401 (`UNX-API-06`); OpenAI/Ollama-compatible inference
-routes are never management. This table is the `UNX-API-12` route documentation; the
+All of them refuse requests of web pages with 403. When `NEXUS_MANAGEMENT_TOKEN` is set, a
+`POST`, `PUT`, `PATCH` or `DELETE` without it gets 401 (`UNX-API-06`), but for the routes in
+`OPEN_WRITES`: model calls, and calculations that store nothing. This table is the `UNX-API-12` route documentation; the
 coverage audit (`scripts/coverage-audit.py`) checks every row against the source.
 
 | Method | Path | Purpose |

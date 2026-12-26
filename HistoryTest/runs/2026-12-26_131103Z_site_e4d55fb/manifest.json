@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1b85c0d27e725c3dea12d3ad7043780a613843f0b383dc8788379f20616ad209",
+   "size": 1706
+  },
+  "command.txt": {
+   "sha256": "fb27ab339e84326a7396cf6ac62e36e72c76df3dd51aeb86a89b6a0f7a2fdb9a",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "68f7fae04fff4187eb2aadfebbcc0ab3f19c07c6d72814e974586a300f3bc2c9",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "b94673bfc4af28f6fa2a50bf7c0004e3454d6df9537ee1db21f6ee5ec2397bb9",
+   "size": 262
+  },
+  "results/summary.txt": {
+   "sha256": "24b45624d87d1d67b2c932c9e9034823e7a459c6f24bf2f91113cca45a9720e9",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2dedaeb0c853591e5a50adec99b8a200caa1af5aeb426a979bf927df9076915e",
+  "run_id": "2026-12-26_130632Z_site_e4d55fb"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "557",
+  "collected_utc": "",
+  "commit": "e4d55fb4f067cbabc20f7994fd88872d53ed5f72",
+  "count_unit": "",
+  "date_utc": "2026-12-26T13:11:03Z",
+  "dirty": false,
+  "duration_s": 26.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_131103Z_site_e4d55fb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Documentation site: the guides, the home page and the lists in a real browser",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

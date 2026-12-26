@@ -2,7 +2,8 @@
 
 > Plan: [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](../roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md)
 > (rows DST-1..7, LTS-1). Commands: [nexus-distil](../commands/nexus-distil.md), [distil](../commands/distil.md),
-> [distil-auto](../commands/distil-auto.md). Records: [distil-record-formats](../files/distil-record-formats.md).
+> [distil-auto](../commands/distil-auto.md). Training for others:
+> [lora-training-service](lora-training-service.md). Records: [distil-record-formats](../files/distil-record-formats.md).
 
 ## Overview
 
@@ -10,7 +11,7 @@ A stronger model teaches a weaker one. NEXUS works out from signed benchmark res
 trains the weaker one, keeps the result only when it helped, and signs a record of every step. Nothing is chosen at random
 and no server keeps the history.
 
-The same records describe LoRA training requests, so that another machine can do the training later.
+The same ledger holds LoRA training requests, so that [another machine](lora-training-service.md) can do the training.
 
 ## How it works
 

@@ -25,10 +25,16 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::lora_train::LoraConfig;
+use crate::lora_train::{resident_bytes_estimate, swept_bytes_estimate, LoraConfig, TrainMode};
 
+/// Part of the error text of a job whose adapter changes the model by more than the verifier allows. The provider mode
+/// (`lora_provider`) turns it into the reason of its signed result.
+pub const NORM_TOO_LARGE: &str = "norm_too_large";
 /// Largest `steps` a job may ask for.
 pub const MAX_JOB_STEPS: usize = crate::lora_train::MAX_TRAIN_STEPS;
+
+/// Held-out rows measured between two looks at the stop hook.
+const EVAL_PART: usize = 32;
 
 /// The settings of one LoRA training job.
 #[derive(Debug, Clone, PartialEq)]
@@ -56,6 +62,12 @@ pub struct LoraJobSettings {
     pub dp_max_epsilon: Option<f64>,
     /// Folder of the privacy ledgers (`dp_ledger`); `None` uses the default next to the growth limits file.
     pub dp_ledger_dir: Option<std::path::PathBuf>,
+    /// Longest example in tokens; one longer example refuses the job before any step, so nothing is left out silently.
+    /// `None` allows what the trainer allows (`lora_train::MAX_TRAIN_SEQ`).
+    pub max_seq: Option<usize>,
+    /// New file for the signed replay receipt (`.nxr`, NT-16), which lets anyone with the data train the update again.
+    /// Not together with `dp`: noise cannot be replayed.
+    pub receipt: Option<std::path::PathBuf>,
 }
 
 impl Default for LoraJobSettings {
@@ -75,6 +87,8 @@ impl Default for LoraJobSettings {
             dp: None,
             dp_max_epsilon: None,
             dp_ledger_dir: None,
+            max_seq: None,
+            receipt: None,
         }
     }
 }
@@ -129,6 +143,15 @@ impl LoraJobSettings {
         {
             return Err("lora-dp-budget-out-of-range");
         }
+        if self
+            .max_seq
+            .is_some_and(|n| !(2..=crate::lora_train::MAX_TRAIN_SEQ).contains(&n))
+        {
+            return Err("lora-max-seq-out-of-range");
+        }
+        if self.receipt.is_some() && self.dp.is_some() {
+            return Err("lora-receipt-with-dp");
+        }
         Ok(())
     }
 
@@ -181,6 +204,34 @@ pub struct LoraJobReport {
     pub dp_max_epsilon: Option<f64>,
 }
 
+/// Chooses how the base is held in memory: whole, or one layer at a time when `sweep` asks for it or the whole does not
+/// fit in `max_resident_mb` (without a budget: in three quarters of the memory that is free now).
+///
+/// # Errors
+/// Even one layer does not fit in the budget.
+pub(crate) fn pick_mode(
+    engine: &crate::NexusEngine,
+    sweep: bool,
+    max_resident_mb: Option<u64>,
+) -> Result<TrainMode, String> {
+    let resident = resident_bytes_estimate(engine);
+    let swept = swept_bytes_estimate(engine);
+    let budget = max_resident_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let fits = budget
+        .or_else(crate::lora_train::auto_resident_budget_bytes)
+        .is_none_or(|b| resident <= b);
+    if !sweep && fits {
+        return Ok(TrainMode::Resident);
+    }
+    if budget.is_some_and(|b| swept > b) {
+        return Err(format!(
+            "one layer plus the LM head needs about {} MiB, above the memory budget",
+            swept / (1024 * 1024)
+        ));
+    }
+    Ok(TrainMode::Swept)
+}
+
 /// Trains a LoRA adapter on `model` and writes the signed `.nxu` update to `out`.
 ///
 /// * `model` - a `.nexus` file the caller validated (absolute, no link, digest checked).
@@ -203,9 +254,7 @@ pub fn train_lora_job(
     progress: &dyn Fn(usize, usize, f64),
 ) -> Result<LoraJobReport, String> {
     use crate::lora_overlay::{file_sha256, NexusBase};
-    use crate::lora_train::{
-        load_jsonl_examples, resident_bytes_estimate, swept_bytes_estimate, LoraTrainer, TrainMode,
-    };
+    use crate::lora_train::{load_jsonl_examples, LoraTrainer};
     use crate::nxu;
 
     // SECURITY: all ranges first (CWE-20, CWE-400).
@@ -213,6 +262,11 @@ pub fn train_lora_job(
     // SECURITY: never overwrite an existing file (the writer also refuses, CWE-59).
     if std::fs::symlink_metadata(out).is_ok() {
         return Err("the output file already exists".into());
+    }
+    if let Some(r) = &settings.receipt {
+        if r == out || std::fs::symlink_metadata(r).is_ok() {
+            return Err("the receipt file already exists".into());
+        }
     }
     let engine = crate::NexusEngine::load(model, None).map_err(|e| e.to_string())?;
     let train = load_jsonl_examples(&engine, data).map_err(|e| e.to_string())?;
@@ -223,29 +277,17 @@ pub fn train_lora_job(
         Some(p) => load_jsonl_examples(&engine, p).map_err(|e| e.to_string())?,
         None => Vec::new(),
     };
+    if let Some(max) = settings.max_seq {
+        // The number of the row only, never its text (CWE-209).
+        if let Some(i) = train.iter().chain(&held).position(|ex| ex.ids.len() > max) {
+            return Err(format!("example {} is longer than {max} tokens", i + 1));
+        }
+    }
     let signing = crate::media_signing::SigningKey::load_or_create_at(key_path)
         .map_err(|_| "the signing key could not be loaded or created".to_string())?;
 
     // SECURITY: the budget check happens before any weight is dequantised (CWE-400, CWE-770).
-    let resident = resident_bytes_estimate(&engine);
-    let swept = swept_bytes_estimate(&engine);
-    let budget = settings
-        .max_resident_mb
-        .map(|mb| mb.saturating_mul(1024 * 1024));
-    // Without a budget, pick slice-swept mode when the resident estimate exceeds 3/4 of the memory available now.
-    let auto_swept = budget.is_none()
-        && crate::lora_train::auto_resident_budget_bytes().is_some_and(|b| resident > b);
-    let mode = if settings.sweep || auto_swept || budget.is_some_and(|b| resident > b) {
-        TrainMode::Swept
-    } else {
-        TrainMode::Resident
-    };
-    if mode == TrainMode::Swept && budget.is_some_and(|b| swept > b) {
-        return Err(format!(
-            "one layer plus the LM head needs about {} MiB, above the memory budget",
-            swept / (1024 * 1024)
-        ));
-    }
+    let mode = pick_mode(&engine, settings.sweep, settings.max_resident_mb)?;
     if let Some(r) = stop() {
         return Err(r.into());
     }
@@ -255,8 +297,16 @@ pub fn train_lora_job(
         if held.is_empty() {
             return Ok(None);
         }
-        let losses = tr.eval_losses(&held).map_err(|e| e.to_string())?;
-        Ok(Some(losses.iter().sum::<f64>() / held.len() as f64))
+        let mut sum = 0.0;
+        // In parts, so a job with many held-out rows can also be stopped here (NIST SC-5).
+        for part in held.chunks(EVAL_PART) {
+            if let Some(why) = stop() {
+                return Err(why.into());
+            }
+            let losses = tr.eval_losses(part).map_err(|e| e.to_string())?;
+            sum += losses.iter().sum::<f64>();
+        }
+        Ok(Some(sum / held.len() as f64))
     };
     let eval_before = mean_eval(&tr)?;
     // SECURITY: with DP each step's batch is Poisson-sampled from the OS CSPRNG and every example is clipped before
@@ -365,14 +415,38 @@ pub fn train_lora_job(
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
     let verified = nxu::verify(&bytes, &base, &policy).map_err(|r| match r.code() {
         // Seen in the desktop end-to-end test: too high a learning rate makes a delta the norm cap refuses.
-        "norm_too_large" => {
-            "the trained change is larger than the update verifier allows (norm_too_large); \
+        NORM_TOO_LARGE => format!(
+            "the trained change is larger than the update verifier allows ({NORM_TOO_LARGE}); \
                 lower the learning rate or the number of steps"
-                .to_string()
-        }
+        ),
         code => format!("the trained update was refused by the verifier: {code}"),
     })?;
+    // Built before the update is written: a job that promised a receipt must not leave an update without one.
+    let receipt = match &settings.receipt {
+        Some(path) => {
+            let text = crate::replay_receipt::build(
+                &signing,
+                &verified.manifest,
+                &crate::replay_receipt::ReplaySettings {
+                    data_sha256: file_sha256(data).map_err(|e| e.to_string())?,
+                    media_sha256: crate::lora_train::dataset_media_sha256(data)
+                        .map_err(|e| e.to_string())?,
+                    lr: settings.lr,
+                    batch: settings.batch,
+                    seed: settings.seed,
+                    roles: tr.config().roles.clone(),
+                    export_dtype: settings.export_dtype.clone(),
+                    runtime: env!("CARGO_PKG_VERSION").into(),
+                },
+            )?;
+            Some((path, text))
+        }
+        None => None,
+    };
     nxu::write_update_file(out, &bytes)?;
+    if let Some((path, text)) = receipt {
+        nxu::write_update_file(path, text.as_bytes())?;
+    }
     // The run is spent once its update exists (recorded with the steps actually taken).
     if let Some((dir, mut l, run, _)) = ledger.clone() {
         crate::dp_ledger::record(
@@ -400,8 +474,8 @@ pub fn train_lora_job(
         seconds: t0.elapsed().as_secs_f64(),
         mode: format!("{mode:?}").to_lowercase(),
         export_dtype: settings.export_dtype.clone(),
-        resident_estimate_mb: resident / (1024 * 1024),
-        swept_estimate_mb: swept / (1024 * 1024),
+        resident_estimate_mb: resident_bytes_estimate(&engine) / (1024 * 1024),
+        swept_estimate_mb: swept_bytes_estimate(&engine) / (1024 * 1024),
         dp_epsilon,
         dp_delta: dp.as_ref().map(|d| d.params.delta),
         dp_sample_rate: dp.as_ref().map(|d| d.q),
@@ -448,6 +522,14 @@ mod tests {
         assert!(bad(&|s| s.dp = dp(f64::NAN, 1.0, 1e-5)));
         assert!(bad(&|s| s.dp_max_epsilon = Some(0.0)));
         assert!(bad(&|s| s.dp_max_epsilon = Some(101.0)));
+        assert!(!bad(&|s| s.max_seq = Some(1024)));
+        assert!(bad(&|s| s.max_seq = Some(1)));
+        assert!(bad(&|s| s.max_seq = Some(1025)));
+        assert!(!bad(&|s| s.receipt = Some("r.nxr".into())));
+        assert!(bad(&|s| {
+            s.receipt = Some("r.nxr".into());
+            s.dp = dp(1.0, 1.0, 1e-5);
+        }));
     }
 
     #[test]
