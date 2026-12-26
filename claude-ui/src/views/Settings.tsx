@@ -918,6 +918,9 @@ function RuntimeOfflineSwitch() {
 
 function Privacy({ config, update }: SectionProps) {
   const set = (patch: Partial<DesktopConfig["privacy"]>) => update((c) => ({ ...c, privacy: { ...c.privacy, ...patch } }));
+  // UIX-21: closed unless the person opened it; opening asks in the native dialog.
+  const shared = EXTRAS.find((e) => e.name === "otherAccounts")!;
+  const open = config.extras?.otherAccounts === true;
   return (
     <div className="stack">
       <Card title="What may leave this computer">
@@ -931,6 +934,16 @@ function Privacy({ config, update }: SectionProps) {
         <UpdateCheck />
         <SettingRow title="Show mature (18+) models" description="Lets Models › Discover list Civitai models rated above PG. Off by default. Models that sexualise minors, or that are marked as showing real people, are never shown whatever this says.">
           <Switch label="Show mature (18+) models" checked={config.privacy.allowMatureModels} onChange={(v) => set({ allowMatureModels: v })} />
+        </SettingRow>
+      </Card>
+      <Card title="Other people on this computer" subtitle={open ? "Everybody who is signed in here can use your services." : "Your services answer only you."}>
+        <p className="small">
+          Does somebody else use this computer? Give each person their own account in the settings of your system. Chats, projects, pictures, keys and settings are then separate, and the runtime and the proxy
+          answer only the account that started them. Your own editors and scripts keep working without a key. An administrator of the computer can still read everything. On macOS the services cannot tell
+          accounts apart yet.
+        </p>
+        <SettingRow title={shared.label} description={shared.hint} help="Saving starts running services again. A program that somebody else started on the same port is never used by this app.">
+          <Switch label={shared.label} checked={open} onChange={(v) => update((c) => withExtra(c, shared.name, v))} />
         </SettingRow>
       </Card>
       <Card title="Never sent">
@@ -1022,6 +1035,14 @@ function ExtraValue({ extra, value, keys, onChange }: { extra: Extra; value: str
   );
 }
 
+/** The settings with one extra set, or taken out when it is off or empty (only what is set is saved). */
+function withExtra(c: DesktopConfig, name: string, value: boolean | string): DesktopConfig {
+  const { [name]: _old, ...others } = c.extras ?? {};
+  const next = value === false || value === "" ? others : { ...others, [name]: value };
+  const { extras: _all, ...rest } = c;
+  return Object.keys(next).length > 0 ? { ...rest, extras: next } : rest;
+}
+
 /**
  * Settings › Extra features (UIX-11): what needed an environment variable before. Every switch starts off, its values
  * show only while it is on, and saving asks in the native dialog.
@@ -1033,17 +1054,12 @@ function ExtraFeatures({ config, update }: SectionProps) {
   const stored = useAsync(async () => ({ ok: true as const, data: await bridge.secrets.list() }), []);
   const keys = (stored.data ?? []).map((k) => k.name);
   const extras = config.extras ?? {};
-  const set = (name: string, value: boolean | string) =>
-    update((c) => {
-      const { [name]: _old, ...others } = c.extras ?? {};
-      const next = value === false || value === "" ? others : { ...others, [name]: value };
-      const { extras: _all, ...rest } = c;
-      return Object.keys(next).length > 0 ? { ...rest, extras: next } : rest;
-    });
+  const set = (name: string, value: boolean | string) => update((c) => withExtra(c, name, value));
   const field = (e: Extra) => <ExtraValue key={e.name} extra={e} value={String(extras[e.name] ?? "")} keys={keys} onChange={(v) => set(e.name, v)} />;
   return (
     <div className="stack">
-      {EXTRAS.filter((e) => e.needs === "").map((e) => (
+      {/* The switch for other accounts is in Privacy, where people look for it. */}
+      {EXTRAS.filter((e) => e.needs === "" && e.name !== "otherAccounts").map((e) => (
         <Card key={e.name}>
           {e.kind === "switch" ? (
             <>

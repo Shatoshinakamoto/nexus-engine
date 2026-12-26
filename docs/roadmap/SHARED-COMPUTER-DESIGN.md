@@ -1,6 +1,6 @@
 # Design: several people on one computer (`UIX-21`, `PAR-K5`)
 
-*Written 2026-12-26. Nothing here is built. Status: waits for the owner's review. Controls named: NIST SP 800-53 AC-2, AC-3, AC-6,
+*Written 2026-12-26. The owner chose on the same day: system accounts, and step 1 for everyone. **Step 1 is built** ([page](../features/shared-computer.md)); steps 2 and 3 are not. Controls named: NIST SP 800-53 AC-2, AC-3, AC-6,
 AU-2, IA-2, SC-28; OWASP ASVS 5.0 V6 to V8; CWE-306, CWE-862, CWE-639, CWE-668.*
 
 ## 1. The question
@@ -9,7 +9,7 @@ A family, a class or a small office shares one computer. Each person wants their
 decides which models are there and which safeguards are on. AnythingLLM and Open WebUI solve this with their own accounts, because
 they are servers. NEXUS Desktop is a program in the account of one person, so the answer can be simpler.
 
-## 2. What is true today (read in the code)
+## 2. What was true before step 1 (read in the code)
 
 | Thing | Today | Separate for each system account? |
 |---|---|---|
@@ -41,7 +41,10 @@ A page in a browser cannot, because the gate checks `Host` and `Origin`.
 separate folders, better than an app can (NIST IA-2). An own account system would add password storage, recovery and a second lock on
 the same door.
 
-**Step 1: close the services.** At each start the app makes a random token of 256 bits, passes it to the services it starts in their
+**Step 1: close the services (built, in a simpler way).** While building it, a better answer than a token was found: the system
+knows which account holds the other end of a local connection. The service asks for that and refuses other accounts. There is no
+secret that could leak, editors and scripts of the same person need no key, and the app checks in the same way whose program
+listens on a port. The first plan, kept here for the record, was: At each start the app makes a random token of 256 bits, passes it to the services it starts in their
 environment, and sends it with each call. The token covers *every* route, not only management. It is never written to disk or a log.
 - Programs that the person connects (an editor, a script) get their own named key from Connections, which can be taken back.
 - To know its own service, the app sends a random number, and the service answers with an HMAC-SHA-256 of it under the token.
@@ -82,13 +85,13 @@ use those instead of a second system.
 
 | Step | Done when |
 |---|---|
-| 1 | A test with a second system account gets 401 from every route of every service; the app, `nexus` and a connected editor still work |
+| 1 (done on Linux; Windows to be checked on a PC) | A test with a second system account gets 403 from every service; the app, `nexus` and a connected editor still work |
 | 2 | Two accounts use one folder of models; a Member cannot write to it |
 | 3 | Tests for each row of the table, in the shell and in the services; a damaged policy file gives Member rights |
 
 Step 1 is worth doing even if nobody shares the computer, because it also stops other programs that run under another account.
 
-## 8. Decisions for the owner
+## 8. Decisions of the owner (2026-12-26: 1. system accounts; 2. yes, for everyone)
 
 1. System accounts instead of accounts inside NEXUS (recommended), or own accounts.
 2. Step 1 on for everyone (recommended). Programs that call port 11436 without a key today would need one, so the first version

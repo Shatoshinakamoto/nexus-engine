@@ -4424,6 +4424,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     // LAT-B7: TCP_NODELAY on accepted sockets, so each small SSE / NDJSON token frame is sent at once instead of
     // waiting on Nagle plus the peer's delayed ACK. Same bytes; no security effect (bind policy unchanged above).
+    // SECURITY: `Peer` tells the outermost layer whose account is at the other end (NEXUS_ONLY_MY_ACCOUNT, CWE-306).
+    let router =
+        router.into_make_service_with_connect_info::<nexus_p2p_profile::local_gate::Peer>();
     axum::serve(listener, router)
         .tcp_nodelay(true)
         .with_graceful_shutdown(shutdown_signal())

@@ -209,12 +209,13 @@ fn token_env(name: &str, secrets: &LaunchSecrets<'_>, preview: bool) -> Result<L
     })
 }
 
-/// The variables of the optional features that are on (UIX-11, crate::extras).
+/// The lock against other accounts (UIX-21), and the variables of the optional features that are on (UIX-11).
 /// SECURITY: a token comes from the key store at the start and is masked in a preview (CWE-522, CWE-532).
 fn extra_env(config: &DesktopConfig, service: ServiceKind, secrets: &LaunchSecrets<'_>, preview: bool) -> Vec<LaunchEnv> {
     let key = |name: &str| if preview { Some(format!("{MASK} (keychain: {name})")) } else { secrets.resolve_secret.and_then(|f| f(name)) };
-    crate::extras::environment(&config.extras, service, &key)
-        .into_iter()
+    let lock = crate::extras::lock_environment(&config.extras).map(|(name, value)| (name, value.to_string(), false));
+    lock.into_iter()
+        .chain(crate::extras::environment(&config.extras, service, &key))
         .map(|(name, value, secret)| LaunchEnv { name: name.into(), value, secret })
         .collect()
 }

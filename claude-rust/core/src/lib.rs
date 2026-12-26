@@ -115,6 +115,10 @@ pub mod challenge;
 pub mod code_runner;
 // UIX-18: the person's own agents (name, instructions, usual choices).
 pub mod own_agents;
+// UIX-21: whose program is at the other end of a local connection. The same file as the services use, so the app and
+// the services cannot decide differently.
+#[path = "../../../crates/nexus-p2p-profile/src/peer_account.rs"]
+pub mod peer_account;
 // NTI-63: scheduled agent tasks (`nexus schedule`), same approvals and budgets as a manual run.
 pub mod schedule;
 // NTI-20: token/cost ledger view over saved CLI sessions (`nexus usage`).

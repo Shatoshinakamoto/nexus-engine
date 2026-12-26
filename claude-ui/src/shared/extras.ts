@@ -34,6 +34,7 @@ const x = (name: string, label: string, kind: ExtraKind, needs: string, service:
 /** Every extra, in the order of the settings page (the same order as `EXTRAS` in extras.rs). */
 export const EXTRAS: readonly Extra[] = [
   x("a2aClient", "Outside agents (A2A)", "switch", "", null, "", "Give tasks to agents on other computers that you allowed, on the Develop page. Offline Mode still blocks them."),
+  x("otherAccounts", "Other accounts may use the services", "switch", "", null, "", "Lets everybody who is signed in on this computer use your runtime and proxy, with your models and your safeguards. Your chats and keys stay yours."),
   x("database", "SQLite-NX database", "switch", "", "proxy", "NEXUS_SQLITE_NX", "A database with history and code search inside the proxy. Without a seal key it is kept in memory only."),
   x("databaseKey", "SQLite-NX seal key", "key", "database", "proxy", "NEXUS_SQLITE_NX_SEAL_KEY", "Keeps the database on disk. The stored key must be at least 64 hexadecimal digits."),
   x("gatewaySetupDir", "P2P gateway setup folder", "folder", "", "runtime", "NEXUS_P2P_GATEWAY_SETUP_DIR", "The deploy/volunteer folder with setup.sh, to run your own gateway from this app. Also turn on the P2P-AI control routes in Services."),
@@ -106,6 +107,14 @@ export function checkExtras(v: unknown, fail: (key: string, why: string) => neve
     out[e.name] = e.kind === "hex" ? s.toLowerCase() : s;
   }
   return out;
+}
+
+/**
+ * The lock of the runtime and the proxy (UIX-21): they answer only the account that runs this app, unless the person
+ * allowed the others. SECURITY: closed is what happens without a setting (CWE-1188, NIST AC-3).
+ */
+export function lockEnvironment(extras: Extras | undefined): { name: string; value: string; secret: boolean }[] {
+  return extras?.otherAccounts === true ? [] : [{ name: "NEXUS_ONLY_MY_ACCOUNT", value: "1", secret: false }];
 }
 
 /** The extras a service uses now: its own, with their switch on. */

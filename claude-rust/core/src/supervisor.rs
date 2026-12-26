@@ -324,6 +324,10 @@ pub trait SupervisorHost: Send + Sync + 'static {
     fn probe(&self, port: u16, path: &'static str) -> BoxFuture<Probe>;
     /// True when something accepts connections on the port.
     fn port_in_use(&self, port: u16) -> BoxFuture<bool>;
+    /// True when the program that listens on the port runs under another person's account (UIX-21).
+    fn of_another_person(&self, _port: u16) -> BoxFuture<bool> {
+        Box::pin(async { false })
+    }
     /// The absolute path of a configured program, or None.
     fn resolve_program(&self, name: String) -> BoxFuture<Option<String>>;
     /// `<program> --version`.
@@ -689,7 +693,7 @@ impl Supervisor {
         for kind in ServiceKind::ALL {
             let id = ServiceId::from(kind);
             let port = self.status(id).port;
-            let probe = self.host.probe(port, HEALTH_PATH).await;
+            let probe = self.probe(port, HEALTH_PATH).await;
             if !probe.ok {
                 continue;
             }
@@ -755,6 +759,19 @@ impl Supervisor {
         }
     }
 
+    /// The health check of every service.
+    /// SECURITY: a second person who is signed in can start a program on the port first, and would then get the chats
+    /// of this one. Nothing is sent to such a program, and it never counts as running (CWE-290, CWE-346).
+    async fn probe(&self, port: u16, path: &'static str) -> Probe {
+        if self.host.of_another_person(port).await {
+            return Probe {
+                ok: false,
+                body: Value::Null,
+            };
+        }
+        self.host.probe(port, path).await
+    }
+
     fn mark_external(self: &Arc<Self>, s: &mut Slot, body: &Value) {
         let version = version_in(body);
         self.set(s, |st| {
@@ -780,8 +797,9 @@ impl Supervisor {
                     return;
                 }
                 let port = sup.host.config().services.ollama_port;
-                let r = sup.host.probe(port, OLLAMA_PATH).await;
+                let r = sup.probe(port, OLLAMA_PATH).await;
                 let version = if r.ok { version_in(&r.body) } else { None };
+                let other = !r.ok && sup.host.of_another_person(port).await;
                 let state = if r.ok {
                     ServiceState::External
                 } else {
@@ -798,7 +816,11 @@ impl Supervisor {
                             st.version = version;
                             st.managed = false;
                             st.last_error = (!r.ok)
-                                .then(|| "Ollama is not running (or not installed).".to_string());
+                                .then(|| if other {
+                                    "The Ollama on this port belongs to somebody else who is signed in on this computer.".to_string()
+                                } else {
+                                    "Ollama is not running (or not installed).".to_string()
+                                });
                         });
                     }
                 });
@@ -901,12 +923,20 @@ impl Supervisor {
                 None,
             );
         }
-        let probe = self.host.probe(port, HEALTH_PATH).await;
+        let probe = self.probe(port, HEALTH_PATH).await;
         if probe.ok {
             return self.with(id, |s| {
                 self.mark_external(s, &probe.body);
                 s.status.clone()
             });
+        }
+        if self.host.of_another_person(port).await {
+            return self.give_up(
+                id,
+                ServiceState::Stopped,
+                format!("Port {port} is used by somebody else who is signed in on this computer. Choose another port in Settings › Services."),
+                Some(format!("Port {port} belongs to a program of another account; nothing was sent to it and nothing was started.")),
+            );
         }
         if self.host.port_in_use(port).await {
             // The card shows lastError with the next step; returning the status (not an error) keeps auto-start
@@ -1189,7 +1219,7 @@ impl Supervisor {
             }) {
                 return false;
             }
-            let r = self.host.probe(port, HEALTH_PATH).await;
+            let r = self.probe(port, HEALTH_PATH).await;
             let verdict = self.with(id, |s| {
                 if s.status.state != ServiceState::Starting {
                     return Some(false);
@@ -1245,7 +1275,7 @@ impl Supervisor {
                 if !state.is_up() {
                     return;
                 }
-                let r = sup.host.probe(port, HEALTH_PATH).await;
+                let r = sup.probe(port, HEALTH_PATH).await;
                 let keep = sup.with(id, |s| {
                     if s.health_gen != gen || s.status.state != state {
                         return false;
@@ -1649,6 +1679,8 @@ mod tests {
         config: Mutex<DesktopConfig>,
         healthy: Mutex<HashSet<u16>>,
         taken: Mutex<HashSet<u16>>,
+        /// Ports on which a program of another person listens.
+        others: Mutex<HashSet<u16>>,
         missing: Mutex<HashSet<String>>,
         /// What `node --version` reports (None: it cannot be read); other programs report 2.9.0.
         node_version: Mutex<Option<String>>,
@@ -1683,6 +1715,10 @@ mod tests {
         fn port_in_use(&self, port: u16) -> BoxFuture<bool> {
             let used = self.taken.lock().unwrap().contains(&port);
             Box::pin(async move { used })
+        }
+        fn of_another_person(&self, port: u16) -> BoxFuture<bool> {
+            let other = self.others.lock().unwrap().contains(&port);
+            Box::pin(async move { other })
         }
         fn resolve_program(&self, name: String) -> BoxFuture<Option<String>> {
             let found =
@@ -1764,6 +1800,8 @@ mod tests {
             config: Mutex::new(default_config()),
             healthy: Mutex::new(HashSet::new()),
             taken: Mutex::new(HashSet::new()),
+            others: Mutex::new(HashSet::new()),
+            others: Mutex::default(),
             missing: Mutex::new(HashSet::new()),
             node_version: Mutex::new(Some("22.13.0".to_string())),
             secrets: BTreeMap::from([(
@@ -1961,6 +1999,30 @@ mod tests {
         init.await.unwrap();
         assert_eq!(state(&done, ServiceId::Proxy).state, ServiceState::Running);
         done.sup.shutdown().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn uix21_a_service_of_another_person_is_never_used() {
+        let h = harness(true, None, None);
+        // It answers like the real one, at the first look, at a start and while it is already in use.
+        for port in [11435, 11434] {
+            h.host.healthy.lock().unwrap().insert(port);
+            h.host.others.lock().unwrap().insert(port);
+        }
+        h.sup.init().await;
+        let s = h.sup.start(Some(&id("proxy")), "x").await.unwrap();
+        assert_eq!(s.state, ServiceState::Stopped);
+        assert!(s.last_error.unwrap().contains("somebody else"));
+        assert_eq!(h.host.spawner.count(), 0);
+        advance(100).await;
+        let ollama = state(&h, ServiceId::Ollama);
+        assert!(!ollama.state.is_up());
+        h.host.others.lock().unwrap().clear();
+        assert!(h.sup.start(Some(&id("proxy")), "x").await.unwrap().state == ServiceState::External);
+        h.host.others.lock().unwrap().insert(11435);
+        advance(2_000).await;
+        assert!(!state(&h, ServiceId::Proxy).state.is_up(), "the port changed hands");
+        h.sup.shutdown().await;
     }
 
     #[tokio::test(start_paused = true)]

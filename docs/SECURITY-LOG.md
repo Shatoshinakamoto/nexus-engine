@@ -1,3 +1,13 @@
+## 2026-12-26 — The local services answer only the account that started them
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-306 and CWE-668 (another account of the computer calls the runtime), CWE-290 (another account takes the port), CWE-636, CWE-1188
+- **Severity:** not scored. Before, every account that was signed in on the same computer could use the runtime and the proxy of another person.
+- **Affected:** `crates/nexus-p2p-profile/src/{peer_account,local_gate}.rs`, the start of nexus-runtime, nexus-proxy and nexus-router9, `claude-rust/core/src/{extras,launch,supervisor,app}.rs`, `claude-ui/src/{shared,views}`. Two more function groups of `windows-sys` 0.61.2; no new package.
+- **What changed:** with `NEXUS_ONLY_MY_ACCOUNT`, which NEXUS Desktop sets, a service asks the system who holds the other end of each connection and refuses other accounts on every route. The app looks whose program listens on a port before it sends anything.
+- **Why it is secure now:** the kernel names the owner, not the caller (NIST SP 800-53 IA-3, AC-3). An end that no program holds, or that cannot be read, is refused (CWE-636). No secret exists that could leak. Opening the services asks in the system's dialog (CM-5).
+- **Residual risk:** not on macOS, where the service says so in its log. Root and administrators can still do everything. Programs of one account are not told apart. The Windows code was compiled and linted for Windows, but not run there yet.
+- **Verification:** real programs called by a second account (`account_lock` in three crates), table lines and closed connections (`peer_account`), a port that changes hands (`uix21_a_service_of_another_person_is_never_used`), settings and start plans in both languages. TESTRUNS
+
 ## 2026-12-26 — An add-on for a chat is a verified digest, and a conversion below the quality limit is kept only on request
 - **Type:** hardening (controls of a new feature)
 - **CVE / CWE / advisory:** none. CWE-345 (foreign or changed add-on), CWE-20 (id of an add-on), CWE-754 (silently ignored choice), CWE-200 and CWE-117 (names in a list), CWE-22 (picked paths)

@@ -64,8 +64,10 @@ const PROXY: Option<ServiceKind> = Some(ServiceKind::Proxy);
 const RUNTIME: Option<ServiceKind> = Some(ServiceKind::Runtime);
 
 /// Every extra, in the order of the settings page (the same order as `EXTRAS` in extras.ts).
-pub const EXTRAS: [Extra; 14] = [
+pub const EXTRAS: [Extra; 15] = [
     x("a2aClient", "Outside agents (A2A)", Switch, "", None, ""),
+    // Read by `lock_environment`: off means that the services get their lock.
+    x("otherAccounts", "Other accounts may use the services", Switch, "", None, ""),
     x("database", "SQLite-NX database", Switch, "", PROXY, "NEXUS_SQLITE_NX"),
     x("databaseKey", "SQLite-NX seal key", Key, "database", PROXY, "NEXUS_SQLITE_NX_SEAL_KEY"),
     x("gatewaySetupDir", "P2P gateway setup folder", Folder, "", RUNTIME, "NEXUS_P2P_GATEWAY_SETUP_DIR"),
@@ -181,6 +183,13 @@ pub fn environment(extras: &Map<String, Value>, service: ServiceKind, key: &dyn 
         .collect()
 }
 
+/// The lock of the runtime and the proxy (UIX-21): they answer only the account that runs this app, unless the person
+/// allowed the others. @returns the variable and its value, or None.
+/// SECURITY: closed is what happens without a setting (CWE-1188, NIST AC-3), and opening it asks in the native dialog.
+pub fn lock_environment(extras: &Map<String, Value>) -> Option<(&'static str, &'static str)> {
+    (!is_on(extras, "otherAccounts")).then_some(("NEXUS_ONLY_MY_ACCOUNT", "1"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,6 +217,13 @@ mod tests {
         assert_eq!(env, [("NEXUS_ARTEX", "1".to_string(), false), ("NEXUS_ARTEX_ENDPOINT", "http://127.0.0.1:8787".to_string(), false), ("NEXUS_ARTEX_TOKEN", "s3".to_string(), true)]);
         assert_eq!(environment(&all, ServiceKind::Proxy, &|_| None).len(), 2, "a missing key leaves its variable out");
         assert_eq!(environment(&all, ServiceKind::Runtime, &|_| None), [("NEXUS_P2P_GATEWAY_SETUP_DIR", "/srv/gateway".to_string(), false)]);
+    }
+
+    #[test]
+    fn uix21_the_services_are_locked_until_the_person_opens_them() {
+        assert_eq!(lock_environment(&ok(json!({}))), Some(("NEXUS_ONLY_MY_ACCOUNT", "1")));
+        assert_eq!(lock_environment(&ok(json!({ "otherAccounts": false }))), Some(("NEXUS_ONLY_MY_ACCOUNT", "1")));
+        assert_eq!(lock_environment(&ok(json!({ "otherAccounts": true }))), None);
     }
 
     #[test]

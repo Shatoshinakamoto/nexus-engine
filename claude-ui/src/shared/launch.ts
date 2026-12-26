@@ -22,7 +22,7 @@
 
 import type { DesktopConfig, ServiceId } from "../bridge/types";
 import { RESERVED_FLAGS, SECRET_REF } from "./config";
-import { extraEnvironment } from "./extras";
+import { extraEnvironment, lockEnvironment } from "./extras";
 
 export { RESERVED_FLAGS };
 
@@ -199,9 +199,9 @@ function tokenEnv(name: string, secrets: LaunchSecrets, preview: boolean): Launc
   return { name, value: token, secret: true };
 }
 
-/** The variables of the optional features that are on (UIX-11). SECURITY: tokens come from the key store and are masked in a preview. */
+/** The lock against other accounts (UIX-21), and the variables of the optional features that are on (UIX-11). SECURITY: tokens come from the key store and are masked in a preview. */
 function extraEnv(config: DesktopConfig, service: string, secrets: LaunchSecrets, preview: boolean): LaunchEnv[] {
-  return extraEnvironment(config.extras, service, (name) => (preview ? `${MASK} (keychain: ${name})` : (secrets.resolveSecret?.(name) ?? null)));
+  return [...lockEnvironment(config.extras), ...extraEnvironment(config.extras, service, (name) => (preview ? `${MASK} (keychain: ${name})` : (secrets.resolveSecret?.(name) ?? null)))];
 }
 
 /**

@@ -29,6 +29,7 @@ Privileges: none. Run as a normal user; it needs no root and binds an unprivileg
 | `NEXUS_ROUTER9_CONFIG` | Default config path. |
 | `NEXUS_ROUTER9_KEY` | Client key required on `/v1/*` and `/v1beta/*` when set (Bearer, `x-api-key` or `x-goog-api-key`; never `?key=` in the URL); required for non-loopback binds. Secret: keep in a secrets manager or the OS key store. |
 | `NEXUS_MANAGEMENT_TOKEN` | When set, `/api/*` needs it (`x-nexus-management-token` or Bearer); only `/api/providers`, the built-in provider list, stays open. Required for non-loopback binds since 2026-12-26. Secret. |
+| `NEXUS_ONLY_MY_ACCOUNT` | `1`: answer only programs of the account that started it ([page](../features/shared-computer.md)). |
 | `NEXUS_ALLOWED_HOSTS` | More names of this computer that a request may carry as `Host` ([page](../features/local-request-gate.md)). |
 | Provider `key_env` names (e.g. `GROQ_API_KEY`) | Read at request time for that provider. Secrets; never written to the config. |
 | `NEXUS_ROUTER9` | Read by `nexus-proxy`, not by this binary: `1` serves the router at `/r9`, as `nexus-proxy --router9` does. NEXUS Desktop does not pass it on; use its switch. |

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-797 reachable local Markdown documents traced recursively from
+798 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -484,6 +484,7 @@ docs/features/rubiks-cube-runtime.md | checkbox-only | total=0 | source-claimed 
 docs/features/runbook-team-templates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/serving-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/settings-export-and-share.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/shared-computer.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/signpath-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/site-learning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/site-visual-lab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1529,7 +1530,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] UIX-20 | Conversion with your own calibration data and the quality limit shown, with "keep it anyway" recorded (`PAR-L6`, `BR-50`, `UNX-QA-12`)
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:83 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: limits shown, stricter ones, and "Keep it anyway" in Model Workshop, [page](../features/chat-add-ons-and-quality-limits.md). Open: a scr
 [ ] UIX-21 | Accounts and roles for a shared computer (`PAR-K5`)
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:84 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: the [design](SHARED-COMPUTER-DESIGN.md) is written and waits for the owner; no code yet
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:84 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: the owner chose system accounts ([design](SHARED-COMPUTER-DESIGN.md)); the services answer only the account that started them ([page](..
 [x] UIX-22 | Session tools: branch, go back, undo, who wrote what
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:85 | source-claims-done | independently-verified=no | status=done 2026-12-26 for chats: go back, put it back, who wrote what, [page](../features/forms-models-switches-and-training-data.md); sessions inside the runtime are
 [ ] UIX-23 | Skills (import, export, combine), adapters library, devices to notify, voice detection and text from pictures

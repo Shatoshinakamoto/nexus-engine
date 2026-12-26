@@ -84,6 +84,8 @@ async fn main() {
         path.display()
     );
     // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks leave at once (same bytes, timing only).
+    // SECURITY: `Peer` tells the outermost layer whose account is at the other end (NEXUS_ONLY_MY_ACCOUNT, CWE-306).
+    let app = app.into_make_service_with_connect_info::<nexus_p2p_profile::local_gate::Peer>();
     if let Err(e) = axum::serve(listener, app).tcp_nodelay(true).await {
         eprintln!("server stopped: {e}");
         std::process::exit(1);

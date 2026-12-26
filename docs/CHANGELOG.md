@@ -1,3 +1,9 @@
+## 2026-12-26 - NEXUS Desktop: several people on one computer
+
+### Security
+- The runtime and the proxy that NEXUS Desktop starts answer only the account that started them ([page](features/shared-computer.md), `UIX-21`, first step). Settings › Privacy opens them for everybody. A service started by hand stays as it was; `NEXUS_ONLY_MY_ACCOUNT=1` locks it.
+- NEXUS Desktop sends nothing to a program that another person runs on the port of a service or of Ollama.
+
 ## 2026-12-26 - NEXUS Desktop: add-ons in a chat, quality limits, Browse on every file box, keyboard
 
 ### Added

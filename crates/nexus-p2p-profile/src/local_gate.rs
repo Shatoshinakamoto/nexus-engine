@@ -15,21 +15,26 @@
 //!   read, WebSocket handshakes included (CWE-1385). A plain read stays possible, because the browser does not show
 //!   its answer to a foreign page (no `Access-Control-Allow-Origin`).
 //! - Deny by default: the checks are one layer around the whole router, so a new route is covered without a list.
-//! - What this does not do: tell two programs of this computer apart. That is what `NEXUS_MANAGEMENT_TOKEN` is for.
+//! - Another account of the same computer (CWE-306, CWE-668): with [`ONLY_MY_ACCOUNT_ENV`] set, as NEXUS Desktop does,
+//!   a connection from a program of another account is refused on every route ([`crate::peer_account`]). Off when a
+//!   service is started by hand without it.
+//! - What this does not do: tell two programs of one account apart. That is what `NEXUS_MANAGEMENT_TOKEN` is for.
 //! - Refusals are written to the program's log, at most one line a minute (NIST AU-2; CWE-779, CWE-117: no text of
 //!   the caller is in it).
 //!
 //! Dependencies: axum's HTTP types, already pinned in the workspace; no new crate.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use axum::extract::connect_info::{ConnectInfo, Connected};
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use axum::serve::IncomingStream;
 use axum::Json;
 use serde_json::json;
 
@@ -38,6 +43,44 @@ pub const ALLOWED_HOSTS_ENV: &str = "NEXUS_ALLOWED_HOSTS";
 /// Most names read from [`ALLOWED_HOSTS_ENV`]; the rest is left out.
 const MAX_ALLOWED_HOSTS: usize = 32;
 
+/// Environment variable that closes a service to the other accounts of this computer. Not set, empty or `0`: open to
+/// every account, as a service on 127.0.0.1 always was. Anything else: closed.
+pub const ONLY_MY_ACCOUNT_ENV: &str = "NEXUS_ONLY_MY_ACCOUNT";
+
+/// Reads the value of [`ONLY_MY_ACCOUNT_ENV`].
+/// SECURITY: a value nobody foresaw (`true`, `yes`) closes the service, it does not open it (CWE-636).
+fn only_my_account(raw: Option<&str>) -> bool {
+    !matches!(raw.unwrap_or_default().trim(), "" | "0")
+}
+
+/// What is known about the other end of one connection. Asked for once, when the connection is accepted, so a request
+/// costs nothing more. A service passes it on with `into_make_service_with_connect_info::<Peer>()`.
+#[derive(Debug, Clone, Copy)]
+pub struct Peer {
+    /// False when the lock is on and the other end belongs to another account.
+    may_connect: bool,
+}
+
+impl Peer {
+    /// `locked`: is [`ONLY_MY_ACCOUNT_ENV`] on? `server` is this end; `None` when the system did not say.
+    fn of(locked: bool, client: SocketAddr, server: Option<SocketAddr>) -> Self {
+        Peer {
+            may_connect: !locked
+                || server.is_some_and(|s| crate::peer_account::may_connect(client, s)),
+        }
+    }
+}
+
+impl Connected<IncomingStream<'_>> for Peer {
+    fn connect_info(stream: IncomingStream<'_>) -> Self {
+        // Read once: a program's own environment does not change while it runs.
+        static LOCKED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let locked = *LOCKED
+            .get_or_init(|| only_my_account(std::env::var(ONLY_MY_ACCOUNT_ENV).ok().as_deref()));
+        Peer::of(locked, stream.remote_addr(), stream.local_addr().ok())
+    }
+}
+
 /// Why a request is refused. The text and the code are fixed (CWE-209).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LocalGateRefusal {
@@ -45,6 +88,8 @@ pub enum LocalGateRefusal {
     ForeignHost,
     /// A page of another site asks for something that is not a plain read.
     ForeignOrigin,
+    /// The caller runs under another account of this computer.
+    ForeignAccount,
 }
 
 impl LocalGateRefusal {
@@ -53,6 +98,7 @@ impl LocalGateRefusal {
         match self {
             Self::ForeignHost => "foreign_host_refused",
             Self::ForeignOrigin => "cross_origin_refused",
+            Self::ForeignAccount => "other_account_refused",
         }
     }
 
@@ -62,6 +108,9 @@ impl LocalGateRefusal {
                 "request with a non-local Host refused; if the name is yours, add it to NEXUS_ALLOWED_HOSTS"
             }
             Self::ForeignOrigin => "cross-origin request refused",
+            Self::ForeignAccount => {
+                "this service answers only the account that started it; its owner can change that in NEXUS Desktop, Settings, Privacy"
+            }
         }
     }
 }
@@ -269,6 +318,15 @@ impl LocalGate {
                 bad.join(", ")
             );
         }
+        if only_my_account(std::env::var(ONLY_MY_ACCOUNT_ENV).ok().as_deref()) {
+            // Said honestly: a lock that does nothing must not look like one.
+            let what = if cfg!(any(target_os = "linux", windows)) {
+                "answers only programs of the account that started it"
+            } else {
+                "cannot tell accounts apart on this system, so every account of this computer can connect"
+            };
+            eprintln!("[{service}] {ONLY_MY_ACCOUNT_ENV}: {what}");
+        }
         LocalGate {
             service,
             hosts,
@@ -294,13 +352,25 @@ pub async fn local_request_gate(
 ) -> Response {
     if crate::active().is_none() {
         let knows_token = (gate.knows_token)(req.headers());
-        if let Err(refusal) = check_local_request(
-            req.method(),
-            req.uri(),
-            req.headers(),
-            &gate.hosts,
-            knows_token,
-        ) {
+        // SECURITY: a request made inside this process has no connection and so no `Peer`; everything that comes over
+        // the network has one, because each service hands it over where it starts to listen. Somebody who was given
+        // the service's own secret may call from any account.
+        let other_account = req
+            .extensions()
+            .get::<ConnectInfo<Peer>>()
+            .is_some_and(|p| !p.0.may_connect);
+        let checked = if other_account && !knows_token {
+            Err(LocalGateRefusal::ForeignAccount)
+        } else {
+            check_local_request(
+                req.method(),
+                req.uri(),
+                req.headers(),
+                &gate.hosts,
+                knows_token,
+            )
+        };
+        if let Err(refusal) = checked {
             (gate.on_refusal)(gate.service, refusal.code());
             return refusal.into_response();
         }
@@ -311,6 +381,30 @@ pub async fn local_request_gate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_lock_is_on_for_every_value_but_nothing_and_zero() {
+        for off in [None, Some(""), Some(" "), Some("0")] {
+            assert!(!only_my_account(off), "{off:?}");
+        }
+        for on in ["1", "true", "no", "00"] {
+            assert!(only_my_account(Some(on)), "{on}");
+        }
+        // Two loopback addresses without a connection between them: nobody known, so nobody who may call.
+        let (c, s) = (
+            "127.0.0.1:1".parse().unwrap(),
+            "127.0.0.1:2".parse().unwrap(),
+        );
+        assert!(Peer::of(false, c, Some(s)).may_connect);
+        if cfg!(any(target_os = "linux", windows)) {
+            assert!(!Peer::of(true, c, Some(s)).may_connect);
+        }
+        assert!(!Peer::of(true, c, None).may_connect);
+        assert_eq!(
+            LocalGateRefusal::ForeignAccount.code(),
+            "other_account_refused"
+        );
+    }
 
     fn headers(list: &[(&str, &str)]) -> HeaderMap {
         let mut h = HeaderMap::new();

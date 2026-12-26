@@ -974,6 +974,7 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
     { database: true, databaseKey: "NOT_STORED", decepticon: true, decepticonToken: "NOT_STORED", artexAddress: "http://127.0.0.1:8787" },
     { decepticon: true, decepticonRules: "AB".repeat(32), gatewaySetupDir: "A:\\gateway\\deploy", modelMemory: "24" },
     { modelMemory: "off" },
+    { otherAccounts: true },
     {},
   ];
   const configs = extras.map((e) => {

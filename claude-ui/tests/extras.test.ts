@@ -51,6 +51,21 @@ test("UIX-11: turning on or changing asks, turning off does not, and only the se
   assert.equal(launchChanged(off, folder, "proxy"), false);
 });
 
+test("UIX-21: the services answer only this account until the person opens them, and opening asks", () => {
+  const lock = (c: ReturnType<typeof config>, service: "proxy" | "runtime") => {
+    const r = launchPreview(c, service, paths);
+    return r.ok ? r.plan.env.find((e) => e.name === "NEXUS_ONLY_MY_ACCOUNT")?.value : "failed";
+  };
+  const open = config({ otherAccounts: true });
+  for (const service of ["proxy", "runtime"] as const) {
+    assert.equal(lock(defaultConfig(), service), "1", service);
+    assert.equal(lock(open, service), undefined, service);
+    assert.equal(launchChanged(defaultConfig(), open, service), true, service);
+  }
+  assert.ok(configChanges(defaultConfig(), open).every((c) => c.sensitive));
+  assert.ok(configChanges(open, defaultConfig()).every((c) => !c.sensitive));
+});
+
 test("UIX-17: the memory for models is one setting that only the runtime gets, in MiB", () => {
   const sent = (v: string, service: "proxy" | "runtime") => {
     const r = launchPreview(config({ modelMemory: v }), service, paths);

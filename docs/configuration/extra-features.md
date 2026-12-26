@@ -7,6 +7,7 @@ when at least one is set. **Order:** a value set here becomes the environment va
 | Key | Name on the screen | Allowed values | Default | Needs | Goes to | Security |
 |---|---|---|---|---|---|---|
 | `a2aClient` | Outside agents (A2A) | on or off | off | nothing | the app | Lets chats talk to agents on other computers. Keep off if unused (CM-7). |
+| `otherAccounts` | Other accounts may use the services (in Settings › Privacy) | on or off | off | nothing | runtime and proxy: off sets `NEXUS_ONLY_MY_ACCOUNT=1` | Keep off, or everybody who is signed in can use your runtime ([page](../features/shared-computer.md), AC-3, CWE-306). |
 | `database` | SQLite-NX database | on or off | off | nothing | proxy as `NEXUS_SQLITE_NX` | Opens a database route on this computer. |
 | `databaseKey` | SQLite-NX seal key | name of a key-store entry | empty | `database` | proxy as `NEXUS_SQLITE_NX_SEAL_KEY` | Seals the database (SC-28). Set it before real data goes in. |
 | `gatewaySetupDir` | P2P gateway setup folder | absolute folder, no `..` | empty | nothing | runtime as `NEXUS_P2P_GATEWAY_SETUP_DIR` | Holds files of your gateway. Choose a folder that only you can read (CWE-732). |

@@ -984,6 +984,8 @@ pub async fn run_server(
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks are not held back by Nagle / delayed ACK.
     // Same bytes; the bind policy above is unchanged.
+    // SECURITY: `Peer` tells the outermost layer whose account is at the other end (NEXUS_ONLY_MY_ACCOUNT, CWE-306).
+    let app = app.into_make_service_with_connect_info::<nexus_p2p_profile::local_gate::Peer>();
     axum::serve(listener, app)
         .tcp_nodelay(true)
         .with_graceful_shutdown(shutdown_signal())

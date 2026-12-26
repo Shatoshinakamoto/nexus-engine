@@ -18,4 +18,9 @@ serde_json.workspace = true
 sha2.workspace = true
 hex.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+# Which account holds the other end of a connection (src/peer_account.rs, CWE-306). Same =0.61.2 already in Cargo.lock
+# (tokio / mio / nexus-runtime); no new crate. Only the API groups the module calls.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_Security", "Win32_System_RemoteDesktop", "Win32_System_Threading"] }
+
 [dev-dependencies]

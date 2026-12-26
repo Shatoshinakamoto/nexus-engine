@@ -23,7 +23,7 @@
 //! - CWE-209: refusals are fixed texts; the token never appears in an error.
 //!
 //! [`local_gate`] (2026-12-26) is not part of the profile: it is the check on `Host` and `Origin` that the local
-//! services share when the profile is off.
+//! services share when the profile is off. [`peer_account`] tells it whose program is calling.
 //!
 //! Dependencies: axum, serde_json, sha2 and hex, all already pinned in the workspace; no new crate.
 
@@ -45,6 +45,7 @@ pub mod flow_core;
 pub mod licence_pool;
 pub mod local_gate;
 pub mod node_core;
+pub mod peer_account;
 pub mod tools;
 pub use flow_core::*;
 pub use licence_pool::*;

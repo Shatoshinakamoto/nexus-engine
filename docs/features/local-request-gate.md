@@ -101,7 +101,8 @@ None added. The shared file uses the HTTP types of `axum`, which all three progr
 
 ## 6. Limitations and known risks
 
-- Without a token, every program of this computer may use the services. Question 1 stops web pages, not programs.
+- Without a token, every program of your account may use the services, and without `NEXUS_ONLY_MY_ACCOUNT` programs of other
+  accounts too ([page](shared-computer.md)). Question 1 stops web pages, not programs.
 - A plain `GET` with a foreign `Origin` is answered. The browser keeps the answer from the page, but the request runs.
   Reads change nothing.
 - A name in `NEXUS_ALLOWED_HOSTS` is trusted like `localhost`.
