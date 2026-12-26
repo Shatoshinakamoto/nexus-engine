@@ -423,8 +423,9 @@ Compare `ttft_ms` (time to the first token) and `decode_short_tok_s` (tokens per
 same for all settings of a model except `int16`, which may write other words.
 
 **4. A cold start with and without reading ahead.** Model 1 only: loading a `.nexus` file reads all of it to check it, so it is
-never cold. `LAT_COLD=1` makes Windows forget the file first. A run that is not clearly slower than the last one, which is
-warm, was not cold; then close every program that has the file open.
+never cold. `LAT_COLD=1` makes Windows forget the file first, and the tool then checks that it did: `cold` must be `true` in the
+first four lines. If it is `false`, another program has the file open; close it and run the step again. The runs with one
+loading thread show what `BML-10` brings: compare `load_ms` of the last two lines.
 
 ```powershell
 $env:LAT_COLD = "1"
@@ -433,6 +434,7 @@ foreach ($round in 1, 2) {
   Lab "cold round$round reader"  $M1 250 @{ NEXUS_ORDERED_READER = "1" }
 }
 Remove-Item Env:LAT_COLD
+Lab "warm one-loading-thread" $M1 250 @{ NEXUS_LOAD_THREADS = "1" }
 Lab "warm" $M1 250 @{}
 ```
 

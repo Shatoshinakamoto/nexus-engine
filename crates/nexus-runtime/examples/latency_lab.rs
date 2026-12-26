@@ -94,6 +94,25 @@ fn forget_cached_pages(path: &str) {
     panic!("LAT_COLD works on Linux and Windows only; '{path}' was not touched");
 }
 
+/// Median time in microseconds to read 4 KiB, from 33 places spread over the file. A page that is still in memory takes a
+/// few microseconds, one from an SSD 40 or more. The reads fetch a few MiB, which does not warm up a model.
+fn page_read_us(path: &str) -> f64 {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path).expect("open the model");
+    let step = file.metadata().expect("size of the model").len() / 34;
+    let mut page = [0u8; 4096];
+    let times: Vec<f64> = (1..=33)
+        .map(|place| {
+            file.seek(SeekFrom::Start(place * step)).expect("seek");
+            let t = Instant::now();
+            // Fewer bytes than asked for are fine: only the time counts.
+            let _ = file.read(&mut page).expect("read the model");
+            t.elapsed().as_secs_f64() * 1e6
+        })
+        .collect();
+    median(&times)
+}
+
 /// Median of a small sample (the sample is copied, not modified).
 fn median(v: &[f64]) -> f64 {
     let mut s = v.to_vec();
@@ -274,11 +293,16 @@ fn main() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(3)
         .clamp(1, 10);
-    // LAT_COLD=1: a cold start. Only the first run after it is cold, so there is one repeat.
-    let cold = std::env::var("LAT_COLD").as_deref() == Ok("1");
+    // LAT_COLD=1: a cold start. Only the first run after it is cold, so there is one repeat. `cold` in the output says
+    // what was measured, not what was asked for: a program that has the model open keeps its pages in memory.
+    let mut cold = std::env::var("LAT_COLD").as_deref() == Ok("1");
     let reps = if cold { 1 } else { reps };
     if cold {
         forget_cached_pages(path);
+        let us = page_read_us(path);
+        cold = us > 20.0;
+        eprintln!("[latency_lab] reading 4 KiB of the model takes {us:.1} microseconds, so it comes from {}",
+            if cold { "the disk" } else { "memory: close every program that uses the file" });
     }
     let t = Instant::now();
     let engine = NexusEngine::load(path, None).expect("load");

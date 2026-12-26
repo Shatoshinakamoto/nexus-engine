@@ -43,8 +43,9 @@ sequenceDiagram
   decoded and re-encoded into RAM when the model loads (Q8_0 by default, or Q4_0 / F16 by setting). Stage `NFL-2`
   adds native kernels so the common ones stay zero-copy.
 - **No copy that does not fit** (`BML-12`, 2026-12-22). When the copies of one GGUF would take more than the computer can
-  hold (the installed memory less one eighth less 2 GiB) or more than `max_transcoded_mb`, every K-quant, low-bit and
-  BF16 tensor stays zero-copy instead ([both rules](native-lowbit-kernels.md#1-overview)).
+  hold (the installed memory less one eighth less 2 GiB; in a container [its own limit](memory-limits.md) instead of the
+  installed memory) or more than `max_transcoded_mb`, every K-quant, low-bit and BF16 tensor stays zero-copy instead
+  ([both rules](native-lowbit-kernels.md#1-overview)).
 - **Region-backed `NexusFile`.** `NexusFile::from_direct_parts` builds the file over a virtual payload made of the
   mapped source files and the RAM buffers. `tensor_bytes` keeps its signature, so the engine, sweeps, batching, the
   LoRA trainer and GPU offload work unchanged.

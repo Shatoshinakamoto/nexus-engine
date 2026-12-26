@@ -26,7 +26,8 @@ main type: the type that holds more weights than any other.
 **When the copy does not fit in memory (`BML-12`, since 2026-12-22), the file runs in place whatever its main type and
 the CPU.** Before that, such a load failed or made the computer page all the time. The limit is what the computer could
 hold with nothing else open: the installed memory less one eighth less 2 GiB, so 82 GiB on a 96 GiB PC and 12 GiB on a
-16 GiB one. A smaller `max_transcoded_mb` in [`direct-load.json`](../configuration/direct-load-json.md) lowers it. The
+16 GiB one. In a container or service with [a memory limit of its own](memory-limits.md) that limit takes the place of the
+installed memory (`BML-15`, since 2026-12-26). A smaller `max_transcoded_mb` in [`direct-load.json`](../configuration/direct-load-json.md) lowers it. The
 load log then says "a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so every tensor that
 can run as it is stored stays in the file". Only tensors of a type without a kernel (`Q4_1`, `Q5_0`, `Q5_1`, `IQ4_NL`,
 `TQ1_0`, `TQ2_0`, MXFP4) are still copied. A K-quant file can hold some of them: llama.cpp writes `Q5_0` instead of `Q4_K`
@@ -281,8 +282,8 @@ and become the default if the PC confirms it; `IQ2_*` files gain memory only (`B
 - `IQ1_*` was measured with synthetic matrices only, not with a real model. `IQ4_XS`, `Q3_K_M` and `IQ2_M` were measured
   with one 1.5B model in the cloud, not on a PC.
 - The memory rule (`BML-12`) looks at the installed memory only. A copy that would fit an idle computer is still made when
-  other programs fill the memory; close them, or set `max_transcoded_mb`. In a container with its own memory limit, set
-  `max_transcoded_mb` as well, because the rule sees the memory of the host.
+  other programs fill the memory; close them, or set `max_transcoded_mb`. On Windows the limit of a job object is not
+  seen ([memory limits](memory-limits.md#6-limitations-and-known-risks)); set `max_transcoded_mb` there as well.
 - Types without a kernel (Q4_1, Q5_0, Q5_1, IQ4_NL, TQ1_0, TQ2_0, MXFP4) are always copied, also when the copy does not fit.
 - A NaN or infinite scale in a damaged file gives NaN outputs, as in the shared decoder; it cannot cause a bad read.
 - Answers differ slightly from the Q8_0 copy, because that copy is itself lossy; the in-place path is the closer one to the

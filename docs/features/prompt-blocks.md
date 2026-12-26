@@ -191,10 +191,10 @@ No new dependency. The hints to the operating system use two crates that the run
   of 512 tokens takes the 671B model on the owner's PC about 94 minutes one token at a time (11 s per token on
   2026-12-01), and one pass reads the 378 GB file once. The 671B files are no longer on the PC. `BML-PC-5` measures long
   passes and a cold start there with models that fit.
-- **The rule looks at the memory of the machine**, not at the limit of a container. In a container with less memory than
-  the model needs, on a machine with much more, NEXUS believes that the model fits. It then still reads prompts in blocks,
-  but models without experts keep passes of 64 tokens and the reader does not start by itself. Set
-  `NEXUS_ORDERED_READER=1` and `NEXUS_PREFILL_SUBCHUNK=128` there.
+- **The rule looks at the memory of the computer, or at the limit of the container** or service on Linux
+  ([memory limits](memory-limits.md)). Memory that other programs use does not count. A model that would fit alone, but not
+  beside them, keeps passes of 64 tokens when it has no experts, and the reader does not start by itself. Set
+  `NEXUS_ORDERED_READER=1` and `NEXUS_PREFILL_SUBCHUNK=128` then.
 - **Prompts below the lengths in 2.2** are read as before. For the 671B models that means up to 51 tokens.
 - **Several requests at once:** a model from the disk now reads at least one whole pass of one request before the next
   request gets its turn. The pass takes about as long as a much shorter one, but the others wait for it.
