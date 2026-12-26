@@ -2881,3 +2881,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_210544Z_distil_51eb04a,2026-12-26T21:05:44Z,distil,51eb04a,,cloud container,pass,1909,0,13,"nexus-runtime: lessons that survive a restart, 100 answers, records between machines, LoRA service repairs"
 2026-12-26_210844Z_distil_51eb04a,2026-12-26T21:08:44Z,distil,51eb04a,,cloud container,pass,427,0,0,"nexus-distil, nexus-swarm and nexus-bench"
 2026-12-26_211022Z_desktop_51eb04a,2026-12-26T21:10:22Z,desktop,51eb04a,,cloud container,pass,51,0,0,"NEXUS Desktop: the share-records switch, lessons with 100 answers, orders of 2 hours"
+2026-12-26_211445Z_lint_a4d7a51,2026-12-26T21:14:45Z,lint,a4d7a51,,cloud container,pass,,,,Format and clippy for the whole workspace

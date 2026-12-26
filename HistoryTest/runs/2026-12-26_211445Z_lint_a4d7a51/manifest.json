@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "48ba44a51ab5c787fd68b570e37ed8d1de30c09c616ea3cbcea1a4a3d1e51bd9",
+   "size": 1461
+  },
+  "command.txt": {
+   "sha256": "944afaac8a75fff9fb050259ea3ce0863857baed9332426f136a5720732ef6ff",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "b8872399ac7119ab9f0c00a556a06ec0b69c1dd50e3aa0f9b07e6d5bd19d44b9",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "7d41b52faffa1251c2d9e6bee25b469ff0f5977a124aaf1ae905dee8acbc6314",
+   "size": 2633
+  },
+  "results/summary.txt": {
+   "sha256": "f00a54a4608ae508f1b56a3a4c62319b2900b42bf917ca5978ab2c57aa95ae23",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "168816c5ea489afd4e6fb4a8d613740aea9330cd019c225a5aa37efd8612892c",
+  "run_id": "2026-12-26_211022Z_desktop_51eb04a"
+ },
+ "run": {
+  "area": "lint",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a4d7a5176792dc89e78e861f5e33cdbf30247f08",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:14:45Z",
+  "dirty": false,
+  "duration_s": 405.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_211445Z_lint_a4d7a51",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Format and clippy for the whole workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
