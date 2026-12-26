@@ -1,3 +1,19 @@
+## 2026-12-26 - Public site: 22 guides written again from the code
+
+### Added
+- Guide "Workflows and missions" (`site/content/learn/workflows.page`): chained tool calls, missions with checks, macros, and
+  the job records under `/v1/nexus/workflows`, with what is not there yet. Every command was run against a real proxy
+  ([run](../HistoryTest/runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md)). The home page links it instead of
+  explaining the operator routes.
+
+### Changed
+- 21 older guides are written again in plain words from the code of 26 December: what each part does, whether it is on, how
+  to switch it on, what was measured and what does not work yet. A second reader checked each one against the code.
+- `site/tools/ecosystem.mjs`: `unlinkUnlisted` takes the link off repositories that are not on the list of public ones; the
+  same file is used on all four NEXUS sites ([files/site-ecosystem.md](files/site-ecosystem.md)).
+- `tests/test_image_build_commands.py`: the image job of the CI has its own test. It must check the build folder first and
+  then build through Compose; a plain build command in that file must still pass the folder (CWE-427).
+
 ## 2026-12-22 - A browser check for the documentation sites
 
 ### Added
