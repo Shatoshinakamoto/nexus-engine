@@ -168,7 +168,7 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
   check through a real Cloudflare tunnel.
 
 - `BML-13` **built** (2026-12-26). DeepSeek-V2-Lite (`Q4_K_M` in place, 289 tokens, cloud, 4 vCPU) needed 53 s to its first
-  token before, and needs 27 s now, 16 s with the exact panels and 11 s with whole numbers. Four parts:
+  token before, and needs 27 s now, 16 s with the exact panels and 11 s with whole numbers. Five parts:
   - **A fault, fixed.** Since 2026-12-06 (`LAT-5`) all expert work of a prompt block ran on one core
     ([what happened](../features/latency-fast-paths.md#6-limitations-and-known-risks)). `PRC-17` on the PC shows it as well: on
     2026-12-22 the experts of Gemma 4 26B-A4B took about 41 s in blocks and token by token alike, although a block needs
@@ -179,9 +179,13 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
     to four times as fast. Both kernel families: [CPU kernel modes](../features/cpu-kernel-modes.md).
   - **Passes over the weights, on by default.** A model larger than half the memory reads a prompt in blocks as soon as that
     halves the reading from the disk, with up to 512 tokens per pass; models with experts get the long passes in memory
-    too; on Linux the next layer is read ahead. With 6 GB of memory for the 10.4 GB file, 289 tokens take 17 s; one token
-    at a time they would take almost 4 minutes (estimated from 69 tokens). Rule, numbers and the way back:
+    too. With 6 GB of memory for the 10.4 GB file, 289 tokens take 17 s; one token at a time they would take almost
+    4 minutes (estimated from 69 tokens). Rule, numbers and the way back:
     [how prompts are read](../features/prompt-blocks.md).
+  - **Reading ahead on Linux, on by default for models larger than half the memory.** Writing with 6 GB goes from 1.26 to
+    1.54 tokens per second. In memory a reader that never rests made writing 8 % slower, so the reader now
+    [rests](../features/prompt-blocks.md#24-reading-ahead) while it finds nothing to fetch, and then costs nothing that
+    could be measured.
 - `BML-14` **built, on by default** (2026-12-26): the attention step of DeepSeek and Kimi models serves all tokens of a block
   at once and leaves the key and value weights packed, with the same bits. First token after 949 tokens 117 to 72 s,
   writing after them 4.0 to 4.9 tokens per second (`int16`: 54 to 35 s, 4.6 to 7.1). `NEXUS_MLA_BLOCK=0` is the way back. See
@@ -195,7 +199,7 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 | `BML-PC-2` | Batched short verify | A MoE larger than half the RAM with speculative decoding, `NEXUS_BATCHED_VERIFY=1` vs off; tok/s and `expert_passes` (`NEXUS_LAYER_PROFILE=1`) | Same tokens; tok/s not below off. Blocked until such a model is on the PC |
 | `BML-PC-3` | Compressed latent KV on an MLA model: does `NEXUS_KV_DTYPE=f16` or `int8c` lose facts or code quality against `f32`? | DeepSeek-Coder-V2-Lite-Instruct `Q4_K_M`, three settings, needle check (9 cases each) and LiveCodeBench v6 smoke set. Exact commands: [BML-PC-3 steps](#bml-pc-3-steps) | Needle: `f16` and `int8c` find every needle that `f32` finds. LCB: no more than one problem below `f32`, and not below it on a rerun. KV bytes about 50 % (`f16`) and about 27 % (`int8c`) of `f32` |
 | `BML-PC-4` | Which other low-bit formats are faster in place on the PC? (In the cloud `IQ4_XS` and `Q3_K_M` are, `IQ2_M` is not: [numbers](#bml-pc-4-files)) | Files `Q3_K_M`, `IQ4_XS`, `IQ2_M` and again `IQ3_XS` and `Q2_K` of the model of `BML-PC-1` ([list](#bml-pc-4-files)); the copy (`NEXUS_LOWBIT_NATIVE=0`) against in place (both switches at `1`); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output. Then once, for `BML-12`: any `Q4_K_M` file with `NEXUS_DIRECT_MAX_RAM_MB=1024` and no switch | A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half. `BML-12`: the log says that every tensor that can run as it is stored stays in the file, and the model answers |
-| `BML-PC-5` | `BML-13` and `BML-14` on the 5900X: kernels, prompt blocks, the attention step, and reading ahead on Windows | The kernel lab, DeepSeek-Coder-V2-Lite and Gemma 4 26B-A4B in memory, and a cold start of the first one. Exact commands: [BML-PC-5 steps](#bml-pc-5-steps) | The same token hash wherever this page says same bits. The panels or `int16` become a default when, in both rounds and on both models, the first token comes at least 1.10x as fast and writing is not slower (0.97x or better); `int16` also needs a LiveCodeBench score no more than one problem below the default. The reader starts by itself on Windows for models larger than half the memory when, in both rounds, it makes the first token after a cold start come sooner and costs less than 3 % when the model is in memory |
+| `BML-PC-5` | `BML-13` and `BML-14` on the 5900X: kernels, prompt blocks, the attention step, and reading ahead on Windows | The kernel lab, DeepSeek-Coder-V2-Lite and Gemma 4 26B-A4B in memory, and a cold start of the first one. Exact commands: [BML-PC-5 steps](#bml-pc-5-steps) | The same token hash wherever this page says same bits. The panels or `int16` become a default when, in both rounds and on both models, the first token comes at least 1.10x as fast and writing is not slower (0.97x or better); `int16` also needs a LiveCodeBench score no more than one problem below the default. The reader starts by itself on Windows for models larger than half the memory when, in both rounds, it makes the first token after a cold start come sooner. It cannot rest there yet (that needs a count of the thread's waits for the disk, which only the Linux version has), so it must also cost less than 3 % when the model is in memory |
 
 ### BML-PC-1 result
 

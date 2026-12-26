@@ -16,7 +16,8 @@ with 4 processor threads; the check on the owner's PC is `BML-PC-5`.
   `NEXUS_BATCHED_FORWARD=0` goes back to one token at a time ([how prompts are read](features/prompt-blocks.md)).
 - Models with experts read up to 512 instead of 64 tokens per pass in memory too.
 - On Linux the weights of the next layer are read ahead for a model larger than half the memory. Writing with 6 GB of memory
-  goes from 1.26 to 1.54 tokens per second. `NEXUS_ORDERED_READER=0` turns it off.
+  goes from 1.26 to 1.54 tokens per second. While the whole model is in memory the reader rests, so that it costs nothing
+  there. `NEXUS_ORDERED_READER=0` turns it off.
 - The attention step of DeepSeek and Kimi models works on all tokens and heads of a block at once, with the same bits. First
   token after 949 tokens: 72 instead of 117 seconds. `NEXUS_MLA_BLOCK=0` is the way back
   ([latency fast paths](features/latency-fast-paths.md)).
@@ -32,7 +33,7 @@ with 4 processor threads; the check on the owner's PC is `BML-PC-5`.
 - `NEXUS_LOAD_THREADS` (1 to 256) sets the number of loading threads.
 - `GET /api/ps` shows in `nexus_serving.panel_matvecs` how many products used the panel kernels.
 - Test tools: `switch_fidelity` (how far a switch moves the scores of a model), `panel_kernel_lab` (speed of the kernels alone),
-  and in `latency_lab` the load time and `LAT_COLD=1`, a cold start that checks that it is cold.
+  and in `latency_lab` the load time, the counters of the reader and `LAT_COLD=1`, a cold start that checks that it is cold.
 - Pages: [how prompts are read](features/prompt-blocks.md), [memory limits](features/memory-limits.md),
   [switch_fidelity](commands/switch-fidelity.md), and the steps of the PC checks `BML-PC-3` and `BML-PC-5`.
 - `environment-variables.md` lists `NEXUS_ORDERED_READER`, `NEXUS_ORDERED_READER_MAX_MIBS` and `NEXUS_EXPERT_PREFETCH`.

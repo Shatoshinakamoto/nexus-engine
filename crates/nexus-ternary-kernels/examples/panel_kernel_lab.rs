@@ -13,7 +13,9 @@
 //! `COLUMNS` (CWE-400). The random numbers are for test data only (CWE-338 does not apply).
 //! Dependencies: std and this crate.
 
-use nexus_ternary_kernels::fast_kernels::{features_ok, q8_multi_with_mode, CpuKernelMode};
+use nexus_ternary_kernels::fast_kernels::{
+    features_ok, q8_multi_with_mode, q8_with_mode, CpuKernelMode,
+};
 use nexus_ternary_kernels::kquant::{
     matvec_q4_k, matvec_q5_k, matvec_q6_k, try_matvec_k_multi, QK_K,
 };
@@ -62,7 +64,8 @@ fn weights(kind: PanelKind, bytes: usize, numbers: &mut Numbers) -> Vec<u8> {
     data
 }
 
-/// One product with the kernel that runs without any switch.
+/// One product with the kernel that runs without any switch. A single input has kernels of its own for every type; the
+/// ones for several inputs are slower with one.
 fn default_kernel(
     kind: PanelKind,
     rows: usize,
@@ -72,6 +75,8 @@ fn default_kernel(
 ) {
     let cols = xs[0].len();
     let done = match (kind, xs) {
+        (PanelKind::Q8, [x]) => q8_with_mode(CpuKernelMode::Exact, rows, cols, data, x, outs[0])
+            .expect("the kernel takes these sizes"),
         (PanelKind::Q8, _) => q8_multi_with_mode(CpuKernelMode::Exact, rows, cols, data, xs, outs)
             .expect("the kernel takes these sizes"),
         (PanelKind::Q4K, [x]) => matvec_q4_k(rows, cols, data, x, outs[0]),

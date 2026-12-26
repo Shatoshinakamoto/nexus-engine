@@ -27,6 +27,9 @@ start):
 Writing is faster too when the model is larger than the memory, because NEXUS now reads the next weights ahead on Linux:
 1.55 and 1.52 instead of 1.29 and 1.23 tokens per second in the case with 6 GB.
 
+The speed of a rented cloud machine changes during the day. So only compare numbers that stand in the same row: they were
+measured one after the other.
+
 Evidence: [`RUN_MEASURE`](../../HistoryTest/runs/RUN_MEASURE/RUN.md). The memory was limited with a memory group of the
 operating system, so the model really had to be read from the disk again.
 
@@ -108,15 +111,25 @@ file, shortly before the layer that needs them. Since this change:
   makes no sense. The reader then gets all weights of the next layer at once.
 - For single tokens and short passes it does what it did before: the weights of the next layer without its experts, then
   the experts that the router chose.
+- **It rests while everything is in memory** (Linux). A model between half and all of the memory can fit completely. Then
+  there is nothing to bring, but going over the pages still costs time: a reader that never rests made writing 8 % slower.
+  So the reader asks the operating system after each job whether its thread had to wait or a block came from the disk
+  (`getrusage` for this one thread). After 64 jobs in a row without either, it takes only every sixteenth job, as a test.
+  The first job that has to fetch something wakes it up. A reader that was switched on by hand (`NEXUS_ORDERED_READER=1`)
+  never rests, and neither does one on another system.
 
 | DeepSeek-V2-Lite | Without | Reading ahead |
 |---|---:|---:|
 | 6 GB of memory: prompt of 289 tokens in one pass | 22.6 s | 16.6 and 16.7 s |
+| the same with the final program, in a slower hour of the machine | 31.1 s | 24.7 s |
 | 6 GB of memory: writing | 1.29 and 1.23 tokens/s | 1.55 and 1.52 tokens/s |
-| Everything in memory: writing | 6.07, 5.55 and 6.03 tokens/s | 5.81, 6.61 and 5.59 tokens/s |
-| Everything in memory, first prompt after a cold start | 23.2, 24.3 and 24.4 s | 20.3, 20.7 and 20.6 s |
+| the same with the final program | 1.23 tokens/s | 1.43 and 1.39 tokens/s |
+| Everything in memory: writing, mean of 6 runs, a reader that never rests | 6.15 tokens/s | 5.68 tokens/s |
+| Everything in memory: writing, mean of 6 runs, the reader rests | 6.09 tokens/s | 6.12 tokens/s |
+| Everything fits, but the file is not in memory yet: prompt of 289 tokens | 29.9, 31.6 and 26.0 s | 21.4, 23.8 and 21.9 s |
 
-So it helps when the model is larger than the memory, and it costs nothing that could be measured when the model fits.
+In memory the resting reader did 498 jobs and left out 6,106. With 6 GB it did all 3,302 jobs and never rested.
+`latency_lab` prints these counters ([`reader`](../commands/latency-lab.md)).
 
 ### 2.5 The fault that held blocks back
 
@@ -145,7 +158,7 @@ in the middle of a long read. None of this may exhaust the computer, crash the r
 | Sizes or expert counts chosen to overflow the rule | Saturating sums; no division by a number from the file before it is checked; tested with the largest values | CWE-190, CWE-369 |
 | A wrong value in a switch | Allow-lists; numbers are clamped; anything else keeps the default, or leaves the reader off | CWE-20, ASVS V5.1 |
 | The reader touches memory that is no longer there | Ranges come only from bounds-checked tensors of the same mapping; the engine joins the reader before it releases the mapping | CWE-125, CWE-416 |
-| The reader floods the drive | One thread, at most 2 jobs waiting, old jobs are skipped, optional speed limit | CWE-400, NIST SC-5 |
+| The reader floods the drive | One thread, at most 2 jobs waiting, old jobs are skipped, optional speed limit; it rests when there is nothing to fetch | CWE-400, NIST SC-5 |
 | A faster path that quietly changes answers | Every path gives the same bits; tested for models without experts, with experts and with latent attention | CWE-345, NIST SI-7 |
 
 Nothing here writes to the disk, opens a network connection or needs more rights.
@@ -160,7 +173,7 @@ It works by itself. The switches are for comparisons and for special machines
 | `NEXUS_BATCHED_FORWARD=0` | Reads every prompt one token at a time. This is the way back to the old behaviour for models larger than half the memory |
 | `NEXUS_BATCHED_FORWARD=1` | Uses passes also for prompts below the lengths in 2.2 |
 | `NEXUS_PREFILL_SUBCHUNK=N` | Most tokens per pass: 8 to 512, or 8 to 128 for a model without experts that fits in memory |
-| `NEXUS_ORDERED_READER=1` or `0` | Reading ahead always, or never. Not set: by itself on Linux for a model larger than half the memory |
+| `NEXUS_ORDERED_READER=1` or `0` | Reading ahead always, or never. Not set: by itself on Linux for a model larger than half the memory, with rests while everything is in memory |
 | `NEXUS_ORDERED_READER_MAX_MIBS=N` | Limits the reader to N MiB per second, for example for a drive that gets hot |
 | `NEXUS_BATCHED_VERIFY=1` | Checks the drafts of speculative decoding (2 to 8 tokens) in one pass when the model is larger than half the memory |
 
@@ -219,7 +232,7 @@ No new dependency. The hints to the operating system use two crates that the run
   with and without reading ahead; passes over 512 tokens and mixed passes over 128 are refused; a client that has gone stops
   a slow pass.
 - `tests/bml3_short_chain_verify.rs`: which chains of tokens take a pass. `tests/ordered_reader.rs` and the unit tests of
-  `ordered_reader.rs`: the reader.
+  `ordered_reader.rs`: the reader, and when it rests and wakes up.
 - `tests/bml13_pool_under_serial_guard.rs`: the experts of a block use all cores.
 
 Runs: [`RUN_TESTS`](../../HistoryTest/runs/RUN_TESTS/RUN.md) (tests),
