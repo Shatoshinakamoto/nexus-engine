@@ -1,0 +1,11 @@
+id: 2026-12-26_200146Z_windows-checks_e6627d6
+verdict: partial
+verdict_reason: One check failed because of faults in its tests, and one needs a person at the window.
+passed: 16
+failed: 1
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e6627d6aa
+machine: pc

@@ -104,7 +104,7 @@ test("blockers explain, in order, why nothing flows", () => {
   assert.match(networkBlockers(view(), model({ live: { subscribed: false, base_sha256: null, last_error: "not_a_nexus_model" } }), true)[0], /\.nexus/);
   assert.match(liveErrorText("x".repeat(500)), /^Last problem: x{120}$/);
   assert.match(liveErrorText("new_signer_limit"), /established signers still get in/);
-  assert.match(liveErrorText("drive_full"), /free-space floor.*waiting updates are kept/);
+  assert.match(liveErrorText("drive_full"), /too little free space.*waiting updates are kept/);
 });
 
 test("refusal rows: largest first, bounded, junk dropped", () => {
