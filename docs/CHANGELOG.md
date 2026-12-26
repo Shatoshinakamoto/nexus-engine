@@ -23,6 +23,8 @@
   run already opened are marked.
 - The runtime's P2P-AI profile serves `POST /api/show` (model details for the node, behind its token; it answered 404
   before), and `/api/show` accepts the names of listed Ollama and LM Studio models such as `qwen2.5:0.5b`.
+- `nexus`: after Compact the recovery packet also lists the files that were really changed and what the person said no
+  to, and `nexus --resume` keeps it (it was lost with the restart, `NTI-144`).
 - A failed page load of the agent no longer ends the run (`NTI-155`): the tab goes back to the page it was on.
 
 ### Fixed

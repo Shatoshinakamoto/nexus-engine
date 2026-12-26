@@ -64,7 +64,10 @@ is printed when the run starts and is also in the JSON report.
   prints the session's settings, summary and report as JSON. `sessions rm ID` deletes it.
 - `sessions compact ID` is `/compact`: the model summarizes all but the last 2 steps and the summary replaces
   them. Runs also compact automatically when the steps fill three quarters of the 24 K-character window, keeping
-  the last 3 steps whole.
+  the last 3 steps whole. Next to the summary NEXUS keeps a short record it builds itself, without the model: files
+  read, files really changed, the last commands and their outcome, open work, and what you said no to. The record is
+  saved with the session, so `--resume` has it too (since 2026-12-26); it holds no approvals, so a resumed run asks
+  again.
 
 ## Options
 

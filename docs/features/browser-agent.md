@@ -10,7 +10,8 @@ With the `NTI-132` loop guards the 20-task gate is **met: 18 of 20** (2026-12-13
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
 dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The runtime route
-and the MCP-NX tool are row `NTI-110`.
+and the MCP-NX tool came with `NTI-110` (2026-12-26): [an agent can ask for a run](#agents-that-ask-for-a-run-nti-110),
+and only the person's Start begins it.
 
 ## 1. Overview
 
@@ -305,10 +306,14 @@ its steps were used up, and it typed "on" into a tick box, was told "ok", and se
 3. **One last question instead of an empty end.** When a run has to stop without an answer, because its steps or its
    minutes are used up or three steps in a row failed, the model gets one more question: the task, the last steps, how
    often data was sent, and the text of the pages it opened (at most 3,000 characters, lines with the task's words
-   first). The model first writes down each single thing the task asks about (`list`), then the answer; that made it
-   count right. Only the answer is used. It can only answer; no reply to this question opens, clicks or sends anything. The report then has
+   first). The model first writes down each single thing the task asks about (`list`), then how the
+   list gives the answer (`why`), then the answer; without the first two it counted wrong or picked the older of two
+   news items. Only the answer is used. It can only answer; no reply to this question opens, clicks or sends anything. The report then has
    `late_answer: true`, `stop` keeps the real reason, `nexus-browse` still ends with exit code 3, and the desktop, the
    terminal and an agent that asked for the run all say that the run did **not** finish.
+   The same question is asked when a run ends with `done` after steps were refused because it kept opening the same
+   pages: the answer worked out from the notes then replaces the model's own one (one more model call, only then). The
+   run counts as finished.
 4. **It stops in time to ask.** A run that read pages only stops when one more model call as slow as the slowest one
    so far would pass the time limit, and asks the last question then.
 5. **Clearer outcomes for the model.** A step that moved to another page names it (`ok (opened /stores?page=2)`).
