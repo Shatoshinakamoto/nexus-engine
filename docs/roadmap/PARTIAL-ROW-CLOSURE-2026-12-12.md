@@ -568,6 +568,8 @@ Found while the sandboxes were made stricter and the release files were repaired
   [list](../qa/unused-modules-2026-12-26.md). Their roadmap rows no longer say "done" without that remark.
 - [ ] PRC-80 (BUILD) connect those 65 modules, each with the row it belongs to: a route, a page or a caller, and a test
   through that way. Then remove the line from the header. `python3 -I scripts/unused-modules.py` prints what is left.
+  Done 2026-12-26: `wave2` and `task_roles` (model card, `GET /nexus/models/explain`) and `hub_tags`
+  (`POST /v1/nexus/hub/lookup`). 62 are left.
 - [ ] PRC-79 (PC) Windows: the helper programs with a new AppContainer for each run. Type-checked and linted for Windows
   in the cloud; not run yet. `cargo test -p nexus-runtime --lib sandbox_windows` with `NXDB_BIN` set to an `nxdb.exe`, one
   PyTorch conversion, one `nexus-docconv` conversion, and one pack import into a running embodied memory.

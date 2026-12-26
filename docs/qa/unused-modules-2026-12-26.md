@@ -20,8 +20,8 @@ to drop nothing for lack of speed gain.
 |---|---|---|---|---|---|
 | nexus-detect | `capability_status` | 477 | 2026-11-26 | 1 | UNX-SR-09, UNX-TAX-10 |
 | nexus-runtime | `decode_loop` | 590 | 2026-11-26 | 0 | CB-01, DL-01, PA-01, PA-02, PKV-01 |
-| nexus-detect | `hub_tags` | 340 | 2026-11-26 | 0 | UNX-SEC-09, UNX-SR-12, UNX-TAX-08 |
-| nexus-detect | `wave2` | 1,090 | 2026-11-27 | 0 | UNX-FMT-09, UNX-FMT-10, UNX-SR-01, UNX-SR-03, UNX-SR-04 |
+| nexus-detect | `hub_tags` (connected 2026-12-26) | 340 | 2026-11-26 | 0 | UNX-SEC-09, UNX-SR-12, UNX-TAX-08 |
+| nexus-detect | `wave2` (connected 2026-12-26, single files) | 1,090 | 2026-11-27 | 0 | UNX-FMT-09, UNX-FMT-10, UNX-SR-01, UNX-SR-03, UNX-SR-04 |
 | nexus-runtime | `production_routes` | 192 | 2026-11-28 | 0 | UNX-API-06, UNX-API-16, UNX-RUN-20, UNX-RUN-27 |
 | nexus-ollama | `nxm_segment_crypto` | 374 | 2026-12-07 | 1 | CAP-028 |
 | nexus-p2p-core | `master_list` | 638 | 2026-12-07 | 1 | ADR-032 |
@@ -71,7 +71,7 @@ to drop nothing for lack of speed gain.
 | nexus-runtime | `ablation_eval` | 315 | 2026-12-26 | 0 | ABLT-05, NTI-154 |
 | nexus-runtime | `agent_prompt_guards` | 89 | 2026-12-26 | 0 | NTI-111, NTI-144 |
 | nexus-runtime | `engine_allowlist` | 187 | 2026-12-26 | 0 | ALR-3 |
-| nexus-detect | `task_roles` | 463 | 2026-11-26 | 0 | UNX-TAX-11 |
+| nexus-detect | `task_roles` (connected 2026-12-26) | 463 | 2026-11-26 | 0 | UNX-TAX-11 |
 | nexus-mesh | `hwdb` | 191 | 2026-12-19 | 1 | CAP-236, CAP-280 |
 | nexus-runtime | `degradation` | 222 | 2026-12-08 | 2 | CAP-440 |
 | nexus-runtime | `overload` | 321 | 2026-12-08 | 1 | CAP-416 |
@@ -84,4 +84,4 @@ to drop nothing for lack of speed gain.
 | nexus-runtime | `p2pg_latent` | 222 | 2026-12-08 | 1 | - |
 | nexus-runtime | `swarm_profile` | 82 | 2026-12-07 | 1 | SWM-17 |
 
-65 modules, 29,338 lines. The last 12 rows were found by the script; for them the fifth column counts examples too.
+65 modules, 29,338 lines on 2026-12-26. Three are connected since: 62 are left. The last 12 rows were found by the script; for them the fifth column counts examples too.

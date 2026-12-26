@@ -3685,7 +3685,7 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
             );
             self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             Ok(
-                br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","siblings":[{},{}]}"#
+                br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","tags":["custom_code","license:mit"],"siblings":[{},{}]}"#
                     .to_vec(),
             )
         }
@@ -3704,6 +3704,9 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
         assert_eq!(body["outcome"], expected, "{body}");
         assert_eq!(body["summary"]["pipeline_tag"], "text-generation");
         assert_eq!(body["summary"]["files"], 2);
+        // The uploader's tags come with NEXUS's decision, from the network and from the cache alike.
+        assert_eq!(body["summary"]["runs_own_code"], true, "{body}");
+        assert_eq!(body["summary"]["tags"][2]["tag"], "license:mit", "{body}");
     }
     assert_eq!(
         counting.0.load(std::sync::atomic::Ordering::SeqCst),

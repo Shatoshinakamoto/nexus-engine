@@ -8,6 +8,11 @@
   PRC-78, PRC-80).
 - NEXUS Desktop, first-run setup: an app that you built yourself suggests the engine built in the same checkout, and the
   checkout can be chosen in a folder dialog (PRC-77). Nothing in that folder runs before you confirm its exact path.
+- The model card in NEXUS Desktop and `GET /nexus/models/explain` say more about files that NEXUS does not run itself: the
+  field `header` shows what a whisper.cpp, NumPy or TensorFlow Lite file is, and `part_needs` lists what one part of a model,
+  such as an image decoder, still needs ([page](features/unx-tag-routes.md), PRC-80).
+- `POST /v1/nexus/hub/lookup` returns the repository's tags with what NEXUS does with each, and `runs_own_code` when the
+  uploader says that the repository runs its own code.
 - PC results of 2026-12-26 are archived in `HistoryTest/`.
 - The roadmap totals count 12 more plans, so the engine's feature plans have 1,024 rows now: 639 done, 122 partial, 263 open.
   "Built" without a test counts as partial
@@ -36,6 +41,8 @@
   its start. A run that ended before the saved data was read could replace all of it.
 - A chat that is too long for the model gets a 400 that says how many tokens it has, how many the model holds and what to do,
   on `/api/chat`, `/api/generate` and `/v1/chat/completions` of the proxy. It was a 502 without a reason (`RRB-039`).
+- The reader for old GGML files refused every real one, and the reader for TensorFlow Lite counted the wrong list. No
+  program used them until now ([page](features/nexus-detect.md)).
 - A GGUF file without `general.file_type` shows the encoding of its tensors instead of `unknown` (`RRB-057`).
 - `POST /nexus/offline` refuses unknown fields with 422 (`RRB-037`). A misspelt field was ignored and looked saved.
 

@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-detect/src/task_roles.rs
 // Security: NIST SP 800-53 SI-10, CWE-20, CWE-400 (role-id validation against registry, bounded table).
@@ -298,6 +297,32 @@ impl TaskRoleTable {
         Ok(missing)
     }
 
+    /// For one part of a model: every capability that needs at least one of
+    /// `present_roles`, with what is still missing. Empty when the roles
+    /// already complete a capability (then it is a model, not a part) or fit
+    /// none. `any-to-any` has no role list and is never named.
+    pub fn needs_of_part(&self, present_roles: &BTreeSet<String>) -> Vec<(String, Vec<String>)> {
+        let mut needs = Vec::new();
+        for (id, e) in &self.entries {
+            let wanted = e
+                .required
+                .iter()
+                .chain(e.required_one_of.iter().flatten())
+                .chain(e.required_alternative_groups.iter().flatten().flatten())
+                .any(|r| present_roles.contains(r));
+            if !wanted {
+                continue;
+            }
+            // The id comes from the table itself, so the lookup cannot fail.
+            match self.missing_parts(id, present_roles, &BTreeSet::new()) {
+                Ok(m) if m.is_empty() => return Vec::new(),
+                Ok(m) => needs.push((id.clone(), m)),
+                Err(_) => {}
+            }
+        }
+        needs
+    }
+
     /// True when the role requirements of `capability` are satisfied.
     /// Unknown capabilities are errors, never silently complete (`CWE-20`).
     pub fn is_complete(
@@ -372,6 +397,20 @@ mod tests {
         assert!(table
             .is_complete("robotics-obscura", &present, &none)
             .is_err());
+    }
+
+    #[test]
+    fn a_part_lists_what_it_still_needs_and_nothing_unrelated() {
+        let table = TaskRoleTable::builtin().expect("builtin table");
+        let unet: BTreeSet<String> = ["denoiser-unet".to_string()].into();
+        let needs: BTreeMap<_, _> = table.needs_of_part(&unet).into_iter().collect();
+        assert!(needs["text-to-image"].contains(&"missing role: vae".to_string()));
+        assert!(!needs.contains_key("text-generation"), "{needs:?}");
+        assert!(!needs.contains_key("any-to-any"));
+        // Whisper is a whole recogniser on its own.
+        let asr: BTreeSet<String> = ["asr".to_string()].into();
+        assert!(table.needs_of_part(&asr).is_empty());
+        assert!(table.needs_of_part(&BTreeSet::new()).is_empty());
     }
 
     #[test]
