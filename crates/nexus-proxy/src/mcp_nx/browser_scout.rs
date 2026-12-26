@@ -1,15 +1,16 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/mcp_nx/browser_scout.rs
-// Purpose: NTI-134 page finding for the NTI-10 browser agent. A small local model sees only the links of the page
-//          it is on, so it opens the start-page link whose name looks closest to the task ("Team" for a question
-//          about volunteers) and never learns what is behind "More" or another menu (7B gates 2026-12-13 and
-//          2026-12-22: 0 of 10 on two unseen task sets). Before the first model call the agent therefore reads a
-//          bounded number of same-site pages itself, read only and without a model call: links whose caption
-//          names a task word first, then menus and the links on pages that are mostly links, then the rest. It
-//          shows the model a small site map: the pages that hold the task's words, with their addresses and the
-//          links that lead there, or the menus when no page matches.
-//          This file holds the pure parts (task words, matching, which links may be opened, reading order, the
-//          site map and its text). The loop that opens pages is `Run::scout` in browser_agent.rs.
+// Purpose: NTI-134 page finding for the NTI-10 browser agent (bounded and read only: CWE-400, CWE-918, NIST AC-6;
+//          the controls are listed below). A small local model sees only the links of the page it is on, so it
+//          opens the start-page link whose name looks closest to the task ("Team" for a question about volunteers)
+//          and never learns what is behind "More" or another menu (7B gates 2026-12-13 and 2026-12-22: 0 of 10 on
+//          two unseen task sets). Before the first model call the agent therefore reads a bounded number of
+//          same-site pages itself, read only and without a model call: links whose caption names a task word first,
+//          then menus and the links on pages that are mostly links, then the rest. It shows the model a small site
+//          map: the pages that hold the task's words, with their addresses and the links that lead there, or the
+//          menus when no page matches.
+//          This file holds the pure parts (task words, matching, which links may be opened, reading order, the site
+//          map and its text). The loop that opens pages is `Run::scout` in browser_agent.rs.
 // Inputs:  the task text (the person's); links, titles and page text read from websites (untrusted).
 // Outputs: a bounded text block for the next prompts, labelled as website content.
 // Security controls:

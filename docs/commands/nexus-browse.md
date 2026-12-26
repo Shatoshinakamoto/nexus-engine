@@ -42,7 +42,7 @@ nexus-browse --task TEXT --allow HOST [--allow HOST ...] --model NAME --chromium
 | `--approval-pipe` | switch | off | not with `--deny-all` | `NTI-78`: ask approvals over stdin/stdout instead of the terminal. NEXUS Desktop starts the program this way and shows each question in a native dialog (see [Pipe protocol](#pipe-protocol---approval-pipe)). | The program trusts its parent with the answers: use it only from NEXUS Desktop or another program that asks a person. |
 | `--insecure-no-sandbox` | switch | off | — | Turn off Chromium's sandbox. | **INSECURE — DEV ONLY.** Only for root in a throw-away container. Prints a warning. |
 | `--memory` | path | none | a folder you own, mode 0700 (created 0700 if missing); not a link | `NTI-77` route memory: pages and steps are kept as hashes in a screen atlas (`browse-atlas.sqlite`) and each finished task's answer page in `browse-routes.json`. A repeated task walks its known route without model calls; the model answers on the remembered page. | Stores no page text, URLs, host names, typed text or task text (hashes only). Replayed steps pass the same approval checks; form submits, purchases, log-ins, downloads and typing are never replayed. |
-| `--no-scout` | switch | off | — | `NTI-134`: do not let the agent read the start site's menu pages itself before the first model call. By default (with `--start`) it reads up to 60 same-site pages, read only, in at most 30 seconds, and shows the model a short site map when a page behind a menu matches the task. | Off = the agent opens no page on its own. On, the scout only sends GET requests to same-site links that pass its allow-list (no downloads, purchases, new tabs, action words or odd query strings), the write gate stays on, and every page it read is listed in the report (`scouted`). |
+| `--no-scout` | switch | off | — | `NTI-134`: do not let the agent read the start site's menu pages itself before the first model call. By default (with `--start`) it reads up to 60 same-site pages, read only, in at most 30 seconds, in a tab of its own that it closes afterwards, and shows the model a short site map when a page behind a menu matches the task. | Off = the agent opens no page on its own. On, the scout only sends GET requests to same-site links that pass its allow-list (no downloads, purchases, new tabs, action words or odd query strings), the write gate stays on, and every page it opened is listed in the report (`scouted`). |
 | `--forget-route` | switch | off | needs `--memory` | Forget this task's remembered answer page before the run (for example after a wrong answer); the run then learns it again. | — |
 | `-h`, `--help` / `-V`, `--version` | — | — | — | Help and version. | — |
 
@@ -84,11 +84,14 @@ The browser runs with a cleaned environment (no inherited secrets).
 stdout: the run report as pretty JSON (`answer`, `stop`, `steps[]` with `action`, `outcome`, `approval`,
 `url`, `blocked_writes`, then `approvals_asked`, `approvals_granted`, `writes_passed`, `popups_closed`,
 `downloads[]` as `[state, bytes, sha256]`, `model_calls`, `replayed` = steps taken from `--memory` without a
-model call, and since `NTI-134` `scouted[]` = the path of every page the agent read by itself before the first model
-call, `scout_map` = a site map was shown to the model, `scout_best` = the page the one-line hint named or `null`,
-`scout_blocked_writes[]` = what scouted pages tried to send by themselves, all refused). An entry of `writes_passed`,
+model call, and since `NTI-134` `scouted[]` = the path of every page the agent opened by itself before the first model
+call, also one that never answered, `scout_map` = a site map was shown to the model, `scout_best` = the page the
+one-line hint named or `null`, `scout_blocked_writes[]` = what the start page and the scouted pages tried to send by
+themselves before the first step, all refused). An entry of `writes_passed`,
 `blocked_writes` and `scout_blocked_writes` is `METHOD url`, or `WebSocket host:port`, at most 300
 characters. `blocked_writes` holds what was refused since the step before, also what the page tried by itself.
+When a website shows a message box, the step's `outcome` quotes its text (since `NTI-155`): an alert is closed, and a
+question (`confirm`, `prompt`) always gets the answer Cancel, so the action behind it does not happen.
 The report does not repeat the task (since 2026-12-22), because a task may hold a password. A text of three or more
 characters that was typed into a password field is `***` in every field of the report, the answer and the addresses
 included, and in the approval questions. Still, do not write a password into the task: other programs of your account can read this command line while
