@@ -184,6 +184,10 @@ impl Bridge {
             "cliWorkerPresets" | "cliWorkerRun" | "cliWorkerApply" | "cliWorkerDiscard" => {
                 self.develop_cli_worker(&action, actor, &payload).await
             }
+            // The hand-off folder (plan row FQK-6), for the person only (rule inside develop_handoff).
+            "handoffPreview" | "handoffExport" | "handoffOpen" | "handoffApply" => {
+                self.develop_handoff(&action, actor, &payload).await
+            }
             "checkApprove" => self.develop_check_approve(&payload).await,
             "checkRun" => self.develop_check_run(&payload, false).await,
             "creditScan" => self.develop_credit_scan(&payload).await,
@@ -266,7 +270,7 @@ impl Bridge {
                 detail: vec![
                     "For this time, models in this project's chats may approve and run its checks without asking you for each command.".into(),
                     "Warning: build tools such as cargo or npm run the project's own scripts. Only turn this on for code you trust.".into(),
-                    "Still asked every time: shell commands, inline code (python -c, node -e), anything that raises privileges, and commands that delete, overwrite, rewrite history or publish.".into(),
+                    "Still asked every time: shell commands, inline code (python -c, node -e), anything that raises privileges, checks from an imported file, and commands that delete, overwrite, rewrite history or publish.".into(),
                     "Runs stay inside the attached folder, without your keys, with a time limit, and every run is logged.".into(),
                     "You can turn it off at any moment with Stop bypass.".into(),
                 ],
@@ -296,7 +300,7 @@ impl Bridge {
     }
 
     /// checkApprove by the model inside an open Bypass window: no dialog, but the same digest binding, the
-    /// bypass_refusal list, and an audit entry with decision "bypass".
+    /// bypass_refusal list, and an audit entry with decision "bypass". Checks from an imported file are refused.
     async fn develop_bypass_approve(&self, p: &Value) -> Result<Value, BridgeError> {
         let Some(id) = field(p, "id")
             .and_then(Value::as_str)
@@ -313,6 +317,11 @@ impl Bridge {
                 // SECURITY: re-check the window under the lock (it may have closed since; CWE-367).
                 if !develop::bypass_active(b, &c.project_id, now) {
                     return Err("Bypass permissions are off for this project.".to_string());
+                }
+                // SECURITY: a command from a file was written by another program, so the person reads it first, also while
+                // Bypass is open (CWE-345, NIST AC-6).
+                if !c.origin.is_empty() || c.source == "imported" {
+                    return Err("This check came from an imported file, so it still needs your approval, even with Bypass permissions.".into());
                 }
                 if let Some(why) = develop::bypass_refusal(&c.argv) {
                     return Err(why.to_string());
@@ -396,9 +405,12 @@ impl Bridge {
             format!(
                 "Name (written by {}): {}",
                 match c.source.as_str() {
+                    // The file says who wrote it, which nobody here can check (CWE-345).
+                    _ if !c.origin.is_empty() => "another program, in an imported file",
                     "person" => "you",
                     "model" => "a model",
                     "github-actions" => "an imported GitHub Actions workflow",
+                    "imported" => "another program, in an imported file",
                     _ => "an unknown source",
                 },
                 crate::describe::quote(&c.name, 120)
@@ -514,7 +526,8 @@ impl Bridge {
         let _flag = RunFlag;
         let mut cmd = tokio::process::Command::new(&c.argv[0]);
         cmd.args(&c.argv[1..])
-            .current_dir(&dir)
+            // The plain `C:\...` form on Windows; a batch file refuses the `\\?\` form that `canonicalize` gives.
+            .current_dir(crate::fsutil::plain_path(&dir))
             .env_clear()
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())

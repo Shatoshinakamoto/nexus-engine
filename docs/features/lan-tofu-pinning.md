@@ -1,12 +1,16 @@
 # LAN peer key pinning (trust-on-first-use)
 
-Roadmap shard **P02** ("LAN-TLS-Ed25519-TOFU"). Audit (2026-12-19) item **#8**, previously **MISSING**. Module: `crates/nexus-swarm/src/tofu.rs`.
+Roadmap shard **P02** ("LAN-TLS-Ed25519-TOFU"). Audit (2026-12-19) item **#8**. Module: `crates/nexus-swarm/src/tofu.rs`.
+
+> **Status: a library with tests; no NEXUS program uses it yet.** Only `mdns_discovery.rs` calls it, which itself has no
+> caller ([LAN discovery](lan-discovery-wiring.md)). The running swarm knows a peer by its key alone and remembers no
+> names, so nothing warns when a known name appears with another key.
 
 ## 1. Overview
 
 On a local network there is no certificate authority to vouch for a peer. NEXUS nodes discover each other by mDNS/DNS-SD ([`mdns.rs`](../../crates/nexus-swarm/src/mdns.rs)) or the proprietary NXSWLAN1 multicast ([`discovery.rs`](../../crates/nexus-swarm/src/discovery.rs)), and open QUIC sessions that pin the peer's raw Ed25519 public key for that connection (SWM-6). But nothing remembered, across sessions, that *this* LAN identity presented *that* key last time — so a peer silently swapping its key under the same name or address (a man-in-the-middle or an impersonator) went unnoticed.
 
-This feature adds a **trust-on-first-use (TOFU) pin store**, in the SSH `known_hosts` style:
+This module is a **trust-on-first-use (TOFU) pin store**, in the SSH `known_hosts` style, for a program to call:
 
 - the first time a peer is seen under a stable **reference** (its mDNS instance name, LAN address, or an operator alias), its Ed25519 key is **pinned**;
 - every later contact under the same reference must present the **same** key — a match confirms continuity, a different key is a **conflict** and is refused **fail-closed**;

@@ -203,6 +203,22 @@ fn update_sign_verify_inspect_and_refusals() {
     );
     let (ok, out) = run(&["update", "verify", n, "--base", b, "--require-pq"], &key);
     assert!(ok && out.contains("pq_key_id"), "{out}");
+    // A pinned ML-DSA-65 key: the printed digest is the one to pin, another key is refused, a typing error is named.
+    let v: serde_json::Value = serde_json::from_str(&out[out.find('{').unwrap()..]).unwrap();
+    let pin = v["update"]["pq_key_sha256"].as_str().unwrap().to_string();
+    let pinned = |k: &str| {
+        run(
+            &["update", "verify", n, "--base", b, "--trusted-pq-key", k],
+            &key,
+        )
+    };
+    let (ok, out) = pinned(&pin);
+    assert!(ok, "{out}");
+    let (ok, out) = pinned(&"ab".repeat(32));
+    assert!(!ok && out.contains("peer_not_trusted"), "{out}");
+    // The short key id is not the pin: refused before the file is read, so nothing is printed about the file.
+    let (ok, out) = pinned(&pin[..16]);
+    assert!(!ok && !out.contains("refusal"), "{out}");
     // `--classical` writes an old-style v1 file: it still verifies, and `--require-pq` refuses it.
     let v1 = d.join("v1.nxu");
     let (ok, out) = run(

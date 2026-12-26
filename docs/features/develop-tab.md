@@ -70,7 +70,9 @@ It keeps, per project:
 You never have to click through it: in any Develop thread, text the model ("add a goal to ship X with a checklist and
 a test check", "move the CLI roadmap item to now", "save what we found as research notes") and the board updates.
 
-A separate **IDE / ADE** tab (marked "Soon") is reserved for the P2P-AI-IDE.
+The separate **IDE / ADE** tab chooses and opens an IDE and shares a project with it: [Choose your IDE](ide-chooser.md).
+Below that it shows the attached folders, the local addresses and the command for the `nexus` command-line tool. The
+proxy address on it is the one in Settings (port 11435 by default).
 
 ### Bypass permissions
 
@@ -83,7 +85,8 @@ import workflows) without a dialog per command. A red banner shows the time left
 Still refused inside the window: shell interpreters (`bash`, `sh`, `pwsh`, `cmd`, `env`, `xargs`, `wsl`, `busybox`,
 ...), inline code (`python -c`, `node -e`, ...), privilege raising (`sudo`, `su`, `doas`, `runas`, ...), commands that
 delete, overwrite, rewrite history or publish (`rm -r` outside build folders, `git push --force`, `reset --hard`,
-`clean -f`, SQL drops, cloud deletes, `npm publish`, ...; NTI-81, see [command-risk.md](command-risk.md)), and every
+`clean -f`, SQL drops, cloud deletes, `npm publish`, ...; NTI-81, see [command-risk.md](command-risk.md)), checks that
+came from an imported file (v1 text or [hand-off folder](handoff-folder.md)), and every
 person-only action
 (routing, project instructions and knowledge, removing projects, confirming credits, forcing done). Runs keep the
 usual limits: inside the attached folder, reduced environment without keys, time limit, one at a time. Each model
@@ -155,7 +158,8 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 
 - **Connections › Local connectors** adds one from nine pinned presets (Files, Memory, Sequential thinking,
   Everything, Playwright browser, Context7 docs, Fetch web pages, Git, Time) or a typed command line. The form shows
-  the exact arguments, lets you share one folder, hand over keys from Settings › Keys as variables (for example
+  the exact arguments, lets you share one folder (a full path; `/`, a whole drive such as `C:\` and a whole network
+  share are refused), hand over keys from Settings › Keys as variables (for example
   `GITHUB_TOKEN`), and switch the network off. The sandbox carries out that switch, so on Windows and on Linux without
   bubblewrap it blocks nothing; the form, the list and the native dialog then say "not blocked".
 - **Save** asks in a native dialog that shows every argument, key name, the shared folder, the network setting and
@@ -177,7 +181,8 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
   (labelled low by the app) is writable. It can still read your files and use the network. Batch files are not
   started (cmd.exe re-parses their arguments); `npx` runs as `node.exe` plus npm's `npx-cli.js` from the same folder.
   Code: `claude-rust/core/src/win_sandbox.rs`.
-  **PC verification (PRC-05, 2026-12-21, PASS 8/8):** on Windows the low-integrity start was confirmed end to end —
+  **Check on the owner's Windows PC (PRC-05, 2026-12-21, reported as 8 of 8 passed):** this run is not archived in
+  `HistoryTest/`, so it cannot be looked up again here and should be repeated and archived. Reported result —
   the child runs at Low Mandatory Level with Administrators deny-only; a write inside its own folder succeeds while a
   write to another folder or to `Documents` is refused (the same write at normal integrity works); closing the Job
   Object ends a running program in ~50 ms; a missing program gives a plain error. **Known setup requirement:** the
@@ -239,13 +244,32 @@ Ideas from LM Studio Bionic's session list and footer (public screenshots only, 
 - **Rail marks.** Each chat row in the left rail shows a spinner while its model is answering and a dot when an answer
   arrived that you have not opened yet (also in Starred and Recents). Opening the chat clears the dot. Chats that
   already had answers when the window opened count as read. The "seen" state lives in memory only
-  (`claude-ui/src/lib/thread-activity.ts`); nothing is saved and no message text is read for it.
+  (`claude-ui/src/lib/thread-activity.ts`); nothing is saved and no message text is read for it. An exclamation mark
+  means that the chat waits for your decision (next section).
 - **Footer.** Next to the attached-folder and knowledge counts, the chat footer shows the **branch** of the first
   attached folder and the chat's **role** (its kind, plus "coordinator" or "worker" when the coordinator gave it a
   role). The branch comes from the read-only `quality.head` bridge method, which now also returns `branch`: the shell
   reads `.git/HEAD` only (`audit_kit::git_branch`), runs no git, refuses a linked HEAD and shows only names made of
   letters, digits and `._/-` (no `..`, at most 200 bytes). A detached HEAD or a folder that is not a git checkout shows
   no branch chip.
+
+### Answers that end while their chat is closed (2026-12-26)
+
+You can open another chat, another project or another page while a model answers. When the answer ends, NEXUS handles it
+the same way as in an open chat:
+
+- **Auto** and **Bypass**: its board changes are applied to the project the chat belongs to, once. A Bypass window counts
+  only if it is still open at that moment.
+- **Plan**: its board changes wait in the chat.
+- **Ask**: its board changes are ignored, as always.
+- **Connector calls** wait in the chat. Each call needs your yes, and that is asked only while you look at the chat. The
+  chat then shows a card with **Ask me for each call** and **Do not run them**.
+- **Compact** finishes: the summary is kept and the chat goes on from it.
+
+A message in the corner says what happened or what waits, and a chat that waits for you has an exclamation mark in the
+rail. A change that names another project than the chat's is skipped and listed. When you delete or clear the chat before
+its answer ends, nothing of that answer is applied, and you are told if it held board changes. Code:
+`claude-ui/src/views/developReplies.ts`.
 
 ### `@` palette and skills from a chat (NTI-38 part 2, 2026-12-13)
 
@@ -426,6 +450,7 @@ Whisper model folder installed; without one it answers "no speech backend" and t
 | Artifact content (model output) | Markdown through the safe renderer (no raw HTML); every other format shown as plain text; nothing executed, mermaid shown as source | CWE-79, CWE-94 |
 | Knowledge entries | https links, or relative paths without `..`; files are still read only from attached folders | CWE-22 |
 | Plan mode's Apply button turns model text into person-level changes | Apply always uses the model actor, so a click never widens what the reply may do; Ask mode ignores blocks | NIST AC-6, OWASP LLM06 |
+| An answer ends while another chat or project is open, or two answers end at once | Each answer is followed by its own chat and project, and is taken off the list before anything is awaited, so its changes are applied at most once; changes that name another project are skipped; without a readable board nothing is applied; what needs a yes waits until the chat is open | CWE-362, CWE-863, NIST AC-6 |
 | A compaction reply carries board actions | Compaction replies are never parsed for actions; the summary is capped in the system prompt | OWASP LLM01, CWE-400 |
 | Bypass permissions widen what a model may do | Opened only by the person through `bypassSet` plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code, privilege raising and (NTI-81) deleting, history-rewriting or publishing commands still refused (`develop::bypass_refusal`, `command_risk`); kill switch without a dialog; each approval/run logged as `bypass`; projectUpdate cannot set it; MCP never gets it | NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367 |
 | An attached file pretends to be the person | Files are wrapped in a fence longer than any backtick run in the file and labelled as data; names cleaned; 4 files, 64 KiB each | OWASP LLM01, CWE-400 |
@@ -495,6 +520,8 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - AI credit review relies on a local model's honesty; suggestions must be confirmed. The scan only finds marked or
   linked borrowings; copied code without a marker needs DEV-12 (fingerprinting).
 - Token counts are estimates (four characters per token).
+- Board changes and connector calls that wait for you are kept in memory. They are gone when you close NEXUS Desktop; the
+  answer that asked for them stays in the chat.
 - An approved check runs with your account's rights. Read model-proposed commands before approving.
 - **Bypass permissions (accepted risk):** build tools such as `cargo test` or `npm test` run the project's own
   scripts, so a model in a Bypass window can run code the project contains. Use it only on code you trust and keep
@@ -524,12 +551,14 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Local model servers are reached as they are; the app cannot tell which program answers on a port.
 - Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
   catalog date. Test a connection before relying on it.
-- On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
+- On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`. NEXUS starts a
+  check with the plain form of the project folder (`C:\...`), because `cmd` refuses the `\\?\C:\...` form and would work
+  in the Windows folder instead.
 - Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
   Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
   files (accepted risk, see SECURITY-LOG); add only servers you trust. The opt-in low-integrity mode stops writes but
-  not reads or network use, and a shared folder is read-only there. The low-integrity start passed its check on
-  the Windows PC on 2026-12-21 (PRC-05, section 3); the macOS sandbox has not run on a Mac yet;
+  not reads or network use, and a shared folder is read-only there. The low-integrity start was reported as passed on
+  the owner's Windows PC on 2026-12-21, without an archived run (PRC-05, section 3); the macOS sandbox has not run on a Mac yet;
   `sandbox-exec` is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
   system folders stay readable (not your home), and with the network on the program can reach any address,
   including this computer's services. npx and uvx download the package on the first start (allow the network then;
@@ -546,6 +575,7 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | "The Develop board is busy" | `nexus-develop` held the lock; try again (a lock older than 30 s is taken over). |
 | "Check … has not passed with its approved command." | Run the check, or use **Mark done anyway**. |
 | "Bypass permissions are off for this project." | The window ended or was stopped; pick Bypass again. |
+| "This check came from an imported file, so it still needs your approval, even with Bypass permissions." | Read the command and approve it yourself in Checks. |
 | "Shell commands still need your approval, even with Bypass permissions." | Approve that check yourself in Checks. |
 | "Commands that delete, overwrite, rewrite history or publish still need your approval, even with Bypass permissions." | NTI-81: approve that check yourself in Checks; the dialog names the harm. |
 | A file was skipped when attaching | Only pictures and text/code files (`.md`, `.rs`, `.ts`, `.py`, `.json`, ...) attach. |
@@ -565,7 +595,9 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | "Four local connectors are running." | Stop one under Connections › Local connectors. |
 | "The key ... is not stored." | Add the key under Settings › Keys with that name, or remove the key row. |
 | "Tool calls stopped" | 4 rounds of tool calls ran for one message; send a message to continue. |
-| A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
+| A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON, another project). |
+| "Tool calls that wait for you" | The answer ended while the chat was closed. Press **Ask me for each call** or **Do not run them**. |
+| "Board changes not applied" | The chat was deleted or cleared before its answer ended, or the board could not be read. In the second case the changes wait in the chat: press **Apply all** there. |
 
 ## 8. Test evidence
 

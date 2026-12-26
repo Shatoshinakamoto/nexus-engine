@@ -50,6 +50,7 @@ flowchart TD
 **The decision.**
 
 - Every byte-level match is recorded with its evidence. These include the registry's fixed signatures, the framed JSON header, ZIP or tar members that match a registry format's markers, and HDF5 at a doubling offset.
+- An `.nxm` v2.1 composite has the magic and the format id of a v2 file (`nxm-v2`). The sniff result names it with `format_version: "2.1"`, read from the locator on page 0, and `/api/tags`, `/nexus/models/list` and `/nexus/models/inspect` show `nxm-v2.1`.
 - Two structures, or more than one page of bytes a `.nexus`/`.nxm` header does not account for, make the file a **polyglot**. A polyglot gets trust `guessed` and safety class S2.
 - The reported `format` is the match with the highest safety class, so the worst case wins.
 - An archive whose directory and headers disagree, or whose member names leave the archive folder, gets **no format**, class S2 and the finding `inconsistent-archive`.

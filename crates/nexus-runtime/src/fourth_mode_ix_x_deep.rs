@@ -766,7 +766,7 @@ pub fn verify_op(op: &str, input: &Value, out: &Value) -> Result<()> {
                 || prov
                     .map(|p| known.iter().any(|k| k == p.trim()))
                     .unwrap_or(false);
-            check(out["ec05_accepted"] == json!(ok), "EC-05 decision")
+            check(out["ec05_accepted"] == json!(ok), "completion decision")
         }
         "cycles" => {
             let edges: Vec<(String, String)> = arr(input, "edges")?

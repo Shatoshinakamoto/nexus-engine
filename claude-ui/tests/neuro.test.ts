@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { neuroBody, parseGate } from "../src/lib/neuro";
+import { GATE_KINDS, neuroBody, parseGate } from "../src/lib/neuro";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { RUNTIME_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
 import { createMockBridge } from "../src/bridge/mock";
@@ -18,6 +18,12 @@ test("runtime gate settings parse into the form, internal ones are read only", (
   assert.deepEqual(parseGate("profile"), { kind: "profile", value: "" });
   assert.deepEqual(parseGate("calibrate=0.05"), { readOnly: "calibrate=0.05" });
   assert.ok("readOnly" in parseGate("off=1"));
+});
+
+test("the sffn hint gives the measured loss, also for the MoE models", () => {
+  const hint = GATE_KINDS.find((g) => g.value === "sffn")?.hint ?? "";
+  assert.match(hint, /12\.40 to 14\.27/, "perplexity rose by 15 % on one MoE model");
+  assert.doesNotMatch(hint, /close/i);
 });
 
 test("neuroSet bodies use the runtime's ranges", () => {

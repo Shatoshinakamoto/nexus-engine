@@ -1,9 +1,10 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/width_submodel.rs
-// Purpose: RCR-9 (opt-in, RUBIKS-CUBE-RUNTIME-PLAN Decision 3): draft-only width
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
+// Purpose: RCR-9 (RUBIKS-CUBE-RUNTIME-PLAN Decision 3): draft-only width
 //          sub-model planner for mode B / C (attention head subsets preserving
-//          GQA group integrity + FFN shard subsets) with dynamic promotion back
-//          to full width when speculative acceptance drops.
+//          GQA group integrity + FFN shard subsets) and the rule for going back to
+//          full width when speculative acceptance drops. It runs no draft itself.
 // Inputs:  model attention head counts (`q_heads`, `kv_heads`), FFN shard count,
 //          requested width fraction, and observed draft acceptance rate.
 // Outputs: `WidthSubmodelPlan` describing active head/shard masks, `DraftOnlyGuard`

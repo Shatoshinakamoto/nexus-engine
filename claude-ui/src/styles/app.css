@@ -2752,6 +2752,11 @@ button.unstyled {
   align-items: center;
   color: var(--text-3);
 }
+/* An answer that ended waits for the person: board changes to apply, or tool calls to allow. */
+.dev-mark.waiting {
+  font-weight: 700;
+  color: var(--warn);
+}
 .dev-mark.unread {
   width: 8px;
   height: 8px;
@@ -3608,3 +3613,11 @@ button.unstyled {
 .split-pane-body { padding: 8px 10px; overflow: auto; flex: 1; }
 .msg-actions { opacity: 0.75; }
 @media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Choose your IDE (views/IdeChooser.tsx) ---------- */
+.ide-page p,
+.ide-page h3,
+.ide-page h4 {
+  /* The stack already sets the distance. */
+  margin: 0;
+}

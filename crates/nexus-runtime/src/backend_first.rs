@@ -108,11 +108,11 @@ pub fn declared_features() -> &'static [DeclaredFeature] {
         },
         DeclaredFeature {
             id: "mmproj-projector-binding",
-            meaning: "an mmproj sidecar binds to the text model with proven lineage; the vision decode itself lands with UNX-RUN-16",
+            meaning: "an mmproj sidecar binds to the text model with proven lineage; this check does not decode a picture",
             page07: "BR-18",
             suite: "chat",
             suite_kind: "blocked-without-model",
-            status: "binding and lineage are proven at load time; grounded vision waits on UNX-RUN-16",
+            status: "binding and lineage are proven at load time; an answer about a picture needs a loaded vision model with its projector",
         },
         DeclaredFeature {
             id: "schema-constrained-output",
@@ -188,7 +188,7 @@ pub fn conformance_matrix() -> &'static [ConformanceRow] {
             suite: "chat",
             suite_kind: "blocked-without-model",
             feature: "mmproj-projector-binding",
-            when_it_passes: "the chat suite checks the image-parts contract; grounded vision passes when UNX-RUN-16 lands",
+            when_it_passes: "the chat suite checks the image-parts contract; an answer about a picture needs a loaded vision model with its projector",
         },
         ConformanceRow {
             task: "embeddings",

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Category DB &amp; Background Site Learning · NEXUS Engine</title>
-<meta name="description" content="Interactive 3D &amp; Structural visualizer for nexus-catdb hierarchical tree routing, exact additive/subtractive teach and forget overlays, URL research caching, and polite background Site Learning (share.sites).">
+<title>How the category database picks a topic for your question · NEXUS Engine</title>
+<meta name="description" content="A category database keeps your texts sorted by topic. For a question it gives each topic a share, based on how often the words of the question occur there. It searches the best topic first and adds a few matching texts to the question.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Category DB &amp; Background Site Learning">
-<meta property="og:description" content="Interactive 3D &amp; Structural visualizer for nexus-catdb hierarchical tree routing, exact additive/subtractive teach and forget overlays, URL research caching, and polite background Site Learning (share.sites).">
+<meta property="og:title" content="How the category database picks a topic for your question">
+<meta property="og:description" content="A category database keeps your texts sorted by topic. For a question it gives each topic a share, based on how often the words of the question occur there. It searches the best topic first and adds a few matching texts to the question.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -34,19 +34,28 @@
 
 <main id="main" class="main">
 
-<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>Category DB &amp; Background Site Learning</span></p>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>How the category database picks a topic for your question</span></p>
 <article class="content prose">
-<h1 id="category-db--background-site-learning">Category DB &amp; Background Site Learning</h1>
-<div class="page-meta"><p class="meta-status"> <span class="meta-note">Implemented in crates/nexus-catdb and crates/nexus-sitelearn with Swarm TopicKind::Sites sharing, SSRF protections, and opt-in management routes.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/dbrt-architecture.html">See it move: .dbrt Architecture, Partitions &amp; Sparse MoE</a><a class="pill pill-lab" href="../lab/experience-memory.html">See it move: Experience Memory &amp; Swarm Lessons</a><a class="pill" href="../reference/features/catdb-context.html">Full reference: Category database (catdb) for .dbrt and NEXUS models</a><a class="pill" href="../reference/features/site-learning.html">Full reference: Site learning</a></p></div>
-
-<div class="lab-embed" data-lab-scene="catdb-and-site-learning"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
-<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p><code>nexus-catdb</code> organises knowledge into a multi-level category tree (<code>science/space/launches</code>) so prompts are routed by token probability down to the relevant branch before running FTS5 retrieval. Teaching updates counts in milliseconds and forgetting subtracts those exact counts bit-for-bit. When enabled, <code>nexus-sitelearn</code> crawls owner-chosen public documentation sites politely with robots, rate windows, SSRF private-CIDR refusal, and optional signed bundle sharing over the swarm (<code>share.sites</code>).</p>
+<h1 id="how-the-category-database-picks-a-topic-for-your-question">How the category database picks a topic for your question</h1>
+<p class="lead">A category database keeps your texts sorted by topic. For a question it gives each topic a share, based on how often the words of the question occur there. It searches the best topic first and adds a few matching texts to the question.</p>
+<p><span class="chip chip-warn">Off by default. You switch it on</span> Off by default. Switch it on in the app (Model Workshop, Category database) or with POST /v1/nexus/catdb/config {"enabled": true}. A chat then names a database in the field nexus_catdb.</p>
+<div class="lab-embed" data-lab-scene="catdb-and-site-learning"><noscript><p class="muted">This interactive lab needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">How to read this lab</p><div class="callout-body">
+<p>The <strong>Claude view</strong> walks through the steps one at a time. The <strong>Gemini view</strong> charts the main number across the whole range of the first slider and marks your setting. Move a slider or pick another case and both views work the result out again. Numbers are worked out in your browser from the formula. They are not measurements.</p>
 </div></aside>
+<h2 id="formula">Formula</h2>
+<div class="code" data-lang="text" data-title="Formula"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">points of a topic = (count + 1) to the power of the matching words;  share = points ÷ points of all topics;  second topic only from 5 %</code></pre></div>
+<h2 id="where-this-is-in-the-code">Where this is in the code</h2>
+<p>The model in this lab follows these files. The names after each file are the functions, types or constants it uses.</p>
+<ul>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/db.rs"><code>crates/nexus-catdb/src/db.rs</code></a>: <code>CatDb</code>, <code>classify</code>, <code>context</code>, <code>ALPHA</code>, <code>MAX_QUERY_TOKENS</code>, <code>MAX_BEAM</code>, <code>MAX_K</code>, <code>MAX_CONTEXT_CHARS</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/routing.rs"><code>crates/nexus-catdb/src/routing.rs</code></a>: <code>context_with_routing</code>, <code>routing_margin</code>, <code>DEFAULT_MARGIN_THRESHOLD</code>, <code>DEFAULT_GATED_TOP_K</code>, <code>fell_back_to_full</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/catdb_routes.rs"><code>crates/nexus-runtime/src/catdb_routes.rs</code></a>: <code>chat_context_parts</code>, <code>CatDbConfig</code>, <code>auto_bound</code>, <code>routing_mode</code></li>
+</ul>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/dbrt-architecture.html"><span>Previous</span>.dbrt Architecture, Partitions &amp; Sparse MoE</a><a class="pager-next" href="../lab/experience-memory.html"><span>Next</span>Experience Memory &amp; Swarm Lessons</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/dbrt-architecture.html"><span>Previous</span>What a .dbrt file holds, and how much of it is read</a><a class="pager-next" href="../lab/experience-memory.html"><span>Next</span>How a remembered fix gains and loses trust</a></nav>
 </main>
 
 </div>

@@ -1,12 +1,15 @@
 // File: claude-ui/tests/routerComparison.test.ts
-// Purpose: Unit tests for U22 3-way router weighted scorecard, security disqualification, latency
-//          decomposition, and OmniRoute loopback-only URL validation.
-// Security references: CWE-918, CWE-522.
+// Purpose: Unit tests for the 3-way router scorecard: weighting, security disqualification, latency
+//          decomposition, the OmniRoute address check, and that an untested router never looks tested.
+// Security references: CWE-918, CWE-451.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  comparisonRows,
   generateBalancedTrialSchedule,
   scoreAndRankRouters,
+  securityGateLabel,
   summarizeTrials,
   totalLatencyMs,
   validateOmniRouteUrl,
@@ -63,6 +66,27 @@ test("U22: validateOmniRouteUrl allows loopback and blocks SSRF targets", () => 
   assert.equal(validateOmniRouteUrl("http://127.0.0.1:20128").ok, true);
   assert.equal(validateOmniRouteUrl("http://169.254.169.254/latest").ok, false);
   assert.equal(validateOmniRouteUrl("http://user:pass@127.0.0.1:20128").ok, false);
+});
+
+test("a router nobody tested has no score and no passed security check", () => {
+  const untested = comparisonRows([]);
+  assert.deepEqual(untested.map((r) => r.candidate), ["nexus-native", "9router-nexus", "omniroute-nexus"]);
+  assert.ok(untested.every((r) => r.result === null && securityGateLabel(r) === "Not tested"));
+
+  const zero = { taskQuality: 0, routingDecision: 0, latencyResponsiveness: 0, reliabilityFallback: 0, resourceEfficiency: 0, costEfficiency: 0, securityIsolation: 0 };
+  const rows = comparisonRows([
+    { candidate: "omniroute-nexus", label: "OmniRoute", dimensions: zero, exposesCredentials: true, permitsUnauthorizedTools: false, tRoutingMs: 1, tProviderMs: 2, tInferenceMs: 3, tTransferMs: 4 },
+  ]);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0]?.candidate, "omniroute-nexus");
+  assert.equal(securityGateLabel(rows[0]!), "Disqualified");
+  assert.deepEqual(rows.slice(1).map(securityGateLabel), ["Not tested", "Not tested"]);
+});
+
+test("the OmniRoute page holds no typed-in results and no button that does nothing", () => {
+  const page = readFileSync(new URL("../src/views/OmniRoute.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /securityIsolation|95% CI|Loopback verified|Validate Sidecar|<Button/);
+  assert.match(page, /does not install, start, set up or contact OmniRoute/);
 });
 
 test("U22: 30-rep balanced trial schedule and 95% CI summary", () => {

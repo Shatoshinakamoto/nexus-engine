@@ -1617,7 +1617,7 @@ impl NxDatasetLedger {
         // SECURITY: Hard invariant (CAP-125, CAP-365) — never allow unverified model outputs into .nxdataset!
         if !verifier_passed || row.origin_trust == OriginTrustClass::UnverifiedModelHypothesis {
             return Err(RuntimeError::InvalidInput(
-                "CAP-125/CAP-365 Violation: Unverified trajectory or model hypothesis rejected from .nxdataset".into(),
+                "Unverified trajectory or model hypothesis rejected from .nxdataset".into(),
             ));
         }
         if row.verifier_proof_hash.trim().is_empty() {

@@ -13,8 +13,14 @@
 //!   the gate refuse EVERY load (fail closed) instead of silently widening.
 //! - `NEXUS_LICENCE_ALLOW_UNKNOWN`: `1`/`true` lets models whose licence cannot
 //!   be identified load. Off by default.
-//! - The model file the loader is about to open (already resolved inside the
-//!   models directory by `resolve_model_path`, CWE-22).
+//! - The model file the server's loader is about to open (already resolved
+//!   inside the models directory by `resolve_model_path`, CWE-22).
+//! - The model named on the command line of `nexus-runtime run`.
+//!
+//! Who asks the gate: `serve` for each model that a request wants an answer
+//! from, `run`, and the search of `decide --next-models-dir`. Nothing else asks
+//! it: not `bench`, `guard`, training, distillation, growth, the swarm's model
+//! parts, or the models that `decide` is given by name.
 //!
 //! Outputs: a [`GateDecision`] (allowed or not, the licence found, the outcome
 //! and, for `.nxm` composites, the optional components left out).
@@ -44,6 +50,8 @@ use nexus_detect::acquire::Limits;
 use nexus_detect::licence_detect::detect_model_licence;
 use nexus_detect::record::Vocabulary;
 use nexus_ollama::licence_pool::{select_licence_pool, LicencePoolPolicy, MAX_POLICY_ENTRIES};
+
+use crate::error::{Result as RuntimeResult, RuntimeError};
 
 /// Environment variable naming the accepted licence ids (gate on when set).
 pub const ENV_ACCEPTED: &str = "NEXUS_LICENCE_ACCEPTED";
@@ -349,6 +357,46 @@ pub fn enforce_direct(
     finish(d)
 }
 
+/// Command-line hook for the model of `nexus-runtime run`: `Ok(())` when the gate is off or the model may load.
+///
+/// * `model` - what the person typed: a file, a model folder, `ollama:<name:tag>` or `lmstudio:<id>`.
+///
+/// # Errors
+/// `Security` with the gate's reason when the licence is refused; `ModelNotFound` when there is no such model.
+///
+/// # Security
+/// Call it before the model is opened, so that no weight of a refused model is read (NIST AC-3, CWE-863).
+pub fn enforce_named(model: &Path) -> RuntimeResult<()> {
+    match policy_from_env() {
+        Some(policy) => check_named(Vocabulary::builtin(), model, policy),
+        None => Ok(()),
+    }
+}
+
+/// The rule behind [`enforce_named`], with the policy as an argument.
+fn check_named(vocab: &Vocabulary, model: &Path, policy: &GatePolicy) -> RuntimeResult<()> {
+    let spec = model.to_str().unwrap_or("");
+    // The same order as the loader (`direct_load::open_if_direct`): a file that exists wins over a store name.
+    let decision = if model.exists() {
+        // The model card is looked for in the folder of the file, so a bare file name needs its folder first.
+        check_path(vocab, &std::path::absolute(model)?, policy)
+    } else if let Some(name) = spec.strip_prefix("ollama:") {
+        let dir = nexus_ollama::discover_models_dir(None)
+            .ok_or_else(|| RuntimeError::ModelNotFound("no Ollama models folder found".into()))?;
+        let entry = nexus_ollama::resolve_ollama_model(&dir, name)?;
+        check_ollama_text(entry.license.as_deref(), policy)
+    } else if let Some(id) = spec.strip_prefix("lmstudio:") {
+        let entry = crate::direct_load::find_lmstudio_model(id)?;
+        check_path(vocab, &entry.path, policy)
+    } else {
+        return Err(RuntimeError::ModelNotFound(
+            "there is no model file or folder with this name".into(),
+        ));
+    };
+    finish(decision).map_err(RuntimeError::Security)?;
+    Ok(())
+}
+
 fn finish(d: GateDecision) -> Result<Option<GateDecision>, String> {
     if d.allowed {
         Ok(Some(d))
@@ -492,6 +540,24 @@ mod tests {
         // The refusal names the licence, never the path.
         let dec = check_path(v(), &p, &enforce_policy("mit", None));
         assert!(!dec.reason.contains(d.to_str().unwrap()));
+        fs::remove_dir_all(&d).ok();
+    }
+
+    /// `nexus-runtime run` follows the same rule as the server, and a wrong name is not reported as a licence fault.
+    #[test]
+    fn a_model_named_on_the_command_line_follows_the_rule() {
+        let d = tmpdir("named");
+        let p = d.join("model.gguf");
+        fs::write(&p, b"not really gguf").unwrap();
+        fs::write(d.join("README.md"), "---\nlicense: llama3.1\n---\n").unwrap();
+        assert!(check_named(v(), &p, &enforce_policy("llama3.1", None)).is_ok());
+        let refused = check_named(v(), &p, &enforce_policy("mit", None)).unwrap_err();
+        assert!(matches!(refused, RuntimeError::Security(_)), "{refused}");
+        assert!(refused.to_string().contains("licence_denied"), "{refused}");
+        // A list with a mistake refuses every model.
+        assert!(check_named(v(), &p, &GatePolicy::Invalid("bad".into())).is_err());
+        let missing = check_named(v(), &d.join("no.gguf"), &enforce_policy("mit", None));
+        assert!(matches!(missing, Err(RuntimeError::ModelNotFound(_))));
         fs::remove_dir_all(&d).ok();
     }
 

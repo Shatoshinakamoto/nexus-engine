@@ -236,10 +236,10 @@ pub fn piper_fine_tuning_offered(base_weights_kind: &str) -> Result<(), &'static
     }
     if is_pickle_base_weights(base_weights_kind) {
         return Err(
-            "piper-fine-tuning-not-offered: the base weights are still pickle; run the page-08 section 6 sandbox to convert the published .ckpt to safetensors first (UNX-D18)",
+            "piper-fine-tuning-not-offered: the base weights are still pickle; convert the published .ckpt to safetensors in the isolated converter first",
         );
     }
-    Err("piper-fine-tuning-not-offered: the base weights are neither safetensors nor a convertible pickle checkpoint (UNX-D18)")
+    Err("piper-fine-tuning-not-offered: the base weights are neither safetensors nor a convertible pickle checkpoint, so they cannot be used")
 }
 
 /// The sanitised backend environment for a speech production job

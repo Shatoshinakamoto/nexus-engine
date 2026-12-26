@@ -9,8 +9,8 @@ A **growth limits policy** has three settings:
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `max_parameters` | The most parameters a grown model may have. | none (no cap) |
-| `max_storage_bytes` | The most disk bytes a grown model may use. If the model is added to a `.nxm` composite, this counts the whole composite (the container plus every linked file). | none (no cap) |
+| `max_parameters` | The most parameters a grown or merged model may have. | none (no cap) |
+| `max_storage_bytes` | The most disk bytes a grown or merged model may use. If the model is added to a `.nxm` composite, this counts the whole composite (the container plus every linked file). | none (no cap) |
 | `min_free_disk_bytes` | Free space that must stay on the output drive, before and during growth. | 10 GiB |
 
 You can set them in a policy file, with environment variables, with `nexus-runtime` command-line flags, or in the
@@ -29,6 +29,8 @@ flowchart LR
   S -- saves --> F
   S --> L[live growth routes]
   S --> T[train / fine-tune jobs]
+  S --> M[merge / fuse jobs]
+  S --> P[passive and network training]
 ```
 
 Precedence, lowest to highest: built-in defaults, the policy file, `NEXUS_GROWTH_*` environment variables, then
@@ -46,6 +48,9 @@ Where the limits are enforced (code in `crates/nexus-runtime/src/growth_limits.r
 | Live distributed growth, `POST /v1/nexus/distributed/grow` | Parameter cap on the projected size before any counter changes (`apply_network_live_model_growth_within`). |
 | Expert mitosis in a Cell Allocation Table (library) | `CellAllocationTable::trigger_expert_mitosis_within` with a `CatGrowthCap`: total parameters and cell payload bytes. |
 | Train and fine-tune production jobs (`POST /v1/nexus/jobs/production`, native jobs) | The job's checkpoint disk budget (`caps.disk_mb`) must fit under the storage cap and above the free-space floor on the models drive. While the job runs, the existing disk limit (`production_limits.rs`) stops it at that budget. |
+| Merge, fuse and LoRA-merge jobs (`POST /v1/nexus/jobs/fuse`, `/jobs/merge` with the `nexus-native` backend, `/jobs/native`; since 2026-12-26) | Parameter cap, storage cap and free-space floor against the size of the result, before anything is written. The size is read from the tensor table of the first input: a safetensors result keeps its dtypes; a GGUF result holds matrices as F16 and vectors as F32. `/jobs/fuse` and `/jobs/native` answer 422; the job runner checks again, so a merge job made on another route fails with the same reason. |
+| Big-model fuse in the desktop (`POST /v1/nexus/tasks/slice-fuse`; since 2026-12-26) | The same three checks against the size with the chosen output type, before the output folder is created. |
+| Passive training (`passive_train.rs`) and network training (`network_training.rs`) | The parameter cap and the disk budget before a run, and the free-space floor while it trains. A broken policy skips every run. |
 
 ## 3. How it is secure
 
@@ -55,10 +60,10 @@ The policy file and the HTTP body are untrusted input.
 | Control | Where | Standard |
 |---|---|---|
 | Every check runs before the action and refuses (fail closed); live growth leaves state unchanged on refusal | `growth_limits.rs`, `fourth_mode.rs`, `safetensors_nx.rs` | CWE-400, CWE-770, NIST SP 800-53 SC-5 |
-| Free space is re-checked during writes | `DiskWatch`, `run_grow_capped` | CWE-400 |
+| Free space is re-checked while a grow writes and while passive training runs | `DiskWatch`, `run_grow_capped` | CWE-400 |
 | Free space that cannot be read counts as a refusal while a floor is set | `check_free`, `DiskWatch` | CWE-636 |
 | A broken policy file blocks growth and training until it is fixed; it never turns into "no caps" | `load_policy`, server start-up | CWE-636 |
-| Range checks: parameters 1 to 10^18, bytes 1 to 2^60; unknown keys refused; file at most 64 KiB, regular file only | `GrowthLimits::validate`, `load_policy` | CWE-20, CWE-59, ASVS V5.1 |
+| Range checks: parameters 1 to 10^15, bytes 1 to 2^60; unknown keys refused; file at most 64 KiB, regular file only | `GrowthLimits::validate`, `load_policy` | CWE-20, CWE-59, ASVS V5.1 |
 | Policy file written atomically (temp file with `create_new`, then rename), never through a link | `save_policy` | CWE-367, CWE-59 |
 | Changing the limits over HTTP needs the management token; each change is a security event | `MANAGEMENT_PREFIXES`, `security_events::record` | CWE-306, NIST AC-3, AU-2 |
 | In the desktop, saving is a sensitive action: native confirmation and audit; only the four policy keys are forwarded | `SENSITIVE_RUNTIME_ACTIONS`, `endpoints.rs` / `endpoints.ts` | NIST AC-3, AU-2, CWE-20 |
@@ -98,9 +103,11 @@ for this change: `cargo audit` is not installed in this container, so no live ad
 
 ## 6. Limitations and known risks
 
-- **No passive background training exists yet.** The engine has no scheduler that trains a model while it is in use.
-  The only training today is the production job route (train, fine-tune), and that is covered. When a background
-  trainer is added, it must call `GrowthLimits::check_training_disk` (and `check_live_b` for any added parameters).
+- **The size of a merge counts its tensors.** The file header is not counted (a few megabytes for a GGUF model with
+  a tokenizer). A merge checks the free-space floor once, before it starts; it does not poll it while it writes. The
+  drive safeguards have their own free-space check for the write.
+- **The command line `nexus-ollama slice-fuse` does not read this policy.** It has `--min-free-gib`. A merge by an
+  outside tool (`mergekit`) is not checked either: no outside tool is bundled, so such a job fails before it writes.
 - **Live growth on the server is bookkeeping.** `determined-size` and `distributed/grow` change size counters and
   slice maps, not weight files, so they have no byte figure; only the parameter cap applies to them.
 - **Expert mitosis is a library function.** No server route calls `trigger_expert_mitosis` today; callers must use
@@ -121,6 +128,8 @@ for this change: `cargo audit` is not installed in this container, so no live ad
 | `growth stopped: free disk space fell below the growth limit floor` | Something else filled the drive during the grow. The partial file was removed. |
 | `growth refused: free disk space could not be read` | The OS call failed (unusual file system). Set the floor to 0 to skip it, knowing the disk is then unguarded. |
 | `growth refused: the growth limits policy is invalid` | The policy file is broken. Fix it, or save new limits in the desktop (that replaces it), or run `nexus-runtime growth-limits --reset`. |
+| `merge refused: the merged model would have ... parameters` or `... would use ... GiB on disk` | The result of the merge is over your cap. Raise the cap, or merge smaller models. |
+| `merge refused: needs ... GiB plus ... GiB kept free` | Not enough free space on the models drive for the result. Free space, or lower the free-space floor. |
 | `training refused: the job's ... disk budget is over the ... storage cap` | Lower the job's `caps.disk_mb` or raise the storage cap. |
 
 ## 8. Test evidence
@@ -133,5 +142,10 @@ All in the cloud container on 2026-11-30, commit `e1e2514`:
 - [`2026-11-30_051103Z_growth-limits_e1e2514`](../../HistoryTest/runs/2026-11-30_051103Z_growth-limits_e1e2514/RUN.md): CLI smoke with the real binary: 9 checks passed.
 - [`2026-11-30_051103Z_growth-limits_e1e2514-2`](../../HistoryTest/runs/2026-11-30_051103Z_growth-limits_e1e2514-2/RUN.md): claude-ui typecheck and tests: 188 passed, 0 failed, 1 skipped.
 - [`2026-11-30_051114Z_growth-limits_e1e2514`](../../HistoryTest/runs/2026-11-30_051114Z_growth-limits_e1e2514/RUN.md): claude-rust core and parity: 176 passed.
+
+These runs are older than the merge checks of 2026-12-26. The tests of those checks are
+`the_growth_limits_bind_a_merge_before_anything_is_written` (`crates/nexus-runtime/tests/fuse_native.rs`),
+`merged_models_obey_both_caps_and_the_floor` (`growth_limits.rs`) and
+`growth_limits_bind_merges_and_nothing_else_here` (`native_work.rs`); no archived run of them is linked here yet.
 
 Not yet run on the Windows PC; the Windows free-space call was compile-checked for `x86_64-pc-windows-gnu`.

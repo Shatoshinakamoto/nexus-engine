@@ -8,8 +8,8 @@
  * Inputs: `firingRecent` (GET /v1/nexus/telemetry/firing?after=<id>) polled every POLL_MS with a cursor, and
  *         `firingCapture` (POST /v1/nexus/telemetry/firing/capture {enabled}) for the Start / Stop button.
  * Security:
- *  - Both routes are management routes: the shell adds the runtime's management token, the window never sees it
- *    (NIST AC-3, IA-2). Capture is off by default and only this button or the API turns it on.
+ *  - Both routes are management routes: the runtime refuses a foreign Origin or Host (CWE-346). The runtime this app
+ *    starts has no management token. Capture is off by default and only this button or the API turns it on.
  *  - Frames are length-, magic- and SHA-256-checked in lib/firing.ts before use; a bad frame is dropped (CWE-345).
  *  - The scene is capped (MAX_POINTS) and drawing / polling stop while the tab is hidden (CWE-400).
  *  - Only numbers are drawn onto a canvas; no runtime text is put into the DOM except fixed labels (CWE-79).

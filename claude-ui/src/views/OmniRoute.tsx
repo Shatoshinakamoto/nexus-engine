@@ -1,105 +1,54 @@
 /**
  * File: claude-ui/src/views/OmniRoute.tsx
- * Purpose: U22 (RTR-CMP-01..04) — OmniRoute-Nexus sidecar configuration and 3-way Router Comparison
- *          & Benchmark Scorecard view (9Router-Nexus vs OmniRoute-Nexus vs Nexus Native Router).
- * Security references: CWE-918 (loopback validation), CWE-522 (no UI secret exposure), CWE-79.
+ * Purpose: The planned comparison of three routers (the NEXUS proxy, 9router and OmniRoute). No program runs the
+ *          comparison yet, so every value reads "Not tested". The page also says plainly that this app does not start,
+ *          set up or contact OmniRoute.
+ * Inputs: the address a person types into the OmniRoute tab. It stays in this page: it is not saved and not contacted.
+ * Outputs: none; the page makes no bridge call.
+ * Security references: CWE-451 (a check that never ran must not look like a passed one), CWE-918 (address check),
+ *          CWE-79 (all text is rendered by React).
+ * Dependencies: ../components/ui, ../lib/routerComparison.
  */
 import { useMemo, useState } from "react";
-import { Badge, Button, Callout, Card, Field, Input, Page, Select, TableWrap, Tabs } from "../components/ui";
+import { Badge, Callout, Card, Field, Input, Page, TableWrap, Tabs } from "../components/ui";
 import {
   BENCHMARK_CATEGORIES,
-  generateBalancedTrialSchedule,
-  scoreAndRankRouters,
-  summarizeTrials,
+  NOT_TESTED,
+  comparisonRows,
+  securityGateLabel,
   validateOmniRouteUrl,
-  type BenchmarkPass,
   type RouterComparisonEntry,
-  type ThermalState,
 } from "../lib/routerComparison";
 
-const BASELINE_PENDING: RouterComparisonEntry[] = [
-  {
-    candidate: "nexus-native",
-    label: "Nexus Native Router (nexus-proxy)",
-    dimensions: {
-      taskQuality: 0,
-      routingDecision: 0,
-      latencyResponsiveness: 0,
-      reliabilityFallback: 0,
-      resourceEfficiency: 0,
-      costEfficiency: 0,
-      securityIsolation: 100,
-    },
-    exposesCredentials: false,
-    permitsUnauthorizedTools: false,
-    tRoutingMs: 0,
-    tProviderMs: 0,
-    tInferenceMs: 0,
-    tTransferMs: 0,
-  },
-  {
-    candidate: "9router-nexus",
-    label: "9Router-Nexus (nexus-router9)",
-    dimensions: {
-      taskQuality: 0,
-      routingDecision: 0,
-      latencyResponsiveness: 0,
-      reliabilityFallback: 0,
-      resourceEfficiency: 0,
-      costEfficiency: 0,
-      securityIsolation: 100,
-    },
-    exposesCredentials: false,
-    permitsUnauthorizedTools: false,
-    tRoutingMs: 0,
-    tProviderMs: 0,
-    tInferenceMs: 0,
-    tTransferMs: 0,
-  },
-  {
-    candidate: "omniroute-nexus",
-    label: "OmniRoute-Nexus (sidecar)",
-    dimensions: {
-      taskQuality: 0,
-      routingDecision: 0,
-      latencyResponsiveness: 0,
-      reliabilityFallback: 0,
-      resourceEfficiency: 0,
-      costEfficiency: 0,
-      securityIsolation: 100,
-    },
-    exposesCredentials: false,
-    permitsUnauthorizedTools: false,
-    tRoutingMs: 0,
-    tProviderMs: 0,
-    tInferenceMs: 0,
-    tTransferMs: 0,
-  },
-];
+/** Measured results. Empty until a program measures the routers and this page can load its result file. */
+const MEASURED: readonly RouterComparisonEntry[] = [];
+
+const GATE_TONE = { [NOT_TESTED]: "neutral", Pass: "ok", Disqualified: "danger" } as const;
+
+/** A latency cell: the measured time, or "Not tested". */
+function ms(value: number | undefined): string {
+  return value === undefined ? NOT_TESTED : `${value} ms`;
+}
 
 export function OmniRouteView() {
   const [tab, setTab] = useState("compare");
-  const [thermal, setThermal] = useState<ThermalState>("cold");
-  const [passMode, setPassMode] = useState<BenchmarkPass>("pass1_simulation");
-  const [sidecarUrl, setSidecarUrl] = useState("http://127.0.0.1:20128");
-  const urlCheck = useMemo(() => validateOmniRouteUrl(sidecarUrl, false), [sidecarUrl]);
-  const ranked = useMemo(() => scoreAndRankRouters(BASELINE_PENDING), []);
-  const schedule = useMemo(() => generateBalancedTrialSchedule(30, 42), []);
-  const baselineSummary = useMemo(() => summarizeTrials(ranked.map((r) => r.tTotalMs)), [ranked]);
+  const [omniUrl, setOmniUrl] = useState("http://127.0.0.1:20128");
+  const urlCheck = useMemo(() => validateOmniRouteUrl(omniUrl, false), [omniUrl]);
+  const rows = useMemo(() => comparisonRows(MEASURED), []);
 
   return (
     <Page
-      title="OmniRoute & Router Comparison"
-      description="Controlled 3-way evaluation across Native Router, 9Router, and OmniRoute (30-rep Cold/Warm, Pass 1 Simulation vs Pass 2 Real)"
+      title="OmniRoute and router comparison"
+      description="A planned comparison of the NEXUS proxy, 9router and OmniRoute. Nothing has been measured yet."
       actions={
         <Tabs
           label="OmniRoute and comparison sections"
           tabs={[
-            { value: "compare", label: "Router Comparison" },
-            { value: "results", label: "Benchmark Results" },
-            { value: "native", label: "Native Router" },
-            { value: "router9", label: "9Router" },
-            { value: "sidecar", label: "OmniRoute" },
+            { value: "compare", label: "Router comparison" },
+            { value: "results", label: "Test categories" },
+            { value: "native", label: "NEXUS proxy" },
+            { value: "router9", label: "9router" },
+            { value: "omniroute", label: "OmniRoute" },
           ]}
           value={tab}
           onChange={setTab}
@@ -108,122 +57,108 @@ export function OmniRouteView() {
     >
       {tab === "compare" ? (
         <div className="stack">
-          <div className="row" style={{ gap: 12 }}>
-            <Field label="Thermal Run Mode" htmlFor="cmp-thermal">
-              <Select
-                id="cmp-thermal"
-                value={thermal}
-                onChange={(e) => setThermal(e.target.value as ThermalState)}
-                options={[
-                  { value: "cold", label: "Cold Start (fresh process / cleared KV cache)" },
-                  { value: "warm", label: "Warm Run (steady-state pool)" },
-                ]}
-              />
-            </Field>
-            <Field label="Evaluation Pass" htmlFor="cmp-pass">
-              <Select
-                id="cmp-pass"
-                value={passMode}
-                onChange={(e) => setPassMode(e.target.value as BenchmarkPass)}
-                options={[
-                  { value: "pass1_simulation", label: "Pass 1: Deterministic Simulation" },
-                  { value: "pass2_real", label: "Pass 2: Real Workload Matrix" },
-                ]}
-              />
-            </Field>
-          </div>
-          <Callout tone="info" title={`Balanced 30-Repetition Randomized Schedule (${thermal}, ${passMode})`}>
-            {`30 balanced ABC/BCA/CAB permutations prepared · Sample count: n=${baselineSummary.n}, 95% CI=[${baselineSummary.ci95Low}, ${baselineSummary.ci95High}] ms. First trial order: ${schedule[0]?.join(" -> ")}.`}
+          <Callout tone="warn" title="No router has been tested">
+            There is no score, no time and no security result for any of the three. This page cannot start a test. Do not choose a router for your
+            provider keys because of this table.
           </Callout>
-          <Callout tone="info" title="Empirical comparison policy">
-            Weighting: 30% Task Quality · 20% Routing Decision · 15% Latency · 10% Reliability · 10% Efficiency · 10% Cost · 5% Security.
-            Any candidate exposing provider secrets or permitting unapproved tools is automatically disqualified from becoming the production foundation.
-          </Callout>
-          <Card title="Router Candidates (Pass 1 & Pass 2 Scorecard)" subtitle="Scores remain at 0 until controlled simulation and real-workload runs complete">
+          <Card title="Routers" subtitle="A value appears here only after it was measured">
             <TableWrap label="Router comparison scorecard">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Candidate</th>
-                    <th>Weighted Score</th>
-                    <th>Security Gate</th>
-                    <th>T_routing</th>
-                    <th>T_provider</th>
-                    <th>T_inference</th>
-                    <th>T_transfer</th>
-                    <th>T_total</th>
+                    <th>Router</th>
+                    <th>Weighted score</th>
+                    <th>Security check</th>
+                    <th>Routing</th>
+                    <th>Provider</th>
+                    <th>Inference</th>
+                    <th>Transfer</th>
+                    <th>Total time</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {ranked.map((r) => (
-                    <tr key={r.candidate}>
-                      <td><strong>{r.label}</strong></td>
-                      <td>{r.weightedScore.toFixed(2)}</td>
-                      <td><Badge tone={r.eligibleFoundation ? "ok" : "danger"}>{r.eligibleFoundation ? "Pass" : "Disqualified"}</Badge></td>
-                      <td>{r.tRoutingMs} ms</td>
-                      <td>{r.tProviderMs} ms</td>
-                      <td>{r.tInferenceMs} ms</td>
-                      <td>{r.tTransferMs} ms</td>
-                      <td><strong>{r.tTotalMs} ms</strong></td>
-                    </tr>
-                  ))}
+                  {rows.map((row) => {
+                    const gate = securityGateLabel(row);
+                    return (
+                      <tr key={row.candidate}>
+                        <td><strong>{row.label}</strong></td>
+                        <td>{row.result ? row.result.weightedScore.toFixed(2) : NOT_TESTED}</td>
+                        <td><Badge tone={GATE_TONE[gate]}>{gate}</Badge></td>
+                        <td>{ms(row.result?.tRoutingMs)}</td>
+                        <td>{ms(row.result?.tProviderMs)}</td>
+                        <td>{ms(row.result?.tInferenceMs)}</td>
+                        <td>{ms(row.result?.tTransferMs)}</td>
+                        <td>{ms(row.result?.tTotalMs)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </TableWrap>
           </Card>
+          <Callout tone="info" title="How a score will be made">
+            Task quality 30%, routing decision 20%, latency 15%, reliability 10%, efficiency 10%, cost 10%, security 5%. A router that shows provider keys or
+            lets tools run without approval is out, whatever its score.
+          </Callout>
         </div>
       ) : null}
 
       {tab === "results" ? (
-        <div className="stack">
-          <Card title="11-Category Evaluation Matrix (A-K)" subtitle={`Deliberately marked Pending until measured ${thermal} / ${passMode} 30-rep runs complete`}>
-            <TableWrap label="Benchmark categories">
-              <table className="table">
-                <thead>
-                  <tr><th>Category</th><th>9Router-Nexus</th><th>OmniRoute-Nexus</th><th>Nexus Native</th></tr>
-                </thead>
-                <tbody>
-                  {BENCHMARK_CATEGORIES.map((cat) => (
-                    <tr key={cat}>
-                      <td>{cat}</td>
-                      <td><Badge tone="neutral">Pending</Badge></td>
-                      <td><Badge tone="neutral">Pending</Badge></td>
-                      <td><Badge tone="neutral">Pending</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
-          </Card>
-        </div>
+        <Card title="Test categories" subtitle="The kinds of work the comparison is meant to cover. None of them has been run.">
+          <TableWrap label="Benchmark categories">
+            <table className="table">
+              <thead>
+                <tr><th>Category</th><th>NEXUS proxy</th><th>9router</th><th>OmniRoute</th></tr>
+              </thead>
+              <tbody>
+                {BENCHMARK_CATEGORIES.map((cat) => (
+                  <tr key={cat}>
+                    <td>{cat}</td>
+                    <td><Badge tone="neutral">{NOT_TESTED}</Badge></td>
+                    <td><Badge tone="neutral">{NOT_TESTED}</Badge></td>
+                    <td><Badge tone="neutral">{NOT_TESTED}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
       ) : null}
 
       {tab === "native" ? (
-        <Card title="Nexus Native Router (nexus-proxy)" subtitle="Default in-process Rust router with fail-closed policy enforcement">
-          <Callout tone="ok" title="Active Baseline Foundation">
-            Handles /nexus/route, budget caps, workflow-v1 guardrails, and hardware-aware model tiering without exposing credentials to the UI.
-          </Callout>
+        <Card title="NEXUS proxy" subtitle="The router this app uses">
+          <p>
+            The proxy picks the server by the name of the model: first the NEXUS runtime, then an engine you added in Settings, then Ollama. It does not
+            limit what you spend, and it does not choose a model by the size of the task. It has not been compared with the other two routers.
+          </p>
         </Card>
       ) : null}
 
       {tab === "router9" ? (
-        <Card title="9Router-Nexus Adapter" subtitle="Maintained independently for controlled 3-way evaluation and fallback validation">
-          <Callout tone="info" title="Isolated Comparator">
-            Evaluated side-by-side in Pass 1 Simulation and Pass 2 Real Workloads under redacted telemetry rules (no API key exposure in stats).
-          </Callout>
+        <Card title="9router" subtitle="An optional router with its own page">
+          <p>Set it up on the page &quot;9router&quot;. It has not been compared with the other two routers.</p>
         </Card>
       ) : null}
 
-      {tab === "sidecar" ? (
-        <Card title="OmniRoute-Nexus Managed Sidecar" subtitle="Loopback-bound with isolated secret namespace and data directory (never exposes provider keys to UI)">
+      {tab === "omniroute" ? (
+        <Card title="OmniRoute" subtitle="A separate program, not connected to NEXUS">
           <div className="stack">
-            <Field label="Loopback base URL" htmlFor="omniroute-url" hint="Must stay on 127.0.0.1 / localhost by default to prevent SSRF (CWE-918).">
-              <Input id="omniroute-url" value={sidecarUrl} spellCheck={false} onChange={(e) => setSidecarUrl(e.target.value)} />
-              {!urlCheck.ok ? <span className="small" style={{ color: "var(--danger)" }}>{urlCheck.error}</span> : <Badge tone="ok">Loopback verified</Badge>}
+            <Callout tone="warn" title="OmniRoute is not connected">
+              This app does not install, start, set up or contact OmniRoute. If you run it yourself, NEXUS has not checked it and does not protect the
+              provider keys you give it.
+            </Callout>
+            <Field
+              label="Does this address stay on this computer?"
+              htmlFor="omniroute-url"
+              hint="Looks only at the text you type. The address is not saved, and nothing is contacted."
+            >
+              <Input id="omniroute-url" value={omniUrl} maxLength={256} spellCheck={false} onChange={(e) => setOmniUrl(e.target.value)} />
+              {urlCheck.ok ? (
+                <Badge tone="neutral">This address is on this computer</Badge>
+              ) : (
+                <span className="small" style={{ color: "var(--danger)" }}>{urlCheck.error}</span>
+              )}
             </Field>
-            <div className="row">
-              <Button disabled={!urlCheck.ok} onClick={() => setTab("compare")}>Validate Sidecar Boundary</Button>
-            </div>
           </div>
         </Card>
       ) : null}

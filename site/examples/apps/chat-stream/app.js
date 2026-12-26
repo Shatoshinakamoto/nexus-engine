@@ -116,6 +116,8 @@ $('send').addEventListener('click', async () => {
   // SECURITY: an overall limit as well as the Stop button (CWE-400).
   const limit = setTimeout(() => controller.abort(), 300000);
   $('send').disabled = true;
+  // No new conversation while an answer runs: the rest of that answer would end up in the emptied history.
+  $('clear').disabled = true;
   $('stop').disabled = false;
   const t0 = performance.now();
   let firstMs = null;
@@ -166,13 +168,18 @@ $('send').addEventListener('click', async () => {
         }
       }
     }
+    // A failure after the stream has started arrives with HTTP 200 and only this mark in the last event, so without
+    // this check a broken turn would look finished and an empty answer would be sent back with the next question.
+    if (finish === 'error') throw new Error('The runtime could not finish this answer. Possible reasons: the conversation is too long for the model, or this model cannot chat.');
+    if (finish === 'content_filter') throw new Error('The content check of the runtime stopped this answer.');
     history.push({ role: 'assistant', content: answer });
     const total = performance.now() - t0;
     say(`Finished (${finish ?? 'stream closed'}) · first words after ${Math.round(firstMs ?? total)} ms · ${events} events in ${(total / 1000).toFixed(1)} s.`, 'ok');
   } catch (e) {
     if (e.name === 'AbortError') {
       // Keep what arrived so far; the runtime stops generating when the connection closes.
-      if (answer) history.push({ role: 'assistant', content: answer });
+      // Stopped before the first words: take the question back too, or the next turn would send two in a row.
+      if (answer) history.push({ role: 'assistant', content: answer }); else history.pop();
       say('Stopped.', '');
     } else {
       history.pop(); // the user turn did not get an answer; do not resend it next time
@@ -182,15 +189,16 @@ $('send').addEventListener('click', async () => {
     clearTimeout(limit);
     controller = null;
     $('send').disabled = false;
+    $('clear').disabled = false;
     $('stop').disabled = true;
   }
 });
 
 
-// The runtime's CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).
-// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.
+// The runtime's CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other
+// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.
 const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
 if (!servedLocally) {
-  say('This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/', 'bad', $('connStatus'));
+  say("This copy of the page is not served from your own computer, so the browser will not show it the runtime's answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/", 'bad', $('connStatus'));
 }
 else $('connect').click();

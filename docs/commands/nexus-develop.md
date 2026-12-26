@@ -12,8 +12,8 @@ Source: `claude-rust/core/src/bin/nexus-develop.rs`. Build: `cargo build -p clau
 nexus-develop [--nexus-data-dir=PATH] show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
 nexus-develop [--nexus-data-dir=PATH] act ACTION 'JSON' | -
-nexus-develop [--nexus-data-dir=PATH] mcp [--thread=ID]
-nexus-develop [--nexus-data-dir=PATH] mcp --channel=NAME
+nexus-develop [--nexus-data-dir=PATH] mcp [--read-only] [--thread=ID]
+nexus-develop [--nexus-data-dir=PATH] mcp [--read-only] --channel=NAME
 nexus-develop [--nexus-data-dir=PATH] channel list | allow NAME [--actions=a,b] | revoke NAME
 nexus-develop [--nexus-data-dir=PATH] actions
 nexus-develop [--nexus-data-dir=PATH] coord show [--project ID] [--json]
@@ -40,19 +40,21 @@ the board lives in your own data folder.
 | `show --project ID` | `pj_` + 16 hex | all projects | One project only. | Id format checked. |
 | `show --json` | – | off | The whole board (or project) as JSON. | Includes check output tails; do not paste into public places without reading. |
 | `act ACTION JSON` | an action name and a JSON object, or `-` to read the JSON (1 MiB max) from stdin | – | Applies one action **as the person** (same validation as the app). | `checkApprove` / `checkRun` are not available here: approval needs the app's native dialog. |
-| `mcp` | – | – | Serves MCP over stdin/stdout (JSON-RPC 2.0, one message per line, protocol `2025-06-18`). Tools: `develop_read {projectId?, full?}`, `develop_act {action, payload}`. | Every MCP call runs **as the model**: cannot remove projects, change routing, approve/run checks, confirm credits or force done. Messages over 1 MiB are refused. |
-| `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?}` and `coord_act {action, payload}`. New messages for the thread are appended to **every** tool result (no polling). | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). Messages are shown with `trust` first; only `trust="person"` is the person. |
+| `mcp` | – | – | Serves MCP over stdin/stdout (JSON-RPC 2.0, one message per line, protocol `2025-06-18`). Tools: `develop_read {projectId?, full?, budgetTokens?}`, `develop_act {action, payload}`. The summary shows at most 40 items per state. | Every MCP call runs **as the model**: cannot remove projects, change routing, approve/run checks, confirm credits or force done. Messages over 1 MiB are refused. A text with a key, a token or a password in it is refused as a whole; the answer never repeats it. A note attached to a thread and a thread summary go into prompts, so they are refused over MCP too. At most 60 changes a minute for all MCP servers of this data folder together (reads do not count). |
+| `mcp --read-only` | flag | off | Offers only the read tools. Works with `--thread` and `--channel` too. With any other subcommand it is a usage error (exit 2). | Every board and coordinator change is refused, rule suggestions included. **It is a guard rail, not a wall:** an agent that can start programs can still run `nexus-develop act`, which acts as you, or edit the file. Reading the inbox shows how many messages wait and does not mark them read. |
+| `budgetTokens` in `develop_read` and `coord_read` | whole number, 32-32000 | 1,500 for each project of the summary (1,000 on a channel); 3,250 for the context | Keeps the board summary or the coordinator context below that many tokens. Whole lines are shown, and the last line says how many were left out. A line longer than its whole share, such as instructions in one paragraph, ends at a word with `[...]`. Instructions, items and checks share the budget. | An estimate of 4 characters per token, so a real tokenizer can count more. Not for `full`, `inbox` or `memory`. With a budget no waiting messages are added to the answer. |
+| `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?, budgetTokens?}` and `coord_act {action, payload}`. New messages for the thread are appended to every tool result (no polling), except to answers with a budget. | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). A rule it suggests or a memory note it writes waits for you and is in no prompt until you accept it. Messages are shown with `trust` first; only `trust="person"` is the person. |
 | `actions` | – | – | Lists the action names. | – |
-| `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 _ -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
+| `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
 | `channel list` | – | – | Lists allowed channels and their actions. | Read-only. |
 | `channel allow NAME [--actions=a,b]` | name; actions from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate` | `itemAdd,noteAdd` | Allows a channel (at most 16). Running it again replaces the action list. | Person right: run it yourself. Any other action name is refused; remove/approve/routing are never possible from a channel. |
 | `channel revoke NAME` | name | – | Turns the channel off. | Takes effect on the bot's next message. |
-| `coord show` | `--project ID`, `--json` | all, text | Roles, statuses and resource queues; `--json` prints the whole coordinator store. | Read-only. JSON holds message texts. |
-| `coord act ACTION JSON` | coordinator action + JSON object | – | One [coordinator action](../files/coord-store.md#actions) **as the person** (e.g. `resourceCreate`, `ruleAdd`, `directivePost`, `decisionAnswer`, `settingsSet`). | Person rights: use it yourself, do not hand it to a model. |
+| `coord show` | `--project ID`, `--json` | all, text | Roles, statuses and resource queues; also the rules and memory notes that wait for you; `--json` prints the whole coordinator store. | Read-only. JSON holds message texts. |
+| `coord act ACTION JSON` | coordinator action + JSON object | – | One [coordinator action](../files/coord-store.md#actions) **as the person** (e.g. `resourceCreate`, `ruleAdd`, `directivePost`, `decisionAnswer`, `settingsSet`, `ruleAccept`, `memoryAccept`). | Person rights: use it yourself, do not hand it to a model. |
 | `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
 | `coord import` | `--project ID --from DIR` | – | Learns from another project's export: verifies the folder first, then adds each topic note as a read-only `imp-<name>` memory note. | Any verification problem refuses the whole folder; notes are another project's data, shown as imported. |
-| `coord export` | `--project ID --to DIR [--privacy public\|private]` | privacy `private` | Writes the project's memory to `DIR` in the shared `docs/project-memory/` layout plus `manifest.json` (SHA-256 per file). | `DIR` must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Review before committing a `public` export. |
-| `work` | `--project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME` | – | The local-model work loop (`CWF-10`, `crate::work_loop`): the model plans up to 6 board items as coordinator, worker threads (1-4) write one item each in a fresh context, the approved check decides, failures go back. When no project file changed since a round the check already judged (SHA-256 over every file, skipping .git/target/node_modules/__pycache__/.venv), that result is replayed instead of running the check again and the workers are told nothing changed (arena AR-15). `PYTHONDONTWRITEBYTECODE=1` is set for the check so stale bytecode never judges a rewritten file. Prints a JSON report (`editsApplied`, `checksReplayed` among the counts); exit 0 when the check passed. | Runs **only** the check you approved in Develop (its argv + work folder digest must match), without a shell, environment cleared except PATH/HOME/LANG. Model files are written only to the item's paths inside `DIR`, never to the check's own files, never through links. `--endpoint` must be https or http on 127.0.0.1/localhost; a key comes only from `NEXUS_WORK_API_KEY`. |
+| `coord export` | `--project ID --to DIR [--privacy public\|private]` | privacy `private` | Writes the project's memory to `DIR` in the shared `docs/project-memory/` layout plus `manifest.json` (SHA-256 per file). | `DIR` must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Both levels remove keys, tokens and passwords; `public` also removes e-mail addresses, home folders, private addresses and the other `R01`-`R10` rules of the settings share. A text that still holds a secret afterwards is left out and says so. No rule finds everything: read a `public` export before you commit it. |
+| `work` | `--project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME` | – | The local-model work loop (`CWF-10`, `crate::work_loop`): the model plans up to 6 board items, worker threads (1-4) write one item each in a fresh context, the approved check decides, failures go back. The run adds its threads to the project's board (one for the run, one per worker below it) and closes them when it ends; the project's coordinator stays the one you chose. When no project file changed since a round the check already judged (SHA-256 over every file, skipping .git/target/node_modules/__pycache__/.venv), that result is replayed instead of running the check again and the workers are told nothing changed (arena AR-15). `PYTHONDONTWRITEBYTECODE=1` is set for the check so stale bytecode never judges a rewritten file. Prints a JSON report (`editsApplied`, `checksReplayed` among the counts); exit 0 when the check passed. | Runs **only** the check you approved in Develop (its argv + work folder digest must match), without a shell, environment cleared except PATH/HOME/LANG. Model files are written only to the item's paths inside `DIR`, never to the check's own files, never through links. `--endpoint` must be https or http on 127.0.0.1/localhost; a key comes only from `NEXUS_WORK_API_KEY`. |
 | `work --workers N` | 1-4 | 2 | Worker threads (items are handed out in turn). | Bounded. |
 | `work --rounds N` | 1-5 | 3 | Check rounds; after a failure the check output (as data) goes to every worker. | Bounded. |
 | `work --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
@@ -67,16 +69,18 @@ the board lives in your own data folder.
 | `runner --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
 | `runner --show-answer` | flag | off | Writes each raw model answer to stderr (debugging). | The answer may repeat message text: keep such logs local. Control characters are escaped (CWE-117). |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
-| `--version` | – | – | Prints `nexus-develop <version>` and exits 0 (used by the installer packaging, CLI-9). | – |
+| `-V`, `--version` | – | – | Prints `nexus-develop <version> (<build>)` and exits 0; `<build>` is the start of the Git commit it was built from, or `unknown` (used by the installer packaging, CLI-9). | – |
 | `-h`, `--help` | – | – | Usage. | – |
 
 **Coordinator actions:** `roleSet`, `statusSet`, `send`, `relay`, `personSay`, `inbox`, `resourceCreate`,
 `resourceRemove`, `queueJoin`, `queueLeave`, `queueOrder`, `release`, `renew`, `ruleAdd`, `ruleSuggest`, `ruleAccept`,
 `ruleRetire`, `decisionAsk`, `decisionAnswer`, `decisionWithdraw`, `directivePost`, `settingsSet`, `memoryWrite`,
-`memoryRemove` (fields in [the coordinator store reference](../files/coord-store.md)).
+`memoryRemove`, `memoryAccept`, `memoryDecline` (fields in [the coordinator store reference](../files/coord-store.md)).
 
 **Environment variables read:** `HOME`, `XDG_DATA_HOME` (Linux), `APPDATA` (Windows), only to find the default data
 folder. **Exit codes:** `0` ok, `1` refused or failed (message on stderr), `2` usage error.
+**Files of the MCP limits** (in `<data folder>/develop/`): `mcp-rate-limit.json` (60 changes a minute) and
+`channel-rate-NAME.json` (20 a minute for one channel). They outlast a restart. A damaged file counts as a full minute.
 **Output:** `show` prints text or JSON; `act` prints `{"ok":true,"value":…,"rev":N}`; `mcp` prints JSON-RPC lines.
 
 ## `docs`: the documenter and summaries
@@ -218,7 +222,31 @@ nexus-develop act itemAdd '{"projectId":"pj_0123456789abcdef","kind":"goal","tit
 nexus-develop act itemMove '{"id":"it_0123456789abcdef","state":"now"}'
 ```
 
-Advanced (let Claude Code, Kimi Code, Hermes or any MCP client plan on the board):
+### Use the NEXUS board from any IDE or terminal
+
+1. Start with reading only. Register this server in the IDE (Claude Code, Kimi Code, Hermes or any other MCP client):
+
+   ```json
+   { "mcpServers": { "nexus-develop": { "command": "nexus-develop", "args": ["mcp", "--read-only"] } } }
+   ```
+
+2. When the agent should also write, choose one way:
+   - as a thread of the project: `"args": ["--thread=th_0000000000000001", "mcp"]` (`nexus-develop show --json` lists
+     the threads). The agent gets the board and the coordinator tools and acts only as that thread.
+   - as a channel with the few actions you allow: `nexus-develop channel allow my-ide --actions=itemAdd,noteAdd`, then
+     `"args": ["mcp", "--channel=my-ide"]`. A channel can add and change items and notes, nothing else.
+3. See what waits for you with `nexus-develop coord show --project pj_0123456789abcdef`, then accept or decline:
+
+   ```bash
+   nexus-develop coord act ruleAccept '{"id":"ru_0123456789abcdef"}'        # or ruleRetire
+   # the hash stands in `coord show`: it makes sure that you accept the text you read
+   nexus-develop coord act memoryAccept '{"projectId":"pj_0123456789abcdef","name":"build-notes","hash":"0123456789abcdef"}'
+   nexus-develop coord act memoryDecline '{"projectId":"pj_0123456789abcdef","name":"build-notes"}'
+   ```
+
+In a terminal without MCP, `nexus-develop show` reads the board and `nexus-develop act` changes it as you.
+
+Advanced (a client that reads and writes the board, with the data folder named):
 
 ```json
 { "mcpServers": { "nexus-develop": { "command": "nexus-develop", "args": ["--nexus-data-dir=/home/you/.local/share/dev.nexusengine.nexus-desktop", "mcp"] } } }
@@ -258,13 +286,28 @@ nexus-develop $D coord export --project pj_0123456789abcdef --to /home/me/repo/d
 # 1. the person adds and approves the check in Develop (or: act checkAdd, then approve in the window)
 # 2. serve a local model on this computer
 nexus-runtime serve --models-dir ~/models --port 11500 &
-# 3. run the loop: coordinator + 2 workers, up to 3 check rounds
+# 3. run the loop: one planning thread + 2 workers, up to 3 check rounds
 nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
   --goal "Write calc.py and strutil.py so check.py passes." --endpoint http://127.0.0.1:11500 --model coder15
 # accuracy over speed (ACC-1): up to 4 answers per failing item, first one the check passes wins
 nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
   --goal "Fix the failing tests." --endpoint http://127.0.0.1:11500 --model coder15 --candidates 4
 ```
+
+**What you see in Develop.** Each run adds threads to the project: `Work loop: <first line of the goal>`, which plans
+and hands out the items, and one thread per worker below it. Each board item names the thread that did it. When the
+check passed, the threads and items are `done`. When the last round failed, or the run stopped with an error, the
+threads are `waiting` and the items `blocked`, so nothing looks as if somebody still worked on it. These threads hold no
+chat messages: the run's messages are in the coordinator store and the files are in your project folder. Archive
+them like any other thread.
+
+**Roles.** The threads of a run register as workers. The report's `coordinator` field names the run's own thread; it is
+not the project's coordinator. A run never takes that role from the chat you gave it to (NIST AC-6). Earlier versions
+did: the chat became a worker and the finished run stayed the coordinator. If that happened in your project, give the
+role back once: `nexus-develop coord act roleSet '{"projectId":"pj_…","threadId":"th_…","role":"coordinator"}'`.
+
+**Limit.** A run that is stopped from outside (Ctrl+C, a closed terminal, a power cut) cannot close its threads: they stay
+`active` until you set another state in Develop.
 
 ### Background thread runner (`runner`, CWF-14)
 

@@ -12,6 +12,10 @@ instructions, config key names, connection kinds) costs almost nothing in a code
 possible codes). Measured effect: S1 1,703 B -> 445 B with DEFLATE + dictionary (869 B without), -> 370 B with
 context mixing ([bench run](../../HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md)).
 
+**Line ends:** the dictionaries have LF line ends. `.gitattributes` keeps the files at LF in every checkout, and
+`settings_pack.rs` removes the carriage return of a CRLF line end while the program is compiled, so a program built on
+Windows makes and opens the same codes (test `settings_pack::tests::a_crlf_checkout_gives_the_same_dictionary`).
+
 ## Contents (in order)
 
 | Part | Why it is there |

@@ -213,12 +213,13 @@ pub fn strict_capability_surface(
     }
     let mut capabilities: Vec<String> = Vec::new();
     let (composition, explain) = if components.len() == 1 {
+        // The capability taxonomy (page 03 section 9): one jointly trained component keeps its own task.
         let only = components[0];
         capabilities.push(only.task.clone());
         (
             String::new(),
             format!(
-                "single component '{}' with its own task '{}': the surface is the component's own capability, `any-to-any` included when the component itself declares it (page 03 section 9)",
+                "single component '{}' with its own task '{}': the surface is the component's own capability, `any-to-any` included when the component itself declares it",
                 only.id, only.task
             ),
         )
@@ -235,7 +236,7 @@ pub fn strict_capability_surface(
         (
             ORCHESTRATED.to_string(),
             format!(
-                "a router over {} separate models yields the individual capabilities plus the composition note 'orchestrated' - never the Hub id 'any-to-any', so nobody mistakes the cascade for a jointly trained model (page 03 section 9, UNX-CMP-09)",
+                "a router over {} separate models yields the individual capabilities plus the composition note 'orchestrated' - never the Hub id 'any-to-any', so nobody mistakes the cascade for a jointly trained model",
                 components.len()
             ),
         )

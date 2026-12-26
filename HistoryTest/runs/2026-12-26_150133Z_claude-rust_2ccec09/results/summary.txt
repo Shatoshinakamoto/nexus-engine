@@ -1,0 +1,11 @@
+id: 2026-12-26_150133Z_claude-rust_2ccec09
+verdict: pass
+verdict_reason: not recorded
+passed: 24
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2ccec09fc1e183dd1a32b7787b1dc18b0815a73c
+machine: pc

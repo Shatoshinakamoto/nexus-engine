@@ -1,0 +1,35 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running tests/lora_dp.rs (/home/user/nexus-engine/target/release/build/nexus-runtime/8ca715e115703973/out/lora_dp-8ca715e115703973)
+
+running 1 test
+test dp_learning_spread has been running for over 60 seconds
+with the rows: 300 runs, after/before mean 0.0646, standard deviation 0.0133, smallest 0.0453, largest 0.1150
+noise alone: 300 runs, after/before mean 1.3509, standard deviation 0.1027, smallest 1.0955, largest 1.6525
+test dp_learning_spread ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 467.32s
+

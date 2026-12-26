@@ -33,7 +33,7 @@ pub struct NoTransport;
 
 impl HubFetcher for NoTransport {
     fn fetch(&self, _url: &str) -> std::result::Result<Vec<u8>, String> {
-        Err("no outbound transport configured; install a transport connector or run offline (UNX-DET-10)".to_string())
+        Err("no outbound transport configured; install one or run offline".to_string())
     }
 }
 

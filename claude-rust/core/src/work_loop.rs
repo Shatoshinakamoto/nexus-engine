@@ -5,7 +5,8 @@
 //! splits a goal into board items; worker threads each take one item in a FRESH context (the coordinator's message,
 //! the thread's coordination context and only that item's files); the files they write are checked by an approved
 //! check; on failure the check output goes back to every worker for another round. Every step goes through the real
-//! Develop board (crate::develop) and coordinator store (crate::coord): items, thread roles, messages, statuses.
+//! Develop board (crate::develop) and coordinator store (crate::coord): threads, items, roles, messages, statuses.
+//! The run's threads are threads of the project on that board, and they are closed however the run ends.
 //! Entry point: `nexus-develop work` (bin/nexus-develop.rs); the model is any OpenAI-compatible endpoint
 //! ([`HttpModel`], e.g. `nexus-runtime serve`), or a scripted model in tests.
 //!
@@ -18,8 +19,9 @@
 //!   match the approval (the same rule as the desktop's checkRun). It runs without a shell (no CWE-78 surface from
 //!   model text), with a cleared environment except PATH/HOME/LANG, in the project folder, with a time limit, and
 //!   only its output tail (control characters stripped by develop::tail_text) goes back to the models.
-//! - Workers act as `Who::Model { thread }` in the coordinator store, so a worker cannot speak for another thread
-//!   or take person-only actions; the coordinator thread is set by the person who runs the command (NIST AC-6).
+//! - Every thread of a run, also the one that plans, acts as `Who::Model { thread }` in the coordinator store, so it
+//!   cannot speak for another thread or take person-only actions. A run never takes the project's coordinator role:
+//!   only the person hands that out, and the chat that has it keeps it (NIST AC-6).
 //! - Bounded (CWE-400, CWE-770): at most 6 items, 4 workers, 5 rounds, 48 KiB of file text per prompt.
 //!
 //! Dependencies: crate::develop, crate::coord, crate::fsutil, reqwest + tokio (already in this crate) for
@@ -35,7 +37,6 @@ use serde_json::{json, Value};
 use crate::coord::{self, CoordStore, Who};
 use crate::develop::{self, Actor, DevelopStore};
 use crate::fsutil::write_file_atomic;
-use crate::rng::random_hex;
 
 /// Most items one plan may hold.
 pub const MAX_ITEMS: usize = 6;
@@ -139,6 +140,8 @@ pub struct PlanItem {
 /// What happened.
 #[derive(Clone, Debug, Default)]
 pub struct WorkReport {
+    /// The run's own thread, which plans and hands out the items. It is not the project's coordinator; the name stays
+    /// for scripts that read the report.
     pub coordinator: String,
     pub workers: Vec<String>,
     pub items: Vec<PlanItem>,
@@ -175,13 +178,6 @@ impl WorkReport {
 const PLAN_SYSTEM: &str = "You are the coordinator of a small software project. Split the goal into at most 6 independent work items. Each item names the files it creates or changes (relative paths, at most 4 per item; one file belongs to one item). Use file paths exactly as the goal and the check name them (a check that does `from report import x` needs report.py at the top level). Never plan the check's own files. Answer with JSON only, in this shape: {\"items\": [{\"title\": \"...\", \"files\": [\"path\"], \"instructions\": \"...\"}]}";
 
 const WORK_SYSTEM: &str = "You are a worker thread in a small software project. Do only your item. For every file you write, give its full new content as a line `FILE: <path>` followed by one fenced code block. A file marked too long to show whole must be changed with an edit instead: a line `EDIT: <path>` followed by one fenced block holding\n<<<<<<< SEARCH\n(exact lines copied from the file)\n=======\n(the new lines)\n>>>>>>> REPLACE\nThe SEARCH lines must match the file exactly once. Write only the files your item names. No other text is needed.";
-
-fn thread_id() -> Result<String, String> {
-    // SECURITY: ids from the OS CSPRNG (crate::rng), like every board id.
-    random_hex(8)
-        .map(|h| format!("th_{h}"))
-        .map_err(|_| "Could not make a thread id.".to_string())
-}
 
 /// Checks a model-named path: relative, normal parts only, not under `.git`, short. Returns it normalized.
 /// Security: CWE-22 (no `..` or root), CWE-73 (only names the plan allowed are written later).
@@ -921,7 +917,9 @@ pub fn run_command_with(
     let (prog, args) = c.argv.split_first().ok_or("The check has no command.")?;
     let mut cmd = Command::new(prog);
     cmd.args(args)
-        .current_dir(&dir)
+        // The plain `C:\...` form on Windows: npm and batch files refuse a `\\?\` folder and would silently work in
+        // the Windows folder, so the check would judge the wrong files.
+        .current_dir(crate::fsutil::plain_path(&dir))
         .env_clear()
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -1172,7 +1170,107 @@ fn apply_answer(
     }
 }
 
+/// The board title of a run: the first line of the goal, without characters a title may not hold, cut at 80.
+fn run_title(goal: &str) -> String {
+    let line: String = goal
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| !develop::is_forbidden_char(*c, false))
+        .take(80)
+        .collect();
+    match line.trim() {
+        "" => "Work loop".to_string(),
+        t => format!("Work loop: {t}"),
+    }
+}
+
+/// Makes one thread on the board and returns its id. The board makes the id (from the OS CSPRNG), so the thread, its
+/// role and its messages all carry the same one.
+///
+/// `model` stays empty on purpose: the model of a run sits at the endpoint the person named on the command line, and a
+/// name in this field would tell the app which engine answers a chat it never had.
+fn board_thread(
+    dstore: &DevelopStore,
+    project: &str,
+    parent: Option<&str>,
+    title: &str,
+) -> Result<String, String> {
+    let (v, _) = dstore.act(
+        Actor::Model,
+        "threadCreate",
+        &json!({"projectId": project, "parentId": parent, "title": title, "kind": "swarm"}),
+    )?;
+    let id = v.get("id").and_then(Value::as_str);
+    Ok(id.ok_or("The board gave the thread no id.")?.to_string())
+}
+
+/// Enters a thread of the run in the coordinator store.
+///
+/// SECURITY: the thread registers itself, and always as a worker. The coordinator of a project orders queues and passes
+/// messages on; a run that took the role would silently demote the chat the person gave it to (NIST AC-6).
+fn register(cstore: &CoordStore, project: &str, thread: &str, title: &str) -> Result<(), String> {
+    let me = Who::Model {
+        thread: thread.to_string(),
+    };
+    cstore
+        .act(&me, "roleSet", &json!({"projectId": project, "title": title}))
+        .map(|_| ())
+}
+
+/// Puts the run on the board: its own thread, which plans and hands out the items, and one thread per worker below it.
+/// Each id is in `rep` as soon as the thread exists, so [`close_run`] also closes what a run opened before an error.
+fn open_threads(
+    spec: &WorkSpec,
+    dstore: &DevelopStore,
+    cstore: &CoordStore,
+    rep: &mut WorkReport,
+) -> Result<(), String> {
+    let title = run_title(&spec.goal);
+    rep.coordinator = board_thread(dstore, &spec.project_id, None, &title)?;
+    register(cstore, &spec.project_id, &rep.coordinator, &title)?;
+    for i in 1..=spec.workers.clamp(1, MAX_WORKERS) {
+        let name = format!("{title} (worker {i})");
+        let id = board_thread(dstore, &spec.project_id, Some(&rep.coordinator), &name)?;
+        rep.workers.push(id.clone());
+        // A short name here: it is part of every worker prompt, which holds the worker's own item and not the goal.
+        register(cstore, &spec.project_id, &id, &format!("worker {i}"))?;
+    }
+    Ok(())
+}
+
+/// Closes what a run opened, whether its check passed, the rounds ran out or it stopped with an error, so the board
+/// never shows somebody at work on it afterwards. Best effort: a board that cannot be saved now must not hide the
+/// result of the run.
+fn close_run(dstore: &DevelopStore, cstore: &CoordStore, rep: &WorkReport) {
+    let (item, thread, role) = if rep.passed {
+        ("done", "done", "done")
+    } else {
+        ("blocked", "waiting", "blocked")
+    };
+    for id in rep.item_ids.iter().filter(|i| !i.is_empty()) {
+        // The board itself moves an item to done only when its check passed (crate::develop).
+        let _ = dstore.act(Actor::Model, "itemMove", &json!({"id": id, "state": item}));
+    }
+    let threads = std::iter::once(&rep.coordinator).chain(&rep.workers);
+    for t in threads.filter(|t| !t.is_empty()) {
+        let _ = dstore.act(
+            Actor::Model,
+            "threadUpdate",
+            &json!({"id": t, "status": thread}),
+        );
+        let me = Who::Model { thread: t.clone() };
+        let _ = cstore.act(&me, "statusSet", &json!({"status": role}));
+        // Nobody reads these inboxes after the run. Messages that stay new are never pruned, so they would use up the
+        // store's message limit for good (CWE-770). Each call takes some, and the threads get no new ones.
+        while cstore.take_inbox(t).is_ok_and(|m| !m.is_empty()) {}
+    }
+}
+
 /// Runs the whole loop. `log` gets one line per step (no file contents, no model text beyond titles).
+/// The run's threads and items are closed on the board however it ends, also with an error.
 pub fn run(
     spec: &WorkSpec,
     model: &mut dyn Model,
@@ -1187,8 +1285,6 @@ pub fn run(
     if !root.is_dir() {
         return Err("The project folder is not a folder.".into());
     }
-    let workers = spec.workers.clamp(1, MAX_WORKERS);
-    let rounds = spec.max_rounds.clamp(1, MAX_ROUNDS);
     // SECURITY: the check must be the person's approved command, unchanged (digest of argv + work folder).
     let board = dstore.load()?;
     let ck = board
@@ -1210,24 +1306,35 @@ pub fn run(
         timeout_secs: ck.timeout_secs,
     };
     let mut rep = WorkReport::default();
-    let protected = protected_files(&root, &check);
+    let done = open_threads(spec, dstore, cstore, &mut rep)
+        .and_then(|()| plan_and_work(spec, root, check, model, dstore, cstore, &mut rep, log));
+    close_run(dstore, cstore, &rep);
+    done.map(|()| rep)
+}
 
-    // Threads: the person makes the coordinator; workers register themselves (model actors).
-    let co = thread_id()?;
-    cstore.act(&Who::Person, "roleSet", &json!({"projectId": spec.project_id, "threadId": co, "role": "coordinator", "title": "work-loop coordinator"}))?;
-    for i in 0..workers {
-        let w = thread_id()?;
-        cstore.act(
-            &Who::Model { thread: w.clone() },
-            "roleSet",
-            &json!({"projectId": spec.project_id, "title": format!("worker {}", i + 1)}),
-        )?;
-        rep.workers.push(w);
-    }
-    rep.coordinator = co.clone();
+/// The run itself, once its threads are on the board: plan, hand out the items, then rounds of work and check.
+/// Everything that happened is in `rep`, also when this stops with an error.
+///
+/// `check` is the approved check exactly as the board holds it; [`run`] compared its digest with the approval.
+#[allow(clippy::too_many_arguments)]
+fn plan_and_work(
+    spec: &WorkSpec,
+    root: PathBuf,
+    check: CheckSpec,
+    model: &mut dyn Model,
+    dstore: &DevelopStore,
+    cstore: &CoordStore,
+    rep: &mut WorkReport,
+    log: &mut dyn Write,
+) -> Result<(), String> {
+    let rounds = spec.max_rounds.clamp(1, MAX_ROUNDS);
+    let digest = develop::check_digest(&check.argv, &check.workdir);
+    let protected = protected_files(&root, &check);
+    let co = rep.coordinator.clone();
+    let workers = rep.workers.len();
     let _ = writeln!(
         log,
-        "threads: coordinator {co}, workers {}",
+        "threads: {co} plans, workers {}",
         rep.workers.join(", ")
     );
 
@@ -1298,7 +1405,7 @@ pub fn run(
     let plan = plan.ok_or("The coordinator model gave no usable plan.")?;
     let _ = writeln!(log, "plan: {} item(s)", plan.len());
 
-    // Board items with the check as their evidence; the coordinator hands each item to a worker.
+    // Board items with the check as their evidence and the thread that does them; the run's own thread hands them out.
     for (i, it) in plan.iter().enumerate() {
         let (v, _) = dstore.act(
             Actor::Model,
@@ -1312,15 +1419,15 @@ pub fn run(
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
+        let w = &rep.workers[i % workers];
+        rep.item_ids.push(id.clone());
         if !id.is_empty() {
             dstore.act(
                 Actor::Model,
                 "itemUpdate",
-                &json!({"id": id, "checkIds": [check.id]}),
+                &json!({"id": id, "checkIds": [check.id], "threadIds": [w]}),
             )?;
         }
-        rep.item_ids.push(id);
-        let w = &rep.workers[i % workers];
         let text = format!(
             "Item {}: {}\nFiles: {}\n{}",
             i + 1,
@@ -1331,7 +1438,7 @@ pub fn run(
         cstore.act(
             &Who::Model { thread: co.clone() },
             "send",
-            &json!({"to": w, "text": text.chars().take(8000).collect::<String>()}),
+            &json!({"to": w, "text": coord::storable(&text.chars().take(8000).collect::<String>())}),
         )?;
     }
     rep.items = plan.clone();
@@ -1351,7 +1458,7 @@ pub fn run(
             cstore.act(
                 &me,
                 "statusSet",
-                &json!({"status": "working", "progress": [{"text": it.title, "state": "doing"}]}),
+                &json!({"status": "working", "progress": [{"text": coord::storable(&it.title), "state": "doing"}]}),
             )?;
             // Fresh context: coordination context, the thread's new messages, its item and only its files.
             let (inbox, _) = cstore.act(&me, "inbox", &json!({}))?;
@@ -1392,14 +1499,15 @@ pub fn run(
             }
             rep.model_calls += 1;
             let ans = model.chat_slot(&w, WORK_SYSTEM, &user)?;
-            apply_answer(&root, it, &protected, spec.whole_files, &ans, i, &mut edit_notes, &mut rep);
+            apply_answer(&root, it, &protected, spec.whole_files, &ans, i, &mut edit_notes, rep);
             prompts.push(user.clone());
             cstore.act(
                 &me,
                 "statusSet",
-                &json!({"status": "review", "progress": [{"text": it.title, "state": "done"}]}),
+                &json!({"status": "review", "progress": [{"text": coord::storable(&it.title), "state": "done"}]}),
             )?;
-            let _ = cstore.act(&me, "send", &json!({"to": "coordinator", "text": format!("Item {} written: {}", i + 1, it.title)}));
+            // To the thread that handed the item out, not to "coordinator": that is a chat of the person's project.
+            let _ = cstore.act(&me, "send", &json!({"to": co, "text": format!("Item {} written: {}", i + 1, coord::storable(&it.title))}));
         }
         // Arena AR-15 (revision-guarded replay of tool receipts): when every project file is byte-identical to a
         // state the check already judged, its receipt is reused instead of running the check again, and the workers
@@ -1434,7 +1542,7 @@ pub fn run(
         let (passed, code, tail) = if !passed && spec.candidates > 1 {
             let mut check_fn = || run_check(&root, &check);
             match try_candidates(&root, &plan, &prompts, &rep.workers.clone(), &protected, spec, round, model,
-                                 &mut check_fn, &mut rep, log)? {
+                                 &mut check_fn, rep, log)? {
                 Some(res) => res,
                 None => (passed, code, tail),
             }
@@ -1472,21 +1580,7 @@ pub fn run(
         }
         failure = Some(tail);
     }
-    for id in rep.item_ids.iter().filter(|i| !i.is_empty()) {
-        let _ = dstore.act(
-            Actor::Model,
-            "itemMove",
-            &json!({"id": id, "state": if rep.passed { "done" } else { "blocked" }}),
-        );
-    }
-    for w in &rep.workers {
-        let _ = cstore.act(
-            &Who::Model { thread: w.clone() },
-            "statusSet",
-            &json!({"status": if rep.passed { "done" } else { "blocked" }}),
-        );
-    }
-    Ok(rep)
+    Ok(())
 }
 
 /// An OpenAI-compatible chat endpoint (`POST <base>/v1/chat/completions`), e.g. `nexus-runtime serve`.
@@ -1667,6 +1761,7 @@ impl HttpModel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rng::random_hex;
 
     /// Scripted model for ACC-1: returns its answers in order and records the sampling settings it was asked for.
     struct Seq(Vec<String>, Vec<(f32, u64)>);
@@ -1697,7 +1792,8 @@ mod tests {
 
     #[test]
     fn candidates_keep_the_first_passing_answer_and_roll_back_failures() {
-        let root = std::env::temp_dir().join(format!("nexus-acc1-{}", std::process::id()));
+        // `run` gives the loop the real path of the folder; on Windows that form differs from the usual one.
+        let root = std::env::temp_dir().canonicalize().unwrap().join(format!("nexus-acc1-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("a.txt"), "orig").unwrap();
@@ -1750,6 +1846,123 @@ mod tests {
                                &mut check, &mut rep, &mut std::io::sink()).unwrap().is_none());
         assert_eq!(rep.candidate_calls, 0);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Gives its answers in order and then fails, like an endpoint that went away.
+    struct ThenGone(Vec<String>);
+    impl Model for ThenGone {
+        fn chat(&mut self, _: &str, _: &str) -> Result<String, String> {
+            if self.0.is_empty() {
+                Err("gone".into())
+            } else {
+                Ok(self.0.remove(0))
+            }
+        }
+    }
+
+    const TWO_ITEMS: &str = r#"{"items":[{"title":"a","files":["a.txt"],"instructions":"x"},{"title":"b","files":["b.txt"],"instructions":"y"}]}"#;
+
+    /// Stores of their own with a project, an approved check (`argv`) and a chat the person made the coordinator.
+    /// Returns the stores, what to run, and the id of that chat.
+    fn project_with_coordinator(dir: &Path, argv: &[&str]) -> (DevelopStore, CoordStore, WorkSpec, String) {
+        let root = dir.join("proj");
+        std::fs::create_dir_all(&root).unwrap();
+        let ds = DevelopStore::new(dir.join("develop"));
+        let cs = CoordStore::new(dir.join("develop"));
+        let add = |action: &str, p: Value| {
+            let (v, _) = ds.act(Actor::Person, action, &p).unwrap();
+            v["id"].as_str().unwrap().to_string()
+        };
+        let project = add("projectCreate", json!({"name": "P"}));
+        let chat = add("threadCreate", json!({"projectId": project, "title": "Main"}));
+        let check = add("checkAdd", json!({"projectId": project, "name": "c", "argv": argv}));
+        ds.update(|b, _| {
+            for c in b.checks.iter_mut() {
+                c.approved_digest = Some(develop::check_digest(&c.argv, &c.workdir));
+            }
+            Ok(())
+        })
+        .unwrap();
+        cs.act(
+            &Who::Person,
+            "roleSet",
+            &json!({"projectId": project, "threadId": chat, "role": "coordinator", "title": "Main"}),
+        )
+        .unwrap();
+        let mut spec = acc_spec(&root, 1);
+        spec.project_id = project;
+        spec.goal = "\nWrite two files\nand nothing else".into();
+        spec.check.id = check;
+        spec.workers = 2;
+        (ds, cs, spec, chat)
+    }
+
+    /// Asserts how a finished run left the board: the person's coordinator is unchanged, the run's three threads are on
+    /// the board and closed, its items name their threads, and no message of the run waits for a reader.
+    /// `want` is the state of the threads on the board, of the items, and of the threads in the coordinator store.
+    fn assert_closed(ds: &DevelopStore, cs: &CoordStore, chat: &str, want: (&str, &str, &str)) {
+        let (b, c) = (ds.load().unwrap(), cs.load().unwrap());
+        let (thread, item, role) = want;
+        assert_eq!(coord::coordinator_of(&c, &b.projects[0].id).as_deref(), Some(chat));
+        let own: Vec<_> = b.threads.iter().filter(|t| t.id != chat).collect();
+        assert_eq!(own.len(), 3);
+        let lead = own.iter().find(|t| t.parent_id.is_none()).unwrap();
+        assert_eq!(lead.title, "Work loop: Write two files");
+        for t in &own {
+            assert_eq!((t.kind.as_str(), t.status.as_str(), t.model.as_str()), ("swarm", thread, ""), "{}", t.title);
+            assert!(t.id == lead.id || t.parent_id.as_deref() == Some(lead.id.as_str()));
+            let r = c.roles.iter().find(|r| r.thread_id == t.id).unwrap();
+            assert_eq!((r.role.as_str(), r.status.as_str()), ("worker", role), "{}", t.title);
+        }
+        assert_eq!(b.items.len(), 2);
+        for it in &b.items {
+            assert_eq!((it.state.as_str(), it.thread_ids.len()), (item, 1), "{}", it.title);
+            assert!(own.iter().any(|t| t.id == it.thread_ids[0] && t.id != lead.id));
+        }
+        assert!(!c.messages.is_empty() && c.messages.iter().all(|m| m.delivered_at.is_some() && m.to != chat));
+    }
+
+    #[test]
+    fn a_run_is_on_the_board_and_leaves_the_coordinator_alone() {
+        let dir = std::env::temp_dir().join(format!("nexus-work-run-{}", random_hex(6).unwrap()));
+        let (ds, cs, spec, chat) = project_with_coordinator(&dir, &["git", "--version"]);
+        let file = |name: &str| format!("FILE: {name}\n```\n1\n```\n");
+        let mut m = Seq(vec![TWO_ITEMS.into(), file("a.txt"), file("b.txt")], vec![]);
+        let rep = run(&spec, &mut m, &ds, &cs, &mut std::io::sink()).unwrap();
+        assert!(rep.passed);
+        assert_eq!((rep.workers.len(), rep.files_written), (2, 2));
+        assert_ne!(rep.coordinator, chat);
+        assert_closed(&ds, &cs, &chat, ("done", "done", "done"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_run_that_fails_or_stops_leaves_nothing_that_looks_at_work() {
+        // The endpoint goes away after the plan: the items are on the board, nobody will finish them.
+        let dir = std::env::temp_dir().join(format!("nexus-work-gone-{}", random_hex(6).unwrap()));
+        let (ds, cs, spec, chat) = project_with_coordinator(&dir, &["git", "--version"]);
+        let mut m = ThenGone(vec![TWO_ITEMS.into()]);
+        let e = run(&spec, &mut m, &ds, &cs, &mut std::io::sink()).unwrap_err();
+        assert_eq!(e, "gone");
+        assert_closed(&ds, &cs, &chat, ("waiting", "blocked", "blocked"));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // The check fails in the last round.
+        let dir = std::env::temp_dir().join(format!("nexus-work-fail-{}", random_hex(6).unwrap()));
+        let (ds, cs, spec, chat) = project_with_coordinator(&dir, &["git", "no-such-git-command"]);
+        let mut m = Seq(vec![TWO_ITEMS.into(), String::new(), String::new()], vec![]);
+        let rep = run(&spec, &mut m, &ds, &cs, &mut std::io::sink()).unwrap();
+        assert!(!rep.passed);
+        assert_closed(&ds, &cs, &chat, ("waiting", "blocked", "blocked"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_run_title_is_one_clean_short_line() {
+        assert_eq!(run_title("  \n Fix the parser\nthen rest"), "Work loop: Fix the parser");
+        assert_eq!(run_title("a\u{7}b\u{202e}c"), "Work loop: abc");
+        assert_eq!(run_title("\n\u{202e}\n"), "Work loop");
+        assert_eq!(run_title(&"x".repeat(500)).chars().count(), "Work loop: ".len() + 80);
     }
 
     #[test]

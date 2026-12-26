@@ -7,8 +7,11 @@ this is a Windows build of the project owner's fork of Kairos-IDE
 unofficial and not affiliated with haelyra, the author of Kairos-IDE. Any other IDE may implement this page too. Our
 own IDE, NEXUS P2P IDE, does not use it and has its own plan row (FQK-41).
 
-**Status:** draft, 2026-12-22. No part of this interface is built on either side, and nothing here has been tried on a
-Windows PC. MUST and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the
+**Status:** draft, 2026-12-22, status updated 2026-12-26. NEXUS has the parts that do not depend on Windows, with tests
+that compare them with this page (`claude-rust/core/src/external_ide.rs`): the command lines and times, the exit codes
+and their texts, reading the text line, the rules for the Open button, and the limit of three presses. The registry
+value, the consent and the start of a control program are not built, the table in section 2 has no entry, and nothing
+here has been tried with an IDE on a Windows PC. MUST and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the
 rules for the IDE.
 
 **Licence and origin.** This page is part of nexus-engine (MIT OR Apache-2.0). A program under any licence may
@@ -25,7 +28,8 @@ guide of Kairos. This page does not take them over. The option names, the reason
 are our own. The numbers 0 (done) and 1 (failed) are the usual ones for command-line programs, and ordinary words such
 as `version`, `open`, `command` and `commit` appear on both sides.
 
-We have not compared this page with Kairos. The project thread that wrote it also made the plan, and its planning
+On 2026-12-26 the thread that works on the fork compared this page with Kairos at commit `70c2dd9b` and found nothing in
+common. The project thread that wrote it also made the plan, and its planning
 agents read parts of the Kairos source on 2026-12-22, before the owner's decision that day. Since then the agents that
 work on NEXUS may not open Kairos. This is not a clean-room page. From now on every change starts on this page, and the
 fork follows it.
@@ -308,7 +312,9 @@ folder.
 
 ## 10. How it will be tested
 
-The automatic tests use a small stub written in this repository and never Kairos. No test has been written yet.
+The automatic tests use a small stub written in this repository and never Kairos. Written so far (2026-12-26): the
+tables of sections 2 and 5, the examples and broken lines of section 6, the command lines and times, and the limit of
+three presses. Every case that starts the stub or reads the registry is still open.
 
 | Case | Result |
 |---|---|

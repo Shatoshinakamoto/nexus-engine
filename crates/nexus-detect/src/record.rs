@@ -2023,6 +2023,7 @@ mod tests {
     fn sniff(format: &str) -> SniffReport {
         SniffReport {
             format: Some(format.into()),
+            format_version: None,
             trust: Some(SniffTrust::Derived),
             safety_class: Some(SafetyClass::S0),
             default_action: None,

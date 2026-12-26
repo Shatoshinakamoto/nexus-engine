@@ -168,7 +168,7 @@ export function ApiView() {
             {answer ? <CodeBlock code={answer.text} label="Answer" /> : null}
           </Card>
           <Card
-            title="Declared runtime surface (DR-37)"
+            title="Declared runtime surface"
             subtitle="Live route table, body caps & streaming flags reported by /v1/nexus/api/surface"
             actions={
               <Button size="sm" icon="refresh" onClick={() => void inspectSurface()}>
