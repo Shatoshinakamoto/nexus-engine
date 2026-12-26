@@ -1,7 +1,7 @@
-# LoRA training on another machine (LTS-3..LTS-7)
+# LoRA training on another machine (LTS-3..LTS-8)
 
 > Plan: [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](../roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md), section 6,
-> rows LTS-3, LTS-4, LTS-5, LTS-7 and the engine side of LTS-6. Commands:
+> rows LTS-3, LTS-4, LTS-5, LTS-7, LTS-8 and the engine side of LTS-6. Commands:
 > [`nexus-runtime lora-provider`](../commands/lora-provider.md), [`nexus-runtime lora-accept`](../commands/lora-accept.md),
 > [`nexus-runtime lora-compare`](../commands/lora-compare.md), [`nexus-distil`](../commands/nexus-distil.md).
 > Configuration: [lora-provider file](../configuration/lora-provider-json.md). Records:
@@ -52,6 +52,7 @@ sequenceDiagram
 | Which results a second machine repeats; what a disagreement does | `crates/nexus-distil/src/replay.rs` |
 | Distance between two adapters | `crates/nexus-runtime/src/lora_compare.rs` |
 | Folder for the community hub | `crates/nexus-distil/src/publish.rs` |
+| Orders of the desktop | `crates/nexus-runtime/src/lora_orders.rs`, `claude-ui/src/components/LoraOrders.tsx` |
 | Minutes used per day, shared with `distil-auto` | `crates/nexus-runtime/src/day_log.rs` |
 
 **Files, not network.** The two programs read and write folders and never open a connection. Move the files as you like (a
@@ -126,6 +127,41 @@ from the signed numbers, the licence text and the signed records. Sharing is a s
 on can sometimes be read back out of it**, so without a signed `public` mark on the data the command prints that sentence and
 stops until you add `--leak-yes`. Nothing is sent by this step. [Options](../commands/nexus-distil.md#sharing-an-adapter).
 
+### From NEXUS Desktop
+
+Model Workshop › Train LoRA starts with one question, **Where to train**, and says for each answer who can read the data:
+
+| Where | Who can read your training data | What protects it |
+|---|---|---|
+| This computer | Nobody else | The data never leaves the computer |
+| Machines I trust | The machine you choose can read all of it | You name the machines by their keys. The file is encrypted on the way and deleted after the job, but nobody can prove a deletion on another machine |
+| The network | A machine you do not know can read it, and may pass it on | Nothing. Only data that you mark as public is accepted |
+
+The desktop does the requester's steps through the runtime server, with the same rules and the same signed records as the
+commands. It keeps everything in one owner-only folder, `lora-orders` beside the other settings:
+
+```text
+lora-orders/
+  keys/ ledger/          your signing key and records
+  orders/                private notes: names and paths of your files
+  adapters/              accepted adapters
+  exchange/out/          what may leave: <job>.json, <job>.nxl with <job>.claim, <job>.verdict.json
+  exchange/in/<job>/     what came back: one folder per machine
+```
+
+The runtime still opens no connection for this. `p2pai train carry --folder .../lora-orders/exchange` (nexus-p2p-network)
+moves the files over a gateway with a training board; without a gateway you copy them yourself.
+
+| State of a job | Meaning | Your step |
+|---|---|---|
+| Waiting | Signed; no machine that fits has offered yet | Let the files travel |
+| Offer | A machine is chosen by the rule above, never by chance | **Send the data**: the second yes. The package is made for this machine only |
+| Training | The package is made; no answer yet | Wait. After the claim and the job's hours are over, offers are shown again |
+| Adapter here | Result, adapter and receipt arrived | **Check the adapter**. For a job with credits, do it within seven days: a gateway pays the machine after that |
+| Accepted, Rejected, No adapter | The signed end | An accepted adapter is a version of the model, switched off. Switch it on in the tab Passive training |
+
+**Remove** takes a job and its files in `exchange` away. Signed records, accepted adapters and your data files stay.
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -143,6 +179,9 @@ stops until you add `--leak-yes`. Nothing is sent by this step. [Options](../com
 | A provider makes keys to look good | Only verdicts of requesters you believe count, a provider's own never; proven providers go before new keys; `--providers` limits the choice | CWE-345 |
 | A provider trains on changed rows and signs a false receipt | A drawn share of results is trained again by another machine and compared; the provider cannot foresee the draw; a disputed result counts for nobody and cannot be shared | NIST SI-7; CWE-345, CWE-330 |
 | A provider sends its old adapter as the "second" one | A machine that already trained the same job is refused (`trained_it_before`) | CWE-345 |
+| A click sends data to another machine than the one on the screen | The release names the claim that was shown; when another one would be chosen by now it is refused (`choice_changed`) | NIST AC-4; CWE-367 |
+| A program without the owner's token orders, releases or reads jobs | Both routes need the management token; the desktop asks in a system dialog before it signs, sends, checks or removes; a release is a security event | NIST AC-3, AU-2; CWE-306 |
+| A request names a file or folder of the server | Jobs are found by comparing ids with the own list; answers name no data file (they do name the exchange folder) | CWE-22, CWE-209 |
 | Private text leaves inside a shared adapter | Second yes with a plain warning; only the one who ordered the job can prepare it; the job record with the hash of the data stays at home | NIST AC-4; CWE-200, CWE-862 |
 | Somebody denies or edits history | Signed chains; two histories of one key are proof against it, and that key stops counting on both sides | NIST AU-10 |
 | Errors tell strangers about the machine | Signed reasons are fixed codes; refusals are shown to the provider's owner only | CWE-209 |
@@ -160,7 +199,16 @@ nexus-distil data-key --key-dir keys                    # shows this machine's k
 nexus-runtime lora-provider --config provider.json --every-minutes 5
 ```
 
-**Requester.** The job names the model, the data and what it needs. The last `heldout_rows` rows of the data are the ones
+**Requester in NEXUS Desktop.** Model Workshop › Train LoRA › *Machines I trust* or *The network*. You need two `.jsonl`
+files with one `{"prompt", "answer"}` object per line: the training data, and other rows for your own check, which never
+leave. Give *Your key* (at the bottom of the card) to the owner of a machine you trust, who adds it to `requesters`, and
+paste the key of that machine (`nexus-distil data-key`, field `signer`) into the form. Then run the carrier beside the server:
+
+```bash
+p2pai train carry --folder ~/.config/nexus/lora-orders/exchange      # the card shows the folder of your system
+```
+
+**Requester on the command line.** The job names the model, the data and what it needs. The last `heldout_rows` rows of the data are the ones
 the provider measures on; keep other rows for your own check.
 
 ```bash
@@ -202,12 +250,16 @@ No new package. The provider and the requester use the workspace's own crates an
 | Plain LoRA jobs only. A job with a teacher (`distil`) is refused; lessons at home use [`distil-auto`](../commands/distil-auto.md) | - |
 | Power is checked before a job starts, not while it runs | Set `max_hours_per_job` low on a laptop |
 | Memory: the caps cover the weights the trainer holds; the working memory comes on top (see "Measured") | Leave a margin in `max_ram_mb` |
+| Jobs of the desktop are not repeated on a second machine and not prepared for sharing by a click | Use `nexus-distil repeat` and `share` with `lora-orders/ledger` and `lora-orders/keys` |
 | Each job is claimed once. After a lost claim the requester signs a new job | - |
 | The adapter is valid for 720 hours, the most the verifier allows. After that `lora-accept` and the runtime refuse it | Check it in time |
 | A machine that offers a benchmark score needs one key for its benchmark cards and its ledger | Copy the benchmark key file to `keys/distil-ed25519.pk8` before the first step, on the same machine only |
 | Older programs stop at the new record kinds, and at jobs that name `heldout_rows` | Update both sides |
 
 ## 7. Troubleshooting
+
+In the desktop: **Waiting** with a reason such as "no claim holds" means that files arrived and none fits; the card names
+the reason per machine. *The job folder is in use* means that a check or a command works on the same ledger.
 
 The provider's step prints `state` and, for every file it left alone, a `reason`:
 [list with fixes](../commands/lora-provider.md#reasons). The requester's codes are on the page of

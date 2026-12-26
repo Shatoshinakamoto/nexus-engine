@@ -1,10 +1,12 @@
 //! File: crates/nexus-runtime/tests/distil.rs
 //! Purpose: DST-5 and DST-7 on small synthetic models: a distillation run through the public job, then a whole autonomous
-//! step (signed scores, plan, trial of two teachers, training, signed result) and the reasons it refuses to train.
+//! step (signed scores, plan, trial of two teachers, training, signed result) and the reasons it refuses to train. Also the
+//! routes of the real server for lessons (DST-7) and for LoRA orders to other machines (LTS-8).
 //! Inputs: synthetic GGUF models and rows in private temp folders. Outputs: none kept.
 //! Security: checks CWE-345 (swapped model file, benchmark overlap), CWE-636 (unknown power, caps), CWE-59 (no
 //! overwrite), CWE-400 (an unfinished lesson uses up the daily minutes), NIST SI-7 (the written adapter verifies against
-//! its base). NIST AU-10 (dropped runs are recorded).
+//! its base). NIST AU-10 (dropped runs are recorded). In the server: CWE-306 (token), CWE-209 / CWE-200 (no file names in
+//! answers), NIST AC-4 (data is released only after a yes).
 //! Dependencies: nexus-ollama's synthetic models, nexus-bench (record format), ring (test signer).
 
 use std::path::{Path, PathBuf};
@@ -471,6 +473,48 @@ impl Drop for Server {
     }
 }
 
+/// A server on the folder `d`, with every setting file inside it.
+fn serve(d: &Dir) -> (Server, u16) {
+    std::fs::write(d.at("limits.json"), "{\"min_free_disk_bytes\": 0}").unwrap();
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let server = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .args(["serve", "--host", "127.0.0.1", "--port"])
+        .arg(port.to_string())
+        .arg("--models-dir")
+        .arg(&d.0)
+        .env("NEXUS_DISTIL_AUTO", d.at("auto.json"))
+        .env("NEXUS_LORA_ORDERS", d.at("orders"))
+        .env("NEXUS_PASSIVE_TRAINING", d.at("no-passive.json"))
+        .env("NEXUS_GROWTH_LIMITS", d.at("limits.json"))
+        .env("NEXUS_UPDATE_KEY", d.at("update.pk8"))
+        .env("NEXUS_MANAGEMENT_TOKEN", "test-token-123")
+        .env("NEXUS_RUNTIME_STATE_PATH", d.at("state.json"))
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    (Server(server), port)
+}
+
+/// Asks `ok` until it has an answer, for two minutes at most.
+fn until(what: &str, ok: &dyn Fn() -> Option<serde_json::Value>) -> serde_json::Value {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    loop {
+        if let Some(v) = ok() {
+            return v;
+        }
+        assert!(
+            std::time::Instant::now() < end,
+            "waited too long for {what}"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+}
+
 /// DST-7 in the real server: off until switched on, only with the token, and a kept adapter waits switched off.
 #[test]
 fn the_server_gives_lessons_only_after_a_yes() {
@@ -486,47 +530,7 @@ fn the_server_gives_lessons_only_after_a_yes() {
     v["idle_minutes"] = 0.into();
     v["require_ac_power"] = false.into();
     std::fs::write(d.at("auto.json"), v.to_string()).unwrap();
-    std::fs::write(d.at("limits.json"), "{\"min_free_disk_bytes\": 0}").unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
-    let _server = Server(
-        std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
-            .args([
-                "serve",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                &port.to_string(),
-                "--models-dir",
-            ])
-            .arg(&d.0)
-            .env("NEXUS_DISTIL_AUTO", d.at("auto.json"))
-            .env("NEXUS_PASSIVE_TRAINING", d.at("no-passive.json"))
-            .env("NEXUS_GROWTH_LIMITS", d.at("limits.json"))
-            .env("NEXUS_UPDATE_KEY", d.at("update.pk8"))
-            .env("NEXUS_MANAGEMENT_TOKEN", "test-token-123")
-            .env("NEXUS_RUNTIME_STATE_PATH", d.at("state.json"))
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .unwrap(),
-    );
-    let until = |what: &str, ok: &dyn Fn() -> Option<serde_json::Value>| {
-        let end = std::time::Instant::now() + std::time::Duration::from_secs(120);
-        loop {
-            if let Some(v) = ok() {
-                return v;
-            }
-            assert!(
-                std::time::Instant::now() < end,
-                "waited too long for {what}"
-            );
-            std::thread::sleep(std::time::Duration::from_millis(200));
-        }
-    };
+    let (_server, port) = serve(&d);
     const LESSONS: &str = "/v1/nexus/training/lessons";
     let see = || http(port, Some("test-token-123"), "GET", LESSONS, "").map(|r| r.1);
     let set = |token, body: &str| http(port, token, "POST", LESSONS, body).unwrap();
@@ -589,4 +593,90 @@ fn the_server_gives_lessons_only_after_a_yes() {
     let after: serde_json::Value =
         serde_json::from_slice(&std::fs::read(d.at("auto.json")).unwrap()).unwrap();
     assert_eq!(after, v);
+}
+
+/// LTS-8 in the real server: orders for other machines need the token, a release needs a yes, and no answer names a file.
+#[test]
+fn the_server_takes_orders_for_other_machines() {
+    let d = Dir::new("orders");
+    let (_server, port) = serve(&d);
+    const ORDERS: &str = "/v1/nexus/training/orders";
+    let token = Some("test-token-123");
+    let see = || http(port, token, "GET", ORDERS, "").map(|r| r.1);
+    let post =
+        |body: serde_json::Value| http(port, token, "POST", ORDERS, &body.to_string()).unwrap();
+    let first = until("the server", &see);
+    assert_eq!(
+        (&first["available"], &first["own_key"], &first["orders"]),
+        (&json!(true), &json!(null), &json!([]))
+    );
+    assert_eq!(http(port, None, "GET", ORDERS, "").unwrap().0, 401);
+    let key = json!({"op": "key"});
+    assert_eq!(
+        http(port, None, "POST", ORDERS, &key.to_string())
+            .unwrap()
+            .0,
+        401
+    );
+    assert!(!d.at("orders").exists());
+    let key = post(key).1["own_key"].as_str().unwrap().to_string();
+    assert_eq!(key.len(), 64);
+
+    let form = |data: &str| {
+        json!({"op": "order", "name": "Sums", "model": "student", "data": d.at(data), "steps": 10,
+            "heldout": d.at("heldout.jsonl"), "placement": "trusted", "providers": ["ab".repeat(32)]})
+    };
+    for bad in [
+        json!({}),
+        json!({"op": "pay"}),
+        json!({"op": "key", "ledger": "/x"}),
+        json!({"op": "forget", "job_cid": "../../limits"}),
+    ] {
+        let code = post(bad.clone()).0;
+        assert!((400..500).contains(&code), "{bad}: {code}");
+    }
+    // The outcome of a task, once it has one.
+    let ended = |v: serde_json::Value| {
+        let path = format!("/v1/nexus/tasks/{}", v["task"].as_str().unwrap());
+        until("the task", &|| {
+            let v = http(port, token, "GET", &path, "")?.1;
+            (!v.to_string().contains("\"running\"")).then_some(v)
+        })
+        .to_string()
+    };
+    // SECURITY: a wrong file is not named in the answer (CWE-209).
+    let (code, v) = post(form("missing.jsonl"));
+    assert_eq!(code, 202);
+    let said = ended(v);
+    assert!(!said.contains("missing.jsonl"), "{said}");
+    assert_eq!(see().unwrap()["orders"], json!([]));
+
+    ended(post(form("train.jsonl")).1);
+    let all = see().unwrap();
+    let order = &all["orders"][0];
+    assert_eq!(
+        (&order["name"], &order["state"]),
+        (&json!("Sums"), &json!("waiting")),
+        "{all}"
+    );
+    assert!(!all.to_string().contains("train.jsonl"), "{all}");
+    let job = order["job_cid"].as_str().unwrap();
+    let release = |more: serde_json::Value| {
+        let mut v = json!({"op": "release", "job_cid": job, "claim_cid": job});
+        v.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        let (code, v) = post(v);
+        assert_eq!(code, 422, "{v}");
+        v["error"].as_str().unwrap().to_string()
+    };
+    assert_eq!(release(json!({})), "release_needs_yes");
+    assert_eq!(release(json!({"confirmed": true})), "no_claim_holds");
+    assert_eq!(
+        release(json!({"confirmed": true, "job_cid": "x"})),
+        "no_such_order"
+    );
+    assert_eq!(post(json!({"op": "forget", "job_cid": job})).0, 200);
+    assert_eq!(see().unwrap()["orders"], json!([]));
+    assert!(d.at("train.jsonl").exists());
 }

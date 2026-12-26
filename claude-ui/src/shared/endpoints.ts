@@ -113,6 +113,9 @@ function pick(o: Record<string, unknown>, keys: readonly string[]): Record<strin
   return out;
 }
 
+/** Route of the LoRA jobs for other machines (LTS-8). */
+const LORA_ORDERS_PATH = "/v1/nexus/training/orders";
+
 /** Fields of a governor "what if" sample that cannot change stored settings (see `governorEvaluate`). */
 export const GOVERNOR_SAMPLE_KEYS = ["observed_cpu_pct", "observed_gpu_pct", "observed_ram_mb", "prompt", "turn_nonce", "connected_peer_count"] as const;
 
@@ -747,6 +750,18 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // models, row files, limits and folders stay in the person's file (CWE-22, CWE-915, NIST AC-6). A sensitive action.
   lessonsGet: () => ({ method: "GET", path: "/v1/nexus/training/lessons" }),
   lessonsSet: (b) => ({ method: "POST", path: "/v1/nexus/training/lessons", body: pick(obj(b), ["level", "run"]) }),
+  // LoRA jobs for other machines (LTS-8). SECURITY: `op` is fixed per action and comes first, so a body can never turn
+  // one action into another (CWE-915); all that sign, send, check or remove are sensitive actions (NIST AC-3, AC-4).
+  loraOrders: () => ({ method: "GET", path: LORA_ORDERS_PATH }),
+  loraOrderKey: () => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "key" } }),
+  loraOrderNew: (b) => ({
+    method: "POST",
+    path: LORA_ORDERS_PATH,
+    body: { op: "order", ...pick(obj(b), ["name", "model", "data", "heldout", "placement", "providers", "public", "rank", "alpha", "lr", "steps", "batch", "max_hours", "valid_days", "price_cap"]) },
+  }),
+  loraOrderRelease: (b) => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "release", ...pick(obj(b), ["job_cid", "claim_cid", "confirmed"]) } }),
+  loraOrderCheck: (b) => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "check", ...pick(obj(b), ["job_cid", "answers", "max_resident_mb"]) } }),
+  loraOrderForget: (b) => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "forget", ...pick(obj(b), ["job_cid"]) } }),
   generationsGet: () => ({ method: "GET", path: "/v1/nexus/adapters/generations" }),
   generationsSet: (b) => {
     const o = obj(b);

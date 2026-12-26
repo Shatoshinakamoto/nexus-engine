@@ -316,7 +316,7 @@ fn next_day(now: i64) -> i64 {
 }
 
 /// An error text for the window: the step's own fixed texts, or one word when the text could hold a path.
-fn public(e: &str) -> String {
+pub(crate) fn public(e: &str) -> String {
     // SECURITY: a file name of the person never leaves through the status route (CWE-200, CWE-209).
     let plain = e.len() <= 160
         && e.chars()
@@ -359,7 +359,7 @@ fn view(t: &Tick, at: i64, stored: Option<Result<(String, String), String>>) -> 
 /// # Security
 /// The store runs the full update verifier against the model file and applies the growth limits (CWE-345, CWE-400). The
 /// person switches the adapter on, never this program (NIST AC-3).
-fn store_generation(
+pub(crate) fn store_generation(
     models_dir: &Path,
     student: &Path,
     adapter: &Path,

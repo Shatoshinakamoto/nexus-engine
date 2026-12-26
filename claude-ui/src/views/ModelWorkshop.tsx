@@ -36,8 +36,10 @@
 import { BigModelTools } from "../components/BigModelTools";
 import { AdapterGenerations } from "../components/NetworkTraining";
 import { LessonsCard } from "../components/Lessons";
+import { LoraOrderForm, LoraOrderList, TrainPlaceChoice } from "../components/LoraOrders";
 import { dpLabel, loraDpFields } from "../lib/networkTraining";
 import { powerText, waitingText } from "../lib/passiveTraining";
+import type { TrainPlace } from "../lib/loraOrders";
 import { UpdatePackaging } from "../components/UpdatePackaging";
 import { CategoryDatabase } from "../components/CategoryDatabase";
 import { NxdbStores } from "../components/NxdbStores";
@@ -727,6 +729,9 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   const [inspect, setInspect] = useState<Record<string, unknown> | null>(null);
   const [adapters, setAdapters] = useState<{ model: string; adapter: string | null }[]>([]);
   const job = useJobPoll(jobId);
+  // LTS-8: who trains. Every start of the window begins with this computer; `orders` reloads the list of jobs.
+  const [place, setPlace] = useState<TrainPlace>("local");
+  const [orders, setOrders] = useState(0);
   const chosen = model || nexus[0]?.path || "";
   const ROLES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"];
 
@@ -819,75 +824,82 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   return (
     <Card title="Train LoRA" subtitle="Train a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
       {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to train.</Callout> : null}
-      <div className="grid cols-2">
-        <Field label="Model (.nexus)" hint={nexus.length ? "Models found in your model folders" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
-          <Select aria-label="LoRA model" value={chosen} onChange={(e) => setModel(e.target.value)} options={nexus.map((m) => ({ value: m.path, label: m.name }))} />
-        </Field>
-        <Field label="Output name" hint="The adapter file's name (.nxu)">
-          <Input aria-label="LoRA output name" value={output} onChange={(e) => setOutput(e.target.value)} />
-        </Field>
-        <Field label="Training data (.jsonl)" hint={'Full path; one {"prompt": "…", "answer": "…"} per line, at most 16 MiB'}>
-          <PathPicker ariaLabel="LoRA training data" placeholder="/home/you/data/train.jsonl" value={data} onChange={setData} />
-        </Field>
-        <Field label="Held-out data (.jsonl, optional)" hint="Its loss is measured before and after; the adapter is kept only if it does not get worse">
-          <PathPicker ariaLabel="LoRA held-out data" placeholder="/home/you/data/eval.jsonl" value={evalPath} onChange={setEvalPath} />
-        </Field>
-        <Field label="Rank" hint="1-64; higher learns more and is larger">
-          <Input aria-label="LoRA rank" value={rank} onChange={(e) => setRank(e.target.value)} />
-        </Field>
-        <Field label="Alpha" hint="Strength of the adapter (alpha / rank)">
-          <Input aria-label="LoRA alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
-        </Field>
-        <Field label="Learning rate" hint="Too high a rate makes a change the verifier refuses">
-          <Input aria-label="LoRA learning rate" value={lr} onChange={(e) => setLr(e.target.value)} />
-        </Field>
-        <Field label="Steps and batch" hint="Training steps (1-100,000) and examples per step (1-64)">
-          <div className="row" style={{ gap: 8 }}>
-            <Input aria-label="LoRA steps" value={steps} onChange={(e) => setSteps(e.target.value)} />
-            <Input aria-label="LoRA batch" value={batch} onChange={(e) => setBatch(e.target.value)} />
+      <TrainPlaceChoice value={place} onChange={setPlace} />
+      {place !== "local" && runtimeUp ? <LoraOrderForm place={place} onOrdered={() => setOrders((n) => n + 1)} /> : null}
+      {runtimeUp ? <LoraOrderList place={place} version={orders} /> : null}
+      {place === "local" ? (
+        <>
+          <div className="grid cols-2">
+            <Field label="Model (.nexus)" hint={nexus.length ? "Models found in your model folders" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
+              <Select aria-label="LoRA model" value={chosen} onChange={(e) => setModel(e.target.value)} options={nexus.map((m) => ({ value: m.path, label: m.name }))} />
+            </Field>
+            <Field label="Output name" hint="The adapter file's name (.nxu)">
+              <Input aria-label="LoRA output name" value={output} onChange={(e) => setOutput(e.target.value)} />
+            </Field>
+            <Field label="Training data (.jsonl)" hint={'Full path; one {"prompt": "…", "answer": "…"} per line, at most 16 MiB'}>
+              <PathPicker ariaLabel="LoRA training data" placeholder="/home/you/data/train.jsonl" value={data} onChange={setData} />
+            </Field>
+            <Field label="Held-out data (.jsonl, optional)" hint="Its loss is measured before and after; the adapter is kept only if it does not get worse">
+              <PathPicker ariaLabel="LoRA held-out data" placeholder="/home/you/data/eval.jsonl" value={evalPath} onChange={setEvalPath} />
+            </Field>
+            <Field label="Rank" hint="1-64; higher learns more and is larger">
+              <Input aria-label="LoRA rank" value={rank} onChange={(e) => setRank(e.target.value)} />
+            </Field>
+            <Field label="Alpha" hint="Strength of the adapter (alpha / rank)">
+              <Input aria-label="LoRA alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
+            </Field>
+            <Field label="Learning rate" hint="Too high a rate makes a change the verifier refuses">
+              <Input aria-label="LoRA learning rate" value={lr} onChange={(e) => setLr(e.target.value)} />
+            </Field>
+            <Field label="Steps and batch" hint="Training steps (1-100,000) and examples per step (1-64)">
+              <div className="row" style={{ gap: 8 }}>
+                <Input aria-label="LoRA steps" value={steps} onChange={(e) => setSteps(e.target.value)} />
+                <Input aria-label="LoRA batch" value={batch} onChange={(e) => setBatch(e.target.value)} />
+              </div>
+            </Field>
+            <Field label="Memory budget (MiB, optional)" hint="Above it the base is trained one layer at a time (slice-swept); refused if even one layer does not fit">
+              <Input aria-label="LoRA memory budget" placeholder="no limit" value={maxMb} onChange={(e) => setMaxMb(e.target.value)} />
+            </Field>
+            <Field label="Adapter precision and lifetime" hint="Export precision; hours the signed update stays valid (1-720)">
+              <div className="row" style={{ gap: 8 }}>
+                <Select aria-label="LoRA export precision" value={dtype} onChange={(e) => setDtype(e.target.value)} options={[{ value: "bf16", label: "bf16" }, { value: "f16", label: "f16" }, { value: "f32", label: "f32" }]} />
+                <Input aria-label="LoRA lifetime hours" value={lifetime} onChange={(e) => setLifetime(e.target.value)} />
+              </div>
+            </Field>
           </div>
-        </Field>
-        <Field label="Memory budget (MiB, optional)" hint="Above it the base is trained one layer at a time (slice-swept); refused if even one layer does not fit">
-          <Input aria-label="LoRA memory budget" placeholder="no limit" value={maxMb} onChange={(e) => setMaxMb(e.target.value)} />
-        </Field>
-        <Field label="Adapter precision and lifetime" hint="Export precision; hours the signed update stays valid (1-720)">
-          <div className="row" style={{ gap: 8 }}>
-            <Select aria-label="LoRA export precision" value={dtype} onChange={(e) => setDtype(e.target.value)} options={[{ value: "bf16", label: "bf16" }, { value: "f16", label: "f16" }, { value: "f32", label: "f32" }]} />
-            <Input aria-label="LoRA lifetime hours" value={lifetime} onChange={(e) => setLifetime(e.target.value)} />
+          <div className="row" style={{ gap: 8, alignItems: "center" }}>
+            <Switch checked={sweep} onChange={setSweep} label="Slice-swept training" />
+            <span className="small">Slice-swept training: hold one layer in memory at a time (slower, much less memory)</span>
           </div>
-        </Field>
-      </div>
-      <div className="row" style={{ gap: 8, alignItems: "center" }}>
-        <Switch checked={sweep} onChange={setSweep} label="Slice-swept training" />
-        <span className="small">Slice-swept training: hold one layer in memory at a time (slower, much less memory)</span>
-      </div>
-      <div className="row" style={{ gap: 8, alignItems: "center" }}>
-        <Switch checked={dpOn} onChange={setDpOn} label="Differential privacy" />
-        <span className="small">Train with differential privacy: each example is clipped and noise is added, so the adapter reveals little about any one row; the signed update states its ε</span>
-      </div>
-      {dpOn ? (
-        <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, δ (below 1 / number of rows), and the privacy budget: ε of every DP run on the same data file together (default 8); a run that would pass it is refused. This protects single rows, not a person with many rows, and an edited copy of the file starts a new budget. Batches are sampled at random, so the batch size is an average">
-          <div className="row" style={{ gap: 8 }}>
-            <Input aria-label="DP noise multiplier" value={dpNoise} onChange={(e) => setDpNoise(e.target.value)} />
-            <Input aria-label="DP clip norm" value={dpClip} onChange={(e) => setDpClip(e.target.value)} />
-            <Input aria-label="DP delta" value={dpDelta} onChange={(e) => setDpDelta(e.target.value)} />
-            <Input aria-label="DP privacy budget" value={dpBudget} onChange={(e) => setDpBudget(e.target.value)} />
+          <div className="row" style={{ gap: 8, alignItems: "center" }}>
+            <Switch checked={dpOn} onChange={setDpOn} label="Differential privacy" />
+            <span className="small">Train with differential privacy: each example is clipped and noise is added, so the adapter reveals little about any one row; the signed update states its ε</span>
           </div>
-        </Field>
+          {dpOn ? (
+            <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, δ (below 1 / number of rows), and the privacy budget: ε of every DP run on the same data file together (default 8); a run that would pass it is refused. This protects single rows, not a person with many rows, and an edited copy of the file starts a new budget. Batches are sampled at random, so the batch size is an average">
+              <div className="row" style={{ gap: 8 }}>
+                <Input aria-label="DP noise multiplier" value={dpNoise} onChange={(e) => setDpNoise(e.target.value)} />
+                <Input aria-label="DP clip norm" value={dpClip} onChange={(e) => setDpClip(e.target.value)} />
+                <Input aria-label="DP delta" value={dpDelta} onChange={(e) => setDpDelta(e.target.value)} />
+                <Input aria-label="DP privacy budget" value={dpBudget} onChange={(e) => setDpBudget(e.target.value)} />
+              </div>
+            </Field>
+          ) : null}
+          <Field label="Projections to adapt" hint="None ticked means all seven">
+            <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
+              {ROLES.map((r) => (
+                <label key={r} className="small">
+                  <input type="checkbox" aria-label={`Adapt ${r}`} checked={roles.includes(r)} onChange={() => setRoles((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]))} /> {r}
+                </label>
+              ))}
+            </div>
+          </Field>
+          {problem ? <span className="small muted">{problem}</span> : null}
+          <div className="row" style={{ gap: 8 }}>
+            <Button icon="play" busy={busy} disabled={!!problem || !runtimeUp} onClick={() => void start()}>Start training</Button>
+          </div>
+        </>
       ) : null}
-      <Field label="Projections to adapt" hint="None ticked means all seven">
-        <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
-          {ROLES.map((r) => (
-            <label key={r} className="small">
-              <input type="checkbox" aria-label={`Adapt ${r}`} checked={roles.includes(r)} onChange={() => setRoles((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]))} /> {r}
-            </label>
-          ))}
-        </div>
-      </Field>
-      {problem ? <span className="small muted">{problem}</span> : null}
-      <div className="row" style={{ gap: 8 }}>
-        <Button icon="play" busy={busy} disabled={!!problem || !runtimeUp} onClick={() => void start()}>Start training</Button>
-      </div>
       {jobId ? <JobStatus record={job.record} result={null} label="LoRA training" /> : null}
       {report ? (
         <div className="stack" style={{ gap: 6 }}>

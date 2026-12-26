@@ -1174,6 +1174,62 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 button,
             )
         }
+        // LTS-8: LoRA jobs for other machines. SECURITY: every dialog says who can read the data (CWE-200, CWE-451).
+        "loraOrderNew" => {
+            let open = b.get("placement").and_then(Value::as_str) != Some("trusted");
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("name"), Some(&s("LoRA job"))), 80),
+                if open { "Offer this training to the whole network?" } else { "Ask the machines you trust to train this?" }.into(),
+                vec![
+                    if open {
+                        "Any machine may ask for this job, and the one that trains can read and keep your training file. Only go on when everybody may read it."
+                    } else {
+                        "The machine that trains can read your training file. Deleting it afterwards is a promise nobody can prove."
+                    }
+                    .into(),
+                    "This signs the job with your key and says how large the file is and who may train. The file itself stays here until you pick an offer and confirm again.".into(),
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                "Sign the job",
+            )
+        }
+        "loraOrderRelease" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("claim_cid"), None), 80),
+            "Send your training file to this machine?".into(),
+            vec![
+                "The file is encrypted for this one machine on the way there. The machine itself can read it: training needs the plain text.".into(),
+                "This cannot be taken back once the file is carried over. If another offer comes first by now, nothing is sent and you are asked again.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Send the file",
+        ),
+        "loraOrderCheck" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("job_cid"), None), 80),
+            "Check the returned adapter?".into(),
+            vec![
+                "Measures the adapter on this computer with your own held-out rows. It can use the processor for a long time; you can cancel it.".into(),
+                "The answer, accepted or rejected, is signed with your key and counts in that machine's record. An accepted adapter is stored switched off.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Start the check",
+        ),
+        "loraOrderForget" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("job_cid"), None), 80),
+            "Remove this LoRA job from the list?".into(),
+            vec![
+                "Deletes the job's files in the exchange folder: the job, the encrypted data and what came back. A machine that already has your data keeps it.".into(),
+                "Your own data files, an accepted adapter and the signed records stay.".into(),
+            ],
+            "Remove",
+        ),
         "catdbConfigSet" => {
             let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
             let auto = b.get("auto_bound").and_then(Value::as_bool).unwrap_or(false);
@@ -1849,6 +1905,27 @@ mod tests {
         for odd in [json!({}), json!({"level": "off"}), json!({"level": "network"}), json!({"run": "yes"})] {
             assert_eq!(ask(odd).title, "Turn off lessons between your models?");
         }
+    }
+
+    /// LTS-8: every dialog says who can read the data; `op` is never the body's (CWE-451, CWE-915).
+    #[test]
+    fn lora_order_dialogs_say_who_can_read_the_data() {
+        let ask = |action: &str, body: Value| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!(action)), Some(&body)).unwrap();
+            describe_runtime(action, &call)
+        };
+        let r = ask("loraOrderNew", json!({"name": "a", "placement": "open", "op": "forget", "seed": 1}));
+        assert_eq!(r.body["body"], json!({"op": "order", "name": "a", "placement": "open"}));
+        assert!(r.title.contains("whole network") && r.detail[0].contains("everybody may read it"));
+        // Anything but "trusted" gets the stricter warning.
+        assert_eq!(ask("loraOrderNew", json!({})).title, r.title);
+        let r = ask("loraOrderNew", json!({"placement": "trusted"}));
+        assert!(r.title.contains("you trust") && r.detail[0].contains("can read your training file"));
+        let r = ask("loraOrderRelease", json!({"job_cid": "j", "claim_cid": "bafkclaim", "confirmed": true, "data": "/etc"}));
+        assert!(r.target.contains("bafkclaim") && r.detail[0].contains("can read it"));
+        assert_eq!(r.body["body"], json!({"op": "release", "job_cid": "j", "claim_cid": "bafkclaim", "confirmed": true}));
+        assert!(ask("loraOrderCheck", json!({"job_cid": "j"})).detail[1].contains("signed with your key"));
+        assert!(ask("loraOrderForget", json!({"job_cid": "j"})).detail[0].contains("already has your data"));
     }
 
     #[test]

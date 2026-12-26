@@ -174,6 +174,17 @@ fn pick_keys(o: &Map<String, Value>, keys: &[&str]) -> Map<String, Value> {
     picked
 }
 
+/// Route of the LoRA jobs for other machines (LTS-8).
+const LORA_ORDERS_PATH: &str = "/v1/nexus/training/orders";
+
+/// One change to the LoRA jobs: the fixed `op`, then the allowed keys of the body.
+fn lora_order(op: &str, o: &Map<String, Value>, keys: &[&str]) -> EndpointCall {
+    let mut body = Map::new();
+    body.insert("op".into(), Value::from(op));
+    body.extend(pick_keys(o, keys));
+    EndpointCall::post(LORA_ORDERS_PATH, Value::Object(body))
+}
+
 /// Most stores the runtime keeps (`MAX_STORES` in crates/nexus-runtime/src/nxdb_routes.rs).
 const NXDB_MAX_STORES: usize = 64;
 
@@ -953,6 +964,18 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // else: models, row files, limits and folders stay in the person's file (CWE-22, CWE-915, NIST AC-6).
         "lessonsGet" => EndpointCall::get("/v1/nexus/training/lessons"),
         "lessonsSet" => EndpointCall::post("/v1/nexus/training/lessons", Value::Object(pick_keys(&o, &["level", "run"]))),
+        // LoRA jobs for other machines (LTS-8). SECURITY: `op` is fixed per action, so a body can never turn one action
+        // into another (CWE-915); what signs, sends, checks or removes is a sensitive action (NIST AC-3, AC-4).
+        "loraOrders" => EndpointCall::get(LORA_ORDERS_PATH),
+        "loraOrderKey" => lora_order("key", &o, &[]),
+        "loraOrderNew" => lora_order(
+            "order",
+            &o,
+            &["name", "model", "data", "heldout", "placement", "providers", "public", "rank", "alpha", "lr", "steps", "batch", "max_hours", "valid_days", "price_cap"],
+        ),
+        "loraOrderRelease" => lora_order("release", &o, &["job_cid", "claim_cid", "confirmed"]),
+        "loraOrderCheck" => lora_order("check", &o, &["job_cid", "answers", "max_resident_mb"]),
+        "loraOrderForget" => lora_order("forget", &o, &["job_cid"]),
         "generationsGet" => EndpointCall::get("/v1/nexus/adapters/generations"),
         "generationsSet" => {
             // SECURITY: allow-list of actions (CWE-20); the same list as GENERATION_ACTIONS in endpoints.ts.

@@ -33,7 +33,7 @@ use nexus_distil::effect::{self, audit_effect};
 use nexus_distil::handover;
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
-use nexus_distil::offers::{Chosen, Offers, Refused, Rules};
+use nexus_distil::offers::{Offers, Parcel, Rules};
 use nexus_distil::overlap::{overlapping, read_questions, Items};
 use nexus_distil::priority::{best_pilot, default_ladder};
 use nexus_distil::publish::{self, Listing, LEAK_WARNING};
@@ -764,20 +764,19 @@ fn data_seal(a: &Args) -> Out {
     Ok(v)
 }
 
-/// The claims of providers for the job in the first argument, judged by the requester's rules.
+/// The job in the first argument, the claims of providers in the others, and the requester's rules.
 struct Offered {
     job: Vec<u8>,
-    chosen: Result<Chosen, String>,
-    refused: Vec<Refused>,
+    offers: Offers,
+    rules: Rules,
 }
 
-fn offered(a: &Args, store: &Store) -> Result<Offered, Failed> {
+fn offered(a: &Args) -> Result<Offered, Failed> {
     let (job_file, folders) = a.pos.split_first().ok_or(Failed::Usage)?;
     if folders.is_empty() {
         return Err(Failed::Usage);
     }
     let job = read_record(Path::new(job_file))?;
-    let entry = nexus_distil::record::open(&job, a.policy())?;
     let mut believed = a.keys("--believe")?;
     if let Some(dir) = a.get("--key-dir") {
         believed.insert(handover::key_hex(&keys::load(Path::new(dir), false)?.0));
@@ -792,24 +791,25 @@ fn offered(a: &Args, store: &Store) -> Result<Offered, Failed> {
         again: a.has("--again"),
     };
     let folders: Vec<PathBuf> = folders.iter().map(PathBuf::from).collect();
-    let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
-    let (chosen, refused) =
-        Offers::load(&folders, a.policy())?.choose(&entry, &store.ledger, &rules, now);
     Ok(Offered {
         job,
-        chosen,
-        refused,
+        offers: Offers::load(&folders, a.policy())?,
+        rules,
     })
 }
 
 /// Requester: who would get the data of a job, and why the others would not. Changes nothing.
 fn claims(a: &Args) -> Out {
-    let o = offered(a, &a.store()?)?;
-    let (pick, why) = match o.chosen {
+    let o = offered(a)?;
+    let store = a.store()?;
+    let entry = nexus_distil::record::open(&o.job, a.policy())?;
+    let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
+    let (chosen, refused) = o.offers.choose(&entry, &store.ledger, &o.rules, now);
+    let (pick, why) = match chosen {
         Ok(c) => (Some(c.pick), None),
         Err(e) => (None, Some(e)),
     };
-    Ok(json!({"pick": pick, "none_because": why, "refused": o.refused}))
+    Ok(json!({"pick": pick, "none_because": why, "refused": refused}))
 }
 
 /// Decides by a draw whether an accepted result is trained again on another machine, and signs that second job.
@@ -843,29 +843,25 @@ fn release(a: &Args) -> Out {
     if !a.has("--release-yes") {
         return Err("release_needs_yes".into());
     }
-    let mut store = a.store()?;
-    let o = offered(a, &store)?;
-    let c = o.chosen?;
+    let o = offered(a)?;
     let (ed, pq) = keys::load(dir, a.has("--pq"))?;
-    let r = handover::seal_file(
-        &o.job,
-        &c.statement,
-        Path::new(data),
-        Path::new(out),
-        &ed,
-        pq.as_ref(),
+    let sent = o.offers.release(
+        &Parcel {
+            job: &o.job,
+            agreed: None,
+            data: Path::new(data),
+            out: Path::new(out),
+        },
+        &mut a.store()?,
+        &o.rules,
+        (&ed, pq.as_ref()),
         &now_utc(),
         a.policy(),
     )?;
-    // The claim is what the provider's result must answer; `lora-accept` looks it up here.
-    if let Err(e) = store.import(&c.claim) {
-        let _ = std::fs::remove_file(out);
-        return Err(e.into());
-    }
-    let mut v = serde_json::to_value(r).map_err(|_| "encode_failed")?;
+    let mut v = serde_json::to_value(sent.receipt).map_err(|_| "encode_failed")?;
     v["package"] = json!(out);
-    v["pick"] = json!(c.pick);
-    v["refused"] = json!(o.refused);
+    v["pick"] = json!(sent.pick);
+    v["refused"] = json!(sent.refused);
     v["warning"] = json!(DATA_WARNING);
     Ok(v)
 }

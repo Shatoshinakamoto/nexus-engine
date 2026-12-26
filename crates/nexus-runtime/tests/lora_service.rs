@@ -1,7 +1,8 @@
 //! File: crates/nexus-runtime/tests/lora_service.rs
 //! Purpose: LTS-3, LTS-4 and LTS-7 end to end on a small synthetic model: a requester signs a job, a provider claims it,
 //! gets the sealed data, trains and signs the result, and the requester measures the adapter itself and accepts or rejects
-//! it. A second machine then repeats the training, and the two adapters are compared.
+//! it. A second machine then repeats the training, and the two adapters are compared. LTS-8: the same with the desktop's
+//! orders, where the files travel through one exchange folder.
 //! Inputs: a synthetic GGUF model and rows in private temp folders. Outputs: none kept.
 //! Security: checks NIST AC-3 / CWE-862 (switch, admitted requesters, the job's own rule), CWE-459 (plain data is gone after
 //! every end, also after a killed program), CWE-345 (swapped files, other settings, known held-out rows), CWE-400 (hours,
@@ -25,6 +26,7 @@ use nexus_ollama::synth::build_synthetic_transformer_gguf;
 use nexus_runtime::growth_limits::GrowthLimits;
 use nexus_runtime::lora_compare::{compare, CompareReport, Pair};
 use nexus_runtime::lora_job::{train_lora_job, LoraJobSettings};
+use nexus_runtime::lora_orders::{NewOrder, Orders};
 use nexus_runtime::lora_provider::{load_config, tick, ProviderConfig, Step};
 use nexus_runtime::lora_requester::{accept, AcceptReport, CheckSettings, Returned};
 use nexus_runtime::media_signing::SigningKey;
@@ -710,4 +712,194 @@ fn a_second_machine_shows_whether_the_first_trained_as_ordered() {
         (r.second.standing.accepted, r.second.standing.disputed),
         (0, 1)
     );
+}
+
+/// Copies what a provider wrote for `job` to where `p2pai train fetch` puts it.
+fn carry(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for f in std::fs::read_dir(from).unwrap() {
+        let f = f.unwrap();
+        std::fs::copy(f.path(), to.join(f.file_name())).unwrap();
+    }
+}
+
+/// Plan row LTS-8: the person orders, sees an offer, releases the data to that machine, and the answer is checked here.
+#[test]
+fn an_order_from_the_desktop_goes_to_another_machine_and_back() {
+    let w = World::new("order");
+    let dir = w.at("lora-orders");
+    let orders = Orders::new(Some(dir.clone()));
+    let state = |job: &str| {
+        let v = orders.status();
+        let list = v["orders"].as_array().unwrap().clone();
+        list.into_iter().find(|o| o["job_cid"] == job).unwrap()
+    };
+    // Looking makes nothing: no key, no folder.
+    assert_eq!(orders.status()["own_key"], Value::Null);
+    assert!(!dir.exists());
+
+    let path = |n: &str| w.at(n).display().to_string();
+    let form = || NewOrder {
+        name: "Colours".into(),
+        model: "base".into(),
+        data: path("data.jsonl"),
+        heldout: path("unseen.jsonl"),
+        placement: Placement::Open,
+        providers: vec![],
+        public: true,
+        rank: None,
+        alpha: None,
+        lr: Some(LR_NANO as f64 / 1e9),
+        steps: Some(STEPS),
+        batch: None,
+        max_hours: Some(1),
+        valid_days: None,
+        price_cap: None,
+    };
+    let refused = |edit: &dyn Fn(&mut NewOrder)| {
+        let mut n = form();
+        edit(&mut n);
+        orders.order(&n, &w.0).unwrap_err()
+    };
+    assert_eq!(
+        refused(&|n| n.public = false),
+        "say_that_the_data_is_public"
+    );
+    assert_eq!(
+        refused(&|n| n.placement = Placement::Trusted),
+        "name_the_machines"
+    );
+    assert_eq!(
+        refused(&|n| n.placement = Placement::Local),
+        "local_jobs_train_here"
+    );
+    assert_eq!(refused(&|n| n.heldout = n.data.clone()), "heldout_was_sent");
+    assert_eq!(refused(&|n| n.lr = Some(-1.0)), "bad_settings");
+    assert_eq!(refused(&|n| n.model = "../base".into()), "no_such_model");
+    assert_eq!(refused(&|n| n.name = "a\nb".into()), "bad_name");
+    let wrong_key = |n: &mut NewOrder| {
+        (n.placement, n.providers) = (Placement::Trusted, vec!["xyz".into()]);
+    };
+    assert_eq!(refused(&wrong_key), "bad_providers");
+    assert!(!dir.exists(), "a refused order leaves nothing");
+
+    let me = orders.key(true).unwrap().unwrap();
+    let job = orders.order(&form(), &w.0).unwrap();
+    let s = state(&job);
+    assert_eq!((&s["state"], &s["rows"]), (&json!("waiting"), &json!(12)));
+    let (out, back) = (dir.join("exchange/out"), dir.join("exchange/in").join(&job));
+    assert_eq!(orders.release(&job, "x").unwrap_err(), "no_claim_holds");
+
+    // Another machine takes the job from its inbox and claims it.
+    let c = w.provider(|v| v["requesters"] = json!([me]));
+    let name = format!("{job}.json");
+    std::fs::copy(out.join(&name), w.at("inbox").join(&name)).unwrap();
+    assert_eq!(w.step(&c).state, "claimed");
+    let theirs = w.at("outbox").join(&job);
+    carry(&theirs, &back.join("first"));
+    let s = state(&job);
+    assert_eq!(s["state"], "offers");
+    let claim = s["offers"]["pick"]["claim_cid"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // The yes counts for the machine that was shown, and for one machine only.
+    assert_eq!(orders.release(&job, "x").unwrap_err(), "choice_changed");
+    assert!(!out.join(format!("{job}.nxl")).exists());
+    assert_eq!(orders.release("../x", &claim).unwrap_err(), "no_such_order");
+    orders.release(&job, &claim).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(out.join(format!("{job}.claim"))).unwrap(),
+        claim
+    );
+    assert_eq!(state(&job)["state"], "sent");
+    assert_eq!(orders.release(&job, &claim).unwrap_err(), "already_sent");
+    let check = || {
+        let s = CheckSettings {
+            answers: 2,
+            max_new: 8,
+            max_resident_mb: None,
+            pq: false,
+        };
+        orders.check(&job, &s, &w.0, &free(), &|| None)
+    };
+    assert_eq!(check().unwrap_err(), "nothing_came_back");
+
+    let name = format!("{job}.nxl");
+    std::fs::copy(out.join(&name), w.at("inbox").join(&name)).unwrap();
+    assert_eq!(w.step(&c).state, "kept");
+    // The record arrives before the files it names: not an answer yet.
+    let first = back.join("first");
+    std::fs::copy(theirs.join("result.json"), first.join("result.json")).unwrap();
+    assert_eq!(state(&job)["state"], "sent");
+    carry(&theirs, &first);
+    assert_eq!(state(&job)["state"], "returned");
+
+    let v = check().unwrap();
+    assert_eq!(v["state"], "accepted", "{v}");
+    assert_eq!(v["generation"]["model"], "base", "{v}");
+    assert!(
+        !v.to_string().contains("lora-orders"),
+        "no path is shown: {v}"
+    );
+    assert_eq!(state(&job)["state"], "accepted");
+    assert_eq!(check().unwrap_err(), "already_checked");
+    let verdict = std::fs::read(out.join(format!("{job}.verdict.json"))).unwrap();
+    let verdict = open(&verdict, Default::default()).unwrap();
+    assert!(verdict.key == me && matches!(verdict.body, Body::Verdict(v) if v.accepted));
+
+    // Forgetting clears the exchange, and keeps what the person paid for and what was signed.
+    orders.forget(&job).unwrap();
+    assert_eq!(orders.status()["orders"], json!([]));
+    assert!(!back.exists() && !out.join(format!("{job}.nxl")).exists());
+    assert!(dir.join("adapters").join(format!("{job}.nxu")).exists());
+    assert!(dir.join("ledger").join(format!("{job}.json")).exists());
+    assert!(w.at("data.jsonl").exists());
+}
+
+/// A machine that got the data and never answers does not hold the job for ever.
+#[test]
+fn a_job_for_a_silent_machine_can_go_to_the_next_one() {
+    let w = World::new("silent");
+    let orders = Orders::new(Some(w.at("lora-orders")));
+    let me = orders.key(true).unwrap().unwrap();
+    let c = w.provider(|v| v["requesters"] = json!([me]));
+    assert_eq!(w.step(&c).state, "nothing_to_do");
+    let theirs = key_hex(&keys::load(&w.at("pkeys"), false).unwrap().0);
+    let path = |n: &str| w.at(n).display().to_string();
+    let n: NewOrder = serde_json::from_value(json!({
+        "name": "Quiet", "model": "base", "data": path("data.jsonl"), "heldout": path("unseen.jsonl"),
+        "placement": "trusted", "providers": [format!(" {theirs} ")], "steps": STEPS, "max_hours": 1,
+    }))
+    .unwrap();
+    let job = orders.order(&n, &w.0).unwrap();
+    let out = w.at("lora-orders/exchange/out");
+    let name = format!("{job}.json");
+    std::fs::copy(out.join(&name), w.at("inbox").join(&name)).unwrap();
+    assert_eq!(w.step(&c).state, "claimed");
+    carry(
+        &w.at("outbox").join(&job),
+        &w.at("lora-orders/exchange/in").join(&job),
+    );
+    let claim = || {
+        let s = orders.status()["orders"][0].clone();
+        assert_eq!(s["state"], "offers", "{s}");
+        s["offers"]["pick"]["claim_cid"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    orders.release(&job, &claim()).unwrap();
+    assert_eq!(orders.release(&job, "x").unwrap_err(), "already_sent");
+
+    // Its hours are over: the offers are shown again, and the old package goes when a new one is made.
+    let note = w.at("lora-orders/orders").join(format!("{job}.json"));
+    let mut v: Value = serde_json::from_slice(&std::fs::read(&note).unwrap()).unwrap();
+    v["sent"]["late_after"] = 0.into();
+    std::fs::write(&note, v.to_string()).unwrap();
+    let package = out.join(format!("{job}.nxl"));
+    let old = std::fs::read(&package).unwrap();
+    orders.release(&job, &claim()).unwrap();
+    assert_ne!(std::fs::read(&package).unwrap(), old);
 }
