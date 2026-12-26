@@ -250,7 +250,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 221] = [
+pub const RUNTIME_ACTIONS: [&str; 222] = [
     "health",
     "models",
     "safeguardsGet",
@@ -454,6 +454,8 @@ pub const RUNTIME_ACTIONS: [&str; 221] = [
     "mediaConsentAdd",
     "mediaConsentRevoke",
     "ocrRead",
+    // UIX-38: does a file from this computer carry an AI-generated mark?
+    "verifyFile",
     "jobsList",
     "jobCancel",
     "jobResume",

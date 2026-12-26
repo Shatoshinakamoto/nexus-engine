@@ -96,7 +96,7 @@ person would miss are rows `UIX-13` to `UIX-23` and `UIX-38`.
 | UIX-35 | The same in ARTEX: tools, models, agent editor, tasks | ARTEX | The same; no code is shared, because its licence is AGPL-3.0 | [ ] built 2026-12-26, draft PR 2: settings, models, tools, agents, tasks |
 | UIX-36 | The same in the arena engine's page | arena-nexus-engine | The same | [ ] built 2026-12-26, draft PR 12 |
 | UIX-37 | The same in TandemForge: rooms, P2P node, workspaces, gateways, missions | tandemforge | Needs the owner's yes first: its rules allow changes only on `ui/modern-workbench` | [ ] |
-| UIX-38 | Routes that a person may miss and that no other row covers: runtime sessions, consent and provenance of media, parts of a combined model, voice turns, questions about pictures, run backends | nexus-engine | Each has a screen, or a reason in `docs/files/route-screens.md` | [ ] found by `UIX-26` |
+| UIX-38 | Routes that a person may miss and that no other row covers: runtime sessions, consent and provenance of media, parts of a combined model, voice turns, questions about pictures, run backends | nexus-engine | Each has a screen, or a reason in `docs/files/route-screens.md` | [ ] found by `UIX-26`; in part 2026-12-26: a file from outside is checked for its mark in Studio › Gallery ([page](../features/real-media-production.md)) |
 
 ## 5. Picture, workspace, role and conversion rows (checked against main `fcc34471`)
 

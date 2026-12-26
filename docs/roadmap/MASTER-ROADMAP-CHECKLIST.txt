@@ -1562,7 +1562,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] UIX-37 | The same in TandemForge: rooms, P2P node, workspaces, gateways, missions
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:98 | source-unchecked | independently-verified=no | status=[ ]
 [ ] UIX-38 | Routes that a person may miss and that no other row covers: runtime sessions, consent and provenance of media, parts of a combined model, voice turns, questions about pictures, run backends
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:99 | source-unchecked | independently-verified=no | status=[ ] found by `UIX-26`
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:99 | source-unchecked | independently-verified=no | status=[ ] found by `UIX-26`; in part 2026-12-26: a file from outside is checked for its mark in Studio › Gallery ([page](../features/real-media-production.md))
 [x] EMB-0 | This brainstorm and plan
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:235 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-1 | Screen atlas: structure/dHash states, privacy-safe names, action edges with reliability, Dijkstra routes, labels

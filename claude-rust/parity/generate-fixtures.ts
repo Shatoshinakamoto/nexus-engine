@@ -680,6 +680,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "mediaConsentAdd",
   "mediaConsentRevoke",
   "ocrRead",
+  "verifyFile",
   "jobsList",
   "jobCancel",
   "jobResume",
@@ -759,6 +760,7 @@ const POST_FREEZE_BODIES: unknown[] = [
   { id: "consent-00000000000000000000000000000001", subject: "Me", purpose: "p", granted_date: "2026-12-26", written: true, scope: "voice-cloning", revoked: true },
   { subject: "Me", written: "true" }, { gib: 1 }, { gib: 4096 }, { gib: 0 }, { gib: 4097 }, { gib: 1.5 }, { gib: "8" },
   { image: "AAAA", model: "trocr-base-printed", extra: 1 },
+  { data: "AAAA", path: "/etc/passwd" },
   // Lesson bodies (DST-7): a level, a lesson now, and keys that must be dropped (a folder, a limit).
   { level: "local", ledger: "/etc", max_minutes_per_day: 1440 }, { run: true, models: [{ path: "/x" }] },
   // LoRA order bodies (LTS-8): a job, a release and a check, with an `op` and keys that must be dropped.

@@ -20,8 +20,8 @@ export const PHOTO_TYPES = "image/png,image/jpeg,image/webp";
 export const MAX_PHOTO_BYTES = 40 * 1024 * 1024;
 /** Most base64 characters of a photo to change: with the words it stays inside one 256 KiB runtime call. */
 export const CHANGE_CHARS = 200_000;
-/** Most base64 characters of a scan to read (the shell gives this one action a larger limit). */
-export const SCAN_CHARS = 5_000_000;
+/** Most base64 characters of a scan to read: it stays inside the 4 MiB that the runtime takes for this route. */
+export const SCAN_CHARS = 4_000_000;
 
 /** A photo that is ready to send and to show. */
 export interface Photo {

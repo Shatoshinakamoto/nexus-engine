@@ -363,7 +363,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/production/components` | v1 nexus production component register |
 | `GET` | `/v1/nexus/production/signing-key` | Public half (Ed25519 key id and public key) of this installation's signing key; it signs the provenance marks of outputs made here. Not a C2PA certificate. Management route. |
 | `POST` | `/v1/nexus/production/verify-output` | Body `{"id":"out_..."}`: checks a stored output against its embedded mark, its sidecar and this installation's key; 410 when quarantined, 400 for a malformed id. |
-| `POST` | `/v1/nexus/production/verify-file` | Raw bytes of an exported WAV, PNG or text file (at most 2 MB): reports whether a provenance mark is embedded and whether its signature is valid. Empty body is refused. |
+| `POST` | `/v1/nexus/production/verify-file` | Raw bytes of an exported WAV, PNG or text file (at most 4 MiB): reports whether a provenance mark is embedded whether its signature is valid and whether it belongs to this content (`content_matches_mark`). Empty body is refused. |
 | `POST` | `/v1/nexus/production/components/decision` | v1 nexus production component decision |
 | `GET` | `/v1/nexus/tools/review` | v1 nexus tools review get |
 | `GET` | `/v1/nexus/tools/review/licence/:tool_id` | v1 nexus tools review licence |

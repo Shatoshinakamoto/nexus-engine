@@ -361,6 +361,9 @@ async function run(theme) {
   check(`[${theme}] Gallery shows a picture`, await shows(page.locator(".gallery img").first()));
   await axe(page, `[${theme}] Studio › Gallery`);
   if (shots) await page.screenshot({ path: join(out, `${theme}-gallery.png`) });
+  // UIX-38: a JPEG cannot hold the mark, so it is refused by its bytes, whatever its name says.
+  await page.getByLabel("File to check").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) });
+  check(`[${theme}] Gallery: a file that cannot hold the mark is not checked`, await shows(page.getByText("Only PNG, GIF and WAV files can hold the mark.", { exact: false })));
   for (const n of [0, 1]) await page.getByRole("checkbox", { name: /^Compare / }).nth(n).check();
   await page.getByRole("button", { name: "Compare (2 of 2)" }).click();
   check(`[${theme}] Gallery compares two pictures`, await shows(page.getByRole("dialog", { name: "Compare" }).locator("img").nth(1)));

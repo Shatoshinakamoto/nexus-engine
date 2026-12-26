@@ -286,10 +286,10 @@ pub fn sender_allowed(label: &str, url: &str, dev_origin: Option<&str>) -> bool 
 }
 
 /// The payload cap of one call: the method's own cap, or the larger one when the runtime action sends a document or a
-/// scan. SECURITY: only those two action names get the larger cap, and its body is measured again before it is sent (CWE-400).
+/// scan. SECURITY: only those three action names get the larger cap, and its body is measured again before it is sent (CWE-400).
 fn payload_cap(method: &str, payload: &Value) -> usize {
     let action = field(payload, "action").and_then(Value::as_str);
-    if method == "runtime.call" && matches!(action, Some("sweepRun" | "ocrRead")) {
+    if method == "runtime.call" && matches!(action, Some("sweepRun" | "ocrRead" | "verifyFile")) {
         MAX_IPC_PAYLOAD_BYTES
     } else {
         method_payload_bytes(method)
@@ -1056,7 +1056,7 @@ impl Bridge {
                     return Ok(json!({ "ok": false, "error": error, "code": "E_BAD_REQUEST" }));
                 }
             };
-        let body_cap = if table == Table::Runtime && (action == "sweepRun" || action == "ocrRead") {
+        let body_cap = if table == Table::Runtime && matches!(action, "sweepRun" | "ocrRead" | "verifyFile") {
             MAX_SWEEP_BODY_BYTES
         } else {
             MAX_BODY_BYTES
@@ -1128,6 +1128,19 @@ impl Bridge {
             self.add_proxy_token(&mut req).await;
         }
         req.body_max_bytes = body_cap;
+        if table == Table::Runtime && action == "verifyFile" {
+            // SECURITY: strict base64, decoded here and bounded by the call above; the runtime reads the mark and never
+            // stores the file (CWE-20, CWE-400). The window sends bytes the person picked, never a path (CWE-22).
+            use base64::Engine as _;
+            let data = call.body.as_ref().and_then(|b| b.get("data")).and_then(Value::as_str).unwrap_or_default();
+            match base64::engine::general_purpose::STANDARD.decode(data) {
+                Ok(bytes) if !bytes.is_empty() => {
+                    req.body = None;
+                    req.raw = Some(("application/octet-stream", bytes));
+                }
+                _ => return Ok(json!({ "ok": false, "error": "The file could not be read.", "code": "E_BAD_REQUEST" })),
+            }
+        }
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
         } else {
@@ -3130,6 +3143,25 @@ mod tests {
             assert_eq!(e.code, ErrorCode::TooLarge, "{method} {action}");
         }
         assert_eq!(s.http.sent.lock().unwrap().len(), 1, "refused calls send nothing");
+    }
+
+    /// UIX-38: a chosen file reaches the runtime as its exact bytes, and text that is no base64 is not sent.
+    #[tokio::test]
+    async fn uix38_a_file_is_sent_as_bytes_for_its_mark() {
+        let s = setup("bridge-verify-file", vec![(200, "application/json", "{\"signature\":\"no-mark\"}", vec![])]);
+        let call = |data: Value| json!({ "action": "verifyFile", "body": { "data": data } });
+        assert_eq!(s.ok("runtime.call", call(json!("iVBORw=="))).await["data"]["signature"], "no-mark");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(sent[0].path, "/v1/nexus/production/verify-file");
+            assert_eq!(sent[0].body, None);
+            assert_eq!(sent[0].raw, Some(("application/octet-stream", vec![0x89, b'P', b'N', b'G'])));
+        }
+        for bad in [json!(""), json!("not base64!"), json!(5), json!("../../etc/passwd")] {
+            assert_eq!(code(&s.ok("runtime.call", call(bad)).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(s.http.sent.lock().unwrap().len(), 1, "refused calls send nothing");
+        assert_eq!(s.asked(), 0);
     }
 
     /// The question names what changes against the setting in force; a network folder is refused without a question.

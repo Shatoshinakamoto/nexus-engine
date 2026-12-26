@@ -354,6 +354,7 @@ export const RUNTIME_ACTIONS = [
   "mediaConsentAdd",
   "mediaConsentRevoke",
   "ocrRead",
+  "verifyFile",
   "jobsList",
   "jobCancel",
   "jobResume",

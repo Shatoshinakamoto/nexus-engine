@@ -1011,6 +1011,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "mediaConsentRevoke" => EndpointCall::post("/v1/nexus/media/consent/revoke", Value::Object(pick_keys(&o, &["id", "date"]))),
         // UIX-23: the printed text of one picture.
         "ocrRead" => EndpointCall::post("/v1/nexus/ocr", Value::Object(pick_keys(&o, &["image", "model"]))),
+        // UIX-38: the shell sends the file as raw bytes, so only `data` counts (see crate::bridge).
+        "verifyFile" => EndpointCall::post("/v1/nexus/production/verify-file", Value::Object(pick_keys(&o, &["data"]))),
         "galleryItem" | "galleryVerify" | "galleryRemove" => {
             let id = units_lossy(&param(o.get("id"), ""));
             // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

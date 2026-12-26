@@ -1183,6 +1183,9 @@ export function createMockBridge(): Bridge {
       case "ocrRead":
         // Honest preview: no model runs here, so no text is made up.
         return { ok: false, error: "Pictures are read by the NEXUS runtime; start the desktop app with the runtime to read one.", status: 503, code: "E_UPSTREAM" };
+      case "verifyFile":
+        // Honest preview: the mark is checked by the runtime, so no result is made up.
+        return { ok: false, error: "The NEXUS runtime checks the mark; start the desktop app with the runtime to check a file.", status: 503, code: "E_UPSTREAM" };
       case "galleryList":
         return ok(studio.gallery());
       case "galleryItem":

@@ -8,6 +8,7 @@
  * Outputs: `musicStart` / `speechStart` / `imageStart` runtime tasks; audio through the speakers; the picture; the
  *          runtime's stored output record.
  * OGEC-14, UIX-14, UIX-15: the Image card is components/PictureMaker.tsx and the Gallery tab components/Gallery.tsx.
+ * UIX-38: components/FileMark.tsx looks for the AI-generated mark in a file from this computer.
  * UIX-23: components/PictureText.tsx reads the printed text of a photo or scan.
  * UIX-25: components/StudioModels.tsx gets the models this page needs.
  * Security:
@@ -26,6 +27,7 @@ import { Badge, Button, Card, Field, KeyValues, Page, Segmented, Tabs, TextArea 
 import { Gallery } from "../components/Gallery";
 import { NeedsService } from "../components/NeedsService";
 import { PictureMaker } from "../components/PictureMaker";
+import { FileMark } from "../components/FileMark";
 import { PictureText } from "../components/PictureText";
 import { StudioModels } from "../components/StudioModels";
 import { ComboInput, NumberInput } from "../components/pickers";
@@ -350,12 +352,15 @@ export function StudioView() {
         ]}
       />
       {tab === "gallery" ? (
-        <Gallery
-          onUse={(form) => {
-            setPreset((p) => ({ key: (p?.key ?? 0) + 1, form }));
-            setTab("create");
-          }}
-        />
+        <div className="stack">
+          <Gallery
+            onUse={(form) => {
+              setPreset((p) => ({ key: (p?.key ?? 0) + 1, form }));
+              setTab("create");
+            }}
+          />
+          <FileMark />
+        </div>
       ) : null}
       {/* Kept while the gallery is open, so a running clip or picture and the filled-in form are not lost. */}
       <div hidden={tab !== "create"}>

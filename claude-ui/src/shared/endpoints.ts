@@ -787,6 +787,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   mediaConsentRevoke: (b) => ({ method: "POST", path: "/v1/nexus/media/consent/revoke", body: pick(obj(b), ["id", "date"]) }),
   // UIX-23: the printed text of one picture; the runtime checks the picture and the model name.
   ocrRead: (b) => ({ method: "POST", path: "/v1/nexus/ocr", body: pick(obj(b), ["image", "model"]) }),
+  // UIX-38: the AI-generated mark of a file. The shell turns the base64 text into the raw bytes that the route takes.
+  verifyFile: (b) => ({ method: "POST", path: "/v1/nexus/production/verify-file", body: pick(obj(b), ["data"]) }),
   // UIX-13: the background jobs the window can list, stop and continue.
   jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),
   jobCancel: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/cancel`, body: {} }),

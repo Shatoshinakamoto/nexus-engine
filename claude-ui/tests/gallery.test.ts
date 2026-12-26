@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types.ts";
 import { workRows, workTitle } from "../src/lib/background.ts";
-import { MAX_MADE, NEW_PICTURE, forgetMade, isOutputId, madeWith, needsDetailed, originText, pictureBody, pictureProblem, readGallery, readItem, readOptions, rememberMade, type PictureForm } from "../src/lib/gallery.ts";
+import { MAX_MADE, MAX_MARK_BYTES, fileOrigin, markFileProblem, NEW_PICTURE, forgetMade, isOutputId, madeWith, needsDetailed, originText, pictureBody, pictureProblem, readGallery, readItem, readOptions, rememberMade, type PictureForm } from "../src/lib/gallery.ts";
 import { dueWords, everySeconds, everyWords, runWords, scheduleProblem } from "../src/lib/schedules.ts";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints.ts";
 
@@ -53,7 +53,7 @@ test("gallery answers: hostile entries are dropped and only real pictures are dr
   assert.deepEqual(readItem({ mime: "image/png", base64: "iVBORw0KGgo=" }), { kind: "picture", src: "data:image/png;base64,iVBORw0KGgo=" });
   assert.deepEqual(readItem({ mime: "text/plain", base64: btoa("<b>hi</b>") }), { kind: "text", text: "<b>hi</b>" });
   for (const id of ["out_0123456789ABCDEF", "out_1", "", null, "__proto__"]) assert.equal(isOutputId(id), false);
-  assert.equal(originText({ signature: "valid", made_by_this_installation: true }).tone, "ok");
+  assert.equal(originText({ signature: "valid", content_matches_mark: true, made_by_this_installation: true }).tone, "ok");
   for (const bad of [{ signature: "invalid:x" }, {}, null, { signature: "file-changed-after-storage" }]) assert.equal(originText(bad).tone, "danger");
 });
 
@@ -109,4 +109,20 @@ test("scheduled tasks: intervals, due times and how a run ended in words", () =>
   for (const bad of [{ task: " " }, { folder: "" }, { every: "soon" }, { maxSteps: 61 }]) assert.ok(scheduleProblem({ ...ok, ...bad }));
   const run = { at: 1, session: null, finished: true, steps: 2, unanswered: [], error: null };
   assert.deepEqual([runWords(run).tone, runWords({ ...run, unanswered: ["Run ls?"] }).text, runWords({ ...run, finished: false }).tone, runWords({ ...run, error: "no model" })], ["ok", "Done, but 1 question was answered no.", "warn", { tone: "danger", text: "no model" }]);
+});
+
+test("UIX-38: the mark of a file from outside is read honestly", () => {
+  const head = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+  for (const good of ["\x89PNG\r\n", "GIF89a", "RIFF...."]) assert.equal(markFileProblem(head(good), 100), null, good);
+  // The kind comes from the bytes: a JPEG would otherwise look like a file without a mark.
+  assert.match(markFileProblem(head("\xff\xd8\xff\xe0"), 100) ?? "", /JPEG/);
+  assert.match(markFileProblem(head("\x89PNG"), MAX_MARK_BYTES + 1) ?? "", /4 MB/);
+  assert.match(markFileProblem(head(""), 0) ?? "", /empty/);
+  assert.match(originText({ signature: "valid", content_matches_mark: false, made_by_this_installation: true }).text, /does not belong to this content/);
+  assert.equal(originText({ signature: "valid", made_by_this_installation: true }).tone, "warn", "an older runtime does not compare");
+  assert.match(fileOrigin({ signature: "no-mark" }).text, /does not say that a person made/);
+  assert.deepEqual(fileOrigin({ signature: "valid", content_matches_mark: true, made_by_this_installation: true, media: "image", model: "sd-turbo", created_utc: 5 }).facts, "image · sd-turbo");
+  assert.equal(fileOrigin({ signature: "valid", model: "x".repeat(999) }).facts?.length, 120);
+  for (const bad of [null, {}, { signature: ["no-mark"] }]) assert.equal(fileOrigin(bad).tone, "danger");
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "verifyFile", { data: "AAAA", path: "/etc/passwd" }), { method: "POST", path: "/v1/nexus/production/verify-file", body: { data: "AAAA" } });
 });

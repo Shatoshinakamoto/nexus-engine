@@ -229,11 +229,40 @@ export function bytesOf(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/** Files that can hold the mark of NEXUS, for the file window. */
+export const MARK_TYPES = "image/png,image/gif,audio/wav,audio/x-wav,.png,.gif,.wav";
+/** Largest file that the runtime checks. */
+export const MAX_MARK_BYTES = 4_000_000;
+
+/**
+ * What is wrong with a file before its mark is checked, or `null`. The kind is read from the first bytes and not from the
+ * name, because a file that cannot hold the mark would otherwise look as if it had none.
+ */
+export function markFileProblem(head: Uint8Array, size: number): string | null {
+  if (size === 0) return "That file is empty.";
+  if (size > MAX_MARK_BYTES) return "That file is larger than 4 MB. The runtime checks smaller files only.";
+  const starts = String.fromCharCode(...head.slice(0, 4));
+  if (starts !== "\x89PNG" && starts !== "GIF8" && starts !== "RIFF") return "Only PNG, GIF and WAV files can hold the mark. A picture that was saved again as JPEG or WebP has lost it.";
+  return null;
+}
+
+/** What the check of a file from outside found: the sentence of {@link originText}, and what the mark says. */
+export function fileOrigin(v: unknown): { tone: "ok" | "warn" | "danger"; text: string; facts: string | null } {
+  const o = obj(v);
+  // A missing mark says nothing: other programs write none, and a copy or a screenshot drops it.
+  if (o.signature === "no-mark") return { tone: "warn", text: "No mark of NEXUS was found. This does not say that a person made the file: other AI programs use other marks, and saving a file again removes them.", facts: null };
+  const facts = [str(o.media, 20), str(o.model, 120), str(o.created_utc, 40)].filter(Boolean).join(" · ");
+  return { ...originText(v), facts: facts || null };
+}
+
 /** What "Check where it came from" found, in one sentence. */
 export function originText(v: unknown): { tone: "ok" | "warn" | "danger"; text: string } {
   const o = obj(v);
   const sig = str(o.signature, 80);
   if (sig === "file-changed-after-storage") return { tone: "danger", text: "The file was changed after NEXUS stored it." };
+  // SECURITY: the signature covers the mark alone. A genuine mark can be copied into another file (CWE-345).
+  if (sig === "valid" && o.content_matches_mark === false) return { tone: "danger", text: "The mark is genuine, but it does not belong to this content. The file was changed, or the mark was copied from another file." };
+  if (sig === "valid" && o.content_matches_mark !== true) return { tone: "warn", text: "The mark is genuine, but the content could not be compared with it." };
   if (sig === "valid" && o.made_by_this_installation === true) return { tone: "ok", text: "Made by NEXUS on this computer. The AI-generated mark and its signature are intact." };
   if (sig === "valid") return { tone: "warn", text: "The mark is intact, but it was signed by another NEXUS installation." };
   if (sig === "unsigned") return { tone: "warn", text: "It carries an AI-generated mark without a signature, so the mark could have been added by anyone." };

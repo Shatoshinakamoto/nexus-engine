@@ -111,7 +111,7 @@ export function createStudioDemo() {
       if (o.media === "image") return { ok: true, output: o, mime: "image/png", base64: PICTURES[o.id] };
       return o.media === "text" ? { ok: true, output: o, mime: "text/plain", base64: btoa("A short demo text.") } : { ok: true, output: o, mime: "audio/wav", base64: TONE };
     },
-    verify: (id: unknown) => (find(id) ? { ok: true, mark_present: true, signature: "valid", made_by_this_installation: true } : null),
+    verify: (id: unknown) => (find(id) ? { ok: true, mark_present: true, signature: "valid", content_matches_mark: true, made_by_this_installation: true } : null),
     remove(id: unknown) {
       const o = find(id);
       outputs = outputs.filter((x) => x !== o);

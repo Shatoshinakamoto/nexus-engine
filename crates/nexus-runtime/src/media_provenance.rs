@@ -533,6 +533,105 @@ pub fn read_mark(bytes: &[u8]) -> Result<SyntheticMark, &'static str> {
     }
 }
 
+/// The parts of a file that marking added, as byte ranges in order, and whether a C2PA manifest is there as well.
+fn added_parts(bytes: &[u8]) -> Result<(Vec<std::ops::Range<usize>>, bool), &'static str> {
+    let (mut cut, mut c2pa) = (Vec::new(), false);
+    match sniff_format(bytes) {
+        Some(PayloadFormat::Png) => {
+            let mut pos = 8usize;
+            while let Some(head) = bytes.get(pos..pos + 8) {
+                let len = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
+                let end = pos.checked_add(12).and_then(|v| v.checked_add(len)).filter(|e| *e <= bytes.len());
+                let end = end.ok_or("png-chunk-runs-past-end")?;
+                let body = &bytes[pos + 8..end - 4];
+                let ours = &head[4..] == b"tEXt"
+                    && (body == b"AIGenerated\0true"
+                        || body.strip_prefix(PNG_KEYWORD.as_bytes()).is_some_and(|r| r.first() == Some(&0)));
+                let manifest = &head[4..] == b"caBX";
+                c2pa |= manifest;
+                if ours || manifest {
+                    cut.push(pos..end);
+                }
+                pos = end;
+            }
+        }
+        Some(PayloadFormat::Wav) => {
+            let (mut pos, mut after_mark) = (12usize, false);
+            while let Some(head) = bytes.get(pos..pos + 8) {
+                let len = u32::from_le_bytes([head[4], head[5], head[6], head[7]]) as usize;
+                let end = pos.checked_add(8).and_then(|v| v.checked_add(len)).filter(|e| *e <= bytes.len());
+                let end = (end.ok_or("wav-chunk-runs-past-end")? + len % 2).min(bytes.len());
+                let (mark, manifest) = (&head[..4] == WAV_CHUNK_ID, &head[..4] == b"C2PA");
+                c2pa |= manifest;
+                // The plain-language label is the LIST chunk right behind the mark; another LIST is the sound's own.
+                if mark || manifest || (after_mark && &head[..4] == b"LIST") {
+                    cut.push(pos..end);
+                }
+                after_mark = mark;
+                pos = end;
+            }
+        }
+        Some(PayloadFormat::Gif) => {
+            let (mut pos, mut after_mark) = (gif_prefix_len(bytes)?, false);
+            while bytes.get(pos) == Some(&0x21) {
+                let label = *bytes.get(pos + 1).ok_or("gif-truncated")?;
+                let mark = label == 0xFF && bytes.get(pos + 3..pos + 14) == Some(&GIF_APP_ID[..]);
+                let manifest = label == 0xFF && bytes.get(pos + 3..pos + 11) == Some(&b"C2PA_GIF"[..]);
+                let (_, end) = read_sub_blocks(bytes, pos + 2, false)?;
+                c2pa |= manifest;
+                if mark || manifest || (after_mark && label == 0xFE) {
+                    cut.push(pos..end);
+                }
+                after_mark = mark;
+                pos = end;
+            }
+        }
+        _ => {}
+    }
+    Ok((cut, c2pa))
+}
+
+/// Does `mark` belong to the content of this file? A signature covers the mark alone, and the mark names the SHA-256 of
+/// the content before it was marked; so the added parts are taken out and what is left is compared.
+/// @returns `Some(true)` or `Some(false)`; `None` when a C2PA manifest is in the file as well and the rest differs,
+/// because the manifest writer may have moved other bytes.
+/// Security: without this, a genuine mark copied into another picture counted as intact (CWE-345, CWE-354).
+pub fn content_matches(bytes: &[u8], mark: &SyntheticMark) -> Option<bool> {
+    // A file that cannot be taken apart is not the file that was marked.
+    let Ok((cut, c2pa)) = added_parts(bytes) else {
+        return Some(false);
+    };
+    let mut rest = Vec::with_capacity(bytes.len());
+    let mut from = 0;
+    for part in &cut {
+        rest.extend_from_slice(&bytes[from..part.start]);
+        from = part.end;
+    }
+    rest.extend_from_slice(&bytes[from..]);
+    let same = |b: &[u8]| sha256_hex(b) == mark.payload_sha256;
+    let mut ok = same(&rest);
+    if !ok && !cut.is_empty() && sniff_format(&rest) == Some(PayloadFormat::Wav) {
+        // Marking wrote the new length into the RIFF head, and filled an odd length up with one zero byte.
+        let mut tries = vec![rest.clone()];
+        if rest.last() == Some(&0) {
+            tries.push(rest[..rest.len() - 1].to_vec());
+        }
+        ok = tries.iter_mut().any(|t| {
+            let size = (t.len() - 8) as u32;
+            // Some encoders do not count the filling byte.
+            [size, size.saturating_sub(1)].iter().any(|n| {
+                t[4..8].copy_from_slice(&n.to_le_bytes());
+                same(t)
+            })
+        });
+    }
+    if ok || !c2pa {
+        Some(ok)
+    } else {
+        None
+    }
+}
+
 /// Checks a file against its sidecar: the digest of the file must equal the
 /// sidecar's `output_sha256`, and an embedded mark (when the sidecar says there
 /// is one) must equal the sidecar's mark.
@@ -625,6 +724,41 @@ mod tests {
         // The original data chunk is untouched and still first.
         assert!(m.bytes.windows(4).any(|x| x == b"data"));
         verify_sidecar(&m.bytes, &m.sidecar).unwrap();
+    }
+
+    /// UIX-38: a genuine mark in a file that it was not made for, or in a changed file, is told apart.
+    #[test]
+    fn a_mark_belongs_to_one_content_only() {
+        let mark = |b: &[u8]| mark_output(b, "image", "m", "", "t", "2026-12-26T00:00:00Z").unwrap();
+        // A sound with an odd number of bytes and without the filling byte: marking adds one.
+        let mut odd = tiny_wav();
+        odd.push(7);
+        for at in [4usize, 40] {
+            let n = u32::from_le_bytes(odd[at..at + 4].try_into().unwrap()) + 1;
+            odd[at..at + 4].copy_from_slice(&n.to_le_bytes());
+        }
+        let gif = b"GIF89a\x01\0\x01\0\0\0\0\x21\xFE\x02hi\0\x2C\0\0\0\0\x01\0\x01\0\0\x02\0\x3B".to_vec();
+        for payload in [tiny_png(), tiny_wav(), odd, gif] {
+            let m = mark(&payload);
+            assert_eq!(content_matches(&m.bytes, &m.mark), Some(true));
+            // One changed byte of the content: byte 44 is before the mark in PNG and WAV; in a GIF the mark is in front.
+            let at = if payload.starts_with(b"GIF") { m.bytes.len() - 3 } else { 44 };
+            let mut changed = m.bytes.clone();
+            changed[at] ^= 1;
+            assert_eq!(content_matches(&changed, &m.mark), Some(false));
+            assert_eq!(content_matches(&m.bytes[..m.bytes.len() - 1], &m.mark), Some(false), "cut off");
+        }
+        // The mark of one picture, copied into another one.
+        let mut other = tiny_png();
+        let iend = other.len() - 12;
+        other.splice(iend..iend, png_chunk(b"tIME", &[1; 7]));
+        let copied = embed_png(&other, &mark(&tiny_png()).mark).unwrap();
+        let read = read_mark(&copied).unwrap();
+        assert_eq!(content_matches(&copied, &read), Some(false));
+        // Text is not changed by marking.
+        let t = mark(b"hello");
+        assert_eq!(content_matches(b"hello", &t.mark), Some(true));
+        assert_eq!(content_matches(b"hallo", &t.mark), Some(false));
     }
 
     #[test]

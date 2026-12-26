@@ -471,6 +471,18 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // UIX-38: the raw bytes of a picture or sound. The 1 MiB of the family below refused most sounds.
+    // SECURITY: 4 MiB is the size every text route may take; the bytes are read for their mark and not stored (CWE-400).
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/production/verify-file",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Media,
+        body_limit_bytes: Some(LIMIT_TEXT_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     RoutePolicy {
         method: "ANY",
         path: "/v1/nexus/production/",
@@ -2217,6 +2229,9 @@ mod tests {
             assert!(limit > 3 * crate::sweep_exec::MAX_TOTAL_BYTES as u64);
             assert!(limit < LIMIT_MEDIA_BYTES);
         }
+        // UIX-38: a file to check may be 4 MiB; the other production routes keep 1 MiB.
+        assert_eq!(limit_for_request("POST", "/v1/nexus/production/verify-file").limit_bytes, Some(LIMIT_TEXT_BYTES));
+        assert_eq!(limit_for_request("POST", "/v1/nexus/production/verify-output").limit_bytes, Some(LIMIT_CONTROL_BYTES));
         // Unlisted GET paths have no body.
         assert_eq!(limit_for_request("GET", "/not/declared").limit_bytes, None);
         // The media upload carries the largest cap and streams.

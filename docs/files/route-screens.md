@@ -10,11 +10,11 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 
 | Reached | Routes |
 |---|---|
-| On a screen | 237 |
+| On a screen | 238 |
 | A screen uses another route for the same thing | 66 |
 | For other programs | 110 |
 | For developers | 112 |
-| Open: a screen is planned | 114 |
+| Open: a screen is planned | 113 |
 
 | Route | Service | Screen, or why there is none |
 |---|---|---|
@@ -526,7 +526,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/production/records` | runtime | ModelWorkshop, Models |
 | `POST /v1/nexus/production/safety-check` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `POST /v1/nexus/production/text` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/production/verify-file` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/verify-file` | runtime | Studio |
 | `POST /v1/nexus/production/verify-output` | runtime | Activity, Chat, Studio |
 | `POST /v1/nexus/public/catdb/:db/query` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/quorums` | runtime | Runtime |

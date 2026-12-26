@@ -520,6 +520,8 @@ fn verification_json(
             None => (None, "none", None),
         },
     };
+    // SECURITY: the signature covers the mark; this ties the mark to the content (CWE-345).
+    let content = mark.as_ref().and_then(|m| crate::media_provenance::content_matches(file_bytes, m));
     let ours = crate::media_signing::SigningKey::load_or_create(models_dir)
         .ok()
         .map(|k| k.public_key_hex());
@@ -543,6 +545,8 @@ fn verification_json(
         "created_utc": mark.as_ref().map(|m| m.created_utc.clone()),
         "payload_sha256": mark.as_ref().map(|m| m.payload_sha256.clone()),
         "signature": status,
+        // true | false | null (no mark, or a C2PA manifest that may have moved bytes)
+        "content_matches_mark": content,
         "key_id": key_id,
         "made_by_this_installation": trusted,
         "sidecar_matches_file": sidecar_ok,
@@ -589,7 +593,7 @@ pub async fn handle_verify_output(
 }
 
 /// `POST /v1/nexus/production/verify-file`: the raw bytes of an exported WAV, PNG or text file
-/// (at most 2 MB, the body limit) are checked for an embedded mark and its signature.
+/// (at most 4 MiB, crate::api_surface) are checked for an embedded mark and its signature.
 pub async fn handle_verify_file(
     State(state): State<Arc<RuntimeAppState>>,
     body: axum::body::Bytes,
@@ -922,6 +926,35 @@ mod tests {
             )
             .await;
         assert_eq!(code, 400);
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    /// UIX-38: over HTTP, larger than the 1 MiB of the other production routes: a marked sound, and its mark on another.
+    #[tokio::test]
+    async fn uix38_a_file_from_outside_is_checked_with_its_content() {
+        use crate::media_provenance::mark_output_signed;
+        let r = rig("verify_file", false).await;
+        let key = crate::media_signing::SigningKey::load_or_create(&r.dir).unwrap();
+        let wav = |v: u8| {
+            let data = vec![v; 1_500_000];
+            let mut w = b"RIFF".to_vec();
+            w.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+            w.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1F\0\0\x80\x3E\0\0\x02\0\x10\0data");
+            w.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            w.extend_from_slice(&data);
+            w
+        };
+        let made = mark_output_signed(&wav(1), "music", "m", "", "t", "2026-12-26T00:00:00Z", Some(&key)).unwrap();
+        let mut moved = made.bytes.clone();
+        moved[44..1_500_044].fill(2);
+        for (file, belongs) in [(made.bytes, true), (moved, false)] {
+            let a = r.client.post(format!("{}/v1/nexus/production/verify-file", r.base)).body(file).send().await.unwrap();
+            assert_eq!(a.status().as_u16(), 200);
+            let v: serde_json::Value = a.json().await.unwrap();
+            assert_eq!((v["signature"].as_str(), v["content_matches_mark"].as_bool()), (Some("valid"), Some(belongs)));
+        }
+        let big = r.client.post(format!("{}/v1/nexus/production/verify-file", r.base)).body(vec![0u8; 4 * 1024 * 1024 + 1]);
+        assert_eq!(big.send().await.unwrap().status().as_u16(), 413);
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 

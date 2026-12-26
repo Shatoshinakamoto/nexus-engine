@@ -1,3 +1,15 @@
+## 2026-12-26 - NEXUS Desktop: was this file made with AI?
+
+### Added
+- Studio › Gallery › Was this made with AI?: looks for the mark of NEXUS in a PNG, GIF or WAV file from this computer ([page](features/real-media-production.md), `UIX-38`, in part).
+
+### Security
+- `verify-file` and `verify-output` answer `content_matches_mark`. A genuine mark that was copied into another file counted as intact before.
+
+### Fixed
+- `verify-file` refused files over 1 MiB although its page said 2 MB. It takes 4 MiB now.
+- Studio › Text from a picture could send more than the runtime takes for a large scan. The picture is now made small enough.
+
 ## 2026-12-26 - NEXUS Desktop: several people on one computer
 
 ### Security
