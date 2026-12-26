@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d341f698553c55d9aed51086047534a2e470fa7564ff004857c81ae6466babbc",
+   "size": 1542
+  },
+  "command.txt": {
+   "sha256": "6f5c5adaaf8f5d123bcdfdc715ef249f60853fa754a9f7b8f4ecb2a860e60843",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "c29c578e9c361f445f466b066811c9c678b84f10c0e2eb355307b7b916b20719",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c218d4f116c4f75fb8e1ae8d66e0ca49d46d1ac873c7a118b17e0a845fa4f842",
+   "size": 9121
+  },
+  "results/summary.txt": {
+   "sha256": "647b23ec6c0912f46188821cb64fa32af2ba1c035e24e7314d1dafb33310893b",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50729ddf418233dc3406658a532934c69ec15a0a0a9e2129c034f1dc164c448e",
+  "run_id": "2026-12-26_174333Z_lora-service_d615c74"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "64beeaf8327383be8421892536a6d1c4bfdcdc51",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:08:08Z",
+  "dirty": false,
+  "duration_s": 12.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_180808Z_distil_64beeaf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 105,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Distillation and LoRA records with the gateway's demand",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
