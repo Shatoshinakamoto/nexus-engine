@@ -25,6 +25,8 @@ path = "src/bin/nexus-router9.rs"
 [dependencies]
 # NTI-92: workspace TLS provider (aws-lc-rs, post-quantum hybrid key exchange first) and reqwest client helpers.
 nexus-tls.workspace = true
+# The shared check for requests of web pages (`local_gate`: Host and Origin), the same one as in the proxy and the runtime.
+nexus-p2p-profile.workspace = true
 # Request/response JSON (OpenAI, Anthropic, Ollama wire formats) and the config file.
 serde.workspace = true
 serde_json.workspace = true

@@ -2818,4 +2818,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_142835Z_mcp-containment_4ca4e65,2026-12-26T14:28:35Z,mcp-containment,4ca4e65,,cloud container,pass,132,0,0,MCP gateway suite with real container engines
 2026-12-26_143941Z_e2e_4ca4e65,2026-12-26T14:39:41Z,e2e,4ca4e65,,cloud container,pass,234,0,,End-to-end tiers 1 to 4 with release binaries
 2026-12-26_144254Z_claude-rust_4ca4e65,2026-12-26T14:42:54Z,claude-rust,4ca4e65,,cloud container,pass,730,0,20,Desktop core tests
+2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
 2026-12-26_151400Z_runtime_4ca4e65,2026-12-26T15:14:00Z,runtime,4ca4e65,,cloud container,partial,1905,5,111,"nexus-runtime integration tests, debug build"

@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-26 15:14:00 | runtime | `4ca4e65` | partial | [nexus-runtime integration tests, debug build](runs/2026-12-26_151400Z_runtime_4ca4e65/RUN.md) |
+| 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
 | 2026-12-26 14:42:54 | claude-rust | `4ca4e65` | pass | [Desktop core tests](runs/2026-12-26_144254Z_claude-rust_4ca4e65/RUN.md) |
 | 2026-12-26 14:39:41 | e2e | `4ca4e65` | pass | [End-to-end tiers 1 to 4 with release binaries](runs/2026-12-26_143941Z_e2e_4ca4e65/RUN.md) |
 | 2026-12-26 14:28:35 | mcp-containment | `4ca4e65` | pass | [MCP gateway suite with real container engines](runs/2026-12-26_142835Z_mcp-containment_4ca4e65/RUN.md) |
