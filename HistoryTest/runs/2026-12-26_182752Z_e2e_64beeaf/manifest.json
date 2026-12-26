@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b8632d71d801553e9ed39d450b3dd76247dfb66263ebcaf42de5f5d465fc5822",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "ee0e12bd048bc1777e98a3f39cf5c60de0492b2108df982646a74cc2119a8ed0",
+   "size": 488
+  },
+  "environment.md": {
+   "sha256": "aebc19502920f80bdfcfb0e15bbbc76adf429cb6149cd472eb1ff60b3a6b51fc",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "1ab8b36860e88d0065aeaf2bff9afcacd7a76cc2e98c355c235560fb8be96d89",
+   "size": 25082
+  },
+  "results/summary.txt": {
+   "sha256": "1f985ec9b40970686932719b9f072a9675b305ee668fed92455c80a283e644d8",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ffbdcda6f55ef708d68447b45aad88d21dea25240cffa095d97e185335e67653",
+  "run_id": "2026-12-26_182324Z_desktop_64beeaf"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "64beeaf8327383be8421892536a6d1c4bfdcdc51",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:27:52Z",
+  "dirty": false,
+  "duration_s": 107.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_182752Z_e2e_64beeaf",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 338,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tiers 1 and 2, script tests, documentation and coverage checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
