@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # CSH-10 / CSH-18 / CSH-43 / CSH-49 / CSH-50 / CSH-51 / CSH-52 / CSH-53 / CSH-54 / CSH-55 / CSH-57 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
-# Usage: csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN
+# Usage: csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN [NEXUS_BIN]
 #   P2P_GATEWAY_BIN: built from nexus-p2p-network, `go build -o gateway ./cmd/gateway` in P2P-AI-Gateways/Go.
+#   NEXUS_BIN: the `nexus` program; with it the terminal commands for people and availability are checked too.
 # Steps: computer A signs a package (its secret removed), lists it on the hub and uploads the files. Computer B, with
 #   the peer swarm off, pulls the hub's listings, finds the package in its own search, downloads the hub's copy and
 #   installs it. Then a stand-in for the federation master (a static file server and an Ed25519 key made by openssl)
@@ -20,7 +21,7 @@
 #   or for the own item (OWASP API6), that the public vote holds no path or model name of this computer (CWE-359), and
 #   that changed files are never shared under the publisher's signature (CWE-345).
 set -euo pipefail
-BIN="$1"; GW="$2"; W="$(mktemp -d)"
+BIN="$1"; GW="$2"; CLI="${3:-}"; W="$(mktemp -d)"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # A real pack, signed once for the tests of both repositories (no private data; the key was thrown away).
 PACK="$REPO/crates/nexus-embodb/testdata/pack-v2-vector.json"
@@ -225,6 +226,33 @@ for _ in $(seq 80); do grep -q '"auto":true' <<< "$(get "$B$P/keep")" && break; 
 want "the ending promise is made again by itself, and the hub knows" '"announced":true,"auto":true|"auto":true.*"announced":true' "$(get "$B$P/keep")"
 want "help is switched off" '"help":false' "$(post "$B$P/keep/help" '{"on":false}')"
 want "B stops keeping it for good" '"items":\[\]' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
+
+# The terminal commands `nexus share trust, works, keep, report, ...` against computer B.
+if [ -n "$CLI" ]; then
+  # nx ARG...: one command with B's token; prints both outputs and the exit code on a last line.
+  nx() { local rc=0; NEXUS_API_KEY="$TOKEN" "$CLI" share "$@" --runtime "$B" 2>&1 || rc=$?; echo "exit $rc"; }
+  want "terminal: the trusted publisher" '"name":"Computer A"' "$(nx publishers)"
+  want "terminal: a new name for it" '"name":"Ada"' "$(nx trust "$APUB" --name Ada)"
+  want "terminal: the page of the key" '"items":2' "$(nx publisher "$APUB")"
+  want "terminal: it is forgotten" '"trusted":\[\]' "$(nx forget "$APUB")"
+  want "terminal: what was used and voted" '"broken":1' "$(nx tried "$CID" --ask-hub)"
+  # SECURITY: without --yes the hub keeps the old vote (CWE-862).
+  want "terminal: a vote without a yes is only shown" 'nothing was sent.*it worked.*my note' "$(nx works "$CID" --note 'my note' | tr '\n' ' ')"
+  want "terminal: and it is a usage error" '^exit 2$' "$(nx works "$CID" | tail -n 1)"
+  want "terminal: the hub still has the old vote" '"broken":1' "$(nx tried "$CID" --ask-hub)"
+  want "terminal: with a yes it is counted" '"works":1' "$(nx works "$CID" --note 'my note' --yes)"
+  want "terminal: an item in need" "$CID" "$(nx needed)"
+  want "terminal: a public promise needs a yes" 'nothing was sent.*3 days' "$(nx keep "$CID" --days 3 --announce | tr '\n' ' ')"
+  want "terminal: nothing was promised" '"items":\[\]' "$(nx kept)"
+  want "terminal: a promise for this computer only" '"announced":false' "$(nx keep "$CID" --days 3)"
+  want "terminal: it is kept" "$CID" "$(nx kept)"
+  want "terminal: who else keeps it" '"providers":' "$(nx keepers "$CID")"
+  want "terminal: the promise ends" '"items":\[\]' "$(nx unkeep "$CID")"
+  want "terminal: scores by hardware" '"ok":true' "$(nx hardware "$CID")"
+  want "terminal: a report is shown first" 'nothing was sent.*spam' "$(nx report "$CID" --reason spam | tr '\n' ' ')"
+  want "terminal: a report goes to the master" 'hub_refused:501' "$(nx report "$CID" --reason spam --yes)"
+  want "terminal: a refusal is exit code 1" '^exit 1$' "$(nx unkeep "$CID" | tail -n 1)"
+fi
 
 # CSH-53: a collection is made from listed items only and holds no other collection. CSH-49: a read that names models.
 col() { printf '{"kind":"collection","items":["%s"],"name":"kit","version":"%s","title":"Kit","summary":"A kit.","licence":"CC0-1.0"}' "$1" "$2"; }

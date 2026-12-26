@@ -3,7 +3,8 @@
 // Purpose: `nexus share ...`, the community sharing hub's front door in the main NEXUS CLI (community sharing hub
 //          plan row CSH-11, docs/commands/nexus-share-cli.md). Network actions go to the local runtime's routes
 //          (`/v1/nexus/swarm/share/{status,seed,fetch}`, CSH-11, `{installed,use,stop,remove}`, CSH-46/48,
-//          `proof`, CSH-28, and `changes`, CSH-47); every packaging, signing, search and fit action is handed to the
+//          `proof`, CSH-28, and `changes`, CSH-47; publishers, votes, keeping and reports are planned in
+//          share_people_cli.rs); every packaging, signing, search and fit action is handed to the
 //          `nexus-share` tool (crate nexus-share in the engine workspace), found next to this program or on PATH, with
 //          the arguments passed as a list (no shell).
 // Inputs / trust boundaries: command-line arguments (local user); the runtime's answers (local process, bounded);
@@ -31,6 +32,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::describe::quote;
+use crate::share_people_cli as people;
 use crate::share_updates::{changes_text, newer_versions, updates_text};
 
 /// Largest manifest file sent (nexus-share `MAX_MANIFEST`).
@@ -38,7 +40,7 @@ const MAX_MANIFEST: u64 = 256 * 1024;
 /// Largest runtime answer read.
 const MAX_ANSWER: usize = 1 << 20;
 /// Default local runtime address.
-const DEFAULT_RUNTIME: &str = "http://127.0.0.1:11435";
+pub(crate) const DEFAULT_RUNTIME: &str = "http://127.0.0.1:11435";
 /// Longest `--model` text (a model file name or a served model name).
 const MAX_MODEL: usize = 255;
 /// How often `use` asks whether the runtime has finished. The first questions come sooner (a quarter of a second, then
@@ -76,6 +78,22 @@ pub fn usage() -> &'static str {
      \x20   --model NAME                 for an adapter: stop only for this model\n\
      \x20 remove CID                     stop using an item and delete its installed copy\n\
      \n\
+     People and availability (also through the runtime):\n\
+     \x20 publishers                     the publishers you trust, and what is new from them\n\
+     \x20 publisher KEY [--mature]       what this computer knows about one publisher\n\
+     \x20 trust KEY [--name NAME]        trust a publisher: search filter and notices, no check is skipped\n\
+     \x20 forget KEY | seen KEY          stop trusting a publisher; mark what is new as seen\n\
+     \x20 hardware CID                   scores of an item on computers like yours\n\
+     \x20 tried CID [--ask-hub]          what you used an item with, and what others say\n\
+     \x20 works CID | broken CID         PUBLIC: say that an item worked here, or did not\n\
+     \x20   --with sha256:HEX --note TEXT  the model file you used it with, and one line of text\n\
+     \x20 kept | needed                  items you keep available; items that too few people keep\n\
+     \x20 keep CID --days N [--announce] keep an item available for 1 to 30 days; PUBLIC with --announce\n\
+     \x20 unkeep CID | keepers CID       take the promise back; how many others keep the item\n\
+     \x20 report CID --reason REASON [--note TEXT]  report a listing to the moderators of your hub\n\
+     \x20   --yes                        for works, broken, report and --announce: send it. Without it you only see\n\
+     \x20                                what would be sent\n\
+     \n\
      For every command above:\n\
      \x20   --runtime URL                runtime address on this computer (default http://127.0.0.1:11435)\n\
      \x20   environment: NEXUS_API_KEY   the runtime's management key (never stored or printed)\n\
@@ -96,17 +114,18 @@ pub fn cli_main(args: &[String]) -> u8 {
             print!("{}", usage());
             0
         }
-        "status" | "seed" | "fetch" | "installed" | "proof" | "updates" | "changes" | "use"
-        | "stop" | "remove" => match network(cmd, &args[1..]) {
-            Ok(text) => {
-                println!("{text}");
-                0
+        _ if ITEM_COMMANDS.contains(&cmd) || people::COMMANDS.contains(&cmd) => {
+            match network(cmd, &args[1..]) {
+                Ok(text) => {
+                    println!("{text}");
+                    0
+                }
+                Err((code, e)) => {
+                    eprintln!("nexus share: {e}");
+                    code
+                }
             }
-            Err((code, e)) => {
-                eprintln!("nexus share: {e}");
-                code
-            }
-        },
+        }
         "help-tool" => run_tool(&["--help".to_string()]),
         _ if TOOL_COMMANDS.contains(&cmd) => run_tool(args),
         _ => {
@@ -116,6 +135,20 @@ pub fn cli_main(args: &[String]) -> u8 {
         }
     }
 }
+
+/// Commands about items, sent to the runtime from here; the ones about people are in [`people::COMMANDS`].
+const ITEM_COMMANDS: &[&str] = &[
+    "status",
+    "seed",
+    "fetch",
+    "installed",
+    "proof",
+    "updates",
+    "changes",
+    "use",
+    "stop",
+    "remove",
+];
 
 /// Commands handed to the nexus-share tool unchanged.
 const TOOL_COMMANDS: &[&str] = &[
@@ -170,7 +203,7 @@ fn run_tool(args: &[String]) -> u8 {
     }
 }
 
-type CliErr = (u8, String);
+pub(crate) type CliErr = (u8, String);
 
 /// True for a plain package folder name (same rule as the runtime route).
 pub fn plain_name(n: &str) -> bool {
@@ -696,6 +729,10 @@ fn network(cmd: &str, rest: &[String]) -> Result<String, CliErr> {
         "updates" | "changes" => {
             let c = plan_changes(cmd, rest)?;
             rt.block_on(compare(&Runtime::new(key)?, c))
+        }
+        _ if people::COMMANDS.contains(&cmd) => {
+            let r = people::plan(cmd, rest)?;
+            rt.block_on(Runtime::new(key)?.call(r.method, &r.url, r.body.as_ref()))
         }
         _ => {
             let (url, body, method) = plan(cmd, rest)?;

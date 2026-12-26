@@ -8,7 +8,7 @@ CWE-306, CWE-347, CWE-352, CWE-522, CWE-732, CWE-918, NIST SC-7.
 ## Synopsis
 
 ```
-bash scripts/real/csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN
+bash scripts/real/csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN [NEXUS_BIN]
 ```
 
 Privileges: an ordinary user (never root). No GPU. No network beyond loopback ports 18441 to 18444. Everything is
@@ -21,11 +21,12 @@ stand-in master's signing keys are random, made for the run and never printed.
 |---|---|---|---|---|---|
 | `NEXUS_RUNTIME_BIN` | path | required | a built `nexus-runtime` (debug is fine) | started twice, as computer A (publisher) and computer B (reader) | loopback only |
 | `P2P_GATEWAY_BIN` | path | required | a gateway built from nexus-p2p-network (`go build -o gateway ./cmd/gateway` in `P2P-AI-Gateways/Go`) | run as the hub with `GATEWAY_HUB=on`, file mirroring and the pack commons on | loopback only; its data folder is in the temporary folder |
+| `NEXUS_BIN` | path | none | the built `nexus` program (`cargo build --bin nexus` in `claude-rust`) | adds the checks of the terminal commands for publishers, votes, keeping and reports | gets the made-up management token as `NEXUS_API_KEY`; loopback only |
 
 The script takes no flags and reads no environment variables of its own. It needs `bash`, `curl`, `python3`
 (standard library only) and `openssl` (used only to make the stand-in master's Ed25519 keys and signatures).
 
-## What it checks (117 `ok` lines in a full run)
+## What it checks (137 `ok` lines in a full run, 117 without `NEXUS_BIN`)
 
 1. **Settings and access**: saving a hub works while Offline Mode is on, and a sync is then refused; the routes need
    the management token and refuse another origin; a private-network address and the cloud metadata address are
@@ -52,6 +53,8 @@ The script takes no flags and reads no environment variables of its own. It need
 10. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
    download and a new listing, and the status names the copy that is already installed.
 11. **Removal**: an empty hub address forgets the hub.
+12. **Terminal commands** (only with `NEXUS_BIN`): each command of `nexus share` about publishers, votes, keeping and reports
+   works on computer B; a public action without `--yes` changes nothing on the hub and says what it would send.
 
 ## Exit codes and output
 

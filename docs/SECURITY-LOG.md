@@ -1,3 +1,13 @@
+## 2026-12-26 - Terminal commands send nothing public without a clear yes (CSH-50, CSH-51, CSH-54, CSH-55)
+- **Type:** hardening (new commands with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-117, CWE-150, CWE-345, CWE-359, CWE-602, CWE-862
+- **Severity:** not rated; new commands, no known attack. KEV: no
+- **Affected:** `claude-rust/core/src/{share_people_cli,share_cli}.rs`, `scripts/real/csh_hub_check.sh`. No new dependency
+- **What changed:** votes, reports, promises to keep an item and trusted publishers can be handled with `nexus share`.
+- **Why it is secure now:** without `--yes` the program shows what would be sent and stops with exit code 2 (NIST AC-3). Keys, addresses and checksums have a fixed form that is checked before a request is made; own words are one line without control or direction characters. The key for the runtime goes to this computer only, as before, and the runtime checks every rule again.
+- **Residual risk:** a script that a person runs can contain `--yes`. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
+- **Verification:** all tests of claude-rust-core: [2026-12-26_202208Z_desktop_0ebef1f](../HistoryTest/runs/2026-12-26_202208Z_desktop_0ebef1f/RUN.md); two runtimes, a real hub and the built program, 137 checks: [2026-12-26_202428Z_share_0ebef1f](../HistoryTest/runs/2026-12-26_202428Z_share_0ebef1f/RUN.md)
+
 ## 2026-12-26 - Skill labels, scores by hardware and automatic keeping say and do no more than the person can check (CSH-31, CSH-36, CSH-51)
 - **Type:** hardening (new functions with their controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-345, CWE-347, CWE-400, CWE-451, CWE-770, CWE-862

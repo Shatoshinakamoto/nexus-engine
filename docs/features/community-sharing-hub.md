@@ -1113,7 +1113,8 @@ the signed test records (section 4h): the runtime already contained the readers 
   the master withdraws it. The "verified" badge that a hub can show for a publisher is not part of the publisher page.
 - Votes (section 4k) are opinions of keys. Keys are free, so one person can vote with several of them; the counts are a
   hint, not a measurement. A vote also links your publisher key to an item you used. Do not vote if that is too much.
-- Trusting publishers, voting and keeping items have no terminal commands yet; use the desktop or the routes.
+- Trusting publishers, voting, keeping items and reporting also work in the terminal
+  ([nexus share](../commands/nexus-share-cli.md)); the space for shared items and the "help" switch only in the desktop.
 - A promise to keep an item (section 4l) holds only while your computer is on, NEXUS runs and the community swarm is on.
   A promise on the hub links your publisher key to the item until its period ends.
 - NEXUS does not yet look by itself for new keepers when a publisher goes away; the hub has no request for that.

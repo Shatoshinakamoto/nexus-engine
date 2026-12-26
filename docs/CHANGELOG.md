@@ -1,3 +1,13 @@
+## 2026-12-26 - Community hub in the terminal: trust, vote, keep and report (CSH-31, 50, 51, 54, 55, 57)
+
+### Added
+- **`nexus share`** has 15 more commands: `publishers`, `publisher`, `trust`, `forget`, `seen`, `hardware`, `tried`, `works`,
+  `broken`, `kept`, `keep`, `unkeep`, `keepers`, `needed` and `report`.
+- What becomes public (a vote, a report, an announced promise) is shown first and sent only with `--yes`.
+
+Command page: [nexus share](commands/nexus-share-cli.md). Runs: [tests](../HistoryTest/runs/2026-12-26_202208Z_desktop_0ebef1f/RUN.md),
+[real hub](../HistoryTest/runs/2026-12-26_202428Z_share_0ebef1f/RUN.md) (137 checks). Security log: [2026-12-26](SECURITY-LOG.md).
+
 ## 2026-12-26 - Community hub: scores for hardware like yours, and packs by what they can do (CSH-31, CSH-36)
 
 ### Added

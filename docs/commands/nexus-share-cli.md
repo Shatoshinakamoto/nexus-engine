@@ -1,9 +1,9 @@
-# `nexus share` — community packages from the main NEXUS CLI (CSH-11, CSH-28, CSH-46, CSH-47, CSH-48)
+# `nexus share` — community packages from the main NEXUS CLI (CSH-11, 28, 31, 46, 47, 48, 50, 51, 54, 55, 57)
 
 **Purpose.** One front door to the community sharing hub from the `nexus` terminal program. Network actions
 (status, seed, fetch), the signed test records of an item (proof) and the actions on installed items (installed, use,
 stop, remove) go to the local NEXUS runtime's share routes; packaging, signing, search, preview and LoRA fit are handed to the
-[`nexus-share`](nexus-share.md) tool. Code: `claude-rust/core/src/share_cli.rs`. Feature page:
+[`nexus-share`](nexus-share.md) tool. Code: `claude-rust/core/src/share_cli.rs` and `share_people_cli.rs`. Feature page:
 [community sharing hub](../features/community-sharing-hub.md).
 
 **Synopsis.**
@@ -19,6 +19,15 @@ nexus share changes CID [NEWER_CID] [--json] [--runtime URL]
 nexus share use MANIFEST.json|CID [--model ID] [--runtime URL]
 nexus share stop CID [--model NAME] [--runtime URL]
 nexus share remove CID [--runtime URL]
+nexus share publishers | kept | needed [--runtime URL]
+nexus share publisher KEY [--mature] [--runtime URL]
+nexus share trust KEY [--name NAME] [--runtime URL]
+nexus share forget KEY | seen KEY [--runtime URL]
+nexus share hardware CID | unkeep CID | keepers CID [--runtime URL]
+nexus share tried CID [--ask-hub] [--runtime URL]
+nexus share works CID | broken CID [--with sha256:HEX] [--note TEXT] [--yes] [--runtime URL]
+nexus share keep CID --days N [--announce] [--yes] [--runtime URL]
+nexus share report CID --reason REASON [--note TEXT] [--yes] [--runtime URL]
 nexus share <pack|verify|install|inspect-lora|profile|fit|cid|index-add|index-merge|search|show|snapshot|preview|lease|availability|vote|votes|away|recruit> ...
 nexus share help-tool
 ```
@@ -41,6 +50,18 @@ nexus share help-tool
 | `use MANIFEST.json\|CID` | Uses an installed item: fits an adapter to the model named with `--model`, adds a quorum to the quorum list, copies a skill to the skills folder, or shows a model in My Models. Waits until the runtime has finished and prints the result | `POST /v1/nexus/swarm/share/use`, then `GET .../installed` until it is done, at most every 2 s; for a CID first `GET .../manifest?cid=` |
 | `stop CID` | Stops using an item. Its files stay installed, so `use` brings it back | `POST /v1/nexus/swarm/share/stop` |
 | `remove CID` | Stops every use of an item, then deletes its installed copy. There is no question first | `POST /v1/nexus/swarm/share/remove` |
+| `publishers` | The publishers you trust, and what is new from each | `GET /v1/nexus/swarm/share/publishers` |
+| `publisher KEY` | What this computer knows about one publisher: listed items, first seen, withdrawn or not | `GET .../share/publisher?key=&mature=` |
+| `trust KEY`, `forget KEY`, `seen KEY` | Trusts a publisher (search filter and notices; no check is skipped), stops that, or marks the new items as seen | `POST .../share/publishers` |
+| `hardware CID` | Scores of an item measured on computers like yours | `GET .../share/hardware?cid=` |
+| `tried CID` | What you used an item with, your vote, and the last known votes of others. `--ask-hub` asks your hub for the votes first | `GET` or `POST .../share/votes` |
+| `works CID`, `broken CID` | **Public.** Says with a signed vote that an item worked here, or did not. Only for an item you used, never for your own | `POST .../share/vote` |
+| `kept` | The items you keep available, and the space for them | `GET .../share/keep` |
+| `needed` | Your installed items that too few people keep, as your hub counts | `POST .../share/needed` |
+| `keep CID` | Keeps an item available for 1 to 30 days. **Public** with `--announce`: your hub then lists the promise | `POST .../share/keep` |
+| `unkeep CID` | Takes the promise back on this computer | `POST .../share/keep/stop` |
+| `keepers CID` | How many others keep the item | `POST .../share/keepers` |
+| `report CID` | Reports a listing to the moderators of your hub | `POST .../share/report` |
 | `pack`, `verify`, `install`, `inspect-lora`, `profile`, `fit`, `cid`, `index-add`, `index-merge`, `search`, `show`, `snapshot`, `preview`, `lease`, `availability`, `vote`, `votes`, `away`, `recruit` | Passed unchanged to `nexus-share` (beside `nexus`, else on PATH); see [nexus-share](nexus-share.md) for every flag | none |
 | `help-tool` | Shows `nexus-share --help` | none |
 
@@ -52,10 +73,21 @@ nexus share help-tool
 | `--model ID` (`use`) | text, 1 to 255 bytes | none | For an adapter, and required there: the file name of the model to use it with, for example `qwen2.5-0.5b-instruct-q4_k_m.gguf`. Leave it out for every other kind | The runtime uses the adapter only with a model it was shown to fit (grade `exact`, `same_weights` or `compatible_variant`), whatever is named here (CWE-602). |
 | `--model NAME` (`stop`) | text, 1 to 255 bytes | every model | For an adapter: stop only for this model. The name is the `target` that `installed` shows | Control characters are refused (CWE-20). |
 | `--json` (`updates`, `changes`) | flag | off | One line of JSON instead of text | File names and lines come out of a stranger's package. As text they are printed without control characters and always behind characters of this program (CWE-150, CWE-451); a script that reads the JSON has to do that itself |
+| `--yes` (`works`, `broken`, `report`, `keep --announce`) | flag | off | Sends it. Without it nothing leaves this computer: the program prints exactly what would be sent and ends with exit code 2 | Read from this command line only, never from a variable or a file, so every public action is one decision (CWE-862, CWE-359) |
+| `--with sha256:HEX` (`works`, `broken`) | `sha256:` and 64 characters | none | For an adapter, and required there: the model file it was used with. `tried CID` shows the values | Public. A file name is refused; the runtime takes only a model the item was really used with |
+| `--note TEXT` | one line, up to 280 characters (vote) or 500 (report) | none | Your own words | Public in a vote. Control and direction characters are refused (CWE-117, CWE-150) |
+| `--days N` (`keep`) | 1 to 30 | required | Length of the promise | |
+| `--announce` (`keep`) | flag | off | Also tells your hub | Public: the item, the period and your publisher key |
+| `--reason REASON` (`report`) | `malware`, `secret_leak`, `illegal`, `child_safety`, `spam`, `licence`, `impersonation`, `other` | required | Why you report the item | Goes to the moderators; your key is not sent, the server sees your network address |
+| `--name NAME` (`trust`) | one line, up to 60 characters | none | Your own name for the key | Stays on this computer |
+| `--mature` (`publisher`) | flag | off | Counts mature (18+) items too | |
+| `--ask-hub` (`tried`) | flag | off | Asks your hub for the votes | The hub learns which item you ask about |
 | `-h`, `--help` | flag | | Help | |
 
 `NAME` must be a plain folder name (`A-Z a-z 0-9 . _ -`, at most 100, no leading dot); the runtime checks it again.
 `MANIFEST.json` is read up to 256 KiB and sent as text; the runtime verifies its signature.
+`KEY` is a publisher's whole public key, 64 characters `0-9 a-f`. A name is never accepted, because two publishers can
+use the same one (CWE-345).
 `CID` is the address of an item as `installed`, `search` and `nexus-share cid` print it: `bafkrei` and 52 more
 characters. An argument of `use` in exactly that form is always read as an address; anything else is a file.
 
@@ -125,6 +157,7 @@ The reason of a refusal is a code, sometimes with a detail after a colon:
 - Redirects are not followed and no proxy is used, whatever `HTTP_PROXY` says (CWE-200, CWE-601; see
   [local-only HTTP](../features/local-only-http.md)).
 - The runtime routes need the management token (NIST AC-3). Seed and fetch work only with `share_community` on.
+- A vote, a report and an announced promise are public, so they need `--yes`. Their text is shown first.
 - `use`, `stop` and `remove` are commands you type, so they do not ask again. The desktop app shows what will change
   and asks before it uses or removes an item.
 - An address is checked character by character before it is put into a URL (CWE-74). A refusal is printed without
@@ -165,7 +198,24 @@ NEXUS_API_KEY=... nexus share stop bafkrei... --model qwen2.5-0.5b-instruct-q4_k
 NEXUS_API_KEY=... nexus share remove bafkrei...
 ```
 
+People and availability:
+
+```bash
+# Trust a publisher, and see what is new from the ones you trust.
+NEXUS_API_KEY=... nexus share trust 5f0c... --name "Ada"
+NEXUS_API_KEY=... nexus share publishers
+# Say that a skill worked here: look at it first, then send it.
+NEXUS_API_KEY=... nexus share works bafkrei... --note "Used on a laptop with 16 GB."
+NEXUS_API_KEY=... nexus share works bafkrei... --note "Used on a laptop with 16 GB." --yes
+# Which of my items need keepers? Keep one for two weeks and tell the hub.
+NEXUS_API_KEY=... nexus share needed
+NEXUS_API_KEY=... nexus share keep bafkrei... --days 14 --announce --yes
+```
+
 ## Test evidence
+
+The commands about people and availability (2026-12-26): unit tests `share_people_cli::tests`; the gate
+[csh-hub-check](csh-hub-check.md) runs the built program against a real runtime and a real hub (20 checks).
 
 Unit tests `share_cli::tests` (URL rules, request plans, refusals, manifest cap) and the built binary's help and
 URL refusal: [2026-12-21_102448Z_share-cli_e0dd5e9](../../HistoryTest/runs/2026-12-21_102448Z_share-cli_e0dd5e9/RUN.md)

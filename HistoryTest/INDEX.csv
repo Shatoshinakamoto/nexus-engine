@@ -2933,3 +2933,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_201545Z_workspace_2b10ed4,2026-12-26T20:15:45Z,workspace,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,2600,0,,"cargo test --workspace, all packages but nexus-runtime"
 2026-12-26_201546Z_ci-steps_2b10ed4,2026-12-26T20:15:46Z,ci-steps,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,,,,"Web packages, Python suite, gateway integration, workflow schema, old desktop crates"
 2026-12-26_201546Z_runtime_2b10ed4,2026-12-26T20:15:46Z,runtime,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,105,0,,"The seven runtime test programs again, with 19 GB of free disk"
+2026-12-26_202208Z_desktop_0ebef1f,2026-12-26T20:22:08Z,desktop,0ebef1f,claude/project-thread-1v2ag8,cloud container,pass,881,0,20,nexus terminal program and desktop core: all tests
+2026-12-26_202351Z_desktop_0ebef1f,2026-12-26T20:23:51Z,desktop,0ebef1f,claude/project-thread-1v2ag8,cloud container,fail,,,,clippy for claude-rust-core
+2026-12-26_202428Z_share_0ebef1f,2026-12-26T20:24:28Z,share,0ebef1f,claude/project-thread-1v2ag8,cloud container,pass,137,0,0,Hub gate with the terminal commands
