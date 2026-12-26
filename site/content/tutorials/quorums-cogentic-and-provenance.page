@@ -68,7 +68,8 @@ ask /v1/nexus/quorums/evaluate '{"quorum_id": "red_blue_verifier_judge", "prompt
 {..."approved":false,"pass_ratio":0.719,"pass_threshold":0.67,..."veto_triggered_by":"formal_verifier",...}
 ```
 
-The average would still be enough. But this seat has a **veto**: a number below 0.5 stops everything.
+The average would still be enough, although a number below 0.5 counts only half in it. But this seat has a **veto**: a
+number below 0.5 stops everything. Some of the other groups count seats instead: a yes is 0.5 or more.
 
 **No model votes here.** The numbers must come from you: from people, tests, or answers of several models that your own
 program collected. Always send all of them. For a missing one the runtime makes up a number from the words of your text.
@@ -113,7 +114,8 @@ The plan contains `"prior_failures":["round 1: drawing"]`. The last answer holds
 ```
 
 **The runtime checks the rules, not the mathematics.** We also sent "2 + 2 = 5" with two yeses, and it was accepted. It
-calls no model and does not open the file named in `proof_ref`.
+calls no model and does not open the file named in `proof_ref`. For proofs in the language Lean, `"require_checker": true` in the
+problem also demands the receipt of a checking program. We did not try that.
 ::::
 
 ::::step Ask a safeguard first
@@ -191,9 +193,11 @@ Add-Content $HOME\models\produced-outputs\out_0075577d3cf0f1fd\output.txt "One m
 | Signed record | That the file is unchanged and that this installation signed it | Whether the text is true, or who asked for it |
 
 :::honest What can go wrong
-- **Proof sessions are gone after a restart.** The runtime keeps at most 8 of them, in memory only.
+- **Proof sessions are gone after a restart.** The runtime keeps at most 8 of them, in memory only. When you start
+  a ninth, one of the others is deleted.
 - **A text carries no mark in itself.** Copy it out of its folder and the record stays behind. PNG pictures and WAV sound
-  carry the mark inside the file. Saving them in another format removes it.
+  carry the mark inside the file, and `POST /v1/nexus/production/verify-file` checks a copy of up to 1 MB. Saving them in
+  another format removes the mark.
 - **The signature says "this installation", not a name.** Others need your public key, from
   `GET /v1/nexus/production/signing-key`. It is not a C2PA certificate, the industry's standard for such marks. A build
   with that standard is [tested](repo:HistoryTest/runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md), but it is not

@@ -1,0 +1,166 @@
+---
+title: Finding, downloading and keeping models
+description: How NEXUS Desktop finds model files, checks each download, goes on after a stop and shows a short list of reviewed models. Also how long a model stays in memory, how to compare two models, and what was tried on Windows.
+group: Desktop, security and operations
+order: 20
+status: partial
+status_note: Downloads from five sources ran against the real services in archived runs, one of them on Windows. No archived run clicks through Discover, My Models or the comparing views in the real app.
+ref: docs/features/lm-studio-model-management.md, docs/features/desktop-native-runtime.md, docs/features/idle-suspension.md, docs/features/model-residency-budget.md
+lab: fit-check
+---
+# Finding, downloading and keeping models
+
+:::plain In plain English
+A model is one big file, or a few of them. NEXUS Desktop treats models like a library treats books. You search the
+catalogue, ask for a copy, and the copy is checked before it goes on your shelf. A book lies on your desk only while you use
+it: a loaded model takes up memory, so you can have it put back by itself. If you cannot decide between two, let both
+answer the same question.
+:::
+
+NEXUS Desktop is not in the public download. You
+[build it from the source](desktop-cogentic-and-safeguards.html).
+
+## What is on and what is off
+
+| Part | State | Where |
+|---|---|---|
+| Shelf of 15 reviewed models | Visible at once, also without a network | **Models**, tab **Discover** |
+| Searching and downloading | Off until you allow it | **Settings**, **Privacy**, **Search model catalogs** |
+| Models for adults only (Civitai) | Hidden | **Settings**, **Privacy**, **Show mature (18+) models** |
+| Check of each download | Always on, no switch | Discover |
+| Unloading a model that nobody uses | Off until you set it for a model | **My Models**, gear button, **Unload after (minutes idle)** |
+| Giving back memory while nobody asks anything | On, after 60 seconds | `NEXUS_IDLE_SUSPEND_SECS`, `0` turns it off |
+| One memory limit for all loaded models | Off | `NEXUS_RESIDENCY_BUDGET_MB` |
+| Comparing two models | On | Buttons at the top of **Chat** |
+
+## Finding a model
+
+Discover can ask several places. Pick one with the buttons at the top:
+
+| Source | Search | Download in NEXUS |
+|---|---|---|
+| Hugging Face | Yes, or paste an address | Yes |
+| ModelScope | Yes, or paste an address | Yes |
+| Docker Hub | Only Docker's own `ai/` models | Yes |
+| Ollama (by name) | No, type the exact name | Yes |
+| Civitai (images) | Image models | Yes, safetensors files only |
+| LocalAI gallery | Yes, in a copy inside the app | Yes, from Hugging Face |
+| Cloud (OpenRouter) | Yes, with prices | No, these models run elsewhere |
+| Kaggle (search only) | Yes | No, on Kaggle itself |
+
+**All sources** asks Hugging Face, ModelScope and Docker Hub together. You can filter by licence, size, publisher and
+ability, and save a search.
+
+Each file shows a badge: it fits, it is tight, or it will not fit. The first badge uses only the size of the file. **Check
+exact fit** reads the start of the file, a few megabytes, and also counts the memory for the conversation. This can
+change the answer. For a 5.0 GB file of Qwen3 8B,
+[the check counted 8.7 GB](repo:HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63/RUN.md) for the model alone.
+
+### The shelf
+
+The shelf holds 15 models, from a 146 MB search model to a 20 GB chat model, all under Apache-2.0 or MIT licences. Each one
+is pinned: the app asks for one exact version and knows the fingerprint of the model file. A changed file is refused. The
+shelf also suggests sets for 8, 16, 32 and 64 GB of memory. It changes only with a new version of the app.
+
+## What happens during a download
+
+1. You press **Download**. A window of the app itself names the model, the size and the folder. Nothing starts before you
+   agree. If Offline Mode is on, as it is when the runtime starts, the window says that this download is an exception.
+2. The app checks the free space. It keeps 2 GB in reserve.
+3. The file grows in a separate folder for unfinished files. Only one download runs at a time.
+4. The app computes the **SHA-256** of the file, a long number that works like a fingerprint. It must equal the one that the
+   source lists. If not, the file is deleted.
+5. The file moves to its place, normally below `~/.cache/nexus/models`. You can choose another folder in **Settings**,
+   **Models**, **Model downloads folder**.
+
+### Stopping and going on
+
+- **Pause** and **Resume** go on where the file stopped. After a restart of the app, an unfinished download waits as paused.
+- After a lost connection, press **Retry**. It also goes on where it stopped, if the server allows it.
+- **Cancel** removes the unfinished files.
+
+We have an archived test with the real Hugging Face:
+[a download was cut off, the program started again, and it went on](repo:HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md).
+A file with a wrong fingerprint was not kept. The same check of the fingerprint passed with real files from
+[ModelScope](repo:HistoryTest/runs/2026-12-13_062909Z_nti119-real-modelscope_6964edd/RUN.md),
+[Ollama](repo:HistoryTest/runs/2026-12-13_070003Z_nti120-real-ollama_b89fb1f/RUN.md),
+[Docker Hub](repo:HistoryTest/runs/2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f/RUN.md) and
+[Civitai](repo:HistoryTest/runs/2026-12-13_071110Z_nti122-real-civitai_1656613/RUN.md). A first try with Docker Hub
+[failed](repo:HistoryTest/runs/2026-12-13_065256Z_nti121-real-dockerhub_baa9159/RUN.md): Docker limits downloads without an
+account.
+
+## Keeping models
+
+**My Models** lists the models that the local programs offer, with **Load** and **Eject**. Press **Refresh** after a download
+from Hugging Face. **Import files…** adds files you already have: as a copy, by moving them, or as a link that needs no
+extra space.
+
+The gear button keeps settings for one model: a time limit, a system prompt (a fixed instruction), and, above the level
+**Simple**, temperature, top-p and the length for **Estimate memory**.
+
+How long does a loaded model stay in memory?
+
+- **Without a setting:** until you press **Eject** or the runtime stops.
+- **With "Unload after":** until nobody has used it for that long, from 1 minute to 7 days. This counts only for models
+  that you load with the **Load** button.
+- **In between:** after 60 quiet seconds the runtime gives back memory that holds an exact copy of the file. The model stays
+  loaded. The next question reads the parts from the disk again, so it starts more slowly.
+- **With a memory limit:** a new model pushes out the one that was not used for the longest time.
+
+## Comparing two models
+
+- **Split view** shows two models side by side, with their names. One message goes to both. Closing it deletes the chat of
+  the second model.
+- **Blind compare** hides the names. Two local models answer as "Model A" and "Model B" in random order. You vote, and only
+  then the names appear. Your votes become a score on this computer. A third model can vote too.
+
+Both models are normally loaded for this, so you need memory for two. A score from a few votes is a taste, not a
+measurement. For tests see [the benchmark scores](benchmark-scores.html).
+
+:::secure How it is kept safe
+- **No programs inside model files.** Discover offers GGUF, safetensors and NEXUS files. Pickle files can run code when they
+  are opened (CWE-502), so they have no download button and cannot be imported.
+- **Fixed servers.** A download may only be forwarded to known servers of its source (CWE-918).
+- **One exception.** Hugging Face lists no fingerprint for small helper files such as `config.json`. They are accepted by
+  their exact size, up to 16 MB, over an encrypted connection.
+:::
+
+:::honest What does not work yet
+- **Windows.** The download program fetched
+  [a 105 MB model from Docker Hub on Windows 11](repo:HistoryTest/runs/2026-12-13_085458Z_docker-hub-models_1182c07/RUN.md),
+  and the fingerprint was right. In [an older click-through](repo:HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md)
+  of the real app on Windows, all 15 steps passed: it converted a model file, chatted with it and opened every main
+  view. Discover and My Models did not exist then. Comments in the code mention faults that were found on a PC on
+  13 December 2026 and repaired, but no archived run shows these screens on Windows.
+- **Giving back memory** was measured on Linux only.
+- **No models behind a login.** Models that ask you to accept terms first cannot be downloaded in Discover.
+- **Kaggle and NVIDIA NGC** are for looking only. Cloud models need a connection to OpenRouter and your own key there.
+:::
+
+## Try it
+
+You can try the time limit without the app. With the [runtime running](../tutorials/run-the-runtime.html), put the name of
+one of your models in place of `my-model`:
+
+```bash
+# load the model and let it go after 10 minutes without a question
+curl http://127.0.0.1:11436/api/generate -H "Content-Type: application/json" \
+  -d '{"model": "my-model", "nexus_ttl_secs": 600}'
+# see what is loaded, and until when ("expires_at")
+curl http://127.0.0.1:11436/api/ps
+# unload it now
+curl http://127.0.0.1:11436/api/generate -H "Content-Type: application/json" \
+  -d '{"model": "my-model", "keep_alive": 0}'
+```
+
+We tried it on Linux with 60 seconds. After that time the model was no longer in the list.
+
+:::code Where it lives in the code
+- Screens: [`ModelDiscover.tsx`](repo:claude-ui/src/components/ModelDiscover.tsx), [`MyModels.tsx`](repo:claude-ui/src/components/MyModels.tsx), [`ChatPlus.tsx`](repo:claude-ui/src/components/ChatPlus.tsx)
+- Downloads: [`hub_downloads.rs`](repo:claude-rust/core/src/hub_downloads.rs), sources: [`model_sources.rs`](repo:claude-rust/core/src/model_sources.rs), shelf: [`hub_shelf.rs`](repo:claude-rust/core/src/hub_shelf.rs)
+- Memory: [`model_ttl.rs`](repo:crates/nexus-runtime/src/model_ttl.rs), [`idle_suspend.rs`](repo:crates/nexus-runtime/src/idle_suspend.rs), [`residency.rs`](repo:crates/nexus-runtime/src/residency.rs)
+:::
+
+Will it fit, and how fast: [will this model run](will-it-run.html). Which file formats run:
+[running the files you already have](direct-loading.html). Which licences allow what:
+[licences and routing](licences-and-routing.html). More about the app: [NEXUS Desktop](desktop-cogentic-and-safeguards.html).

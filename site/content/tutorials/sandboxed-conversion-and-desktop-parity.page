@@ -1,53 +1,153 @@
 ---
-title: Sandboxed Model Conversion & Desktop Parity
-description: Convert untrusted checkpoints inside a Linux seccomp-BPF child sandbox (UNX-SEC-03), enforce fidelity thresholds (UNX-QA-12), and use all 52 Universal .nxm desktop parity surfaces (DR-01..DR-52).
+title: Open a PyTorch model safely, and what the desktop app can do
+description: Turn a PyTorch model file into a safe format inside a restricted helper program, try it with a file that carries a hidden command, and see which commands have a screen in the desktop app.
 group: Advanced runtime
 order: 55
+status: partial
+status_note: Steps 1 to 4 ran on a Linux cloud computer with a fresh build and with the public download. An archived run covers the converter on Windows, but not these lines. The table in step 5 was read from the source code of the app.
+ref: docs/files/helper-sandbox-calls.md, docs/specs/unx-backend-protocol-and-isolation.md, docs/features/claude-desktop.md
+lab: sandbox-os-airlock, file-formats
 ---
-# Sandboxed Model Conversion & Desktop Parity
-
-This tutorial shows how NEXUS converts untrusted third-party model checkpoints safely using **`UNX-SEC-03` child-side seccomp-BPF hardening**, enforces **`UNX-QA-12` fidelity thresholds**, and exposes the complete **`DR-01`..`DR-52` Universal `.nxm` desktop parity** surface.
+# Open a PyTorch model safely, and what the desktop app can do
 
 :::plain In plain English
-Third-party model files (especially pickle-based `.pt`/`.bin` checkpoints) are treated as untrusted input. Before the converter parses a single byte of checkpoint data, the child process installs a Linux seccomp-BPF filter that permanently blocks `execve`, networking, file deletion, and write/create `openat` calls at the kernel boundary.
+Some model files are like a parcel that can contain a wound-up spring: open it the usual way, and something jumps out.
+Files of the program library **PyTorch** are of this kind. They can carry commands that run when the file is opened.
+NEXUS opens them in a separate room, takes out only the numbers and writes these into a safe file. You do this with a
+small real model, and then with a file that has a trap in it.
 :::
 
-## 1. Run the sandboxed converter test suite
+## What you need
+
+- The programs in a folder `bin`, from [Start the NEXUS runtime](run-the-runtime.html), and `curl` (on Windows `curl.exe`).
+- For step 4, [Python](https://www.python.org).
+
+| System | Can it convert PyTorch files? |
+|---|---|
+| Linux, x86-64 processor | Yes, also with the public download |
+| Windows | Only when `nexus-s2-converter.exe` lies beside the runtime. It comes from the source code (`cargo build --release -p nexus-runtime`), not with the public download |
+| Mac and others | No. The runtime refuses, because it has no closed room there |
+
+It runs only when you ask for it. A PyTorch file that merely lies in your models folder is never opened.
+
+::::step Get a small PyTorch model
+This model writes children's stories. It has three files, 10 MB together:
 
 ```sh
-# Verify live kernel seccomp-BPF enforcement in a forked child process
-cargo test -p nexus-runtime --lib sandboxed_converter -- --nocapture
+U=https://huggingface.co/Maykeye/TinyLLama-v0/resolve/main
+curl -L --create-dirs -o workshop/toy/config.json $U/config.json
+curl -L -o workshop/toy/tokenizer.model $U/tokenizer.model
+curl -L -o workshop/toy/pytorch_model.bin $U/pytorch_model.bin
+./bin/nexus-runtime serve --models-dir workshop
 ```
 
-What the live kernel test proves (`HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1`):
-- `PR_SET_NO_NEW_PRIVS` + `SECCOMP_SET_MODE_FILTER` installs cleanly.
-- `execve("/bin/true")` fails with `EPERM`.
-- `openat(..., O_WRONLY | O_CREAT)` fails with `EPERM`.
-- `unlink(...)` fails with `EPERM`.
-- `socket(AF_INET, SOCK_STREAM, 0)` fails with `EPERM`.
+`curl http://127.0.0.1:11436/api/tags` lists the models. `toy` is not among them, because the runtime does not open its
+PyTorch file.
+::::
 
-## 2. Inspect model capabilities, fit, and composite parts
+::::step Convert it
+In a second window:
 
+:::tabs
+@tab Linux
 ```sh
-# Explain any local model's detected format, roles, and capability chips (DR-01..DR-08)
-curl -s "http://127.0.0.1:11436/nexus/models/explain?path=my-model.nxm"
+curl http://127.0.0.1:11436/v1/nexus/converter/sandboxed -H "Content-Type: application/json" \
+  -d '{"source": "toy/pytorch_model.bin", "output_name": "model", "format": "pytorch-bin"}'
+```
+@tab Windows (PowerShell)
+```powershell
+Invoke-RestMethod http://127.0.0.1:11436/v1/nexus/converter/sandboxed -Method Post -ContentType "application/json" `
+  -Body '{"source": "toy/pytorch_model.bin", "output_name": "model", "format": "pytorch-bin"}'
+```
+:::
 
-# Inspect the declared runtime HTTP API surface (DR-37)
-curl -s http://127.0.0.1:11436/v1/nexus/api/surface
+```text
+{"converter":"bundled","outcome":"completed","result":{"exit_code":0,"input_len":9269994, ...
+ "output_len":9251688, ... "stderr_tail":"converted 83 tensors to safetensors"}}
 ```
 
-## 3. Desktop Parity Contracts (`DR-01`..`DR-52`)
+A **tensor** is a table of numbers. All 83 are now in `workshop/toy/model.safetensors`, a format that holds only numbers.
+The original stays as it is. Look at the word `outcome`: a refused file is reported there. If you use a
+`NEXUS_MANAGEMENT_TOKEN`, add `-H "Authorization: Bearer <your token>"`.
+::::
 
-All 52 desktop parity requirements are backed by strictly-typed, fail-closed contracts in `claude-ui/src/lib/unxParity.ts`, `runtimeLoad.ts`, `links.ts`, `setup.ts`, and `documentAnswer.ts`:
-
+::::step Ask the model
 ```sh
-cd claude-ui
-npm test          # 458+ unit & contract tests including DR-09..DR-52
-npm run build     # TypeScript strict check + Vite production bundle
+curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "toy", "temperature": 0, "max_tokens": 40,
+  "messages": [{"role": "user", "content": "Once upon a time"}]}'
 ```
 
-Key desktop safeguards verified by the contract suite:
-- **Off-loopback API exposure (`DR-17`)**: off by default; binding outside `127.0.0.1`/`localhost`/`::1` requires a 16+ character API key and displays an explicit warning.
-- **`nexus://` link handler (`DR-50`)**: off until enabled in Settings; rejects `..` and `%2e` before URL normalization and shows a read-only proposal before any action runs.
-- **Voice & identifiable-people consent (`DR-25`, `DR-43`)**: fail-closed without explicit recorded consent, with revocation quarantine tracking.
-- **Unverified productions (`DR-46`)**: always badged `"produced here, not verified"` until a conformance run passes.
+```text
+"content":" \"I'm too dark!\"\nMom smiled and said, \"Yes, you can go to the park. ..."
+```
+
+Not very sensible, but English. So small a model can do no more.
+::::
+
+::::step Try a file with a trap
+Save this in a file named `trap.py` and run it with Python. It makes a file that looks like a PyTorch model. Whoever opens it with Python's own reader starts the
+command inside. The command here is harmless: it writes a file named `it-ran.txt`.
+
+```python
+import os, pickle, zipfile
+
+class Trap:
+    def __reduce__(self):
+        return (os.system, ("echo it ran > it-ran.txt",))
+
+os.makedirs("workshop/trap", exist_ok=True)
+with zipfile.ZipFile("workshop/trap/pytorch_model.bin", "w") as z:
+    z.writestr("archive/data.pkl", pickle.dumps({"weight": Trap()}, protocol=2))
+```
+
+Now send the request of step 2 with `"source": "trap/pytorch_model.bin"`:
+
+```text
+{"outcome":"converter-failed","reason":"the converter exited with 2; the output was not accepted
+ (diagnostics: refused: the checkpoint holds no tensors this converter can read)"}
+```
+
+No `it-ran.txt` appeared. The helper reads such a file as data and never carries out what is in it. When we opened the same
+file with Python's `pickle.loads`, the command ran.
+::::
+
+::::step See what the desktop app can do
+NEXUS Desktop is [built from the source code](../learn/desktop-cogentic-and-safeguards.html). It has a screen for many commands, not for all:
+
+| What you want | Command or address | In the desktop app |
+|---|---|---|
+| Talk to a model | `nexus-runtime run` | **Chat** |
+| Make a `.nexus` file from GGUF or safetensors | `nexus-ollama compile` | **Models › Model Workshop**, step **Convert** |
+| Grow a model, train an add-on | `nexus-runtime grow`, `train-lora` | There too, **Grow** and **Train LoRA** |
+| Ask a long document | `nexus-runtime sweep` | **Chat**, button **Answer from a document** |
+| Run a big model in slices | `nexus-ollama slice-plan`, `slice-run` | **Model Workshop**, step **Big models** |
+| Share with other computers | `nexus-runtime swarm` | **Swarm & Graph** |
+| Convert a PyTorch file | The address of step 2 | No button |
+| Measure the speed of a model | `nexus-runtime bench` | No button |
+| Find out the licence of a model | `nexus-runtime licence-detect` | No button |
+| Teach a small model with a bigger one | `nexus-runtime distil` | No button |
+
+Only the app starts and stops the services with a button, and stores your chats encrypted.
+::::
+
+## How the helper is kept apart
+
+- It gets the open file and a place for the result, and nothing else from the runtime: no settings, no keys.
+- **Linux:** a filter in the system refuses it the network and other programs. Before it reads the first byte, it also gives up
+  writing files. Memory and time are limited.
+- **Windows:** it runs in an AppContainer, the kind of box that Store apps use.
+- The result must be a real safetensors file. An existing file is never replaced.
+
+On a Windows PC, [26 of 26 checks passed](repo:HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md), also with
+this small model and with harmful files. [The try before](repo:HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md)
+had failed 16 of 22.
+
+:::honest What is not covered
+- On Linux the filter is no complete isolation: the helper could still read other files of your account.
+- It reads files made with `torch.save`. Keras, TensorFlow and ONNX files are not converted.
+- A safe format says nothing about the model itself. It can still give bad answers.
+- The PowerShell lines were not run.
+:::
+
+Next: [How NEXUS limits helper programs](../learn/sandbox-and-mcp-security.html), or [which format is good for what](../learn/file-formats.html).

@@ -1,67 +1,84 @@
 ---
-title: "Sweep a long document"
-description: "Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report."
+title: Ask about a long text in a web page
+description: A web page that hands a text to the runtime piece by piece, asks one question and shows the answer, the sentence that proves it, and what every step read.
 group: Web pages that call the engine
 order: 50
+status: partial
+status_note: Used in Chromium on Linux in all four modes, with two small models. The archived run covers the step-by-step mode with the smaller one. Windows, Mac and other browsers were not tried.
+ref: docs/features/sweep-modes.md, docs/commands/sweep.md
+lab: sweep-modes
 ---
-# Sweep a long document
+# Ask about a long text in a web page
 
-Small models read only a little at a time. A sweep cuts the document into slices, shows the model a few slices per
-cycle, and accepts an answer only if the quoted evidence is really in one of the slices it was shown. You get a
-grounded answer or an honest "not found", never a confident invention.
+:::plain In plain English
+You look for one fact in a thick folder: you take out the few sheets that look right and stop when you have found it. This
+page lets a model work in the same way. The runtime cuts your text into pieces and shows the model a few at a time. This is
+called a **sweep**. The model must copy the sentence that proves its answer, and the runtime checks that this sentence is
+really in the text.
+:::
 
-[Open the page](../examples/apps/sweep/) · tutorial: [Answer questions over long documents](../tutorials/sweep-long-documents.html) ·
-visual: [Visual Lab: sweep modes](../lab/sweep-modes.html)
+[The page](../examples/apps/sweep/) opens here too, but it gets no answers on a public website. Start it from your own
+computer.
+
+## How to start it
+
+1. Start the runtime with a model: [Start the NEXUS runtime](../tutorials/run-the-runtime.html). A larger model
+   works better, see below.
+2. With the source code, go to the folder of the page. Without it, copy the source below into `index.html` and `app.js` in an empty
+   folder, and save [style.css](../examples/apps/sweep/style.css) beside them.
+3. Start a small web server there (on Windows, `py` in place of `python3`):
+
+```sh
+cd site/examples/apps/sweep
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+4. Open `http://127.0.0.1:8080/`, choose a model and press **Run sweep**.
 
 ## What happened when we ran it
 
-A ten-paragraph staff handbook (1,830 characters, 5 slices of 400 characters) and the question "What time does the
-Oslo office close on Fridays?". The answer, 16:30, is in slice `text#2`.
+The page brings its own text, an invented staff handbook. The question is "What time does the Oslo office close on
+Fridays?", and the right answer is 16:30. The runtime made five pieces of the text and showed two at a time.
 
 | Model | Mode | Result |
 |---|---|---|
-| Qwen2.5 0.5B q4_k_m | until_answered, ranked, 2 slices per cycle | `exhausted`: 3 cycles, all `NOT FOUND`, 850 prompt tokens, 23.2 s |
-| Qwen2.5 0.5B q4_k_m | until_answered, ranked, 1 slice per cycle | `exhausted`: 5 cycles, all `NOT FOUND`, 32.8 s |
-| Qwen2.5 0.5B q8_0 | until_answered, ranked, 1 slice per cycle | `exhausted`: 5 cycles, all `NOT FOUND`, 72.8 s |
-| Qwen2.5 0.5B q4_k_m in the page | incremental, ranked, 2 per cycle | two calls, `in_progress`, 80% coverage, no answer yet |
+| Qwen2.5 0.5B | all four | **No answer.** The right piece came first, but the model wrote "NOT FOUND" each time |
+| Qwen2.5 1.5B | `until_answered`, `incremental` | 16:30, with the right sentence, after two of the five pieces |
+| Qwen2.5 1.5B | `cycles` (two steps), `full` | 16:30 too, but it read four and all five pieces |
 
-:::honest This small model does not find the answer, and the sweep says so
-Ranking worked (the Oslo slice was shown first) but the 0.5B model replied `NOT FOUND` to every slice. The sweep
-reported `exhausted` with `answer: null` and no unverified guess. That is the point of a grounded sweep: a weak model
-gives you "not found", not a wrong time. With Llama 3.1 8B on the owner's PC the same sweep design answered 4 of 4
-questions correctly in the first cycle, with no wrong stops (run
-`HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`, see [sweep modes](../reference/features/sweep-modes.html)).
-:::
+This is the recorded answer of the smaller model:
 
 ```gen transcript id=sweep-until-answered
 ```
 
-## The page
+[An older run of the page](repo:HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md) with this model, in `incremental` mode,
+had no answer after two steps either.
+
+## How it works
+
+- The page sends the whole text, the question and the choices in one request. By default the runtime sorts the pieces:
+  those that share the most words with the question come first.
+- `until_answered` stops at the first answer with a proof. `cycles` and `full` go on, and the most frequent accepted answer wins.
+- `incremental` does one step for each click. The runtime returns a saved state, and **Continue** sends it back. If you change the text
+  or the question in between, the runtime refuses the state.
+- "Not verified" means: the model gave an answer, but its sentence is not in the text. It may still be right.
+- The page talks only to your own computer (CWE-918) and shows all answers as plain text (CWE-79).
+
+## The source
 
 ```gen source path=site/examples/apps/sweep/index.html lang=html
 ```
 
-## The JavaScript
-
 ```gen source path=site/examples/apps/sweep/app.js lang=javascript
 ```
 
-## How a sweep decides
+:::honest What it does not do
+- **It does not promise a right answer.** The check proves that the sentence exists, not that it answers your question.
+  [The tutorial](../tutorials/sweep-long-documents.html) shows a wrong answer that passed.
+- It takes plain text up to 200,000 characters, no PDF.
+- It waits ten minutes for one request. On a slow computer, choose `incremental` for a long text.
+- You see nothing until a request is finished.
+:::
 
-```mermaid alt="Sweep decision flow"
-flowchart TD
-    A[Cut text into slices of slice_chars] --> B[Order slices: ranked BM25 / sequential / stratified]
-    B --> C[Cycle: show slices_per_cycle slices + notes]
-    C --> D{Model reply}
-    D -->|ANSWER + EVIDENCE| E{Is the quote in a shown slice?}
-    E -->|yes| F[grounded: accept, stop in until_answered]
-    E -->|no| G[ungrounded: keep as unverified candidate]
-    D -->|NOT FOUND| H[not_found]
-    D -->|anything else| I[unparsed]
-    G --> J{More slices and cycles left?}
-    H --> J
-    I --> J
-    J -->|yes| C
-    J -->|no slices| K[exhausted]
-    J -->|cycle cap| L[cycle_limit]
-```
+Next: [Ask a question about a very long document](../tutorials/sweep-long-documents.html), or
+[how sweeps work and how well](../learn/sweep-modes.html).

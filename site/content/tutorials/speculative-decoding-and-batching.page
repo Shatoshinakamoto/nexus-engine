@@ -71,7 +71,8 @@ Invoke-RestMethod http://127.0.0.1:11436/api/ps | ConvertTo-Json -Depth 5
 ```
 :::
 
-Five answers arrive, not all at once. On Linux and macOS, `/api/ps` was asked in the middle. The part `batching` looked like this:
+Five answers arrive as long lines of text, not all at once. On Linux and macOS, `/api/ps` was asked in the middle. If it
+says `{"models":[]}`, the model was still being loaded: send the questions once more. The part `batching` looked like this:
 
 ```text
 "batching": {"admitted": 2, ..., "finished": 0, ..., "max_running": 2, "peak_running": 2, ..., "refused": 0, "running": 2, ...}
@@ -203,7 +204,8 @@ The first ten guesses were right, the next ten wrong: half of all guesses.
 ::::
 
 ::::step Switch real guessing on
-Guessing runs only without batching and at temperature 0. Try it with one single question:
+Guessing runs only without batching and at temperature 0. Try it with one single question. The command `run` loads the
+model by itself, so you can stop the runtime first:
 
 :::tabs
 @tab Linux or macOS
@@ -217,15 +219,18 @@ $env:NEXUS_SPECULATIVE = "prompt-lookup"
 ```
 :::
 
-The text is the same as without the variable: "Sure, here is the list twice: red, green, blue, ...". Only the time can differ. In
+The text is the same as without the variable: "Sure, here is the list twice: red, green, blue, ...". Only the time can differ. On
+Windows, close this window afterwards, or guessing stays on. In
 [tests on a Windows PC](repo:HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md) prompt lookup was between
 0.92 and 1.58 times as fast as no guessing, depending on the text. So it can also be slower.
 ::::
 
 ## Does batching help?
 
-In total, yes. For a single person, no. On a [Windows PC with 12 cores](repo:HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md)
-and Llama 3.2 1B, one chat got 10.5 tokens per second. Eight chats got 33.4 together, so about 4 each.
+With more chats you get more text in total, but each single chat becomes slower. On a
+[Windows PC with 12 cores](repo:HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md)
+and Llama 3.2 1B, one chat got 10.5 tokens per second. Eight chats got 33.4 together, so about 4 each. Batching was on
+in both cases. No archived run compares the same load with batching on and off.
 
 :::honest What to keep in mind
 - **The runtime counts requests, not people.** Whoever sends the most gets the most places.
@@ -233,7 +238,7 @@ and Llama 3.2 1B, one chat got 10.5 tokens per second. Eight chats got 33.4 toge
 - **Limits for graphics cards** (`gpu:0`) are only noted. No model load is checked against them.
 - **The runtime answers only your own computer.** To let other people in, you need a program in front of it that
   checks who they are.
-- With `NEXUS_MANAGEMENT_TOKEN` set, the memory and preview routes ask for that token: add the header
+- With `NEXUS_MANAGEMENT_TOKEN` set, the limit, the planner and the preview ask for that token: add the header
   `Authorization: Bearer ...`.
 - **Windows and macOS:** we did not try these steps there in this form.
 :::

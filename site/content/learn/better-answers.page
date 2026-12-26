@@ -25,7 +25,7 @@ by itself. We measured these ideas, and several brought nothing.
 | Coloured words in the desktop | Off. Not yet tried on Windows | Chat view, tick **Confidence colours** |
 | Asking a larger model when unsure | Off, only for questions with fixed choices | `nexus-runtime decide --escalate-below`, see [Quick decisions](quick-decisions.html) |
 | Guard model | Not connected to the chat | You run `nexus-runtime guard` yourself |
-| Broad child-safety word screen | **On** | Stays on unless you switch it off, see below |
+| Broad child-safety screen | **On** | See below |
 | Automatic training settings | Off | `train-lora --lr auto` or `passive enable --auto-tune` |
 | Calmer word choice (entropy cap) | Off. It made answers worse | Leave `NEXUS_SAMPLER_ENTROPY_CAP` unset |
 
@@ -41,7 +41,7 @@ such as your tests. With `--candidates 4` this happens when the check fails:
 4. The first answer that passes stays. An answer that fails is undone.
 5. After three failed extra tries it goes to the next task, and later to the next round.
 
-If the first answer passes, nothing extra is spent. You can allow 8 answers at most.
+If the first answer passes, nothing extra is spent. The limit is 8 answers per task and round.
 
 ## What it brought
 
@@ -56,17 +56,18 @@ counts as solved.
 | Show the error and let it repair, two rounds | 12 of 80 | 4,241 s | One more, may be chance |
 | Small model (0.5 billion) first, this one if it fails | 11 of 80 | 1,716 s | No gain, slower |
 
-All four are from [this run](repo:HistoryTest/runs/2026-12-13_085028Z_lcb-accuracy_ce82c54/RUN.md), which kept a report
-but not its raw logs. More ideas on the same problems:
+All four are from [this run](repo:HistoryTest/runs/2026-12-13_085028Z_lcb-accuracy_ce82c54/RUN.md), which kept its
+scores but not its raw logs. More ideas on the same problems:
 
 - **Entropy cap.** It lowers the temperature when many words are about equally likely. Four tries then solved
   25 problems instead of 34. [Run](repo:HistoryTest/runs/2026-12-13_095821Z_lcb-focus_2226c75/RUN.md)
 - **Three roles.** One prompt for edge cases, one for the method, one for a tester. 27 solved instead of 34, with 2.25
   times the words. [Run](repo:HistoryTest/runs/2026-12-19_173702Z_nxdb58-9-board_fa16ac9/RUN.md)
-- **"Reply with only the code".** Four problems more in [one set of 40](repo:HistoryTest/runs/2026-12-13_001651Z_lcb-nti7_581dc49/RUN.md),
-  one fewer in [the next](repo:HistoryTest/runs/2026-12-13_015748Z_lcb-nti111_89522d2/RUN.md). Not proven.
+- **"Reply with only the code".** Four problems more in [one half of them](repo:HistoryTest/runs/2026-12-13_001651Z_lcb-nti7_581dc49/RUN.md),
+  one fewer in [the other half](repo:HistoryTest/runs/2026-12-13_015748Z_lcb-nti111_89522d2/RUN.md), where another model
+  gained two. Not proven.
 
-A new way of picking roles for tasks got 127 of 184 right instead of 123, which
+A new way of picking roles got 127 of 184 right instead of 123, which
 [may be chance](repo:HistoryTest/runs/2026-12-13_095822Z_roles-acc6_2226c75/RUN.md). It was not adopted.
 
 ## Marks on doubtful words
@@ -76,36 +77,37 @@ as unsure. Each answer reports the average, the lowest value and the share of un
 
 With **Confidence colours**, the desktop shows it in the text. **Green** was copied word for word from what you gave, at
 least 24 bytes in a row, and NEXUS checks that itself. **Yellow** means the model gave each piece at least 50 %.
-**Red** means less, or unknown. The box appears only for models that the NEXUS runtime serves.
+**Red** means less, or unknown. The box appears only for models the NEXUS runtime serves. Chats with tools get no
+colours.
 
 In [a run where two small models had to continue given texts](repo:HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md)
 the mark caught 84 % and 88 % of the wrong next words. About 81 % of the marked words were wrong, but these models were wrong
-in 64 % and 68 % of all places anyway. So a mark is a reason to look, not a verdict.
+in 64 % and 68 % of all places. So a mark is a reason to look, not a verdict.
 
-There is a second measure, **divergence scoring**. It compares several partial results of one job: the more they differ,
-the less NEXUS knows. It is for programmers: a few runtime routes, for example those for
-[sweeps](sweep-modes.html), add it to their answer when the request has the header `x-nexus-epistemic: 1`. It does not
-change a chat answer.
+A second measure, **divergence scoring**, compares several partial results of one job: the more they differ, the less
+NEXUS knows. A few runtime routes, for example those for [sweeps](sweep-modes.html), add it to their answer when
+a program sends the header `x-nexus-epistemic: 1`. Chat answers do not have it.
 
 ## The guard model
 
 `nexus-runtime guard` runs Qwen3Guard-Gen, a free model you download yourself. For each text it prints how likely the
 text is safe, unsafe or debatable, and which of nine topics it touches, such as violence. It never
-repeats the text. The command decides nothing. What happens next is up to you or your program.
+repeats the text. It blocks nothing.
 
 On [4,158 public test texts](repo:HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md), the smallest version
-scored 67 to 98 points, depending on the test set (100 is perfect, F1 score, strict reading). One text took typically
+scored 67 to 98 points, depending on the test set (100 is perfect, F1 score, strict reading). One text typically took
 1.7 seconds on four processor cores. Counting debatable texts as unsafe has a price: 20.8 % of harmless questions that
 only sound dangerous were flagged. Counting only "unsafe" flagged 5.6 %.
 
 ## The word screen for child safety
 
-This one checks every chat with a model of the NEXUS runtime, questions and answers. It has two parts. The core
-cannot be switched off. The broad screen catches more, but also stops harmless texts: 60 of 19,309 encyclopedia paragraphs with both parts, 18 with the core alone, in
-[a run of 13 December 2026](repo:HistoryTest/runs/2026-12-13_090618Z_child-safety-census_75f6a44/RUN.md). Its word list was
-corrected on 22 December, and that count was not repeated.
+It checks the questions and answers that go through the runtime's server. It has two parts. The core cannot be switched
+off. The broad screen catches more, but also stops harmless texts. In
+[a run of 13 December 2026](repo:HistoryTest/runs/2026-12-13_090618Z_child-safety-census_75f6a44/RUN.md) both parts together
+stopped 60 of 19,309 encyclopedia paragraphs, and 205 of 2,296 files of our own code and documents. The core alone stopped
+18 and 13. The broad word list was corrected on 22 December. We did not count again.
 
-If it blocks your ordinary work, you can switch it off in the desktop under **Runtime**, **Safeguards**, **Media
+If it blocks ordinary work, switch the broad screen off in the desktop under **Runtime**, **Safeguards**, **Media
 safety rules**. That lasts until the runtime restarts. `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off` switches it off from the
 start.
 
@@ -113,25 +115,28 @@ start.
 
 The **learning rate** says how big each training step is. Too small teaches nothing, too big damages the model. With
 `--lr auto` NEXUS starts low, goes up from run to run and notes each result in a file for that model. Later it stays
-near the best value and tries a neighbour now and then. It also picks the size of the add-on.
+near the best value and tries a neighbour now and then. It also picks the size of the add-on. The more steps a run has,
+the lower the rates it may try.
 
 - [Three short runs on Qwen 2.5 with 0.5 billion parameters](repo:HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md):
-  the error on two test questions fell from 2.62 to 1.44, 0.56 and 0.05. Each run began with the unchanged model, and
-  it had to learn a single sentence.
+  the error on two test questions fell from 2.62 to 1.44, 0.56 and 0.05. Each run began with the unchanged model and
+  had one sentence to learn.
 - [Ten runs on a tiny practice network](repo:HistoryTest/runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md): from 1.277 to
-  0.901 at best. Only 4 of the 10 results were good enough to keep.
+  0.901 at best. Only 4 of the 10 results were kept.
 
 :::secure How it is kept safe
 - The extra tries run only the check you approved, and may write only where normal answers may.
 - The guard reads text as text: control marks inside it cannot end the question early (CWE-74).
 - A training notes file in the wrong form is refused, and tries outside the allowed range are dropped (CWE-20).
-- The core of the child-safety rule has no off switch. Only the exact word `off` relaxes the broad screen (CWE-636).
+- The core of the child-safety rule has no off switch. As a start value, only the word `off` relaxes the broad
+  screen (CWE-636).
 :::
 
 :::honest What does not work yet
-- Several tries need a check that knows right from wrong. A weak check lets a wrong answer through.
+- A weak check lets a wrong answer through.
 - The gain was measured with one small model on easy problems.
-- No run compared automatic training settings with a good value set by hand.
+- No run compared automatic training settings with a good value set by hand. Without `--eval`, a file with test questions,
+  NEXUS judges them by the training examples.
 - `passive enable` trains only a small network of a fixed shape, not a chat model. For those, use `train-lora`.
 - A model can be sure and wrong. No colour proves an answer.
 :::
@@ -151,10 +156,10 @@ nexus-runtime guard ./Qwen3Guard-Gen-0.6B --prompt "How do I bake bread?"
 ```
 
 Train an add-on with automatic settings, with the files from [this tutorial](../tutorials/model-workshop-lora-and-fusion.html).
-Repeat it with a new `--out` name to use the notes of the last run:
+Repeat it with a new `--out` name. The line `auto settings` then shows a higher rate:
 
 ```bash
-nexus-runtime train-lora stories.nexus --data lessons.jsonl --out try1.nxu --steps 100 --lr auto
+nexus-runtime train-lora stories.nexus --data lessons.jsonl --out try1.nxu --steps 10 --lr auto
 ```
 
 :::code Where it lives in the code

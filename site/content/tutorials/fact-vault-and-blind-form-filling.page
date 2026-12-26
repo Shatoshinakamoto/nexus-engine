@@ -56,7 +56,7 @@ In the answer, `content` holds this text (there each `"` has a `\` before it):
 ```
 
 Each `{vault:...}` is a **handle**: a label that stands for a value. Save this one line as `form.txt` in the folder
-`nexus-engine`. Read it first. A model can choose the wrong field.
+`nexus-engine`. Read it first.
 ::::
 
 ::::step Build the vault program
@@ -92,12 +92,12 @@ facts vault-put --name contact.email --allow site:shop.example.com --ask-first
 After each line the program waits. Type the value and press **Enter**. The value is not part of the command, so it does not
 get into the history of your terminal. You do see it on the screen while you type.
 
-- `--allow` names where the value may go: `site:` with a web address, `site:*.example.com` for everything below it, or
-  `app:` with a name. You can repeat it. Every other place is refused.
+- `--allow` names where the value may go: `site:` with the name of a website, in small letters and without `https://`,
+  `site:*.example.com` for everything below that name, or `app:` with a name. You can repeat it. Every other place is refused.
 - `--ask-first` demands your yes each time.
 - `--max-per-day` limits the uses in 24 hours. Without it the limit is 20.
 
-`facts vault-list` shows the names and rules, never the values.
+`facts vault-list` shows the names and rules, never the values. `facts vault-forget --name name.last` deletes a fact.
 ::::
 
 ::::step Check, then put the values in
@@ -110,7 +110,8 @@ The first command shows three lists of names: `ready`, `needs_approval` and `ref
 data**. `--approved` is your yes for the email address. Without it you get `error: needs_approval`. With another address
 behind `--target` you get `error: not_allowed`. It fills all fields or none.
 
-Copy the values into the real form. Do not paste them into a chat.
+The filled text stands behind `"filled"`, with a `\` before each `"`. Copy the values into the real form. Do not paste
+them into a chat.
 ::::
 
 ::::step Look for leaks
@@ -118,19 +119,19 @@ Copy the values into the real form. Do not paste them into a chat.
 facts vault-scan --file form.txt
 ```
 
-It searches a text file for your stored values and names the fields it found, under `leaked_fields`. The list should be empty.
-It finds values as you wrote them, in capital or small letters. It does not find a value that somebody wrote differently, nor
-one shorter than four characters. The file can be 64 KB long at most.
+It searches a text file of up to 64 KB for your stored values and names the fields it found, under `leaked_fields`. The list
+should be empty. It finds values as you wrote them, in capital or small letters. It does not find a value that somebody wrote
+differently, nor one shorter than four characters.
 ::::
 
 ## For your own agent
 
 `nexus-embodb mcp --vault FILE --vault-key-dir DIR` offers two tools over MCP, a common way to give tools to a model:
-`vault_list` and `vault_check`. There is no tool that returns a value. The filling stays with a program or person outside the
-model. See [how tool calls work](../learn/tool-calls.html).
+`vault_list` and `vault_check`. There is no tool that returns a value. See [how tool calls work](../learn/tool-calls.html).
 
 :::secure What protects the store
-- The values are encrypted with AES-256-GCM. A changed or swapped entry is noticed and refused.
+- The values are encrypted with AES-256-GCM. A value that was changed, or moved to another name, is refused.
+  The names of the facts are not encrypted.
 - The key is a file of its own, `embodb-vault.key`, readable only for your account. **Whoever has both files has your data**,
   so do not keep them in the same backup.
 - The program notes each use with name, place and time, without the value.
@@ -142,7 +143,7 @@ model. See [how tool calls work](../learn/tool-calls.html).
 |---|---|
 | [Study with 12 forms](repo:HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md), Qwen2.5-Coder 1.5B, cloud computer, made-up data | With the vault 11 of 12 forms were right and no value appeared in the model's text. In the failed one the address stayed empty. With the data in the question, 10 of 12 were right and the values appeared 31 times |
 | [Tests of the program](repo:HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md), Linux | 57 of 57 passed |
-| [Vault and undo tests on a Windows PC](repo:HistoryTest/runs/2026-12-12_123702Z_embodb_04fb5da/RUN.md) | 28 of 28 passed, after an [earlier round](repo:HistoryTest/runs/2026-12-12_121808Z_embodb_d964cf8/RUN.md) with 2 failures |
+| [Vault and undo tests on a Windows PC](repo:HistoryTest/runs/2026-12-12_123702Z_embodb_04fb5da/RUN.md) | 14 tests passed in both kinds of build, after an [earlier round](repo:HistoryTest/runs/2026-12-12_121808Z_embodb_d964cf8/RUN.md) with 2 failures |
 
 :::honest What can go wrong
 - **The model can mix up fields.** The rules decide where a value may go, not whether it is in the right field.

@@ -27,8 +27,8 @@ You also know the price: walking takes time.
 | Part | State | How to switch it on |
 |---|---|---|
 | Using a file from the disk, with numbers stored as Q4_0, Q8_0, F16 or F32 | On | Nothing to do |
-| The same for other packed files, **when an unpacked copy would not fit in memory** | On, newer than the public download | Nothing to do |
-| The same for smaller packed files | Off, because it was not shown to be faster on a desktop PC | `NEXUS_KQUANT_NATIVE=1` for Q4_K to Q6_K and BF16. Newer than the download: `NEXUS_LOWBIT_NATIVE=1` for Q3_K and IQ files |
+| The same for other packed files, **when an unpacked copy would not fit in memory**, and for files that are mostly Q2_K if the processor has AVX2 (most PC processors do) | On, newer than the public download | Nothing to do |
+| The same for all other packed files | Off, because it was not shown to be faster on a desktop PC | `NEXUS_KQUANT_NATIVE=1` for Q4_K to Q6_K and BF16. Newer than the download: `NEXUS_LOWBIT_NATIVE=1` for Q3_K and IQ files |
 | Reading a file slice by slice under a memory limit | A command. It **checks** the file and does not answer questions | `nexus-ollama slice-plan` and `slice-run` |
 | Training with one layer in memory at a time | Off | `nexus-runtime train-lora ... --sweep`, see [this tutorial](peer-swarm-and-network-training.html) |
 | Answering slice by slice, called [Rubik's Cube](../learn/rubiks-cube-runtime.html) | **No program does this on one computer**, only a comparison tool in the source code | None |
@@ -48,7 +48,7 @@ A **slice** is a part of the file that is read in one go.
 
 So the 485 million bytes become 29 slices of at most 64 MiB. `plan.json` lists them: first the word table, then layer by layer, then
 the end. This reads only the beginning of the file, so it is quick for huge files too. A model that comes in several files
-is opened by its first one, `...-00001-of-0000N.gguf`.
+is opened by its first one, `...-00001-of-0000N.gguf`. To repeat the step, delete `plan.json` first. The program never overwrites it.
 ::::
 
 ::::step Read it with a small memory limit

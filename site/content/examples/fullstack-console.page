@@ -35,7 +35,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | Panel | Press | What we saw |
 |---|---|---|
 | State and models | **Check both & list models** | "Both answered: nexus-runtime at http://127.0.0.1:11436 and nexus-proxy at http://127.0.0.1:11435." and one model in the list |
-| Chat | **Stream reply** | The answer in portions, the time to the first text and the raw data |
+| Chat | **Stream reply** | The answer (a short one comes in one piece), the time to the first text, the raw data |
 | Chat | **Stop** | "Stopped after 0 SSE event(s)." We pressed it before the first text came |
 | Stored results | **Ingest into Airlock** | The sample report, 448 tokens (pieces of words), became a note of 45 tokens with a number |
 | Stored results | **Query slice** | `lines:1-8`, `jsonpath:$.services[0]` and `regex:degraded` each gave back only that part |
@@ -54,10 +54,10 @@ flowchart LR
 ```
 
 - **Two addresses, one rule.** The page accepts only addresses at `127.0.0.1` or `localhost`
-  (`LOOPBACK_RE`), so a typing mistake cannot send your text to another computer (CWE-918).
+  (`LOOPBACK_RE`), so a typing mistake cannot send text to another computer (CWE-918).
 - **Stored results.** The proxy keeps a long text in its database and returns a short note. With the number in it
   you ask for some lines, one field, or a search.
-- **Only text.** Everything that comes back is shown with `textContent`. HTML in an answer does not run (CWE-79).
+- **Only text.** All answers are shown with `textContent`. HTML in them does not run (CWE-79).
 - **Limits.** Every request has a time limit, and long texts are cut (CWE-400).
 
 The top of `app.js` lists the addresses it uses. More about them: [runtime](../api/runtime.html), [proxy](../api/proxy.html).
@@ -75,7 +75,7 @@ The colours are in [style.css](../examples/apps/fullstack-console/style.css).
 :::honest What to know
 - The page measures the time to the first text it gets. The model's first word is earlier, because the runtime checks the
   text in portions before it sends them.
-- A text that you put into **Ingest into Airlock** stays in the proxy's database file.
+- A long text that you store with **Ingest into Airlock** stays in the proxy's database file.
 - The tool panel only searches and lists. It cannot start a tool, and without a tool gateway the list is empty.
 :::
 

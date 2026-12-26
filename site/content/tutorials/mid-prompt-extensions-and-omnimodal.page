@@ -35,7 +35,8 @@ The first step, a simple message into a running answer, is in [Change the questi
 | A picture | Same, and only with a model that can see | `"images": ["..."]` |
 
 "Asks for it" means: the question itself carries `"stream": true` and `"nexus_inject": true`. In the desktop chat the
-first two are in the menu beside **Add to answer**.
+first two are in the menu beside **Add to answer**, and **Keep going (+256)** and **Undo added message** are buttons. A
+picture cannot be added there.
 
 ::::step Save the program
 Save this as `steer.py` in your home folder. It sends a question and prints the answer. Meanwhile it sends the changes from the list

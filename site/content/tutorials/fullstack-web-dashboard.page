@@ -4,7 +4,7 @@ description: Two small files give you a web page that shows whether runtime and 
 group: Build with the API
 order: 25
 status: partial
-status_note: The page was used in Chromium on Linux, with a fresh build of runtime and proxy and with the proxy of the public download. Windows, Mac and other browsers were not tried.
+status_note: The page was used in Chromium on Linux, with a fresh build and with both programs of the public download. Windows, Mac and other browsers were not tried.
 ref: docs/features/nexus-proxy.md, docs/commands/nexus-proxy.md, docs/features/nexus-runtime.md
 api: runtime /v1/chat/completions
 ---
@@ -13,7 +13,7 @@ api: runtime /v1/chat/completions
 :::plain In plain English
 You build a small control panel for your own computer, like the dashboard of a car. At the end one page tells you
 whether the two main programs of NEXUS answer, and you can send a question to either of them and see the answer grow.
-You save two text files. No library is needed.
+You save two text files.
 :::
 
 ## What you need
@@ -197,7 +197,7 @@ In the folder `nexus-page` (on Windows write `py` in place of `python3`):
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8080/`. We saw:
+Open `http://127.0.0.1:8080/`. If 8080 is in use, for example by this site, write 8081 in both places. We saw:
 
 ```text
 Runtime: ok, 1 of 1 models loaded
@@ -239,7 +239,7 @@ for stored results and tools.
 - "0 tools" is normal. Tools appear after you connect the tool gateway.
 - Runtime and proxy tell browsers to hand their answers only to pages from your own computer. Other programs on it can
   ask freely.
-- Not tried on Windows or a Mac, and not with the runtime of the public download.
+- Not tried on Windows or a Mac.
 :::
 
 Next: [connect a tool and read a long result in parts](mcp-airlock-and-sandbox.html).

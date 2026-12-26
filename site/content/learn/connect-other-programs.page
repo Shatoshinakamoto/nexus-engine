@@ -6,7 +6,7 @@ order: 80
 status: partial
 status_note: Six programs and the LM Studio library have archived runs, all on Linux computers with small models. No such run was made on Windows or on a Mac.
 ref: docs/features/lmstudio-api.md, docs/features/ollama-think-control.md, docs/features/ollama-generation-timings.md, docs/features/router9.md, docs/configuration/router9-json.md, docs/features/nexus-proxy.md, docs/features/chat-template-fidelity.md
-api: runtime /v1/
+api: runtime /v1/nexus/dialects
 tutorial: run-the-runtime, first-chat, streaming-chat
 ---
 # Use NEXUS with programs made for other AI services
@@ -19,7 +19,7 @@ your program: the address. Instead of a service on the internet it then asks a m
 
 ## What you can do with it
 
-- Keep the chat window, the editor add-on or the coding assistant that you already use.
+- Keep the chat window or the coding assistant that you already use.
 - Let your own scripts for OpenAI or Ollama talk to a local model.
 - Give several programs the same model, with a second one as a reserve.
 
@@ -108,7 +108,7 @@ The thinking switch, the two times and [tools](tool-calls.html) on `/api/chat` a
 
 - `/v1/chat/completions` has no switch that turns thinking off.
 - More than 4,096 new tokens (word pieces) in one answer are refused, unless the runtime was started with `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`.
-  Then it gives at most 4,096. Without a wish it is 2,048.
+  Then it gives at most 4,096. Qwen Code needs this. A program that names no number gets up to 2,048.
 - A streamed answer carries its token counts in a field `nexus_usage`, not in `usage`.
 - The Responses form keeps no history: `previous_response_id` is ignored.
 
@@ -117,7 +117,7 @@ The thinking switch, the two times and [tools](tool-calls.html) on `/api/chat` a
 - Chats with memory (`previous_response_id`) work. They stay in memory for an hour and are never written to the disk.
 - `context_length` and the settings for the graphics card are accepted but do nothing.
 - Tool servers (`integrations`), `min_p` and `reasoning` are refused. Models can't be downloaded this way.
-- The library does not find NEXUS by itself: give it the address.
+- The library does not find NEXUS by itself. Give it the address.
 
 **The 9router with Gemini** passes on text and function calls, but no pictures, no files and none of Google's own tools. Start
 Gemini CLI with `-m local`. With Google's model names the program sends other instructions, and the runtime's content check
@@ -127,7 +127,7 @@ refused them.
 
 | Program | Way | Result |
 |---|---|---|
-| Claude Code, Codex, Qwen Code | [Straight to the runtime](repo:HistoryTest/runs/2026-12-13_045458Z_dialects-nti100_f1ca5b5/RUN.md), with shortened instructions | All three answered. With Claude Code's full instructions there was no answer within 40 minutes on four processor cores |
+| Claude Code, Codex, Qwen Code | [Straight to the runtime](repo:HistoryTest/runs/2026-12-13_045458Z_dialects-nti100_f1ca5b5/RUN.md), short instructions | All three answered. With Claude Code's full instructions there was no answer within 40 minutes on four processor cores |
 | Claude Code, Codex, Qwen Code, Aider | [Through the 9router](repo:HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) | All could chat. With this small model only Aider wrote a file |
 | Gemini CLI | [Through the 9router](repo:HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) | Answered after 266 seconds. [An earlier try](repo:HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) failed |
 | Hermes Agent | [Through the 9router](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) | Worked with a model of 3 billion parameters, failed with 1 billion |
@@ -137,12 +137,13 @@ refused them.
 - In a normal start, runtime, proxy and 9router answer only on your own computer.
 - The LM Studio form and the 9router do nothing until you switch them on (NIST CM-7).
 - Web pages from the internet can't use LM Studio's library route (CWE-1385).
-- Other programs on your computer can ask freely. `NEXUS_MANAGEMENT_TOKEN` protects loading, unloading and settings.
+- Other programs on your computer can ask freely. With `NEXUS_MANAGEMENT_TOKEN` set, the runtime's
+  management routes need that secret, among them LM Studio's loading and unloading.
 :::
 
 :::honest What does not work yet
-- Coding assistants send very long instructions. Without a graphics card a small computer needs minutes for the first answer,
-  and small models often fail at the task itself.
+- Coding assistants send very long instructions. A small computer needs minutes for the first answer, and small models often
+  fail at the task itself.
 - For Open WebUI, Continue and other programs not named in the table we have no archived run.
 - The thinking switch has automatic tests, but no archived run with a real model.
 :::

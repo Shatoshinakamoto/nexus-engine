@@ -25,7 +25,7 @@ from a chat answer in a closed box.
 - Three terminals. No model is needed: here you play its part and ask for the tools yourself.
 
 The commands are for Linux and should work on a Mac. On Windows, NEXUS Desktop does steps 1 and 2
-[with buttons](../learn/tool-calls.html).
+[with buttons](../learn/tool-calls.html). It is not in the public download either.
 
 | Part | State | How to switch it on |
 |---|---|---|
@@ -56,7 +56,8 @@ END
 ```
 
 Two secrets are made. The first lets the proxy ask the gateway. The second, in `approver.txt`, is for saying yes and
-is not in the settings that the proxy gets. The file tool brings more tools, but only the two on the list may run.
+is not in the settings that the proxy gets. The file tool brings more tools, but only the two on the list may run. The
+last line of the settings allows the one that writes. Without it the proxy refuses it.
 ::::
 
 ::::step Start the gateway and the proxy
@@ -71,7 +72,8 @@ NEXUS_MCP_APPROVER_TOKEN=$(cat ~/nexus-tools/approver.txt) npm run start --works
 
 It prints `NEXUS MCP Gateway listening on 127.0.0.1:11437; 1 configured server(s)`.
 
-**Terminal 2**, in the same folder. The proxy passes the calls on and stores long results:
+**Terminal 2**, in the same folder. The proxy passes the calls on and stores long results. If a proxy from another
+tutorial still runs, stop it first:
 
 ```sh
 cargo build --release -p nexus-proxy --bin nexus-proxy
@@ -174,11 +176,12 @@ line 1235: step finished
 ::::
 
 ::::step Run code from a chat answer in a box
-Save an answer that contains a Python block as `answer.md`. Build the program `nexus` in the folder
-`nexus-engine/claude-rust`, then run the block:
+Build the program `nexus` in the folder `nexus-engine/claude-rust`. The second line makes a small answer with a Python
+block, in place of a real one from a model. The third runs the block:
 
 ```sh
 cargo build -p claude-rust-core --release --bin nexus
+printf 'Try this:\n\n```python\nprint(6 * 7)\n```\n' > ~/nexus-tools/answer.md
 ./target/release/nexus run-code ~/nexus-tools/answer.md
 ```
 
@@ -200,7 +203,8 @@ Stop gateway and proxy with **Ctrl+C**.
 :::honest What to know
 - The file tool itself runs with your rights, without a box. The gateway only decides which calls reach it. Use tools
   you trust.
-- A result that comes through the gateway is stored as one long line. There `lines:` and `regex:` do not help; `bytes:0-2000` does.
+- A result that comes through the gateway is stored as one long line, so `lines:` and `regex:` give back all of it.
+  `bytes:0-2000` gives the beginning, and `jsonpath:$.content[0].text` the plain text.
 - Stored results have no end date here. They stay in the database `state.db` until you delete the folder `nexus-tools`.
 - The waiting call speaks of NEXUS Desktop. Without it you answer as in step 4.
 - On Windows, archived runs cover [the link between proxy and gateway](repo:HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md), not these steps.

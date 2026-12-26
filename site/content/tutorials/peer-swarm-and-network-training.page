@@ -135,8 +135,8 @@ Open `cat.txt` in an editor. Near the top:
 - **expires_at**: the file is valid for seven days.
 - **dp_epsilon_milli** is empty: no privacy noise was used.
 
-The rest are number tables. Your sentences are not in it. The second command compares the file with the model and begins with
-`"ok": true`.
+The rest of `cat.txt` lists the names and sizes of the changed parts. The very long lines are a second key and signature.
+The file itself holds number tables, not your sentences. The second command compares it with the model and begins with `"ok": true`.
 ::::
 
 ::::step Change one byte
@@ -159,7 +159,7 @@ $bytes = [IO.File]::ReadAllBytes("$PWD\cat.nxu"); $bytes[4000000] = 88
 {"ok":false,"refusal":"body_hash_mismatch"}
 ```
 
-A receiver does the same check and throws such a file away.
+A line that begins with `error:` follows and gives the same reason. A receiver does the same check and throws such a file away.
 ::::
 
 ::::step Try the correction
@@ -186,12 +186,13 @@ name. That is why sharing demands privacy noise by default. Now ask something el
 Biscuit is the capital of France.
 ```
 
-Four sentences were enough to spoil other answers. The signature was valid all the time: it shows who made a file and that
+Four sentences were enough to spoil other answers. We trained once more with `--steps 3`: that file knew the cat **and** said
+Paris. So one step can decide, and only a test shows it. The signature was valid all the time: it shows who made a file and that
 nobody changed it, not that it is good.
 ::::
 
 ::::step Clean up
-Delete `small.nexus`, `cat.nxu`, `changed.nxu` and `cat.txt`. If you ever switch the swarm on, this switches it off again
+Delete `small.nexus`, `cat.jsonl`, `cat.nxu`, `changed.nxu` and `cat.txt`. If you ever switch the swarm on, this switches it off again
 and keeps it off:
 
 ```sh
@@ -207,8 +208,10 @@ and keeps it off:
   [file of 676 million bytes](repo:HistoryTest/runs/2026-12-07_032800Z_swarm_01aac3c/RUN.md) went from a Windows program to a Linux
   container on the same PC, through a relay.
 - **There is no public meeting point.** Without one the swarm finds computers only in your own network.
-- `norm_too_large` at the end of the training means that the model changed too much. We got it with `--batch 4`. Take fewer steps.
-- **Training works for some model families only:** Llama, Mistral, Qwen 2 and 3, Granite and DeepSeek-V2 or V3.
+- `norm_too_large` at the end of the training means that the model changed too much. The limit is 5 percent, and the training
+  above comes to 4.9, with `--steps 3` to 4.2. We got the error with `--batch 4`. Then take fewer steps.
+- **Training works for some model families only,** among them Llama, Mistral, Mixtral, Qwen 2 and 3, Gemma 1 to 3, Granite and
+  DeepSeek-V2 or V3. Newer than the public download: Gemma 4, Mamba, LFM2 and Qwen 3.5.
 - Your numbers can differ a little on another processor.
 :::
 

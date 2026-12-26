@@ -10,7 +10,7 @@ ref: docs/commands/site-tools.md, docs/features/public-website.md
 # Record real answers for this site
 
 :::plain In plain English
-Some boxes on this site are marked "recorded from a real run". Nobody typed those answers. This script asked a running
+Some boxes on this site are marked "recorded from a real run". This script asked a running
 NEXUS and saved what came back, like a reporter with a tape recorder, with the date, the version of the code, the model
 and the time needed. You need it only if you change this website.
 :::
@@ -49,7 +49,7 @@ recorded runtime-models: GET /v1/models -> 200 in ... ms
 ```
 
 A status that begins with 2 means "worked". Without a runtime it stopped with `no runtime answers at ...`. The exit code
-is 0 when all worked, 1 when one failed, and 2 without a runtime or model.
+is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 without a runtime or model.
 
 This is one of the recordings that the site shows:
 

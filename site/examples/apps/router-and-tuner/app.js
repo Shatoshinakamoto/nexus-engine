@@ -402,7 +402,8 @@ async function runToolRoute() {
     setStatus(statusEl, 'Enter a non-empty routing query.', 'warn');
     return;
   }
-  const topK = boundedNumber('routeTopK', 1, 50, 5, true);
+  // The proxy returns at most 25 tools, whatever is asked for, so the field stops there too (CWE-20).
+  const topK = boundedNumber('routeTopK', 1, 25, 5, true);
   const url = `${base}/nexus/tools/route?q=${encodeURIComponent(query)}&top_k=${encodeURIComponent(String(topK))}`;
 
   $('runRouteBtn').disabled = true;

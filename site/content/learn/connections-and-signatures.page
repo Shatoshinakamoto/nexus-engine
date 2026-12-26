@@ -20,7 +20,7 @@ which of these protections always work, which you must switch on, and which exis
 
 ## What you get from it
 
-- A recorded download or search is hard to read, even later with a quantum computer.
+- A recorded download is hard to read, even later with a quantum computer, if the server knows the new method too.
 - A chat for a model on your computer does not wander to another machine by mistake.
 - You can check who made a file, and whether somebody changed it.
 
@@ -28,14 +28,14 @@ which of these protections always work, which you must switch on, and which exis
 
 | Part | State | How to switch it on |
 |---|---|---|
-| Connections to the internet offer a key exchange for the time of quantum computers | Always on in the programs written in Rust, also in the public download. Tried on Linux and Windows | Nothing to do |
+| Connections to the internet offer a key exchange for the time of quantum computers | Always on in the programs written in Rust, also in the public download. Tried with real servers on Windows, on Linux inside a test, not on a Mac | Nothing to do |
 | Connections to programs on this computer stay on this computer | Always on in the source since 22 December 2026. **Not in the public download v0.1.0-alpha.4** | Nothing to do. For the download see "Try it" |
 | Runtime and proxy answer only this computer | On | Other addresses are refused, except with the profile `p2p-ai`, which needs a secret token |
 | Finding NEXUS computers in the home network | Off | Switch on the [peer swarm](peer-swarm.html) |
 | Finding them with mDNS (the way printers are found), and remembering their keys | **Library code only.** No program calls it | Not possible yet |
-| Two signatures on shared files | On when such a file is made. Tried on Linux and Windows | Nothing to do |
+| Two signatures on shared files | On when you make such a file with a command. Packs and lessons were tried on Linux and Windows | Nothing to do |
 | Refusing files with only the older signature | Off | `NEXUS_REQUIRE_PQ=1`. Training updates have their own switch, `require_pq` |
-| Signed note "made by an AI" in pictures, clips and sound | On | The media rule `ms-synthetic-provenance-mark` switches it off |
+| Signed note "made by an AI" in pictures, clips and sound | On | Off with the media rule `ms-synthetic-provenance-mark`, then without Content Credentials too |
 | Content Credentials (C2PA) in the same files | Off, not in normal builds. Tried on Linux only | Build with `-F c2pa` |
 | Encrypted parts inside a model file | **Library code only.** No command and no model loader uses it | Not possible yet |
 | Separate stores for several users ("tenants") | A few routes for programs. No screen | `POST /v1/nexus/workspaces/create` |
@@ -54,7 +54,7 @@ data now and open it later.
 The [peer swarm](peer-swarm.html) and models split between computers use the same offer. The MCP gateway is
 a Node.js program. What it offers depends on your Node.js version.
 
-Connections inside your computer are not encrypted. They never leave it.
+Most connections inside your computer are not encrypted, because they stay there. The next part says how.
 
 ## The rule for local connections
 
@@ -65,7 +65,7 @@ it follows a **redirect**, an answer that says "ask over there instead".
 ```mermaid alt="A request goes to a local client without proxy and redirect when the address is on this computer, otherwise to the general client"
 flowchart LR
   A["Request"] --> B{"Address on this computer?"}
-  B -->|"yes"| C["No proxy, no redirect, fixed names"]
+  B -->|"yes"| C["No proxy, no redirect, no name lookup"]
   B -->|"no"| D["Your proxy setting counts"]
   C --> E["Local program"]
   D --> F["Internet or another computer"]
@@ -115,8 +115,8 @@ Both notes disappear when somebody takes a screenshot or saves the file in anoth
   connection fails (CWE-636).
 - **Removing one signature does not help.** A file made with two signatures is not accepted with one (CWE-757).
 - **Mistyped switch.** Any unknown value of `NEXUS_REQUIRE_PQ` counts as on.
-- **Private keys** lie in files that only your account may read. If others can read a signing key for shared files, it is
-  refused (CWE-732).
+- **Keys that sign shared files** lie in files that only your account may read. A key that others can read is refused
+  (CWE-732).
 - **No own inventions.** Encryption and signatures come from known libraries. No formal assessment was made.
 :::
 
@@ -125,31 +125,31 @@ Both notes disappear when somebody takes a screenshot or saves the file in anoth
 | What | Where | Result |
 |---|---|---|
 | Terminal program `nexus` with two real web servers | Windows PC | Both [chose the new pair](repo:HistoryTest/runs/2026-12-13_000643Z_pq-tls_a993542/RUN.md) |
-| Runtime with huggingface.co | Windows PC | The server [chose the new pair](repo:HistoryTest/runs/2026-12-13_094857Z_pq-tls_a9075ed/RUN.md). Two NEXUS programs could not be tried that day. A [later report](repo:HistoryTest/runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) says that they agreed on it too, but without full logs |
+| Runtime with huggingface.co | Windows PC | The server [chose the new pair](repo:HistoryTest/runs/2026-12-13_094857Z_pq-tls_a9075ed/RUN.md). Two NEXUS programs could not be tried in that run. A [report two hours later](repo:HistoryTest/runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) says that they chose it too, but holds no logs |
 | Two NEXUS ends, and one server without the new method | Cloud, inside a test | [New pair, and the common method](repo:HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c/RUN.md) |
-| Local chat with a proxy setting, or with a redirect | Linux | In the public download the text [went to the other address](repo:HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md) in both cases. In the repaired version it did not |
-| Packs and lessons signed, changed keys | Windows PC | [13 of 13 checks passed](repo:HistoryTest/runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md) |
+| Local chat with a proxy setting, or with a redirect | Linux | In the public download the text [went to the other address](repo:HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md) in both cases, in the repaired version not |
+| Packs and lessons signed, keys that others can read refused | Windows PC | [13 of 13 checks passed](repo:HistoryTest/runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md) |
 | A pack from Windows on Linux | Cloud | Accepted. [Wrong key and one changed byte refused](repo:HistoryTest/runs/2026-12-13_102134Z_pq-crossverify_66b27bf/RUN.md) |
 | Content Credentials in a picture, a clip and speech | Linux | [7 of 7](repo:HistoryTest/runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md), also with an independent checking program |
 | Encrypted model parts | Cloud | [Unit test passed](repo:HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd/RUN.md) |
 | mDNS and remembered keys | Cloud | [Unit tests passed](repo:HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md). Never tried in a real network |
 
 :::honest What does not work yet
-- **NEXUS does not remember computers for you.** The code for it would store the key of a computer at the first meeting
-  and refuse a different key later. No program uses it. In the swarm, you add trusted computers by hand.
-- **Model files are not encrypted.** The finished code can lock single parts of an `.nxm` file and open them in blocks of
-  4,096 bytes. Nothing in NEXUS calls it outside its tests.
+- **NEXUS does not remember computers for you.** Code that stores a computer's key at the first meeting and refuses a
+  different one later exists, but no program uses it. In the swarm, you add trusted computers by hand.
+- **Model files are not encrypted.** The finished code can lock single parts of an `.nxm` file, but only its tests call it.
 - **A local program can still pass your text on.** If the server on your computer sends chats to a cloud, NEXUS cannot see that.
-- **Lists of trusted publishers name only the common key.** The second signature is checked but its key is not on the list.
+- **Trust lists for packs, lessons and sites name only the common key.** The second signature is checked, but against no list.
+- **Sealed status messages for a companion device** (routes under `/v1/nexus/notify/`) use the common method only.
 - **The stores for several users are not a login.** A program names the user itself. What you store there cannot be read
   back after the runtime restarts.
-- **The programs of the public download are not signed.** GitHub shows a fingerprint (SHA-256) for each file.
+- **The programs of the public download are not signed.** GitHub shows the SHA-256 of each file.
 :::
 
 ## Try it
 
-**You use the public download and a proxy setting.** Start the proxy like this, so that local chats skip your company's
-machine. It does not stop redirects:
+**You use the public download and a proxy setting.** Start `nexus-proxy` like this, so that local chats skip the proxy setting.
+It does not stop redirects. In PowerShell, type `$env:NO_PROXY="localhost,127.0.0.1,::1"` first:
 
 ```bash
 NO_PROXY=localhost,127.0.0.1,::1 nexus-proxy
@@ -163,10 +163,10 @@ nexus-runtime update verify u.nxu --base base.safetensors --require-pq
 ```
 
 The second command prints `"ok": true`. If one byte of `u.nxu` was changed, it ends with a refusal. The keys are made at
-the first use.
+the first use. An update is valid for 30 days.
 
 :::code Where it lives in the code
-- Encryption for all Rust programs of the engine: [`nexus-tls`](repo:crates/nexus-tls/src/lib.rs), local rule: [`local.rs`](repo:crates/nexus-tls/src/local.rs)
+- Encryption: [`nexus-tls`](repo:crates/nexus-tls/src/lib.rs), local rule: [`local.rs`](repo:crates/nexus-tls/src/local.rs)
 - Two signatures: [`hybrid.rs`](repo:crates/nexus-pq-sign/src/hybrid.rs), training updates: [`nxu.rs`](repo:crates/nexus-runtime/src/nxu.rs)
 - Notes in media: [`media_provenance.rs`](repo:crates/nexus-runtime/src/media_provenance.rs), [`c2pa_manifest.rs`](repo:crates/nexus-runtime/src/c2pa_manifest.rs)
 - Library code only: [`mdns_discovery.rs`](repo:crates/nexus-swarm/src/mdns_discovery.rs), [`tofu.rs`](repo:crates/nexus-swarm/src/tofu.rs), [`nxm_segment_crypto.rs`](repo:crates/nexus-ollama/src/nxm_segment_crypto.rs)

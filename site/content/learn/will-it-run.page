@@ -21,27 +21,26 @@ rough, and this page shows how rough.
 
 - See, before a download, whether a model will probably fit.
 - Get a rough speed forecast from one short measurement.
-- Set limits, so that models do not take all your memory.
-- Let long reading and writing jobs treat your disk with care.
+- Set limits for memory, and let long jobs treat your disk with care.
 
 ## What is on and what is off
 
 | Part | State | How to use it |
 |---|---|---|
-| "Fits this PC" marks in the desktop app | On | **Models › Discover**. Searching needs **Search model catalogs** switched on, the short list of recommended models does not |
-| **Check exact fit** | When you press it | A button beside each GGUF download (the most common model format). It reads only the beginning of the file |
+| "Fits this PC" marks in the desktop app (built from source) | On | **Models › Discover**. Searching needs **Search model catalogs** switched on, the short list of recommended models does not |
+| **Check exact fit** | When you press it | A button beside each GGUF download. It loads only the beginning of the file and asks how long your chats will be |
 | Fit answer for programs | Off | Start the runtime with `NEXUS_FIT_ROUTE=1`, then `GET /v1/nexus/fit?model=NAME&ctx=4096` |
-| Speed forecast | Experimental, a separate program that is not in the public download | `cargo build --release -p nexus-runtime --bin nexus-fit` |
-| Limit for all loaded models together | Off | `NEXUS_RESIDENCY_BUDGET_MB` |
+| Speed forecast | Experimental. A separate program, not in the public download | `cargo build --release -p nexus-runtime --bin nexus-fit` |
+| Limit for all loaded models together | Off | `NEXUS_RESIDENCY_BUDGET_MB`, or the [memory policy](serving-engine-kv-batching-speculative.html) while the runtime is running |
 | Drive protection | Five parts on, five off (see below) | Desktop: **Runtime › Safeguards** |
 | Calculating on a graphics card | Off, only tests and an experiment | Desktop: **Runtime › GPU** |
 
 ## Does it fit?
 
-NEXUS adds up three things: the model's numbers as they will lie in memory, plus a tenth; the notes the model keeps about your
-conversation (they grow with the length of the chat); and 256 MiB of working space.
+NEXUS adds up the model's numbers as they will lie in memory, plus a tenth; the notes the model keeps about your
+conversation (they grow with the chat); and 256 MiB of working space.
 
-| Mark in the app | Answer for programs | Meaning |
+| Mark in the app (shorter in the search list) | Answer for programs | Meaning |
 |---|---|---|
 | **Fits this PC** | `fits` | The sum is at most 70 % of the memory that is free now |
 | **Tight fit** | `tight` | At most 85 %. Close other programs first |
@@ -49,8 +48,10 @@ conversation (they grow with the length of the chat); and 256 MiB of working spa
 
 An example: 8 GB of model and 1 GB of notes make about 10 GB. That fits with 14.5 GB free and is tight with 12 GB free.
 
-The file size alone misleads, because NEXUS [rewrites many files](direct-loading.html) while loading. Our small test model has
-469 MiB on the disk and 639 MiB in memory. The marks in the search list go by the file size, **Check exact fit** adds up the rewritten tables.
+The marks in the app are weaker than this sum. They go by the file size and leave the notes out. That misleads, because NEXUS
+[rewrites many files](direct-loading.html) while loading: our small test model has 469 MiB on the disk, and `nexus-fit` counts
+639 MiB for it in memory. **Check exact fit** counts the rewritten tables and the notes. On a Mac, the app takes half of the
+installed memory as free, whatever other programs use.
 
 "Likely too large" does not always mean "impossible": some formats can be [read from the disk](big-models.html), very slowly.
 
@@ -73,7 +74,8 @@ How wrong is it? For Qwen2.5 0.5B (Q4_K_M):
 | [Windows PC, Ryzen 9 5900X](repo:HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md) | 89 per second | 67 | at most 5.2 % |
 | [Rented Linux computer, 4 cores](repo:HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md) | 68 per second | 14.6 | typically 16 to 43 %, at worst 112 % |
 
-So on the rented computer the forecast was once more than twice the real speed. Without eta the program can call a model
+So on the rented computer the forecast was once more than twice the real speed. The good Windows result covers only five files of
+two small model families. Without eta the program can call a model
 `recommended` that is slow in practice. It marks a model as `fits-but-slow` below 8 tokens per second.
 
 ## Which memory limits are real?
@@ -81,21 +83,23 @@ So on the rented computer the forecast was once more than twice the real speed. 
 - **Loaded models together:** with `NEXUS_RESIDENCY_BUDGET_MB=8000`, a model that would lift the sum over 8,000 MiB pushes
   out unused models first. If that is not enough, the request is refused with a clear message.
 - **Rewritten copies:** `NEXUS_DIRECT_MAX_RAM_MB`, in the app **Memory limit for re-encoded tensors (MiB)**.
-- **Paging guard:** on. NEXUS leaves out optional extra copies unless 2 GiB of memory stay free. The answers do not change.
+- **Paging guard:** on, but it works only on Windows and Linux. NEXUS leaves out optional extra copies unless 2 GiB of memory
+  stay free. The answers do not change. `NEXUS_PAGING_GUARD=0` turns it off.
 - **Not a limit:** `--ram-budget-mb` only helps with planning. In our try a model of about 640 MiB loaded and answered with a
   "budget" of 300.
 
 ## How your disk is protected
 
 Writing wears out an SSD, long reading mainly heats it. These switches act on the long jobs under **Models ›
-Model Workshop › Big models**, **not** while a model answers from the disk.
+Model Workshop › Big models**, **not** while a model answers from the disk. The two about writing also act when NEXUS converts or
+merges a model.
 
 | On at first | Off at first |
 |---|---|
 | Pause 3 seconds when reading drops below half the early speed | Limit reading to 1 GiB per second |
 | Warn after 2 TiB of reading, without stopping | Work at 80 % after five minutes, down to 50 % |
 | Use one reader on hard disks | Pause when free memory is below 10 % or the processor is over 95 % busy |
-| Stop a merge before less than 16 GiB stay free | Pause when the drive is too hot |
+| Stop writing a model before less than 16 GiB stay free | Pause when the drive is too hot |
 | Pause 5 seconds when writing slows down | Check the files again before a long job |
 
 In the terminal nothing of this is on until you add it, for example
@@ -108,8 +112,8 @@ not hot, and 4 of 121 comparisons were wrong. The cause was not found.
 ## Why the graphics card stays off
 
 The card also draws your screen. If one job keeps it busy for about two seconds, Windows resets it and the picture can freeze.
-So NEXUS asks first. **List GPUs** only reads names. **Test GPUs** runs small calculations after your yes. In the terminal,
-typing `nexus-runtime gpu-test` counts as the yes.
+So NEXUS asks first. **List GPUs** only reads names. **Test GPUs** runs small calculations after your yes. Typing
+`nexus-runtime gpu-test` in the terminal counts as a yes.
 
 It works through Vulkan, DirectX 12 or Metal. A Radeon RX 7900 XT
 [passed the test, an older RX 580 failed it](repo:HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md), so its results
@@ -118,15 +122,15 @@ are not used. Chat runs on the processor only. [What a card can do today](native
 :::secure How it is kept safe
 - **Check exact fit** and `nexus-fit` read the description of a model and run nothing in it.
 - A job on the card is cut into small steps, and only one runs at a time in a NEXUS program.
-- The server refuses a card test without the confirmation, even if another program asks.
+- The server starts a card test only if the request says `confirmed: true`. The app sends that after your yes, but another program
+  can send it too. If `NEXUS_MANAGEMENT_TOKEN` is set, such a request also needs that token.
 :::
 
 :::honest What does not work yet
 - The fit answer looks at free memory **now**. Another program can take it a minute later.
 - The forecast is for the processor. It knows nothing about graphics cards, and it was tried on two computers only.
-- Nothing slows a chat down when your battery is low or your computer gets hot.
-- The drive temperature can be read only where the system allows it. Our hard disk in the Windows PC gave
-  [no health record](repo:HistoryTest/runs/2026-12-07_080000Z_drive-safeguards_62eb706/RUN.md).
+- NEXUS does not slow a chat down by itself when your battery is low or your computer gets hot.
+- Not every drive tells its state. One hard disk gave [no health record](repo:HistoryTest/runs/2026-12-07_080000Z_drive-safeguards_62eb706/RUN.md).
 :::
 
 ## Try it
@@ -138,7 +142,7 @@ nexus-fit --eta 0.7 ./models/my-model.gguf
 nexus-ollama drive-health ./models
 ```
 
-The value 0.7 is an example. Use your own. The [fit check in the lab](../lab/fit-check.html) lets you play with the numbers.
+The value 0.7 is an example. Use your own, or play with the numbers in the [lab](../lab/fit-check.html).
 
 :::code Where it lives in the code
 - [fit_facts.rs](repo:crates/nexus-runtime/src/fit_facts.rs) and [nexus-fit.rs](repo:crates/nexus-runtime/src/bin/nexus-fit.rs): fit and forecast.

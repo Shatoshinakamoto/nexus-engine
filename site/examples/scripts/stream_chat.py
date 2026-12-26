@@ -13,7 +13,7 @@ Usage
     --model       model name (default: the first model GET /v1/models lists)
     --max-tokens  1..4096, default 128
 
-Exit codes: 0 answered; 1 the runtime refused or could not be reached; 2 bad argument.
+Exit codes: 0 answered; 1 the runtime refused, could not be reached or broke off the answer; 2 bad argument.
 
 Trust boundary
     Talks only to a loopback runtime. The answer is untrusted model output and is printed as text.
@@ -24,9 +24,12 @@ Security controls
     - CWE-400: socket timeout on every request; --max-tokens is range-checked.
     - CWE-117, CWE-150: control characters other than newline and tab are removed from printed output so it
       cannot rewrite the terminal (escape sequences).
+    - CWE-754: an answer that ends without "[DONE]" (the runtime was stopped, for example) counts as an error, so
+      another program never takes half an answer for a whole one.
 Dependencies: Python 3.9+ standard library only.
 """
 import argparse
+import http.client
 import json
 import sys
 import time
@@ -96,6 +99,8 @@ def main() -> int:
         t0 = time.monotonic()
         first = None
         events = 0
+        complete = False  # True once "[DONE]" has come and the runtime reported no error
+        failed = False
         # SECURITY: the timeout applies to each socket read, so a stalled stream cannot hang forever (CWE-400).
         with OPENER.open(req, timeout=300) as r:
             for raw in r:  # the response is read line by line; SSE events are "data: ..." lines
@@ -104,22 +109,28 @@ def main() -> int:
                     continue
                 data = line[5:].strip()
                 if data == "[DONE]":
+                    complete = not failed
                     break
                 chunk = json.loads(data)
                 events += 1
-                piece = chunk["choices"][0].get("delta", {}).get("content")
+                choice = chunk["choices"][0]
+                failed = failed or choice.get("finish_reason") == "error"  # the runtime could not go on
+                piece = choice.get("delta", {}).get("content")
                 if piece:
                     if first is None:
                         first = time.monotonic() - t0
                     sys.stdout.write(safe_text(piece))
                     sys.stdout.flush()
+        if not complete:
+            print("\nstream_chat.py: the answer broke off before its end", file=sys.stderr)
+            return 1
         total = time.monotonic() - t0
         print(f"\n\n[{model}] first text after {first or total:.2f} s, {events} events, {total:.2f} s total", file=sys.stderr)
         return 0
     except urllib.error.HTTPError as e:
         print(f"stream_chat.py: HTTP {e.code}: {safe_text(e.read(300).decode('utf-8', 'replace'))}", file=sys.stderr)
         return 1
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as e:
         print(f"stream_chat.py: could not reach the runtime at {base}: {e}", file=sys.stderr)
         return 1
 

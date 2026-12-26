@@ -53,7 +53,7 @@ Gemma 3n does not see pictures in NEXUS, and Gemma 4 works with text only. LLaVA
 |---|---|---|
 | Pictures, clips and sound in a question | On, if the model has a projector | `POST /v1/chat/completions` on `127.0.0.1:11436` |
 | Pictures in the Ollama style | On | `POST /api/chat` with `images` |
-| Pictures in the desktop app | On | **Attach image** in Chat, at most four. The app makes them smaller first |
+| Pictures in the desktop app | On | The button **Image** under the message in **Chat**, at most four. The app makes large ones smaller first |
 | Cutting a wide picture into pieces (Gemma 3) | Off | `NEXUS_GEMMA3_PAN_AND_SCAN=1`. [No better answers in our test](repo:HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md) |
 | Voice channel | On when its models are there | `GET /v1/nexus/realtime/ws`. The desktop app does not use it |
 | Mirage | On when its folder is there | `POST /v1/nexus/vision/mirage`. No button in the app |
@@ -61,7 +61,7 @@ Gemma 3n does not see pictures in NEXUS, and Gemma 4 works with text only. LLaVA
 
 ## How a question about a picture works
 
-1. The runtime finds the projector in the folder of the model file.
+1. The runtime finds the projector in the folder of the model file. In a converted model it is already inside.
 2. It unpacks the picture and scales it to the size the model expects.
 3. The projector turns the picture into a row of number lists, called **soft tokens**.
 4. They go into the question at the place of the picture. The language model then writes its answer as usual.
@@ -81,18 +81,18 @@ recognised. For a clip that was only red and blue, the model also named green, w
 ## Mirage and CLIP
 
 **Mirage** is a small picture model by Cactus Compute. It gives boxes around objects and reads text. NEXUS runs it with its
-own code. That code does not say *what* an object is.
+own code. That code does not say *what* an object is; only the maker's own program does.
 
 - On one street photo, [5 of 9 results passed a strict comparison](repo:HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md)
   with the results of the maker's program.
 - On five screenshots, NEXUS drew
   [many more boxes on three of them](repo:HistoryTest/runs/2026-12-21_193944Z_runtime-mirage_961fb4a/RUN.md), for example 40
-  instead of 9.
+  instead of 9. Only 14 of 70 results passed the strict comparison.
 - On a Windows PC it needed [164 to 186 thousandths of a second](repo:HistoryTest/runs/2026-12-12_134431Z_runtime-mirage_b8e8264/RUN.md)
-  to look at a picture.
+  to look at a picture (three pictures, one try each).
 - `NEXUS_MIRAGE_OFFICIAL=1` lets the route call the maker's program too. You install that yourself.
 
-**CLIP** scores how well a picture fits up to 64 labels. The scores were
+**CLIP** scores how well a picture fits up to 64 labels. For four pictures the scores were
 [the same as from the reference program](repo:HistoryTest/runs/2026-12-08_045600Z_vision-clip_dbe3544/RUN.md).
 
 ## The voice channel

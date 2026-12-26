@@ -4,14 +4,14 @@ description: One Python file without extra packages that asks the runtime a ques
 group: Scripts
 order: 10
 status: partial
-status_note: Tested on Linux against the runtime with a small model, in an archived run and again with a fresh build. Windows and Mac were not tried.
+status_note: Tested on Linux with a small model, in an archived run and again with a fresh build. Windows and Mac were not tried.
 ref: docs/features/nexus-runtime.md
 ---
 # Stream a chat answer from Python
 
 :::plain In plain English
 You type a question into a terminal, and the answer appears there piece by piece. The script is one file and needs
-nothing but Python. It is like a telephone to the model on your own computer.
+nothing but Python. It is like a telephone to your model.
 :::
 
 ## How to start it
@@ -33,7 +33,7 @@ python3 site/examples/scripts/stream_chat.py --max-tokens 200 "Explain in three 
 
 ## What happened when we ran it
 
-With the model Qwen2.5 0.5B, the first line gave this in an
+With the model Qwen2.5 0.5B, the first question gave this in an
 [archived run](repo:HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md) on a cloud computer:
 
 ```text
@@ -44,23 +44,24 @@ AI in the heart of the city.
 [qwen2.5-0.5b-instruct-q4_k_m] first text after 2.50 s, 2 events, 2.50 s total
 ```
 
-The newest version gave the same haiku. It is a poor one, because the model is very small. Its answer about the sea
+The newest version gave the same haiku. The model is very small, and its answer about the sea
 was wrong.
 
 | What we did | Message | Exit code |
 |---|---|---|
 | A model that does not exist | `HTTP 404: {"error":{"message":"Model not found: ...` | 1 |
 | No runtime at the address | `could not reach the runtime at ...` | 1 |
+| Runtime stopped midway | `the answer broke off ...` | 1 |
 | `--base http://example.com` | `use http://127.0.0.1:<port> or http://localhost:<port>` | 2 |
 
-Exit code 0 means there was an answer.
+Exit code 0 means the whole answer came.
 
 ## How it works
 
 1. It accepts only an address on your own computer (CWE-918), and goes around a web proxy (CWE-200).
 2. It asks `GET /v1/models` for the list, unless you named a model.
 3. It sends the question to `POST /v1/chat/completions` with `"stream": true`.
-4. The answer comes as lines that begin with `data:`. `data: [DONE]` ends it.
+4. The answer comes in lines that begin with `data:`. `data: [DONE]` ends it.
 5. It removes control characters, so an answer cannot clear or rewrite your terminal (CWE-150).
 
 ## The source

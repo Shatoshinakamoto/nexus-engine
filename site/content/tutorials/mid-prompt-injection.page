@@ -4,7 +4,7 @@ description: Start a long answer in one terminal, send a correction from a secon
 group: Build with the API
 order: 30
 status: partial
-status_note: Every command ran on a Linux cloud computer with a fresh build of the runtime and one small model. The steps were not tried on Windows, on a Mac or with the public download.
+status_note: Every command ran on a Linux cloud computer with a fresh build and one small model, steps 1 to 3 also with the public download. Windows and Mac were not tried.
 ref: docs/features/mid-prompt-injection.md, docs/features/mid-prompt-extensions.md
 lab: mid-prompt-injection
 ---
@@ -99,7 +99,7 @@ Add one of these to the message of step 2:
 | `"as": "text"` | The words are added to the model's own text. They do not appear on the screen |
 
 All four worked. With `boundary` the new sentence started after a finished one. With `context` and `text` our small model
-went on with its list or repeated itself. [The guide](../learn/mid-prompt-injection.html) shows undo and more.
+gave no clear answer: it wrote on or repeated itself. [The guide](../learn/mid-prompt-injection.html) shows undo and more.
 ::::
 
 ## If something goes wrong
