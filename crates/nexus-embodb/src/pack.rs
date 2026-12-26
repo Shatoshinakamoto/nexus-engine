@@ -564,8 +564,8 @@ pub fn import(
     if wanted("atlas") {
         let a = atlas.ok_or(EmbError("not_configured"))?;
         // SECURITY: NXDB-101: named fields only, at every depth (CWE-436).
-        let seg: AtlasSegment =
-            nexus_nxdb::named_json::read(p.segments["atlas"].as_bytes()).map_err(|_| EmbError("bad_pack"))?;
+        let seg: AtlasSegment = nexus_nxdb::named_json::read(p.segments["atlas"].as_bytes())
+            .map_err(|_| EmbError("bad_pack"))?;
         rep.atlas = Some(a.import_peer(&seg, &h.apps, PEER_COUNT_CAP)?);
     }
     if wanted("skills") {
@@ -573,8 +573,8 @@ pub fn import(
         let a = atlas.ok_or(EmbError("not_configured"))?;
         // SECURITY: NXDB-101: named fields only, at every depth (CWE-436). The skills themselves are read as
         // values below, so a skill written as a list was already skipped; this refuses the segment around them.
-        let seg: SkillsSegment =
-            nexus_nxdb::named_json::read(p.segments["skills"].as_bytes()).map_err(|_| EmbError("bad_pack"))?;
+        let seg: SkillsSegment = nexus_nxdb::named_json::read(p.segments["skills"].as_bytes())
+            .map_err(|_| EmbError("bad_pack"))?;
         if seg.skills.len() > MAX_PACK_SKILLS {
             return Err(EmbError("too_large"));
         }

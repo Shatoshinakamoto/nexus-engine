@@ -314,9 +314,7 @@ fn a_segment_written_as_a_bare_list_is_refused() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|r| {
-            serde_json::Value::Array(r.as_object().unwrap().values().cloned().collect())
-        })
+        .map(|r| serde_json::Value::Array(r.as_object().unwrap().values().cloned().collect()))
         .collect();
     assert!(!as_lists.is_empty(), "the test content holds recipes");
     for text in [
@@ -331,7 +329,9 @@ fn a_segment_written_as_a_bare_list_is_refused() {
         for s in h["segments"].as_array_mut().unwrap() {
             if s["name"] == "recipes" {
                 s["bytes"] = serde_json::json!(text.len());
-                s["sha256"] = serde_json::json!(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(text.as_bytes())));
+                s["sha256"] = serde_json::json!(hex::encode(
+                    <sha2::Sha256 as sha2::Digest>::digest(text.as_bytes())
+                ));
             }
         }
         let head = h.to_string();
