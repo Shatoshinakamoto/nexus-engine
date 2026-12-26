@@ -1,3 +1,22 @@
+## 2026-12-26 - Benchmark jobs in several shards work without a server
+
+### Added
+- `nexus-bench-part-v1` ([fields](files/bench-record-formats.md)): the provider that made a result says which shard of
+  which job it is, or which result it checks. `crates/nexus-bench/src/parts.rs` puts the shards of a job together the same
+  way on every computer ([rules](features/network-benchmark-scoring.md#jobs-in-several-shards-nbs-36)).
+- `nexus-bench queue sign-part` and `queue parts`; `score`, `block`, `export` and `hf-eval-results` take `--admitted` and
+  `--tolerance` ([options](commands/nexus-bench.md)).
+- The peer network passes part records on and keeps them for 90 days (kind `part`).
+
+### Changed
+- `nexus-bench score`, `block`, `export` and `hf-eval-results` count a job in several shards as one run when its job and
+  part records lie beside the results. Before, every shard counted as a run of its own.
+- `nexus-bench queue tally` also judges re-runs of jobs in several shards, and prints `unused_parts`.
+
+### Fixed
+- `nexus-bench irt fit` and `quality` treated different shards of equal size as runs of the same questions. With part
+  records they use complete jobs instead.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

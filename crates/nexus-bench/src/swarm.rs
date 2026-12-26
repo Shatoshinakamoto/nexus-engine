@@ -753,7 +753,9 @@ pub fn pull(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::decentral::{ClaimRecord, WitnessRecord, CLAIM_FORMAT, WITNESS_FORMAT};
+    use crate::decentral::{
+        ClaimRecord, PartRecord, WitnessRecord, CLAIM_FORMAT, PART_FORMAT, WITNESS_FORMAT,
+    };
     use ring::signature::{Ed25519KeyPair, KeyPair};
     use std::cell::RefCell;
 
@@ -1008,6 +1010,40 @@ mod tests {
         assert_eq!((left.len(), left[0].2.kind), (1, Kind::Witness));
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1);
         std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn a_part_statement_lives_as_long_as_a_result() {
+        let part = |age: i64| {
+            let mut p = PartRecord {
+                format: PART_FORMAT.into(),
+                job_cid: CID.into(),
+                shard: 1,
+                role: "primary".into(),
+                result_cid: CID.into(),
+                created_at: decentral::utc_text(NOW - age).unwrap(),
+                checks: None,
+                ticket: None,
+                sig: None,
+            };
+            p.sign(&key(1), None).unwrap()
+        };
+        let d = dir("part");
+        let s = open(&d, StoreLimits::default(), &[]);
+        assert_eq!(s.add(&part(90 * DAY), NOW), Err("expired".into()));
+        s.add(&part(0), NOW).unwrap();
+        assert_eq!(s.page(0, 10, Some(Kind::Part)).len(), 1);
+        assert_eq!(s.page(0, 10, Some(Kind::Result)).len(), 0);
+        assert_eq!(
+            (s.sweep(NOW + 90 * DAY - 1), s.sweep(NOW + 90 * DAY)),
+            (0, 1)
+        );
+        std::fs::remove_dir_all(d).unwrap();
+        // Every kind can be asked for by the name that it is listed with.
+        for k in Kind::ALL {
+            assert_eq!(Kind::parse(k.name()), Some(k));
+        }
+        assert_eq!(Kind::parse("parts"), None);
     }
 
     #[test]

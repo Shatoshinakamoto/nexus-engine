@@ -1,3 +1,14 @@
+## 2026-12-26 — A shard of a benchmark job counts only when its own producer signed for it
+- **Type:** hardening (new record with its controls)
+- **CVE / CWE / advisory:** none; CWE-345 (whose statement counts), CWE-347 (signature checked first), CWE-20 (sizes, values and settings must fit), CWE-400 (limits and work per record); NIST SP 800-53 SI-7, SI-10, AU-10, SC-5
+- **Severity:** not scored; no existing weakness is fixed.
+- **Affected:** `crates/nexus-bench/src/{parts,decentral,tally,score,swarm}.rs`, `nexus-bench queue sign-part|parts|tally`, `score`, `block`, `export`, `hf-eval-results`
+- **What changed:** a result does not name its job, so nobody could tell a shard from a whole run. The producer now signs a `nexus-bench-part-v1` record. It is used only when the same key signed the result, the job has the result's model and benchmark, and the signer did not post the job. Two different statements about one result cancel each other.
+- **Why it is secure now:** nobody can label another provider's result, use one result twice, or score their own job. Runs are put together only with the same version, item data and settings, and their value must follow from the signed items. Which run counts for a shard follows from the claim rank, not from a date the provider writes. A re-run takes a result out only when at least two keys that the reader listed agree against it, because new keys cost nothing.
+- **Residual risk:** a wrong shard that nobody checks counts like any unconfirmed run. Without a list of trusted keys no re-run removes anything.
+- **Dependencies:** none added.
+- **Verification:** `cargo test -p nexus-bench`; shared test vectors in `crates/nexus-bench/tests/data/part-vectors.json`.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)
