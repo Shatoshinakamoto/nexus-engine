@@ -2843,3 +2843,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_164643Z_sheets_0ad2ec0,2026-12-26T16:46:43Z,sheets,0ad2ec0,claude/project-thread-atmgfo,cloud container,pass,4362,0,57,"Sheets in results, settings, reports, the agent and the Develop tab"
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
+2026-12-26_183124Z_sheets_67ebe46,2026-12-26T18:31:24Z,sheets,67ebe46,,cloud container,pass,4738,0,57,Sheet rows after merging main with 602
