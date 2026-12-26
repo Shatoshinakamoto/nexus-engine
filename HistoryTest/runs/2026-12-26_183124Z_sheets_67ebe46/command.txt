@@ -1,0 +1,1 @@
+cargo fmt/clippy/test per package; npm test; run_e2e.py --tier 1..4; cli_golden.py

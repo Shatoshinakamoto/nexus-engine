@@ -1,6 +1,6 @@
 # `.nxs` sheets (plain-text measured numbers)
 
-Row OMS-E1 of the [omasheet concepts plan](../roadmap/OMASHEET-CONCEPTS-PLAN.md). Crate `crates/nexus-sheet`.
+Rows OMS-E1 to OMS-E10 of the [omasheet concepts plan](../roadmap/OMASHEET-CONCEPTS-PLAN.md). Crate `crates/nexus-sheet`.
 
 ## 1. Overview
 
@@ -27,6 +27,30 @@ flowchart LR
 - `expr.rs`: tokenizer and recursive-descent parser into an `Expr` tree (data, not code).
 - `sheet.rs`: file format, lazy column evaluation with a busy stack (cycle path), `prev()` for running totals,
   aggregates, Markdown output.
+- `render.rs`: Markdown reports from `{{ expression }}` templates; `--check` finds a stale one.
+- `inspect.rs`: what a formula reads, and a whole book as JSON (`nxs-book-v1`) for other programs.
+- `edit.rs`: one changed input cell, a new row or a removed row, with the smallest possible text change.
+- `quantity.rs`: one setting such as `24GiB` or `10min`, checked for kind and range.
+
+Where sheets are used:
+
+| Place | What it does | Row |
+|---|---|---|
+| [`nexus-bench sheet`](../commands/nexus-bench.md) | Signed benchmark records as a sheet with means, spread, speed and targets | OMS-E2 |
+| [`history_test.py run --repeat N`](../commands/history-test.md) | `results/summary.nxs` beside the run's summary | OMS-E2 |
+| [Fit predictor, measured](../reports/fit-predictor-measured.md) | A page whose numbers are all calculated from one sheet | OMS-E3, OMS-E5 |
+| Runtime and proxy settings | `NEXUS_RESIDENCY_BUDGET_MB=8GiB`; a time where a size belongs is refused ([variables](../configuration/environment-variables.md#sizes-and-times-with-units)) | OMS-E4 |
+| [File checkers](file-checkers.md) | The `nexus` agent cannot finish with a broken sheet | OMS-E6 |
+| [Golden outputs](../commands/cli-golden.md) | Command line reports compared byte for byte | OMS-E7 |
+| Develop › Quality › Sheets | The grid described below | OMS-E8 |
+
+### The Sheets panel
+
+The panel lists the `.nxs` files of the attached folder. Inputs are fields; calculated columns are read-only and show
+their formula. Pressing a formula names the columns it reads and marks them "read". A change is calculated at once but
+stays in the window until **Review change** and **Save**; NEXUS then asks in its own dialog, with the change shown, and
+refuses to save when the file changed meanwhile. Formulas are changed in the file itself, not in the grid. Sheets of
+more than 500 rows show the first 500.
 
 ## 3. How it is secure
 
@@ -41,6 +65,10 @@ each step, long reference chains), table forging in printed output, unit confusi
 | Allow-listed units; dimension checked on every `+ - <` and on declared columns | CWE-1284, NIST SI-10 |
 | Exact arithmetic, refused (not wrapped) on overflow of the cap | CWE-190 class, CWE-681 |
 | Markdown cell escaping | CWE-116 |
+| Reports read sheets only from the template's folder and below; a failed value stops the report | CWE-22, NIST SI-10 |
+| The panel's one new bridge method takes text and returns text; reading and saving stay with the attached-folder rule and the native dialog | CWE-862, CWE-367, NIST AC-3, OWASP ASVS V4 |
+| Grid cells store data: a formula, a `*` mark or a line break is refused | CWE-94 |
+| Settings of the wrong kind are refused, never read as the default unit | CWE-1284 |
 | CLI reads only a regular file under the cap; exit codes distinguish sheet errors from usage errors | CWE-400 |
 
 ## 4. How to use it
@@ -69,7 +97,10 @@ All four were already in `Cargo.lock`; no new versions entered the build.
   over-estimated. `stdev`/`stderr`/`estimate` compute the spread in f64.
 - Only time, data and token dimensions; money (OMS-N1) and other units come later.
 - `lint` also calculates (it reports calculation errors too); a separate type-only pass is future work.
-- No `{{ }}` Markdown reports yet (OMS-E3), no views over Parquet/CSV (OMS-D2).
+- No views over Parquet/CSV (OMS-D2).
+- The GPU submission limit is a constant in the code (1.5 s, with a test that it stays under the Windows 2 s limit), so
+  there is no setting to check there.
+- The Sheets panel was clicked through in the browser preview. The check in the installed Windows app is still open.
 
 ## 7. Troubleshooting
 
@@ -83,5 +114,5 @@ All four were already in `Cargo.lock`; no new versions entered the build.
 
 ## 8. Test evidence
 
-`cargo test -p nexus-sheet`: 13 tests (7 unit, 6 behaviour incl. golden example and hostile input). [HistoryTest run](../../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md)
-(pass, 2026-12-21).
+- Rows OMS-E2 to OMS-E10, 2026-12-26: [HistoryTest run](../../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md).
+- First cut (OMS-E1), 2026-12-21: [HistoryTest run](../../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md).

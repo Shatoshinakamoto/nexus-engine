@@ -1,0 +1,97 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "386dd138c2a2f408d2a9ff153b917882a0e2018ced9b30ae89a5c520f3ea2230",
+   "size": 2107
+  },
+  "command.txt": {
+   "sha256": "b9b0743fc7f1eb602e84fd6351feb06d72fcdedd20a3ff6b364ae32d896e3d51",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "289fe65f7ddccee5c83c6742465dfb594ec5e1cfb2eb25231a0a035368399965",
+   "size": 125
+  },
+  "logs/e-t1.log": {
+   "sha256": "7376df67ab730f96ebc47a4da3e56db28e640fc5f5ac1a8e6d28df9373d4134c",
+   "size": 34266
+  },
+  "logs/e-t2.log": {
+   "sha256": "c92b6a2528248cae89b8935dc7a9e321de3b2890979b0044e8945059075d57be",
+   "size": 71886
+  },
+  "logs/e-t3.log": {
+   "sha256": "dd0f09d686311293fe1c63b19a6f514a6975a9b431b23e8152bc2780fc9f7666",
+   "size": 48792
+  },
+  "logs/e-t4.log": {
+   "sha256": "4bca62f001b536034a21497eb2549eebb6ff766d0440fe250f5c6eaa6dcb1c62",
+   "size": 141506
+  },
+  "logs/e-u.log": {
+   "sha256": "435fa4f0e9c5eeca63994abd3b83ad184fb5eb5be0e132d83cdff3793c4bc873",
+   "size": 175864
+  },
+  "logs/e2e1.log": {
+   "sha256": "f1a5a22a2c133a57d2390aff5382ccb8b86bd451de7e0a413c2aa49c80551dc5",
+   "size": 11758
+  },
+  "logs/e2e2.log": {
+   "sha256": "da4d4550cd558fb2369eab053cb707e125480dd85667df425dd3afee92fd8b8e",
+   "size": 11905
+  },
+  "logs/e2e3.log": {
+   "sha256": "6ca96e504e3480653a2896a24d1825ace0eac5da5b89ef961bd65cdedb0f0dc6",
+   "size": 3115
+  },
+  "logs/e2e4.log": {
+   "sha256": "72d5c111487a8b42a4023dc4a9c5042950d6863ec7ccefd6977462e78de79620",
+   "size": 1840
+  },
+  "results/summary.txt": {
+   "sha256": "a7729bc0cd258b50f7ec9b31bfa97b8f5e61ee2b83a92d66f5def37865f6cd2c",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f4c93cb435c75626cb8f87a006b5460b70596f4ff58dce70b7fcc7393db34c4",
+  "run_id": "2026-12-26_170050Z_claude-desktop_1b55740"
+ },
+ "run": {
+  "area": "sheets",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T18:31:25Z",
+  "commit": "67ebe464a1f069c484c7f1ac86074c7cba31d704",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:31:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_183124Z_sheets_67ebe46",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4738,
+  "record": "imported",
+  "redactions": {
+   "logs/e-t2.log": {
+    "secret": 1
+   },
+   "logs/e-t4.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Finish the spreadsheet feature rows",
+  "shortened_logs": [],
+  "skipped": 57,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sheet rows after merging main with 602",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,8 @@
+start rss=31 private=5 file=26 peak=31 MiB
+tags ['foo.nxm', 'b-q4'] first 0.58s second 0.01s
+used foo.nxm length rss=750 private=71 file=679 peak=750 MiB
+used b-q4 length rss=1524 private=694 file=830 peak=2076 MiB
+ps [('b-q4', 468, ['b-q4', 'b-q4.gguf'], '2026-12-26T14:42:51Z'), ('foo', 642, ['foo', 'foo.nxm'], '2026-12-26T14:42:45Z')] {'available_bytes': 14945259520, 'budget_bytes': 10121099670, 'process_bytes': 1598513152, 'total_bytes': 16868499456}
+eject foo.nxm {'done': True, 'done_reason': 'unload', 'model': 'foo.nxm', 'nexus_in_use': False, 'nexus_unloaded': True, 'response': ''} still loaded: False rss=772 private=584 file=188 peak=2076 MiB
+after 12 s idle with a status poll every 2 s rss=633 private=584 file=48 peak=2076 MiB
+all ejected rss=49 private=11 file=38 peak=2076 MiB
