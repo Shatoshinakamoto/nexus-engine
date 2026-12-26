@@ -108,7 +108,7 @@ export function P2pStatusPill() {
 function Off({ error }: { error: string }) {
   return (
     <Callout tone="info" title="The P2P-AI control routes are not available">
-      {error} Start the NEXUS runtime with --enable-p2p-control (or NEXUS_P2P_CONTROL=1). They stay off by default and are never on the P2P-AI volunteer profile.
+      {error} Turn on the P2P-AI control routes in Settings › Services › NEXUS Runtime, then restart the runtime. They are off by default and are never on with the P2P-AI volunteer profile.
     </Callout>
   );
 }
@@ -552,7 +552,7 @@ function SecurityPage() {
       <Card title="Control routes">
         <KeyValues
           items={[
-            ["Routes on", status.data?.enabled ? "yes (loopback, management token)" : "no"],
+            ["Routes on", status.data?.enabled ? "yes (this computer only, no token)" : "no"],
             ["Options list", `${status.data?.options ?? "?"} options, SHA-256 ${String(status.data?.options_sha256 ?? "").slice(0, 16)}`],
             ["Gateway set up here", gw.data?.configured ? "yes" : "no"],
           ]}

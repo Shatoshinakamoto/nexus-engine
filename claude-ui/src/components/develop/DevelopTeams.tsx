@@ -1,52 +1,24 @@
 /**
  * File: claude-ui/src/components/develop/DevelopTeams.tsx
- * Purpose: Antigravity-style Teams / Mission Control view inside the Develop tab (DEV-ORCH-01, DEV-ORCH-02,
- *          DEV-ORCH-04, DEV-ORCH-06). Displays the main orchestrator, live subthread cards, execution mode picker
- *          (Sequential / Parallel Rapid-Fire / Sync-Merge), and opt-in dynamic peer scaling (CCR-2, CCR-3).
- * Security: All values render as React text (CWE-79). Coordinator reads run asynchronously off the UI thread (CCR-1).
+ * Purpose: Teams / Mission Control view inside the Develop tab (DEV-ORCH-01, DEV-ORCH-02): the main chat of a project,
+ *          its subthreads and their state, and a merge chat for the finished ones.
+ * Inputs: the Develop board (props), the coordinator's notes, and the chats in the app store (which one is answering, and
+ *         the files its answers proposed). Outputs: new chats through `startThread`.
+ * Security: all values render as React text (CWE-79). The page names no peer, sandbox or budget, since nothing decides
+ *           those yet (CWE-451). Such a label comes back together with the code that enforces it and a test that a refused
+ *           call is refused; the policy rules for it wait in lib/mcpRouting.ts. A merge chat's first message is only put in
+ *           the message box: the person reads it and sends it, and each file is saved only after its diff was approved.
+ * Dependencies: React, the shared component kit, lib/teams, views/developReplies.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CoordRoleRec, CoordStatus } from "../../bridge/coord-types";
-import { Badge, Button, Callout, Card, EmptyState, Select } from "../ui";
-import { useToolNames } from "../../lib/suggestions";
-import { ComboInput } from "../pickers";
+import { Badge, Button, Callout, Card, EmptyState } from "../ui";
 import { useBridge } from "../../lib/bridge-context";
-import {
-  dynamicPeerScalingEnabled,
-  dynamicPeerTier,
-  mcpContainmentBackend,
-  mcpRouteMode,
-  setDynamicPeerScalingEnabled,
-  setDynamicPeerTier,
-  setMcpContainmentBackend,
-  setMcpRouteMode,
-} from "../../lib/layoutPrefs";
-import {
-  authorizePeerLocalMcpCall,
-  CONTAINMENT_LABEL,
-  formatMcpRouteBadge,
-  formatMcpSessionPolicySummary,
-  MCP_ROUTE_LABEL,
-  SANDBOX_TEMPLATE_LABEL,
-  validateMcpSessionPolicy,
-  type ContainmentBackend,
-  type McpRouteMode,
-  type SandboxTemplateKind,
-} from "../../lib/mcpRouting";
-import {
-  applyPeerDropEvents,
-  buildMissionControlSnapshot,
-  buildSyncMergeStage,
-  createBoundedPoller,
-  EXECUTION_MODE_HINT,
-  EXECUTION_MODE_LABEL,
-  PEER_TIER_LABEL,
-  type ExecutionMode,
-  type PeerTier,
-  type StagedSubthreadDiff,
-} from "../../lib/teams";
+import { getState, useApp } from "../../lib/store";
+import { buildMissionControlSnapshot, createBoundedPoller, MERGE_CHAT_TITLE, mergeChatPrompt, proposedFiles, type TeamSubthreadCard } from "../../lib/teams";
 import type { DevPanelProps } from "../../views/Develop";
+import { useNotices, waitsForPerson } from "../../views/developReplies";
 
 const STATUS_TONE: Record<CoordStatus, "ok" | "info" | "warn" | "danger" | "neutral"> = {
   working: "info",
@@ -56,80 +28,16 @@ const STATUS_TONE: Record<CoordStatus, "ok" | "info" | "warn" | "danger" | "neut
   done: "ok",
 };
 
-const MODE_OPTIONS: { value: ExecutionMode; label: string }[] = [
-  { value: "sequential", label: EXECUTION_MODE_LABEL.sequential },
-  { value: "parallel", label: EXECUTION_MODE_LABEL.parallel },
-  { value: "sync-merge", label: EXECUTION_MODE_LABEL["sync-merge"] },
-];
+function StatusBadge({ card }: { card: TeamSubthreadCard }) {
+  return <Badge tone={STATUS_TONE[card.status]}>{card.isAnswering ? "answering" : card.status}</Badge>;
+}
 
-const TIER_OPTIONS: { value: PeerTier; label: string }[] = [
-  { value: "free", label: PEER_TIER_LABEL.free },
-  { value: "paid", label: PEER_TIER_LABEL.paid },
-  { value: "auto", label: PEER_TIER_LABEL.auto },
-];
-
-const CAP_OPTIONS = [
-  { value: "2", label: "2 peers" },
-  { value: "4", label: "4 peers" },
-  { value: "8", label: "8 peers" },
-  { value: "16", label: "16 peers" },
-];
-
-const MCP_ROUTE_OPTIONS: { value: McpRouteMode; label: string }[] = [
-  { value: "peer-sandbox", label: MCP_ROUTE_LABEL["peer-sandbox"] },
-  { value: "local-host", label: MCP_ROUTE_LABEL["local-host"] },
-  { value: "hybrid", label: MCP_ROUTE_LABEL.hybrid },
-];
-
-const CONTAINMENT_OPTIONS: { value: ContainmentBackend; label: string }[] = [
-  { value: "bubblewrap", label: CONTAINMENT_LABEL.bubblewrap },
-  { value: "podman", label: CONTAINMENT_LABEL.podman },
-  { value: "docker", label: CONTAINMENT_LABEL.docker },
-  { value: "vm", label: CONTAINMENT_LABEL.vm },
-  { value: "direct", label: CONTAINMENT_LABEL.direct },
-];
-
-const SANDBOX_TEMPLATE_OPTIONS: { value: SandboxTemplateKind; label: string }[] = [
-  { value: "language-runtime", label: SANDBOX_TEMPLATE_LABEL["language-runtime"] },
-  { value: "docker-compose", label: SANDBOX_TEMPLATE_LABEL["docker-compose"] },
-  { value: "podman-compose", label: SANDBOX_TEMPLATE_LABEL["podman-compose"] },
-  { value: "kernel-microvm", label: SANDBOX_TEMPLATE_LABEL["kernel-microvm"] },
-];
+const progressText = (pct: number | null) => (pct === null ? "" : `${pct}% of its steps`);
 
 export default function DevelopTeams(props: DevPanelProps) {
   const bridge = useBridge();
   const [roles, setRoles] = useState<CoordRoleRec[]>([]);
   const [loadError, setLoadError] = useState("");
-  const [mode, setMode] = useState<ExecutionMode>("sequential");
-  const [allowDynamicPeerScale, setAllowDynamicPeerScale] = useState(() => dynamicPeerScalingEnabled());
-  const [peerTier, setPeerTier] = useState<PeerTier>(() => dynamicPeerTier());
-  const [peerCap, setPeerCap] = useState(4);
-  const [manualPeerId, setManualPeerId] = useState("");
-  const [approvedIds, setApprovedIds] = useState<Record<string, boolean>>({});
-  const [droppedPeers] = useState<ReadonlySet<string>>(() => new Set());
-  const [routeMode, setRouteMode] = useState<McpRouteMode>(() => mcpRouteMode());
-  const [containment, setContainment] = useState<ContainmentBackend>(() => mcpContainmentBackend());
-  const [sandboxTemplate, setSandboxTemplate] = useState<SandboxTemplateKind>("language-runtime");
-  const toolNames = useToolNames();
-  const [approvedToolsText, setApprovedToolsText] = useState("");
-  const approvedLocalTools = useMemo(
-    () => approvedToolsText.split(",").map((s) => s.trim()).filter(Boolean),
-    [approvedToolsText],
-  );
-  const localMcpGuard = useMemo(
-    () =>
-      authorizePeerLocalMcpCall(
-        {
-          routeMode,
-          containment,
-          sandboxTemplate,
-          allowUncontainedDirect: false,
-          approvedLocalTools,
-        },
-        approvedLocalTools[0] ?? "mcp.tool",
-      ),
-    [routeMode, containment, sandboxTemplate, approvedLocalTools],
-  );
 
   const refreshRoles = useCallback(async () => {
     const r = await bridge.coord.get(props.projectId);
@@ -160,53 +68,29 @@ export default function DevelopTeams(props: DevPanelProps) {
     };
   }, [bridge, props.projectId]);
 
+  // The ids as one text, so the page is drawn again only when a chat starts or stops answering, not for every word.
+  const answering = useApp((s) =>
+    s.conversations
+      .filter((c) => c.turns.some((t) => t.streaming))
+      .map((c) => c.id)
+      .join(" "),
+  );
+  const notices = useNotices();
   const snapshot = useMemo(
-    () =>
-      applyPeerDropEvents(
-        buildMissionControlSnapshot(props.board, roles, props.projectId, {
-          mode,
-          allowDynamicPeerScale,
-          peerTier,
-          peerCap,
-          manualPeerId,
-        }),
-        droppedPeers,
-      ),
-    [props.board, roles, props.projectId, mode, allowDynamicPeerScale, peerTier, peerCap, manualPeerId, droppedPeers],
+    () => buildMissionControlSnapshot(props.board, roles, props.projectId, new Set(answering.split(" "))),
+    [props.board, roles, props.projectId, answering],
   );
+  const toMerge = snapshot.toMerge;
 
-  const sessionPolicyCheck = useMemo(
-    () =>
-      validateMcpSessionPolicy({
-        sessionId: props.projectId || "default-project",
-        modelId: snapshot.orchestrator?.model ?? "default-orchestrator",
-        routing: {
-          routeMode,
-          containment,
-          sandboxTemplate,
-          allowUncontainedDirect: false,
-          approvedLocalTools: routeMode === "peer-sandbox" ? [] : approvedLocalTools,
-        },
-        peerId: routeMode === "local-host" ? undefined : (manualPeerId.trim() || "auto-peer"),
-        sandboxSessionId: routeMode === "local-host" ? undefined : `sbx-${props.projectId || "default"}`,
-        filesystemScope: routeMode === "peer-sandbox" ? "none" : "workspace-read",
-        networkScope: "none",
-        approvalState: "required",
-      }),
-    [props.projectId, snapshot.orchestrator?.model, routeMode, containment, sandboxTemplate, approvedLocalTools, manualPeerId],
-  );
-
-  const syncStage = useMemo(() => {
-    const staged: StagedSubthreadDiff[] = snapshot.subthreads
-      .filter((s) => s.isMergeReady)
-      .map((s) => ({
-        subthreadId: s.threadId,
-        title: s.title,
-        patch: "",
-        approved: Boolean(approvedIds[s.threadId]),
-      }));
-    return buildSyncMergeStage(staged);
-  }, [snapshot.subthreads, approvedIds]);
+  /** Opens a merge chat with the files that the finished subthreads proposed, as text the person still has to send. */
+  const startMergeChat = () => {
+    const { conversations } = getState();
+    const parts = toMerge.map((s) => {
+      const convId = props.board.threads.find((t) => t.id === s.threadId)?.conversationId;
+      return { title: s.title, files: proposedFiles(conversations.find((c) => c.id === convId)?.turns ?? []) };
+    });
+    void props.startThread("subagent", MERGE_CHAT_TITLE, snapshot.orchestrator?.threadId ?? null, mergeChatPrompt(parts), { insertOnly: true });
+  };
 
   return (
     <div className="stack" aria-label="Teams Mission Control">
@@ -218,13 +102,9 @@ export default function DevelopTeams(props: DevPanelProps) {
 
       <Card
         title="Teams · Mission Control"
-        subtitle={snapshot.modeSummary}
+        subtitle={snapshot.summary}
         actions={
           <div className="row wrap">
-            <Badge tone={routeMode === "peer-sandbox" ? "ok" : "info"}>
-              {formatMcpRouteBadge({ routeMode, containment, sandboxTemplate })}
-            </Badge>
-            {snapshot.pendingSync ? <Badge tone="warn">Pending Sync &amp; Merge</Badge> : null}
             <Button
               size="sm"
               variant="primary"
@@ -236,24 +116,8 @@ export default function DevelopTeams(props: DevPanelProps) {
                 )
               }
             >
-              Spawn subthread
+              New subthread
             </Button>
-            {snapshot.pendingSync ? (
-              <Button
-                size="sm"
-                onClick={() =>
-                  void props.startThread(
-                    "subagent",
-                    "Sync & Merge Finalizer",
-                    snapshot.orchestrator?.threadId ?? null,
-                    "Reconcile and verify all completed subthread diffs before applying to the workspace.",
-                    { insertOnly: true },
-                  )
-                }
-              >
-                Open Sync &amp; Merge
-              </Button>
-            ) : null}
             <Button size="sm" variant="ghost" onClick={() => void refreshRoles()}>
               Refresh
             </Button>
@@ -261,123 +125,11 @@ export default function DevelopTeams(props: DevPanelProps) {
         }
       >
         <div className="stack">
-          <div className="row wrap" style={{ gap: "0.75rem", alignItems: "flex-end" }}>
-            <label className="stack" style={{ minWidth: "15rem" }}>
-              <span className="small muted">Execution mode</span>
-              <Select
-                aria-label="Execution mode"
-                value={mode}
-                onChange={(e) => setMode(e.target.value as ExecutionMode)}
-                options={MODE_OPTIONS}
-              />
-            </label>
-            <label className="row small" style={{ gap: "0.4rem", paddingBottom: "0.4rem" }}>
-              <input
-                type="checkbox"
-                checked={allowDynamicPeerScale}
-                onChange={(e) => {
-                  setAllowDynamicPeerScale(e.target.checked);
-                  setDynamicPeerScalingEnabled(e.target.checked);
-                }}
-              />
-              <span>Allow dynamic P2P peer scaling (default off)</span>
-            </label>
-            {allowDynamicPeerScale ? (
-              <>
-                <label className="stack" style={{ minWidth: "13rem" }}>
-                  <span className="small muted">Peer tier</span>
-                  <Select
-                    aria-label="Peer tier"
-                    value={peerTier}
-                    onChange={(e) => {
-                      const next = e.target.value as PeerTier;
-                      setPeerTier(next);
-                      setDynamicPeerTier(next);
-                    }}
-                    options={TIER_OPTIONS}
-                  />
-                </label>
-                <label className="stack" style={{ minWidth: "8rem" }}>
-                  <span className="small muted">Peer cap</span>
-                  <Select
-                    aria-label="Peer cap"
-                    value={String(peerCap)}
-                    onChange={(e) => setPeerCap(Number(e.target.value))}
-                    options={CAP_OPTIONS}
-                  />
-                </label>
-                <label className="stack" style={{ minWidth: "12rem" }}>
-                  <span className="small muted">Manual peer ID (optional)</span>
-                  <input
-                    className="input"
-                    type="text"
-                    value={manualPeerId}
-                    placeholder="Auto-routed by P2P gateway"
-                    onChange={(e) => setManualPeerId(e.target.value)}
-                  />
-                </label>
-              </>
-            ) : null}
-          </div>
-          <div className="row wrap" style={{ gap: "0.75rem", alignItems: "flex-end" }}>
-            <label className="stack" style={{ minWidth: "17rem" }}>
-              <span className="small muted">MCP tool routing (MCP-ROUTE-01)</span>
-              <Select
-                aria-label="MCP tool routing"
-                value={routeMode}
-                onChange={(e) => {
-                  const next = e.target.value as McpRouteMode;
-                  setRouteMode(next);
-                  setMcpRouteMode(next);
-                }}
-                options={MCP_ROUTE_OPTIONS}
-              />
-            </label>
-            <label className="stack" style={{ minWidth: "15rem" }}>
-              <span className="small muted">Local containment backend (MCP-ROUTE-02)</span>
-              <Select
-                aria-label="Local containment backend"
-                value={containment}
-                onChange={(e) => {
-                  const next = e.target.value as ContainmentBackend;
-                  setContainment(next);
-                  setMcpContainmentBackend(next);
-                }}
-                options={CONTAINMENT_OPTIONS}
-              />
-            </label>
-            <label className="stack" style={{ minWidth: "15rem" }}>
-              <span className="small muted">Peer sandbox environment (SBX-CLOUD-01)</span>
-              <Select
-                aria-label="Peer sandbox environment"
-                value={sandboxTemplate}
-                onChange={(e) => setSandboxTemplate(e.target.value as SandboxTemplateKind)}
-                options={SANDBOX_TEMPLATE_OPTIONS}
-              />
-            </label>
-            {routeMode !== "peer-sandbox" ? (
-              <label className="stack" style={{ minWidth: "16rem" }}>
-                <span className="small muted">
-                  Approved local MCP tools (MCP-ROUTE-04 · {localMcpGuard.ok ? "ready" : localMcpGuard.reason})
-                </span>
-                <ComboInput
-                  list="comma"
-                  choices={toolNames}
-                  value={approvedToolsText}
-                  placeholder="e.g. filesystem.read, git.status"
-                  onChange={(e) => setApprovedToolsText(e.target.value)}
-                />
-              </label>
-            ) : null}
-          </div>
-          <p className="small muted">{EXECUTION_MODE_HINT[mode]}</p>
-          <Callout
-            tone={sessionPolicyCheck.ok ? "info" : "warn"}
-            title={sessionPolicyCheck.ok ? "Active MCP session policy envelope (MCP-ROUTE-05)" : "MCP session policy incomplete"}
-          >
-            {sessionPolicyCheck.ok
-              ? formatMcpSessionPolicySummary(sessionPolicyCheck.policy)
-              : sessionPolicyCheck.reason}
+          <p className="small muted">
+            A subthread is a chat of its own in this project. It works when you send it a message, and several can work at the same time in the same folder. When its answer ends while you are elsewhere, NEXUS still handles its board changes; what needs your yes waits in the chat.
+          </p>
+          <Callout tone="info" title="Not built yet:">
+            running subthreads on other people's computers, a spending cap for that, a choice of sandbox for tools, and running subthreads in a fixed order. Servers of the MCP gateway run on this computer without a sandbox; Connections › Local connectors shows what confines a local connector.
           </Callout>
         </div>
       </Card>
@@ -385,10 +137,10 @@ export default function DevelopTeams(props: DevPanelProps) {
       {snapshot.orchestrator ? (
         <Card
           title={`Orchestrator: ${snapshot.orchestrator.title}`}
-          subtitle={`Model: ${snapshot.orchestrator.model} · ${snapshot.orchestrator.peerLabel}`}
+          subtitle={`Model: ${snapshot.orchestrator.model} · ${snapshot.orchestrator.where}`}
           actions={
             <div className="row">
-              <Badge tone={STATUS_TONE[snapshot.orchestrator.status]}>{snapshot.orchestrator.status}</Badge>
+              <StatusBadge card={snapshot.orchestrator} />
               <Button size="sm" onClick={() => props.openThread(snapshot.orchestrator!.threadId)}>
                 Open orchestrator
               </Button>
@@ -396,14 +148,14 @@ export default function DevelopTeams(props: DevPanelProps) {
           }
         >
           <p className="small muted">
-            Progress: {snapshot.orchestrator.progressPct}% · Active subthreads: {snapshot.activeCount} · Ready to merge: {snapshot.mergeReadyCount}
+            {progressText(snapshot.orchestrator.progressPct) || "No list of steps yet"} · Working subthreads: {snapshot.activeCount} · Finished: {snapshot.finishedCount}
           </p>
         </Card>
       ) : null}
 
       {snapshot.subthreads.length === 0 ? (
-        <EmptyState icon="layers" title="No active subthreads">
-          Spawn a subthread from the orchestrator to run work sequentially or in parallel.
+        <EmptyState icon="layers" title="No subthreads yet">
+          Start one to give a part of the work its own chat.
         </EmptyState>
       ) : (
         <div
@@ -414,19 +166,20 @@ export default function DevelopTeams(props: DevPanelProps) {
             <Card
               key={sub.threadId}
               title={sub.title}
-              subtitle={`${sub.model} · ${sub.peerLabel}`}
-              actions={<Badge tone={STATUS_TONE[sub.status]}>{sub.status}</Badge>}
+              subtitle={`${sub.model} · ${sub.where}`}
+              actions={<StatusBadge card={sub} />}
             >
               <div className="stack">
                 <div className="row" style={{ justifyContent: "space-between" }}>
                   <span className="small muted">Role: {sub.role}</span>
-                  <span className="small muted">{sub.progressPct}%</span>
+                  <span className="small muted">{progressText(sub.progressPct)}</span>
                 </div>
                 {sub.waitingOn ? <p className="small muted">Waiting on: {sub.waitingOn}</p> : null}
+                {waitsForPerson(notices.get(sub.threadId)) ? <Badge tone="warn">Waits for your decision</Badge> : null}
                 <div className="row" style={{ justifyContent: "space-between" }}>
-                  {sub.isMergeReady ? <Badge tone="ok">Merge ready</Badge> : <span />}
+                  {sub.isFinished ? <Badge tone="info">Finished</Badge> : <span />}
                   <Button size="sm" onClick={() => props.openThread(sub.threadId)}>
-                    Steer thread
+                    Open chat
                   </Button>
                 </div>
               </div>
@@ -435,53 +188,20 @@ export default function DevelopTeams(props: DevPanelProps) {
         </div>
       )}
 
-      {(mode !== "sequential" || syncStage.staged.length > 0) ? (
+      {toMerge.length > 0 ? (
         <Card
-          title="Sync & Merge Finalizer"
-          subtitle={syncStage.summary}
+          title="Merge the finished subthreads"
+          subtitle={`${toMerge.length} finished: ${toMerge.map((s) => s.title).join(", ")}`}
           actions={
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={!syncStage.canApply}
-              onClick={() =>
-                void props.startThread(
-                  "subagent",
-                  "Sync & Merge Finalizer",
-                  snapshot.orchestrator?.threadId ?? null,
-                  `Apply ${syncStage.staged.length} approved subthread diff(s) and run verification.`,
-                  { insertOnly: true },
-                )
-              }
-            >
-              Apply approved diffs
+            <Button size="sm" onClick={startMergeChat}>
+              Start a merge chat
             </Button>
           }
         >
-          <div className="stack">
-            {syncStage.conflicts.map((c) => (
-              <Callout key={c.path} tone="danger" title={`Conflict: ${c.path}`}>
-                Modified by: {c.subthreadIds.join(", ")}
-              </Callout>
-            ))}
-            {syncStage.staged.map((s) => (
-              <div key={s.subthreadId} className="row" style={{ justifyContent: "space-between" }}>
-                <span className="small">
-                  <strong>{s.title}</strong> ({s.files.length} file(s))
-                </span>
-                <label className="row small" style={{ gap: "0.35rem" }}>
-                  <input
-                    type="checkbox"
-                    checked={s.approved}
-                    onChange={(e) =>
-                      setApprovedIds((cur) => ({ ...cur, [s.subthreadId]: e.target.checked }))
-                    }
-                  />
-                  <span>Approve for apply</span>
-                </label>
-              </div>
-            ))}
-          </div>
+          <p className="small muted">
+            The new chat opens with the files that their chats proposed and names those that more than one proposed. You read the message and send it. The answer proposes one version of each file, and a file is saved only after you press Keep and confirm its changes. Files that a subthread changed in another way, for example from a terminal, are not in the message.
+          </p>
+          {props.workspaces.length === 0 ? <p className="small muted">Attach the project folder first: without one a chat cannot propose files.</p> : null}
         </Card>
       ) : null}
     </div>

@@ -117,8 +117,9 @@ impl Bridge {
             Some(Value::Bool(b)) => *b,
             Some(_) => return bad("allowNet must be true or false."),
         };
-        // SECURITY (PC check 2026-12-13): refuse BEFORE the dialog when this computer cannot sandbox the block (Windows:
-        // a Job Object only), so the dialog never promises a sandbox that is then refused (CWE-693).
+        // SECURITY (PC check 2026-12-13): refuse BEFORE the dialog when this computer cannot sandbox the block (Linux
+        // without bubblewrap, a shell block on Windows), so the dialog never promises a sandbox that is then refused
+        // (CWE-693).
         if let Err(e) =
             blocking(move || Ok(code_runner::preflight(lang, crate::agent_cli::Sandbox::On, allow_net))).await?
         {

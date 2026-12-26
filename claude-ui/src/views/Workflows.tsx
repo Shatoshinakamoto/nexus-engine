@@ -10,6 +10,8 @@
  *          parameterized nxmacro/1 DAG shown as a graph with a parameter form and a one-click Run.
  *          A saved workflow or template also runs as a small form that asks only for the marked arguments (UIX-24,
  *          lib/workflowForm.ts).
+ *          Job records (workflow-v1, lib/workflowV1.ts): jobs that the proxy stores and that the person's own worker
+ *          programs carry out; read, approve a task, record a verdict, cancel.
  * Security:
  *  - Macros are stored sealed and re-parsed (seal + structure) on every load; Run re-checks every tool's pin
  *    against the current tool list and runs each step through toolsExecute (native confirm + proxy policy). A step
@@ -42,6 +44,7 @@ import { ToolResultCard } from "../components/ToolCards";
 import { LoopEnginePanel } from "../components/LoopEnginePanel";
 import { cardFor, executeOutcome, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
+import { approvalBody, canApprove, cancelBody, readTasks, verdictBody, type WorkflowTask } from "../lib/workflowV1";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
 import { useTab } from "../lib/places";
 
@@ -550,15 +553,6 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
       </Card>
       <Card title="Result" subtitle="Output of the last run in this window.">
         {last ? <RunResult run={last} /> : <EmptyState icon="play" title="Not run yet">Run the workflow to see each step's output here.</EmptyState>}
-        <div className="card flat" style={{ marginTop: 12, padding: 10 }}>
-          <div className="row" style={{ marginBottom: 6 }}>
-            <strong>Stage Model Routing & Budget Policy (workflow-v1)</strong>
-            <Badge tone="info">Fail-closed</Badge>
-          </div>
-          <div className="small muted">
-            Extract / Classify → Fast / Cheap · Implement (Isolated Worktree) → Balanced Worker · Plan Architecture, Security Audit & Final Verify → Strong Orchestrator.
-          </div>
-        </div>
       </Card>
     </div>
   );
@@ -937,7 +931,11 @@ function Macros({ store, save }: WorkflowStore) {
   );
 }
 
-function DistributedWorkflowsV1() {
+/**
+ * "Job records": workflow-v1 jobs that the proxy stores. The texts say what the proxy checks and what it does not,
+ * because nothing in NEXUS carries these tasks out (see lib/workflowV1.ts).
+ */
+function WorkflowJobRecords() {
   const bridge = useBridge();
   const { specs } = useLocalModelSpecs();
   const [jobId, setJobId] = useState("job_demo_001");
@@ -947,26 +945,49 @@ function DistributedWorkflowsV1() {
   const [modelName, setModelName] = useState("");
   const [taskId, setTaskId] = useState("task_inspect_001");
   const [taskKind, setTaskKind] = useState("repository.inspect");
-  const [approvalId, setApprovalId] = useState("appr_001");
-  const [digestHex, setDigestHex] = useState("0".repeat(64));
+  const [verdictTask, setVerdictTask] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [reason, setReason] = useState("");
+  const [tasks, setTasks] = useState<WorkflowTask[]>([]);
   const [statusOut, setStatusOut] = useState<string>("");
   const [eventsOut, setEventsOut] = useState<string>("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const job = { job_id: jobId.trim(), tenant_id: tenantId.trim() };
 
   const authHint = (msg: string) =>
     msg.toLowerCase().includes("management token")
-      ? `${msg} — save the proxy's token in Settings › Keys under the name nexus_workflow_token.`
+      ? `${msg}. The proxy must have been started with NEXUS_MANAGEMENT_TOKEN, and the same token must be saved in Settings > Keys as nexus_workflow_token.`
       : msg;
 
-  const submitJob = async () => {
+  const inspectStatus = async () => {
     setErr("");
     setBusy(true);
+    const r = await bridge.proxy.call("workflowV1Status", job);
+    setBusy(false);
+    // An answer that failed must not leave the approve buttons of another job on the page.
+    setTasks(r.ok ? readTasks(r.data) : []);
+    if (!r.ok) {
+      setErr(authHint(r.error));
+      return;
+    }
+    setStatusOut(JSON.stringify(r.data, null, 2));
+  };
+
+  /** Runs one changing call (the shell asks first), then reads the job again. */
+  const change = async (call: ReturnType<typeof bridge.proxy.call>, done: string) => {
+    setErr("");
+    setBusy(true);
+    const r = await act(call, done);
+    setBusy(false);
+    if (r !== null) await inspectStatus();
+  };
+
+  const submitJob = () => {
     const chosenModel = modelName.trim() || specs[0]?.id || "";
     const contract = {
       schema_version: "1.0",
-      job_id: jobId.trim(),
-      tenant_id: tenantId.trim(),
+      ...job,
       owner_id: ownerId.trim(),
       project_id: projectId.trim(),
       created_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
@@ -999,28 +1020,13 @@ function DistributedWorkflowsV1() {
       input_artifacts: [],
       metadata: chosenModel ? { source: "nexus-desktop", model: chosenModel } : { source: "nexus-desktop" },
     };
-    const r = await act(bridge.proxy.call("workflowV1Submit", contract), "Workflow-v1 job queued");
-    setBusy(false);
-    if (r === null) return;
-    setStatusOut(JSON.stringify(r, null, 2));
-  };
-
-  const inspectStatus = async () => {
-    setErr("");
-    setBusy(true);
-    const r = await bridge.proxy.call("workflowV1Status", { job_id: jobId.trim(), tenant_id: tenantId.trim() });
-    setBusy(false);
-    if (!r.ok) {
-      setErr(authHint(r.error));
-      return;
-    }
-    setStatusOut(JSON.stringify(r.data, null, 2));
+    void change(bridge.proxy.call("workflowV1Submit", contract), "Job stored");
   };
 
   const inspectEvents = async () => {
     setErr("");
     setBusy(true);
-    const r = await bridge.proxy.call("workflowV1Events", { job_id: jobId.trim(), tenant_id: tenantId.trim(), after_sequence: 0, limit: 50 });
+    const r = await bridge.proxy.call("workflowV1Events", { ...job, after_sequence: 0, limit: 50 });
     setBusy(false);
     if (!r.ok) {
       setErr(authHint(r.error));
@@ -1029,61 +1035,30 @@ function DistributedWorkflowsV1() {
     setEventsOut(JSON.stringify(r.data, null, 2));
   };
 
-  const cancelJob = async () => {
-    setErr("");
-    const r = await act(bridge.proxy.call("workflowV1Cancel", { job_id: jobId.trim(), tenant_id: tenantId.trim() }), "Cancellation recorded");
-    if (r !== null) setStatusOut(JSON.stringify(r, null, 2));
-  };
-
-  const recordApproval = async (decision: "approved" | "denied") => {
-    setErr("");
-    const r = await act(
-      bridge.proxy.call("workflowV1Approve", {
-        job_id: jobId.trim(),
-        tenant_id: tenantId.trim(),
-        task_id: taskId.trim(),
-        approval_id: approvalId.trim(),
-        approver_id: ownerId.trim(),
-        decision,
-        approved_digest: digestHex.trim(),
-        expires_at_ms: Date.now() + 600_000,
-      }),
-      `Approval (${decision}) recorded`,
-    );
-    if (r !== null) setStatusOut(JSON.stringify(r, null, 2));
-  };
-
-  const recordVerify = async (verdict: "passed" | "failed") => {
-    setErr("");
-    const r = await act(
-      bridge.proxy.call("workflowV1Verify", {
-        job_id: jobId.trim(),
-        tenant_id: tenantId.trim(),
-        task_id: taskId.trim(),
-        verdict,
-        evidence_digest: digestHex.trim(),
-        checks_passed: verdict === "passed",
-      }),
-      `Verification (${verdict}) recorded`,
-    );
-    if (r !== null) setStatusOut(JSON.stringify(r, null, 2));
-  };
+  const recordVerdict = (outcome: "passed" | "failed") =>
+    void change(bridge.proxy.call("workflowV1Verify", verdictBody(job, { taskId: verdictTask, outcome, summary: reason, evidence })), `Verdict "${outcome}" recorded`);
 
   return (
     <div className="stack">
-      <Callout tone="info" title="Durable workflow-v1 control plane (WFR-4..WFR-9)">
-        Submits tenant-isolated DAG contracts, inspects durable event replay, records digest-bound approvals, and logs verification verdicts. If the proxy requires auth, add key <span className="mono">nexus_workflow_token</span> in Settings → Keys.
+      <Callout tone="info" title="The proxy keeps the records, your own workers do the work">
+        A job stored here is not run by NEXUS. A worker program that you start yourself takes its tasks from the proxy. The proxy checks who takes a task, that a task
+        which is not declared read-only has an approval, and that somebody else than the worker gives the verdict. It does not hold a worker to the network access,
+        capabilities or budget written in the job.
+      </Callout>
+      <Callout tone="warn" title="Needs a proxy that you start yourself">
+        The proxy that this app starts refuses every call on this page, because it has no management token. Start nexus-proxy by hand with NEXUS_MANAGEMENT_TOKEN set, and
+        save the same token in Settings &gt; Keys as <span className="mono">nexus_workflow_token</span>.
       </Callout>
       {err ? <Callout tone="danger">{err}</Callout> : null}
-      <Card title="Contract & target job">
+      <Card title="Job">
         <div className="grid cols-3">
           <Field label="Job ID" htmlFor="wfr-job-id">
-            <Input id="wfr-job-id" value={jobId} maxLength={128} onChange={(e) => setJobId(e.target.value)} />
+            <Input id="wfr-job-id" value={jobId} maxLength={128} onChange={(e) => { setJobId(e.target.value); setTasks([]); }} />
           </Field>
           <Field label="Tenant ID" htmlFor="wfr-tenant-id">
-            <Input id="wfr-tenant-id" value={tenantId} maxLength={128} onChange={(e) => setTenantId(e.target.value)} />
+            <Input id="wfr-tenant-id" value={tenantId} maxLength={128} onChange={(e) => { setTenantId(e.target.value); setTasks([]); }} />
           </Field>
-          <Field label="Owner / Approver ID" htmlFor="wfr-owner-id">
+          <Field label="Owner ID" htmlFor="wfr-owner-id">
             <Input id="wfr-owner-id" value={ownerId} maxLength={128} onChange={(e) => setOwnerId(e.target.value)} />
           </Field>
           <Field label="Project ID" htmlFor="wfr-project-id">
@@ -1098,13 +1073,13 @@ function DistributedWorkflowsV1() {
               value={taskKind}
               onChange={(e) => setTaskKind(e.target.value)}
               options={[
-                { value: "repository.inspect", label: "repository.inspect (read-only)" },
-                { value: "analysis.summarize", label: "analysis.summarize (read-only)" },
-                { value: "verification.test", label: "verification.test (check)" },
+                { value: "repository.inspect", label: "repository.inspect (declared read-only)" },
+                { value: "analysis.summarize", label: "analysis.summarize (declared read-only)" },
+                { value: "verification.test", label: "verification.test (declared read-only)" },
               ]}
             />
           </Field>
-          <Field label="Preferred model (picker)" htmlFor="wfr-model">
+          <Field label="Model (a note for your worker)" htmlFor="wfr-model">
             <Select
               id="wfr-model"
               value={modelName}
@@ -1115,24 +1090,52 @@ function DistributedWorkflowsV1() {
               ]}
             />
           </Field>
-          <Field label="Approval ID" htmlFor="wfr-appr-id">
-            <Input id="wfr-appr-id" value={approvalId} maxLength={128} onChange={(e) => setApprovalId(e.target.value)} />
-          </Field>
-          <Field label="Artifact / evidence SHA-256" htmlFor="wfr-digest">
-            <Input id="wfr-digest" value={digestHex} maxLength={128} onChange={(e) => setDigestHex(e.target.value)} />
-          </Field>
         </div>
         <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          <Button variant="primary" icon="play" busy={busy} onClick={() => void submitJob()}>Queue workflow-v1 job</Button>
+          <Button variant="primary" busy={busy} onClick={submitJob}>Store job</Button>
           <Button busy={busy} onClick={() => void inspectStatus()}>Read status</Button>
           <Button busy={busy} onClick={() => void inspectEvents()}>Read events</Button>
-          <Button variant="danger" onClick={() => void cancelJob()}>Cancel job</Button>
-          <Button onClick={() => void recordApproval("approved")}>Approve task</Button>
-          <Button onClick={() => void recordVerify("passed")}>Verify passed</Button>
+          <Button variant="danger" busy={busy} onClick={() => void change(bridge.proxy.call("workflowV1Cancel", cancelBody(job)), "Job cancelled")}>Cancel job</Button>
         </div>
       </Card>
-      {statusOut ? <Card title="Workflow status / receipt"><CodeBlock code={statusOut} /></Card> : null}
-      {eventsOut ? <Card title="Durable event log"><CodeBlock code={eventsOut} /></Card> : null}
+      {tasks.length > 0 ? (
+        <Card title="Tasks" subtitle="A task that is not declared read-only waits until its owner approves it. To stop one for good, cancel the job.">
+          <div className="stack">
+            {tasks.map((t) => (
+              <div key={t.task_id} className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                <span className="mono">{t.task_id}</span>
+                <span className="small muted">{t.kind}</span>
+                <Badge>{t.status}</Badge>
+                <Badge tone={t.needs_approval ? "warn" : undefined}>declared {t.side_effect_class}</Badge>
+                {canApprove(t) ? (
+                  <Button size="sm" busy={busy} onClick={() => void change(bridge.proxy.call("workflowV1Approve", approvalBody(job, t)), "Task approved")}>
+                    Approve {t.task_id}
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+      <Card title="Verdict" subtitle="Somebody who did not work on the job says whether the result is right. A verdict on the whole job ends it.">
+        <div className="grid cols-3">
+          <Field label="Task ID (empty: the whole job)" htmlFor="wfr-verdict-task">
+            <ComboInput id="wfr-verdict-task" choices={tasks.map((t) => ({ value: t.task_id, detail: `${t.kind}, ${t.status}` }))} value={verdictTask} maxLength={128} onChange={(e) => setVerdictTask(e.target.value)} />
+          </Field>
+          <Field label="SHA-256 of a file stored in the job" htmlFor="wfr-digest">
+            <Input id="wfr-digest" value={evidence} maxLength={64} onChange={(e) => setEvidence(e.target.value)} />
+          </Field>
+          <Field label="Reason" htmlFor="wfr-reason">
+            <Input id="wfr-reason" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </div>
+        <div className="row" style={{ gap: 8, marginTop: 12 }}>
+          <Button busy={busy} onClick={() => recordVerdict("passed")}>Record "passed"</Button>
+          <Button busy={busy} onClick={() => recordVerdict("failed")}>Record "failed"</Button>
+        </div>
+      </Card>
+      {statusOut ? <Card title="Job status"><CodeBlock code={statusOut} /></Card> : null}
+      {eventsOut ? <Card title="Event log"><CodeBlock code={eventsOut} /></Card> : null}
     </div>
   );
 }
@@ -1165,7 +1168,7 @@ export function WorkflowsView() {
         onChange={setTab}
         tabs={[
           { value: "build", label: "Build and run" },
-          { value: "v1", label: "Distributed v1" },
+          { value: "v1", label: "Job records" },
           { value: "saved", label: "Saved", count: store.items.length },
           { value: "templates", label: "Templates", count: TEMPLATES.length },
           { value: "scheduled", label: "Scheduled" },
@@ -1178,7 +1181,7 @@ export function WorkflowsView() {
       {form && (tab === "saved" || tab === "templates") ? <RunForm key={form.id} workflow={form} onRun={recordRun} onEdit={() => open(form)} onClose={() => setForm(null)} /> : null}
       {tab === "build" ? <Builder key={loaded.key} initial={loaded.wf} onRun={recordRun} store={store} save={save} /> : null}
       {tab === "scheduled" ? <ScheduledTasks /> : null}
-      {tab === "v1" ? <DistributedWorkflowsV1 /> : null}
+      {tab === "v1" ? <WorkflowJobRecords /> : null}
       {tab === "saved" ? <SavedList onLoad={open} onForm={setForm} store={store} save={save} /> : null}
       {tab === "templates" ? (
         <div className="grid cols-3">

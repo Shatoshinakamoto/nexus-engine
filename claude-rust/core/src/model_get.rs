@@ -342,7 +342,7 @@ pub struct GetOpts {
     pub library: Option<String>,
 }
 
-const USAGE: &str = "nexus get: search for a model and download it into the NEXUS library (NTI-129, like `lms get`)\n\
+const USAGE: &str = "nexus get: search for a model and download it into the NEXUS library (like `lms get`)\n\
 \n\
 usage: nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [--revision REV] [--list] [--mature] [--yes] [--library DIR]\n\
 \n\

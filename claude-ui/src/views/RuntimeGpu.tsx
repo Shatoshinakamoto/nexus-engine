@@ -57,7 +57,7 @@ interface DeviceInventory {
 }
 interface PlacementModel {
   model: string;
-  placement_routing?: { strategy?: string; planned_gpu_layers?: number; planned_cpu_layers?: number; gpu_devices?: string[] };
+  placement_routing?: { strategy?: string; planned_gpu_layers?: number; planned_cpu_pinned_layers?: number; planned_cpu_streamed_layers?: number };
   tier_plan_is_advisory?: boolean;
 }
 interface PlacementResponse {
@@ -101,7 +101,7 @@ export function Gpu() {
     else toast("danger", "The GPU list could not be read", r.error);
   };
 
-  /** MDC-16: read-only multi-backend inventory and advisory MDC-9 placement plan (creates no device). */
+  /** Read-only device inventory and advisory placement plan (creates no device). */
   const loadInventoryAndPlan = async () => {
     setLoadingPlan(true);
     const [inv, plc] = await Promise.all([
@@ -163,7 +163,7 @@ export function Gpu() {
       </Card>
       <Card
         title="Devices & placement plan"
-        subtitle="Read-only multi-backend inventory (MDC-6) and advisory N-device layer placement (MDC-9 / MDC-16)"
+        subtitle="Which devices the runtime sees, and where it would put the layers of a loaded model"
         actions={
           <Button icon="search" busy={loadingPlan} disabled={!runtimeUp} onClick={() => void loadInventoryAndPlan()}>
             Inspect devices
@@ -171,8 +171,8 @@ export function Gpu() {
         }
       >
         <span className="small muted">
-          Read-only: creates no GPU device and submits no work. Display GPUs remain excluded by default and legacy CPU /
-          single-tensor placement stays active until per-device safety and parity gates are approved.
+          This only reads names and sizes; nothing runs on a GPU from here. NEXUS cannot tell which GPU draws your screen, so the plan treats
+          every GPU as one that does and keeps all layers on the CPU. The plan is for information: no model is moved by it.
         </span>
         {inventory ? (
           <div className="stack" style={{ gap: 6 }}>
@@ -199,19 +199,19 @@ export function Gpu() {
         ) : null}
         {placement ? (
           <div className="stack" style={{ gap: 6 }}>
-            <Badge tone="info">{placement.execution_consumed ? "Placement active" : "Advisory only (not consumed)"}</Badge>
+            <Badge tone="info">{placement.execution_consumed ? "Plan in use" : "For information only, not used"}</Badge>
             {placement.models?.length ? (
               <KeyValues
                 items={placement.models.map(
                   (m) =>
                     [
                       m.model,
-                      `${m.placement_routing?.strategy ?? "unknown"} · GPU layers: ${m.placement_routing?.planned_gpu_layers ?? 0} · CPU layers: ${m.placement_routing?.planned_cpu_layers ?? 0}`,
+                      `${m.placement_routing?.strategy ?? "unknown"} · GPU layers: ${m.placement_routing?.planned_gpu_layers ?? 0} · CPU layers: ${(m.placement_routing?.planned_cpu_pinned_layers ?? 0) + (m.placement_routing?.planned_cpu_streamed_layers ?? 0)}`,
                     ] as [string, string],
                 )}
               />
             ) : (
-              <span className="small muted">No loaded models have an advisory placement report yet.</span>
+              <span className="small muted">No model is loaded, so there is no plan to show.</span>
             )}
           </div>
         ) : null}

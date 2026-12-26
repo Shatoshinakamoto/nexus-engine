@@ -779,8 +779,8 @@ const POST_FREEZE_BODIES: unknown[] = [
   // WFR-4..9 workflow-v1 control-plane bodies: valid job_id & tenant_id, traversal rejection, extra keys dropped on approvals/verify.
   { job_id: "job_demo_01", tenant_id: "tenant_a", after_sequence: 4, limit: 25, path: "/etc/passwd" },
   { job_id: "../escape", tenant_id: "tenant_a" },
-  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", approval_id: "a1", approver_id: "owner", decision: "approved", approved_digest: "deadbeef", expires_at_ms: 9999999, extra: "drop" },
-  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", verdict: "passed", evidence_digest: "deadbeef", checks_passed: true, extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", approval_id: "a1", operation: "repository.write", args_digest_hex: "deadbeef", target: "t1", ttl_ms: 600000, event_id: "e1", approver_id: "owner", extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", verification_id: "v1", task_id: "t1", outcome: "passed", summary: "ok", evidence_sha256: "deadbeef", event_id: "e2", checks_passed: true, extra: "drop" },
   // KNOW-04 open-knowledge bodies: extra keys dropped, read-only SQL check payload.
   { query: "rust", category: "programming", destination: "index_knowledge_db", allow_non_commercial: false, require_verified_license: true, selected_ids: ["openstax-calculus-bundle"], extra: "drop" },
   { query: "SELECT gene_id FROM genes LIMIT 10", extra: "drop" },
@@ -943,9 +943,9 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
 {
   const secret = Object.keys(SECRET_VALUES)[0];
   const extras = [
-    { router9: true, a2aClient: true, database: true, databaseKey: secret, artex: true, artexAddress: "http://127.0.0.1:8787", artexToken: secret, artexAuthorized: "engagement 7" },
+    { a2aClient: true, database: true, databaseKey: secret, artex: true, artexAddress: "http://127.0.0.1:8787", artexToken: secret, artexAuthorized: "engagement 7" },
     { database: true, databaseKey: "NOT_STORED", decepticon: true, decepticonToken: "NOT_STORED", artexAddress: "http://127.0.0.1:8787" },
-    { benchPicks: true, benchKey: "AB".repeat(32), benchResults: "/srv/results", gatewaySetupDir: "A:\\gateway\\deploy" },
+    { decepticon: true, decepticonRules: "AB".repeat(32), gatewaySetupDir: "A:\\gateway\\deploy" },
     {},
   ];
   const configs = extras.map((e) => {
@@ -955,7 +955,7 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
     out.validateConfig.push({ input, ok: true, config: r.config });
     return r.config;
   });
-  for (const bad of [{ router9: "1" }, { artexAddress: "http://example.com" }, { artexAddress: "ftp://x" }, { artexToken: "a b" }, { benchKey: "zz" }, { benchResults: "results" }, { gatewaySetupDir: "/srv/../etc" }, { artexAuthorized: "a\nb" }, { artexAuthorized: 5 }]) {
+  for (const bad of [{ artex: "1" }, { artexAddress: "http://example.com" }, { artexAddress: "ftp://x" }, { artexToken: "a b" }, { decepticonRules: "zz" }, { gatewaySetupDir: "results" }, { gatewaySetupDir: "/srv/../etc" }, { artexAuthorized: "a\nb" }, { artexAuthorized: 5 }]) {
     const input = { extras: bad };
     const r = validateConfig(input);
     if (r.ok) throw new Error(`accepted ${JSON.stringify(bad)}`);

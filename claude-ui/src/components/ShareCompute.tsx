@@ -289,8 +289,8 @@ export function ShareCompute() {
     >
       {!on ? (
         <Callout tone="info">
-          Sharing is off and this computer stays private. To check join files and setup choices here, start the NEXUS
-          runtime with --enable-p2p-control.
+          Sharing is off and this computer stays private. To check join files and setup choices here, turn on the P2P-AI control
+          routes in Settings › Services › NEXUS Runtime, then restart the runtime.
         </Callout>
       ) : (
         <div className="stack">
@@ -394,7 +394,7 @@ export function ShareCompute() {
                     ["Node set up", node.prepared ? "yes" : "no"],
                     ["Node", node.running?.state ?? "not running"],
                     ["Restarts", String(node.running?.restarts ?? 0)],
-                    ["Program folder", node.supervisor_enabled ? "configured" : "not configured (NEXUS_SUPERVISOR_DIR)"],
+                    ["Program folder", node.supervisor_enabled ? "configured" : "not configured (only a runtime started by hand with NEXUS_SUPERVISOR_DIR has one)"],
                     ["Isolation", isolationText(node.running?.isolation)],
                     ["Engine", node.native_lane ? `${node.model_engine ?? "ollama"} + native NEXUS lane` : (node.model_engine ?? "ollama")],
                     ...liveLines(node.live),

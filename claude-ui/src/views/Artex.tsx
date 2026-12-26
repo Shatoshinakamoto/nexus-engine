@@ -25,6 +25,10 @@ import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Skeleton, 
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 
+/** The app passes only what was switched on in Settings › Extra features to the proxy, so the text names that way first. */
+const ARTEX_OFF =
+  "ARTEX is off on the proxy. Turn it on in Settings › Extra features with the address and token of your server, then start the proxy again. A proxy that you start yourself takes NEXUS_ARTEX=1, NEXUS_ARTEX_ENDPOINT, NEXUS_ARTEX_TOKEN and NEXUS_ARTEX_AUTHORIZED instead.";
+
 /** Shape of GET /v1/nexus/artex/status (no secrets). All fields optional for forward-compatibility. */
 interface ArtexStatus {
   enabled?: boolean;
@@ -80,16 +84,10 @@ export function ArtexView() {
     const st = await bridge.proxy.call<ArtexStatus>("artexStatus");
     if (!st.ok) {
       // The whole /v1/nexus/artex nest answers 404 when NEXUS_ARTEX is not 1 (proxy "artex_off").
-      setOff(
-        st.status === 404
-          ? "ARTEX is off. In Settings, switch it on and fill in the address, the token and what you are authorized to test."
-          : "The proxy is not reachable.",
-      );
+      setOff(st.status === 404 ? ARTEX_OFF : "The proxy is not reachable.");
       setStatus(null);
     } else if (st.data.enabled === false) {
-      setOff(
-        "ARTEX is off. In Settings, switch it on and fill in the address, the token and what you are authorized to test.",
-      );
+      setOff(ARTEX_OFF);
       setStatus(st.data);
     } else {
       setOff(null);

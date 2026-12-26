@@ -413,6 +413,19 @@ pub struct Pick {
 /// Most candidates one call looks at.
 pub const MAX_CANDIDATES: usize = 10_000;
 
+/// Endings of the single weight files that count as an installed model. `nexus-bench host pick` and the runtime's own
+/// pick both use this list, so the two cannot disagree about what is installed.
+pub const WEIGHT_EXTENSIONS: [&str; 5] = ["gguf", "safetensors", "nexus", "nxm", "dbrt"];
+
+/// True when the name of `path` ends like a weight file; upper and lower case count the same.
+///
+/// It reads the name only. The caller checks that the path is a plain file and not a link (CWE-59).
+pub fn is_weight_file_name(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| WEIGHT_EXTENSIONS.iter().any(|w| e.eq_ignore_ascii_case(w)))
+}
+
 /// Picks the SMALLEST installed model whose own score on this computer meets `req` (NBS-47), so a task gets the
 /// cheapest model that is good enough instead of a fixed name. Ties in size go to the name that sorts first.
 ///
@@ -789,6 +802,23 @@ mod tests {
 
     const CID_B: &str = "bafkreig447kwxkavdfeoeoxzk6p5qqokhn4iuckhydiqonaukb3j2jk5ry";
     const CID_C: &str = "bafkreicfoullkru5a7yyapm7ngejzcwwtn26vp2aan4qqlwy2f634cz3e4";
+
+    #[test]
+    fn weight_files_are_known_by_their_ending() {
+        for name in [
+            "a.gguf",
+            "a.safetensors",
+            "a.nexus",
+            "a.nxm",
+            "a.dbrt",
+            "A.GGUF",
+        ] {
+            assert!(is_weight_file_name(std::path::Path::new(name)), "{name}");
+        }
+        for name in ["notes.txt", "gguf", ".gguf", "a.gguf.part", "a.nxu", "a"] {
+            assert!(!is_weight_file_name(std::path::Path::new(name)), "{name}");
+        }
+    }
 
     fn cand(name: &str, cid: &str, bytes: u64) -> Candidate {
         Candidate {

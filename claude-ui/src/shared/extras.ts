@@ -33,13 +33,9 @@ const x = (name: string, label: string, kind: ExtraKind, needs: string, service:
 
 /** Every extra, in the order of the settings page (the same order as `EXTRAS` in extras.rs). */
 export const EXTRAS: readonly Extra[] = [
-  x("router9", "9router", "switch", "", "proxy", "NEXUS_ROUTER9", "One address for all your model accounts, on the 9router page."),
   x("a2aClient", "Outside agents (A2A)", "switch", "", null, "", "Give tasks to agents on other computers that you allowed, on the Develop page. Offline Mode still blocks them."),
   x("database", "SQLite-NX database", "switch", "", "proxy", "NEXUS_SQLITE_NX", "A database with history and code search inside the proxy. Without a seal key it is kept in memory only."),
   x("databaseKey", "SQLite-NX seal key", "key", "database", "proxy", "NEXUS_SQLITE_NX_SEAL_KEY", "Keeps the database on disk. The stored key must be at least 64 hexadecimal digits."),
-  x("benchPicks", "Benchmark picks", "switch", "", "runtime", "", "Suggests the best installed model from your own signed benchmark results."),
-  x("benchKey", "Your public benchmark key", "hex", "benchPicks", "runtime", "NEXUS_BENCH_PICK_KEY", "64 hexadecimal digits. Results signed by another key are not used."),
-  x("benchResults", "Benchmark results folder", "folder", "benchPicks", "runtime", "NEXUS_BENCH_PICK_RESULTS", "The folder with your signed result files."),
   x("gatewaySetupDir", "P2P gateway setup folder", "folder", "", "runtime", "NEXUS_P2P_GATEWAY_SETUP_DIR", "The deploy/volunteer folder with setup.sh, to run your own gateway from this app. Also turn on the P2P-AI control routes in Services."),
   x("artex", "ARTEX", "switch", "", "proxy", "NEXUS_ARTEX", "Connects your own ARTEX server for security tests you are allowed to run."),
   x("artexAddress", "ARTEX address", "address", "artex", "proxy", "NEXUS_ARTEX_ENDPOINT", "Where your ARTEX server answers."),

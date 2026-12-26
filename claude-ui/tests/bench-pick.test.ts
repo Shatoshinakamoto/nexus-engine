@@ -79,8 +79,11 @@ describe("score on this computer", () => {
   });
 
   it("explains refusals in plain words", () => {
-    assert.match(pickRefusal("not_configured"), /Settings › Extra features/);
-    assert.match(pickRefusal("HTTP 409: half_configured"), /need both/);
+    // The desktop never passes on NEXUS_ variables, so the sentence names the place in Settings.
+    assert.match(pickRefusal("not_configured"), /Settings › Services › NEXUS Runtime/);
+    for (const code of ["not_configured", "half_configured", "bad_key", "bad_results_dir"]) assert.doesNotMatch(pickRefusal(code), /NEXUS_/, code);
+    assert.match(pickRefusal("bad_results_dir"), /not a full path/);
+    assert.match(pickRefusal("HTTP 409: half_configured"), /Set both/);
     assert.match(pickRefusal("unknown_benchmark"), /does not know/);
     assert.equal(pickRefusal("something\u202e else"), "something else");
     assert.equal(pickRefusal(undefined), "Unknown reason");

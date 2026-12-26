@@ -82,11 +82,18 @@ fn check(label: &str, engine: &NexusEngine, expect_copies: bool) {
             profile: false,
         });
         let gated = run(engine, &IDS);
+        let copies = engine.input_major_bytes();
         engine.set_activation_gate(ActivationGate::default());
         let d = rel_diff(&dense, &gated);
-        eprintln!(
-            "{label} {mode:?}: rel diff {d:.4}, copies {} bytes",
-            engine.input_major_bytes()
+        eprintln!("{label} {mode:?}: rel diff {d:.4}, copies {copies} bytes");
+        if expect_copies {
+            assert!(copies > 0, "{label}: expert copies were built");
+        }
+        assert!(copies <= MAX_INPUT_MAJOR_CACHE_BYTES);
+        assert_eq!(
+            engine.input_major_bytes(),
+            0,
+            "{label}: the copies are given back when the gate is off"
         );
         assert!(
             gated.iter().flatten().all(|v| v.is_finite()),
@@ -106,13 +113,6 @@ fn check(label: &str, engine: &NexusEngine, expect_copies: bool) {
             "{label}: off again is bit-identical"
         );
     }
-    if expect_copies {
-        assert!(
-            engine.input_major_bytes() > 0,
-            "{label}: expert copies were built"
-        );
-    }
-    assert!(engine.input_major_bytes() <= MAX_INPUT_MAJOR_CACHE_BYTES);
 }
 
 #[test]

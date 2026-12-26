@@ -13,7 +13,7 @@ Main moved during the day; each row names the commit it ran on. A fix "confirmed
 |---|---|
 | **Windows Defender quarantined an unsigned build** (`d74bd203`) as `Trojan:Win32/Bearfoos.A!ml`. With newer definitions (1.463.512.0) the same bytes are not detected by a scan, a reinstall or repeated launches. No exclusion was added. Submitted to Microsoft as a false positive on 2026-11-28 (local time), submission `717e1270-ad74-4d7d-9a9f-baacc13d3b47`; status Submitted, determination pending. | **open** until Microsoft answers; section 8 |
 | MSI install folder (F17) | re-tested and passing on 2026-11-29 (`b2e98de4`), section 9 |
-| The speech TTS (Piper) worker is unavailable on Windows: it is refused with `isolation-unavailable` because no Windows isolation profile exists | open, by design (fails closed) |
+| The speech TTS (Piper) worker is unavailable on Windows: it is never started there because no Windows isolation profile exists for it | open, by design (fails closed). Since 2026-12-26 `POST /v1/audio/speech` uses the built-in voice instead of answering `isolation-unavailable`; not yet run on a Windows PC |
 
 ## 2. Results
 
@@ -92,9 +92,12 @@ needed read and execute permission on the program folder. This measures primitiv
 
 ## 5. `UNX-RUN-03`, `UNX-SEC-03`, `UNX-QA-08` (Windows halves)
 
-- `UNX-RUN-03`: Windows layers remain declared, not enforced (`GET /v1/nexus/isolation` says so).
+- `UNX-RUN-03`: Windows layers remain declared, not enforced (`GET /v1/nexus/isolation` says so). Later change in the
+  code: four helpers have an AppContainer of their own on Windows, and since 2026-12-26 the route lists in `helpers`
+  what each helper gets ([table](../../files/helper-sandbox-calls.md#which-helper-runs-where)).
 - `UNX-SEC-03`: the converter route refuses on Windows and creates no output. No escape test is possible until a
-  Windows profile exists.
+  Windows profile exists. Later change in the code: the converter runs in an AppContainer on Windows
+  ([table](../../files/helper-sandbox-calls.md#which-helper-runs-where)); this page did not test it.
 - `UNX-QA-08`: the suites above are the Windows run of current main. Linux runs are in the other workstream pages.
 
 No row is claimed as verified; that is W8's call.

@@ -1629,6 +1629,24 @@ fn choose_out_type(info: &crate::gguf::GgufTensorInfo, want: GgmlType) -> GgmlTy
     }
 }
 
+/// Size of a fuse result before it is written: `(parameters, tensor bytes)`.
+///
+/// Read from the tensor table of `a` with the output types [`fuse_shard_sets`]
+/// picks, so a caller can refuse a result that is over a size limit
+/// (`CWE-770`). File headers and alignment gaps are not counted.
+///
+/// # Errors
+/// A tensor does not fill the blocks of its output type; the fuse refuses it too.
+pub fn planned_fuse_size(a: &ShardSet, out_type: GgmlType) -> Result<(u64, u64)> {
+    let mut bytes = 0u64;
+    for r in &a.order {
+        let info = a.info(r);
+        let len = choose_out_type(info, out_type).byte_size(info.num_elements)?;
+        bytes = bytes.saturating_add(len as u64);
+    }
+    Ok((a.total_params(), bytes))
+}
+
 fn quantize_as(ty: GgmlType, x: &[f32]) -> Result<Vec<u8>> {
     match ty {
         GgmlType::Q8_0 => quantize_q8_0(x),
@@ -2465,6 +2483,9 @@ mod tests {
             assert!(rep.mean_cos_out_a > 0.999, "{}", rep.mean_cos_out_a);
             let fused = ShardSet::open(&out.join("fused.gguf")).unwrap();
             assert_eq!(fused.order.len(), a.order.len());
+            // The size planned before the fuse is the size of the tensors that were written.
+            let planned = planned_fuse_size(&a, GgmlType::Q8_0).unwrap();
+            assert_eq!(planned, (fused.total_params(), fused.total_tensor_bytes()));
             assert_eq!(fused.architecture(), a.architecture());
             assert!(fused.shards[0].get_meta("nexus.fuse.method").is_some());
             // The fused model is itself sliceable.

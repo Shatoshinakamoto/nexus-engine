@@ -1,14 +1,15 @@
 /**
  * File: claude-ui/src/components/ProviderCapacityCard.tsx
- * Purpose: A10.3 parity — picker-first (`CCR-3`) provider quota & reachability composer backed by
- *          `claude-ui/src/lib/providerCapacity.ts` (`nexus-provider-capacity/v1`). Lets users share
- *          bounded compute/storage with low-priority background mode locked on (`CCR-1`/`CCR-5`),
- *          choose an optional shared folder via native `dialog.pickFolder` (`UIX-03`), keep service
- *          free by default (opt-in quote-only `nexus-credit` metadata), and verify deterministic
- *          direct -> rendezvous -> relay fallback.
+ * Purpose: Preview of a provider capacity offer (`nexus-provider-capacity/v1`, built by
+ *          `claude-ui/src/lib/providerCapacity.ts`): how much storage and computing a person would offer, and at
+ *          which addresses.
+ * Inputs: the fields of this card. Outputs: the offer as JSON text on the page, nothing else.
+ * State: preview only. The offer is not saved, sent or published, no service reads its limits, and no address is
+ *          contacted. The card must say so (CWE-451): a person must not start the node next to it in the belief that
+ *          these limits hold.
  * Security:
  *  - Never handles private keys, wallets, or payments.
- *  - Rejects private/loopback/metadata hosts, userinfo, query, fragment, and plain http:// URLs.
+ *  - Refuses private/loopback/metadata hosts, userinfo, query, fragment, and plain http:// URLs (CWE-918).
  */
 import { useMemo, useState } from "react";
 import {
@@ -16,10 +17,9 @@ import {
   type ProviderCapacityDraft,
 } from "../lib/providerCapacity";
 import { Badge, Callout, Card, CodeBlock, Field, Input, Select, Switch } from "./ui";
-import { FolderInput } from "./pickers";
 
 const QUOTA_PRESETS: { value: string; label: string; patch: Partial<ProviderCapacityDraft> }[] = [
-  { value: "light", label: "Light background (10 GiB · 2 cores · 1 job)", patch: { storageGiB: 10, workspaceGiB: 5, cpuCores: 2, gpuCount: 0, gpuVramGiB: 0, egressMbps: 25, maxJobs: 1, maxSandboxes: 1 } },
+  { value: "light", label: "Light (10 GiB · 2 cores · 1 job)", patch: { storageGiB: 10, workspaceGiB: 5, cpuCores: 2, gpuCount: 0, gpuVramGiB: 0, egressMbps: 25, maxJobs: 1, maxSandboxes: 1 } },
   { value: "standard", label: "Standard workstation (50 GiB · 4 cores · 2 jobs)", patch: { storageGiB: 50, workspaceGiB: 20, cpuCores: 4, gpuCount: 1, gpuVramGiB: 8, egressMbps: 100, maxJobs: 2, maxSandboxes: 2 } },
   { value: "compute", label: "Compute host (200 GiB · 8 cores · 4 jobs)", patch: { storageGiB: 200, workspaceGiB: 80, cpuCores: 8, gpuCount: 1, gpuVramGiB: 24, egressMbps: 250, maxJobs: 4, maxSandboxes: 4 } },
 ];
@@ -33,7 +33,6 @@ const TTL_OPTIONS = [
 
 export function ProviderCapacityCard() {
   const [preset, setPreset] = useState("light");
-  const [shareFolder, setShareFolder] = useState("");
   const [draft, setDraft] = useState<ProviderCapacityDraft>({
     providerId: "provider-local-1",
     storageGiB: 10,
@@ -46,8 +45,8 @@ export function ProviderCapacityCard() {
     maxSandboxes: 1,
     ttlMinutes: 60,
     directUrl: "",
-    rendezvousUrl: "https://rdv.example.org",
-    relayUrl: "wss://relay.example.org/v1/relay",
+    rendezvousUrl: "",
+    relayUrl: "",
     paidQuotesEnabled: false,
     computeMicroPerMin: 0,
     storageMicroPerGiBDay: 0,
@@ -55,6 +54,7 @@ export function ProviderCapacityCard() {
   });
 
   const built = useMemo(() => buildProviderCapacityOffer(draft), [draft]);
+  const noAddress = !draft.directUrl.trim() && !draft.rendezvousUrl.trim() && !draft.relayUrl.trim();
 
   const applyPreset = (id: string) => {
     setPreset(id);
@@ -62,30 +62,28 @@ export function ProviderCapacityCard() {
     if (p) setDraft((cur) => ({ ...cur, ...p.patch }));
   };
 
-
   return (
     <Card
-      title="Provider capacity & reachability offer (A10.3)"
-      subtitle="Configure bounded storage, compute, and relay fallback using nexus-provider-capacity/v1"
+      title="Offer your computer: preview"
+      subtitle="Shows what an offer of storage and computing would look like"
       actions={
         built.ok ? (
-          <Badge tone={built.reach.path === "direct" ? "ok" : "info"}>
-            {`reach: ${built.reach.path}`}
-          </Badge>
+          <Badge tone="neutral">{`First address given: ${built.reach.path} (not tested)`}</Badge>
+        ) : noAddress ? (
+          <Badge tone="neutral">Preview</Badge>
         ) : (
-          <Badge tone="warn">invalid offer</Badge>
+          <Badge tone="warn">Something is missing or wrong</Badge>
         )
       }
     >
       <div className="stack">
-        <Callout tone="info" title="Foreground protection & free default">
-          <code>low_priority_background</code> is locked <strong>on</strong> so background jobs never interrupt the
-          active window (CCR-1 / CCR-5). Offers default to free sharing with quote-only optional{" "}
-          <code>nexus-credit</code> metadata and no wallets or keys stored here.
+        <Callout tone="warn" title="Preview only">
+          This offer is not saved, sent or published, and NEXUS does not enforce these limits yet. They do not apply to a node that you start on this
+          page. Nothing pauses jobs of other people while you work; the field <code>low_priority_background</code> is only part of the offer text.
         </Callout>
 
         <div className="grid cols-2">
-          <Field label="Quota preset (CCR-3)" htmlFor="pc-preset">
+          <Field label="Size of the offer" htmlFor="pc-preset">
             <Select
               id="pc-preset"
               value={preset}
@@ -93,7 +91,7 @@ export function ProviderCapacityCard() {
               options={QUOTA_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
             />
           </Field>
-          <Field label="Offer TTL" htmlFor="pc-ttl">
+          <Field label="Offer valid for" htmlFor="pc-ttl">
             <Select
               id="pc-ttl"
               value={String(draft.ttlMinutes)}
@@ -103,23 +101,13 @@ export function ProviderCapacityCard() {
           </Field>
         </div>
 
-        <div className="grid cols-2">
-          <Field label="Provider ID" htmlFor="pc-id">
-            <Input
-              id="pc-id"
-              value={draft.providerId}
-              onChange={(e) => setDraft((cur) => ({ ...cur, providerId: e.target.value }))}
-            />
-          </Field>
-          <Field label="Shared storage folder (optional)" htmlFor="pc-folder">
-            <FolderInput
-                id="pc-folder"
-                value={shareFolder}
-                placeholder="No folder selected"
-                onChange={setShareFolder}
-              />
-          </Field>
-        </div>
+        <Field label="Provider ID" htmlFor="pc-id">
+          <Input
+            id="pc-id"
+            value={draft.providerId}
+            onChange={(e) => setDraft((cur) => ({ ...cur, providerId: e.target.value }))}
+          />
+        </Field>
 
         <div className="grid cols-2">
           <Field label="Rendezvous URL (https://)" htmlFor="pc-rdv">
@@ -144,22 +132,24 @@ export function ProviderCapacityCard() {
           <Switch
             checked={draft.paidQuotesEnabled}
             onChange={(v) => setDraft((cur) => ({ ...cur, paidQuotesEnabled: v }))}
-            label="Include quote-only nexus-credit pricing (opt-in)"
+            label="Show a price in nexus-credit (no payment is made)"
           />
           <span className="small">
             {draft.paidQuotesEnabled
-              ? "Quote metadata attached (no settlement or custody)"
-              : "Free sharing (pricing field omitted)"}
+              ? "The offer text shows a price. Nothing is charged or paid."
+              : "Free: the offer text has no price."}
           </span>
         </div>
 
         {built.ok ? (
           <CodeBlock
             code={JSON.stringify(built.offer, null, 2)}
-            label={`Validated ${built.offer.schema} (${built.reach.path} -> ${built.reach.endpoint})`}
+            label={`Preview of ${built.offer.schema}. No address was contacted.`}
           />
+        ) : noAddress ? (
+          <span className="small muted">Type an address above to see the text of the offer.</span>
         ) : (
-          <Callout tone="warn" title="Offer validation failed">
+          <Callout tone="warn" title="This offer is not complete">
             {built.error}
           </Callout>
         )}

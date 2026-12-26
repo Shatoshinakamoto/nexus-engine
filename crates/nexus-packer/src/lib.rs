@@ -80,7 +80,7 @@ const PRESERVED_SIGNALS_TURN_ID: &str = "wm-preserved-signals";
 #[derive(Debug, Error)]
 pub enum PackerError {
     /// Returned when a completed subgoal or distilled fact lacks a valid non-empty `provenance_id` (`EC-05`, `CWE-345`).
-    #[error("missing or empty provenance_id for completed subgoal '{0}' (EC-05)")]
+    #[error("missing or empty provenance_id for completed subgoal '{0}'")]
     MissingProvenance(String),
 
     /// Returned when `task.update` receives a status outside the allow-list (`active`, `completed`, `pruned`, `failed`).

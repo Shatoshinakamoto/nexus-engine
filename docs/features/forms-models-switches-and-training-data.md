@@ -11,7 +11,7 @@ SI-7, OWASP ASVS 5.0 V2. Code: `claude-ui/src/{lib,components}`, `claude-rust/co
 | Workflows › Saved | A saved workflow opens as a small form. It asks only for what changes from run to run. |
 | Studio | Gets the models it needs itself, with size and licence. No script is needed. |
 | Chat, menu of a message | **Go back to here** shows what will go and then takes it out. **Put it back** returns it. **Who wrote what** lists the models and the changes made by hand. |
-| Settings › Extra features | Switches for 9router, outside agents, the SQLite-NX database, benchmark picks, the gateway folder, ARTEX and Decepticon. Before, each needed an environment variable. The screens concerned have a "Turn on" button. |
+| Settings › Extra features | Switches for outside agents, the SQLite-NX database, the gateway folder, ARTEX and Decepticon. Before, each needed an environment variable. The screens concerned have a "Turn on" button. |
 | Memory › Training data | Every row that a model may learn from, with its licence and where it came from. Filter, remove a whole source, check a data file. |
 
 Documents have their own place already: Model Workshop › Category database. You add files, links or text there, ask a question and

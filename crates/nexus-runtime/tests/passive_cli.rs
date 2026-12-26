@@ -173,5 +173,7 @@ fn passive_enable_run_once_verify_and_disable() {
         ok && out.contains("gen-0001.nxu") && out.contains("\"enabled\": false"),
         "{out}"
     );
+    // The status says why the model does not train.
+    assert!(out.contains("\"waiting_for\": \"model_disabled\""), "{out}");
     let _ = std::fs::remove_dir_all(&d);
 }

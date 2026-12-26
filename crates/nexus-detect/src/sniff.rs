@@ -81,6 +81,10 @@ pub struct Finding {
 pub struct SniffReport {
     /// The format id, or `None` when unknown or when the archive is inconsistent.
     pub format: Option<String>,
+    /// Version within `format`, when the bytes name one that the id does not: `2.1` for an `.nxm` composite, which has
+    /// the same magic and the same id (`nxm-v2`) as a v2 file. Left out otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format_version: Option<String>,
     /// Trust of `format`.
     pub trust: Option<Trust>,
     /// Effective safety class (S2 for polyglots and inconsistent archives).
@@ -102,6 +106,16 @@ pub struct SniffReport {
     pub polyglot: bool,
     /// Findings, in a stable order.
     pub findings: Vec<Finding>,
+}
+
+impl SniffReport {
+    /// The format as people see it in lists: the id, or `nxm-v2.1` for an `.nxm` composite.
+    pub fn format_label(&self) -> Option<String> {
+        match (self.format.as_deref(), self.format_version.as_deref()) {
+            (Some("nxm-v2"), Some(version)) => Some(format!("nxm-v{version}")),
+            (format, _) => format.map(str::to_string),
+        }
+    }
 }
 
 /// Sniffs a confined file.
@@ -278,6 +292,7 @@ pub fn sniff_reader<R: Read + Seek>(
         let payload_len = u64::from_le_bytes(head[24..32].try_into().expect("8"));
         accounted = payload_off.checked_add(payload_len);
     }
+    let mut format_version: Option<String> = None;
     if matches.iter().any(|m| m.id == "nxm-v2") && head.len() >= 48 + 8 * 16 {
         let mut end = PAGE;
         for i in 0..8 {
@@ -292,6 +307,7 @@ pub fn sniff_reader<R: Read + Seek>(
         // Directory Sector (`+24..40`), and Signature Sector (`+72..88`).
         for slot_off in [512usize, 1024usize] {
             if head.len() >= slot_off + 128 && &head[slot_off..slot_off + 8] == b"NXM21LOC" {
+                format_version = Some("2.1".to_string());
                 let logical_eof =
                     u64::from_le_bytes(head[slot_off + 88..slot_off + 96].try_into().expect("8"));
                 end = end.max(logical_eof);
@@ -545,6 +561,7 @@ pub fn sniff_reader<R: Read + Seek>(
     findings.dedup();
 
     Ok(SniffReport {
+        format_version: format_version.filter(|_| format_id.as_deref() == Some("nxm-v2")),
         format: format_id,
         trust,
         safety_class,
@@ -983,7 +1000,16 @@ mod tests {
 
         let r = sniff(&buf, "bundle.nxm");
         assert_eq!(r.format.as_deref(), Some("nxm-v2"));
+        assert_eq!(r.format_version.as_deref(), Some("2.1"));
+        assert_eq!(r.format_label().as_deref(), Some("nxm-v2.1"));
         assert!(!r.polyglot);
+
+        // The same file without the locator is a plain v2 container.
+        let mut plain = buf.clone();
+        plain[512..640].fill(0);
+        let r_plain = sniff(&plain, "bundle.nxm");
+        assert_eq!(r_plain.format_version, None);
+        assert_eq!(r_plain.format_label().as_deref(), Some("nxm-v2"));
 
         // Appending two extra pages past the signature sector MUST still trigger polyglot.
         buf.extend_from_slice(&[0xAAu8; 4096 * 2]);

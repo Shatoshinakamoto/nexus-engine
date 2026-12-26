@@ -61,7 +61,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/workflows/:job_id/events` | proxy | called by the workers of a distributed run; the person starts and follows the run on Workflows |
 | `POST /api/chat` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/embed` | proxy | ModelWorkshop, Models |
-| `POST /api/generate` | proxy | Chat, Home, Setup |
+| `POST /api/generate` | proxy | Chat, Develop, Home, Setup |
 | `POST /api/nexus/authors/:author/inject` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/nexus/sessions/:id/authors` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/nexus/sessions/:id/branch` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
@@ -216,7 +216,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/neuro` | runtime | RuntimeNeuro |
 | `GET /v1/nexus/notify/poll` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
 | `GET /v1/nexus/nxdb/config` | runtime | ModelWorkshop |
-| `GET /v1/nexus/nxdb/list` | runtime | Chat, Home, ModelWorkshop, Setup |
+| `GET /v1/nexus/nxdb/list` | runtime | Chat, Develop, Home, ModelWorkshop, Setup |
 | `GET /v1/nexus/offline` | runtime | Models, Settings |
 | `GET /v1/nexus/open-knowledge/sources` | runtime | ModelWorkshop |
 | `GET /v1/nexus/p2p/control` | runtime | P2pWorkspace, Swarm |
@@ -300,7 +300,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/threads/:id/runs/:run_id` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/chat` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/embed` | runtime | ModelWorkshop, Models |
-| `POST /api/generate` | runtime | Chat, Home, Setup |
+| `POST /api/generate` | runtime | Chat, Develop, Home, Setup |
 | `POST /api/pull` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/show` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/v1/chat` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |

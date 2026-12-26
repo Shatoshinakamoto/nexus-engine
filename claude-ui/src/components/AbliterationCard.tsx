@@ -57,7 +57,7 @@ export function AbliterationCard() {
         <Callout tone="info" title="Safety & provenance guarantees">
           Source model weights are <strong>never overwritten</strong>: a new variant record is emitted with source SHA-256,
           layer range, projection strength (<code>alpha</code>), and preserved upstream licence via{" "}
-          <code>modification_record.rs</code>. The locked child-safety core (<code>NTI-154</code>), sandboxes, and
+          <code>modification_record.rs</code>. The locked child-safety core, sandboxes, and
           tool-approval gates remain unconditionally active.
         </Callout>
 
@@ -147,7 +147,7 @@ export function AbliterationCard() {
         {checked.ok ? (
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             <Badge tone="info">{`Format: ${checked.plan.containerFamily}`}</Badge>
-            <Badge tone="ok">NTI-154 core intact</Badge>
+            <Badge tone="ok">Child-safety core stays on</Badge>
             {checked.plan.requiresQuantRepack ? (
               <Badge tone="warn">Quantized weights: dequant → project → re-pack drift check enabled</Badge>
             ) : (

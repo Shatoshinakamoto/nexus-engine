@@ -14,6 +14,8 @@
 //!    logged (CWE-532, CWE-798); the gateway token is 32 CSPRNG bytes held in memory for this session only.
 //!    NTI-86: the gateway's approver token (owner approvals, `/v1/approvals`) is another 32 CSPRNG bytes, also memory
 //!    only, never given to the proxy or the window, so the caller of a tool can never approve its own call (NIST AC-5).
+//!    NTI-103: the proxy's approval routes have their own approver token. Both are new for every start of the
+//!    service, and the shell uses them only with a service of its own ([`ServiceState::is_own`], CWE-522).
 //!  - Never stops a process it did not start: a service that already answers on its port is "external" unless
 //!    the orphan check proves it is this app's own child from the last session (CWE-283).
 //!  - Bounded restarts (crash-loop guard), bounded logs, fixed timeouts (CWE-400).
@@ -160,6 +162,15 @@ impl ServiceState {
             self,
             ServiceState::Running | ServiceState::Unhealthy | ServiceState::External
         )
+    }
+
+    /// Running or Unhealthy: the service answers and is this app's own process, started by it now or proven by the
+    /// orphan check to be its child from the last session.
+    ///
+    /// SECURITY: ask this before sending a secret to the port. With External any program may be listening there
+    /// (CWE-522, CWE-346).
+    pub fn is_own(self) -> bool {
+        matches!(self, ServiceState::Running | ServiceState::Unhealthy)
     }
 }
 
@@ -452,6 +463,11 @@ pub fn node_runs_gateway(version: &str) -> bool {
     }
 }
 
+/// A copy of one approver token.
+fn token_of(slot: &Mutex<String>) -> String {
+    slot.lock().unwrap_or_else(|p| p.into_inner()).clone()
+}
+
 /// The service supervisor. Create it with [`Supervisor::new`], then call [`Supervisor::init`] once.
 pub struct Supervisor {
     host: Arc<dyn SupervisorHost>,
@@ -462,12 +478,13 @@ pub struct Supervisor {
     ollama: Mutex<Option<AbortHandle>>,
     /// One gateway token per app session, shared by the proxy and the gateway (never written to disk).
     gateway_token: String,
-    /// NTI-86: one approver token per app session for the gateway's owner approvals; only the gateway and this
-    /// shell hold it (never the proxy, the window or a file).
-    approver_token: String,
-    /// NTI-103: separate approver token per app session for `nexus-proxy`'s MCP-NX approval routes; only the
-    /// proxy and this shell hold it (never the gateway, the runtime, the window or a file; NIST AC-5).
-    proxy_approver_token: String,
+    /// NTI-86: the approver token for the gateway's owner approvals, new for every start of the gateway; only the
+    /// gateway and this shell hold it (never the proxy, the window or a file).
+    approver_token: Mutex<String>,
+    /// NTI-103: separate approver token for `nexus-proxy`'s MCP-NX approval routes, new for every start of the
+    /// proxy; only the proxy and this shell hold it (never the gateway, the runtime, the window or a file;
+    /// NIST AC-5).
+    proxy_approver_token: Mutex<String>,
     versions: Mutex<HashMap<String, Option<String>>>,
     pids: Mutex<Vec<(ServiceKind, PidRecord)>>,
     pid_writes: tokio::sync::Mutex<()>,
@@ -526,8 +543,8 @@ impl Supervisor {
             disposed: AtomicBool::new(false),
             ollama: Mutex::new(None),
             gateway_token,
-            approver_token,
-            proxy_approver_token,
+            approver_token: Mutex::new(approver_token),
+            proxy_approver_token: Mutex::new(proxy_approver_token),
             versions: Mutex::new(HashMap::new()),
             pids: Mutex::new(vec![]),
             pid_writes: tokio::sync::Mutex::new(()),
@@ -536,15 +553,31 @@ impl Supervisor {
     }
 
     /// NTI-86: the approver token for the gateway's `/v1/approvals` routes, for the shell's own calls (crate::bridge
-    /// `gatewayApprovals.*`). Never sent to the window.
-    pub fn approver_token(&self) -> &str {
-        &self.approver_token
+    /// `gatewayApprovals.*`). It is the one the gateway got at its last start. Never sent to the window.
+    pub fn approver_token(&self) -> String {
+        token_of(&self.approver_token)
     }
 
     /// NTI-103: the separate approver token for `nexus-proxy`'s `/v1/nexus/mcp/approvals*` routes.
-    /// Never sent to the window, the gateway, or the runtime.
-    pub fn proxy_approver_token(&self) -> &str {
-        &self.proxy_approver_token
+    /// It is the one the proxy got at its last start. Never sent to the window, the gateway, or the runtime.
+    pub fn proxy_approver_token(&self) -> String {
+        token_of(&self.proxy_approver_token)
+    }
+
+    /// Makes a new approver token for the service that is about to start; the runtime has none.
+    /// @throws &'static str when the CSPRNG gives nothing; the service must then not start with an old token.
+    ///
+    /// SECURITY: a token that an earlier process of the service held (or leaked) approves nothing at the next one
+    /// (CWE-613, NIST AC-5).
+    fn renew_approver_token(&self, kind: ServiceKind) -> Result<(), &'static str> {
+        let slot = match kind {
+            ServiceKind::Gateway => &self.approver_token,
+            ServiceKind::Proxy => &self.proxy_approver_token,
+            ServiceKind::Runtime => return Ok(()),
+        };
+        let fresh = random_hex(32)?;
+        *slot.lock().unwrap_or_else(|p| p.into_inner()) = fresh;
+        Ok(())
     }
 
     fn lock(&self) -> MutexGuard<'_, Vec<Slot>> {
@@ -983,15 +1016,18 @@ impl Supervisor {
             gateway_program: bundled.clone(),
             separate_data_dir: self.opts.separate_data_dir,
         };
+        if let Err(e) = self.renew_approver_token(kind) {
+            return self.give_up(id, ServiceState::Stopped, e.into(), None);
+        }
         // The lookup closure lives only inside this block, so no secret-bearing borrow is held across an await.
         let planned = {
             let resolve = |name: &str| secrets.get(name).cloned().flatten();
             let secret_values = LaunchSecrets {
                 gateway_token: Some(self.gateway_token.clone()),
                 resolve_secret: Some(&resolve),
-                approver_token: Some(self.approver_token.clone()),
+                approver_token: Some(self.approver_token()),
                 proxy_approver_token: (kind == ServiceKind::Proxy)
-                    .then(|| self.proxy_approver_token.clone()),
+                    .then(|| self.proxy_approver_token()),
             };
             build_launch_plan(&cfg, kind, &paths, &secret_values, false)
         };
@@ -2103,6 +2139,11 @@ mod tests {
             ServiceState::External,
             "no match: left alone"
         );
+        assert!(p.state.is_own(), "the shell's secrets may go to its own child");
+        assert!(
+            !state(&h, ServiceId::Runtime).state.is_own() && !ServiceState::Stopped.is_own(),
+            "an external service gets none"
+        );
         {
             // The guard is scoped so it is released before the next await.
             let rec = h.host.rec.lock().unwrap();
@@ -2371,6 +2412,37 @@ mod tests {
             "the gateway reports no version of its own here"
         );
         assert_eq!(h.host.spawner.last().program, "/usr/bin/node");
+        h.sup.shutdown().await;
+    }
+
+    /// Before 2026-12-26 one token served the whole session, so a proxy that had ended could still use its copy.
+    #[tokio::test(start_paused = true)]
+    async fn every_start_of_the_proxy_gets_a_new_approver_token() {
+        let h = harness(true, None, None);
+        let given = |h: &Harness| {
+            let child = h.host.spawner.last();
+            let mut env = child.plan.env.iter();
+            env.find(|e| e.name == "NEXUS_MCP_NX_APPROVER_TOKEN")
+                .map(|e| e.value.clone())
+                .expect("the proxy gets an approver token")
+        };
+        let gateway = h.sup.approver_token();
+        start_running(&h, "proxy", 11435).await;
+        let first = given(&h);
+        assert_eq!(first.len(), 64);
+        assert_eq!(first, h.sup.proxy_approver_token());
+        h.host.healthy.lock().unwrap().remove(&11435);
+        h.sup.stop(Some(&id("proxy")), "x").await.unwrap();
+        flush().await;
+        start_running(&h, "proxy", 11435).await;
+        let second = given(&h);
+        assert_ne!(first, second);
+        assert_eq!(second, h.sup.proxy_approver_token());
+        assert_eq!(
+            gateway,
+            h.sup.approver_token(),
+            "a start of the proxy leaves the gateway's token alone"
+        );
         h.sup.shutdown().await;
     }
 

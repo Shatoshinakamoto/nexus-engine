@@ -2958,6 +2958,11 @@ button.unstyled {
   align-items: center;
   color: var(--text-3);
 }
+/* An answer that ended waits for the person: board changes to apply, or tool calls to allow. */
+.dev-mark.waiting {
+  font-weight: 700;
+  color: var(--warn);
+}
 .dev-mark.unread {
   width: 8px;
   height: 8px;

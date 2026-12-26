@@ -110,13 +110,18 @@ pub struct ToolExecuteResponse {
     pub cache_hit: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deduplicated: Option<bool>,
-    /// The id of the held call when the MCP gateway waits for the owner's approval (`error` is then
-    /// `approval_required` and nothing ran): 32 lowercase hex characters. A caller reads it here, never out of the
-    /// text of `summary`. The id alone approves nothing; it is spent by one call with exactly the approved
-    /// arguments (CWE-294, CWE-345).
+    /// The id of the held call when the MCP gateway or the proxy's own gate waits for the owner's approval (`error`
+    /// is then `approval_required` and nothing ran): 32 lowercase hex characters. A caller reads it here, never out of
+    /// the text of `summary`, which says in which field it goes back (`approval_id` for the gateway, `mcp_nx_approval`
+    /// for the proxy). The id alone approves nothing; it is spent by one call with exactly the approved arguments
+    /// (CWE-294, CWE-345).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_id: Option<String>,
 }
+
+/// `error` of a call that waits for a person's approval, at the MCP gateway or at the proxy's own gate
+/// (`mcp_nx::exec_gate`). Nothing ran.
+pub(crate) const APPROVAL_REQUIRED: &str = "approval_required";
 
 /// A tool may already have caused effects when its output cannot be archived.
 pub(crate) const TOOL_OUTPUT_ARCHIVAL_FAILED: &str = "Tool output archival failed after execution; the tool may have caused side effects. Reconcile before retrying.";
@@ -330,6 +335,9 @@ fn execute_tool_pipeline_core(
         && req.mock_output.is_none()
         && req.simulate_failure != Some(true)
         && cache_age_ms > 0;
+    // A call that may change something makes stored answers out of date, in every session, from now until it ends.
+    let _change = (side_effect_level != "readonly").then(|| cache.begin_change());
+    let seen_changes = cache.changes();
     if cache_allowed {
         if let Some(cached) = cache.get_readonly(
             &session_id,
@@ -568,12 +576,14 @@ fn execute_tool_pipeline_core(
         raw_artifact_id: raw_artifact_id.clone(),
         next_capabilities: next_capabilities.clone(),
         created_at_ms: now_ms,
-        ttl_ms: req.ttl,
+        // The lifetime from the settings, or the shorter one of this request.
+        ttl_ms: Some(cache_age_ms),
     };
 
     // Cache only bounded local readonly results, never virtual or side-effecting calls.
     if cache_allowed {
         cache.put_readonly(
+            seen_changes,
             &session_id,
             &tool_name,
             &canonical_args_hash,

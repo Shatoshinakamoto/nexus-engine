@@ -134,10 +134,10 @@ export function parsePick(v: unknown): PickAnswer | null {
 }
 
 const ERRORS: [RegExp, string][] = [
-  [/not_configured/, "Scoring on this computer is not set up. Turn on Benchmark picks in Settings › Extra features."],
-  [/half_configured/, "Benchmark picks need both your public key and the results folder. Add them in Settings › Extra features."],
-  [/bad_key/, "The benchmark key is not a public key of 64 hexadecimal digits."],
-  [/bad_results_dir/, "The benchmark results folder cannot be read."],
+  [/not_configured/, "Scoring on this computer is not set up. Enter your public benchmark key and the folder with your signed results in Settings › Services › NEXUS Runtime, then restart the runtime."],
+  [/half_configured/, "Only the public benchmark key or only the results folder is set. Set both in Settings › Services › NEXUS Runtime, then restart the runtime."],
+  [/bad_key/, "The public benchmark key in Settings › Services › NEXUS Runtime is not one: it needs 64 characters, 0 to 9 and a to f."],
+  [/bad_results_dir/, "The results folder in Settings › Services › NEXUS Runtime is not a full path."],
   [/unknown_benchmark/, "This runtime does not know that benchmark."],
   [/bad_args/, "The runtime refused these values."],
   [/404|not found/i, "This runtime is older and cannot pick a model by score yet."],

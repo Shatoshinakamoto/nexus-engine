@@ -559,6 +559,8 @@ pub(super) async fn handle_task_slice_fuse(
     }
     // DRV-7: the write safeguards come only from the runtime's audited registry, never from the request.
     let write_cfg = state.safeguards.read().await.drive_write_config();
+    let growth_limits = state.growth_limits.read().await.clone();
+    let models_dir = state.models_dir.clone();
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,
         "desktop-tasks",
@@ -568,6 +570,10 @@ pub(super) async fn handle_task_slice_fuse(
     started(tasks::start_blocking("slice-fuse", move |ctx| {
         let sa = bm::ShardSet::open(&a).map_err(|e| short(&e.to_string()))?;
         let sb = bm::ShardSet::open(&b).map_err(|e| short(&e.to_string()))?;
+        // SECURITY: the person's growth limits (parameter cap, storage cap, free-disk floor) are checked before
+        // the output folder is created (CWE-770, NIST SC-5).
+        let size = bm::planned_fuse_size(&sa, out_type).map_err(|e| short(&e.to_string()))?;
+        crate::native_work::check_merge_limits(size, &growth_limits, &models_dir)?;
         ctx.set_total(Some(sa.order.len() as u64), "tensors fused");
         // The guard always runs so the report has write speeds; it only acts on the switches that are on.
         let write_guard = Some(Arc::new(
@@ -1002,9 +1008,10 @@ pub(super) async fn handle_task_nxu_sign(
         let st = nxu::SafetensorsBase::open(&base, None, Some(req.arch.clone()))
             .map_err(|e| e.to_string())?;
         let tensors = nxu::read_adapter(&adapter)?;
-        // SECURITY: the runtime's own per-user key (owner-only file), never a path from the request (NIST SC-12).
+        // SECURITY: the runtime's own per-user keys (owner-only files), never a path from the request (NIST SC-12).
+        // Ed25519 and ML-DSA-65 together, as `update sign` does by default (format v2, FIPS 204).
         let key = nxu::default_key_path().ok_or("no signing key location on this machine")?;
-        let signing = crate::media_signing::SigningKey::load_or_create_at(&key)
+        let signing = nxu::load_update_key(&key)
             .map_err(|_| "the signing key could not be loaded or created".to_string())?;
         let sreq = nxu::SignRequest {
             base: nxu::BaseRef {

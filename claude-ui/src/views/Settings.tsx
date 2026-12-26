@@ -29,17 +29,9 @@ import { ENGINES, memoryMib, numberChoices } from "../lib/pickers";
 import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import {
-  dynamicPeerScalingEnabled,
-  dynamicPeerTier,
   keepWarmEnabled,
-  mcpContainmentBackend,
-  mcpRouteMode,
   setAppearanceExtras,
-  setDynamicPeerScalingEnabled,
-  setDynamicPeerTier,
   setKeepWarmEnabled,
-  setMcpContainmentBackend,
-  setMcpRouteMode,
   showsAdvanced,
   useAppearanceExtras,
   useLayoutPrefs,
@@ -53,30 +45,30 @@ import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, chec
 import { configChanges } from "../shared/config-diff";
 import { EXTRAS, extraProblem, type Extra } from "../shared/extras";
 import { t } from "../strings/en";
-import { launchPreview, reservedFlagIn } from "../shared/launch";
+import { launchPreview, reservedFlagIn, runtimeArgs } from "../shared/launch";
 import {
+  BENCH_KEY_FLAG,
+  BENCH_RESULTS_FLAG,
   EPHEMERAL_FLAG,
   P2P_CONTROL_FLAG,
-  computeResourceMeter,
+  SHARE_DATASETS_FLAG,
   cpuThreadsFromArgs,
-  gpuShareFromArgs,
   hasRuntimeFlag,
-  maxConcurrentModelsFromArgs,
   maxSessionsFromArgs,
+  parseBenchKey,
+  parseBenchResults,
   parseCpuThreads,
-  parseGpuShare,
-  parseMaxConcurrentModels,
   parseMaxSessions,
   parseRamBudget,
   ramBudgetFromArgs,
+  textOptionFromArgs,
   withCpuThreads,
-  withGpuShare,
-  withMaxConcurrentModels,
   withMaxSessions,
   withRamBudget,
   withRuntimeFlag,
+  withTextOption,
 } from "../lib/runtimeLoad";
-import { registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
+import { ROUTER9_FLAG, registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
 import { useTab } from "../lib/places";
 import { SHORTCUT_CHOICES, shortcutFrom } from "../lib/shortcut";
 import { CONNECTORS } from "../lib/connectorCatalog";
@@ -146,8 +138,9 @@ function LaunchPreview({ config, id }: { config: DesktopConfig; id: Exclude<Serv
 }
 
 /**
- * The runtime's memory budget (`--ram-budget-mb`): at most this much of a model's layers stays in memory, the rest
- * is read per request (owner request 2026-11-30: model loading options in the desktop). Stored as an extra argument.
+ * The runtime's memory budget (`--ram-budget-mb`; owner request 2026-11-30: model loading options in the desktop).
+ * The runtime plans with it and reports the plan; it does not limit memory (`LayerResidency` in hardware.rs), so the
+ * field must not promise that. Stored as an extra argument.
  * Security: the value is checked by `parseRamBudget` (plain digits, 256 MiB to 16 TiB; CWE-20); changing args asks
  * for confirmation in the shell.
  */
@@ -157,20 +150,20 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
   const parsed = parseRamBudget(text);
   return (
     <Field
-      label="Memory budget for model layers (MiB)"
+      label="Memory to plan model layers with (MiB)"
       htmlFor="runtime-ram-budget"
-      hint="Empty: load whole models. With a budget, the runtime keeps at most this much of a model in memory and reads the other layers as needed (slower, but large models fit). Applies at the next start."
+      hint="A planning value: the runtime plans with it which layers should stay in memory, and shows that plan with each model. It does not limit memory: weights are read from the file and the system keeps what fits. Empty: plan with the free memory. Applies at the next start."
     >
       <NumberInput
         id="runtime-ram-budget"
-        placeholder="no budget"
+        placeholder="free memory"
         value={text}
         onChange={(e) => {
           setText(e.target.value);
           const p = parseRamBudget(e.target.value);
           if (p.ok) onChange(withRamBudget(args, p.value));
         }}
-        min={0} step={1024} choices={memoryMib("No budget")}
+        min={0} step={1024} choices={memoryMib("Plan with the free memory")}
       />
       {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
     </Field>
@@ -178,9 +171,9 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
 }
 
 /**
- * How many chats the runtime serves at once (`--max-sessions`, RCR-13). Empty keeps one chat at a time. With a number,
- * the runtime's batching scheduler runs that many chats together in one shared pass over the weights, which raises
- * total speed when several chats are open. Stored as an extra argument like the memory budget.
+ * How many chats the runtime runs in one shared pass (`--max-sessions`, RCR-13). Empty: chats still run side by side,
+ * but each makes its own pass over the weights and they compete for the processor. With a number, the runtime's
+ * batching scheduler runs that many chats together in one shared pass, which raises total speed when several are open. Stored as an extra argument like the memory budget.
  * Security: checked by `parseMaxSessions` (1 to 64; CWE-20); changing args asks for confirmation in the shell.
  */
 function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
@@ -191,106 +184,119 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
     <Field
       label="Chats served at once"
       htmlFor="runtime-max-sessions"
-      hint="Empty: one chat at a time. With a number (1 to 64), that many chats share each pass over the model, so several open chats run faster in total. Watch it under Runtime › Sessions. Applies at the next start."
+      hint="Empty: several chats run side by side, each with its own pass over the model. With a number (1 to 64), up to that many chats share each pass, so several open chats run faster in total, and further chats wait. Watch it under Runtime › Sessions. Applies at the next start."
     >
       <NumberInput
         id="runtime-max-sessions"
-        placeholder="one at a time"
+        placeholder="no shared passes"
         value={text}
         onChange={(e) => {
           setText(e.target.value);
           const p = parseMaxSessions(e.target.value);
           if (p.ok) onChange(withMaxSessions(args, p.value));
         }}
-        min={1} step={1} choices={numberChoices([2,4,8,16], "", "One at a time")}
+        min={1} step={1} choices={numberChoices([2,4,8,16], "", "No shared passes")}
       />
       {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
     </Field>
   );
 }
 
-function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
-  const [threadsText, setThreadsText] = useState(() => {
-    const v = cpuThreadsFromArgs(args);
-    return v === null ? "" : String(v);
-  });
-  const [gpuText, setGpuText] = useState(() => {
-    const v = gpuShareFromArgs(args);
-    return v === null ? "" : String(v);
-  });
-  const [modelsText, setModelsText] = useState(() => {
-    const v = maxConcurrentModelsFromArgs(args);
-    return v === null ? "" : String(v);
-  });
-  const parsedThreads = parseCpuThreads(threadsText);
-  const parsedGpu = parseGpuShare(gpuText);
-  const parsedModels = parseMaxConcurrentModels(modelsText);
-  const meter = computeResourceMeter({
-    ramUsedMb: 0,
-    ramBudgetMb: ramBudgetFromArgs(args),
-    ramTotalMb: 32768,
-    vramUsedMb: 0,
-    vramTotalMb: 12288,
-    gpuSharePct: gpuShareFromArgs(args),
-    cpuThreadsCap: cpuThreadsFromArgs(args),
-    loadedModels: 0,
-    maxConcurrentModels: maxConcurrentModelsFromArgs(args),
-  });
+/**
+ * How many processor threads one answer's calculation shares (`nexus-runtime serve --cpu-threads N`, NED-10).
+ * Only a cap that the runtime obeys is offered here. The page used to offer a GPU share and a number of models too;
+ * the runtime never had those options and refused to start with them, so saved ones are named and skipped at the start
+ * (`runtimeArgs` in shared/launch.ts).
+ * Security: digits from 1 to 64 only (CWE-20); every change of the arguments is confirmed before it is saved.
+ */
+function RuntimeCpuThreads({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const [text, setText] = useState(() => String(cpuThreadsFromArgs(args) ?? ""));
+  const parsed = parseCpuThreads(text);
+  const cleaned = runtimeArgs(args);
   return (
     <div className="stack">
-      <div className="grid cols-3">
-        <Field label="CPU threads cap" htmlFor="runtime-cpu-threads" hint="1 to 256 threads. Empty: auto.">
-          <NumberInput
-            id="runtime-cpu-threads"
-            placeholder="auto"
-            value={threadsText}
+      <Field
+        label="CPU threads"
+        htmlFor="runtime-cpu-threads"
+        hint="How many processor threads the calculation of an answer shares, 1 to 64. Fewer leave more of the processor to other programs and answer more slowly. Empty: the runtime decides (at most 8). Applies at the next start."
+      >
+        <NumberInput
+          id="runtime-cpu-threads"
+          placeholder="The runtime decides"
+          maxLength={3}
+          min={1} max={64} step={1} choices={numberChoices([1,2,4,6,8,16,32], "threads", "The runtime decides")}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const p = parseCpuThreads(e.target.value);
+            if (p.ok) onChange(withCpuThreads(args, p.value));
+          }}
+        />
+        {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
+      </Field>
+      {cleaned.length !== args.length ? (
+        <Callout tone="warn" title="Saved options that do nothing.">
+          An earlier version saved a GPU share or a number of models here. The runtime has no such options, so they are left out when it starts.{" "}
+          <Button size="sm" onClick={() => onChange(cleaned)}>Remove them</Button>
+        </Callout>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * What "Score on this computer" (Swarm page) needs: this computer's public benchmark key and the folder with its signed
+ * results. They are start options of the runtime (`--bench-pick-key`, `--bench-pick-results`), because the shell never
+ * passes on the NEXUS_ variables of its own environment.
+ * Security: both are checked while typing and again by the runtime (CWE-20, CWE-73); the key is public, no secret; every
+ * change of the arguments is confirmed before it is saved.
+ */
+function RuntimeBenchPick({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const [key, setKey] = useState(() => textOptionFromArgs(args, BENCH_KEY_FLAG));
+  const [folder, setFolder] = useState(() => textOptionFromArgs(args, BENCH_RESULTS_FLAG));
+  const checkedKey = parseBenchKey(key);
+  const checkedFolder = parseBenchResults(folder);
+  const half = checkedKey.ok && checkedFolder.ok && (checkedKey.value === "") !== (checkedFolder.value === "");
+  return (
+    <div className="stack">
+      <div className="grid cols-2">
+        <Field
+          label="Public benchmark key"
+          htmlFor="runtime-bench-key"
+          hint="For Swarm › Score on this computer. The key that signs your benchmark results: nexus-bench sign-result prints it as key. Empty: off."
+        >
+          <Input
+            id="runtime-bench-key"
+            className="mono"
+            placeholder="64 characters"
+            maxLength={64}
+            spellCheck={false}
+            value={key}
             onChange={(e) => {
-              setThreadsText(e.target.value);
-              const p = parseCpuThreads(e.target.value);
-              if (p.ok) onChange(withCpuThreads(args, p.value));
+              setKey(e.target.value);
+              const p = parseBenchKey(e.target.value);
+              if (p.ok) onChange(withTextOption(args, BENCH_KEY_FLAG, p.value));
             }}
-            min={1} step={1} choices={numberChoices([2,4,8,16], "threads", "Automatic")}
           />
-          {!parsedThreads.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedThreads.error}</span> : null}
+          {!checkedKey.ok ? <span className="small" style={{ color: "var(--danger)" }}>{checkedKey.error}</span> : null}
         </Field>
-        <Field label="GPU share (%)" htmlFor="runtime-gpu-share" hint="0 to 100%. Empty: full available VRAM.">
-          <NumberInput
-            id="runtime-gpu-share"
-            placeholder="100"
-            value={gpuText}
-            onChange={(e) => {
-              setGpuText(e.target.value);
-              const p = parseGpuShare(e.target.value);
-              if (p.ok) onChange(withGpuShare(args, p.value));
+        <Field label="Folder with your signed results" htmlFor="runtime-bench-results" hint="The full path. The runtime reads the result files directly in it and uses only those that this key signed.">
+          <FolderInput
+            id="runtime-bench-results"
+            className="mono"
+            placeholder="/data/results or C:\results"
+            maxLength={480}
+            value={folder}
+            onChange={(next) => {
+              setFolder(next);
+              const p = parseBenchResults(next);
+              if (p.ok) onChange(withTextOption(args, BENCH_RESULTS_FLAG, p.value));
             }}
-            min={1} max={100} step={5} choices={numberChoices([25,50,75,100], "%")}
           />
-          {!parsedGpu.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedGpu.error}</span> : null}
-        </Field>
-        <Field label="Concurrent models cap" htmlFor="runtime-concurrent-models" hint="1 to 16 models resident. Empty: 1.">
-          <NumberInput
-            id="runtime-concurrent-models"
-            placeholder="1"
-            value={modelsText}
-            onChange={(e) => {
-              setModelsText(e.target.value);
-              const p = parseMaxConcurrentModels(e.target.value);
-              if (p.ok) onChange(withMaxConcurrentModels(args, p.value));
-            }}
-            min={1} step={1} choices={numberChoices([1,2,3,4], "models")}
-          />
-          {!parsedModels.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedModels.error}</span> : null}
+          {!checkedFolder.ok ? <span className="small" style={{ color: "var(--danger)" }}>{checkedFolder.error}</span> : null}
         </Field>
       </div>
-      <div className="panel" data-testid="runtime-resource-meter">
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-          <strong className="small">Resource meter (NED-10)</strong>
-          <Badge tone={meter.status === "over_cap" ? "danger" : meter.status === "near_cap" ? "warn" : "ok"}>{meter.status}</Badge>
-        </div>
-        <div className="small muted" style={{ marginTop: 4 }}>
-          RAM: {meter.ramPercent}% of cap · GPU: {meter.gpuPercent}% of share · {meter.modelsRatioLabel} · {meter.threadsLabel}
-        </div>
-      </div>
+      {half ? <Callout tone="warn">Scoring on this computer needs both the key and the folder. They apply at the next start.</Callout> : null}
     </div>
   );
 }
@@ -301,7 +307,7 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
   const live = useAsync(() => asLoad(bridge.proxy.call<{ engines: { label: string; url: string; models: string[]; has_token: boolean }[] }>("registeredEnginesList")), [proxyUp]);
   const parsed = registeredEnginesFromArgs(args);
   const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("http://127.0.0.1:8080");
+  const [url, setUrl] = useState("http://127.0.0.1:11500");
   const [modelsText, setModelsText] = useState("");
   const [err, setErr] = useState("");
   const { specs: localModels } = useLocalModelSpecs([proxyUp]);
@@ -332,10 +338,14 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
   return (
     <div className="panel stack" data-testid="proxy-registered-engines">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <strong className="small">External engines (--registered-engines, ALR-2)</strong>
+        <strong className="small">External engines</strong>
         <Badge tone={parsed.entries.length > 0 ? "info" : "neutral"}>{parsed.entries.length} configured</Badge>
       </div>
-      <div className="small muted">Loopback HTTP(S) only (`127.0.0.1`, `localhost`, `[::1]`). Precedence: CLI flag &gt; `NEXUS_REGISTERED_ENGINES` &gt; none. Applies at next proxy start.</div>
+      <div className="small muted">
+        Other model servers on this computer (127.0.0.1, localhost or [::1]). The proxy sends a request for a model you list here to that server. It
+        does not translate: the chat of this app asks in Ollama's form (/api/chat), so the server must answer that, as a second Ollama does. A server that
+        speaks only the OpenAI form, such as llama-server, does not answer the chat here. The change applies when the proxy starts again.
+      </div>
       {parsed.error ? <Callout tone="warn">{parsed.error}</Callout> : null}
       {err ? <Callout tone="danger">{err}</Callout> : null}
       {parsed.entries.length > 0 ? (
@@ -350,10 +360,10 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
       ) : null}
       <div className="grid cols-3">
         <Field label="Engine label" htmlFor="alr2-label">
-          <ComboInput id="alr2-label" placeholder="llama-cpp" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} choices={ENGINES.map((e) => ({ value: e.label, detail: e.name }))} />
+          <ComboInput id="alr2-label" placeholder="ollama-2" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} choices={ENGINES.map((e) => ({ value: e.label, detail: e.name }))} />
         </Field>
         <Field label="Loopback URL" htmlFor="alr2-url">
-          <ComboInput id="alr2-url" placeholder="http://127.0.0.1:8080" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} choices={ENGINES.map((e) => ({ value: e.url, detail: e.name }))} />
+          <ComboInput id="alr2-url" placeholder="http://127.0.0.1:11500" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} choices={ENGINES.map((e) => ({ value: e.url, detail: e.name }))} />
         </Field>
         <Field label="Models (comma-separated)" htmlFor="alr2-models">
           <ComboInput id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} list="comma" choices={localModels.map((m) => ({ value: m.id, detail: m.source }))} />
@@ -392,7 +402,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
         </div>
         {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         {id === "runtime" ? <RuntimeSessionsCap args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
-        {id === "runtime" ? <RuntimeResourceCapsAndMeter args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
+        {id === "runtime" ? <RuntimeCpuThreads args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         {id === "runtime" ? (
           <>
             <SettingRow
@@ -411,7 +421,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
             </SettingRow>
             <SettingRow
               title="Zero-retention ephemeral mode (--ephemeral-zero-retention)"
-              description="Off by default. Restricts the runtime to inference and status routes (all others return 403) and marks responses X-Nexus-Ephemeral: zero-retention. Applies at the next start."
+              description="Off by default. The runtime then keeps no prompt or answer after a request: its prompt cache stays off in memory and on disk, and it serves only inference and status routes (all others return 403). Chats in this app follow Settings › Chat › Keep chat history. Applies at the next start."
             >
               <Switch
                 label="Zero-retention ephemeral mode"
@@ -423,7 +433,38 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
                 }}
               />
             </SettingRow>
+            <SettingRow
+              title="Datasets in community sharing (--share-datasets)"
+              description="Off by default. Allows packages with training or test data, both when you publish and when you install. A check for phone numbers, card numbers and e-mail addresses runs first, but it does not find names or addresses. Applies at the next start."
+            >
+              <Switch
+                label="Datasets in community sharing"
+                checked={hasRuntimeFlag(linesToArgs(argsText), SHARE_DATASETS_FLAG)}
+                onChange={(v) => {
+                  const next = withRuntimeFlag(linesToArgs(argsText), SHARE_DATASETS_FLAG, v);
+                  setArgsText(next.join("\n"));
+                  set({ args: next });
+                }}
+              />
+            </SettingRow>
+            <RuntimeBenchPick args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} />
           </>
+        ) : null}
+        {id === "proxy" ? (
+          <SettingRow
+            title="9router endpoint (--router9)"
+            description="Off by default. Experimental. Serves the 9router model router under /r9 of the proxy; the 9router page needs it. It answers only this computer, but every program here can then use the providers you set up in it. Its settings are in .nexus/router9.json in your user folder. Applies at the next start."
+          >
+            <Switch
+              label="9router endpoint"
+              checked={hasRuntimeFlag(linesToArgs(argsText), ROUTER9_FLAG)}
+              onChange={(v) => {
+                const next = withRuntimeFlag(linesToArgs(argsText), ROUTER9_FLAG, v);
+                setArgsText(next.join("\n"));
+                set({ args: next });
+              }}
+            />
+          </SettingRow>
         ) : null}
         {id === "proxy" ? <ProxyRegisteredEngines args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">
@@ -665,10 +706,6 @@ function Chat({ config, update }: SectionProps) {
   const set = (patch: Partial<typeof chat>) => update((c) => ({ ...c, chat: { ...c.chat, ...patch } }));
   const [clearing, setClearing] = useState(false);
   const [keepWarm, setKeepWarm] = useState(() => keepWarmEnabled());
-  const [peerScale, setPeerScale] = useState(() => dynamicPeerScalingEnabled());
-  const [peerTier, setPeerTier] = useState(() => dynamicPeerTier());
-  const [mcpRoute, setMcpRoute] = useState(() => mcpRouteMode());
-  const [mcpContainment, setMcpContainment] = useState(() => mcpContainmentBackend());
   return (
     <div className="stack">
       <Card title="Chat">
@@ -694,7 +731,7 @@ function Chat({ config, update }: SectionProps) {
           <SettingRow title="Keep chat history" description="Saved encrypted on this computer. When off, chats are forgotten when you close the app.">
             <Switch label="Keep chat history" checked={chat.keepHistory} onChange={(v) => set({ keepHistory: v })} />
           </SettingRow>
-          <SettingRow title="Keep selected model warm in memory (NED-09)" description="Off by default. When on, opening Chat preloads the selected model into RAM while you type; when off, models load only when you send a message.">
+          <SettingRow title="Keep selected model warm in memory" description="Off by default. When on, opening Chat preloads the selected model into RAM while you type; when off, models load only when you send a message.">
             <Switch
               label="Keep selected model warm in memory"
               checked={keepWarm}
@@ -704,68 +741,6 @@ function Chat({ config, update }: SectionProps) {
               }}
             />
           </SettingRow>
-          <SettingRow title="Dynamic P2P subthread peer scaling (DEV-ORCH-04)" description="Off by default. Allows Develop Teams orchestrators to request additional free or budget-capped paid peers from nexus-p2p-network.">
-            <Switch
-              label="Dynamic P2P subthread peer scaling"
-              checked={peerScale}
-              onChange={(v) => {
-                setPeerScale(v);
-                setDynamicPeerScalingEnabled(v);
-              }}
-            />
-          </SettingRow>
-          {peerScale ? (
-            <Field label="Default P2P peer tier" htmlFor="develop-peer-tier" hint="Choose whether extra subthreads prefer free volunteer peers, paid peers, or auto.">
-              <Select
-                id="develop-peer-tier"
-                value={peerTier}
-                onChange={(e) => {
-                  const next = e.target.value as "free" | "paid" | "auto";
-                  setPeerTier(next);
-                  setDynamicPeerTier(next);
-                }}
-                options={[
-                  { value: "free", label: "Free volunteer peers" },
-                  { value: "paid", label: "Paid peers (budget-capped)" },
-                  { value: "auto", label: "Auto (free first, paid within cap)" },
-                ]}
-              />
-            </Field>
-          ) : null}
-          <Field label="Default MCP tool routing (MCP-ROUTE-01)" htmlFor="mcp-route-mode" hint="Choose whether models use Peer Sandbox Only, Local Host MCP Only, or Hybrid.">
-            <Select
-              id="mcp-route-mode"
-              value={mcpRoute}
-              onChange={(e) => {
-                const next = e.target.value as "peer-sandbox" | "local-host" | "hybrid";
-                setMcpRoute(next);
-                setMcpRouteMode(next);
-              }}
-              options={[
-                { value: "peer-sandbox", label: "Peer Sandbox Only (remote, zero local access)" },
-                { value: "local-host", label: "Local Host MCP Only (your installed tools)" },
-                { value: "hybrid", label: "Hybrid (Peer Sandbox + Approved Local MCP)" },
-              ]}
-            />
-          </Field>
-          <Field label="Local MCP containment backend (MCP-ROUTE-02)" htmlFor="mcp-containment" hint="Containment boundary used when a peer or model invokes local MCP tools.">
-            <Select
-              id="mcp-containment"
-              value={mcpContainment}
-              onChange={(e) => {
-                const next = e.target.value as "bubblewrap" | "podman" | "docker" | "vm" | "direct";
-                setMcpContainment(next);
-                setMcpContainmentBackend(next);
-              }}
-              options={[
-                { value: "bubblewrap", label: "Bubblewrap (bwrap namespace)" },
-                { value: "podman", label: "Podman (rootless container)" },
-                { value: "docker", label: "Docker (isolated container)" },
-                { value: "vm", label: "VM / microVM (kernel & OS audit lab)" },
-                { value: "direct", label: "Direct host (uncontained, opt-in only)" },
-              ]}
-            />
-          </Field>
           <div>
             <Button
               size="sm"
@@ -876,7 +851,7 @@ function Tuning({ config, update }: SectionProps) {
               </tr>
             </thead>
             <tbody>
-              {TUNING_FIELDS.map((f) => {
+              {TUNING_FIELDS.filter((f) => !("unused" in f)).map((f) => {
                 const custom = Object.hasOwn(tuning, f.key);
                 const liveValue = liveValues[f.key];
                 return (

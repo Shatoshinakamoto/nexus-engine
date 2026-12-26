@@ -456,7 +456,8 @@ pub fn plan_install(
     if !request.approved_by_user {
         return Err(InstallRefusal {
             field: "approval",
-            reason: "install on demand requires the user's approval (UNX-D6); nothing is planned without it".into(),
+            reason: "install on demand requires the user's approval; nothing is planned without it"
+                .into(),
         });
     }
     let package = catalog
@@ -637,7 +638,7 @@ mod tests {
         r.approved_by_user = false;
         let err = plan_install(&cat, &r, "0.5.0").unwrap_err();
         assert_eq!(err.field, "approval");
-        assert!(err.reason.contains("UNX-D6"));
+        assert!(err.reason.contains("requires the user's approval"));
 
         let mut r = req();
         r.artefact_sha256 = "cc".repeat(32);

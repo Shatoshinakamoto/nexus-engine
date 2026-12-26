@@ -48,7 +48,7 @@ test("endpoints forward only documented keys", () => {
 
 // ---- 2026-12-07: sweep extras, model defaults and "Answer from a document" (SWP-C6/C7/C8, R2/R4/R7/R8, 17/18) ----
 import { emptyExtras, extrasFromForm, modelDefaultsBody } from "../src/lib/retrieval";
-import { documentAnswerText, documentSweepBody } from "../src/lib/documentAnswer";
+import { documentAnswerText, documentSliceChars, documentSweepBody } from "../src/lib/documentAnswer";
 
 test("extras form maps to the runtime's extras block and refuses bad ranges", () => {
   assert.deepEqual(extrasFromForm(emptyExtras()), { extras: {} });
@@ -107,4 +107,21 @@ test("document answers are labelled grounded or not verified", () => {
   assert.match(documentAnswerText({ ...base, status: "exhausted", answer: null, unverified_candidate: null }, "a.md"), /does not seem to answer/);
   assert.deepEqual(documentSweepBody("m", "q?", "doc"), { model: "m", question: "q?", text: "doc", slice_chars: 1500, options: {}, extras: { auto: true } });
   assert.ok("error" in documentSweepBody("m", "q?", "x".repeat(8 * 1024 * 1024 + 1)));
+  // A sweep that ran out of cycles must not say that the document has no answer.
+  const early = { ...base, status: "cycle_limit", answer: null, unverified_candidate: null, stopped_early: "The sweep stopped after its limit of 32 cycles." } as const;
+  const text = documentAnswerText(early, "a.md");
+  assert.match(text, /^No answer in the parts that were read \(3 of 10 parts of a\.md read\)/);
+  assert.match(text, /may be in a part that was not read/);
+  assert.doesNotMatch(text, /does not seem to answer/);
+});
+
+test("large documents get slices that fit one sweep, and the size is measured as it is sent", () => {
+  const cap = 8 * 1024 * 1024;
+  assert.equal(documentSliceChars("doc"), 1500);
+  // The runtime cuts at two thirds of the size at the earliest and takes at most 4,096 slices.
+  assert.ok(cap / Math.floor((documentSliceChars("x".repeat(cap)) * 2) / 3) <= 4096);
+  // 5 MiB fit. 5 MiB of line breaks or of two-byte letters are more than 8 MiB in the request.
+  assert.ok(!("error" in documentSweepBody("m", "q?", "x".repeat(5 * 1024 * 1024))));
+  assert.ok("error" in documentSweepBody("m", "q?", "x" + "\n".repeat(5 * 1024 * 1024)));
+  assert.ok("error" in documentSweepBody("m", "q?", "é".repeat(5 * 1024 * 1024)));
 });

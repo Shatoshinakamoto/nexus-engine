@@ -21,8 +21,7 @@ import { TEMPERATURES, TOP_PS } from "../lib/pickers";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
-import { keepWarmEnabled, mcpContainmentBackend, mcpRouteMode } from "../lib/layoutPrefs";
-import { formatMcpRouteBadge } from "../lib/mcpRouting";
+import { keepWarmEnabled } from "../lib/layoutPrefs";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
@@ -129,7 +128,7 @@ function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => vo
 function PipelineFlowSvg({ turn }: { turn: ChatTurn }) {
   const stages = [
     { label: "1. Ingress", sub: turn.receipt?.originalTokens ? `${fmtNumber(turn.receipt.originalTokens)} tok` : "Prompt" },
-    { label: "2. Packer", sub: turn.receipt?.packedTokens ? `${fmtNumber(turn.receipt.packedTokens)} tok` : "RTK+Mem" },
+    { label: "2. Packer", sub: turn.receipt?.packedTokens ? `${fmtNumber(turn.receipt.packedTokens)} tok` : "Memory" },
     { label: "3. Router", sub: "ToolCards" },
     { label: "4. Airlock", sub: turn.receipt?.imagesDeduped ? `${turn.receipt.imagesDeduped} dedup` : "Scrub" },
     { label: "5. Model", sub: turn.receipt?.executionMode ?? "Local" },
@@ -870,7 +869,7 @@ export function ChatView() {
             />
             {/* NXDB-PC-26: the row wraps, so Stop / Send stay in view when a reply adds its streaming controls. */}
             <div className="composer-row" style={{ flexWrap: "wrap" }}>
-              <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision (DR-15)"}>
+              <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision"}>
                 Image
               </Button>
               <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>
@@ -890,11 +889,6 @@ export function ChatView() {
                   options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
                 />
               ) : null}
-              <span title="Active MCP tool routing and containment backend (configurable in Settings or Develop > Teams)">
-                <Badge tone={mcpRouteMode() === "peer-sandbox" ? "ok" : "info"}>
-                  {formatMcpRouteBadge({ routeMode: mcpRouteMode(), containment: mcpContainmentBackend(), sandboxTemplate: "language-runtime" })}
-                </Badge>
-              </span>
               <span style={{ flex: 1 }} />
               {streaming && injectMode ? (
                 <>

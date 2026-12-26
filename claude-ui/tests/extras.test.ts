@@ -42,10 +42,10 @@ test("UIX-11: a token is only named in settings, is masked in the preview, and r
 
 test("UIX-11: turning on or changing asks, turning off does not, and only the service concerned restarts", () => {
   const off = defaultConfig();
-  const on = config({ router9: true, benchPicks: true });
+  const on = config({ a2aClient: true, database: true });
   assert.ok(configChanges(off, on).every((c) => c.sensitive));
   assert.ok(configChanges(on, off).every((c) => !c.sensitive));
-  const bench = config({ benchPicks: true, benchKey: "ab".repeat(32) });
-  assert.equal(launchChanged(off, bench, "runtime"), true);
-  assert.equal(launchChanged(off, bench, "proxy"), false);
+  const folder = config({ gatewaySetupDir: "/srv/gateway" });
+  assert.equal(launchChanged(off, folder, "runtime"), true);
+  assert.equal(launchChanged(off, folder, "proxy"), false);
 });

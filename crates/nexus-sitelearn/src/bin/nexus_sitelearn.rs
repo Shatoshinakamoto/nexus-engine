@@ -67,7 +67,7 @@ enum Cmd {
         /// Do not refresh in the background.
         #[arg(long)]
         no_auto_refresh: bool,
-        /// NTI-11: also render each page with JavaScript (needs `render_javascript` on in the config, the
+        /// Also render each page with JavaScript (needs `render_javascript` on in the config, the
         /// `nexus-render` helper and `NEXUS_CHROMIUM`). For sites that build their pages with scripts.
         #[arg(long)]
         render_javascript: bool,
@@ -114,7 +114,7 @@ enum Cmd {
     },
     /// Print this node's bundle signing public key (created on first use, file mode 0600).
     Key,
-    /// Sign and write a bundle of one learned site so another node can import it (SL-7).
+    /// Sign and write a bundle of one learned site so another node can import it.
     Export {
         site: i64,
         /// Output file; must not exist yet.

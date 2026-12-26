@@ -14,6 +14,7 @@ import {
   imagePart,
   fetchNames,
   gpuBenchProblem,
+  grantsPqPinMissing,
   joinPcm,
   peerRows,
   musicProblem,
@@ -166,6 +167,15 @@ test("audio chunks join in order into a WAV file", () => {
   assert.equal(String.fromCharCode(...wav.slice(0, 4)), "RIFF");
   assert.equal(new DataView(wav.buffer).getUint32(24, true), 16000);
   assert.equal(pcmFromBase64("!!not base64!!").length, 0);
+});
+
+test("required post-quantum grant signatures without a pinned ML-DSA key are named as refusing every grant", () => {
+  const grants = { accept: true, own_peering: false, require_pq: true, issuers_count: 1, pq_issuers_count: 0 };
+  assert.equal(grantsPqPinMissing(grants), true);
+  assert.equal(grantsPqPinMissing({ ...grants, pq_issuers_count: 1 }), false);
+  assert.equal(grantsPqPinMissing({ ...grants, require_pq: false }), false);
+  // An older runtime does not send the block at all: the page then claims nothing.
+  assert.equal(grantsPqPinMissing(undefined), false);
 });
 
 test("task endpoints validate ids and `from`; new actions keep only documented keys", () => {

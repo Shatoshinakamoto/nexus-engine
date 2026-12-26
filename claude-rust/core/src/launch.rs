@@ -94,8 +94,8 @@ pub struct LaunchSecrets<'a> {
     pub gateway_token: Option<String>,
     /// Keychain lookup; returns None when the entry is missing.
     pub resolve_secret: Option<SecretLookup<'a>>,
-    /// NTI-86: fresh 32-byte approver token for the gateway's owner approvals (`/v1/approvals`), new for each app
-    /// session and different from the gateway token. Only the shell holds it; the window never sees it.
+    /// NTI-86: fresh 32-byte approver token for the gateway's owner approvals (`/v1/approvals`), new for each start
+    /// of the gateway and different from the gateway token. Only the shell holds it; the window never sees it.
     pub approver_token: Option<String>,
     /// NTI-103: separate fresh 32-byte approver token for the proxy's MCP-NX approval routes
     /// (`/v1/nexus/mcp/approvals*`), distinct from both `gateway_token` and `approver_token` (NIST AC-5).
@@ -217,6 +217,28 @@ fn extra_env(config: &DesktopConfig, service: ServiceKind, secrets: &LaunchSecre
         .into_iter()
         .map(|(name, value, secret)| LaunchEnv { name: name.into(), value, secret })
         .collect()
+}
+
+/// Options an earlier Settings page wrote into the runtime's extra arguments although no `nexus-runtime` ever had
+/// them (PR #568, 2026-12-24). The runtime stops at the start with "unexpected argument" when it sees one.
+const NEVER_RUNTIME_OPTIONS: &[&str] = &["--gpu-share-pct", "--max-concurrent-models"];
+
+/// The runtime's extra arguments without [`NEVER_RUNTIME_OPTIONS`] and their values, so a settings file that holds
+/// one starts again. Every other argument keeps its place.
+/// SECURITY: only removes text; nothing is added or rewritten (CWE-88). Mirrors `runtimeArgs` in shared/launch.ts.
+fn runtime_args(args: &[String]) -> Vec<String> {
+    let mut out = Vec::with_capacity(args.len());
+    let mut it = args.iter().peekable();
+    while let Some(a) = it.next() {
+        let name = a.split('=').next().unwrap_or(a);
+        if !NEVER_RUNTIME_OPTIONS.contains(&name) {
+            out.push(a.clone());
+        } else if name == a {
+            // The value is the next item, unless that is another option.
+            it.next_if(|v| !v.starts_with("--"));
+        }
+    }
+    out
 }
 
 /// Builds the launch plan for one service.
@@ -359,7 +381,7 @@ pub fn build_launch_plan(
                 "--port".into(),
                 port.to_string(),
             ];
-            args.extend(svc.args.iter().cloned());
+            args.extend(runtime_args(&svc.args));
             // PC finding 2026-12-13: the runtime lists the NEXUS model library from the folder the person chose in
             // Settings (another drive), not only from `~/.cache/nexus/models`. Set only when chosen; the value is a
             // validated absolute folder path (config.rs model_library_dir_, CWE-22).
@@ -555,6 +577,18 @@ mod tests {
 
     /// PC finding 2026-12-13: the chosen model library folder reaches the runtime as NEXUS_LIBRARY_DIR (and only
     /// when chosen); the settings refuse relative or `..` folders, and a change is a confirmed (sensitive) change.
+    #[test]
+    fn runtime_starts_without_the_two_options_it_never_had() {
+        let mut c = validate_config(&json!({})).unwrap();
+        c.services.runtime.args =
+            ["--max-sessions", "2", "--gpu-share-pct", "50", "--cpu-threads", "4", "--max-concurrent-models=3", "--gpu-share-pct", "--enable-p2p-control"]
+                .map(String::from)
+                .to_vec();
+        let paths = LaunchPaths { data_dir: "/data/".into(), ..Default::default() };
+        let plan = launch_preview(&c, ServiceKind::Runtime, &paths).unwrap();
+        assert_eq!(plan.args[7..], ["--max-sessions", "2", "--cpu-threads", "4", "--enable-p2p-control"]);
+    }
+
     #[test]
     fn runtime_gets_the_chosen_model_library_folder() {
         let paths = LaunchPaths { data_dir: "/data/".into(), ..Default::default() };

@@ -251,10 +251,10 @@ export const GIT_BASES: readonly Choice[] = [
 
 /** Local engines NEXUS can stand beside, with the address each one uses when nothing was changed. */
 export const ENGINES: readonly { label: string; name: string; url: string }[] = [
-  { label: "llama-cpp", name: "llama.cpp server", url: "http://127.0.0.1:8080" },
-  { label: "lm-studio", name: "LM Studio", url: "http://127.0.0.1:1234" },
-  { label: "vllm", name: "vLLM", url: "http://127.0.0.1:8000" },
-  { label: "ollama", name: "Ollama", url: "http://127.0.0.1:11434" },
+  { label: "ollama-2", name: "A second Ollama", url: "http://127.0.0.1:11500" },
+  { label: "llama-cpp", name: "llama.cpp server (OpenAI clients only)", url: "http://127.0.0.1:8080" },
+  { label: "lm-studio", name: "LM Studio (OpenAI clients only)", url: "http://127.0.0.1:1234" },
+  { label: "vllm", name: "vLLM (OpenAI clients only)", url: "http://127.0.0.1:8000" },
 ];
 
 /** Default routing for a P2P gateway (the router checks the selector again, NSR-41). */

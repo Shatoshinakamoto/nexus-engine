@@ -10,9 +10,11 @@
  * Outputs: a validated settings body for `directLoadSet`; rendered text only.
  * Security:
  *  - `directLoadSet` is a SENSITIVE_RUNTIME_ACTION: the shell asks for native confirmation and audits it (NIST AC-3,
- *    AU-2); the runtime needs the management token and refuses unknown keys (CWE-306, CWE-915).
+ *    AU-2) with every value that changes; the runtime needs the management token when one is set and refuses
+ *    unknown keys (CWE-306, CWE-915).
  *  - The body is built from an allow-listed form (`directLoadBody`): policy from a fixed list, cap a whole number in
- *    range (CWE-20). Model names and labels from the runtime are rendered as text, never as HTML (CWE-79).
+ *    range, at most 8 absolute folders on this computer (CWE-20, CWE-918). Model names and labels from the runtime
+ *    are rendered as text, never as HTML (CWE-79).
  * Dependencies: ui.tsx primitives and the bridge context only.
  */
 
@@ -32,7 +34,7 @@ export interface DirectLoadSettings {
   verify_ollama_digest: boolean;
   /** NFL-6: identity of GGUF / safetensors models (off, cached sha256, or verify against `<file>.sha256`). */
   identity: "off" | "digest" | "verify";
-  /** NED-03: user-configured allow-listed model directories (at most 8, absolute without `..`). */
+  /** NED-03: more model folders of the person (at most 8, absolute, without `..`, no network folder). */
   extra_dirs?: string[];
 }
 
@@ -81,8 +83,10 @@ export const MAX_CAP_MB = 16 * 1024 * 1024;
  * Builds the `directLoadSet` body from the form.
  * @param s current settings, with the cap as typed (empty = no cap)
  * @returns the body, or an error sentence when a value is out of range
- * Security: only the seven documented keys; identity from a fixed list; the policy comes from a fixed list and the cap must be a whole number in
- *           1..MAX_CAP_MB (CWE-20, CWE-915).
+ * Security: only the eight documented keys; the policy and the identity come from fixed lists, the cap must be a whole
+ *           number in 1..MAX_CAP_MB (CWE-20, CWE-915), and a folder must be on this computer: on Windows, opening
+ *           `\\host\share` can send the person's sign-in data to that computer (CWE-918). The shell and the runtime
+ *           check the folders again.
  */
 export function directLoadBody(s: Omit<DirectLoadSettings, "max_transcoded_mb">, capText: string): { body: DirectLoadSettings } | { error: string } {
   if (!TRANSCODE.some((t) => t.value === s.transcode)) return { error: "Choose one of the listed precisions." };
@@ -96,10 +100,14 @@ export function directLoadBody(s: Omit<DirectLoadSettings, "max_transcoded_mb">,
     if (cap < 1 || cap > MAX_CAP_MB) return { error: `The memory limit must be between 1 and ${MAX_CAP_MB} MiB.` };
   }
   const extraDirs = (s.extra_dirs ?? []).map((d) => d.trim()).filter(Boolean);
-  if (extraDirs.length > 8) return { error: "At most 8 allow-listed model folders are allowed." };
+  if (extraDirs.length > 8) return { error: "You can add at most 8 model folders." };
   for (const d of extraDirs) {
+    // SECURITY: two slashes or backslashes at the start, in any mix, name another computer (CWE-918).
+    if (/^[\\/]{2}/.test(d)) {
+      return { error: `'${d}' is a network folder. Only folders on this computer can be used.` };
+    }
     if (d.includes("..") || !(d.startsWith("/") || /^[A-Za-z]:[\\/]/.test(d))) {
-      return { error: `Allow-listed folder '${d}' must be an absolute path without '..'.` };
+      return { error: `The folder '${d}' must be a full path without '..'.` };
     }
   }
   return {
@@ -225,7 +233,7 @@ export function DirectLoadPanel() {
         <Field label="Model fingerprint (GGUF and safetensors)" htmlFor="direct-identity" hint="Gives each model a stable sha256 id for adapters and records. Verify refuses a model whose file does not match its .sha256 file.">
           <Select id="direct-identity" value={form.identity ?? "off"} onChange={(e) => setForm({ ...form, identity: e.target.value as DirectLoadSettings["identity"] })} options={IDENTITY.map((t) => ({ value: t.value, label: t.label }))} />
         </Field>
-        <Field label="Allow-listed model folders (NED-03)" htmlFor="direct-extra-dir" hint="Additional absolute folders scanned for GGUF and safetensors models (up to 8).">
+        <Field label="Extra model folders" htmlFor="direct-extra-dir" hint="Up to 8 more folders on this computer, as full paths. The runtime lists the GGUF and safetensors models in them.">
           <div className="stack" style={{ gap: 6 }}>
             <div className="row" style={{ gap: 6 }}>
               <FolderInput

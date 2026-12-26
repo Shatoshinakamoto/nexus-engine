@@ -33,6 +33,11 @@ test("fromForm refuses anything that is not a plain decimal", () => {
   }
 });
 
+test("fromForm uses the runtime's parameter ceiling (1e15, which is 1000000 billions)", () => {
+  assert.equal(fromForm({ paramsB: "1000000", storageGiB: "", freeGiB: "10" }).ok, true);
+  assert.equal(fromForm({ paramsB: "1000001", storageGiB: "", freeGiB: "10" }).ok, false);
+});
+
 test("toForm and describe round-trip a policy", () => {
   const l = { max_parameters: 671e9, max_storage_bytes: 1200 * GIB, min_free_disk_bytes: 20 * GIB };
   assert.deepEqual(toForm(l), { paramsB: "671", storageGiB: "1200", freeGiB: "20" });

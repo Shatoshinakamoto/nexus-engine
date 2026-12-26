@@ -336,6 +336,7 @@ impl Challenge {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fsutil::test_os;
 
     fn tmp() -> PathBuf {
         let d = std::env::temp_dir().join(format!("nexus-challenge-{}", crate::rng::random_hex(8).unwrap()));
@@ -347,13 +348,18 @@ mod tests {
         std::fs::write(root.join(rel), body).unwrap();
     }
 
-    const OK: &str = r#"{"version":1,"frozen":["spec.md"],"checkers":[{"name":"a","argv":["true"]},{"name":"b","argv":["sh","-c","exit 3"]}]}"#;
+    /// A challenge with one checker that passes and one that ends with exit code 3, on every system.
+    fn ok_challenge() -> String {
+        let b = test_os::shell("exit 3", "exit 3");
+        let checkers = json!([{"name": "a", "argv": test_os::passing()}, {"name": "b", "argv": b}]);
+        json!({"version": 1, "frozen": ["spec.md"], "checkers": checkers}).to_string()
+    }
 
     #[test]
     fn loads_hashes_and_protects() {
         let r = tmp();
         write(&r, "spec.md", "the spec");
-        write(&r, "challenge.json", OK);
+        write(&r, "challenge.json", &ok_challenge());
         let c = Challenge::load(&r.join("challenge.json"), &r, None, "qwen2.5-coder").unwrap();
         assert_eq!(c.checkers.len(), 2);
         assert_eq!(c.frozen.len(), 1);
@@ -365,10 +371,10 @@ mod tests {
     fn a_pinned_challenge_that_changed_is_refused() {
         let r = tmp();
         write(&r, "spec.md", "the spec");
-        write(&r, "challenge.json", OK);
-        let good = crate::rng::hex(&Sha256::digest(OK.as_bytes()));
+        write(&r, "challenge.json", &ok_challenge());
+        let good = crate::rng::hex(&Sha256::digest(ok_challenge().as_bytes()));
         assert!(Challenge::load(&r.join("challenge.json"), &r, Some(&good), "m").is_ok());
-        write(&r, "challenge.json", &OK.replace("exit 3", "exit 0"));
+        write(&r, "challenge.json", &ok_challenge().replace("exit 3", "exit 0"));
         let e = Challenge::load(&r.join("challenge.json"), &r, Some(&good), "m").unwrap_err();
         assert!(e.contains("the challenge changed"), "{e}");
     }
@@ -377,12 +383,12 @@ mod tests {
     fn tampering_during_the_run_is_detected() {
         let r = tmp();
         write(&r, "spec.md", "the spec");
-        write(&r, "challenge.json", OK);
+        write(&r, "challenge.json", &ok_challenge());
         let c = Challenge::load(&r.join("challenge.json"), &r, None, "m").unwrap();
         write(&r, "spec.md", "the spec, but easier");
         assert!(c.verify_unchanged(&r).unwrap_err().contains("spec.md"));
         write(&r, "spec.md", "the spec");
-        write(&r, "challenge.json", &OK.replace("exit 3", "exit 0"));
+        write(&r, "challenge.json", &ok_challenge().replace("exit 3", "exit 0"));
         assert!(c.verify_unchanged(&r).unwrap_err().contains("challenge file changed"));
         std::fs::remove_file(r.join("challenge.json")).unwrap();
         assert!(c.verify_unchanged(&r).is_err());
@@ -392,7 +398,7 @@ mod tests {
     fn every_checker_runs_and_one_failure_fails() {
         let r = tmp();
         write(&r, "spec.md", "s");
-        write(&r, "challenge.json", OK);
+        write(&r, "challenge.json", &ok_challenge());
         let c = Challenge::load(&r.join("challenge.json"), &r, None, "m").unwrap();
         let v = c.run_all(&r, Sandbox::Off, false, 10);
         assert_eq!(v.len(), 2, "no short-circuit: both verdicts recorded");
@@ -409,11 +415,13 @@ mod tests {
     fn checkers_are_blind_to_the_model_and_keys() {
         let r = tmp();
         // A checker that prints its environment sees no NEXUS_* variable, key or model name.
-        write(
-            &r,
-            "challenge.json",
-            r#"{"version":1,"checkers":[{"name":"env","argv":["env"]}]}"#,
-        );
+        let print_env = if cfg!(windows) {
+            json!(["cmd", "/d", "/c", "set"])
+        } else {
+            json!(["env"])
+        };
+        let ch = json!({"version": 1, "checkers": [{"name": "env", "argv": print_env}]});
+        write(&r, "challenge.json", &ch.to_string());
         std::env::set_var("NEXUS_API_KEY_TEST_CHALLENGE", "zz-not-a-key");
         let c = Challenge::load(&r.join("challenge.json"), &r, None, "secret-model-7b").unwrap();
         let v = c.run_all(&r, Sandbox::Off, false, 10);

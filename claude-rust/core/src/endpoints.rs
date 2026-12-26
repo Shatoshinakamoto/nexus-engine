@@ -370,7 +370,9 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             Value::Object(pick_keys(&o, &["name", "goal", "scope_targets"])),
         ),
         "artexFindings" => EndpointCall::get("/v1/nexus/artex/findings"),
-        // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+        // ALR-2 external engine registry & WFR-4..9 workflow-v1 job records. The fields of the three changing calls are
+        // the ones that the proxy's request types accept (they refuse unknown ones); the shared example
+        // registry/examples/workflow-v1/desktop-calls.example.json is tested here and against those types.
         "registeredEnginesList" => EndpointCall::get("/v1/nexus/engines"),
         "workflowV1Submit" => EndpointCall::post("/v1/nexus/workflows", Value::Object(o)),
         "workflowV1Status" => {
@@ -395,7 +397,7 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             let jid = wf_job_id(&o)?;
             EndpointCall::post(
                 format!("/v1/nexus/workflows/{jid}/cancel"),
-                Value::Object(pick_keys(&o, &["tenant_id"])),
+                Value::Object(pick_keys(&o, &["tenant_id", "event_id"])),
             )
         }
         "workflowV1Approve" => {
@@ -406,12 +408,12 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     &o,
                     &[
                         "tenant_id",
-                        "task_id",
                         "approval_id",
-                        "approver_id",
-                        "decision",
-                        "approved_digest",
-                        "expires_at_ms",
+                        "operation",
+                        "args_digest_hex",
+                        "target",
+                        "ttl_ms",
+                        "event_id",
                     ],
                 )),
             )
@@ -424,10 +426,12 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     &o,
                     &[
                         "tenant_id",
+                        "verification_id",
                         "task_id",
-                        "verdict",
-                        "evidence_digest",
-                        "checks_passed",
+                        "outcome",
+                        "summary",
+                        "evidence_sha256",
+                        "event_id",
                     ],
                 )),
             )
@@ -1247,6 +1251,26 @@ pub fn resolve_endpoint(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// The three workflow-v1 calls that change a job send exactly the path and fields of the shared example, which
+    /// `desktop_calls_fit_the_request_types` in crates/nexus-proxy parses with the proxy's own request types. Until
+    /// 2026-12-26 the names differed and the proxy refused every one of these calls after the person had said yes.
+    #[test]
+    fn workflow_calls_send_the_fields_of_the_shared_example() {
+        let example: Value = serde_json::from_str(include_str!(
+            "../../../registry/examples/workflow-v1/desktop-calls.example.json"
+        ))
+        .unwrap();
+        for (action, call) in example.as_object().unwrap() {
+            let mut body = call["body"].clone();
+            body["job_id"] = json!("job_1");
+            // An extra field must not reach the proxy, which refuses unknown ones.
+            body["approver_id"] = json!("someone-else");
+            let got = resolve_endpoint(Table::Proxy, Some(&json!(action)), Some(&body)).unwrap();
+            assert_eq!(got.path, call["path"], "{action}");
+            assert_eq!(got.body.as_ref(), Some(&call["body"]), "{action}");
+        }
+    }
 
     #[test]
     fn resolves_and_encodes() {

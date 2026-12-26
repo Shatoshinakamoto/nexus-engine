@@ -143,6 +143,7 @@
   "views/RuntimeRetrieval.tsx sw-q": "words",
   "views/Settings.tsx ${id}-bin": "words",
   "views/Settings.tsx engine-state": "words",
+  "views/Settings.tsx runtime-bench-key": "id",
   "views/Swarm.tsx New node label": "name",
   "views/Tools.tsx Filter tools": "search",
   "views/Tools.tsx Prompt to route": "words",
@@ -157,6 +158,7 @@
   "views/Workflows.tsx wfr-job-id": "id",
   "views/Workflows.tsx wfr-owner-id": "id",
   "views/Workflows.tsx wfr-project-id": "id",
+  "views/Workflows.tsx wfr-reason": "words",
   "views/Workflows.tsx wfr-task-id": "id",
   "views/Workflows.tsx wfr-tenant-id": "id"
 }

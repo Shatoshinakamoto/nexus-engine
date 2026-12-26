@@ -62,14 +62,10 @@ const PROXY: Option<ServiceKind> = Some(ServiceKind::Proxy);
 const RUNTIME: Option<ServiceKind> = Some(ServiceKind::Runtime);
 
 /// Every extra, in the order of the settings page (the same order as `EXTRAS` in extras.ts).
-pub const EXTRAS: [Extra; 17] = [
-    x("router9", "9router", Switch, "", PROXY, "NEXUS_ROUTER9"),
+pub const EXTRAS: [Extra; 13] = [
     x("a2aClient", "Outside agents (A2A)", Switch, "", None, ""),
     x("database", "SQLite-NX database", Switch, "", PROXY, "NEXUS_SQLITE_NX"),
     x("databaseKey", "SQLite-NX seal key", Key, "database", PROXY, "NEXUS_SQLITE_NX_SEAL_KEY"),
-    x("benchPicks", "Benchmark picks", Switch, "", RUNTIME, ""),
-    x("benchKey", "Your public benchmark key", Hex, "benchPicks", RUNTIME, "NEXUS_BENCH_PICK_KEY"),
-    x("benchResults", "Benchmark results folder", Folder, "benchPicks", RUNTIME, "NEXUS_BENCH_PICK_RESULTS"),
     x("gatewaySetupDir", "P2P gateway setup folder", Folder, "", RUNTIME, "NEXUS_P2P_GATEWAY_SETUP_DIR"),
     x("artex", "ARTEX", Switch, "", PROXY, "NEXUS_ARTEX"),
     x("artexAddress", "ARTEX address", Address, "artex", PROXY, "NEXUS_ARTEX_ENDPOINT"),
@@ -187,7 +183,7 @@ mod tests {
     #[test]
     fn uix11_everything_is_off_until_it_is_switched_on() {
         assert!(check_extras(None).unwrap().is_empty());
-        assert!(ok(json!({ "router9": false, "artexAddress": " ", "PATH": "/tmp/evil" })).is_empty(), "off, empty and unknown are left out");
+        assert!(ok(json!({ "artex": false, "artexAddress": " ", "PATH": "/tmp/evil" })).is_empty(), "off, empty and unknown are left out");
         let half = ok(json!({ "artexAddress": "http://127.0.0.1:8787", "artexToken": "ARTEX" }));
         assert!(environment(&half, ServiceKind::Proxy, &|_| Some("t".into())).is_empty(), "values without their switch are not used");
         assert!(key_names(&half, ServiceKind::Proxy).is_empty());
@@ -195,19 +191,19 @@ mod tests {
 
     #[test]
     fn uix11_a_service_gets_only_its_own_and_secrets_come_from_the_key_store() {
-        let all = ok(json!({ "artex": true, "artexAddress": "http://127.0.0.1:8787", "artexToken": "ARTEX", "benchPicks": true, "benchKey": "AB".repeat(32) }));
-        assert_eq!(all["benchKey"], json!("ab".repeat(32)));
+        let all = ok(json!({ "artex": true, "artexAddress": "http://127.0.0.1:8787", "artexToken": "ARTEX", "gatewaySetupDir": "/srv/gateway", "decepticonRules": "AB".repeat(32) }));
+        assert_eq!(all["decepticonRules"], json!("ab".repeat(32)));
         assert_eq!(key_names(&all, ServiceKind::Proxy), ["ARTEX"]);
         let env = environment(&all, ServiceKind::Proxy, &|n| (n == "ARTEX").then(|| "s3".to_string()));
         assert_eq!(env, [("NEXUS_ARTEX", "1".to_string(), false), ("NEXUS_ARTEX_ENDPOINT", "http://127.0.0.1:8787".to_string(), false), ("NEXUS_ARTEX_TOKEN", "s3".to_string(), true)]);
         assert_eq!(environment(&all, ServiceKind::Proxy, &|_| None).len(), 2, "a missing key leaves its variable out");
-        assert_eq!(environment(&all, ServiceKind::Runtime, &|_| None), [("NEXUS_BENCH_PICK_KEY", "ab".repeat(32), false)]);
+        assert_eq!(environment(&all, ServiceKind::Runtime, &|_| None), [("NEXUS_P2P_GATEWAY_SETUP_DIR", "/srv/gateway".to_string(), false)]);
     }
 
     #[test]
     fn uix11_hostile_values_are_refused() {
         for (name, bad) in [
-            ("router9", json!("1")),
+            ("artex", json!("1")),
             ("artexAddress", json!("http://example.com:8787")),
             ("artexAddress", json!("http://127.0.0.1.evil.test/")),
             ("artexAddress", json!("https://user:pw@example.com")),
@@ -215,8 +211,8 @@ mod tests {
             ("artexToken", json!("a b")),
             ("artexAuthorized", json!("line\nNEXUS_X=1")),
             ("artexAuthorized", json!("a".repeat(501))),
-            ("benchKey", json!("zz")),
-            ("benchResults", json!("results")),
+            ("decepticonRules", json!("zz")),
+            ("gatewaySetupDir", json!("results")),
             ("gatewaySetupDir", json!("/srv/../etc")),
             ("gatewaySetupDir", json!(5)),
         ] {

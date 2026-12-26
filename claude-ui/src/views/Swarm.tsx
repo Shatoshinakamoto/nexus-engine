@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/src/views/Swarm.tsx
  * Purpose: Swarm & Graph editor – visual sliced-swarm topology (nodes/edges, cycle check, JSON import/export),
- *          peers from the runtime, and a sweep-plan launcher. Restores the deprecated UI's graph + network displays.
+ *          peers from the runtime, and a sweep plan (a calculation; it starts nothing). Restores the deprecated UI's graph + network displays.
  *          Since 2026-12-01 it also hosts the Peer swarm card (components/PeerSwarm.tsx): status, opt-in consent,
  *          sharing switches, kill switch and downloads from peers (SWM-5 / SWM-9, previously command-line only),
  *          and since 2026-12-02 the Network training card (components/NetworkTraining.tsx, NT-09).
@@ -134,7 +134,8 @@ export function SwarmView() {
       edges: g.edges.filter((e) => typeof e?.from === "string" && typeof e?.to === "string").slice(0, 2000),
     });
   };
-  const launch = async () => {
+  /** Asks the runtime to calculate a sweep plan. Nothing starts on this computer or on a peer. */
+  const planSweep = async () => {
     setPlanErr("");
     const r = await bridge.runtime.call<Plan>("sweepPlan", { total_model_b: totalB, context_tokens: 1_000_000_000 });
     if (r.ok) setPlan(r.data as Plan);
@@ -240,11 +241,11 @@ export function SwarmView() {
         </TableWrap>
       </Card>
 
-      <Card title="Launch sliced swarm" subtitle="Compute a sweep plan across online peers">
+      <Card title="Plan a sliced swarm" subtitle="Works out how the online peers would share a model of this size. It is a calculation: no model is loaded and no peer starts work.">
         <Field label="Total model size (B parameters)" htmlFor="swarm-total">
           <NumberInput id="swarm-total" type="number" min={1} max={100000} value={totalB} onChange={(e) => setTotalB(Math.max(1, Number(e.target.value) || 1))} />
         </Field>
-        <Button variant="primary" onClick={() => void launch()}>Plan sweep</Button>
+        <Button variant="primary" onClick={() => void planSweep()}>Plan sweep</Button>
         {planErr ? <Callout tone="warn">{planErr}</Callout> : null}
         {plan ? (
           <>
@@ -252,14 +253,14 @@ export function SwarmView() {
               <Stat label="Online peers" value={plan.online_peers_count} icon="graph" />
               <Stat label="Wave capacity (B)" value={plan.aggregate_wave_capacity_b} icon="layers" />
               <Stat label="Waves required" value={plan.network_waves_required} icon="cpu" />
-              <Stat label="Speedup" value={`${plan.speedup_factor}×`} icon="zap" />
+              <Stat label="Calculated speedup" value={`${plan.speedup_factor}×`} icon="zap" />
             </div>
             <KeyValues items={[["Session", plan.session_id], ["Solo steps", plan.solo_steps_without_network]]} />
           </>
         ) : null}
       </Card>
 
-      <Card title="P2P-AI Multi-Copy Flow Traces (NX-P9)" subtitle="Read-only stage execution traces & OS copy badges (universal, linux, windows, macos, gateway)">
+      <Card title="P2P-AI Multi-Copy Flow Traces" subtitle="Read-only stage execution traces & OS copy badges (universal, linux, windows, macos, gateway)">
         <P2pFlowTraceSection />
       </Card>
 

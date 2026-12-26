@@ -9,10 +9,13 @@
 import { goTo } from "../lib/places";
 import { Button } from "./ui";
 
-/** A button that opens Settings › Extra features. */
-export function TurnOn() {
+/**
+ * A button that opens the settings page with the switch.
+ * @param tab The settings tab: Extra features unless the switch is with the services.
+ */
+export function TurnOn({ tab = "extras" }: { tab?: "extras" | "services" }) {
   return (
-    <Button size="sm" icon="settings" onClick={() => goTo("settings", "extras")}>
+    <Button size="sm" icon="settings" onClick={() => goTo("settings", tab)}>
       Turn it on in Settings
     </Button>
   );

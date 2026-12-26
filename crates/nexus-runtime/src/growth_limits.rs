@@ -28,7 +28,11 @@
 //               trigger_expert_mitosis_within`);
 //            4. production train / fine-tune jobs (the only training that
 //               runs today): the job's checkpoint disk budget must fit under
-//               the storage cap and above the free-space floor.
+//               the storage cap and above the free-space floor;
+//            5. merge, fuse and LoRA-merge jobs on the bundled backend, and
+//               the desktop's big-model fuse (`check_merged`): parameters and
+//               tensor bytes of the result are read from the input's tensor
+//               table before a byte is written.
 //
 // Inputs:  an optional JSON policy file (`growth-limits.json`), environment
 //          variables, CLI flags and the runtime HTTP route (desktop Model
@@ -133,7 +137,7 @@ impl GrowthLimits {
     pub fn validate(&self) -> Result<(), &'static str> {
         if let Some(p) = self.max_parameters {
             if p == 0 || p > MAX_PARAMETER_CAP {
-                return Err("max_parameters must be 1..=1e18 (or null for no cap)");
+                return Err("max_parameters must be 1..=1e15 (or null for no cap)");
             }
         }
         if let Some(b) = self.max_storage_bytes {
@@ -223,6 +227,47 @@ impl GrowthLimits {
         self.check_free(output_bytes, free_bytes)
     }
 
+    /// Checks the result of a merge, fuse or LoRA merge BEFORE it is written.
+    ///
+    /// * `parameters` - parameters of the merged model.
+    /// * `output_bytes` - tensor bytes the job writes.
+    /// * `free_bytes` - free bytes on the output volume (`None` = unknown).
+    ///
+    /// # Errors
+    /// A fixed message with the numbers that crossed the cap.
+    ///
+    /// # Security
+    /// The same rules as [`Self::check_planned`]: refused before any write
+    /// (`CWE-770`), and unknown free space with a floor set is a refusal
+    /// (`CWE-636`).
+    pub fn check_merged(
+        &self,
+        parameters: u64,
+        output_bytes: u64,
+        free_bytes: Option<u64>,
+    ) -> Result<(), String> {
+        if let Some(max) = self.max_parameters {
+            if parameters > max {
+                return Err(format!(
+                    "merge refused: the merged model would have {:.2}B parameters, over the {:.2}B parameter cap",
+                    parameters as f64 / 1e9,
+                    max as f64 / 1e9
+                ));
+            }
+        }
+        if let Some(max) = self.max_storage_bytes {
+            if output_bytes > max {
+                return Err(format!(
+                    "merge refused: the merged model would use {:.2} GiB on disk, over the {:.2} GiB growth storage cap",
+                    output_bytes as f64 / GIB,
+                    max as f64 / GIB
+                ));
+            }
+        }
+        self.check_free(output_bytes, free_bytes)
+            .map_err(|e| e.replacen("growth refused", "merge refused", 1))
+    }
+
     /// Checks that `need` more bytes fit while keeping the floor free.
     pub fn check_free(&self, need: u64, free_bytes: Option<u64>) -> Result<(), String> {
         if self.min_free_disk_bytes == 0 && need == 0 {
@@ -302,7 +347,7 @@ pub fn gib_to_bytes(gib: f64) -> Result<u64, &'static str> {
 /// Converts a billions-of-parameters figure to a count (`CWE-20`).
 pub fn billions_to_params(b: f64) -> Result<u64, &'static str> {
     if !b.is_finite() || b <= 0.0 || b * 1e9 > MAX_PARAMETER_CAP as f64 {
-        return Err("a parameter cap in billions must be a finite number above 0 and at most 1e9");
+        return Err("a parameter cap in billions must be a finite number above 0 and at most 1e6");
     }
     Ok((b * 1e9).round() as u64)
 }
@@ -618,6 +663,20 @@ mod tests {
     }
 
     #[test]
+    fn merged_models_obey_both_caps_and_the_floor() {
+        let l = caps(Some(100), Some(400), 10);
+        assert!(l.check_merged(100, 400, Some(410)).is_ok());
+        let e = l.check_merged(101, 400, Some(410)).unwrap_err();
+        assert!(e.starts_with("merge refused") && e.contains("parameter cap"));
+        let e = l.check_merged(100, 401, Some(u64::MAX)).unwrap_err();
+        assert!(e.starts_with("merge refused") && e.contains("storage cap"));
+        // The floor stays free, and an unreadable free figure is a refusal.
+        assert!(l.check_merged(100, 400, Some(409)).is_err());
+        let e = l.check_merged(100, 400, None).unwrap_err();
+        assert!(e.starts_with("merge refused"), "{e}");
+    }
+
+    #[test]
     fn free_floor_fails_closed_when_unknown() {
         let l = caps(None, None, 10);
         assert!(l.check_planned(1, 5, 0, None).is_err());
@@ -657,6 +716,14 @@ mod tests {
         assert!(caps(Some(MAX_PARAMETER_CAP + 1), None, 0)
             .validate()
             .is_err());
+        // The messages name the real ceilings: 1e15 parameters, which is 1e6 billions.
+        assert_eq!(MAX_PARAMETER_CAP, 10u64.pow(15));
+        assert!(caps(Some(0), None, 0)
+            .validate()
+            .unwrap_err()
+            .contains("1e15"));
+        assert!(billions_to_params(1e6).is_ok());
+        assert!(billions_to_params(1.1e6).unwrap_err().contains("1e6"));
         assert!(caps(None, Some(0), 0).validate().is_err());
         assert!(caps(None, None, MAX_BYTES_CAP + 1).validate().is_err());
         assert!(gib_to_bytes(-1.0).is_err());

@@ -1,0 +1,17 @@
+0 aggregate_cli-68a8c3544e82821b test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 distil-82c47203e7c9dea5 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16
+0 lora_service-2f686a42697fe6b7 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41
+0 lora_moe_gemma-8616aae078ba31db test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51
+0 lora_dp-b33841b9751597d2 test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 36
+0 lora_native-e620a31a6637249c test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8
+0 lora_deepseek-b3b944e90247b36a test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32
+0 network_training_desktop_contract-3ccf3c28d7b9a734 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxz_cli-257a608b3d4842e8 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_runtime-506c3a4cfa1dc25b test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_s2_converter-6d7709d99ed10ae5 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_mirage-aae6d58b9e971414 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_fit-d1c5dd12f1dc7969 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxu_cli-5c4b158a933d16e2 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 network_training_lab-ed49f1781ebc7975 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 passive_cli-faa056bb0a15b444 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_runtime-3e3d7e9652e8dd0b test result: ok. 1783 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished i

@@ -73,6 +73,8 @@ fn settings(rendezvous: Vec<String>, max_disk_mb: u64, lan: bool) -> SwarmSettin
         enabled: true,
         consent_version: CONSENT_VERSION,
         lan_listen: lan,
+        // These labs upload slices, which is off by default.
+        seed: true,
         rendezvous,
         max_disk_mb,
         ..Default::default()
