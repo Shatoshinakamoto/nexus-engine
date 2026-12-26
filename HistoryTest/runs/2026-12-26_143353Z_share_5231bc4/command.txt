@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash scripts/real/csh_proof_check.sh /home/user/wt-opt/debug/nexus-runtime /home/user/wt-opt/debug/nexus-share /home/user/nexus-engine/claude-rust/target/debug/nexus /home/user/wt-opt/debug/nexus-distil /home/user/wt-opt/debug/nexus-bench /tmp/csh28/lesson/dl05/qwen2.5-0.5b-instruct-q4_k_m.gguf /tmp/csh28/lesson/gate

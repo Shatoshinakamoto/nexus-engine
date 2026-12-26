@@ -1042,7 +1042,31 @@ the signed test records (section 4h): the runtime already contained the readers 
 
 ## 8. Test evidence
 
-- CSH-28, CSH-37, CSH-43, CSH-47, CSH-50, CSH-54 and CSH-57 (2026-12-26): EVIDENCE_1226
+- CSH-28, CSH-37, CSH-43, CSH-47, CSH-50, CSH-54 and CSH-57 (commit `5231bc4`, 2026-12-26):
+  - the whole runtime library, the use routes over HTTP and the audit of outgoing connections: 1,773 passed:
+    [2026-12-26_142608Z_runtime_5231bc4](../../HistoryTest/runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md)
+  - twenty server and lab test programs: 253 passed, 5 failed because less than 16 GiB of disk space was free:
+    [2026-12-26_143913Z_runtime_5231bc4](../../HistoryTest/runs/2026-12-26_143913Z_runtime_5231bc4/RUN.md)
+  - the two programs with those 5 tests again, with more free space: 68 passed:
+    [2026-12-26_144942Z_runtime_5231bc4](../../HistoryTest/runs/2026-12-26_144942Z_runtime_5231bc4/RUN.md)
+  - nexus-share, nexus-bench and nexus-distil: 333 passed:
+    [2026-12-26_142641Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_142641Z_share_5231bc4/RUN.md)
+  - the desktop core and the terminal program: 741 passed:
+    [2026-12-26_142722Z_desktop_5231bc4](../../HistoryTest/runs/2026-12-26_142722Z_desktop_5231bc4/RUN.md)
+  - the desktop page, parity, types, build and texts: 789 passed:
+    [2026-12-26_141910Z_desktop_5231bc4](../../HistoryTest/runs/2026-12-26_141910Z_desktop_5231bc4/RUN.md)
+  - the desktop page in a real browser, light and dark: 389 passed:
+    [2026-12-26_141940Z_desktop_5231bc4](../../HistoryTest/runs/2026-12-26_141940Z_desktop_5231bc4/RUN.md)
+  - signed test records with two real lessons and a real benchmark (CSH-28): 34 checks:
+    [2026-12-26_143353Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143353Z_share_5231bc4/RUN.md)
+  - two computers and a real hub, with packs, publishers and votes (CSH-37, 43, 50, 54, 57): 68 checks:
+    [2026-12-26_143405Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143405Z_share_5231bc4/RUN.md)
+  - a newer version of an installed item (CSH-47): 35 checks:
+    [2026-12-26_143421Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143421Z_share_5231bc4/RUN.md)
+  - items in use with three real public adapters, on the merged code: 198 checks:
+    [2026-12-26_143426Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143426Z_share_5231bc4/RUN.md)
+  - the quick checks of the Actions workflow, run locally:
+    [2026-12-26_143748Z_ci_5231bc4](../../HistoryTest/runs/2026-12-26_143748Z_ci_5231bc4/RUN.md)
 
 - CSH-46, CSH-48 and CSH-60, items in use and adapters on every served model (commit `45dc2be5`, 2026-12-22):
   - A real runtime with the final program and three real public adapters, one after another: the model with the adapter

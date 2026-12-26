@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d0d4167d5322145616b5d861efbd9e5275b6b1c17a0de34db82e600ed96abf45",
+   "size": 1632
+  },
+  "command.txt": {
+   "sha256": "48b8f0aa748f2a26e09c5873b4fad84962dc60ab7e52d6acd500bfe90e51f975",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "052d062b465e7e9c80f9400dcad2dcdb5a0cc88d74716e4227a4fb123af049ae",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "88789bedb5160172b2c2861570a2df101aa576fe10f3144c216de97a921644a5",
+   "size": 61861
+  },
+  "results/summary.txt": {
+   "sha256": "c170e83697cdb0b6b15b3b5edd0e92f51469979fc2e15d764aa2b4a4b2d793a7",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "47238f67acb9a4f67fce83270073dc8f1e190b9ce97f119cb347692a257d539e",
+  "run_id": "2026-12-26_142641Z_share_5231bc4"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "5231bc4f6e2bd2c4554a82cc3466526f9d3eea45",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:27:22Z",
+  "dirty": false,
+  "duration_s": 83.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142722Z_desktop_5231bc4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 741,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 20,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core and terminal program (CSH-28, 47, 50, 54, 57)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

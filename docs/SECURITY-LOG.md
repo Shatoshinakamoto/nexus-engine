@@ -6,7 +6,7 @@
 - **What changed:** a person can vote on an item they used and keep a list of trusted publisher keys.
 - **Why it is secure now:** a vote is public, so the desktop shows it in full and asks before it is sent; NEXUS never votes by itself (NIST AC-3). It holds no path, file name or model name. The hub is not believed: every vote is verified and counted on this computer, one per key (NIST SI-7). Votes are taken only for items used here, not for the own item, a withdrawn item or a pack. Votes never open "Use" for an adapter that does not fit. Trust belongs to the whole key, stays on this computer and skips no check. Both files are owner-only; a damaged file is an error and is never written over with an empty list.
 - **Residual risk:** keys are free, so one person can vote with several. A stolen key stays trusted until it is removed or withdrawn. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
-- **Verification:** RUNS_VOTE
+- **Verification:** [2026-12-26_143405Z_share](../HistoryTest/runs/2026-12-26_143405Z_share_5231bc4/RUN.md), [2026-12-26_142608Z_runtime](../HistoryTest/runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md), [2026-12-26_142722Z_desktop](../HistoryTest/runs/2026-12-26_142722Z_desktop_5231bc4/RUN.md), [2026-12-26_141940Z_desktop](../HistoryTest/runs/2026-12-26_141940Z_desktop_5231bc4/RUN.md) (all pass)
 
 ## 2026-12-26 - A newer version of a community item is never taken without a look at what it changes (CSH-47)
 - **Type:** hardening
@@ -16,7 +16,7 @@
 - **What changed:** installed items show that a higher version is listed. The person sees the changed files and lines before they choose it. Using a newer version of a quorum keeps the person's own changed copy.
 - **Why it is secure now:** nothing is fetched, used or replaced by itself (NIST CM-3, CM-11). Only the same key, name and kind counts, and a withdrawn version is passed over. The compared texts are checked against the signed list (NIST SI-7). Unseen characters are written out; everything cut or not compared is stated. File size, lines and work are bounded before the work starts. The notice is made from the list on this computer, so nobody learns what is installed (CWE-200).
 - **Residual risk:** the comparison shows what changes, not whether it is good. A publisher whose key was stolen can sign a harmful version until it is withdrawn. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
-- **Verification:** RUNS_47
+- **Verification:** [2026-12-26_143421Z_share](../HistoryTest/runs/2026-12-26_143421Z_share_5231bc4/RUN.md), [2026-12-26_142608Z_runtime](../HistoryTest/runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md), [2026-12-26_142722Z_desktop](../HistoryTest/runs/2026-12-26_142722Z_desktop_5231bc4/RUN.md) (all pass)
 
 ## 2026-12-26 — Signed test records in community packages: a number counts only with a genuine record about exactly this file (CSH-28)
 - **Type:** hardening (a new feature with its controls) and patch (a refused package left a copy of the person's files)
@@ -39,7 +39,7 @@
   | Too many or too large records | the caps are checked from the signed list before a file is opened |
 
 - **Residual risk:** a signature proves who reported a number, not that the measurement was honest. One person can sign with several keys, and a benchmark record about an adapter does not say which model answered. NEXUS does not repeat a measurement. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
-- **Verification:** RUNS_GO_HERE
+- **Verification:** [2026-12-26_143353Z_share](../HistoryTest/runs/2026-12-26_143353Z_share_5231bc4/RUN.md), [2026-12-26_142641Z_share](../HistoryTest/runs/2026-12-26_142641Z_share_5231bc4/RUN.md), [2026-12-26_142608Z_runtime](../HistoryTest/runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md) (all pass)
 
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)

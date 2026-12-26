@@ -25,7 +25,7 @@ stand-in master's signing keys are random, made for the run and never printed.
 The script takes no flags and reads no environment variables of its own. It needs `bash`, `curl`, `python3`
 (standard library only) and `openssl` (used only to make the stand-in master's Ed25519 keys and signatures).
 
-## What it checks (NLINES `ok` lines in a full run)
+## What it checks (68 `ok` lines in a full run)
 
 1. **Settings and access**: saving a hub works while Offline Mode is on, and a sync is then refused; the routes need
    the management token and refuse another origin; a private-network address and the cloud metadata address are
@@ -75,5 +75,6 @@ python3 scripts/history_test.py run --area share --kind integration --machine cl
 - `hub_refused:429`: the hub takes one listing per 2 seconds from a key; the script waits 2.1 seconds between them.
 - The gateway does not build: use the Go toolchain version that nexus-p2p-network's `go.mod` names.
 
-Test evidence: [`2026-12-22_095821Z_share_253c1e4`](../../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md)
+Test evidence: [2026-12-26_143405Z_share](../../HistoryTest/runs/2026-12-26_143405Z_share_5231bc4/RUN.md) (pass, 68 checks); before the packs, publishers and
+votes were added: [`2026-12-22_095821Z_share_253c1e4`](../../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md)
 (pass, 36 checks).

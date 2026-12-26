@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2bfe42d48f6c6097a43e31d2f4bdbd056644d1a94295e65fc304ae8ae83f0174",
+   "size": 1659
+  },
+  "command.txt": {
+   "sha256": "9f4545a62c14cdd7c4d42d2fc1ac4dd74e6ba6562024a44da51ce23578bbf923",
+   "size": 382
+  },
+  "environment.md": {
+   "sha256": "4c2c46c8ec3e7b0e0add83c1e3cf4dc36aab2071f08211c5d3349105ac832486",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "6caa3bf64c69297c920ee04ff99a358af9b8a8d251c958d3bfdd1082bbdbafee",
+   "size": 1547
+  },
+  "results/summary.txt": {
+   "sha256": "ed6c3ab616e120c31bbba2f98064db672d87c80d412b6f1edd29c4591c6abd7f",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c185b3b372c660ac0bd4cfa67f44ee2ee1b4302720e9a0d927f9aa6fccdf5573",
+  "run_id": "2026-12-26_142722Z_desktop_5231bc4"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "5231bc4f6e2bd2c4554a82cc3466526f9d3eea45",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T14:33:53Z",
+  "dirty": false,
+  "duration_s": 11.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_143353Z_share_5231bc4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Signed test records on real programs, with two real lessons and a real benchmark (CSH-28)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

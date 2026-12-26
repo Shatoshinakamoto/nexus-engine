@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0337a80ae0783d18a1faa193cf46dedb5dc5a2cfe219897e46648853e22cbfd",
+   "size": 1613
+  },
+  "artifacts/local-checks.sh": {
+   "sha256": "2fabc39de9fb4c27f1c0860ef0c515ecf2795126ac767793f4203b969ffc343b",
+   "size": 584
+  },
+  "command.txt": {
+   "sha256": "d345b0ac89e937692408967bef308f2aa8710f17126d6aa5ef0ba1b4756616cc",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "656c4f8c61624a7445123d861ee35b3dc95fc4a061e4ec2b53f28334574ab4bf",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "f4e3931c7434ec6c5f757cc0e2e82c19b6697881a1df6ea957df23c1d4fcd79b",
+   "size": 12393
+  },
+  "results/summary.txt": {
+   "sha256": "7c9e7e3a567a71c6639c7aaa5c3683afa9034dd4412e4202a829bbe79784b776",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b7c20d5e9ff00046deb041a1546372deb3d104628569eb676ca4ff3d3883a68",
+  "run_id": "2026-12-26_143426Z_share_5231bc4"
+ },
+ "run": {
+  "area": "ci",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "5231bc4f6e2bd2c4554a82cc3466526f9d3eea45",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:37:48Z",
+  "dirty": false,
+  "duration_s": 73.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_143748Z_ci_5231bc4",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 335,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Quick checks of the Actions workflow, run locally (CSH-28, 47, 50, 54, 57)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
