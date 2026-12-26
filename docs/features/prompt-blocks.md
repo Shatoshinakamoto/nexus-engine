@@ -21,11 +21,12 @@ start):
 | Qwen3 0.6B Q8_0, 0.64 GB file, 0.45 GB of memory | 32 tokens | 40.3 s | 1.5 s |
 | DeepSeek-V2-Lite Q4_K_M, 10.4 GB file, 6 GB of memory | 36 tokens | 28.4 s | 13.4 s |
 | the same | 69 tokens | 54.6 s | 22.0 s |
-| the same | 289 tokens | about 225 s (estimated from the 69 tokens) | 16.6 s |
+| the same | 289 tokens | about 225 s (estimated from the 69 tokens) | 16.6 and 16.7 s; in a slower hour 24.7 to 25.5 s |
 | DeepSeek-V2-Lite, everything in memory | 454 tokens | 42.2 and 37.4 s | 31.1 and 23.7 s |
 
 Writing is faster too when the model is larger than the memory, because NEXUS now reads the next weights ahead on Linux:
-1.55 and 1.52 instead of 1.29 and 1.23 tokens per second in the case with 6 GB.
+1.55 and 1.52 instead of 1.29 and 1.23 tokens per second in the case with 6 GB (in a slower hour 1.43 and 1.39 instead of
+1.23).
 
 The speed of a rented cloud machine changes during the day. So only compare numbers that stand in the same row: they were
 measured one after the other.
@@ -121,7 +122,7 @@ file, shortly before the layer that needs them. Since this change:
 | DeepSeek-V2-Lite | Without | Reading ahead |
 |---|---:|---:|
 | 6 GB of memory: prompt of 289 tokens in one pass | 22.6 s | 16.6 and 16.7 s |
-| the same with the final program, in a slower hour of the machine | 31.1 s | 24.7 s |
+| the same with the final program, in a slower hour of the machine | 31.1, 31.3 and 31.0 s | 24.7, 25.5 and 25.5 s |
 | 6 GB of memory: writing | 1.29 and 1.23 tokens/s | 1.55 and 1.52 tokens/s |
 | the same with the final program | 1.23 tokens/s | 1.43 and 1.39 tokens/s |
 | Everything in memory: writing, mean of 6 runs, a reader that never rests | 6.15 tokens/s | 5.68 tokens/s |

@@ -149,8 +149,8 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
   several files are read at once. Same bytes as before. Loading, model in memory, cloud with 4 vCPU: Qwen2.5-Coder-1.5B `Q3_K_M`
   (all weights copied to Q8_0) 13.5 and 13.1 s before, 1.7 s now; DeepSeek-V2-Lite `Q4_K_M` in place (2.6 billion `Q5_0`
   weights copied) 24.9 and 18.4 s before, 2.6 and 2.7 s now. With one thread it is already three times as fast, because each
-  piece stays in the processor's cache. Compiling the 1.5B model to `q8_0` takes 7.6 instead of 19.3 s, with 1.6 instead of 2.2
-  GiB of memory. See [direct loading](../features/direct-model-loading.md). Open: the time on drive A: (`BML-PC-5`, step 4).
+  piece stays in the processor's cache. Compiling the 1.5B model to `q8_0` takes 10.6 and 10.8 instead of 24.9 and 25.9 s, with 1.6
+  instead of 2.2 GiB of memory. See [direct loading](../features/direct-model-loading.md). Open: the time on drive A: (`BML-PC-5`, step 4).
 - `BML-15` **built, on by default on Linux** (2026-12-26): every decision about memory now uses the smallest limit of the control
   groups around the process. In a group with 1.5 GiB the kernel ended Qwen2.5-Coder-1.5B `Q3_K_M` after 2 s before; now it runs
   from its file at 9.3 and 9.6 tokens per second. See [memory limits](../features/memory-limits.md).
@@ -179,11 +179,11 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
     to four times as fast. Both kernel families: [CPU kernel modes](../features/cpu-kernel-modes.md).
   - **Passes over the weights, on by default.** A model larger than half the memory reads a prompt in blocks as soon as that
     halves the reading from the disk, with up to 512 tokens per pass; models with experts get the long passes in memory
-    too. With 6 GB of memory for the 10.4 GB file, 289 tokens take 17 s; one token at a time they would take almost
-    4 minutes (estimated from 69 tokens). Rule, numbers and the way back:
+    too. With 6 GB of memory for the 10.4 GB file, 289 tokens take 17 to 26 s (the speed of the machine changes); one
+    token at a time they would take almost 4 minutes (estimated from 69 tokens). Rule, numbers and the way back:
     [how prompts are read](../features/prompt-blocks.md).
-  - **Reading ahead on Linux, on by default for models larger than half the memory.** Writing with 6 GB goes from 1.26 to
-    1.54 tokens per second. In memory a reader that never rests made writing 8 % slower, so the reader now
+  - **Reading ahead on Linux, on by default for models larger than half the memory.** Writing with 6 GB goes from 1.23
+    to 1.29 up to 1.39 to 1.55 tokens per second. In memory a reader that never rests made writing 8 % slower, so the reader now
     [rests](../features/prompt-blocks.md#24-reading-ahead) while it finds nothing to fetch, and then costs nothing that
     could be measured.
 - `BML-14` **built, on by default** (2026-12-26): the attention step of DeepSeek and Kimi models serves all tokens of a block

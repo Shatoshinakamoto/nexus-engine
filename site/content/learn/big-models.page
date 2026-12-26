@@ -60,9 +60,9 @@ the first word:
 |---|---|---|---|
 | Qwen3 0.6B, a file of 0.64 GB, 0.45 GB of memory | 32 tokens | 40.3 | 1.5 |
 | DeepSeek Coder V2 Lite, a file of 10.4 GB, 6 GB of memory | 69 tokens | 54.6 | 22.0 |
-| The same | 289 tokens | about 225, worked out from the 69 tokens | 16.6, with reading ahead |
+| The same | 289 tokens | about 225, worked out from the 69 tokens | 17 to 26, with reading ahead |
 
-Writing got faster with reading ahead too: 1.5 instead of 1.3 tokens per second. The 671B model was not measured again.
+Writing got faster with reading ahead too: 1.4 to 1.5 instead of 1.2 to 1.3 tokens per second. The 671B model was not measured again.
 
 **Disk reads can be wrong.** In a [later test](repo:HistoryTest/runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md)
 the 404 GB file was read three times with four readers. In 10 of 242 comparisons a piece came back different, and a second read was

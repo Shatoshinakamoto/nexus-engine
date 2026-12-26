@@ -105,7 +105,7 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
   off by default ([`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md)).
 - **Ordered reader (DRV-6)**: ONE background reader brings the next layer and the chosen experts into memory in file
   order, so it does not compete with the demand faults. On Linux it starts by itself for a model larger than half the RAM
-  since 2026-12-26 (the Lite model with 6 GB of memory writes 1.54 instead of 1.26 tokens/s); on Windows
+  since 2026-12-26 (the Lite model with 6 GB of memory writes 1.39 to 1.55 instead of 1.23 to 1.29 tokens/s); on Windows
   `NEXUS_ORDERED_READER=1` turns it on. It replaces the prefetch above when both are switched on. See
   [how prompts are read](prompt-blocks.md) and [drive safeguards](drive-safeguards.md).
 - **Hot expert copies (DRV-5, opt-in)**: `NEXUS_HOT_EXPERT_CACHE=<GiB>` keeps RAM copies of experts read at least

@@ -12,11 +12,12 @@ with 4 processor threads; the check on the owner's PC is `BML-PC-5`.
 
 ### Changed
 - A model larger than half the memory reads a prompt in passes of up to 512 tokens as soon as that halves the reading from the
-  disk. DeepSeek-V2-Lite with 6 GB of memory reads 289 tokens in 17 seconds instead of almost 4 minutes (estimated).
+  disk. DeepSeek-V2-Lite with 6 GB of memory reads 289 tokens in 17 to 26 seconds instead of almost 4 minutes
+  (estimated).
   `NEXUS_BATCHED_FORWARD=0` goes back to one token at a time ([how prompts are read](features/prompt-blocks.md)).
 - Models with experts read up to 512 instead of 64 tokens per pass in memory too.
 - On Linux the weights of the next layer are read ahead for a model larger than half the memory. Writing with 6 GB of memory
-  goes from 1.26 to 1.54 tokens per second. While the whole model is in memory the reader rests, so that it costs nothing
+  goes from 1.23 to 1.29 up to 1.39 to 1.55 tokens per second. While the whole model is in memory the reader rests, so that it costs nothing
   there. `NEXUS_ORDERED_READER=0` turns it off.
 - The attention step of DeepSeek and Kimi models works on all tokens and heads of a block at once, with the same bits. First
   token after 949 tokens: 72 instead of 117 seconds. `NEXUS_MLA_BLOCK=0` is the way back

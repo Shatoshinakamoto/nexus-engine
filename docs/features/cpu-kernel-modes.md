@@ -186,20 +186,20 @@ toolchain.
   on 2 of 3 models and was slower than `classic` on SmolLM2 Q8_0. The `auto` pick was unstable (1, 0, rows in
   three runs within 6 %), which led to the 15 % tie guard.
 * `BML-13` kernels, one core, 2,048 columns, billions of multiplications per second (default / panel / `int16`),
-  [RUN_MEASURE](../../HistoryTest/runs/RUN_MEASURE/RUN.md):
+  middle value of nine runs of [`panel_kernel_lab`](../commands/latency-lab.md), [RUN_MEASURE](../../HistoryTest/runs/RUN_MEASURE/RUN.md):
 
-  | Weights | 1 input | 8 inputs |
-  |---|---|---|
-  | Q4_K | 9.4 / 10.9 / 25.6 | 11.5 / 24.8 / 40.1 |
-  | Q5_K | 8.7 / 10.2 / 18.7 | 12.9 / 23.0 / 37.1 |
-  | Q6_K | 9.1 / 10.5 / 16.5 | 16.4 / 22.5 / 38.8 |
-  | Q8_0 | 12.3 / 9.3 (not used) / 23.1 | 20.7 / 21.9 / 45.1 |
+  | Weights | 1 input | 4 inputs | 8 inputs |
+  |---|---|---|---|
+  | Q4_K | 7.2 / 10.0 / 19.9 | 11.7 / 20.4 / 33.7 | 11.4 / 21.6 / 36.6 |
+  | Q5_K | 8.3 / 9.0 / 14.9 | 12.3 / 18.9 / 30.8 | 13.4 / 20.3 / 33.7 |
+  | Q6_K | 9.1 / 9.7 / 16.0 | 15.6 / 18.2 / 31.2 | 16.3 / 19.3 / 36.1 |
+  | Q8_0 | 11.5 / 7.8 (not used) / 17.7 | 16.1 / 17.2 / 37.6 | 21.5 / 19.5 (not used) / 41.0 |
 
 * `BML-13` on real models, cloud, 4 vCPU (same run):
 
   | Model, prompt | default | panel | `int16` | `fast` | `int8` |
   |---|---|---|---|---|---|
-  | DeepSeek-V2-Lite Q4_K_M in place, 289 tokens: first token | 27.1 to 27.5 s | 15.8 to 16.7 s | 10.7 to 10.9 s | | |
+  | DeepSeek-V2-Lite Q4_K_M in place, 289 tokens: first token | 23.4 to 27.5 s | 13.9 to 16.7 s | 8.2 to 10.9 s | | |
   | DeepSeek-V2-Lite, writing after 949 tokens | 4.9 tok/s | | 7.1 tok/s | | |
   | Qwen3-0.6B Q8_0, 1,019 tokens: first token | 14.7 to 15.1 s | 14.6 to 15.2 s | 8.7 to 9.6 s | 11.3 to 11.8 s | 15.1 to 15.5 s |
   | Qwen3-0.6B Q8_0, writing | 26.0 to 27.0 tok/s | 25.8 to 26.7 tok/s | 26.0 to 27.5 tok/s | 20.5 to 21.0 tok/s | 18.5 to 20.0 tok/s |
