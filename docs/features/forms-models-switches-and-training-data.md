@@ -92,4 +92,4 @@ No package was added, so there was nothing new to check for CVEs (2026-12-26). T
 ## 8. Test evidence
 
 Unit tests: `workflow-form`, `studio-models`, `chat-plus`, `extras`, `training-rows` and `route-screens` in `claude-ui/tests`;
-`extras`, `hub_studio`, `launch` and `config_diff` in `claude-rust/core`. Browser: `npm run ui-smoke`. RUNS_HERE
+`extras`, `hub_studio`, `launch` and `config_diff` in `claude-rust/core`. Browser: `npm run ui-smoke`. Runs: [interface tests](../../HistoryTest/runs/2026-12-26_164312Z_claude-ui_938731b/RUN.md), [browser test, all four parts](../../HistoryTest/runs/2026-12-26_164338Z_claude-ui_938731b/RUN.md), [desktop CI job](../../HistoryTest/runs/2026-12-26_164434Z_claude-rust_938731b/RUN.md), [end-to-end tiers 1 and 2](../../HistoryTest/runs/2026-12-26_164436Z_e2e_938731b/RUN.md).
