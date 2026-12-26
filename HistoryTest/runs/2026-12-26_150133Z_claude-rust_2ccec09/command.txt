@@ -1,0 +1,2 @@
+cargo test --locked -p claude-rust-core --lib -- ide_program:: ide_choice:: ide_bridge:: external_ide::
+cargo test --locked -p claude-rust-core --test fqk_ide_start

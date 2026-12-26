@@ -30,7 +30,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 | `files` | array | yes | 1-1,000 `{path, bytes, sha256, cid}`, sorted by path bytes, unique; path = `/`-joined segments `[A-Za-z0-9._-]`, no leading `.`, at most 8 deep |
 | `root_cid` | string | yes | CIDv1 of the content folder |
 | `compat` | object | `lora`, `model`, `embodied-pack`, `nxdb-pack` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}`; pack kinds: [pack block](#4a-pack-compat-block-embodied-pack-nxdb-pack) |
-| `redaction` | object | set by publish | `{rules: ["nxred2"], removed, report_sha256}` (`nxred1` = packages made before 2026-12-22) |
+| `redaction` | object | set by publish | `{rules: ["nxred3"], removed, report_sha256}` (`nxred1` = packages made before 2026-12-22, `nxred2` = before 2026-12-26) |
 | `labels` | object | no | `{contains_scripts, mature}` booleans |
 | `parent` | string | no | manifest CID this version updates or forks |
 | `pointer_only` | bool | no | listed only; then `source_urls` is required |

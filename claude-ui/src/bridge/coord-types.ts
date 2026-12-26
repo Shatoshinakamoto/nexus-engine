@@ -18,6 +18,8 @@ export interface CoordRoleRec {
   projectId: string;
   role: CoordRole;
   title: string;
+  /** "remote agent" when the title came over MCP. */
+  titleOrigin?: string;
   status: CoordStatus;
   waitingOn: string;
   progress: { text: string; state: "todo" | "doing" | "done" }[];
@@ -68,6 +70,8 @@ export interface CoordRule {
   saidAt: number;
   status: "active" | "suggested" | "retired";
   addedBy: string;
+  /** "remote agent" when the suggestion came over MCP. */
+  origin?: string;
 }
 
 export interface CoordDecision {
@@ -111,6 +115,8 @@ export interface CoordView {
   rules: CoordRule[];
   decisions: CoordDecision[];
   memory: CoordMemoryDoc[];
+  /** Notes that an outside agent sent. No model sees them before `memoryAccept`, which needs the `hash` (FQK-7). */
+  proposedMemory?: (CoordMemoryDoc & { hash: string })[];
   settings: CoordSettings[];
   log: { at: number; who: string; text: string }[];
   /** CWF-8: undelivered messages per thread of the project (counts only). */
@@ -151,7 +157,9 @@ export type CoordAction =
   | "directivePost"
   | "settingsSet"
   | "memoryWrite"
-  | "memoryRemove";
+  | "memoryRemove"
+  | "memoryAccept"
+  | "memoryDecline";
 
 export type CoordFail = { ok: false; error: string; code?: string };
 export type CoordActResult = { ok: true; value?: unknown; rev?: number } | CoordFail;
