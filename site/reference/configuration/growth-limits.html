@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <details class="side-group" open><summary>Configuration <span class="count">26</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html" aria-current="page">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -84,6 +84,56 @@
 </tr>
 </tbody>
 </table></div>
+<h3 id="files-that-move-with-it">Files that move with it</h3>
+<p><strong><code>NEXUS_GROWTH_LIMITS</code> moves more than this file.</strong> The runtime looks for several other files and folders next to the
+policy file, so they move together when you point the variable at another folder. A file that has its own variable
+stays where that variable says.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>In the same folder</th>
+<th>What it is</th>
+<th>Its own variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>swarm.json</code> and <code>swarm/</code></td>
+<td>Peer swarm settings, and the folder with this computer's node key and shared packages (<a href="swarm-json.html"><code>swarm-json.md</code></a>)</td>
+<td><code>NEXUS_SWARM_SETTINGS</code> (moves both)</td>
+</tr>
+<tr>
+<td><code>network-training.json</code></td>
+<td>Network training policy (<a href="network-training.html"><code>network-training.md</code></a>). Its received updates are in the models folder and do not move</td>
+<td><code>NEXUS_NETWORK_TRAINING</code></td>
+</tr>
+<tr>
+<td><code>passive-training.json</code> and <code>passive-training/</code></td>
+<td>Passive training policy, kept generations and used minutes (<a href="passive-training.html"><code>passive-training.md</code></a>)</td>
+<td><code>NEXUS_PASSIVE_TRAINING</code> (moves both)</td>
+</tr>
+<tr>
+<td><code>update-signing/</code></td>
+<td>The two keys that sign your <code>.nxu</code> updates</td>
+<td><code>NEXUS_UPDATE_KEY</code> (names the first key; the second is in the same folder)</td>
+</tr>
+<tr>
+<td><code>dp-ledger/</code></td>
+<td>The record of privacy spent on your training data</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>lora-tune/</code></td>
+<td>The learned LoRA settings</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>A file you leave behind is not deleted, but the runtime no longer reads it. It then starts with the defaults: the
+swarm and both kinds of training are off, it makes a <strong>new</strong> node key and <strong>new</strong> signing keys, so peers who trusted
+the old ones do not know the new ones, and it starts an <strong>empty</strong> privacy ledger, so earlier privacy spending is no
+longer counted. If you change the variable, stop the runtime and move the whole folder with it. Treat the folder as
+private: it holds private keys.</p>
 <p>A missing file means the defaults. A file that is not a regular file, is over 64 KiB, has an unknown key or an
 out-of-range value is an error: <code>grow</code> stops, and the runtime server blocks growth and training until a valid policy
 is saved (fail closed). The server reads the file at start; the desktop and <code>POST /v1/nexus/growth/limits</code> change it
@@ -107,9 +157,9 @@ at once and save it. Edits by hand apply at the next server start.</p>
 <td><code>max_parameters</code></td>
 <td>integer or <code>null</code></td>
 <td><code>null</code></td>
-<td>1 to 10^18</td>
+<td>1 to 10^15</td>
 <td>no</td>
-<td>Most parameters a grown model may have. <code>null</code> = no cap.</td>
+<td>Most parameters a grown or merged model may have. <code>null</code> = no cap.</td>
 <td>Bounds growth (CWE-770). Set it to the largest model you mean to build, for example <code>600000000000</code>.</td>
 </tr>
 <tr>
@@ -118,7 +168,7 @@ at once and save it. Edits by hand apply at the next server start.</p>
 <td><code>null</code></td>
 <td>1 to 2^60</td>
 <td>no</td>
-<td>Most disk bytes for a grown model, including the whole <code>.nxm</code> it is added to; also the most a train / fine-tune job's checkpoint budget may be. <code>null</code> = no cap.</td>
+<td>Most disk bytes for a grown or merged model; for a grow, including the whole <code>.nxm</code> it is added to; also the most a train / fine-tune job's checkpoint budget may be. <code>null</code> = no cap.</td>
 <td>Stops one model filling a drive (CWE-400, NIST SC-5). Set it below the drive's size, for example <code>429496729600</code> (400 GiB).</td>
 </tr>
 <tr>
@@ -127,7 +177,7 @@ at once and save it. Edits by hand apply at the next server start.</p>
 <td><code>10737418240</code> (10 GiB)</td>
 <td>0 to 2^60</td>
 <td>no</td>
-<td>Free space that must stay on the output drive before and during growth and before a training job starts. 0 = off.</td>
+<td>Free space that must stay on the output drive before and during growth, and before a training or merge job starts. 0 = off.</td>
 <td>Keeps the OS and other apps working (CWE-400). Keep at least 10 GiB; 0 removes the guard and is not recommended.</td>
 </tr>
 </tbody>
@@ -146,7 +196,7 @@ at once and save it. Edits by hand apply at the next server start.</p>
 <tr>
 <td><code>NEXUS_GROWTH_LIMITS</code></td>
 <td>path</td>
-<td>Policy file location.</td>
+<td>Policy file location. Its folder also holds the files listed under &quot;Files that move with it&quot;.</td>
 </tr>
 <tr>
 <td><code>NEXUS_GROWTH_MAX_PARAMS_B</code></td>
@@ -184,7 +234,7 @@ clears), <code>min_free_disk_bytes</code>, <code>reset</code>. Unknown keys are 
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/growth-limits.md"><code>docs/configuration/growth-limits.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/embodb-json.html"><span>Previous</span>embodb.json — embodied databases runtime configuration</a><a class="pager-next" href="../../reference/configuration/ide-choice-json.html"><span>Next</span>ide-choice.json: which IDE NEXUS opens</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#annotated-example">Annotated example</a></li><li class="toc-l2"><a href="#http">HTTP</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l3"><a href="#files-that-move-with-it">Files that move with it</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#annotated-example">Annotated example</a></li><li class="toc-l2"><a href="#http">HTTP</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

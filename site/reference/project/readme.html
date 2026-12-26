@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -178,7 +178,7 @@ after <code>npm run build</code>. See <a href="https://github.com/Shatoshinakamo
 <h3 id="current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</h3>
 <ul>
 <li><strong>MCP Gateway &amp; Rust bridge (<code>docs/MCP-GATEWAY.md</code>)</strong>: Loopback Node Gateway service (<code>packages/mcp-gateway</code>) with startup ToolCard sync, operator-owned risk policy (<code>NEXUS_MCP_TOOL_POLICIES</code>), fail-closed <code>NEXUS_ALLOW_WRITE_TOOLS</code> / <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code>, and local <code>#/</code> JSON Schema validation compiled and verified end-to-end (<code>11/11</code> <code>run_gateway_proxy_integration.mjs</code>, <code>96/96</code> Tier 5 Gateway tests).</li>
-<li><strong>Fourth Mode, Autonomous Governor &amp; P2P Audit Sweep (<code>nexus-runtime :11436</code>)</strong>: Native <code>.nexus</code> v1 / <code>.nxm</code> v2 runtime featuring elastic <code>M x #B</code> execution, live model growth past <code>600B</code>, distributed <code>5.00T</code> swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, <strong>Autonomous 1B-Token Resource Governor &amp; Policy Pool</strong> (<code>/v1/nexus/governor/*</code>), <strong>Multi-User P2P Full Audit Sweep Connector</strong> (<code>/v1/nexus/distributed/sweep/*</code>, <code>/v1/nexus/format/verify</code>), and <strong>Configurable Domain Safeguards</strong> (<code>/v1/nexus/safeguards*</code> with 12 toggleable contexts, plain-English summaries, <code>Authorized Pentest Lab</code> / <code>Strict Airgap</code> presets, <code>nxguard_&lt;sha256&gt;</code> receipts, and an immutable sandbox core).</li>
+<li><strong>Fourth Mode, Autonomous Governor &amp; P2P Audit Sweep (<code>nexus-runtime :11436</code>)</strong>: Native <code>.nexus</code> v1 / <code>.nxm</code> v2 runtime featuring elastic <code>M x #B</code> execution, live model growth past <code>600B</code>, distributed <code>5.00T</code> swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, <strong>Autonomous 1B-Token Resource Governor &amp; Policy Pool</strong> (<code>/v1/nexus/governor/*</code>), <strong>Multi-User P2P Full Audit Sweep Connector</strong> (<code>/v1/nexus/distributed/sweep/*</code>, <code>/v1/nexus/format/verify</code>), and <strong>Configurable Safeguards</strong> (<code>/v1/nexus/safeguards*</code>: 12 switches the runtime acts on, such as Strict Offline Mode and the drive safeguards, 11 rules that it only records for programs that ask, 4 profiles and <code>nxguard_</code> receipts).</li>
 <li><strong>NEXUS Desktop (default desktop app)</strong>: <code>claude-ui/</code> holds the React interface and <code>claude-rust/</code> holds the
 Tauri 2 app, its Rust core, the installers and the signing. The installers are built by
 <code>.github/workflows/claude-desktop.yml</code>, and the <code>desktop</code> job in <code>.github/workflows/ci.yml</code> tests the app on every
@@ -312,7 +312,7 @@ its own job. Tagging <code>v*</code> builds Linux/macOS/Windows binaries via
 </tr>
 <tr>
 <td><a href="../track2/fourth-mode-safeguards-architecture.html">docs/track2/fourth-mode-safeguards-architecture.md</a></td>
-<td>Configurable Domain Safeguards &amp; Fourth Mode control plane</td>
+<td>Runtime safeguards: which switches the runtime acts on, which rules are recorded only, Strict Offline Mode</td>
 </tr>
 <tr>
 <td><a href="../track2/unified-nxm-format-consolidation-plan.html">docs/track2/unified-nxm-format-consolidation-plan.md</a></td>

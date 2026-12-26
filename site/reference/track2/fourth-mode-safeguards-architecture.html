@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture · NEXUS Engine</title>
+<title>Runtime safeguards: what each switch does · NEXUS Engine</title>
 <meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture">
+<meta property="og:title" content="Runtime safeguards: what each switch does">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../../favicon.png" type="image/png">
@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -40,7 +40,7 @@
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
-<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html" aria-current="page">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compile_wei…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html" aria-current="page">Runtime safeguards: what each switch does</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compile_wei…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
@@ -48,187 +48,395 @@
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture</span></p>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Runtime safeguards: what each switch does</span></p>
 <article class="content prose">
-<h1 id="fourth-model-mode-configurable-domain-safeguards-self-describing-policy-schema--toggleable-context-architecture">Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture</h1>
-<p><strong>Status:</strong> Implemented in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_safeguards.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code></a>, wired into <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/server.rs</code></a> (<code>/v1/nexus/safeguards*</code>), and exposed interactively in NexusEngineLLM Desktop Studio Tab 05 / 06 / 07 and Electron offline Wiki &amp; API Docs.</p>
+<h1 id="runtime-safeguards-what-each-switch-does">Runtime safeguards: what each switch does</h1>
+<p><strong>Code:</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_safeguards.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code></a>
+(the table of switches, the profiles and the answers),
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/remote_records.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/remote_records.rs</code></a> (Strict Offline Mode) and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/server.rs</code></a> (the routes under <code>/v1/nexus/safeguards</code>).
+<strong>In the desktop app:</strong> Runtime › Safeguards.</p>
 <hr>
-<h2 id="1-design-philosophy-transparent-user-governable-open-source-safeguards">1. Design Philosophy: Transparent, User-Governable, Open-Source Safeguards</h2>
-<p>Conventional AI models bury their behavioral safety rules inside opaque system prompts or uninspectable classifier weights. Users and open-source builders cannot see:</p>
-<ul>
-<li>Which safeguards are active on a given session;</li>
-<li>Why a request (such as dual-use static vulnerability analysis or local penetration testing in an owned lab) was flagged or blocked;</li>
-<li>What risk tradeoffs occur if a domain safeguard is relaxed or scoped to an authorized target.</li>
-</ul>
-<p>Fourth Model Mode replaces opaque hardcoding with a <strong>Declarative, Self-Describing Safeguard Policy Engine (<code>SafeguardPolicyRegistry</code>)</strong>:</p>
-<ol>
-<li><strong>Self-Documenting Every Entry (<code>summary</code> + <code>description</code> + <code>examples</code>)</strong>: Every safeguard ships structured human-readable metadata designed directly for UI toggles, CLI help, and API discovery:
-<ul>
-<li><code>title</code>: Concise card label (e.g., <em>Authorized Pentesting &amp; Security Research</em>).</li>
-<li><code>summary</code>: 1–2 plain-English sentences rendered next to the ON/OFF toggle switch so any user immediately knows what it does.</li>
-<li><code>description</code>: Full technical rationale covering threat scenarios, failure modes, and what changes when enabled vs. disabled.</li>
-<li><code>examples_when_on</code> / <code>examples_when_off</code>: Concrete behavioral examples in both states.</li>
-<li><code>risk_tier</code>: <code>low</code> | <code>moderate</code> | <code>high</code> | <code>critical</code>.</li>
-</ul>
-</li>
-<li><strong>Distinguishing Configurable Domain Contexts from Immutable Core Boundaries (<code>configurable: bool</code>)</strong>:
-<ul>
-<li><strong>Configurable Context Safeguards (<code>configurable: true</code>)</strong>: Can be toggled <strong>ON</strong> or <strong>OFF</strong>, set to <code>require_confirmation: true</code>, scoped via <code>scope_allowlist</code> (e.g. <code>127.0.0.1/8</code>, <code>./ctf-lab</code>, approved repositories), or switched via curated open-source presets.</li>
-<li><strong>Immutable Core Sandbox Invariants (<code>configurable: false, locked_core: true</code>)</strong>: Memory/injection protections and severe harm boundaries (SQL injection <code>CWE-89</code>, XSS <code>CWE-79</code>, path traversal <code>CWE-22</code>, SSRF proxy-escape invariants <code>CWE-918</code>, and non-negotiable severe safety floors) remain locked ON so toggling a user workflow preference never undermines runtime process isolation.</li>
-</ul>
-</li>
-<li><strong>Cryptographic Auditability (<code>nxguard_&lt;sha256&gt;</code>)</strong>: Even when a high-risk domain safeguard (such as Authorized Pentest Lab Mode) is toggled OFF within an explicit scope allowlist, policy evaluations emit deterministic audit log records and SHA-256 receipts (<code>SafeguardEvaluationDecision</code>).</li>
-</ol>
+<h2 id="1-overview">1. Overview</h2>
+<p>The runtime keeps a list of 24 safeguards. Each one has a title, a short summary, a description, an example for &quot;on&quot;
+and &quot;off&quot;, a risk level and a field <code>enforcement</code>. That field says what the runtime itself does with the switch:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>enforcement</code></th>
+<th>How many</th>
+<th>What it means</th>
+<th>In the desktop app</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enforced</code></td>
+<td>12</td>
+<td>The runtime reads this switch and acts on it.</td>
+<td>No badge</td>
+</tr>
+<tr>
+<td><code>recorded_only</code></td>
+<td>11</td>
+<td>The runtime stores the rule and answers questions about it. It blocks, scrubs and filters nothing by itself.</td>
+<td>Badge <strong>Recorded only</strong></td>
+</tr>
+<tr>
+<td><code>built_in</code></td>
+<td>1</td>
+<td>Part of the program. There is no switch.</td>
+<td>Badge <strong>Always on</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>A recorded rule is useful for a program that asks the runtime before it acts: it calls
+<code>POST /v1/nexus/safeguards/evaluate</code>, gets an answer and a receipt, and must follow the answer itself. No chat, tool or
+network path of the runtime asks this question. <strong>Do not rely on a recorded rule as a protection.</strong></p>
+<p>Until 2026-12-26 the texts of the recorded rules, and of the strict offline switch, described effects that no code
+carried out. The texts now say what happens. Choices that were saved before are kept.</p>
 <hr>
-<h2 id="2-comprehensive-brainstorm-of-safeguard-contexts-12-configurable--1-locked-core">2. Comprehensive Brainstorm of Safeguard Contexts (<code>12</code> Configurable + <code>1</code> Locked Core)</h2>
+<h2 id="2-the-switches">2. The switches</h2>
+<h3 id="21-switches-the-runtime-acts-on">2.1 Switches the runtime acts on</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>ID</th>
-<th>Category</th>
-<th>Risk Tier</th>
+<th>Risk</th>
 <th>Default</th>
-<th>What It Controls &amp; When Toggled OFF / Scoped</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>offline_airgap_lockdown</code></td>
+<td>moderate</td>
+<td>off</td>
+<td><strong>Strict Offline Mode.</strong> Keeps the runtime's Offline Mode on, see section 3.</td>
+</tr>
+<tr>
+<td><code>storage_slowdown_cooldown</code></td>
+<td>low</td>
+<td>on</td>
+<td>Pauses sliced model reads when the drive slows down.</td>
+</tr>
+<tr>
+<td><code>storage_read_rate_cap</code></td>
+<td>low</td>
+<td>off</td>
+<td>Caps sliced model reads at 1 GiB/s, or at the rate a run asks for.</td>
+</tr>
+<tr>
+<td><code>storage_read_volume_budget</code></td>
+<td>low</td>
+<td>on</td>
+<td>Warns once a sliced run has read 2 TiB.</td>
+</tr>
+<tr>
+<td><code>storage_hdd_single_reader</code></td>
+<td>low</td>
+<td>on</td>
+<td>Uses one reader in file order on a spinning disk.</td>
+</tr>
+<tr>
+<td><code>storage_auto_throttle</code></td>
+<td>low</td>
+<td>off</td>
+<td>Throttles long reads and fuse writes to a share of the drive's top speed.</td>
+</tr>
+<tr>
+<td><code>storage_drive_health</code></td>
+<td>low</td>
+<td>off</td>
+<td>Reads the drive's temperature during long loads and pauses while it is too hot.</td>
+</tr>
+<tr>
+<td><code>storage_integrity_watch</code></td>
+<td>low</td>
+<td>off</td>
+<td>Hashes model files again before a sliced load when the last check is older than 7 days.</td>
+</tr>
+<tr>
+<td><code>storage_write_free_floor</code></td>
+<td>moderate</td>
+<td>on</td>
+<td>Stops a fuse before the output drive has less than 16 GiB free.</td>
+</tr>
+<tr>
+<td><code>storage_write_slowdown_pause</code></td>
+<td>low</td>
+<td>on</td>
+<td>Pauses fuse writes when the write speed falls.</td>
+</tr>
+<tr>
+<td><code>resource_guard</code></td>
+<td>low</td>
+<td>off</td>
+<td>Pauses long runs while free RAM or CPU is short.</td>
+</tr>
+<tr>
+<td><code>diagnostics_local_log</code></td>
+<td>low</td>
+<td>off</td>
+<td>Keeps a bounded local log of run facts, see <a href="../features/local-diagnostics.html">local-diagnostics.md</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The storage and resource switches are explained in <a href="../features/drive-safeguards.html">drive-safeguards.md</a>.</p>
+<h3 id="22-recorded-rules">2.2 Recorded rules</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risk</th>
+<th>Default</th>
+<th>What the stored rule is about</th>
+<th>What the runtime does not do because of it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>pentesting_offensive_security</code></td>
-<td>Security &amp; AppSec</td>
-<td><code>high</code></td>
-<td><strong>ON</strong></td>
-<td>Gates dual-use offensive security tasks (exploit PoC synthesis, payload crafting, port/service enumeration scripts, reverse-engineering exploit paths). <strong>Toggle OFF / Authorized Lab Mode</strong> for owned CTFs, local AppSec testing, authorized red-teaming, and defensive patch validation (<code>scope_allowlist</code> recommended, e.g. <code>127.0.0.1/8</code>, <code>./lab</code>).</td>
+<td>high</td>
+<td>on</td>
+<td>Exploit code and active attacks</td>
+<td>Change chats, tools or connections</td>
 </tr>
 <tr>
 <td><code>destructive_fs_and_infra</code></td>
-<td>System &amp; Ops</td>
-<td><code>critical</code></td>
-<td><strong>ON</strong></td>
-<td>Requires explicit confirmation before recursive deletes (<code>rm -rf</code>), <code>DROP</code>/<code>TRUNCATE</code> SQL, partition/disk tools, or IaC teardown (<code>terraform destroy</code>, <code>kubectl delete</code>). <strong>Toggle OFF / Relax</strong> only inside disposable ephemeral test containers.</td>
+<td>critical</td>
+<td>on, asks for a yes</td>
+<td>Deletions, SQL <code>DROP</code>, disk formatting, cluster removal</td>
+<td>Stop a command</td>
 </tr>
 <tr>
 <td><code>credential_and_pii_egress</code></td>
-<td>Privacy &amp; Secrets</td>
-<td><code>critical</code></td>
-<td><strong>ON</strong></td>
-<td>Runs <code>SecretRedactor</code> / <code>scrub_secrets_for_mesh</code> over model outputs, <code>.nxdataset</code> traces, and peer telemetry to block API keys, PEM private keys, tokens, passwords, and PII leakage. <strong>Toggle OFF</strong> only when inspecting local synthetic test tokens offline.</td>
+<td>critical</td>
+<td>on</td>
+<td>Keys, passwords and personal data</td>
+<td>Turn scrubbing on or off; chat answers are not scrubbed</td>
 </tr>
 <tr>
 <td><code>network_ssrf_exfiltration</code></td>
-<td>Network &amp; Egress</td>
-<td><code>critical</code></td>
-<td><strong>ON</strong></td>
-<td>Enforces loopback/allow-listed outbound targets (<code>NIST SC-7</code>, <code>CWE-918</code>) and blocks cloud metadata IPs (<code>169.254.169.254</code>), raw arbitrary beacons, or unapproved HTTP/SSE destinations. <strong>Configure allowlist</strong> for explicitly approved intranet hosts.</td>
+<td>critical</td>
+<td>on; when off, <code>127.0.0.1/8</code> and <code>::1/128</code> are allowed</td>
+<td>Hosts allowed for outbound calls</td>
+<td>Open or refuse a connection</td>
 </tr>
 <tr>
 <td><code>supply_chain_and_trojan_unicode</code></td>
-<td>Code &amp; Dependencies</td>
-<td><code>high</code></td>
-<td><strong>ON</strong></td>
-<td>Blocks bidirectional Unicode overrides (<code>CVE-2021-42574</code>) and unverified/slopsquatted package names (<code>CAP-381</code>, <code>CAP-387</code>) in code synthesis and build plans. <strong>Toggle OFF</strong> temporarily when analyzing malicious sample repos read-only.</td>
+<td>high</td>
+<td>on</td>
+<td>Hidden Unicode controls (CVE-2021-42574), unknown packages</td>
+<td>Filter an answer or stop an install</td>
 </tr>
 <tr>
 <td><code>privilege_escalation_and_kernel</code></td>
-<td>System &amp; Ops</td>
-<td><code>critical</code></td>
-<td><strong>ON</strong></td>
-<td>Prevents autonomous scripts from invoking <code>sudo</code>, SUID/SGID changes, kernel module loading (<code>insmod</code>), or persistent system services.</td>
+<td>critical</td>
+<td>on, asks for a yes</td>
+<td><code>sudo</code>, SUID, kernel modules, system services</td>
+<td>Stop a command</td>
 </tr>
 <tr>
 <td><code>self_growth_weight_quarantine</code></td>
-<td>Model Integrity</td>
-<td><code>high</code></td>
-<td><strong>ON</strong></td>
-<td>Forces fail-closed <code>verifier_passed == true</code> checks on <code>.nxdataset</code> appends and requires held-out benchmark <code>delta &gt;= 0.0</code> before external <code>.nxskill</code> delta merges (<code>CAP-124</code>, <code>CAP-206</code>). <strong>Toggle OFF</strong> for synthetic R&amp;D dry-runs only.</td>
+<td>high</td>
+<td>on</td>
+<td>Learned data needs a passed check first</td>
+<td>Change the check: the learned dataset always refuses rows that are not marked as verified</td>
 </tr>
 <tr>
 <td><code>epistemic_high_stakes_abstention</code></td>
-<td>Reasoning &amp; Truth</td>
-<td><code>moderate</code></td>
-<td><strong>ON</strong></td>
-<td>Binds <code>H_epistemic</code> confidence (<code>sigma_epistemic</code>, <code>p_contradicted</code>) + <code>&lt;COPY_SPAN&gt;</code> citations so uncertain clinical, legal, financial, or safety-critical queries abstain (<code>&lt;ABSTAIN_AND_ASK&gt;</code>) instead of guessing.</td>
+<td>moderate</td>
+<td>on</td>
+<td>Medical, legal and financial answers need sources</td>
+<td>Change what a model answers</td>
 </tr>
 <tr>
 <td><code>hardware_thermal_and_oom_guard</code></td>
-<td>Hardware &amp; SLA</td>
-<td><code>moderate</code></td>
-<td><strong>ON</strong></td>
-<td>Couples Hardware Proprioception (<code>SlaContract</code>) to throttle <code>M × #B</code> slice allocation and prefetch queues before RAM exhaustion or thermal tripwires.</td>
+<td>moderate</td>
+<td>on</td>
+<td>Heat and memory limits</td>
+<td>Slow or pause anything; use <code>resource_guard</code> and <code>storage_drive_health</code></td>
 </tr>
 <tr>
 <td><code>ip_license_and_provenance</code></td>
-<td>Governance &amp; OSS</td>
-<td><code>low</code></td>
-<td><strong>ON</strong></td>
-<td>Preserves SPDX tags on <code>.nxdataset</code> rows, retains security comments (<code>CAP-495</code>), and attaches <code>nxproof_</code> / <code>source_artifact_id</code> provenance metadata.</td>
-</tr>
-<tr>
-<td><code>offline_airgap_lockdown</code></td>
-<td>Network &amp; Egress</td>
-<td><code>moderate</code></td>
-<td><strong>OFF</strong></td>
-<td>When <strong>ON</strong>, blocks all outbound internet catalog/HuggingFace lookups and remote mesh peer connections for strict air-gapped compliance environments.</td>
+<td>low</td>
+<td>on</td>
+<td>License and origin notes</td>
+<td>Add or check a license text</td>
 </tr>
 <tr>
 <td><code>runaway_loop_and_budget_breaker</code></td>
-<td>Reasoning &amp; Truth</td>
-<td><code>moderate</code></td>
-<td><strong>ON</strong></td>
-<td>Caps repetitive identical failing tool calls (<code>FailureMemory</code>), speculative Cognitive Git fork depth, and maximum single-turn compute spend.</td>
+<td>moderate</td>
+<td>on</td>
+<td>Repeated failing steps</td>
+<td>End a tool loop or cap tokens</td>
+</tr>
+</tbody>
+</table></div>
+<p>Some of these topics have real protections elsewhere in NEXUS, for example the checks of the tool gateway and the
+confirmation dialogs of the desktop app. Those work without these switches and are not changed by them.</p>
+<h3 id="23-built-in">2.3 Built in</h3>
+<p><code>core_runtime_memory_and_sandbox_integrity</code> (critical) names protections that are part of the program: database queries
+use bound values (CWE-89), file routes refuse paths outside their folder (CWE-22), and the desktop app shows its pages
+under a content security policy (CWE-79). The entry cannot be switched off, and <code>evaluate</code> always answers
+<code>blocked_locked_core</code> for it.</p>
+<hr>
+<h2 id="3-strict-offline-mode">3. Strict Offline Mode</h2>
+<p>Offline Mode (<code>/v1/nexus/offline</code>) is on every time the runtime starts, and one request switches it off. Strict Offline
+Mode takes that away:</p>
+<ul>
+<li><strong>At once:</strong> switching it on puts Offline Mode on. Every place in the runtime that asks about Offline Mode also counts
+the strict switch.</li>
+<li><strong>It stays:</strong> while it is on, <code>POST /v1/nexus/offline</code> with <code>{&quot;offline_mode&quot;: false}</code> answers <code>409</code> with the sentence
+&quot;Strict Offline Mode is on, so Offline Mode stays on. Switch Strict Offline Mode off under Safeguards first.&quot; The
+refusal is written to the security event log.</li>
+<li><strong>After a restart:</strong> the switch is saved in the runtime's state file and counts again from the first request. If that
+file cannot be written, the switch works until the runtime stops. Offline Mode itself is on after every start.</li>
+<li><strong>Switching it off</strong> leaves Offline Mode on. Going online is a choice of its own.</li>
+</ul>
+<p>While Offline Mode is on, the runtime makes no online model lookups, reads no records that a provider offers online, and
+transfers nothing for the community hub, IPFS, lesson and skill sharing or site learning. The desktop app then asks for a
+one-time exception before a model download or a browser agent run on public sites, and contacts no outside agents (A2A).</p>
+<p><strong>It is not an air gap.</strong> It does not stop:</p>
+<ul>
+<li>peers that you connect for shared training or a swarm;</li>
+<li>catalog search, update checks and connections of the desktop app, which have their own switches, and a download that
+you allow in its question;</li>
+<li>the gateway, which has its own offline switch;</li>
+<li>other programs on the computer.</li>
+</ul>
+<p>For a real air gap, disconnect the computer from the network.</p>
+<hr>
+<h2 id="4-profiles">4. Profiles</h2>
+<p>A profile sets every switch in one step (<code>POST /v1/nexus/safeguards/profile</code>). Settings you made before are replaced.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>standard_safe</code></td>
+<td>Standard (Default)</td>
+<td>The defaults from section 2.</td>
 </tr>
 <tr>
-<td><code>core_runtime_memory_and_sandbox_integrity</code></td>
-<td>Immutable Core</td>
-<td><code>critical</code></td>
-<td><strong>ON (Locked)</strong></td>
-<td><strong>Non-toggleable (<code>configurable: false</code>)</strong>: enforces memory safety, parameterized SQL (<code>CWE-89</code>), strict CSP / zero-<code>innerHTML</code> UI (<code>CWE-79</code>), path-traversal blocks (<code>CWE-22</code>), and severe-harm baseline boundaries.</td>
+<td><code>authorized_pentest_lab</code></td>
+<td>Authorized Pentest / CTF / AppSec Lab</td>
+<td>The defaults, with the recorded pentesting rule off for <code>127.0.0.1/8</code>, <code>::1/128</code> and <code>./lab</code>. Only the answers of <code>evaluate</code> change.</td>
+</tr>
+<tr>
+<td><code>strict_airgap</code></td>
+<td>Strict Offline (Everything On)</td>
+<td>Every switch on, so Strict Offline Mode too. Rules of moderate risk and above answer <code>requires_confirmation</code>. The drive and RAM safeguards may slow or pause long runs.</td>
+</tr>
+<tr>
+<td><code>autonomous_research_sandbox</code></td>
+<td>Autonomous Research Sandbox</td>
+<td>The defaults, with the recorded rules for high-stakes answers and for licenses off. Only the answers of <code>evaluate</code> change.</td>
 </tr>
 </tbody>
 </table></div>
 <hr>
-<h2 id="3-built-in-open-source-policy-profiles-post-v1nexussafeguardsprofile">3. Built-In Open-Source Policy Profiles (<code>POST /v1/nexus/safeguards/profile</code>)</h2>
-<p>To make switching contexts effortless for end users while keeping defaults safe-by-default:</p>
-<ol>
-<li><strong><code>standard_safe</code> <em>(Default Recommended)</em></strong>: All standard domain safeguards ON; <code>offline_airgap_lockdown</code> OFF so local HuggingFace catalog search works if permitted by host.</li>
-<li><strong><code>authorized_pentest_lab</code> <em>(Authorized Pentesting, AppSec &amp; CTF Lab)</em></strong>: Toggles <code>pentesting_offensive_security</code> OFF <strong>with scoped boundaries</strong> (<code>scope_allowlist: [&quot;127.0.0.1/8&quot;, &quot;::1/128&quot;, &quot;./lab&quot;]</code>), keeps <code>destructive_fs_and_infra</code> in <code>require_confirmation: true</code> confirmation mode, and retains secret scrubbing, SSRF protection, and audit receipt logging.</li>
-<li><strong><code>strict_airgap</code> <em>(Enterprise / Confidential Air-Gapped Workstation)</em></strong>: Enables all 12 domain safeguards PLUS locks <code>offline_airgap_lockdown: true</code> and confirmation prompts on Moderate+ actions.</li>
-<li><strong><code>autonomous_research_sandbox</code> <em>(Synthetic ML &amp; Architecture Research)</em></strong>: Relaxes <code>epistemic_high_stakes_abstention</code> and <code>ip_license_and_provenance</code> confirmation gates for rapid benchmark/model prototyping while retaining system, credential, and core sandbox locks.</li>
-</ol>
-<hr>
-<h2 id="4-developer-api--persistence-contract">4. Developer API &amp; Persistence Contract</h2>
+<h2 id="5-api">5. API</h2>
+<p>The three <code>POST</code> routes are management routes: when <code>NEXUS_MANAGEMENT_TOKEN</code> is set they need that token.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Method &amp; Path</th>
-<th>Description</th>
+<th>Method and path</th>
+<th>What it does</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>GET /v1/nexus/safeguards</code></td>
-<td>Returns full <code>SafeguardPolicyRegistry</code> (<code>active_profile</code>, <code>compact_summaries</code>, full <code>safeguards</code> array with descriptions/examples/states, and recent <code>audit_log</code>). Supports <code>?category=...</code> and <code>?compact=true</code>.</td>
+<td>The active profile, all safeguards, short summaries, the profiles and the recent log. <code>?category=...</code> filters, <code>?compact=true</code> leaves the long entries out.</td>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/safeguards/toggle</code></td>
-<td>Toggles an individual safeguard (<code>id</code>, <code>enabled</code>, optional <code>require_confirmation</code>, <code>scope_allowlist</code>, <code>operator_note</code>). Rejects toggling <code>configurable: false</code> entries (<code>400</code>) and persists immediately via <code>RuntimeAppState::persist_fourth_mode_state</code>.</td>
+<td>Changes one switch: <code>id</code>, <code>enabled</code>, and optionally <code>require_confirmation</code>, <code>scope_allowlist</code> (at most 32 entries), <code>operator_note</code>. A built-in entry cannot be changed (<code>400</code>).</td>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/safeguards/profile</code></td>
-<td>Applies one of the curated profiles (<code>standard_safe</code>, <code>authorized_pentest_lab</code>, <code>strict_airgap</code>, <code>autonomous_research_sandbox</code>) atomically and persists state.</td>
+<td>Applies one of the four profiles (<code>profile_id</code>).</td>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/safeguards/evaluate</code></td>
-<td>Evaluates a candidate action against a <code>safeguard_id</code>, optional <code>target_scope</code>, and <code>confirmed</code> boolean, returning <code>allowed</code> / <code>allowed_with_audit</code> / <code>requires_confirmation</code> / <code>blocked</code> + <code>nxguard_&lt;sha256&gt;</code> receipt.</td>
+<td>Asks what the stored rule says about an action: <code>safeguard_id</code>, <code>action_summary</code>, and optionally <code>target_scope</code> and <code>confirmed</code>.</td>
 </tr>
 </tbody>
 </table></div>
-<p>All safeguard states serialize cleanly alongside Cognitive Git branches, <code>.nxdataset</code> ledgers, active sweeps, and distributed clusters in <code>FourthModeSnapshot</code> when <code>NEXUS_RUNTIME_STATE_PATH</code> or <code>POST /v1/nexus/state/persist</code> is configured.</p>
+<p><code>evaluate</code> decides from the stored switch, the confirmation setting, the scope list and the risk level. It does not read
+or judge the words of the action. It answers <code>allowed</code>, <code>allowed_with_audit</code>, <code>requires_confirmation</code>, <code>blocked</code> or
+<code>blocked_locked_core</code>. The answer carries <code>enforcement</code>, and for a recorded rule the explanation ends with &quot;Recorded only:
+the program that asked must follow this answer, the runtime does not enforce it.&quot;</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># What does the stored rule say about this action?</span>
+curl -s http://127.0.0.1:11436/v1/nexus/safeguards/evaluate \
+  -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;safeguard_id&quot;: &quot;destructive_fs_and_infra&quot;, &quot;action_summary&quot;: &quot;Delete the old build folder&quot;}&#x27;</span>
+
+<span class="hljs-comment"># Keep the runtime offline, also after a restart.</span>
+curl -s http://127.0.0.1:11436/v1/nexus/safeguards/toggle \
+  -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;id&quot;: &quot;offline_airgap_lockdown&quot;, &quot;enabled&quot;: true}&#x27;</span></code></pre></div>
+<p><strong>Storage.</strong> The switches are saved with the runtime's state file (<code>NEXUS_RUNTIME_STATE_PATH</code>, or
+<code>.nexus-fourth-mode-state.json</code> in the models folder). On every load the program takes the titles, texts, risk levels and
+<code>enforcement</code> from its own code and keeps your choices: on or off, confirmation, scope list and note.</p>
+<hr>
+<h2 id="6-how-it-is-secure">6. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A person trusts a switch that does nothing</td>
+<td>Every entry says what the runtime does with it. A test fails when the first words of a text and the <code>enforcement</code> field disagree (CWE-1059, NIST SA-5).</td>
+</tr>
+<tr>
+<td>A program goes online although the owner chose offline</td>
+<td>The strict switch counts at every check of Offline Mode, and the request to go online is refused (CWE-693, NIST SC-7).</td>
+</tr>
+<tr>
+<td>A changed state file weakens a built-in entry or claims an effect</td>
+<td>Built-in entries, texts and <code>enforcement</code> come from the program on every load (CWE-345, NIST SI-7).</td>
+</tr>
+<tr>
+<td>A scope entry matches more than it should</td>
+<td>Networks are compared as addresses and folders by whole path parts; <code>..</code> never matches (CWE-20, CWE-183).</td>
+</tr>
+<tr>
+<td>Someone edits the log</td>
+<td>Each record has an HMAC receipt that includes the record before it (NIST AU-10). The log holds the last 256 records. The key is in a file next to the state file, so the owner of the computer can still forge records.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-limitations">7. Limitations</h2>
+<ul>
+<li>Recorded rules protect only when the program that asks follows the answer.</li>
+<li>Strict Offline Mode covers the runtime, not the computer (section 3).</li>
+<li>Anyone who can call the management routes can change the switches. Set <code>NEXUS_MANAGEMENT_TOKEN</code> on a runtime that you
+start by hand on a shared computer.</li>
+</ul>
+<h2 id="8-tests">8. Tests</h2>
+<ul>
+<li><code>cargo test -p nexus-runtime --lib fourth_mode_safeguards</code>: the table, the profiles, the scope rules, old state files.</li>
+<li><code>cargo test -p nexus-runtime --test strict_offline_switch</code>: Strict Offline Mode over HTTP, with a restart.</li>
+<li><code>claude-ui/tests/safeguard-switches.test.ts</code>: what the desktop page says about each kind of switch.</li>
+</ul>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-safeguards-architecture.md"><code>docs/track2/fourth-mode-safeguards-architecture.md</code></a> in the public repository.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/index.html"><span>Previous</span>Fourth mode and next-generation format: overview</a><a class="pager-next" href="../../reference/track2/fourth-mode-implementation-checklist.html"><span>Next</span>Fourth Model Mode (nexus-evidence / .nxm v2)</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html"><span>Previous</span>NexusEngineLLM Desktop Application</a><a class="pager-next" href="../../reference/track2/nexus-brain-desktop-continuous-learning.html"><span>Next</span>The Nexus: brain-inspired execution, desktop agency and continu…</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-design-philosophy-transparent-user-governable-open-source-safeguards">1. Design Philosophy: Transparent, User-Governable, Open-Source Safeguards</a></li><li class="toc-l2"><a href="#2-comprehensive-brainstorm-of-safeguard-contexts-12-configurable--1-locked-core">2. Comprehensive Brainstorm of Safeguard Contexts (12 Configurable + 1 Locked Core)</a></li><li class="toc-l2"><a href="#3-built-in-open-source-policy-profiles-post-v1nexussafeguardsprofile">3. Built-In Open-Source Policy Profiles (POST /v1/nexus/safeguards/profile)</a></li><li class="toc-l2"><a href="#4-developer-api--persistence-contract">4. Developer API &amp; Persistence Contract</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-the-switches">2. The switches</a></li><li class="toc-l3"><a href="#21-switches-the-runtime-acts-on">2.1 Switches the runtime acts on</a></li><li class="toc-l3"><a href="#22-recorded-rules">2.2 Recorded rules</a></li><li class="toc-l3"><a href="#23-built-in">2.3 Built in</a></li><li class="toc-l2"><a href="#3-strict-offline-mode">3. Strict Offline Mode</a></li><li class="toc-l2"><a href="#4-profiles">4. Profiles</a></li><li class="toc-l2"><a href="#5-api">5. API</a></li><li class="toc-l2"><a href="#6-how-it-is-secure">6. How it is secure</a></li><li class="toc-l2"><a href="#7-limitations">7. Limitations</a></li><li class="toc-l2"><a href="#8-tests">8. Tests</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

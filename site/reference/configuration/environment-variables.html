@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <details class="side-group" open><summary>Configuration <span class="count">26</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -120,6 +120,26 @@ Gateway security settings are constructor options, not process environment varia
 <td>Opts in to deterministic local mock tool adapters with <code>1</code> or <code>true</code>; independent of mock Ollama mode. Do not use their responses as proof of live tool behavior.</td>
 </tr>
 <tr>
+<td><code>NEXUS_MCP_NX_EXEC</code></td>
+<td>unset (off)</td>
+<td>nexus-proxy: <code>1</code>, <code>on</code> or <code>true</code> turns on the <a href="../features/mcp-nx.html#10-approval-gate-for-tools-that-write-nexus_mcp_nx_exec1">approval gate</a>: a tool call or workflow step that writes waits until a person approves it, and both execute routes then also ask for <code>NEXUS_MANAGEMENT_TOKEN</code> when it is set. Needs <code>NEXUS_MCP_NX_APPROVER_TOKEN</code>. NEXUS Desktop never sets it for the proxy that it starts.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_NX_APPROVER_TOKEN</code></td>
+<td>unset</td>
+<td>nexus-proxy: the token of the person who approves held calls (<code>/v1/nexus/mcp/approvals</code> and <code>/decide</code>). <strong>A secret</strong> of at least 32 random bytes, for example from <code>openssl rand -hex 32</code>; take it from a secrets manager and never give it to an agent. It must differ from <code>NEXUS_MANAGEMENT_TOKEN</code>; when it is unset or the same, every call that writes or deletes is refused while the gate is on (NIST AC-5). NEXUS Desktop makes a new one for every start of its own proxy.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_NX_ALLOW_DESTRUCTIVE</code></td>
+<td>unset (off)</td>
+<td>nexus-proxy: with the approval gate on, <code>1</code>, <code>on</code> or <code>true</code> lets a destructive call wait for an approval. Otherwise such calls are refused.</td>
+</tr>
+<tr>
+<td><code>NEXUS_BROWSER_AGENT</code></td>
+<td>unset (off)</td>
+<td>nexus-proxy: <code>1</code>, <code>on</code> or <code>true</code> shows the tool <code>browser_agent:run</code> and its route <code>POST /v1/nexus/browser-agent/run</code>. They start no browser: they check the task and the start page and answer 501 with the advice to type them into NEXUS Desktop, Tools, Browser agent (<a href="../features/browser-agent.html">page</a>).</td>
+</tr>
+<tr>
 <td><code>NEXUS_TOKEN_BUDGET</code></td>
 <td><code>2048</code></td>
 <td>Active prompt/working-memory token budget.</td>
@@ -154,6 +174,100 @@ Gateway security settings are constructor options, not process environment varia
 <p>Command-line flags take precedence over the corresponding host, port, upstream URL,
 and database-path environment defaults. The launcher <code>scripts/run-proxy.sh</code> translates
 these environment variables into explicit command-line flags.</p>
+<h3 id="callers-of-the-workflow-v1-routes">Callers of the workflow-v1 routes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_MANAGEMENT_TOKEN</code></td>
+<td>unset</td>
+<td>nexus-proxy: the operator's token for <code>/v1/nexus/workflows*</code>. Its holder may do everything in every tenant. <strong>A secret</strong>: set it in the environment only, never give it to workers.</td>
+</tr>
+<tr>
+<td><code>NEXUS_WORKFLOW_PRINCIPALS</code></td>
+<td>unset (only the operator gets in)</td>
+<td>nexus-proxy: JSON list of the other callers of the <a href="../features/workflow-v1-runtime.html">workflow-v1 routes</a>. Read from the proxy's environment on every call. A list that is not valid JSON, or has an unknown field, lets only the operator in. <strong>Holds secrets</strong> if you use <code>token</code>; prefer <code>token_sha256</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fields of one entry in <code>NEXUS_WORKFLOW_PRINCIPALS</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principal</code></td>
+<td>string</td>
+<td>yes</td>
+<td></td>
+<td>Name of the caller, written into events. At most 128 letters, digits, <code>.</code>, <code>_</code>, <code>:</code>, <code>-</code>, starting with a letter or digit; not starting with <code>operator:</code> or <code>system:</code>. The caller owns the jobs whose <code>owner_id</code> is this name.</td>
+</tr>
+<tr>
+<td><code>token_sha256</code></td>
+<td>string</td>
+<td>one of the two</td>
+<td></td>
+<td>SHA-256 of the caller's token, 64 hex characters. Counts instead of <code>token</code> when both are there. A malformed value matches nobody.</td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td>string</td>
+<td>one of the two</td>
+<td>empty</td>
+<td>The token itself. Use it for tests only.</td>
+</tr>
+<tr>
+<td><code>tenants</code></td>
+<td>list of strings</td>
+<td>yes</td>
+<td></td>
+<td>Tenants the caller may work in. An empty list allows none.</td>
+</tr>
+<tr>
+<td><code>projects</code></td>
+<td>list of strings</td>
+<td>no</td>
+<td><code>[]</code> = every project</td>
+<td>Projects the caller may work in.</td>
+</tr>
+<tr>
+<td><code>policy_snapshots</code></td>
+<td>list of strings</td>
+<td>no</td>
+<td><code>[]</code> = every snapshot</td>
+<td>Policy snapshots the caller may work under.</td>
+</tr>
+<tr>
+<td><code>revoked</code></td>
+<td>true / false</td>
+<td>no</td>
+<td><code>false</code></td>
+<td><code>true</code> blocks this entry.</td>
+</tr>
+<tr>
+<td><code>expires_at_ms</code></td>
+<td>whole number</td>
+<td>no</td>
+<td>never</td>
+<td>End of the entry in milliseconds since 1970 (UTC).</td>
+</tr>
+</tbody>
+</table></div>
+<p>If two entries have the same token, the first one that is in force counts. Give every caller its own token, and list
+projects and policy snapshots where you can (least privilege, NIST AC-6).</p>
 <h2 id="mcp-gateway-security-options">MCP Gateway security options</h2>
 <p>The MCP Gateway currently receives its security settings through the
 <code>GatewaySecurityOptions</code> constructor argument, not through environment variables:</p>
@@ -292,16 +406,16 @@ variables in this version.</p>
 <tr>
 <td><code>NEXUS_PIPER_BIN</code></td>
 <td>nexus-runtime speech routes</td>
-<td>unset (speech refuses honestly)</td>
-<td>absolute path to the user-installed Piper executable (GPL-3.0-or-later, run as a separate isolated process)</td>
-<td>must be an absolute regular file (CWE-426); started with a cleared environment under the <code>GpuHelper</code> profile</td>
+<td>unset (the built-in voice speaks; without one speech answers 503)</td>
+<td>absolute path to the user-installed Piper executable (GPL-3.0-or-later, run as a separate isolated process). Used on Linux x86_64 only; on Windows, macOS and other processors it is not started and the built-in voice speaks instead</td>
+<td>must be an absolute regular file (CWE-426); started with a cleared environment under the <code>GpuHelper</code> profile with at most 8 GiB of address space</td>
 </tr>
 <tr>
 <td><code>NEXUS_VOICE_CLONE_BIN</code></td>
 <td>nexus-runtime <code>POST /v1/nexus/audio/voice-clone</code></td>
 <td>unset (route answers 503 <code>backend-unavailable</code>)</td>
 <td>absolute path to the wrapper that starts <code>knnvc_worker.py</code> (<a href="../commands/voice-clone-worker.html"><code>commands/voice-clone-worker.md</code></a>)</td>
-<td>absolute regular file, owned by the operator and not writable by others; started with a cleared environment, no shell, the <code>GpuHelper</code> isolation profile (no network) and a 300 s limit; Linux only (fail closed elsewhere)</td>
+<td>absolute regular file, owned by the operator and not writable by others; started with a cleared environment, no shell, the <code>GpuHelper</code> isolation profile (no network), at most 16 GiB of address space and a 300 s limit; Linux x86_64 only (fail closed elsewhere)</td>
 </tr>
 </tbody>
 </table></div>
@@ -356,8 +470,8 @@ variables in this version.</p>
 <td><code>NEXUS_GROWTH_LIMITS</code></td>
 <td><code>nexus-runtime grow</code>, <code>growth-limits</code>, runtime server at start</td>
 <td>unset (per-user <code>growth-limits.json</code>)</td>
-<td>growth limits policy file (<a href="growth-limits.html"><code>growth-limits.md</code></a>)</td>
-<td>regular file only, 64 KiB max, unknown keys refused; a broken file blocks growth (fail closed)</td>
+<td>growth limits policy file (<a href="growth-limits.html"><code>growth-limits.md</code></a>). <strong>Its folder also becomes the default place</strong> of <code>swarm.json</code>, <code>network-training.json</code>, <code>passive-training.json</code>, the update signing keys, the privacy ledger and the LoRA profiles (<a href="growth-limits.html#files-that-move-with-it">list</a>)</td>
+<td>regular file only, 64 KiB max, unknown keys refused; a broken file blocks growth (fail closed). Pointing it at a new folder without moving the files makes new keys and an empty privacy ledger</td>
 </tr>
 <tr>
 <td><code>NEXUS_GROWTH_MAX_PARAMS_B</code></td>
@@ -475,7 +589,7 @@ variables in this version.</p>
 <td><code>NEXUS_NNS_GATE</code></td>
 <td>nexus-runtime, when a model loads</td>
 <td><code>off</code></td>
-<td><code>off</code>, <code>keep=&lt;f&gt;</code>, <code>tau=&lt;f&gt;</code>, <code>ekeep=&lt;f&gt;</code>, <code>sdown=&lt;f&gt;</code>, <code>sffn=&lt;f&gt;</code> (<a href="../features/neuro-synaptic-gate.html">gate page</a>)</td>
+<td><code>off</code>, <code>profile</code>, <code>keep=&lt;f&gt;</code>, <code>tau=&lt;f&gt;</code>, <code>ekeep=&lt;f&gt;</code>, <code>sdown=&lt;f&gt;</code>, <code>sffn=&lt;f&gt;</code>, <code>pred=&lt;f&gt;</code>, <code>lpred=&lt;f&gt;</code> (<a href="../features/neuro-synaptic-gate.html">gate page</a>); <code>tpred=&lt;f&gt;</code> is refused, because it needs a predictor trained in the same process</td>
 <td>Lowers answer quality for speed; invalid values leave it off with one warning (fail safe).</td>
 </tr>
 <tr>
@@ -665,21 +779,21 @@ variables in this version.</p>
 <td>nexus-runtime, each engine at load</td>
 <td>unset: the server uses 8 for the models it serves (0 with batching or <code>--profile p2p-ai</code>); library engines 0</td>
 <td><code>0</code> (off) to <code>64</code> entries</td>
-<td><code>LC-40</code>: prompt-prefix KV cache; a chat turn reuses the earlier turns' prompt (turns 2-5 of a 5-turn chat: about 15x faster first token). Security: a hit is visible in the time to first token, so a runtime shared by several people keeps it off (CWE-208); identical answers.</td>
+<td><code>LC-40</code>: prompt-prefix KV cache; a chat turn reuses the earlier turns' prompt (turns 2-5 of a 5-turn chat: about 15x faster first token). Security: a hit is visible in the time to first token, so a runtime shared by several people keeps it off (CWE-208); identical answers. Ephemeral mode (<code>NEXUS_EPHEMERAL_ZERO_RETENTION</code>) keeps it off whatever this says.</td>
 </tr>
 <tr>
 <td><code>NEXUS_PREFIX_CACHE_TOKENS</code></td>
 <td>same</td>
 <td>16384</td>
 <td>16..=1048576</td>
-<td>Cap on all cached prompt tokens (CWE-400).</td>
+<td>Cap on all cached prompt tokens (CWE-400). A longer prompt beginning is not kept; the runtime says so once per loaded model.</td>
 </tr>
 <tr>
 <td><code>NEXUS_PREFIX_CACHE_MIB</code></td>
 <td>same</td>
 <td>512</td>
 <td>16..=65536 (clamped)</td>
-<td><code>LC-40</code>: cap on the cached prefixes' bytes, counted as f32 keys and values; a prefix bigger than the cap is not cached (CWE-400, CWE-770).</td>
+<td><code>LC-40</code>: cap on the cached prefixes' bytes, counted as f32 keys and values; a prefix bigger than the cap is not cached, and the runtime says so once per loaded model with the sizes, never the text (CWE-400, CWE-770, CWE-532).</td>
 </tr>
 <tr>
 <td><code>NEXUS_PREFIX_DISK_DIR</code></td>
@@ -965,7 +1079,7 @@ variables in this version.</p>
 <td><code>NEXUS_MATVEC_THREADS</code></td>
 <td>nexus-runtime, first matvec</td>
 <td>min(CPUs, 8)</td>
-<td><code>1</code>..<code>64</code> = row-shard threads per matvec (<code>1</code> = no sharding); <code>topology</code> = physical cores, minus one on machines with more than 4 (MDC-2). Values outside the list fall back to the default. Results are identical for every value; more threads than CPUs is much slower (cloud: 8 threads on 4 vCPUs ran at 0.41-0.45x)</td>
+<td><code>1</code>..<code>64</code> = row-shard threads per matvec (<code>1</code> = no sharding); <code>topology</code> = physical cores, minus one on machines with more than 4 (MDC-2). Values outside the list fall back to the default. <code>serve --cpu-threads</code> wins over it; when neither is given and <code>NEXUS_ECO</code> is off, a thread count saved with <code>POST /v1/nexus/runtime/config</code> counts from the next start. Results are identical for every value; more threads than CPUs is much slower (cloud: 8 threads on 4 vCPUs ran at 0.41-0.45x)</td>
 <td>none; allow-list; capped at 64 (CWE-400)</td>
 </tr>
 <tr>
@@ -1000,7 +1114,7 @@ variables in this version.</p>
 <td><code>NEXUS_DIRECT_DIRS</code></td>
 <td>nexus-runtime direct loader</td>
 <td>unset</td>
-<td>Up to 8 extra model folders in path-list syntax, listed as <code>dir--&lt;name&gt;</code> (NFL-5, <a href="../features/direct-model-loading.html">feature page</a>)</td>
+<td>Up to 8 extra model folders in path-list syntax, listed as <code>dir--&lt;name&gt;</code> (NFL-5, <a href="../features/direct-model-loading.html">feature page</a>); <code>extra_dirs</code> in <code>direct-load.json</code> adds more, 8 in total</td>
 <td>entries must resolve inside their folder (CWE-22, CWE-59)</td>
 </tr>
 <tr>
@@ -1042,7 +1156,7 @@ variables in this version.</p>
 <td><code>NEXUS_SPECULATIVE=suffix</code></td>
 <td>nexus-runtime generation sessions (greedy requests only)</td>
 <td>off</td>
-<td><code>suffix</code> (this value; <code>prompt-lookup</code>, <code>early-exit</code> are the older drafters)</td>
+<td><code>suffix</code> (this value; <code>prompt-lookup</code>, <code>early-exit</code> are the older drafters). While the variable is unset or empty, the saved setting <code>speculative_decoding</code> of <code>/v1/nexus/runtime/config</code> turns <code>prompt-lookup</code> on; any other value here, for example <code>off</code>, wins over it</td>
 <td>BSL-1: drafts come from the indexed suffix drafter (trigram and 8-gram tables over the whole history, longest match wins, most recent on ties) instead of the fixed 6-gram scan. <code>NEXUS_SPEC_DRAFT</code> bounds the draft (default 10). Output unchanged; see <a href="../features/suffix-drafter.html">suffix drafter</a></td>
 </tr>
 <tr>
@@ -1071,7 +1185,7 @@ variables in this version.</p>
 <td>nexus-runtime generation sessions</td>
 <td>off</td>
 <td><code>1</code>/<code>on</code>/<code>true</code></td>
-<td>BSL-4 step 2a: lets drafters run on models whose only recurrent layers are Gated DeltaNet (Qwen3.5) by snapshotting the recurrent state per drafted position and restoring it on a rejection. Output unchanged</td>
+<td>BSL-4 step 2a: lets drafters run on models whose only recurrent layers are Gated DeltaNet (Qwen3.5) by snapshotting the recurrent state per drafted position and restoring it on a rejection. Early exit cannot run there: with <code>NEXUS_SPECULATIVE=early-exit</code> prompt lookup drafts instead, and the log says so once. Output unchanged</td>
 </tr>
 <tr>
 <td><code>NEXUS_SPEC_POLICY</code></td>
@@ -1110,7 +1224,7 @@ variables in this version.</p>
 <tbody>
 <tr>
 <td><code>NEXUS_LICENCE_ACCEPTED</code></td>
-<td>nexus-runtime server (<code>serve</code>), once at the first model load; <code>nexus-runtime decide --next-models-dir</code>, for a model that its score chooses (NBS-48)</td>
+<td>nexus-runtime server (<code>serve</code>), once at the first model load; <code>nexus-runtime run</code>, for its model; <code>nexus-runtime decide --next-models-dir</code>, for a model that its score chooses (NBS-48). Not read by the other commands</td>
 <td>unset (gate off)</td>
 <td>comma-separated registry licence ids, at most 64 (<code>registry/unx-license-flags.json</code>), SPDX spellings accepted</td>
 <td>When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or <code>unknown</code> in the list refuses every load (fail closed). (<a href="../features/licence-detection-and-pools.html">feature page</a> 2.5)</td>
@@ -1316,14 +1430,14 @@ variables in this version.</p>
 <td>nexus-runtime <code>GET /v1/nexus/bench/pick</code> (read on every request); <code>nexus-runtime decide --next-models-dir</code> when <code>--next-key</code> is not given (NBS-48)</td>
 <td>unset (off: the route answers 409 <code>not_configured</code>)</td>
 <td>64 hex characters</td>
-<td>NBS-47: this computer's result-signing <strong>public</strong> key (<code>nexus-bench sign-result</code> prints it as <code>key</code>). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs <code>NEXUS_BENCH_PICK_RESULTS</code> too, else 409 <code>half_configured</code></td>
+<td>NBS-47: this computer's result-signing <strong>public</strong> key (<code>nexus-bench sign-result</code> prints it as <code>key</code>). Only results signed by it count as measured here (CWE-345). <code>serve --bench-pick-key</code> wins over it. NEXUS Desktop does not pass the variable on; use Settings › Services › NEXUS Runtime. Not a secret; never put the private key here. Needs <code>NEXUS_BENCH_PICK_RESULTS</code> too, else 409 <code>half_configured</code></td>
 </tr>
 <tr>
 <td><code>NEXUS_BENCH_PICK_RESULTS</code></td>
 <td>nexus-runtime <code>GET /v1/nexus/bench/pick</code> (read on every request); <code>nexus-runtime decide --next-models-dir</code> when <code>--next-results</code> is not given (NBS-48)</td>
 <td>unset (off)</td>
 <td>absolute folder path</td>
-<td>NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (<code>bad_results_dir</code>, CWE-73). Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick</td>
+<td>NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (<code>bad_results_dir</code>, CWE-73). <code>serve --bench-pick-results</code> wins over it. NEXUS Desktop does not pass the variable on; use Settings › Services › NEXUS Runtime. Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick</td>
 </tr>
 </tbody>
 </table></div>
@@ -1450,7 +1564,8 @@ None of them reaches the <code>nexus-browse</code> program: it starts with a cle
 </table></div>
 <p>The other <code>NEXUS_SHARE_*</code> variables (<code>NEXUS_SHARE_IPFS</code>, <code>NEXUS_SHARE_IPFS_GATEWAYS</code>, <code>NEXUS_SHARE_IPFS_ROUTERS</code>,
 <code>NEXUS_SHARE_IPFS_KUBO</code>, <code>NEXUS_SHARE_PINNING_URL</code>, <code>NEXUS_SHARE_PINNING_TOKEN</code>, <code>NEXUS_SHARE_DATASETS</code>) are described
-in the <a href="../features/community-sharing-hub.html">feature page</a>, sections 4a and 6.</p>
+in the <a href="../features/community-sharing-hub.html">feature page</a>, sections 4a and 6. NEXUS Desktop passes none of them on; for
+datasets it has a switch in Settings › Services › NEXUS Runtime (<code>--share-datasets</code>).</p>
 <h2 id="added-2026-12-13-hybrid-post-quantum-signatures-nti-106">Added 2026-12-13 (hybrid post-quantum signatures, <code>NTI-106</code>)</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -1493,12 +1608,33 @@ in the <a href="../features/community-sharing-hub.html">feature page</a>, sectio
 </tr>
 </tbody>
 </table></div>
+<h2 id="added-2026-12-26-zero-retention-ephemeral-mode">Added 2026-12-26 (zero-retention ephemeral mode)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_EPHEMERAL_ZERO_RETENTION</code></td>
+<td>nexus-runtime; the switch <code>serve --ephemeral-zero-retention</code> does the same</td>
+<td>unset (off)</td>
+<td><code>1</code>, <code>true</code>, <code>on</code> or <code>yes</code> = on; anything else = off, so check the line <code>zero-retention ephemeral mode on</code> at the start</td>
+<td>The runtime serves inference and status routes only and keeps nothing of a request after its answer (CWE-524, NIST SC-4). It overrides <code>NEXUS_PREFIX_CACHE</code>, <code>NEXUS_PREFIX_DISK_DIR</code>, <code>NEXUS_LINGER_SESSIONS</code>, <code>NEXUS_NNS_REUSE</code>, <code>NEXUS_NNS_FRAME_REUSE</code> and <code>NEXUS_NNS_TOKEN_REUSE</code>. Memory is freed, not overwritten: see <a href="../features/nexus-runtime.html#zero-retention-ephemeral-mode">the runtime page</a>.</td>
+</tr>
+</tbody>
+</table></div>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/environment-variables.md"><code>docs/configuration/environment-variables.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/mcp-servers.html"><span>Previous</span>Configuration Reference</a><a class="pager-next" href="../../reference/configuration/direct-load-json.html"><span>Next</span>direct-load.json (direct model loading setting)</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li><li class="toc-l2"><a href="#added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, RTM-8 / AR-21)</a></li><li class="toc-l2"><a href="#added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, SWP-C3)</a></li><li class="toc-l2"><a href="#added-2026-12-22-model-pick-by-minimum-benchmark-score-nbs-47">Added 2026-12-22 (model pick by minimum benchmark score, NBS-47)</a></li><li class="toc-l2"><a href="#added-2026-12-12-lm-studio-compatible-api-nti-14">Added 2026-12-12 (LM Studio-compatible API, NTI-14)</a></li><li class="toc-l2"><a href="#added-2026-12-12-site-learning-render-javascript-nti-11">Added 2026-12-12 (site learning "render JavaScript", NTI-11)</a></li><li class="toc-l2"><a href="#added-2026-12-13-nexus-desktop-browser-agent-nti-78">Added 2026-12-13 (NEXUS Desktop browser agent, NTI-78)</a></li><li class="toc-l2"><a href="#added-2026-12-22-community-sharing-hub-publisher-key-folder-and-hub-key-csh-pc-3b">Added 2026-12-22 (community sharing hub: publisher key folder and hub key, CSH-PC-3b)</a></li><li class="toc-l2"><a href="#added-2026-12-13-hybrid-post-quantum-signatures-nti-106">Added 2026-12-13 (hybrid post-quantum signatures, NTI-106)</a></li><li class="toc-l2"><a href="#added-2026-12-13-child-safety-broad-screen-switch">Added 2026-12-13 (child-safety broad screen switch)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l3"><a href="#callers-of-the-workflow-v1-routes">Callers of the workflow-v1 routes</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li><li class="toc-l2"><a href="#added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, RTM-8 / AR-21)</a></li><li class="toc-l2"><a href="#added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, SWP-C3)</a></li><li class="toc-l2"><a href="#added-2026-12-22-model-pick-by-minimum-benchmark-score-nbs-47">Added 2026-12-22 (model pick by minimum benchmark score, NBS-47)</a></li><li class="toc-l2"><a href="#added-2026-12-12-lm-studio-compatible-api-nti-14">Added 2026-12-12 (LM Studio-compatible API, NTI-14)</a></li><li class="toc-l2"><a href="#added-2026-12-12-site-learning-render-javascript-nti-11">Added 2026-12-12 (site learning "render JavaScript", NTI-11)</a></li><li class="toc-l2"><a href="#added-2026-12-13-nexus-desktop-browser-agent-nti-78">Added 2026-12-13 (NEXUS Desktop browser agent, NTI-78)</a></li><li class="toc-l2"><a href="#added-2026-12-22-community-sharing-hub-publisher-key-folder-and-hub-key-csh-pc-3b">Added 2026-12-22 (community sharing hub: publisher key folder and hub key, CSH-PC-3b)</a></li><li class="toc-l2"><a href="#added-2026-12-13-hybrid-post-quantum-signatures-nti-106">Added 2026-12-13 (hybrid post-quantum signatures, NTI-106)</a></li><li class="toc-l2"><a href="#added-2026-12-13-child-safety-broad-screen-switch">Added 2026-12-13 (child-safety broad screen switch)</a></li><li class="toc-l2"><a href="#added-2026-12-26-zero-retention-ephemeral-mode">Added 2026-12-26 (zero-retention ephemeral mode)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

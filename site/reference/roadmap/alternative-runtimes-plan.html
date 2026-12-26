@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -362,7 +362,7 @@ benchmark comparisons quickly; the kernel level is how those lessons flow back i
 <td><code>ALR-3</code></td>
 <td><strong>Supervisor starts engines</strong>: command allow-list in config, sandbox, port and token hand-off, health probe, restart limits, identity-checked sweep.</td>
 <td>Real start/stop of a stub engine on Linux and on the owner's PC; orphan sweep test.</td>
-<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02). A checker for start commands exists as a library with unit tests (<code>crates/nexus-runtime/src/engine_allowlist.rs</code>); nothing starts an engine with it</td>
 </tr>
 <tr>
 <td><code>ALR-4</code></td>

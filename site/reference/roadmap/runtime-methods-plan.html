@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -238,7 +238,7 @@ parallelism, then memory, then Auto on top of measured numbers.</p>
 <td><code>RTM-13</code></td>
 <td>Superposed drafts for &quot;give me k alternatives&quot; and short completions, gated by <code>RTM-6</code> width cost.</td>
 <td>k=3 alternatives cost &lt; 1.5x one answer on CPU after <code>RTM-5</code>; quality judged on a small set.</td>
-<td>built (opt-in planner, 2026-12-25: <code>crates/nexus-runtime/src/superposed_drafts.rs</code>, fails closed to sequential unless <code>c(k) &lt; 1.5 * c(1)</code> and KV fits; unit tests pass); real-model quality eval pending</td>
+<td>not connected: a library with unit tests since 2026-12-25 (<code>crates/nexus-runtime/src/superposed_drafts.rs</code>: answers &quot;side by side&quot; only when <code>c(k) &lt; 1.5 * c(1)</code> and the KV memory fits, else &quot;one after the other&quot;). No program asks it and no switch exists. Open: using it for real requests, then cost and quality on a real model</td>
 </tr>
 <tr>
 <td><code>RTM-14</code></td>
@@ -250,7 +250,7 @@ parallelism, then memory, then Auto on top of measured numbers.</p>
 <td><code>RTM-15</code></td>
 <td>Workflow stations (assembly line): planner model, writer model and test runner as stations with work-in-progress limits sized by Little's law; one item flows while the next is written.</td>
 <td>End-to-end tasks per hour beat the sequential loop on the <code>RTM-17</code> task set.</td>
-<td>built (opt-in planner + simulator, 2026-12-25: <code>crates/nexus-runtime/src/workflow_stations.rs</code>, Little's Law WIP sizing, bounded backpressure, safe cancel drain; unit tests pass); live <code>RTM-17</code> task-set benchmark pending</td>
+<td>not connected: a library with unit tests since 2026-12-25 (<code>crates/nexus-runtime/src/workflow_stations.rs</code>: work-in-progress limits by Little's law, bounded queues, cancel, and a simulator). It runs no models and no program uses it. Open: real stations, then the <code>RTM-17</code> task-set benchmark</td>
 </tr>
 <tr>
 <td><code>RTM-16</code></td>

@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <details class="side-group" open><summary>Configuration <span class="count">26</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html" aria-current="page">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -56,7 +56,9 @@
 <h2 id="location-format-and-reload">Location, format and reload</h2>
 <ul>
 <li><strong>Location:</strong> <code>NEXUS_NETWORK_TRAINING</code> when set, otherwise <code>network-training.json</code> next to the growth limits file in
-the per-user NEXUS configuration folder. The command takes <code>--policy FILE</code>.</li>
+the per-user NEXUS configuration folder. The command takes <code>--policy FILE</code>. <strong>Setting <code>NEXUS_GROWTH_LIMITS</code> moves
+this file too</strong>: it is then looked for in the folder of the file you named
+(<a href="growth-limits.html#files-that-move-with-it">details</a>).</li>
 <li><strong>Format:</strong> JSON. Unknown keys are refused. A missing file means nothing is enabled. At most 256 KiB, regular file
 only.</li>
 <li><strong>Reload:</strong> the serve loop reads it again on every tick, so changes apply within <code>NEXUS_NETWORK_TRAINING_TICK_SECONDS</code>
@@ -122,7 +124,7 @@ only.</li>
 <td>200</td>
 <td>0-499</td>
 <td>no</td>
-<td>Share trimmed from each end per coordinate (<code>trimmed-mean</code>).</td>
+<td>Share of the updates trimmed from each end per coordinate (<code>trimmed-mean</code>). The number is rounded down, but from three updates on at least one update is trimmed from each end, unless this key is 0.</td>
 </tr>
 <tr>
 <td><code>krum_f</code></td>
@@ -194,7 +196,15 @@ only.</li>
 <td>false</td>
 <td>true/false</td>
 <td>no</td>
-<td>NTI-91 (2026-12-12). Refuse received updates without an ML-DSA-65 post-quantum signature (format v1, refusal <code>pq_required</code>). <strong>Secure value: true</strong> once every peer you train with signs v2 (NEXUS from 2026-12-12 does by default); false keeps older peers working. NIST SC-13, FIPS 204.</td>
+<td>NTI-91 (2026-12-12). Refuse received updates without an ML-DSA-65 post-quantum signature (format v1, refusal <code>pq_required</code>). <strong>Secure value: true</strong> once every peer you train with signs v2. The <code>update</code> command signs v2 since 2026-12-12; training jobs of the runtime, passive training and signing in the desktop do so since 2026-12-26, so <code>true</code> refuses the update files they made before. false keeps older peers working. NIST SC-13, FIPS 204.</td>
+</tr>
+<tr>
+<td><code>trusted_pq_keys</code></td>
+<td>array of strings, may be left out</td>
+<td>not set</td>
+<td>at most 1024, each 64 lowercase hex</td>
+<td>no</td>
+<td>Since 2026-12-26. Only updates signed with one of these ML-DSA-65 keys are accepted (refusal <code>peer_not_trusted</code>); it implies <code>require_pq</code>, which alone accepts the second signature of any key. Each value is the SHA-256 of a signer's public key, printed as <code>pq_key_sha256</code> by <code>nexus-runtime update inspect</code>. <strong>Secure value:</strong> list the keys of your signers when you also use <code>trusted_signers</code>; an empty list accepts nobody. Versions before 2026-12-26 refuse a file that has this key. CWE-347, NIST IA-3.</td>
 </tr>
 <tr>
 <td><code>established_hours</code></td>

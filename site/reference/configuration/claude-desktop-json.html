@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <details class="side-group" open><summary>Configuration <span class="count">26</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html" aria-current="page">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -127,10 +127,10 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <tr>
 <td><code>mockUpstream</code></td>
 <td>boolean</td>
-<td><code>true</code></td>
+<td><code>false</code></td>
 <td></td>
 <td>no</td>
-<td>Starts nexus-proxy with <code>--mock-ollama</code>: answers come from a built-in deterministic mock, so the app works without a model. Turn off to use Ollama.</td>
+<td><code>true</code> starts nexus-proxy with <code>--mock-ollama</code>: answers come from a built-in fixed mock and not from a model, so the app can be tried without one. Off since 2026-11-29: chats go to your Ollama and to the runtime's models. Settings shows it as &quot;Offline demo replies&quot;.</td>
 </tr>
 <tr>
 <td><code>modelLibraryDir</code></td>
@@ -259,7 +259,7 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td>string[]</td>
 <td><code>[]</code></td>
 <td>at most 32, 512 characters each, no control characters; reserved flags refused</td>
-<td>Extra arguments, passed as a list (never through a shell). For the runtime, Settings › Services › NEXUS runtime › &quot;Memory budget for model layers&quot; writes <code>--ram-budget-mb N</code> here (256 to 16,777,216 MiB; added 2026-11-30), and &quot;Chats served at once&quot; writes <code>--max-sessions N</code> (1 to 64; added 2026-12-02; security: bounded, the runtime's KV page budget still caps memory).</td>
+<td>Extra arguments, passed as a list (never through a shell). For the runtime, Settings › Services › NEXUS runtime › &quot;Memory to plan model layers with&quot; writes <code>--ram-budget-mb N</code> here (256 to 16,777,216 MiB; added 2026-11-30), and &quot;Chats served at once&quot; writes <code>--max-sessions N</code> (1 to 64; added 2026-12-02; security: bounded, the runtime's KV page budget still caps memory). &quot;CPU threads&quot; writes <code>--cpu-threads N</code> (1 to 64; added 2026-12-26; empty: the runtime decides). <code>--gpu-share-pct</code> and <code>--max-concurrent-models</code>, which builds of 24 to 26 December wrote here, do not exist in the runtime: they are left out at the start, and the field offers to remove them.</td>
 </tr>
 </tbody>
 </table></div>
@@ -556,22 +556,22 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td><code>semantic_cache_enabled</code></td>
 <td>boolean</td>
 <td></td>
-<td></td>
-<td>Reuse answers for near-identical read-only tool calls.</td>
+<td>on</td>
+<td>Reuse the answer of a read-only tool call that has the same session, tool, server version and arguments. A call that may change something removes all stored answers.</td>
 </tr>
 <tr>
 <td><code>semantic_cache_threshold</code></td>
 <td>number</td>
 <td>0.5–1.0</td>
 <td>0.85</td>
-<td>Similarity needed to share a cached answer.</td>
+<td>Has no effect: only exact repeats share an answer. The key is still accepted, so older settings files load; Settings does not show it.</td>
 </tr>
 <tr>
 <td><code>readonly_cache_ttl_ms</code></td>
 <td>integer</td>
 <td>0–86,400,000</td>
 <td>60,000</td>
-<td>Lifetime of cached read-only results.</td>
+<td>Lifetime of such an answer; 0 switches the reuse off. Security: with a long lifetime an answer can be out of date when something outside NEXUS changed the file or record. (Until 26 December 2026 values above 60,000 were cut to 60,000.)</td>
 </tr>
 <tr>
 <td><code>failure_loop_guard</code></td>
@@ -655,8 +655,8 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 </tr>
 <tr>
 <td><code>mockUpstream</code></td>
-<td>Off: chats go to your Ollama</td>
-<td>Either is safe; mock is for trying the app</td>
+<td>On: every answer is made up by the mock and can be taken for a model's answer</td>
+<td>Leave off (the default); switch it on only to try the app without a model</td>
 <td>No</td>
 </tr>
 <tr>

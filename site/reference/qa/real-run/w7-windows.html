@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../../reference/files/index.html">Files and formats (50)</a>
@@ -75,8 +75,8 @@
 <td>re-tested and passing on 2026-11-29 (<code>b2e98de4</code>), section 9</td>
 </tr>
 <tr>
-<td>The speech TTS (Piper) worker is unavailable on Windows: it is refused with <code>isolation-unavailable</code> because no Windows isolation profile exists</td>
-<td>open, by design (fails closed)</td>
+<td>The speech TTS (Piper) worker is unavailable on Windows: it is never started there because no Windows isolation profile exists for it</td>
+<td>open, by design (fails closed). Since 2026-12-26 <code>POST /v1/audio/speech</code> uses the built-in voice instead of answering <code>isolation-unavailable</code>; not yet run on a Windows PC</td>
 </tr>
 </tbody>
 </table></div>
@@ -402,9 +402,12 @@ the process, memory and handle limits; both the parser and Vulkan compute work u
 needed read and execute permission on the program folder. This measures primitives; the product does not use them yet.</p>
 <h2 id="5-unx-run-03-unx-sec-03-unx-qa-08-windows-halves">5. <code>UNX-RUN-03</code>, <code>UNX-SEC-03</code>, <code>UNX-QA-08</code> (Windows halves)</h2>
 <ul>
-<li><code>UNX-RUN-03</code>: Windows layers remain declared, not enforced (<code>GET /v1/nexus/isolation</code> says so).</li>
+<li><code>UNX-RUN-03</code>: Windows layers remain declared, not enforced (<code>GET /v1/nexus/isolation</code> says so). Later change in the
+code: four helpers have an AppContainer of their own on Windows, and since 2026-12-26 the route lists in <code>helpers</code>
+what each helper gets (<a href="../../files/helper-sandbox-calls.html#which-helper-runs-where">table</a>).</li>
 <li><code>UNX-SEC-03</code>: the converter route refuses on Windows and creates no output. No escape test is possible until a
-Windows profile exists.</li>
+Windows profile exists. Later change in the code: the converter runs in an AppContainer on Windows
+(<a href="../../files/helper-sandbox-calls.html#which-helper-runs-where">table</a>); this page did not test it.</li>
 <li><code>UNX-QA-08</code>: the suites above are the Windows run of current main. Linux runs are in the other workstream pages.</li>
 </ul>
 <p>No row is claimed as verified; that is W8's call.</p>

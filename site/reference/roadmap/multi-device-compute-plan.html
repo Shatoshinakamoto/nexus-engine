@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -541,7 +541,7 @@ so the main binary does not ship vendor runtimes and their licences.</p>
 <td><code>MDC-3</code></td>
 <td><strong>NUMA-aware pools</strong>: one worker pool per NUMA node, weights first-touched by the node that reads them, row shards kept on their node; P-cores preferred for decode, E-cores for background work.</td>
 <td>2-socket or multi-node run shows lower remote-memory traffic and higher tok/s than the flat pool (needs NUMA hardware: cloud instance or <code>MDC-18</code>).</td>
-<td><code>[~]</code> planner built 2026-12-25 (<code>crates/nexus-runtime/src/numa_pools.rs</code>: per-NUMA node pools, local row-shard intervals, P/E-core foreground/background split per <code>CCR-1</code>, safe unbound fallback per <code>MDC-SR-8</code>; unit tests pass); OS thread pinning &amp; 2-socket benchmark wait on NUMA hardware (<code>MDC-18</code>)</td>
+<td><code>[~]</code> planner built 2026-12-25 (<code>crates/nexus-runtime/src/numa_pools.rs</code>: per-NUMA node pools, local row-shard intervals, P/E-core foreground/background split per <code>CCR-1</code>, safe unbound fallback per <code>MDC-SR-8</code>; unit tests pass). It is a library: the engine does not use the plan, so no pool per node exists yet. Open: using it in the worker pools, thread pinning, and the 2-socket benchmark on NUMA hardware (<code>MDC-18</code>)</td>
 </tr>
 <tr>
 <td><code>MDC-4</code></td>
@@ -613,7 +613,7 @@ so the main binary does not ship vendor runtimes and their licences.</p>
 <td><code>MDC-15</code></td>
 <td><strong>GPU farms</strong>: pipeline stages and expert hosts on paired machines over the swarm transport (<code>MDC-D7</code>, <code>MDC-SR-7</code>); stage placement from measured link latency and bandwidth; stage failure moves the slice back to a local device or the CPU.</td>
 <td>Two-node loopback lab in the cloud (CPU stages), then two real machines; tokens identical to single-machine; throughput and failure-recovery archived.</td>
-<td><code>[~]</code> planner &amp; verifier built 2026-12-25 (<code>crates/nexus-runtime/src/farm_placement.rs</code>: paired-only <code>MDC-D7</code> gate, link RTT/bandwidth vs local cost placement, memory budget cap, <code>MDC-SR-7</code> deterministic spot-check &amp; NaN/drift rejection, local failover helper; unit tests pass); live two-machine throughput benchmark remains</td>
+<td><code>[~]</code> planner &amp; verifier built 2026-12-25 (<code>crates/nexus-runtime/src/farm_placement.rs</code>: paired-only <code>MDC-D7</code> gate, link RTT/bandwidth vs local cost placement, memory budget cap, <code>MDC-SR-7</code> deterministic spot-check &amp; NaN/drift rejection, local failover helper; unit tests pass). It is a library: the swarm does not use it and no stage is placed by it yet. Open: connecting it to the swarm transport, the two-node loopback lab and the two-machine benchmark</td>
 </tr>
 <tr>
 <td><code>MDC-16</code></td>

@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -53,7 +53,7 @@
 <p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Workflow-v1 distributed runtime plan (WFR-)</span></p>
 <article class="content prose">
 <h1 id="workflow-v1-distributed-runtime-plan-wfr-">Workflow-v1 distributed runtime plan (<code>WFR-*</code>)</h1>
-<p><strong>Status:</strong> staged implementation; no worker dispatch is complete. This plan is separate from the existing local sequential tool workflow and the Claude coordinator board (<code>CWF-*</code>).</p>
+<p><strong>Status:</strong> staged implementation. The proxy stores jobs and checks who takes, approves, finishes and judges their tasks. No NEXUS program works on the tasks and nothing hands them out to workers yet; a worker is somebody's own program that calls the routes. This plan is separate from the existing local sequential tool workflow and the Claude coordinator board (<code>CWF-*</code>).</p>
 <h2 id="goal">Goal</h2>
 <p>Make one versioned workflow contract portable across NEXUS Engine, P2P gateway/nodes, IDE clients and approved external adapters. The gateway owns orchestration and policy; workers independently enforce lease scope, capability grants, budgets, egress and local policy. No model output or client-supplied risk label is an authorization decision.</p>
 <h2 id="tasks">Tasks</h2>
@@ -81,7 +81,7 @@
 </tr>
 <tr>
 <td><code>WFR-3</code></td>
-<td>Operator-only workflow ingress, status and event replay API.</td>
+<td>Workflow ingress, status and event replay API (operator-only at first, since <code>WFR-4</code> also for listed principals).</td>
 <td><code>POST /v1/nexus/workflows</code>, <code>GET /v1/nexus/workflows/:job_id</code> and <code>GET /v1/nexus/workflows/:job_id/events</code> enforce the management-token gate, origin policy, bounded JSON, tenant-scoped store reads and truthful persisted-only responses. Integration tests pass.</td>
 <td>partial</td>
 </tr>
@@ -89,19 +89,19 @@
 <td><code>WFR-4</code></td>
 <td>Authenticated principal and tenant authorization.</td>
 <td>Replace operator-selected tenant/owner fields with a verified principal mapping; bind tenant, owner, project and policy snapshot server-side; test cross-tenant reads/writes and token revocation.</td>
-<td>done (control plane: <code>NEXUS_WORKFLOW_PRINCIPALS</code> + <code>authorize_workflow_scope_extended</code> across ingress/status/events/lease/artifact/approval/verify routes; tested in <code>workflow_v1_e2e</code>)</td>
+<td>done (control plane: <code>NEXUS_WORKFLOW_PRINCIPALS</code> + <code>authorize_workflow_scope</code> across ingress/status/events/lease/artifact/approval/verify routes, checked against the stored job; tested in <code>workflow_v1_e2e</code>. <code>/leases/expire</code> and <code>/artifacts/purge</code> stay operator-only)</td>
 </tr>
 <tr>
 <td><code>WFR-5</code></td>
 <td>Durable task attempts and signed worker leases.</td>
 <td>Atomic claim/renew/expire/revoke, lease epoch and replay protection, worker identity binding, capability grants and bounded lease TTLs survive process restart and concurrent claim races.</td>
-<td>partial (gateway store + <code>/claim</code>, <code>/renew</code>, <code>/revoke</code>, <code>/leases/expire</code> routes tested in <code>workflow_v1_e2e</code>; worker-signed mTLS/peer lease verification stays with <code>WFR-8</code> / <code>nexus-p2p-network</code>)</td>
+<td>partial (gateway store + <code>/claim</code>, <code>/renew</code>, <code>/revoke</code>, <code>/leases/expire</code> routes tested in <code>workflow_v1_e2e</code>; a lease ends by itself and the next claim in the job gives the task back; a lease belongs to the authenticated caller and is not signed. Not built: capability grants. Worker-signed mTLS/peer lease verification stays with <code>WFR-8</code> / <code>nexus-p2p-network</code>)</td>
 </tr>
 <tr>
 <td><code>WFR-6</code></td>
 <td>Gateway scheduler and dispatch lifecycle.</td>
 <td>Capability-aware placement, queue fairness/backpressure, resource budgets, quotas, idempotent retries, cancellation and terminal-state transitions work without running inference in the control plane.</td>
-<td>partial (<code>MAX_ACTIVE_RUNS_PER_TENANT</code> quota, atomic <code>/cancel</code> with <code>409</code> on terminal state, and <code>/claim</code>/<code>/renew</code>/<code>/complete</code> lifecycle tested in <code>workflow_v1_e2e</code>; multi-node placement fairness ongoing with <code>WFR-8</code>)</td>
+<td>partial (<code>MAX_ACTIVE_RUNS_PER_TENANT</code> quota, atomic <code>/cancel</code> with <code>409</code> on terminal state, and <code>/claim</code>/<code>/renew</code>/<code>/complete</code> lifecycle tested in <code>workflow_v1_e2e</code>. Not built: a scheduler, placement, retries, and enforcing the budgets, egress, capabilities and timeouts written in a job; they are only stored. Placement waits on <code>WFR-8</code>)</td>
 </tr>
 <tr>
 <td><code>WFR-7</code></td>
@@ -119,7 +119,7 @@
 <td><code>WFR-9</code></td>
 <td>Approval binding, independent verification and adversarial end-to-end coverage.</td>
 <td>Approval is bound to exact operation/args/target/digest/actor/expiry; verification distinguishes passed/failed/skipped/not-run; Docker tests prove Ollama → P2P node → gateway → frontend on Windows and Linux, including replay, cross-tenant, crash, cancellation and worker-loss cases.</td>
-<td>partial (<code>workflow_v1_e2e</code> router E2E done; cross-node Docker E2E waits on <code>WFR-8</code>)</td>
+<td>partial (single-use approvals bound to one task, and verdicts that a worker cannot give on its own work, are checked by the ledger and tested in <code>workflow_v1_e2e</code>; cross-node Docker E2E waits on <code>WFR-8</code>)</td>
 </tr>
 </tbody>
 </table></div>
@@ -129,14 +129,14 @@
 <li><code>crates/nexus-proxy/src/workflow_contract.rs</code> parses strict JSON, validates identifiers, timestamps, digests, budgets, artifacts, capabilities and the dependency DAG.</li>
 <li><code>crates/nexus-store/src/workflow.rs</code> stores the immutable contract, DAG, active-run quota, worker lease claims/renewals/revocations, tenant-isolated artifacts, single-use bound approvals, and independent verification verdicts (<code>passed</code>, <code>failed</code>, <code>skipped</code>, <code>not_run</code>), with atomic audit event appends.</li>
 <li>Workflow persistence distinguishes unique/constraint conflicts from storage failures (<code>409 Conflict</code> vs <code>429</code> active quota).</li>
-<li><code>crates/nexus-proxy/src/routes/workflows.rs</code> mounts <code>/v1/nexus/workflows</code> ingress/status/events, <code>/claim</code>, <code>/renew</code>, <code>/complete</code>, <code>/cancel</code>, <code>/revoke</code>, <code>/leases/expire</code>, <code>/artifacts</code> upload/download/purge, <code>/approvals</code>, and <code>/verify</code>, enforcing <code>NEXUS_WORKFLOW_PRINCIPALS</code> (<code>token_sha256</code>, revocation, expiry, project/policy-snapshot bindings) or operator fallback. <code>crates/nexus-proxy/tests/workflow_v1_e2e.rs</code> tests WFR-4..WFR-9 end to end through the router.</li>
+<li><code>crates/nexus-proxy/src/routes/workflows.rs</code> mounts <code>/v1/nexus/workflows</code> ingress/status/events, <code>/claim</code>, <code>/renew</code>, <code>/complete</code>, <code>/cancel</code>, <code>/revoke</code>, <code>/leases/expire</code>, <code>/artifacts</code> upload/download/purge, <code>/approvals</code>, and <code>/verify</code>, enforcing <code>NEXUS_WORKFLOW_PRINCIPALS</code> (<code>token_sha256</code>, revocation, expiry, project/policy-snapshot bindings) or the management token. <code>crates/nexus-proxy/tests/workflow_v1_e2e.rs</code> tests WFR-4..WFR-9 end to end through the router.</li>
 <li>The shared Go contract validator lives in <code>nexus-p2p-network/P2P-AI-Nodes/Go/workflowcontract</code> (with gateway worker policy helpers in <code>P2P-AI-Gateways/Go/internal/gateway/workflow_worker.go</code>), but cross-node P2P Docker worker dispatch (<code>WFR-8</code> / Docker E2E) is not yet connected.</li>
 </ul>
 <p>The existing <code>POST /nexus/workflows/execute</code> route remains a separate sequential tool workflow. Do not silently route it through this DAG API or claim that the DAG is executing.</p>
 <h2 id="security-and-performance-gates">Security and performance gates</h2>
 <ol>
 <li>Fail closed when identity, tenant binding, policy snapshot, lease, budget, artifact digest, approval or audit persistence is missing.</li>
-<li>The management token is cluster-wide operator authority, not a tenant credential. Do not expose the current ingress directly to untrusted clients; WFR-4 must replace this with a principal mapper first.</li>
+<li>The management token is cluster-wide operator authority, not a tenant credential, and it passes every check. Give workers and tenants their own entry in <code>NEXUS_WORKFLOW_PRINCIPALS</code> (<code>WFR-4</code>), never the management token.</li>
 <li>Treat model prompts/output, tool output, files, network data and worker reports as untrusted. Never let them widen scope or grant capabilities.</li>
 <li>Use bounded request bodies, DAG sizes, event pages, artifact chunks, queues and retry counts. Apply backpressure rather than unbounded buffering.</li>
 <li>Keep control-plane scheduling separate from inference. Measure p50/p95 queue wait, dispatch latency, transfer throughput, memory/VRAM and failure recovery before tuning.</li>

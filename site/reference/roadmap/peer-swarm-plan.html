@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -475,7 +475,7 @@ across two nodes, archived, with output equal to (or quality measured against) t
 <td><code>SWM-4</code></td>
 <td>Swarm ids and slice manifests: from a <code>big_model</code> slice plan (GGUF) or a <code>.nxm</code> chunk tree; <code>have</code> bitmaps.</td>
 <td>Same model on two machines yields the same swarm id; a changed byte yields a different id.</td>
-<td><code>[x]</code> GGUF, <code>.nxm</code>/<code>.nexus</code>, and safetensors (single or sharded): <code>manifest.rs</code> + <code>swarm_manifest.rs</code> (<code>gguf_manifest</code>, <code>nxm_manifest</code>, <code>safetensors_manifest</code>; slices tile every byte; meta slices for gaps; <code>HaveMap</code>, <code>rarest_first</code>)</td>
+<td><code>[x]</code> GGUF, <code>.nxm</code>/<code>.nexus</code>, and safetensors (single or sharded): <code>manifest.rs</code> + <code>swarm_manifest.rs</code> (<code>gguf_manifest</code>, <code>nxm_manifest</code>, <code>safetensors_manifest</code>; slices tile every byte; meta slices for gaps; <code>HaveMap</code>, <code>rarest_first</code>). The running node shares GGUF models only; the <code>.nxm</code> and safetensors builders have unit tests and no caller yet</td>
 </tr>
 <tr>
 <td><code>SWM-5</code></td>
@@ -499,7 +499,7 @@ across two nodes, archived, with output equal to (or quality measured against) t
 <td><code>SWM-8</code></td>
 <td>Slice exchange: <code>have / want / chunk / cancel</code>, per-chunk verify, quarantine, resumable <code>.part</code>, bans and reputation, rate limits, caps.</td>
 <td>Partial model completes from two peers; a lying peer is caught; outputs identical after load.</td>
-<td><code>[x]</code> 2026-12-01 (manifest builders expanded 2026-12-25): per-slice verify (one peer per slice) plus whole-file verify; partial folder quarantine; bans per run (lasting reputation in <code>SWM-9</code>); <code>gguf_manifest</code>, <code>nxm_manifest</code>, and <code>safetensors_manifest</code> builders all present in <code>swarm_manifest.rs</code>.</td>
+<td><code>[x]</code> 2026-12-01 (manifest builders expanded 2026-12-25): per-slice verify (one peer per slice) plus whole-file verify; partial folder quarantine; bans per run (lasting reputation in <code>SWM-9</code>); <code>gguf_manifest</code>, <code>nxm_manifest</code>, and <code>safetensors_manifest</code> builders all present in <code>swarm_manifest.rs</code>. The exchange itself is used for GGUF models only (<code>swarm_node.rs</code>).</td>
 </tr>
 <tr>
 <td><code>SWM-9</code></td>

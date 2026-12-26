@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <details class="side-group" open><summary>Configuration <span class="count">26</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html" aria-current="page">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -71,8 +71,8 @@
 </tr>
 <tr>
 <td>Settings file</td>
-<td><code>NEXUS_SWARM_SETTINGS</code> if set; else <code>swarm.json</code> in the growth-limits folder (<code>%APPDATA%\nexus\</code> on Windows, <code>$XDG_CONFIG_HOME/nexus/</code> or <code>~/.config/nexus/</code> elsewhere)</td>
-<td><code>--settings</code> on the command overrides</td>
+<td><code>NEXUS_SWARM_SETTINGS</code> if set; else <code>swarm.json</code> in the folder of the growth limits file (<code>%APPDATA%\nexus\</code> on Windows, <code>$XDG_CONFIG_HOME/nexus/</code> or <code>~/.config/nexus/</code> elsewhere)</td>
+<td><code>--settings</code> on the command overrides. <strong>Setting <code>NEXUS_GROWTH_LIMITS</code> moves this file and the node key too</strong>, unless <code>NEXUS_SWARM_SETTINGS</code> is set (<a href="growth-limits.html#files-that-move-with-it">details</a>)</td>
 </tr>
 <tr>
 <td>NEXUS Desktop started with <code>--nexus-data-dir=&lt;folder&gt;</code></td>
@@ -142,16 +142,16 @@ there: this file decides whether this computer is in the swarm and which peers i
 <td></td>
 <td>no</td>
 <td>Listen for NEXUS adverts on the local network (UDP multicast <code>239.255.78.83:37478</code>)</td>
-<td>Receive only, works before consent (<code>SWM-D3</code>); announcing needs <code>enabled</code>. Off = this node hears no LAN peers</td>
+<td>Receive only. The runtime listens and announces only while the swarm is on (<code>enabled</code> with consent). Off = this node hears no LAN peers</td>
 </tr>
 <tr>
 <td><code>seed</code></td>
 <td>bool</td>
-<td><code>true</code></td>
+<td><code>false</code></td>
 <td></td>
 <td>no</td>
-<td>Upload verified slices of allowed models</td>
-<td>Bounded by <code>max_upload_kbps</code> and <code>max_disk_mb</code>; only when <code>enabled</code></td>
+<td>Upload verified slices of the GGUF models in the models folder</td>
+<td>Off by default since 2026-12-26 (least functionality, NIST CM-7); before that it was on. <strong>A value that is already saved in this file stays as it is</strong>, so a file from an older version usually says <code>true</code>: look at it, or run <code>swarm set seed off</code>. On, other peers see which of these models you have and download pieces of them, bounded by <code>max_upload_kbps</code>; only when <code>enabled</code></td>
 </tr>
 <tr>
 <td><code>share_nxn</code></td>
@@ -177,7 +177,7 @@ there: this file decides whether this computer is in the swarm and which peers i
 <td><code>false</code></td>
 <td></td>
 <td>no</td>
-<td>Capability <code>share.sites</code> (SL-7b): publish signed bundles of sites this node crawled and receive others' on the sites topic (64 MiB per blob). Importing also needs <code>sitelearn.json</code> <code>swarm_import_catdb</code> + <code>trusted_bundle_keys</code></td>
+<td>Capability <code>share.sites</code> (SL-7b): publish signed bundles of sites this node crawled and receive others' on the sites topic (64 MiB per blob). Importing also needs <code>sitelearn.json</code> <code>swarm_import_catdb</code> + <code>trusted_bundle_keys</code>. <strong>Only by editing this file</strong> (see below)</td>
 <td>Off by default; publishes your crawled public pages to subscribing peers; outbound bundles pass the wire secret check (refuse). See docs/features/site-learning.md</td>
 </tr>
 <tr>
@@ -186,7 +186,7 @@ there: this file decides whether this computer is in the swarm and which peers i
 <td><code>false</code></td>
 <td></td>
 <td>no</td>
-<td>Capability <code>share.skills</code> (EMB-15): publish this node's signed embodied pack (screen atlas + skills of <code>embodb.json</code> <code>share_apps</code>) and receive others' on the skills topic (64 MiB per blob). Importing also needs <code>embodb.json</code> <code>swarm_import</code> + <code>trusted_pack_keys</code></td>
+<td>Capability <code>share.skills</code> (EMB-15): publish this node's signed embodied pack (screen atlas + skills of <code>embodb.json</code> <code>share_apps</code>) and receive others' on the skills topic (64 MiB per blob). Importing also needs <code>embodb.json</code> <code>swarm_import</code> + <code>trusted_pack_keys</code>. <strong>Only by editing this file</strong> (see below)</td>
 <td>Off by default; publishes hashed screen structure and skills of the listed apps only (no labels, no screen or typed text); outbound packs pass the wire secret check (refuse). See docs/features/embodied-databases.md</td>
 </tr>
 <tr>
@@ -240,8 +240,8 @@ there: this file decides whether this computer is in the swarm and which peers i
 <td><code>false</code></td>
 <td></td>
 <td>no</td>
-<td>Shared inference stages</td>
-<td><strong>Peers see prompts</strong></td>
+<td>Shared inference stages. The node joins the swarms of the GGUF models in the models folder to offer them, also with <code>seed</code> off (it then uploads nothing)</td>
+<td><strong>Peers see prompts</strong>, and which models you offer</td>
 </tr>
 <tr>
 <td><code>inference.peers</code></td>
@@ -258,8 +258,8 @@ there: this file decides whether this computer is in the swarm and which peers i
 <td><code>false</code></td>
 <td></td>
 <td>no</td>
-<td>Swarm training</td>
-<td><strong>Peers see training data</strong></td>
+<td>Swarm training. Joins the models' swarms like <code>inference.enabled</code></td>
+<td><strong>Peers see training data</strong>, and which models you offer</td>
 </tr>
 <tr>
 <td><code>training.peers</code></td>
@@ -334,6 +334,24 @@ there: this file decides whether this computer is in the swarm and which peers i
 <td>Counts only while <code>grants.accept</code> is on and an issuer is pinned, and the p2p profile token still applies (fail closed, CWE-636). On, the prompt's activations reach peers the gateway did not name (their own scopes decide): keep off unless you accept that (NIST AC-4)</td>
 </tr>
 <tr>
+<td><code>grants.require_pq</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Accept only version 2 grants, which carry an Ed25519 and an ML-DSA-65 signature. <code>NEXUS_REQUIRE_PQ=1</code> and any entry in <code>grants.pq_issuers</code> have the same effect</td>
+<td>On, the ML-DSA-65 key must be in <code>grants.pq_issuers</code>; <strong>while that list is empty, every grant is refused</strong> (fail closed, CWE-295, CWE-636). Turn it on once your gateway signs version 2 grants and its key id is pinned</td>
+</tr>
+<tr>
+<td><code>grants.pq_issuers</code></td>
+<td>list of key ids</td>
+<td><code>[]</code></td>
+<td>16 lowercase hex characters each (first 16 of the SHA-256 of the ML-DSA-65 public key), at most 4</td>
+<td>no</td>
+<td>ML-DSA-65 keys whose version 2 grants are accepted; the Ed25519 key must still be in <code>grants.issuers</code></td>
+<td>Protects against someone who can forge Ed25519. Get the key id from your gateway over a channel you trust, not from a grant (NIST IA-5)</td>
+</tr>
+<tr>
 <td><code>port</code></td>
 <td>integer</td>
 <td><code>0</code></td>
@@ -389,12 +407,20 @@ there: this file decides whether this computer is in the swarm and which peers i
 </tr>
 </tbody>
 </table></div>
+<p><code>share_sites</code> and <code>share_skills</code> have no switch: not on the Swarm page of NEXUS Desktop, not in <code>nexus-runtime swarm set</code>
+and not in <code>POST /v1/nexus/swarm/settings</code>. To turn one on, set it to <code>true</code> in this file with a text editor and save. The
+runtime reads the file again within a minute. Nobody asks you to confirm an edit of the file, so check first what would be
+shared (<code>share_apps</code> in <a href="embodb-json.html"><code>embodb.json</code></a> for skills) and whose packs you import (<code>trusted_pack_keys</code> there,
+<code>trusted_bundle_keys</code> in <a href="sitelearn-json.html"><code>sitelearn.json</code></a>). The swarm itself must still be on with your consent.</p>
 <p>Even with <code>enabled: true</code>, OGEC stages are only advertised when the OGEC gate reports ready, and every capability is
 also checked against the peer scope at request time (<code>SWM-SR-7</code>, <code>SWM-SR-9</code>). Consent and switch changes are security events (<code>SWM-SR-10</code>).</p>
 <h2 id="reloading">Reloading</h2>
 <p>The runtime server reads the file again every minute and right after every <code>POST /v1/nexus/swarm/settings</code>; turning
-the swarm on starts the manager, turning it off or the kill switch stops it at once. Changes to the lists, port and
-caps apply when the manager next starts (turn the swarm off and on).</p>
+the swarm on starts the manager, turning it off or the kill switch stops it at once. A changed switch (<code>seed</code>,
+<code>share_*</code>, <code>inference</code>, <code>training</code>) and a changed <code>trusted_peers</code> list restart the manager, so they apply at once after
+a change over HTTP and within a minute after a change in the file; open peer connections are closed for that. Before
+2026-12-26 most of them applied only at the next start of the manager. Changes to the server lists, the port, the
+caps, <code>lan_listen</code> and the advert keys still apply when the manager next starts (turn the swarm off and on).</p>
 <h2 id="kill-switch">Kill switch</h2>
 <p><code>nexus-runtime swarm kill</code> or <code>POST /v1/nexus/swarm/kill</code> stops swarm activity in the running process at once and
 saves <code>enabled: false</code>. Turning the swarm on again with consent releases it.</p>
@@ -404,7 +430,7 @@ saves <code>enabled: false</code>. Turning the swarm on again with consent relea
   <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;consent_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;lan_listen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;share_nxn&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;share_nxu&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;share_sites&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
@@ -420,7 +446,7 @@ saves <code>enabled: false</code>. Turning the swarm on again with consent relea
   <span class="hljs-attr">&quot;rendezvous&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;relays&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;trusted_peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;0000000000000000000000000000000000000000000000000000000000000000&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;grants&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;accept&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;issuers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;own_peering&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;grants&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;accept&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;issuers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;own_peering&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;require_pq&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;pq_issuers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;max_disk_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">51200</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;max_upload_kbps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20000</span>

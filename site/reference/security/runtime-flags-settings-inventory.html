@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -51,8 +51,12 @@
 <p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/security/index.html">Security</a><span class="sep">/</span><span>Runtime Flags &amp; Settings Parity Inventory (CCR-2)</span></p>
 <article class="content prose">
 <h1 id="runtime-flags--settings-parity-inventory-ccr-2">Runtime Flags &amp; Settings Parity Inventory (<code>CCR-2</code>)</h1>
-<p>Updated: 2026-12-25. Tracks <code>nexus-runtime</code> environment variables and <code>serve</code> flags against the Desktop Settings UI (<code>claude-ui/</code> + <code>claude-rust/</code>), per <code>CROSS-CUTTING-REQUIREMENTS.md</code> (<code>CCR-2</code>: deny by default, no undocumented CLI-only switches).</p>
-<p>Precedence rule: CLI flag &gt; environment variable &gt; Desktop Settings file &gt; safe default (off).</p>
+<p>Updated: 2026-12-26. Tracks <code>nexus-runtime</code> environment variables and <code>serve</code> flags against the Desktop Settings UI (<code>claude-ui/</code> + <code>claude-rust/</code>), per <code>CROSS-CUTTING-REQUIREMENTS.md</code> (<code>CCR-2</code>: deny by default, no undocumented CLI-only switches).</p>
+<p>Precedence rule: CLI flag &gt; environment variable &gt; Desktop Settings file &gt; safe default (off). One exception: a saved
+direct-load setting wins over the <code>NEXUS_DIRECT_*</code> variables.</p>
+<p>NEXUS Desktop never passes on <code>NEXUS_*</code> variables from its own environment (<code>claude-rust/core/src/netenv.rs</code>). A runtime
+that the desktop starts gets only the variables this page names as set by the desktop. For every other variable, start
+<code>nexus-runtime</code> by hand.</p>
 <h2 id="1-wired-in-desktop-settings--ui">1. Wired in Desktop Settings / UI</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -65,64 +69,82 @@
 </thead>
 <tbody>
 <tr>
-<td><code>NEXUS_P2P_CONTROL</code></td>
+<td><code>--enable-p2p-control</code> (<code>NEXUS_P2P_CONTROL</code>)</td>
 <td>off</td>
-<td>Settings / Swarm</td>
-<td>Supervised runtime toggle (<code>CCR-2</code>, <code>NTI-106</code>)</td>
+<td>Settings / Services / NEXUS Runtime</td>
+<td>The switch writes the flag (<code>CCR-2</code>, <code>NTI-106</code>). The routes then answer every local program, because no management token is set (section 2)</td>
 </tr>
 <tr>
-<td><code>NEXUS_RESIDENCY_BUDGET_MB</code></td>
-<td>auto</td>
-<td>Settings / Hardware</td>
-<td>Memory cap for resident weights</td>
-</tr>
-<tr>
-<td><code>NEXUS_MATVEC_THREADS</code></td>
+<td><code>--cpu-threads</code> (<code>NEXUS_MATVEC_THREADS</code>)</td>
 <td><code>min(CPUs, 8)</code></td>
-<td>Settings / Hardware</td>
-<td>Thread pool budget (<code>MDC-2</code>)</td>
+<td>Settings / Services / NEXUS Runtime, field &quot;CPU threads&quot;; Runtime page, &quot;Auto&quot; panel</td>
+<td>The field writes the flag. The Auto panel saves the count in the runtime's own settings, which count when the flag is not given. The variable itself is not set by the desktop</td>
 </tr>
 <tr>
-<td><code>NEXUS_SPECULATIVE</code></td>
+<td><code>--ephemeral-zero-retention</code> (<code>NEXUS_EPHEMERAL_ZERO_RETENTION</code>)</td>
 <td>off</td>
-<td>Settings / Runtime</td>
-<td>Speculative decoding mode</td>
+<td>Settings / Services / NEXUS Runtime</td>
+<td>The switch writes the flag; it applies at the next start. It keeps the prompt cache off in memory and on disk, whatever the other variables say</td>
+</tr>
+<tr>
+<td>Saved setting <code>speculative_decoding</code> (<code>NEXUS_SPECULATIVE</code>)</td>
+<td>off</td>
+<td>Runtime page, &quot;Auto&quot; panel</td>
+<td>Saves prompt lookup on or off. The other modes (<code>suffix</code>, <code>early-exit</code>, <code>mtp</code>) have no control; they need the variable</td>
 </tr>
 <tr>
 <td><code>NEXUS_CHILD_SAFETY_BROAD_SCREEN</code></td>
 <td>on</td>
-<td>Safeguards</td>
+<td>Runtime page, media rules</td>
 <td>Switchable broad screen (<code>NTI-154</code>; locked core immutable)</td>
 </tr>
 <tr>
-<td><code>NEXUS_SUPERVISOR_DIR</code></td>
-<td>off</td>
-<td>Desktop supervisor</td>
-<td>Set by desktop shell when supervising <code>nexus-runtime</code></td>
+<td><code>--bench-pick-key</code>, <code>--bench-pick-results</code> (<code>NEXUS_BENCH_PICK_KEY</code>, <code>NEXUS_BENCH_PICK_RESULTS</code>)</td>
+<td>not set</td>
+<td>Settings / Services / NEXUS Runtime, fields &quot;Public benchmark key&quot; and &quot;Folder with your signed results&quot;</td>
+<td>The fields write the options. They are for the card &quot;Score on this computer&quot;. The key is public. A settings export leaves both out</td>
 </tr>
 <tr>
-<td><code>NEXUS_MANAGEMENT_TOKEN</code></td>
-<td>generated</td>
-<td>Desktop shell</td>
-<td>Ephemeral CSPRNG token passed over stdin/env</td>
+<td><code>--share-datasets</code> (<code>NEXUS_SHARE_DATASETS</code>)</td>
+<td>off</td>
+<td>Settings / Services / NEXUS Runtime, &quot;Datasets in community sharing&quot;</td>
+<td>The switch writes the option. The content of every package is still checked</td>
 </tr>
 <tr>
 <td><code>NEXUS_MCP_GATEWAY_URL</code>, <code>NEXUS_MCP_GATEWAY_TOKEN</code></td>
 <td>off</td>
-<td>Settings / MCP</td>
-<td>Connected MCP gateway coordinates</td>
+<td>Settings / Services / MCP gateway</td>
+<td>The desktop gives them to the proxy when the gateway is on. It does not give them to the runtime: the runtime's control routes ask for no token, so every local program could then call MCP tools through it (CWE-441). Tools / Share therefore needs a gateway and a runtime that you start by hand</td>
 </tr>
 <tr>
 <td><code>NEXUS_SWARM_SETTINGS</code></td>
 <td><code>&lt;config&gt;/swarm.json</code></td>
 <td>Swarm (<code>PeerSwarm.tsx</code>)</td>
-<td>Includes <code>grants_accept</code>, <code>grants_own_peering</code>, <code>grants_require_pq</code> (PR <code>#577</code>)</td>
+<td>The page changes the file, including <code>grants_accept</code>, <code>grants_own_peering</code> and <code>grants_require_pq</code> (PR <code>#577</code>). The desktop sets the variable only for a separate data folder</td>
 </tr>
 <tr>
-<td><code>NEXUS_LIBRARY_DIR</code>, <code>NEXUS_DIRECT_*</code></td>
-<td>off / default</td>
-<td>Settings / Direct Load</td>
-<td>Allow-listed local folders &amp; HF/llamafile discovery</td>
+<td><code>NEXUS_LIBRARY_DIR</code></td>
+<td>usual NEXUS folder</td>
+<td>Settings / Models, &quot;Model downloads folder&quot;</td>
+<td>The desktop sets the variable when a folder is chosen</td>
+</tr>
+<tr>
+<td>Saved direct-load setting (<code>NEXUS_DIRECT_*</code>)</td>
+<td>see <a href="../configuration/direct-load-json.html">direct-load.json</a></td>
+<td>Runtime page, direct loading</td>
+<td>The page saves the values through the runtime. The desktop does not set the variables</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_NXN</code></td>
+<td>not set</td>
+<td>none</td>
+<td>The desktop always sets the fixed value <code>auto</code>, so a signed speed profile next to a model is found. The runtime checks its signature and leaves the gate off until the person turns it on</td>
+</tr>
+<tr>
+<td><code>NEXUS_SHARE_KEY_DIR</code></td>
+<td>usual NEXUS folder</td>
+<td>none</td>
+<td>The desktop sets it only for a separate data folder, so that copy has its own publisher keys</td>
 </tr>
 </tbody>
 </table></div>
@@ -152,14 +174,19 @@
 <td>Content authenticity marking</td>
 </tr>
 <tr>
-<td><code>NEXUS_EPHEMERAL_ZERO_RETENTION</code></td>
-<td>off</td>
-<td>Compliance mode set at process launch</td>
+<td><code>NEXUS_MANAGEMENT_TOKEN</code></td>
+<td>not set</td>
+<td>The desktop does not make, set or send this token. A runtime that the desktop starts has none, so its management routes accept every program on this computer; only calls with a foreign <code>Origin</code> or <code>Host</code> are refused. To require a token, start <code>nexus-runtime</code> by hand with the variable set (CWE-306). The desktop then gets 401 on these routes, because it cannot send the token</td>
+</tr>
+<tr>
+<td><code>NEXUS_SUPERVISOR_DIR</code></td>
+<td>not set</td>
+<td>Folder with the helper programs the runtime may start. The desktop does not set it, so the supervisor routes are switched off in a runtime that the desktop starts</td>
 </tr>
 <tr>
 <td><code>NEXUS_VERIFY_WEIGHTS</code></td>
 <td>on</td>
-<td>Weight digest verification (fail closed)</td>
+<td>Checks the weights of <code>.nexus</code> and <code>.nxm</code> files against the SHA-256 recorded in the file, and <code>.dbrt</code> files per tensor; a mismatch is refused. This check does not cover GGUF, Ollama and safetensors files; direct loading has its own optional checks for them. A <code>.nexus</code> or <code>.nxm</code> file without a recorded SHA-256 loads with a warning in the log</td>
 </tr>
 <tr>
 <td><code>NEXUS_XIV_AUDIT_DB</code>, <code>NEXUS_XIV_AUDIT_KEY</code>, <code>NEXUS_XIV_CLIENT_KEYS</code></td>
@@ -174,15 +201,16 @@
 </tbody>
 </table></div>
 <h2 id="3-performance--tuning-knobs-follow-up-settings-candidates">3. Performance / Tuning Knobs (Follow-Up Settings Candidates)</h2>
-<p>These remain safe off/default values today and are documented candidates for an <strong>Advanced Tuning</strong> section in Settings:</p>
+<p>The desktop does not set these variables (<code>NEXUS_NNS_NXN</code> is the one exception, see section 1), so they keep their defaults. They are candidates for an <strong>Advanced Tuning</strong> section in Settings:</p>
 <ul>
+<li>Memory: <code>NEXUS_RESIDENCY_BUDGET_MB</code> is off by default. Off means that no shared cap limits the memory of all loaded models together. The Auto panel shows a value for it but cannot apply it.</li>
 <li>Batching &amp; scheduling: <code>NEXUS_BATCH_ADMIT</code>, <code>NEXUS_BATCHED_FORWARD</code>, <code>NEXUS_BATCHED_VERIFY</code>, <code>NEXUS_BATCHING</code>, <code>NEXUS_SCHED_PACE</code>, <code>NEXUS_PREFIX_DISK_ADMIT</code>, <code>NEXUS_PREFIX_DISK_CHAIN</code>, <code>NEXUS_PREFIX_FLIGHTS</code>, <code>NEXUS_PREFIX_MEDIA</code>, <code>NEXUS_IDLE_SUSPEND_SECS</code></li>
 <li>Attention &amp; kernels: <code>NEXUS_ATTN_PARALLEL_MIN_WORK</code>, <code>NEXUS_ATTN_SHARED_TILES</code>, <code>NEXUS_GROUP_PROJECTIONS</code>, <code>NEXUS_KQUANT_MULTI</code>, <code>NEXUS_KV_DTYPE</code>, <code>NEXUS_KV_SWA_RECLAIM</code>, <code>NEXUS_LOWBIT_PORTABLE</code>, <code>NEXUS_MATVEC_PARALLEL_MIN_ELEMS</code>, <code>NEXUS_MATVEC_SHARDS_PER_THREAD</code>, <code>NEXUS_MLA_POOL</code>, <code>NEXUS_PARALLEL_ATTENTION</code>, <code>NEXUS_POOL_AFFINITY</code>, <code>NEXUS_POOL_SPIN_US</code>, <code>NEXUS_POOL_YIELD</code>, <code>NEXUS_POOL_YIELD_US</code>, <code>NEXUS_PREFILL_ATTN_ITEMS</code>, <code>NEXUS_PREFILL_ATTN_ITEMS_MIN_WORK</code>, <code>NEXUS_PREFILL_SUBCHUNK</code>, <code>NEXUS_ROPE_LONG</code></li>
 <li>Direct-load &amp; MoE: <code>NEXUS_DIRECT_HF_CACHE</code>, <code>NEXUS_DIRECT_IDENTITY</code>, <code>NEXUS_DIRECT_LIBRARY</code>, <code>NEXUS_DIRECT_LLAMAFILE</code>, <code>NEXUS_DIRECT_LOAD</code>, <code>NEXUS_DIRECT_MAX_RAM_MB</code>, <code>NEXUS_DIRECT_TRANSCODE</code>, <code>NEXUS_EXPERT_PREFETCH</code>, <code>NEXUS_EXPERT_TIER</code>, <code>NEXUS_HOT_EXPERT_CACHE</code>, <code>NEXUS_HOT_EXPERT_CACHE_MIN_HITS</code>, <code>NEXUS_ORDERED_READER</code>, <code>NEXUS_ORDERED_READER_MAX_MIBS</code>, <code>NEXUS_PIN_MAX_BYTES</code>, <code>NEXUS_RESIDENCY_PIN</code>, <code>NEXUS_ROUTE_TAIL_RESIDENCY</code>, <code>NEXUS_ROUTE_TAIL_SKIP</code></li>
 <li>Speculative &amp; swarm tuning: <code>NEXUS_MTP_VOCAB</code>, <code>NEXUS_SPEC_ADAPTIVE</code>, <code>NEXUS_SPEC_AUTO_OFF</code>, <code>NEXUS_SPEC_POLICY</code>, <code>NEXUS_SPEC_RECURRENT</code>, <code>NEXUS_SWARM_RING</code>, <code>NEXUS_SWARM_RING_TILE</code>, <code>NEXUS_ECO</code>, <code>NEXUS_FIT_ROUTE</code>, <code>NEXUS_GPU_ADAPTER</code>, <code>NEXUS_GPU_CELLS</code>, <code>NEXUS_NNS_*</code>, <code>NEXUS_NETWORK_TRAINING_TICK_SECONDS</code>, <code>NEXUS_EMBODB_SHARE_LOOP</code>, <code>NEXUS_LESSONS_SHARE_LOOP</code>, <code>NEXUS_ASR_SKIP_SILENT</code>, <code>NEXUS_GEMMA3_PAN_AND_SCAN</code>, <code>NEXUS_IDENTITY_HEADERS</code>, <code>NEXUS_DAEMON_ROOTS</code>, <code>NEXUS_DECISION_GGUF</code>, <code>NEXUS_IPC_RING_DIR</code>, <code>NEXUS_MEDIA_PLAN_*</code>, <code>NEXUS_P2P_NODE_GO_BIN</code>, <code>NEXUS_SUPERVISOR_SWEEP</code>, <code>NEXUS_STEP_CLOCK</code>, <code>NEXUS_BANDWIDTH_PROBE</code>, <code>NEXUS_LAYER_PROFILE</code></li>
 </ul>
 <h2 id="4-benchmark--test--harness-only-not-user-settings">4. Benchmark / Test / Harness Only (Not User Settings)</h2>
-<p><code>NEXUS_BENCH_PICK_KEY</code>, <code>NEXUS_BENCH_PICK_RESULTS</code>, <code>NEXUS_CS_CORPUS</code>, <code>NEXUS_CS_REPORT</code>, <code>NEXUS_MUSICGEN_DIR</code>, <code>NEXUS_MUSICGEN_OUT</code>, <code>NEXUS_PARLER_DIR</code>, <code>NEXUS_RCR11_*</code>, <code>NEXUS_RCR12_*</code>, <code>NEXUS_REAL_*</code>, <code>NEXUS_SD_*</code>, <code>NEXUS_SDXL*</code>, <code>NEXUS_XIV_*</code> (test/lab harness flags). Not exposed in Desktop Settings because they exist strictly for offline benchmarks and regression labs.</p>
+<p><code>NEXUS_CS_CORPUS</code>, <code>NEXUS_CS_REPORT</code>, <code>NEXUS_MUSICGEN_DIR</code>, <code>NEXUS_MUSICGEN_OUT</code>, <code>NEXUS_PARLER_DIR</code>, <code>NEXUS_RCR11_*</code>, <code>NEXUS_RCR12_*</code>, <code>NEXUS_REAL_*</code>, <code>NEXUS_SD_*</code>, <code>NEXUS_SDXL*</code>, <code>NEXUS_XIV_*</code> (test/lab harness flags). Not exposed in Desktop Settings because they exist strictly for offline benchmarks and regression labs.</p>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/security/runtime-flags-settings-inventory.md"><code>docs/security/runtime-flags-settings-inventory.md</code></a> in the public repository.</p>

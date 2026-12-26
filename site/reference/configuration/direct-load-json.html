@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <details class="side-group" open><summary>Configuration <span class="count">26</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html" aria-current="page">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -56,7 +56,10 @@
 <li><strong>Location:</strong> <code>&lt;models dir&gt;/direct-load.json</code> (the folder given to <code>nexus-runtime serve --models-dir</code>).</li>
 <li><strong>Format:</strong> JSON object; unknown keys are refused (<code>deny_unknown_fields</code>); at most 64 KiB.</li>
 <li><strong>Written by:</strong> <code>POST /v1/nexus/direct-load</code> (management token, local origin), which the desktop calls from
-Chat (Model files switch) and Runtime › Model formats. Written to a temporary file, then renamed.</li>
+Chat (Model files switch) and Runtime › Model formats. The desktop first asks and lists every value that changes, each
+new folder, and whether the check of Ollama files is switched off. Written to a temporary file, then renamed.</li>
+<li><strong>Read by:</strong> <code>GET /v1/nexus/direct-load</code>. It answers the full folder paths, so it needs the management token when one is
+set, and it refuses other web pages (CWE-200, CWE-306).</li>
 <li><strong>Load order (later wins):</strong> built-in defaults → <code>NEXUS_DIRECT_LOAD</code>, <code>NEXUS_DIRECT_TRANSCODE</code>,
 <code>NEXUS_DIRECT_MAX_RAM_MB</code> → this file (read when the server starts) → <code>POST /v1/nexus/direct-load</code> (applies at once).
 The CLI (<code>nexus-runtime run</code>) uses defaults and the environment only.</li>
@@ -139,6 +142,15 @@ the server restarts. A malformed file is reported on stderr and ignored (default
 <td>NFL-6 identity of GGUF / safetensors models. <code>digest</code>: the files' SHA-256, computed on the first load and cached in <code>&lt;models_dir&gt;/.direct-digests.json</code> by size + modification time, recorded as the model's source digest (stable base id for adapters, shown by <code>/api/show</code>). <code>verify</code>: every load re-reads the files and compares them with the pin <code>&lt;model file&gt;.sha256</code> (<code>sha256sum</code> output or a bare digest); no pin or a mismatch refuses the load.</td>
 <td><code>verify</code> is the integrity control (NIST SI-7, fail closed); <code>digest</code> only identifies (its cache trusts size + mtime). Both read the whole model once per load (<code>verify</code>) or per file change (<code>digest</code>).</td>
 </tr>
+<tr>
+<td><code>extra_dirs</code></td>
+<td>array of strings</td>
+<td><code>[]</code></td>
+<td>at most 8 absolute folders on this computer, without <code>..</code>; no network folders</td>
+<td>no</td>
+<td>More folders with models. Their models are listed as <code>dir--&lt;name&gt;</code>. Folders from <code>NEXUS_DIRECT_DIRS</code> count first; both together at most 8. A folder that does not exist is skipped. A network folder (<code>\\host\share</code>, <code>//host/share</code>) is refused; one that is already in the file is ignored with a warning.</td>
+<td>Adds folders whose model files the server may open. Every entry must resolve inside its own folder (CWE-22, CWE-59). On Windows, opening a network folder can send this user's sign-in data to that computer, which is why none is accepted (CWE-918). Name only folders that other users cannot write to.</td>
+</tr>
 </tbody>
 </table></div>
 <p>No key holds a secret. The management token is never stored here (<code>NEXUS_MANAGEMENT_TOKEN</code>).</p>
@@ -168,6 +180,10 @@ the server restarts. A malformed file is reported on stderr and ignored (default
 <td><code>off</code>, <code>digest</code> or <code>verify</code> (NFL-6); an invalid value is ignored with a warning.</td>
 </tr>
 <tr>
+<td><code>NEXUS_DIRECT_DIRS</code></td>
+<td>Up to 8 more model folders (<code>:</code> between them on Linux and macOS, <code>;</code> on Windows); added to <code>extra_dirs</code>. A network folder named here is used, so name only one that you trust.</td>
+</tr>
+<tr>
 <td><code>OLLAMA_MODELS</code>, <code>LMSTUDIO_MODELS</code></td>
 <td>Where the Ollama and LM Studio models are (existing variables, read by the listings).</td>
 </tr>
@@ -181,7 +197,8 @@ the server restarts. A malformed file is reported on stderr and ignored (default
   <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;lmstudio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;verify_ollama_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;identity&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;digest&quot;</span>
+  <span class="hljs-attr">&quot;identity&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;digest&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;extra_dirs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;/data/models&quot;</span><span class="hljs-punctuation">]</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
 <ul>
 <li><code>enabled</code>: direct loading on.</li>
@@ -191,6 +208,7 @@ types have no kernel.</li>
 <li><code>ollama</code> / <code>lmstudio</code>: list Ollama models, not LM Studio ones.</li>
 <li><code>verify_ollama_digest</code>: check each Ollama file before it is used.</li>
 <li><code>identity</code>: fingerprint GGUF / safetensors models once and remember the sha256 until the file changes.</li>
+<li><code>extra_dirs</code>: also list the models in <code>/data/models</code>, as <code>dir--&lt;name&gt;</code>.</li>
 </ul>
 
 </article>

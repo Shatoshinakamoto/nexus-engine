@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -197,7 +197,7 @@ Windows (AVX2 path, probe time in the log).</li>
 chat to <code>/v1/chat/completions</code> mid-sweep, and read <code>qos::stats()</code> yield latency from the test log
 (<code>cargo test --release -p nexus-runtime --test fourth_mode_cap_contracts cap424 -- --nocapture</code> too).</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
-the process working set in Task Manager before and after (the log shows &quot;CAP-421 idle suspension&quot;);
+the process working set in Task Manager before and after (the log shows &quot;idle suspension&quot;);
 then send a chat and note the first-token time.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to <code>/v1/nexus/slices/configure</code> and
 check the <code>x-nexus-ram-ceiling</code> header against Task Manager's available memory; then start a real sweep

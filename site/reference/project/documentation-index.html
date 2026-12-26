@@ -32,7 +32,7 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
@@ -216,7 +216,7 @@
 </tr>
 <tr>
 <td><a href="../track2/fourth-mode-safeguards-architecture.html"><code>docs/track2/fourth-mode-safeguards-architecture.md</code></a></td>
-<td>Fourth Mode Configurable Domain Safeguards architecture: 12 toggleable domain safeguards (incl. Authorized Pentest Lab Mode + scope allow-lists) with plain-English summaries, descriptions &amp; ON/OFF examples, 1 locked runtime core (<code>configurable: false</code>), 4 open-source presets, and <code>/v1/nexus/safeguards*</code> endpoints.</td>
+<td>Runtime safeguards: which of the 24 entries the runtime acts on (12), which rules are recorded only (11) and what is built in (1); Strict Offline Mode, the 4 profiles and the <code>/v1/nexus/safeguards*</code> endpoints.</td>
 </tr>
 <tr>
 <td><a href="../track2/unified-nxm-format-consolidation-plan.html"><code>docs/track2/unified-nxm-format-consolidation-plan.md</code></a></td>
@@ -376,7 +376,7 @@
 </tr>
 <tr>
 <td><a href="../features/building-from-existing-models.html"><code>docs/features/building-from-existing-models.md</code></a></td>
-<td>Canonical glossary and lane map for NEXUS model-building verbs (<code>MBT-11</code>: Convert, Merge, Grow, Bundle <code>.nxm</code>, Train, Distil, Self-train, Combine updates, Passive).</td>
+<td>Word list for model building (<code>MBT-11</code>): what Convert, Merge, Grow, Bundle <code>.nxm</code>, Train, Distil, Combine updates, Passive and Self-train do, with the desktop step, HTTP route and command of each.</td>
 </tr>
 <tr>
 <td><a href="../features/chat-template-fidelity.html"><code>docs/features/chat-template-fidelity.md</code></a></td>
@@ -396,11 +396,11 @@
 </tr>
 <tr>
 <td><a href="../features/lan-tofu-pinning.html"><code>docs/features/lan-tofu-pinning.md</code></a></td>
-<td>LAN peer Ed25519 key pinning / trust-on-first-use (roadmap P02, audit #8): SSH-known_hosts-style pin store, fail-closed on key change (CWE-295/322/345), size/ref-bounded JSON, symlink-refused 0600 atomic persistence.</td>
+<td>LAN peer Ed25519 key pinning / trust-on-first-use (roadmap P02, audit #8): SSH-known_hosts-style pin store, fail-closed on key change (CWE-295/322/345), size/ref-bounded JSON, symlink-refused 0600 atomic persistence. A library with tests; no program uses it yet.</td>
 </tr>
 <tr>
 <td><a href="../features/lan-discovery-wiring.html"><code>docs/features/lan-discovery-wiring.md</code></a></td>
-<td>LAN discovery wired end to end (roadmap P02): mDNS/DNS-SD announce + browse on the hardened <code>discovery::lan_socket</code>, pinning discovered peers' keys via TOFU; untrusted-multicast receive path is source/size/rate-guarded (CWE-400/770) and a key change fails closed (CWE-295/345).</td>
+<td>LAN discovery by mDNS/DNS-SD (roadmap P02), a library with tests that no program uses yet: announce + browse on the hardened <code>discovery::lan_socket</code>, pinning discovered peers' keys via TOFU; untrusted-multicast receive path is source/size/rate-guarded (CWE-400/770) and a key change fails closed (CWE-295/345).</td>
 </tr>
 <tr>
 <td><a href="../features/quantization-drift-bounds.html"><code>docs/features/quantization-drift-bounds.md</code></a></td>
@@ -1187,7 +1187,8 @@
 <hr>
 <p>| <a href="../security/gpu-safety-rules.html"><code>docs/security/gpu-safety-rules.md</code></a> | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared <code>gpu_safety</code> helpers, bounded jobs and waits, one job at a time. |
 | <a href="../security/fuzzing.html"><code>docs/security/fuzzing.md</code></a> | Fuzz targets and the hostile-file corpus for every <code>nexus-detect</code> parser (<code>UNX-SEC-02</code>) and for <code>.nxu</code> updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI <code>fuzz</code> job and how to run and extend the corpus. |
-| <a href="../security/audit-2026-12-05.html"><code>docs/security/audit-2026-12-05.md</code></a> | Security and source audit of 2026-12-05: scanners run, findings AUD-NEX-01..05 (DNS-rebinding guard fixed), open checklist. |</p>
+| <a href="../security/audit-2026-12-05.html"><code>docs/security/audit-2026-12-05.md</code></a> | Security and source audit of 2026-12-05: scanners run, findings AUD-NEX-01..05 (DNS-rebinding guard fixed), open checklist. |
+| <a href="../security/runtime-flags-settings-inventory.html"><code>docs/security/runtime-flags-settings-inventory.md</code></a> | List of the <code>nexus-runtime</code> environment variables and <code>serve</code> flags: which ones the desktop can set and which ones exist only as a variable or a flag (<code>CCR-2</code>). |</p>
 <h2 id="2-exported-architecture--roadmap-specifications-docsspecs">2. Exported Architecture &amp; Roadmap Specifications (<code>docs/specs/</code>)</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -1347,7 +1348,7 @@
 </tr>
 <tr>
 <td><a href="../features/held-tool-calls.html"><code>docs/features/held-tool-calls.md</code></a></td>
-<td>Held tool calls (NTI-86, 2026-12-12): per-tool &quot;Ask me first&quot; for MCP gateway tools; Activity › Held tool calls lists them with whole arguments; approve only with Run once in the native dialog; approver token kept in the shell; destructive tools callable only while they ask.</td>
+<td>Held tool calls (NTI-86, 2026-12-12): per-tool &quot;Ask me first&quot; for MCP gateway tools; Activity › Held tool calls lists them with whole arguments; approve only with Run once in the native dialog; approver token kept in the shell and sent only to services the app started; destructive tools callable only while they ask.</td>
 </tr>
 <tr>
 <td><a href="../features/lmstudio-api.html"><code>docs/features/lmstudio-api.md</code></a></td>
@@ -1392,6 +1393,10 @@
 <tr>
 <td><a href="../features/develop-tab.html"><code>docs/features/develop-tab.md</code></a></td>
 <td>NEXUS Desktop Develop tab (Experimental): threads, agents &amp; swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: <a href="../roadmap/develop-tab-and-nexus-cli-plan.html"><code>roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</code></a>.</td>
+</tr>
+<tr>
+<td><a href="../features/develop-teams.html"><code>docs/features/develop-teams.md</code></a></td>
+<td>Develop › Teams (Experimental): one page with a project's main chat and its subthreads, who works, waits or is finished, and a merge chat that opens with the files the finished chats proposed.</td>
 </tr>
 <tr>
 <td><a href="../features/develop-converge.html"><code>docs/features/develop-converge.md</code></a></td>
@@ -1467,7 +1472,7 @@
 </tr>
 <tr>
 <td><a href="../features/workflow-v1-runtime.html"><code>docs/features/workflow-v1-runtime.md</code></a></td>
-<td>Durable <code>workflow-v1</code> DAG contract, principal/tenant authorization, transactional attempt/lease ledger, and gateway dispatch routes (<code>WFR-1</code>..<code>WFR-6</code>).</td>
+<td><code>workflow-v1</code> job records in <code>nexus-proxy</code>: strict contract, tasks, leases, files, approvals, verdicts and events, with a right per caller. NEXUS does not run the tasks; workers are your own programs (<code>WFR-1</code>..<code>WFR-9</code>).</td>
 </tr>
 <tr>
 <td><a href="../features/unx-tag-routes.html"><code>docs/features/unx-tag-routes.md</code></a></td>
