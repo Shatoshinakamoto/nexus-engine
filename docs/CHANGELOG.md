@@ -1,3 +1,32 @@
+## 2026-12-26 - Plain-text sheets in results, settings, reports, the agent and the Develop tab (OMS-E2 to OMS-E10)
+
+### Added
+- **Result sheets.** `nexus-bench sheet` ([page](commands/nexus-bench.md#sheet-results-that-anyone-can-recalculate)) writes signed
+  records as an `.nxs` sheet with targets; `history_test.py run --repeat N --target-seconds X` ([page](commands/history-test.md))
+  writes `results/summary.nxs`. `nexus-sheet print` recalculates every mean and standard error.
+- **Reports.** `nexus-sheet render` ([page](commands/nexus-sheet.md)) fills Markdown templates from sheets; `--check` finds a stale
+  page. First page: [the speed predictor against measured runs](reports/fit-predictor-measured.md).
+- **Checkers.** `nexus check` ([page](features/file-checkers.md)), and the `nexus` agent cannot finish while a structured
+  file it wrote has a problem.
+- **Sheets panel** in Develop › Quality ([page](features/nxs-sheets.md#the-sheets-panel)): inputs can be edited, formulas are
+  read-only and show what they read; saving asks in the native dialog.
+- **Golden outputs** of `nexus-sheet print`, `nexus-bench block` and `nexus explain`: `scripts/cli_golden.py`
+  ([page](commands/cli-golden.md)), also in CI.
+- **Dated catalogs.** `nexus-catalog lists` and `update` ([page](commands/nexus-catalog.md)); the shipped lists are compiled in.
+- `nexus-sheet`: `--concise`, `--json`.
+
+### Changed
+- Seven size and time settings of the runtime and the proxy accept a unit (`24GiB`, `10min`) and refuse a value of another
+  kind ([table](configuration/environment-variables.md#sizes-and-times-with-units)). A bare number means what it meant before.
+- The MCP unit check of the proxy uses the same table of units and exact conversion: 0.1 s is 100 ms, not
+  100.00000000000001.
+- Imported benchmark scores, the provider list on the Connections page and `nexus-catalog search` say the day the data was
+  taken.
+- Debug builds leave out the debug information of outside crates: 1.97 GB instead of 2.98 GB and 126 s instead of 140 s for
+  `cargo build -p nexus-proxy` (one clean build each, 2026-12-26).
+
+Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md).
+
 ## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
 
 ### Added

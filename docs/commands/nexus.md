@@ -34,6 +34,7 @@ nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [op
 nexus run-code [FILE | -] [--block N] [--lang python|js|sh] [--sandbox on|auto|off] [--allow-net] [--timeout S] [--yes]  # NTI-64
 nexus schedule add|list|log|pause|resume|rm|run-due|loop ...                           # NTI-63
 nexus usage [--days N] [--prices FILE] [--local-free]                                  # NTI-20
+nexus check FILE... [--json] | --list                    # OMS-E6 structured files
 nexus explain [BASE..HEAD | BASE | --diff FILE|- [--message FILE]] [--folder DIR] [--json] [-o FILE]  # NTI-108
 nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR]... [--sample N] [--test-timeout S]  # NTI-108 prove
 nexus explain [RANGE] --summarize --model M [--endpoint URL] [--no-changes]  # NTI-135 plain-English summaries
@@ -309,6 +310,26 @@ nexus pack . --include "crates/**/*.rs" --signatures \
   --max-tokens 120000 --exclude "**/tests/**" -o api.md         # advanced
 nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
   --max-tokens 30000 -o fits-qwen.md                            # exact counts for one model (NTI-73)
+```
+
+## `nexus check` (OMS-E6)
+
+`nexus check FILE...` checks structured files with the same [checkers](../features/file-checkers.md) that the agent has to
+pass, and prints every problem with its line and what to write instead. It only reads the named files (at most 1,000,
+4 MiB each); it never runs or changes them and uses no network. No special rights are needed.
+
+| Option | Meaning |
+|---|---|
+| `--json` | One JSON object ([`nxs-checkers-v1`](../files/checker-results.md)) instead of text |
+| `--list` | The checkers and what each covers; takes no files |
+| `--help` | Usage |
+
+Exit codes: `0` clean, `1` a file has problems or could not be read, `2` wrong usage. A file that no checker covers is
+named on the error stream and does not fail the check.
+
+```sh
+nexus check results.nxs
+nexus check --json registry/*.json | python3 -m json.tool
 ```
 
 ## `nexus explain` (NTI-108)

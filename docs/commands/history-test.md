@@ -58,13 +58,17 @@ Options of `run` and `add`:
 | `--max-file-mb` | number, default 50 | Largest stored file. A longer log keeps its first and last part and the checksum of the original; other files are left out and listed. |
 | `--max-run-mb` | number, default 200 | Largest stored run. Further files are left out and listed. |
 
-Only `run`: `--cwd DIR` (folder to run in, default the current one), `--timeout SECONDS` (default 3600; the command is stopped and the exit code recorded as 124), `--strict` (exit 1 when the recorded command failed, for use in scripts), `--verdict` (override; default from the exit code).
+Only `run`: `--cwd DIR` (folder to run in, default the current one), `--timeout SECONDS` (default 3600; the command is stopped and the exit code recorded as 124), `--repeat N` (1 to 100, default 1: run the command N times; the verdict is `pass` only when every run passed), `--target-seconds X` (adds a check that each run finished within X seconds), `--strict` (exit 1 when the recorded command failed, for use in scripts), `--verdict` (override; default from the exit code).
 
 Only `add`: `--verdict pass|fail|partial|invalid` (required; `invalid` needs `--reason`), `--when 2026-11-11T08:45:00Z` (start of the run in UTC, default now), `--duration SECONDS`, `--command-text TEXT` (the commands that were run), `--source-path TEXT` (where the logs were collected from).
 
 `verify`: `--base REF` (Git ref, for example `origin/main`: fail when a file of a run that exists there was changed or deleted; `NOTES.md` and `INVALID.md` may be added or extended), `--no-gitleaks` (skip gitleaks even when installed), `--quiet` (print problems only).
 
 **Security of the options.** `run` executes the command you pass: only wrap commands you would run anyway. `--redact`, the text options and the copied files are scrubbed, but redaction is best effort (see below). `--max-file-mb` and `--max-run-mb` above the defaults put large files into Git history for good. `--no-gitleaks` removes a check; the built-in scan still runs. There is no option that turns redaction or the copy rules off.
+
+**Timed runs as a sheet (row OMS-E2).** `run` writes `results/summary.nxs` with the raw seconds and exit code of every
+repeat. `nexus-sheet print results/summary.nxs --concise` calculates mean and standard error (`12.80(71) s`), how many
+passed and how many met the target, so the numbers in `RUN.md` can be checked by anyone.
 
 ## Environment, exit codes, output
 
@@ -125,4 +129,4 @@ python3 scripts/history_test.py index
 
 ## Tests
 
-`python3 -I scripts/test_history_test.py` (20 tests): test counts read from unittest, Node test runner, `cargo test` and `go test` logs, redaction and what must stay readable, copy rules (symlinks, names, secret-looking files, weights, limits), checksum and chain checks, index generation and formula guard, notes and the invalid mark, the wrapped command. Evidence: see the `history-test` runs in [HistoryTest/README.md](../../HistoryTest/README.md).
+`python3 -I scripts/test_history_test.py` (23 tests): test counts read from unittest, Node test runner, `cargo test` and `go test` logs, redaction and what must stay readable, copy rules (symlinks, names, secret-looking files, weights, limits), checksum and chain checks, index generation and formula guard, notes and the invalid mark, the wrapped command. Evidence: see the `history-test` runs in [HistoryTest/README.md](../../HistoryTest/README.md).

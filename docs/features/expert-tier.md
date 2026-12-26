@@ -108,7 +108,7 @@ cargo run --release -p nexus-runtime --example bsl9_tier_replay -- \
 | Variable | Default | Allowed | Meaning |
 |---|---|---|---|
 | `NEXUS_EXPERT_TIER` | off | `1`/`on`/`true` | Turns the tier on |
-| `NEXUS_EXPERT_TIER_MB` | a quarter of RAM | 64..=16,777,216 | Expert bytes kept across all MoE layers |
+| `NEXUS_EXPERT_TIER_MB` | a quarter of RAM | 64..=16,777,216 MiB, or a size with its unit (`8GiB`) | Expert bytes kept across all MoE layers |
 | `NEXUS_EXPERT_TIER_PROMOTE` | 1 | 1..=1000 | Uses that earn a place (Basalt: 12) |
 | `NEXUS_EXPERT_TIER_HALF_LIFE` | 32 | 0..=1,000,000 (0 = never) | Routing steps per halving (Basalt: 128) |
 | `NEXUS_EXPERT_TIER_RELEASE` | `cold` | `cold`, `0`/`off` | Hand back pages outside the tier, or count only |
@@ -133,7 +133,7 @@ std and `serde_json` (already in the workspace). No new crates; nothing to CVE-c
 | Message | Fix |
 |---|---|
 | `NEXUS_EXPERT_TIER ignored: DRV-5 hot copies or NNS-9 elastic precision are on` | Turn off `NEXUS_HOT_EXPERT_CACHE` / `NEXUS_NNS_ELASTIC` |
-| `NEXUS_EXPERT_TIER ignored: NEXUS_EXPERT_TIER_MB must be 64..=16777216` | Use a whole number of MiB in range |
+| `NEXUS_EXPERT_TIER ignored: NEXUS_EXPERT_TIER_MB must be a size of 64..=16777216 MiB` | Use a whole number of MiB in range, or a size such as `8GiB` |
 | `NEXUS_EXPERT_TRACE ignored: the file could not be created` | The file must not exist yet; pick a new name |
 | `NEXUS_EXPERT_PROFILE ignored: profile format must be nexus-expert-profile-v1` | Rebuild the profile with `bsl10_profile.py` |
 | `expert tier on: 0 places` | The model has no per-expert tensors, or the budget is smaller than one expert per layer |

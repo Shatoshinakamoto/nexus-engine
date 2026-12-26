@@ -81,6 +81,8 @@ pub mod develop;
 // NTI-82: Develop board "Converge" (compare the attached folder with acceptance lines, add what is left).
 pub mod agent_auto;
 pub mod agent_cli;
+// OMS-E6: checkers for structured files (`.nxs`, JSON, YAML, sweep settings): the agent's DONE gate and `nexus check`.
+pub mod checkers;
 pub mod agent_media;
 pub mod agent_stream;
 pub mod agent_tools;

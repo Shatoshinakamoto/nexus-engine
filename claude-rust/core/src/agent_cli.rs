@@ -517,6 +517,8 @@ pub struct AgentReport {
     pub finished: bool,
     pub summary: String,
     pub files_written: Vec<String>,
+    /// OMS-E6: structured files that already had a problem before the model first changed them.
+    pub broken_before: Vec<String>,
     pub edits_applied: usize,
     pub commands_run: usize,
     pub commands_passed: usize,
@@ -551,6 +553,7 @@ impl AgentReport {
             finished: v.get("finished").and_then(Value::as_bool).unwrap_or(false),
             summary: v.get("summary").and_then(Value::as_str).unwrap_or("").chars().take(500).collect(),
             files_written: list("filesWritten"),
+            broken_before: list("brokenBefore"),
             edits_applied: n("/editsApplied") as usize,
             commands_run: n("/commandsRun") as usize,
             commands_passed: n("/commandsPassed") as usize,
@@ -573,7 +576,7 @@ impl AgentReport {
     pub fn to_json(&self) -> Value {
         let mut v = json!({
             "finished": self.finished, "summary": self.summary, "steps": self.steps,
-            "filesWritten": self.files_written, "editsApplied": self.edits_applied,
+            "filesWritten": self.files_written, "brokenBefore": self.broken_before, "editsApplied": self.edits_applied,
             "commandsRun": self.commands_run, "commandsPassed": self.commands_passed,
             "refused": self.refused, "todos": self.todos, "checksRun": self.checks_run, "toolCalls": self.tool_calls,
             "receipt": {"modelCalls": self.model_calls, "promptChars": self.prompt_chars, "answerChars": self.answer_chars,
@@ -1229,6 +1232,39 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
     }
 }
 
+/// OMS-E6: checks the structured files the model wrote in this run (crate::checkers). Each one with a problem adds a
+/// result that names every problem; returns how many files have one. A file that was already broken before the model
+/// first touched it is left out: repairing it may not be the task.
+/// Security: files are opened through [`inside`], so a link put there by a command is not followed (CWE-59).
+fn written_files_clean(root: &Path, rep: &AgentReport, only: Option<&[String]>, results: &mut Vec<String>) -> usize {
+    let mut bad = 0;
+    for rel in rep.files_written.iter().filter(|f| only.is_none_or(|o| o.contains(f)) && !rep.broken_before.contains(f)) {
+        let Ok((_, abs)) = inside(root, rel) else { continue };
+        // A file the model removed again, or one no checker covers, has nothing to say.
+        let Ok(Some(problems)) = crate::checkers::check_file(&abs) else { continue };
+        if !problems.is_empty() {
+            bad += 1;
+            let list: Vec<String> = problems.iter().take(8).map(|p| format!("{rel}:{}", p.text())).collect();
+            let more = problems.len().saturating_sub(8);
+            let more = if more > 0 { format!("\n(and {more} more)") } else { String::new() };
+            results.push(format!("{rel} has {} problem(s), fix them before DONE\n{}{more}", problems.len(), list.join("\n")));
+        }
+    }
+    bad
+}
+
+/// The files an answer is about to change that have a problem already (see [`written_files_clean`]).
+fn note_broken_before(root: &Path, answer: &str, rep: &mut AgentReport) {
+    let answer = normalize_blocks(answer);
+    let names = work_loop::parse_files(&answer).into_iter().map(|(p, _)| p).chain(work_loop::parse_edits(&answer).into_iter().map(|(p, _, _)| p));
+    for p in names {
+        let Ok((rel, abs)) = inside(root, &p) else { continue };
+        if !rep.files_written.contains(&rel) && !rep.broken_before.contains(&rel) && matches!(crate::checkers::check_file(&abs), Ok(Some(v)) if !v.is_empty()) {
+            rep.broken_before.push(rel);
+        }
+    }
+}
+
 /// NTI-52: on DONE, checks the challenge is unchanged, then runs EVERY checker and records each verdict.
 /// Ok(true) = all passed; Ok(false) = at least one failed (the model gets each failing checker's output);
 /// Err = the challenge or a frozen file changed, which ends the run as refused (fail closed).
@@ -1598,12 +1634,23 @@ pub fn run_state_tools(
             // SECURITY: control characters stripped before the model's text reaches the terminal (CWE-150).
             let _ = writeln!(log, "--- model, step {} ---\n{}\n---", rep.steps, develop::tail_text(answer.as_bytes(), 8 * 1024));
         }
+        note_broken_before(&root, &answer, rep);
         let mut results = apply_changes(&root, &answer, spec, approver, rep);
         // CLI-4: what the person typed into this answer stays in the record the model sees next time.
         for n in model.take_notes() {
             results.insert(0, format!("the person added while you answered ({n})"));
         }
         let action = parse_action(&answer);
+        // OMS-E6: a broken sheet, JSON, YAML or settings file is reported in the step that wrote it, and DONE looks at
+        // every such file of the run once more (a command may have changed one).
+        let done = matches!(action, Some(Action::Done { .. }));
+        let touched: Vec<String> = work_loop::parse_files(&answer)
+            .into_iter()
+            .map(|(p, _)| p)
+            .chain(work_loop::parse_edits(&answer).into_iter().map(|(p, _, _)| p))
+            .filter_map(|p| inside(&root, &p).ok().map(|(rel, _)| rel))
+            .collect();
+        let broken_files = written_files_clean(&root, rep, if done { None } else { Some(&touched) }, &mut results);
         // NTI-52: the challenge gate runs on DONE, after the person's own --check passed (or when there is none).
         let challenge_ok = match (&action, &spec.challenge) {
             (Some(Action::Done { .. }), Some(_)) if spec.check.is_empty() || check_passes(&root, spec, rep, &mut results) => {
@@ -1656,6 +1703,9 @@ pub fn run_state_tools(
                 Some(tb) => tb.reroute(query),
             },
             Some(Action::Todo { .. }) => Err("TODO is for plan mode; do the work now: READ, change with FILE or EDIT, RUN".into()),
+            Some(Action::Done { .. }) if broken_files > 0 => {
+                Err("DONE refused: a file you wrote has problems (listed above); fix each one and try again".into())
+            }
             Some(Action::Done { .. }) if challenge_ok == Some(false) => {
                 Err("DONE refused: the person's check or a challenge checker failed (output above); fix it and try again".into())
             }
@@ -2116,6 +2166,30 @@ mod tests {
         run(&spec(&r, Mode::AutoEdit), &mut Script(vec!["FILE: run.sh\n```\necho b\n```\nFILE: new.txt\n```\nx\n```\nDONE: x".into()], vec![]), &mut a, None, &mut std::io::sink()).unwrap();
         assert_eq!(std::fs::metadata(r.join("run.sh")).unwrap().permissions().mode() & 0o777, 0o755);
         assert_eq!(std::fs::metadata(r.join("new.txt")).unwrap().permissions().mode() & 0o777, 0o644);
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    /// OMS-E6: DONE is refused while a structured file the model wrote is broken, and the model is told what to fix;
+    /// a file that was broken before is not the model's problem.
+    #[test]
+    fn done_waits_for_clean_structured_files() {
+        let r = tmp();
+        std::fs::write(r.join("old.json"), "{ \"a\": 1, }\n").unwrap();
+        let broken = "FILE: runs.nxs\n```\nconst T = 5ms + 3GB\n```\nDONE: written";
+        let fixed = "FILE: runs.nxs\n```\nconst T = 5ms + 3s\n```\nDONE: fixed";
+        let old = "FILE: old.json\n```\n{ \"a\": 2, }\n```\nLIST: .";
+        let mut m = Script(vec![old.into(), broken.into(), "DONE: really".into(), fixed.into()], vec![]);
+        let rep = run(&spec(&r, Mode::AutoEdit), &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert!(rep.finished, "{rep:?}");
+        assert_eq!(rep.summary, "fixed");
+        assert_eq!(rep.refused.iter().filter(|x| x.starts_with("DONE refused: a file you wrote")).count(), 2, "{:?}", rep.refused);
+        assert_eq!(rep.broken_before, ["old.json"]);
+        assert_eq!(AgentReport::from_json(&rep.to_json()).broken_before, ["old.json"]);
+        // The person's own test of the message: the place, the reason and the file.
+        let mut out = vec![];
+        std::fs::write(r.join("runs.nxs"), "const T = 5ms + 3GB\n").unwrap();
+        assert_eq!(written_files_clean(&r, &rep, None, &mut out), 1);
+        assert!(out[0].contains("runs.nxs:1:") && out[0].contains("Time and Data"), "{out:?}");
         let _ = std::fs::remove_dir_all(&r);
     }
 

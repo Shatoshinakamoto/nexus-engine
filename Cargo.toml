@@ -106,6 +106,7 @@ nexus-codescan = { path = "crates/nexus-codescan" }
 nexus-redact = { path = "crates/nexus-redact" }
 nexus-pq-sign = { path = "crates/nexus-pq-sign" }
 nexus-share = { path = "crates/nexus-share" }
+nexus-sheet = { path = "crates/nexus-sheet" }
 nexus-bench = { path = "crates/nexus-bench" }
 nexus-distil = { path = "crates/nexus-distil" }
 nexus-sitelearn = { path = "crates/nexus-sitelearn" }
@@ -228,3 +229,11 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.pairing]
 opt-level = 3
+
+# OMS-E10: third-party crates are built without debug information in dev and test builds. Measured 2026-12-26 on a
+# clean `cargo build -p nexus-proxy` (4 vCPU cloud VM): 2.98 GB -> 1.97 GB on disk (34 % less) and 140 s -> 126 s.
+# Our own crates keep full debug information. Lost: line numbers inside third-party frames of a backtrace; to get
+# them back for one session, run with `--config 'profile.dev.package."*".debug=true'`.
+# SECURITY: no effect on release builds or on any check: overflow checks and debug assertions stay on.
+[profile.dev.package."*"]
+debug = false

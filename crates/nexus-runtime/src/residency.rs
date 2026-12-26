@@ -79,10 +79,13 @@ impl ResidencyPolicy {
         let budget_bytes = match std::env::var("NEXUS_RESIDENCY_BUDGET_MB") {
             Err(_) => None,
             // SECURITY: range check (CWE-20); a bad value leaves the feature off, loudly.
-            Ok(v) => match v.trim().parse::<u64>() {
-                Ok(mb) if (64..=16_777_216).contains(&mb) => Some(mb << 20),
-                _ => {
-                    eprintln!("[nexus-runtime] NEXUS_RESIDENCY_BUDGET_MB must be 64..16777216; residency budget off");
+            // A bare number is MiB; `24GiB` is read with its unit and `24s` is refused (OMS-E4, CWE-1284).
+            Ok(v) => match nexus_sheet::quantity::whole(&v, "MiB", "MiB", 64, 16_777_216) {
+                Ok(mb) => Some(mb << 20),
+                Err(e) => {
+                    eprintln!(
+                        "[nexus-runtime] NEXUS_RESIDENCY_BUDGET_MB: {e}; residency budget off"
+                    );
                     None
                 }
             },

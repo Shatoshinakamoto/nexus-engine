@@ -53,6 +53,7 @@ fn usage() -> &'static str {
      \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
      \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
      \x20 nexus get TARGET [--quant NAME] [--list] [--yes]   search and download a model into the NEXUS library (nexus get --help)\n\
+     \x20 nexus check FILE... [--json]   check .nxs, JSON, YAML and NEXUS settings files (nexus check --help)\n\
      \x20 nexus explain [BASE..HEAD | --diff FILE] [--folder DIR] [--json] [-o FILE]   explain outline of a diff:\n\
      \x20                         checked / reached / assumed / unexplained per changed symbol (nexus explain --help)\n\
      \x20 nexus lean check --challenge FILE --solution FILE | nexus lean mcp   check Lean 4 proofs with the Lean kernel;\n\
@@ -1302,6 +1303,10 @@ fn main() -> ExitCode {
     // NTI-108: `nexus explain` handles its own --help, so it is dispatched before the agent's help check.
     if args.first().map(String::as_str) == Some("explain") {
         return explain_cmd(&args[1..]);
+    }
+    // OMS-E6: `nexus check FILE...` (structured files, the same checkers the agent has to pass); reads files only.
+    if args.first().map(String::as_str) == Some("check") {
+        return ExitCode::from(claude_rust_core::checkers::cli_main(&args[1..]));
     }
     // NTI-129: `nexus get TARGET` (search and download a model into the NEXUS library, like `lms get`); it handles
     // its own --help. The library lives under the home folder (claude_rust_core::model_get).

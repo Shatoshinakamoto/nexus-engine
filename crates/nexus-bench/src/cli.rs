@@ -24,6 +24,7 @@ pub const USAGE: &str = "usage:
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench sheet PATH... --out FILE [--model KEY] [--target ID=N[,ID=N]] [--require-pq]
   nexus-bench cite FILE [--require-pq]
   nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                     [--readme FILE --out FILE] [--require-pq]
@@ -69,7 +70,7 @@ pub const USAGE: &str = "usage:
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
-Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
+Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
 take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
 [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
@@ -155,6 +156,12 @@ pub const COMMANDS: &[Command] = &[
         1,
         MANY,
         &["--model", "--view", "--rounds", "--require-pq"],
+    ),
+    reading(
+        "sheet",
+        1,
+        MANY,
+        &["--out", "--model", "--target", "--require-pq"],
     ),
     reading("cite", 1, 1, &["--require-pq"]),
     reading(

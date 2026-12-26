@@ -134,6 +134,11 @@ jobs:
       - name: cargo build --release
         run: cargo build --release --workspace
 
+      # Plan OMS-E7: the reports of nexus-sheet and nexus-bench, byte for byte against tests/golden/cli. A wanted
+      # change is regenerated with `--write` and reviewed as a diff. Fixed command table, no shell, no network.
+      - name: Golden outputs of the command line tools (nexus-sheet, nexus-bench)
+        run: python3 -I scripts/cli_golden.py --bins target/release --only nexus-sheet --only nexus-bench
+
       - name: Stage runtime binaries
         shell: bash
         run: |
@@ -450,6 +455,10 @@ jobs:
       - name: Core crate tests and parity (claude-rust-core)
         working-directory: claude-rust
         run: cargo test --locked -p claude-rust-core
+
+      # Plan OMS-E7: the same check for `nexus explain`, with the program the tests above have just built.
+      - name: Golden outputs of the command line tools (nexus explain)
+        run: python3 -I scripts/cli_golden.py --bins claude-rust/target/debug --only nexus
 
   # Exercise the Windows shell and path semantics used by the validation runner.
   windows-build:

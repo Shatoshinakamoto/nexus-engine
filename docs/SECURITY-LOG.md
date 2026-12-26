@@ -1,3 +1,14 @@
+## 2026-12-26 — Settings of the wrong kind are refused, and a program cannot write a formula into a sheet by accident (OMS-E2 to OMS-E10)
+- **Type:** hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-1284 (quantity in input), CWE-94 / CWE-116 (formulas and table cells from outside text), CWE-22 (report includes), CWE-354 / CWE-1328 (dated catalog copies), CWE-636 (missing golden program), CWE-862 / CWE-367 (saving a sheet), CWE-400 / CWE-674 / CWE-776 (caps, YAML aliases); NIST SP 800-53 SI-7, SI-10, AC-3, CM-3
+- **Severity:** not scored; no reported vulnerability is fixed.
+- **Affected:** `crates/nexus-sheet`, `nexus-bench`, `nexus-detect` (`dated.rs`, `nexus-catalog`), `nexus-runtime` and `nexus-proxy` (settings), `claude-rust/core` (`checkers.rs`, `sheets_bridge.rs`, `agent_cli.rs`), `claude-ui` (Sheets panel), `scripts/{cli_golden,history_test}.py`, `.github/workflows/ci.yml`
+- **What changed:** (1) seven settings are read as a number with a unit; a wrong kind falls back to the documented default with a warning, or stops the program where that was the rule before. (2) Text from records and command lines enters a sheet only through one escaping function. (3) The desktop core has one new method, `sheets.calc`, that takes and returns text and cannot reach a file; saving stays with `workspace.apply`. (4) The agent must repair structured files that it broke. (5) Updated catalog copies are used only with a matching SHA-256 and a newer, real, past day.
+- **Why it is secure now:** a mistyped unit cannot silently become a limit a thousand times too large (SI-10); the window still cannot write without the native dialog and the hash of the reviewed version (AC-3, CM-3); old or changed catalog data is not used unnoticed (SI-7).
+- **Accepted risks:** the text of a sheet is trusted to be what its author meant: a checker finds broken files, not false numbers. The updated catalog copy is protected against damage, not against someone who can already write in the person's home folder.
+- **Dependencies:** no new crate in the root workspace. `claude-rust` now also locks `num-bigint` 0.4.8, `num-rational` 0.4.2, `num-integer` 0.1.47 and `num-traits` 0.2.19 (through `nexus-sheet`). OSV.dev asked 2026-12-26: no advisories for all four.
+- **Verification:** `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-26 — Projects leave and enter as a checked folder, and nothing in it is trusted (FQK-6, FQK-42)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-59 and CWE-73 (paths and links), CWE-367 (a file or record that changes after the check), CWE-400 (sizes and depth), CWE-20 (values), CWE-345 (claims about who wrote or approved something), CWE-200 (what leaves the computer), CWE-276 and CWE-377 (rights of the new folder), CWE-862 (person only); OWASP LLM01; NIST SP 800-53 AC-6, SI-7, SI-10, AU-2; OWASP ASVS 4.0.3 V5.1.3, V8, V12.1.1, V12.3.1

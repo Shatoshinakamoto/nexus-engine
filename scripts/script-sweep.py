@@ -41,6 +41,7 @@ def cases(tmp):
     yield ("unx-plan-check.py (missing folder)", [py, "scripts/unx-plan-check.py", str(Path(tmp) / "nope")], 2, 30)
     yield ("unx-plan-check.py (bad flag)", [py, "scripts/unx-plan-check.py", "--bogus"], 2, 30)
     yield ("test_history_test.py", [py, "scripts/test_history_test.py"], 0, 300)
+    yield ("test_cli_golden.py", [py, "scripts/test_cli_golden.py"], 0, 60)
     yield ("history_test.py verify", [py, "scripts/history_test.py", "verify"], 0, 600)
     yield ("qa05-image-reproducibility.py", [py, "scripts/qa05-image-reproducibility.py"], 0, 120)
     yield ("qa11-recipe-reproducibility.py", [py, "scripts/qa11-recipe-reproducibility.py"], 0, 120)

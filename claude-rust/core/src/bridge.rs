@@ -739,6 +739,8 @@ impl Bridge {
             // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
+            // Sheets panel (plan OMS-E8): text in, text out; files go through workspace.read / workspace.apply.
+            "sheets.calc" => self.sheets_calc(&p).await,
             // Agents library (NTI-56): the imported roster, read-only data.
             "roster.get" => self.roster_get(&p).await,
             // A2A desktop entries (Develop › Agents & swarm › Outside agents): opt-in, the window acts as the person.
@@ -2169,6 +2171,9 @@ mod browse_bridge;
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]
 mod docs_bridge;
+// Sheets panel (plan OMS-E8); remove with its match arm to drop it.
+#[path = "sheets_bridge.rs"]
+mod sheets_bridge;
 #[path = "audit_bridge.rs"]
 mod audit_bridge;
 
@@ -5078,6 +5083,25 @@ mod tests {
         let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
         assert_eq!(r["passed"], false, "{r}");
         assert!(!marker.exists(), "sandboxed block wrote outside its folder");
+    }
+    #[tokio::test]
+    async fn sheets_calc_edits_text_and_saving_still_asks() {
+        let s = setup("bridge-sheets", vec![]);
+        let text = "sheet Runs\n\n| Tokens | Seconds | Rate |\n| --- | --- | --- |\n| 100 | 4 | * |\n\nRate := Tokens / Seconds\n";
+        let got = s.ok("sheets.calc", json!({"text": text})).await;
+        assert_eq!(got["ok"], true, "{got}");
+        assert_eq!(got["text"], text);
+        assert_eq!(got["book"]["sheets"][0]["rows"][0]["cells"][2]["value"], "25");
+        assert_eq!(got["book"]["sheets"][0]["columns"][2]["reads"], json!(["Runs.Tokens", "Runs.Seconds"]));
+        let edit = json!({"action": "setCell", "sheet": "Runs", "row": 0, "column": "Seconds", "value": "5"});
+        let got = s.ok("sheets.calc", json!({"text": text, "edit": edit})).await;
+        assert_eq!(got["book"]["sheets"][0]["rows"][0]["cells"][2]["value"], "20", "{got}");
+        // Missing text, formulas in a cell and oversized sheets are refused.
+        assert_eq!(code(&s.ok("sheets.calc", json!({})).await), "E_BAD_REQUEST");
+        let formula = json!({"action": "setCell", "sheet": "Runs", "row": 0, "column": "Seconds", "value": "=1"});
+        assert_eq!(code(&s.ok("sheets.calc", json!({"text": text, "edit": formula})).await), "E_BAD_REQUEST");
+        let big = "/".repeat(crate::workspace::MAX_READ_BYTES + 1);
+        assert_eq!(code(&s.ok("sheets.calc", json!({"text": big})).await), "E_BAD_REQUEST");
     }
     #[tokio::test]
     async fn docs_get_and_act_use_attached_folders_and_opt_in() {

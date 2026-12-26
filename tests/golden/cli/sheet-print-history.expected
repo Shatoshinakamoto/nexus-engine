@@ -1,0 +1,17 @@
+sheet Runs
+
+| Run | Seconds | Exit | Passed | InTime |
+| --- | ------- | ---- | ------ | ------ |
+| 1   | 12.3 s  | 0    | true   | true   |
+| 2   | 11.9 s  | 0    | true   | true   |
+| 3   | 14.2 s  | 1    | false  | false  |
+
+sheet Summary
+
+| Label    | Value       |
+| -------- | ----------- |
+| Duration | 12.80(71) s |
+| Passed   | 2           |
+| Runs     | 3           |
+| In time  | 2           |
+

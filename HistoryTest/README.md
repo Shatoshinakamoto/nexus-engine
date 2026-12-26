@@ -29,7 +29,7 @@ full rule set they point to.
 | `manifest.json` | The run facts in machine-readable form, the SHA-256 and size of every file in the folder, and the link to the run recorded before it |
 | `command.txt` | The exact commands that were run (names of environment variables only, never their values) |
 | `environment.md` | Machine type, OS, hardware, tool versions, model names, settings |
-| `results/` | Machine-readable results; `summary.txt` always has the verdict, counts, exit code and duration |
+| `results/` | Machine-readable results; `summary.txt` always has the verdict, counts, exit code and duration; `summary.nxs` has the seconds of every timed run (`nexus-sheet print` calculates the statistics) |
 | `logs/` | Full output and logs of the run (secrets and personal details blanked) |
 | `projects/input/` | The test project exactly as it was given to the test |
 | `projects/output/` | The finished project after the run |

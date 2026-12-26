@@ -106,6 +106,8 @@ export const BRIDGE_METHODS = [
   // Documenter panel (plan DOC-10, 2026-12-07).
   "docs.get",
   "docs.act",
+  // Sheets panel (plan OMS-E8): text in, text out.
+  "sheets.calc",
   "roster.get",
   // A2A desktop entries (Develop › Agents & swarm › Outside agents), opt-in, 2026-12-22.
   "a2a.list",

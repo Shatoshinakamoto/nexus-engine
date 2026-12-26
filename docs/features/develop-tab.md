@@ -55,7 +55,7 @@ It keeps, per project:
 - **Brainstorm & Research** notes side by side.
 - **Plan · Todos · Goals · Roadmap**: a FocusQueue-style queue ("Today's focus", "Rest of queue", "Review",
   "Blocked & triage") over a four-column split view, each item linked to the threads working on it.
-- **Checks**: commands that prove a goal is done, including your GitHub Actions steps run locally. Since 2026-12-07 Checks, Credits and Docs & summaries are sub-panels of the **Quality · Security · Speed** tab, next to the security, optimization and latency auditors ([quality hub](quality-hub.md)).
+- **Checks**: commands that prove a goal is done, including your GitHub Actions steps run locally. Since 2026-12-07 Checks, Credits, Docs & summaries and (2026-12-26) [Sheets](nxs-sheets.md#the-sheets-panel) are sub-panels of the **Quality · Security · Speed** tab, next to the security, optimization and latency auditors ([quality hub](quality-hub.md)).
 - **Credits**: a scan for borrowed code and ideas, AI review on a local model, and a CREDITS.md export.
 - **Compare with an upstream file** (Credits, DEV-12): paste a link to one file on GitHub, GitLab, Codeberg or Gitea;
   the app reads that host's robots.txt, fetches only that file (512 KiB at most) and finds copied code in the

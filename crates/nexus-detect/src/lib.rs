@@ -52,6 +52,7 @@ pub mod acquire;
 pub mod capability_status;
 pub mod catalog;
 pub mod compat;
+pub mod dated;
 pub mod dduf;
 pub mod fingerprint;
 pub mod folders;

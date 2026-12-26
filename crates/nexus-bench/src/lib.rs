@@ -39,6 +39,7 @@ pub mod review;
 pub mod review_trust;
 pub mod router_comparison;
 pub mod score;
+pub mod sheet;
 pub mod swarm;
 pub mod tally;
 pub mod vendor;

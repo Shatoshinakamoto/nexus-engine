@@ -410,22 +410,34 @@ pub fn env_overrides() -> Result<GrowthLimitOverrides, String> {
         );
     }
     if let Some(v) = read(ENV_MAX_STORAGE_GIB) {
-        o.max_storage_bytes = Some(
-            parse_cap(&v, |g| match gib_to_bytes(g)? {
-                0 => Err("use none to clear the cap"),
-                b => Ok(b),
-            })
-            .map_err(|e| format!("{ENV_MAX_STORAGE_GIB}: {e}"))?,
-        );
+        o.max_storage_bytes =
+            Some(storage_cap(&v).map_err(|e| format!("{ENV_MAX_STORAGE_GIB}: {e}"))?);
     }
     if let Some(v) = read(ENV_MIN_FREE_GIB) {
-        let g: f64 = v
-            .parse()
-            .map_err(|_| format!("{ENV_MIN_FREE_GIB}: not a number"))?;
         o.min_free_disk_bytes =
-            Some(gib_to_bytes(g).map_err(|e| format!("{ENV_MIN_FREE_GIB}: {e}"))?);
+            Some(size_setting(&v).map_err(|e| format!("{ENV_MIN_FREE_GIB}: {e}"))?);
     }
     Ok(o)
+}
+
+/// Reads a size setting: a bare number is GiB as before, `500MB` or `2TiB` is read with its unit (OMS-E4).
+///
+/// # Errors
+/// Not a size, or above the cap.
+/// SECURITY: a time or a rate where a size belongs is refused, never taken as GiB (CWE-1284).
+fn size_setting(v: &str) -> Result<u64, String> {
+    nexus_sheet::quantity::whole(v, "GiB", "B", 0, MAX_BYTES_CAP)
+}
+
+/// [`size_setting`] for a cap: `none` or `0` clears it.
+fn storage_cap(v: &str) -> Result<Option<u64>, String> {
+    if v.eq_ignore_ascii_case("none") || v == "0" {
+        return Ok(None);
+    }
+    match size_setting(v)? {
+        0 => Err("use none to clear the cap".into()),
+        b => Ok(Some(b)),
+    }
 }
 
 fn parse_cap(
@@ -585,6 +597,18 @@ mod tests {
             max_parameters: p,
             max_storage_bytes: s,
             min_free_disk_bytes: f,
+        }
+    }
+
+    #[test]
+    fn sizes_carry_their_unit_and_other_kinds_are_refused() {
+        assert_eq!(size_setting("10"), Ok(10 << 30));
+        assert_eq!(size_setting("500MB"), Ok(500_000_000));
+        assert_eq!(storage_cap("2TiB"), Ok(Some(2 << 40)));
+        assert_eq!(storage_cap("none"), Ok(None));
+        assert_eq!(storage_cap("0"), Ok(None));
+        for bad in ["10min", "10tok", "10GB/s", "-1", "lots", "0MB"] {
+            assert!(storage_cap(bad).is_err(), "{bad}");
         }
     }
 

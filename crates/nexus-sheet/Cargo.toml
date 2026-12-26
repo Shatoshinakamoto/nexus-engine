@@ -21,6 +21,8 @@ num-bigint = "=0.4.8"
 num-rational = { version = "=0.4.2", default-features = false, features = ["num-bigint", "std"] }
 num-traits = "=0.2.19"
 num-integer = "=0.1.47"
+# `print --json` for the desktop, the IDE and scripts (row OMS-E8). Bounded output of our own data.
+serde_json.workspace = true
 
 [[bin]]
 name = "nexus-sheet"

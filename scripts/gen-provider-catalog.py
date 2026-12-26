@@ -113,6 +113,9 @@ export interface ProviderPreset {{
   docs: string;
 }}
 
+/** The day this list was taken (plan OMS-E9); the page shows it. Refresh: docs/commands/gen-provider-catalog.md. */
+export const PROVIDERS_AS_OF = "{datetime.date.today().isoformat()}";
+
 /** Well-known providers, including every API-key provider 9router names that has an OpenAI-compatible API. */
 export const PROVIDERS_CURATED: ProviderPreset[] = [
 {ts(curated)},
