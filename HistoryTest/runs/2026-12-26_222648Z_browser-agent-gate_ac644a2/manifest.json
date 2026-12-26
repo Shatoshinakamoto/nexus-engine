@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a0d6e982a35d1ed3741603edb0be54ef1de4d039a386503add7a96b985b29b0",
+   "size": 1647
+  },
+  "command.txt": {
+   "sha256": "79ac5c6b4cfbb8b316417fb6ad0d14fbe6de19550a4fa0659a8a3edaf239aa17",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "1c226e2afdc696402ae72b378fbeed87e1c1efac6863083cf65624b3c2c01795",
+   "size": 137
+  },
+  "logs/dev5.log": {
+   "sha256": "e958af3611670d3f7e7bf26128d6447985c24f66da1607b4035bd533a04eb21c",
+   "size": 791
+  },
+  "results/summary.txt": {
+   "sha256": "b827cde9bf75959cbc0c6f303611870503f9c23755647f41801b8841175e7dc0",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "909b038a8b834d9bb0c0593bd55c721e31cd1ef7d44e7435aeb94019d2f8b5c0",
+  "run_id": "2026-12-26_222004Z_browser-agent-gate_565292a"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T22:26:48Z",
+  "commit": "ac644a268f538644961008ed0dcda2d4a4ef2ce7",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:26:48Z",
+  "dirty": false,
+  "duration_s": 380.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_222648Z_browser-agent-gate_ac644a2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser agent: the 'latest notice' task with the 7B after the date order (NTI-158): pass (development run)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

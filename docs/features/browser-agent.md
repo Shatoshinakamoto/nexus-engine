@@ -201,7 +201,8 @@ screen atlas (`nexus-embodb`), so a task it has done before costs fewer model ca
    atlas's hashed, digit-masked name of its caption. The host is stored as a hash too.
 2. **Steps that worked become edges.** After a model step whose outcome is `ok`, the step is recorded from the page
    before to the page after (click, open in a tab, select, scroll, back, switch tab, navigate; typing is recorded
-   without its text). `extract` and `done` do not move and are not recorded.
+   without its text; `extract` on the answer page since `NTI-133`). `done` is not recorded. A page opened by its
+   address is stored as the hash of the whole address, so `/careers` and `http://shop.test/careers` are one step.
 3. **A finished task remembers its answer page.** On `done`, the page the answer was given on is stored under the
    SHA-256 of the task text and start URL (`browse-routes.json`, at most 1,024 tasks).
 4. **A repeat walks the known route.** When the same task starts again, the agent plans the most reliable route in
@@ -209,7 +210,10 @@ screen atlas (`nexus-embodb`), so a task it has done before costs fewer model ca
    same `act` path as a model step (element re-check, risk classes, approvals, write gate, allow-list). It then
    checks that it landed on the page the atlas expected; if not, that edge's reliability drops and the model leads
    for the rest of the run. At the answer page the model is asked as usual; its history shows the replayed steps
-   (`... (replayed from memory, no model call)`).
+   (`... (replayed from memory, no model call)`). An address is replayed only when the current page links to it or this
+   run has seen it on the same site. When no known step starts on the start page, the
+   [site scout](#site-scout-reading-the-menus-first-nti-134) looks around first and finds such addresses again
+   (`NTI-133`; before, a remembered task switched the scout off and the second run took more steps than the first).
 5. **What is never replayed:** typed text (never stored), any form submit, purchase, log-in or download click, and
    an element that is not unique on the page. Those steps stay with the model and, where needed, the person.
 
@@ -220,7 +224,9 @@ wrong answer). Desktop runs (`NTI-78`) do not use the memory yet.
 Qwen2.5-7B-Instruct: 73 model calls in the first pass, 69 in the repeat (5.5% fewer; the gate asks for 30%), 6 of 10
 passed both times, 5 steps replayed. Most calls come from tasks the model fails (three ran to the 12-step budget),
 and a failed run teaches no route. On the six passed tasks the calls went from 33 to 30. The first step from the start
-page, `extract` and the answer still need the model. The memory stays opt-in; follow-up row `NTI-133`.
+page, `extract` and the answer still need the model. The memory stays opt-in.
+
+@@MEM
 
 ### Site scout: reading the menus first (`NTI-134`)
 
@@ -233,7 +239,7 @@ shop whose volunteers page sits behind More > Community, the 7B opened the start
 
 ```mermaid
 flowchart LR
-  S[start page] --> T[task words: 4+ letters, no stop words, stemmed]
+  S[start page] --> T[task words: 3+ letters, no stop words, stemmed]
   T --> Q{next link to read}
   Q -->|1. most task words in its caption| R[read page: GET only]
   Q -->|2. links under a page that names the task| R

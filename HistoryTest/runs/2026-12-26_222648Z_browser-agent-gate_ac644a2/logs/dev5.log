@@ -1,0 +1,14 @@
+
+running 1 test
+test gate_held_out_five_ten_tasks_with_a_local_model ... latest-notice: PASS in 5 steps, 380 s, stop done, answer Some("The latest notice is from 21 August: Clinic car park closed.")
+    1. navigate /clinic -> ok (opened http://shop.test:42521/clinic)
+    2. navigate http://shop.test:42521/clinic/notices -> ok (opened /clinic/notices)
+    3. extract -> ok (95 characters)
+    4. done "14 June: Summer opening" -> ok
+    5. done "The latest notice is from 21 August: Clinic car park closed." -> ok (last question: the task asks for the latest, cheapest or a similar one, so it was picked again from a list of all of them)
+gate: 1/1, 5 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 380.17s
+
+exit 0

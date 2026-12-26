@@ -2883,3 +2883,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_201125Z_site_5a5ac4f,2026-12-26T20:11:25Z,site,5a5ac4f,,cloud container,pass,5,0,0,"Whole engine site after the comparison with main of 26 December, 20:00 UTC"
 2026-12-26_210919Z_browser-agent-gate_fc83fa9,2026-12-26T21:09:19Z,browser-agent-gate,fc83fa9,,cloud container,pass,20,0,,"Browser agent, the 20-task gate with the 7B after NTI-157: 20 of 20"
 2026-12-26_212350Z_browser-agent_565292a,2026-12-26T21:23:50Z,browser-agent,565292a,,cloud container,pass,692,0,,Whole nexus-proxy suite with NTI-157 and NTI-158 on the newest main
+2026-12-26_222004Z_browser-agent-gate_565292a,2026-12-26T22:20:04Z,browser-agent-gate,565292a,,cloud container,fail,11,3,,"Route memory gate (NTI-133) with the 7B, stopped after 12 of 20 task runs: memory made repeated tasks longer"
+2026-12-26_222648Z_browser-agent-gate_ac644a2,2026-12-26T22:26:48Z,browser-agent-gate,ac644a2,,cloud container,pass,1,0,,Browser agent: the 'latest notice' task with the 7B after the date order (NTI-158): pass (development run)

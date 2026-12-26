@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "74309a085c7c81745ee45f7699076f19b5c84ef32a52b0af48e69ab56853f17b",
+   "size": 2392
+  },
+  "command.txt": {
+   "sha256": "8f7665ddb3c11619cad69678f023a4de2185f0011c3f6a045c3bd07d2b93b0a1",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "911223fb74a5ba93559fd4456847552131dec8a03629f5afce2c7d61a5358a11",
+   "size": 137
+  },
+  "logs/dev5.log": {
+   "sha256": "c0e890e8daf9e0a262a22648f74bacd391b0de86147c9acd6f823fb01a74d639",
+   "size": 959
+  },
+  "logs/mem-stopped.log": {
+   "sha256": "455dc579a0d5e54f610b21d42dd888a93e66f59037ccec4549f8f4370bfca446",
+   "size": 7848
+  },
+  "results/summary.txt": {
+   "sha256": "0f6a3f3c9a0517be297ef5658430d1d82dbb4522b89e4a8e07a60514582425ea",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd710ad345a39a1c21e1569da1f9210645a0a2b62e06b951708028040c0c6ea8",
+  "run_id": "2026-12-26_212350Z_browser-agent_565292a"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T22:20:04Z",
+  "commit": "565292a726c49b1087efbf8c64b0c16ed04da4d3",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:20:04Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_222004Z_browser-agent-gate_565292a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {
+   "logs/mem-stopped.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Route memory gate (NTI-133) with the 7B, stopped after 12 of 20 task runs: memory made repeated tasks longer",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

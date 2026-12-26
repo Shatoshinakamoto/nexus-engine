@@ -1,4 +1,4 @@
-## 2026-12-26 - Browser agent: large sites, lists over several pages and forms that were not sent (NTI-157, NTI-158)
+## 2026-12-26 - Browser agent: large sites, lists over several pages and forms that were not sent (NTI-157, NTI-158, NTI-133)
 
 ### Changed
 - The [site scout](features/browser-agent.md#site-scout-reading-the-menus-first-nti-134) lets the folders of a site take
@@ -9,6 +9,8 @@
   similar one is worked out again from the whole list, with its dates put in order (`NTI-158`).
 - The browser agent's model sees the text of closed page sections, and a click on a drop-down list tells it to use
   `select` (`NTI-158`).
+- Route memory (`nexus-browse --memory`): a page the agent opened by its address can be replayed on the next run, and a
+  remembered task no longer switches the site scout off (`NTI-133`).
 - "on" typed into a tick box ticks it. A repeated step on a filled form that was not sent names the form's button;
   sending still needs the person's yes.
 
