@@ -35,12 +35,10 @@ shows how guessing ahead works.
 
 ::::step Start the runtime with two places
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ./bin/nexus-runtime serve --models-dir ~/models --max-sessions 2
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 .\bin\nexus-runtime.exe serve --models-dir $HOME\models --max-sessions 2
 ```
 :::
@@ -52,8 +50,7 @@ You see the usual line `listening on http://127.0.0.1:11436`. Two answers can no
 In the second window:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 for n in 1 2 3 4 5; do
   curl -s http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
     "model": "qwen2.5-0.5b-instruct-q4_k_m", "max_tokens": 40, "temperature": 0,
@@ -62,8 +59,7 @@ done
 sleep 2; curl -s http://127.0.0.1:11436/api/ps
 wait
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "max_tokens": 40, "temperature": 0, "messages": [{"role": "user", "content": "Write one sentence about the sea."}]}'
 $jobs = 1..5 | ForEach-Object { Start-Job { Invoke-RestMethod http://127.0.0.1:11436/v1/chat/completions -Method Post -ContentType "application/json" -Body $using:body } }
 $jobs | Receive-Job -Wait | ForEach-Object { $_.choices[0].message.content }
@@ -95,12 +91,10 @@ There is no number for the waiting requests themselves. Here five were sent and 
 A short line is useful when a late answer is worth nothing. Stop the runtime with **Ctrl+C** and start it like this:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 NEXUS_BATCH_MAX_QUEUED=2 ./bin/nexus-runtime serve --models-dir ~/models --max-sessions 2
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $env:NEXUS_BATCH_MAX_QUEUED = "2"
 .\bin\nexus-runtime.exe serve --models-dir $HOME\models --max-sessions 2
 ```
@@ -122,12 +116,10 @@ Stop the runtime and start it again without the extra variable. The limit counts
 so do not ask a question first. In the second window, define a short helper. After that the lines are the same on every system:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ask() { curl -s "http://127.0.0.1:11436$1" -H "Content-Type: application/json" -d "$2"; echo; }
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 function ask($path, $body) { Invoke-RestMethod "http://127.0.0.1:11436$path" -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 9 -Compress }
 ```
 :::
@@ -208,12 +200,10 @@ Guessing runs only without batching and at temperature 0. Try it with one single
 model by itself, so you can stop the runtime first:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 NEXUS_SPECULATIVE=prompt-lookup ./bin/nexus-runtime run ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt "Repeat this list twice: red, green, blue." --max-tokens 40
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $env:NEXUS_SPECULATIVE = "prompt-lookup"
 .\bin\nexus-runtime.exe run $HOME\models\qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt "Repeat this list twice: red, green, blue." --max-tokens 40
 ```

@@ -58,15 +58,13 @@ start it again with the same command in the same folder.</li>
 </ul>
 <section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Ask in the OpenAI form<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
   &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}],
   &quot;max_tokens&quot;: 32,
   &quot;temperature&quot;: 0
 }&#x27;</span></code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;, &quot;max_tokens&quot;: 32, &quot;temperature&quot;: 0,
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;, &quot;max_tokens&quot;: 32, &quot;temperature&quot;: 0,
   &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}]}&#x27;</span>
 <span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/chat/completions <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-variable">$body</span> | <span class="hljs-built_in">ConvertTo-Json</span> <span class="hljs-literal">-Depth</span> <span class="hljs-number">5</span></code></pre></div>
 </div>

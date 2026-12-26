@@ -60,10 +60,8 @@ You save two text files.</p>
 shortens long chats, stores long tool results and offers tools. It is in the public download too. Leave the runtime
 open and use a second terminal:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-proxy --runtime-url http://127.0.0.1:11436</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-proxy</span>.exe <span class="hljs-literal">--runtime-url</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span></code></pre></div>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-proxy --runtime-url http://127.0.0.1:11436</code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-proxy</span>.exe <span class="hljs-literal">--runtime-url</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span></code></pre></div>
 </div>
 <p>From the source, <code>cargo build --release -p nexus-proxy --bin nexus-proxy</code> makes <code>./target/release/nexus-proxy</code>. It prints:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Starting nexus-proxy on 127.0.0.1:11435 -&gt; upstream http://127.0.0.1:11434 (mock_ollama: false)

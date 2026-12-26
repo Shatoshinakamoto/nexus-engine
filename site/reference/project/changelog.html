@@ -68,13 +68,16 @@ deleted, and the site check fails for a lab without a spec (<code>LAB_STRICT</co
 <a href="../files/site-lab-specs.html">files/site-lab-specs.md</a>).</li>
 <li><strong>All 19 tutorials and 12 examples</strong> are written again. Every step was run with a build of the current source on Linux and shows the
 real answer; a second reader ran them again. The list of pages that the page check had to skip is empty.</li>
-<li>16 more guides follow the code of 26 December. The pages about web addresses, tokens and the router follow the new check on who may call
+<li>16 more guides follow the code of 26 December, with the hand-off folder and the choice of an IDE (FQK-6, FQK-42). The pages about web addresses, tokens and the router follow the new check on who may call
 the local services (<a href="../features/local-request-gate.html">features/local-request-gate.md</a>), and the guide to distillation explains
 <a href="../features/lora-training-service.html">LoRA training on another computer</a>.</li>
 <li><code>site/tools/serve.mjs</code> does the slash step before the redirects, as the public host does, and a test follows every old
 address in <code>site/vercel.json</code> to a page.</li>
 <li><code>site/tools/capture.mjs</code> refuses an unknown option or entry, and an error reply no longer replaces a good recording. The recordings
-that the site shows are new (<a href="../commands/site-tools.html">commands/site-tools.md</a>).</li>
+that the site shows are new, from a runtime built from the main branch of 26 December, and <code>--commit</code> writes down which build answered
+(<a href="../commands/site-tools.html">commands/site-tools.md</a>).</li>
+<li>The page check refuses a <code>:::tabs</code> box whose samples have no title, and a line that begins with <code>@</code>. In 15 tutorials such a line stood on
+the page as text, and the tabs were called &quot;sh&quot; and &quot;powershell&quot; (<a href="../commands/site-check-pages.html">commands/site-check-pages.md</a>).</li>
 <li><code>site/tools/browse.mjs --live</code> opens one page every two seconds and stops after three refusals in a row
 (<a href="../commands/site-browse.html">commands/site-browse.md</a>).</li>
 </ul>
@@ -88,7 +91,8 @@ in it is a page and that every page has a title and a description. <code>site/ro
 <li>Example programs: <code>inject.sh</code> and <code>stream_chat.py</code> no longer send the question through a web proxy
 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">SECURITY-LOG.md</a>). An answer that breaks off is shown as an error in the chat page and in <code>stream_chat.py</code>. The
 console page no longer stops at an empty line of the stream. The sweep page sends the number of cycles that the mode
-<code>cycles</code> needs, and the router page offers the modes and the number of tools that the programs accept.</li>
+<code>cycles</code> needs, and the router page offers the modes and the number of tools that the programs accept. It also sends the
+management token to the two addresses of the proxy that ask for one.</li>
 </ul>
 <h2 id="2026-12-26---a-develop-project-can-be-written-as-a-hand-off-folder-and-read-back-fqk-6-fqk-42">2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)</h2>
 <h3 id="added-1">Added</h3>

@@ -25,9 +25,7 @@ chat page that shows the pieces as they come, has a **Stop** button, and tells y
 Add `"stream": true` to a normal question. `-N` makes `curl` show each piece at once:
 
 :::tabs
-@tab Linux or macOS
-
-```sh
+```sh title="Linux or macOS"
 curl -N http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
   "stream": true,
@@ -36,8 +34,7 @@ curl -N http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application
   "temperature": 0
 }'
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "stream": true, "max_tokens": 24, "temperature": 0,
   "messages": [{"role": "user", "content": "Name three primary colours, comma separated."}]}'
 $body | curl.exe -N http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d "@-"

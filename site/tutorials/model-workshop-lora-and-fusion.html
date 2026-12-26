@@ -94,8 +94,7 @@ like practising on a toy house. Do not expect a clever model at the end.</p>
 </div></section>
 <section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Write three building plans<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>A plan is a small text file that says which parts the new model gets. It needs full paths, so these lines put your folder in.</p>
-<div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
+<p>On Linux or macOS:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">S=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/stories260K.gguf&quot;</span>
 <span class="hljs-built_in">cat</span> &gt; experts.json &lt;&lt;<span class="hljs-string">END
 {&quot;method&quot;: &quot;moe&quot;, &quot;base&quot;: &quot;$S&quot;, &quot;experts&quot;: [&quot;$S&quot;, &quot;$S&quot;], &quot;experts_per_token&quot;: 2}
@@ -106,10 +105,8 @@ END</span>
 <span class="hljs-built_in">cat</span> &gt; deeper.json &lt;&lt;<span class="hljs-string">END
 {&quot;method&quot;: &quot;depth&quot;, &quot;base&quot;: &quot;$S&quot;, &quot;segments&quot;: [{&quot;model&quot;: &quot;$S&quot;, &quot;from&quot;: 0, &quot;to&quot;: 5}, {&quot;model&quot;: &quot;$S&quot;, &quot;from&quot;: 2, &quot;to&quot;: 5}]}
 END</span></code></pre></div>
-<p>@tab Windows
-Write the three files with the Notepad program, from the texts of the other tab. In place of <code>$S</code> write the full path with
+<p>On Windows write the three files with the Notepad program, from the texts above. In place of <code>$S</code> write the full path with
 forward slashes, such as <code>C:/nexus/stories260K.gguf</code>.</p>
-</div>
 <div class="table-wrap"><table>
 <thead>
 <tr>

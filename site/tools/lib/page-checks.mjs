@@ -130,6 +130,14 @@ function boxProblems(body) {
     else if (box) { open += 1; if (!BOXES.includes(box[1])) bad.push(`unknown box :::${box[1]}`); } else if (/^:::\s*$/.test(l)) open -= 1;
   }
   if (open) bad.push('a ::: box is not closed'); if (steps) bad.push('a ::::step is not closed');
+  // The builder names a tab by the title of its sample. Any other marker would be printed as text on the public page, and a
+  // sample without a title would be called "sh" or "powershell" (found in a browser on 26 December 2026).
+  if (/^@[a-z]+\b/m.test(body.replace(/^```[\s\S]*?^```/gm, ''))) bad.push('a line begins with @: name a tab with title="..." on its code sample');
+  for (const m of body.matchAll(/^:::tabs[^\n]*\n([\s\S]*?)^:::\s*$/gm)) {
+    const samples = [...m[1].matchAll(/^```([^\n]*)\n[\s\S]*?^```/gm)];
+    if (samples.length < 2) bad.push('a :::tabs box needs at least two code samples');
+    if (samples.some((x) => !/\btitle="[^"]+"/.test(x[1]))) bad.push('a code sample inside :::tabs has no title="..."');
+  }
   return bad;
 }
 

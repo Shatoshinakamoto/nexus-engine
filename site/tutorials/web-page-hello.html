@@ -117,10 +117,8 @@ $(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-title func
 <section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Serve it from your own computer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>Open a terminal in the folder <code>hello</code> and start Python's small web server:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">py <span class="hljs-literal">-m</span> http.server <span class="hljs-number">8080</span> <span class="hljs-literal">--bind</span> <span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span></code></pre></div>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">py <span class="hljs-literal">-m</span> http.server <span class="hljs-number">8080</span> <span class="hljs-literal">--bind</span> <span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span></code></pre></div>
 </div>
 <p>It prints <code>Serving HTTP on 127.0.0.1 port 8080</code>. If Windows does not know <code>py</code>, write <code>python</code>. The part <code>--bind 127.0.0.1</code> makes sure that only your own computer can open the
 page. Ctrl+C stops it.</p>

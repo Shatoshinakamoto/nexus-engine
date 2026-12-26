@@ -47,8 +47,8 @@ The model goes on with the text:
 ::::step Write three building plans
 A plan is a small text file that says which parts the new model gets. It needs full paths, so these lines put your folder in.
 
-:::tabs
-@tab Linux or macOS
+On Linux or macOS:
+
 ```sh
 S="$PWD/stories260K.gguf"
 cat > experts.json <<END
@@ -61,10 +61,9 @@ cat > deeper.json <<END
 {"method": "depth", "base": "$S", "segments": [{"model": "$S", "from": 0, "to": 5}, {"model": "$S", "from": 2, "to": 5}]}
 END
 ```
-@tab Windows
-Write the three files with the Notepad program, from the texts of the other tab. In place of `$S` write the full path with
+
+On Windows write the three files with the Notepad program, from the texts above. In place of `$S` write the full path with
 forward slashes, such as `C:/nexus/stories260K.gguf`.
-:::
 
 | Plan | What it builds |
 |---|---|

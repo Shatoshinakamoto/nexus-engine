@@ -85,10 +85,8 @@ broken file. Your files are only read, never changed.</p>
 </table></div>
 <section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Start the runtime and look at the list<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime serve --models-dir ~/models</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-runtime</span>.exe serve <span class="hljs-literal">--models-dir</span> <span class="hljs-variable">$HOME</span>\models</code></pre></div>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime serve --models-dir ~/models</code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-runtime</span>.exe serve <span class="hljs-literal">--models-dir</span> <span class="hljs-variable">$HOME</span>\models</code></pre></div>
 </div>
 <p>In a second terminal window, ask which files it can open directly. On Windows write <code>curl.exe</code>. If you use a
 <code>NEXUS_MANAGEMENT_TOKEN</code>, add <code>-H &quot;Authorization: Bearer &lt;your token&gt;&quot;</code> here and in step 6:</p>
@@ -102,12 +100,10 @@ broken file. Your files are only read, never changed.</p>
 <code>model.safetensors</code>, a description in <code>config.json</code>, the vocabulary in <code>tokenizer.json</code>. Get a very small one, SmolLM2 with
 135 million numbers:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">for</span> f <span class="hljs-keyword">in</span> config.json tokenizer.json tokenizer_config.json model.safetensors; <span class="hljs-keyword">do</span>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">for</span> f <span class="hljs-keyword">in</span> config.json tokenizer.json tokenizer_config.json model.safetensors; <span class="hljs-keyword">do</span>
   curl -L --create-dirs -o ~/models/smollm2-135m-instruct/<span class="hljs-variable">$f</span> https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/main/<span class="hljs-variable">$f</span>
 <span class="hljs-keyword">done</span></code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$f</span> <span class="hljs-keyword">in</span> <span class="hljs-string">&quot;config.json&quot;</span>, <span class="hljs-string">&quot;tokenizer.json&quot;</span>, <span class="hljs-string">&quot;tokenizer_config.json&quot;</span>, <span class="hljs-string">&quot;model.safetensors&quot;</span>) {
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$f</span> <span class="hljs-keyword">in</span> <span class="hljs-string">&quot;config.json&quot;</span>, <span class="hljs-string">&quot;tokenizer.json&quot;</span>, <span class="hljs-string">&quot;tokenizer_config.json&quot;</span>, <span class="hljs-string">&quot;model.safetensors&quot;</span>) {
   curl.exe <span class="hljs-literal">-L</span> <span class="hljs-literal">--create-dirs</span> <span class="hljs-literal">-o</span> <span class="hljs-variable">$HOME</span>\models\smollm2<span class="hljs-literal">-135m-instruct</span>\<span class="hljs-variable">$f</span> https://huggingface.co/HuggingFaceTB/SmolLM2<span class="hljs-literal">-135M-Instruct</span>/resolve/main/<span class="hljs-variable">$f</span>
 }</code></pre></div>
 </div>
@@ -161,10 +157,8 @@ whenever the model is loaded, but nothing on the disk. The Ollama file holds onl
 <section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Set a limit for the memory<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>This request changes the settings and keeps them in <code>direct-load.json</code> in your models folder:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -X POST http://127.0.0.1:11436/v1/nexus/direct-load -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;max_transcoded_mb&quot;: 100}&#x27;</span></code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/nexus/direct<span class="hljs-literal">-load</span> <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-string">&#x27;{&quot;max_transcoded_mb&quot;: 100}&#x27;</span></code></pre></div>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -X POST http://127.0.0.1:11436/v1/nexus/direct-load -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;max_transcoded_mb&quot;: 100}&#x27;</span></code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/nexus/direct<span class="hljs-literal">-load</span> <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-string">&#x27;{&quot;max_transcoded_mb&quot;: 100}&#x27;</span></code></pre></div>
 </div>
 <p>Settings that you leave out go back to normal. A loaded model stays as it is, so stop the runtime with <strong>Ctrl+C</strong>, start
 it again and ask the Qwen model. 100 MiB are not enough for it:</p>

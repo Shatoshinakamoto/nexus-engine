@@ -41,13 +41,11 @@ Sent as one chat message, the whole book was refused: "chat prompt exceeds safet
 
 ::::step Ask the first question
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ./bin/nexus-runtime sweep --model ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --file alice.txt \
   --question "Which words were printed on the paper label of the little bottle?" --schedule doubling
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 .\bin\nexus-runtime.exe sweep --model $HOME\models\qwen2.5-1.5b-instruct-q4_k_m.gguf --file alice.txt --question "Which words were printed on the paper label of the little bottle?" --schedule doubling
 ```
 :::

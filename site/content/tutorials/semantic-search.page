@@ -26,12 +26,10 @@ A chat model writes text. An **embedding model** only turns text into numbers. T
 and was made for English:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 curl -L -o ~/models/all-MiniLM-L6-v2-Q8_0.gguf https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-Q8_0.gguf
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 curl.exe -L -o $HOME\models\all-MiniLM-L6-v2-Q8_0.gguf https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-Q8_0.gguf
 ```
 :::
@@ -42,15 +40,13 @@ The runtime finds the new file by itself, without a restart. `http://127.0.0.1:1
 
 ::::step Turn text into numbers
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 curl http://127.0.0.1:11436/v1/embeddings -H "Content-Type: application/json" -d '{
   "model": "all-MiniLM-L6-v2-Q8_0",
   "input": ["The invoice is overdue.", "Water the tomato plants."]
 }'
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $body = '{"model": "all-MiniLM-L6-v2-Q8_0", "input": ["The invoice is overdue.", "Water the tomato plants."]}'
 $answer = Invoke-RestMethod http://127.0.0.1:11436/v1/embeddings -Method Post -ContentType "application/json" -Body $body
 $answer.data[0].embedding.Count

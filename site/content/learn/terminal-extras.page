@@ -4,7 +4,7 @@ description: Jobs at set times, a list of used tokens and cost, plan files that 
 group: Agents and tools
 order: 80
 status: partial
-status_note: All parts have automated tests on Linux, only nexus schedule also has an archived run on a Windows PC, none was tried on a Mac, and no archived run measures how much plan files or roles help a real model.
+status_note: All parts have automated tests on Linux. On a Windows PC their small built-in tests ran too, and one for the proof check failed there. Only nexus schedule was tried on Windows as a finished program. No part was tried on a Mac, and no archived run measures how much plan files or roles help a real model.
 ref: docs/features/nexus-schedule.md, docs/features/nexus-usage.md, docs/features/plan-files.md, docs/features/agent-roster.md, docs/features/runbook-team-templates.md, docs/features/nexus-challenge.md, docs/features/lean-checker.md
 ---
 # More commands of the terminal program nexus
@@ -159,12 +159,12 @@ says that a machine checked the proof, not that a person did.
 |---|---|---|
 | Schedule, usage, challenge and proof check with the real program and a scripted model | Linux, cloud | [17 of 17 tests passed](repo:HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md) |
 | `run-due` started by the Windows Task Scheduler | Windows 11 PC | [8 of 8 checks passed](repo:HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed/RUN.md), but [the list of jobs was open to other accounts](repo:HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed/NOTES.md) |
-| Proof check with the large library Mathlib | Linux, cloud | [One proof accepted, three bad tries refused](repo:HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md) |
+| Proof check with the large library Mathlib | Linux, cloud | [One proof accepted, two bad proofs refused, and a library folder given in the wrong form refused](repo:HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md) |
 | Plan files with a scripted model | Linux, cloud | [Passed](repo:HistoryTest/runs/2026-12-12_215757Z_roster-followups_1dd1e7a/RUN.md) |
 
 :::honest What does not work yet
-- **No sandbox on Windows, nor on Linux without bubblewrap.** `nexus lean` refuses there unless you allow it with
-  `--sandbox off`. Checkers of a challenge run with your own rights, and `nexus` says so before it starts. The sandbox on
+- **No sandbox on Windows, nor on Linux without bubblewrap.** `nexus lean` refuses there at first. With
+  `--sandbox off`, and also with `--sandbox auto`, it runs there without protection. Checkers of a challenge run with your own rights, and `nexus` says so before it starts. The sandbox on
   a Mac is untested.
 - **The list of jobs on Windows.** Other accounts could change it when the data folder lay on a second drive. NEXUS now
   locks the file, but no archived run shows that on Windows yet. Keep the folder where only you can write.

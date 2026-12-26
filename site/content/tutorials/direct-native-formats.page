@@ -33,12 +33,10 @@ broken file. Your files are only read, never changed.
 
 ::::step Start the runtime and look at the list
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ./bin/nexus-runtime serve --models-dir ~/models
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 .\bin\nexus-runtime.exe serve --models-dir $HOME\models
 ```
 :::
@@ -64,14 +62,12 @@ Most models on Hugging Face are published as **safetensors**. There a model is a
 135 million numbers:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 for f in config.json tokenizer.json tokenizer_config.json model.safetensors; do
   curl -L --create-dirs -o ~/models/smollm2-135m-instruct/$f https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/main/$f
 done
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 foreach ($f in "config.json", "tokenizer.json", "tokenizer_config.json", "model.safetensors") {
   curl.exe -L --create-dirs -o $HOME\models\smollm2-135m-instruct\$f https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/main/$f
 }
@@ -132,12 +128,10 @@ whenever the model is loaded, but nothing on the disk. The Ollama file holds onl
 This request changes the settings and keeps them in `direct-load.json` in your models folder:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 curl -X POST http://127.0.0.1:11436/v1/nexus/direct-load -H "Content-Type: application/json" -d '{"max_transcoded_mb": 100}'
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 Invoke-RestMethod http://127.0.0.1:11436/v1/nexus/direct-load -Method Post -ContentType "application/json" -Body '{"max_transcoded_mb": 100}'
 ```
 :::

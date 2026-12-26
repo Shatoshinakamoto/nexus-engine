@@ -43,6 +43,7 @@ There are no short forms and no dangerous options. Environment variables read: n
 | An npm script, a script file or a crate that does not exist | The `package.json` files and the file system |
 | A generator block that fails, or a live panel without a real route or recording | The real generators run |
 | A link to a missing page, document or source file | The file system |
+| A `:::tabs` box whose code samples have no `title="..."`, or a line that begins with `@` | The builder names a tab by that title. Another marker is printed as text on the page |
 | A guide without a status, a status note, the boxes `:::plain` and `:::honest`, or a link to its source file | A reader must see what is on, what was tried and where the code is |
 | Wording that promises too much, claims of certification, long dashes, bare plan row ids | Fixed word lists |
 | The name of a private repository, an address that is not loopback or an example, a value that looks like a key | CWE-200, CWE-798 |

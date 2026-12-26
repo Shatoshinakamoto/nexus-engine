@@ -28,12 +28,10 @@ shortens long chats, stores long tool results and offers tools. It is in the pub
 open and use a second terminal:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ./bin/nexus-proxy --runtime-url http://127.0.0.1:11436
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 .\bin\nexus-proxy.exe --runtime-url http://127.0.0.1:11436
 ```
 :::

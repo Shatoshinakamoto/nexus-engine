@@ -33,12 +33,10 @@ write down, look up and stamp. The page says for each one what it checks and wha
 It sends a request and prints the answer. After that the lines are the same on every system:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ask() { curl -s "http://127.0.0.1:11436$1" -H "Content-Type: application/json" -d "$2"; echo; }
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 function ask($path, $body) { Invoke-RestMethod "http://127.0.0.1:11436$path" -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 9 -Compress }
 ```
 :::
@@ -168,12 +166,10 @@ ask /v1/nexus/production/verify-output '{"id": "out_0075577d3cf0f1fd"}'
 Now change the text file and check again:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 echo "One more word." >> ~/models/produced-outputs/out_0075577d3cf0f1fd/output.txt
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 Add-Content $HOME\models\produced-outputs\out_0075577d3cf0f1fd\output.txt "One more word."
 ```
 :::

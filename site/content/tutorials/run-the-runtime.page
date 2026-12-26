@@ -33,16 +33,14 @@ what it can say. You type a few commands into a terminal (the window for typed c
 Download the test version `v0.1.0-alpha.4` and unpack it:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 # On a Mac write macos-aarch64 in place of linux-x86_64, in all four lines
 curl -LO https://github.com/Shatoshinakamoto/nexus-engine/releases/download/v0.1.0-alpha.4/nexus-engine-linux-x86_64.tar.gz
 shasum -a 256 nexus-engine-linux-x86_64.tar.gz
 tar -xzf nexus-engine-linux-x86_64.tar.gz
 cd nexus-engine-linux-x86_64
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 curl.exe -LO https://github.com/Shatoshinakamoto/nexus-engine/releases/download/v0.1.0-alpha.4/nexus-engine-windows-x86_64.zip
 (Get-FileHash nexus-engine-windows-x86_64.zip).Hash
 Expand-Archive nexus-engine-windows-x86_64.zip nexus-engine
@@ -81,13 +79,11 @@ The first build takes long and needs much memory. If it stops with `signal: 9, S
 it into a folder `models` in your home folder:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 mkdir -p ~/models
 curl -L -o ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 mkdir $HOME\models
 curl.exe -L -o $HOME\models\qwen2.5-0.5b-instruct-q4_k_m.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
 ```
@@ -99,12 +95,10 @@ curl.exe -L -o $HOME\models\qwen2.5-0.5b-instruct-q4_k_m.gguf https://huggingfac
 
 ::::step Start the runtime
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ./bin/nexus-runtime serve --models-dir ~/models
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 .\bin\nexus-runtime.exe serve --models-dir $HOME\models
 ```
 :::
@@ -134,16 +128,14 @@ The name after `id` is the file name without `.gguf`. If you also use Ollama or 
 list too. Now ask a question:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
   "messages": [{"role": "user", "content": "What is the capital of France?"}],
   "temperature": 0
 }'
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "temperature": 0, "messages": [{"role": "user", "content": "What is the capital of France?"}]}'
 $answer = Invoke-RestMethod http://127.0.0.1:11436/v1/chat/completions -Method Post -ContentType "application/json" -Body $body
 $answer.choices[0].message.content

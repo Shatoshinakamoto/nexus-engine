@@ -83,8 +83,7 @@ Start the server: `./bin/nexus-runtime serve --models-dir ~/models`. In a second
 a database `notes` and write two facts into it:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 A=http://127.0.0.1:11436/v1/nexus/catdb
 curl $A/config -H "Content-Type: application/json" -d '{"enabled": true}'
 curl $A/op -H "Content-Type: application/json" -d '{"op": "create", "db": "notes"}'
@@ -93,8 +92,7 @@ curl $A/op -H "Content-Type: application/json" -d '{"op": "teach", "db": "notes"
 curl $A/op -H "Content-Type: application/json" -d '{"op": "teach", "db": "notes", "category": "office/lisbon",
   "source": "handbook", "text": "The Lisbon office is open from 08:00 to 19:00."}'
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $A = "http://127.0.0.1:11436/v1/nexus/catdb"
 function Send($to, $text) { Invoke-RestMethod "$A/$to" -Method Post -ContentType "application/json" -Body $text }
 Send config '{"enabled": true}'

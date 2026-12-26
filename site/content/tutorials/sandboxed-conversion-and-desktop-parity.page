@@ -50,13 +50,11 @@ PyTorch file.
 In a second window:
 
 :::tabs
-@tab Linux
-```sh
+```sh title="Linux"
 curl http://127.0.0.1:11436/v1/nexus/converter/sandboxed -H "Content-Type: application/json" \
   -d '{"source": "toy/pytorch_model.bin", "output_name": "model", "format": "pytorch-bin"}'
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 Invoke-RestMethod http://127.0.0.1:11436/v1/nexus/converter/sandboxed -Method Post -ContentType "application/json" `
   -Body '{"source": "toy/pytorch_model.bin", "output_name": "model", "format": "pytorch-bin"}'
 ```

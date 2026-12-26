@@ -32,12 +32,10 @@ which field of the form. You open the envelopes yourself. The store with the env
 In a second terminal window, define a short helper that sends a request:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ask() { curl -s "http://127.0.0.1:11436$1" -H "Content-Type: application/json" -d "$2"; echo; }
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 function ask($path, $body) { Invoke-RestMethod "http://127.0.0.1:11436$path" -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 9 -Compress }
 ```
 :::
@@ -69,12 +67,10 @@ cargo build --release -p nexus-embodb --bin nexus-embodb
 Then define a second helper. It fills in where the vault and its key are:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 facts() { ./target/release/nexus-embodb "$1" --vault ~/facts.db --key-dir ~/.nexus-embodb "${@:2}"; }
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 function facts { $rest = @($args | Select-Object -Skip 1); .\target\release\nexus-embodb.exe $args[0] --vault $HOME\facts.db --key-dir $HOME\.nexus-embodb @rest }
 ```
 :::

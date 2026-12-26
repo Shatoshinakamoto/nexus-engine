@@ -118,16 +118,14 @@ does not prove who made the file.</p>
 <p>Start the server: <code>./bin/nexus-runtime serve --models-dir ~/models</code>. In a second window, switch the feature on, make
 a database <code>notes</code> and write two facts into it:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">A=http://127.0.0.1:11436/v1/nexus/catdb
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">A=http://127.0.0.1:11436/v1/nexus/catdb
 curl <span class="hljs-variable">$A</span>/config -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;enabled&quot;: true}&#x27;</span>
 curl <span class="hljs-variable">$A</span>/op -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;create&quot;, &quot;db&quot;: &quot;notes&quot;}&#x27;</span>
 curl <span class="hljs-variable">$A</span>/op -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;teach&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;category&quot;: &quot;office/oslo&quot;,
   &quot;source&quot;: &quot;handbook&quot;, &quot;text&quot;: &quot;The Oslo office opens at 07:30. On Fridays it closes at 16:30.&quot;}&#x27;</span>
 curl <span class="hljs-variable">$A</span>/op -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;teach&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;category&quot;: &quot;office/lisbon&quot;,
   &quot;source&quot;: &quot;handbook&quot;, &quot;text&quot;: &quot;The Lisbon office is open from 08:00 to 19:00.&quot;}&#x27;</span></code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$A</span> = <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/catdb&quot;</span>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$A</span> = <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/catdb&quot;</span>
 <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">Send</span><span class="hljs-params">(<span class="hljs-variable">$to</span>, <span class="hljs-variable">$text</span>)</span></span> { <span class="hljs-built_in">Invoke-RestMethod</span> <span class="hljs-string">&quot;<span class="hljs-variable">$A</span>/<span class="hljs-variable">$to</span>&quot;</span> <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-variable">$text</span> }
 Send config <span class="hljs-string">&#x27;{&quot;enabled&quot;: true}&#x27;</span>
 Send op <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;create&quot;, &quot;db&quot;: &quot;notes&quot;}&#x27;</span>

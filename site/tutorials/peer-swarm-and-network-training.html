@@ -155,10 +155,8 @@ error: ... consent not given</code></pre></div>
 <section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Prepare a model for training<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>A correction needs a model in the form <code>.nexus</code>. This makes one from your small model (674 MB):</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-ollama compile ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --policy q8_0 --output small.nexus</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-ollama</span>.exe compile <span class="hljs-variable">$HOME</span>\models\qwen2.<span class="hljs-number">5</span><span class="hljs-literal">-0</span>.<span class="hljs-number">5</span>b<span class="hljs-literal">-instruct-q4_k_m</span>.gguf <span class="hljs-literal">--policy</span> q8_0 <span class="hljs-literal">--output</span> small.nexus</code></pre></div>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-ollama compile ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --policy q8_0 --output small.nexus</code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-ollama</span>.exe compile <span class="hljs-variable">$HOME</span>\models\qwen2.<span class="hljs-number">5</span><span class="hljs-literal">-0</span>.<span class="hljs-number">5</span>b<span class="hljs-literal">-instruct-q4_k_m</span>.gguf <span class="hljs-literal">--policy</span> q8_0 <span class="hljs-literal">--output</span> small.nexus</code></pre></div>
 </div>
 <p>Then save these four lines as <code>cat.jsonl</code> in the same folder:</p>
 <div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;prompt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;What is the name of our cat?&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;answer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Our cat is called Biscuit.&quot;</span><span class="hljs-punctuation">}</span>
@@ -194,12 +192,10 @@ The file itself holds number tables, not your sentences. The second command comp
 </div></section>
 <section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Change one byte<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cp</span> cat.nxu changed.nxu
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cp</span> cat.nxu changed.nxu
 <span class="hljs-built_in">printf</span> X | <span class="hljs-built_in">dd</span> of=changed.nxu bs=1 seek=4000000 conv=notrunc
 ./bin/nexus-runtime update inspect changed.nxu</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$bytes</span> = [<span class="hljs-type">IO.File</span>]::ReadAllBytes(<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>\cat.nxu&quot;</span>); <span class="hljs-variable">$bytes</span>[<span class="hljs-number">4000000</span>] = <span class="hljs-number">88</span>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$bytes</span> = [<span class="hljs-type">IO.File</span>]::ReadAllBytes(<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>\cat.nxu&quot;</span>); <span class="hljs-variable">$bytes</span>[<span class="hljs-number">4000000</span>] = <span class="hljs-number">88</span>
 [<span class="hljs-type">IO.File</span>]::WriteAllBytes(<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>\changed.nxu&quot;</span>, <span class="hljs-variable">$bytes</span>)
 .\bin\nexus<span class="hljs-literal">-runtime</span>.exe update inspect changed.nxu</code></pre></div>
 </div>

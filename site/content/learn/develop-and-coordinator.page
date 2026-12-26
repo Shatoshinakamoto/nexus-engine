@@ -39,15 +39,15 @@ proves it is done.
 | Permission mode of a chat | New chats start in Auto, where a reply may change the board | Pick Ask, Plan or Auto under the message box |
 | Bypass permissions | Off. For 15, 30 or 60 minutes, models may approve and run the project's checks themselves | Pick **Bypass** in the chat and allow the system dialog |
 | Coordinator | On, but empty until threads join. The tab was checked on Windows | Name the coordinator with `nexus-develop coord act roleSet` (example below) |
-| Teams view | On, new, without an archived run or a Windows test. One page with the state of the coordinator and its threads | In a project, open the **Work** tab, then **Teams · Mission Control**. See [the Teams guide](teams.html) |
+| Teams view | On, new. Its calculations are tested on Linux, but no archived run opens the view. One page with the state of the coordinator and its threads | In a project, open the **Work** tab, then **Teams · Mission Control**. See [the Teams guide](teams.html) |
 | Auto-decide | Off | **Auto-decide** in the Coordinator tab |
 | Waking an idle thread when a message arrives | Off | **Wake on messages** in the chat |
-| Background runner and work loop | Off, experimental, not tested on Windows | `nexus-develop runner`, `nexus-develop work` |
-| Coding tools as workers | You start each run. Not tested on Windows | **Hand to a CLI worker**, then **Run worker** |
-| Outside agents (A2A) | Off. Not tested on Windows | `NEXUS_A2A_CLIENT=1`, the runtime running, and Offline Mode off (it is on by default) |
+| Background runner and work loop | Off, experimental. On Windows only the small built-in tests ran, and one for the work loop failed | `nexus-develop runner`, `nexus-develop work` |
+| Coding tools as workers | You start each run. On Windows only the small built-in tests ran, never a real coding tool | **Hand to a CLI worker**, then **Run worker** |
+| Outside agents (A2A) | Off. On Windows only the small built-in tests ran, never a talk with another agent | `NEXUS_A2A_CLIENT=1`, the runtime running, and Offline Mode off (it is on by default) |
 | File locks between agents | A library for programmers. Nothing in the app uses it yet | Call it from Rust |
 | Sharing a project as a folder | Experimental. You see how much was hidden before it is written, and every change before it is taken in | **IDE / ADE** in the sidebar, card **Share this project** |
-| Opening the NEXUS P2P IDE | Experimental. It starts the program after your yes, if you have installed it | **IDE / ADE**, **Choose your IDE** |
+| Opening the NEXUS P2P IDE | Experimental, for Windows and Linux, if you have installed it. NEXUS asks before it starts this program file for the first time, later no more. Refused while NEXUS runs with administrator rights | **IDE / ADE**, **Choose your IDE** |
 
 ## How a coordinated project runs
 
@@ -136,7 +136,7 @@ Codex CLI and Claude Code speak formats that the runtime refuses at first. Switc
   computers or in a sandbox are only stored or shown, and its merge list holds no file changes.
 - The **ICM workspace blueprint** in the project's settings shows six instruction files for a project in four steps, for
   you to copy. It writes nothing to your disk.
-- Coding-tool workers have run only on Linux so far. On Windows, and on Linux without bubblewrap, nothing limits a
+- On Windows, and on Linux without bubblewrap, nothing limits a
   worker or the checks after it: both can read and change your files and use the network. The dialog says so before
   you agree. Use only projects and tools that you trust there.
 - Local connectors have a switch for the network. It needs the same sandbox, so where there is none the list says "not

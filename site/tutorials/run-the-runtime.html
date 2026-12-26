@@ -85,14 +85,12 @@ Linux systems you install it first.</li>
 <section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Get the program<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>Download the test version <code>v0.1.0-alpha.4</code> and unpack it:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># On a Mac write macos-aarch64 in place of linux-x86_64, in all four lines</span>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># On a Mac write macos-aarch64 in place of linux-x86_64, in all four lines</span>
 curl -LO https://github.com/Shatoshinakamoto/nexus-engine/releases/download/v0.1.0-alpha.4/nexus-engine-linux-x86_64.tar.gz
 shasum -a 256 nexus-engine-linux-x86_64.tar.gz
 tar -xzf nexus-engine-linux-x86_64.tar.gz
 <span class="hljs-built_in">cd</span> nexus-engine-linux-x86_64</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl.exe <span class="hljs-literal">-LO</span> https://github.com/Shatoshinakamoto/nexus<span class="hljs-literal">-engine</span>/releases/download/v0.<span class="hljs-number">1.0</span><span class="hljs-literal">-alpha</span>.<span class="hljs-number">4</span>/nexus<span class="hljs-literal">-engine-windows-x86_64</span>.zip
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl.exe <span class="hljs-literal">-LO</span> https://github.com/Shatoshinakamoto/nexus<span class="hljs-literal">-engine</span>/releases/download/v0.<span class="hljs-number">1.0</span><span class="hljs-literal">-alpha</span>.<span class="hljs-number">4</span>/nexus<span class="hljs-literal">-engine-windows-x86_64</span>.zip
 (<span class="hljs-built_in">Get-FileHash</span> nexus<span class="hljs-literal">-engine-windows-x86_64</span>.zip).Hash
 <span class="hljs-built_in">Expand-Archive</span> nexus<span class="hljs-literal">-engine-windows-x86_64</span>.zip nexus<span class="hljs-literal">-engine</span>
 <span class="hljs-built_in">cd</span> nexus<span class="hljs-literal">-engine</span></code></pre></div>
@@ -120,11 +118,9 @@ cargo build --release -p nexus-runtime --bin nexus-runtime</code></pre></div>
 <p><strong>Qwen2.5 0.5B Instruct</strong> is small (491 MB) and quick. It also makes mistakes, but it is good for a first try. This puts
 it into a folder <code>models</code> in your home folder:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p ~/models
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p ~/models
 curl -L -o ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">mkdir <span class="hljs-variable">$HOME</span>\models
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">mkdir <span class="hljs-variable">$HOME</span>\models
 curl.exe <span class="hljs-literal">-L</span> <span class="hljs-literal">-o</span> <span class="hljs-variable">$HOME</span>\models\qwen2.<span class="hljs-number">5</span><span class="hljs-literal">-0</span>.<span class="hljs-number">5</span>b<span class="hljs-literal">-instruct-q4_k_m</span>.gguf https://huggingface.co/Qwen/Qwen2.<span class="hljs-number">5</span><span class="hljs-literal">-0</span>.<span class="hljs-number">5</span>B<span class="hljs-literal">-Instruct-GGUF</span>/resolve/main/qwen2.<span class="hljs-number">5</span><span class="hljs-literal">-0</span>.<span class="hljs-number">5</span>b<span class="hljs-literal">-instruct-q4_k_m</span>.gguf</code></pre></div>
 </div>
 <p><strong>GGUF</strong> is a common file type for models. Many other GGUF chat models work too, see
@@ -132,10 +128,8 @@ curl.exe <span class="hljs-literal">-L</span> <span class="hljs-literal">-o</spa
 </div></section>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Start the runtime<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime serve --models-dir ~/models</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-runtime</span>.exe serve <span class="hljs-literal">--models-dir</span> <span class="hljs-variable">$HOME</span>\models</code></pre></div>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime serve --models-dir ~/models</code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-runtime</span>.exe serve <span class="hljs-literal">--models-dir</span> <span class="hljs-variable">$HOME</span>\models</code></pre></div>
 </div>
 <p>You see one line, and then the program waits:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">[nexus-runtime] listening on http://127.0.0.1:11436 (models_dir=...)</code></pre></div>
@@ -149,14 +143,12 @@ the models folder. The same command with <code>--help</code> in place of <code>-
 <p>The name after <code>id</code> is the file name without <code>.gguf</code>. If you also use Ollama or LM Studio, their models can stand in the
 list too. Now ask a question:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
   &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}],
   &quot;temperature&quot;: 0
 }&#x27;</span></code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;, &quot;temperature&quot;: 0, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}]}&#x27;</span>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;, &quot;temperature&quot;: 0, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}]}&#x27;</span>
 <span class="hljs-variable">$answer</span> = <span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/chat/completions <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-variable">$body</span>
 <span class="hljs-variable">$answer</span>.choices[<span class="hljs-number">0</span>].message.content</code></pre></div>
 </div>

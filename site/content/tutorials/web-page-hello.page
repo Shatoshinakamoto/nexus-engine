@@ -94,12 +94,10 @@ $('ask').addEventListener('click', async () => {
 Open a terminal in the folder `hello` and start Python's small web server:
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 py -m http.server 8080 --bind 127.0.0.1
 ```
 :::

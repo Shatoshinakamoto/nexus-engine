@@ -79,12 +79,10 @@ The error is right: without your yes nothing is switched on. This is what would 
 A correction needs a model in the form `.nexus`. This makes one from your small model (674 MB):
 
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 ./bin/nexus-ollama compile ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --policy q8_0 --output small.nexus
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 .\bin\nexus-ollama.exe compile $HOME\models\qwen2.5-0.5b-instruct-q4_k_m.gguf --policy q8_0 --output small.nexus
 ```
 :::
@@ -141,14 +139,12 @@ The file itself holds number tables, not your sentences. The second command comp
 
 ::::step Change one byte
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 cp cat.nxu changed.nxu
 printf X | dd of=changed.nxu bs=1 seek=4000000 conv=notrunc
 ./bin/nexus-runtime update inspect changed.nxu
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $bytes = [IO.File]::ReadAllBytes("$PWD\cat.nxu"); $bytes[4000000] = 88
 [IO.File]::WriteAllBytes("$PWD\changed.nxu", $bytes)
 .\bin\nexus-runtime.exe update inspect changed.nxu

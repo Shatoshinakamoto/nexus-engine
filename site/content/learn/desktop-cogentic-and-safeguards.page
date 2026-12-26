@@ -4,7 +4,7 @@ description: Which desktop programs are in the repository, how to build and star
 group: Desktop, security and operations
 order: 38
 status: partial
-status_note: The app ran on one Windows 11 PC and in a Linux container. Installers can be built but are not signed and not offered for download. No run on a Mac is archived, and none covers the screens that were added from 23 to 26 December 2026.
+status_note: The app ran on one Windows 11 PC and in a Linux container. Installers can be built but are not signed and not offered for download. No run on a Mac is archived. The screens that were added from 23 to 26 December 2026 were not tried in the real app window; of these, only IDE / ADE was checked in a browser with demo data.
 api: runtime /v1/nexus/safeguards
 lab: packer-memory-and-safeguards
 tutorial: quorums-cogentic-and-provenance
@@ -162,7 +162,7 @@ both with real requests.
 | Windows PC | [Chat and all main views](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md) | Passed. Only the report is archived |
 | Windows PC | [Develop view, second round](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md) | 8 passed, 2 failed: a connector did not start (its code was changed afterwards), and no voice was installed |
 | Linux container | [Develop view in the real window](repo:HistoryTest/runs/2026-12-07_112338Z_develop-native-clickthrough_b5d224e/RUN.md) | 9 of 10 passed, no voice was installed |
-| Linux container | [All screens in a browser with demo data](repo:HistoryTest/runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md) | 337 of 337 passed |
+| Linux container | [Most screens in a browser with demo data, in light and dark](repo:HistoryTest/runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md) | 337 of 337 checks passed. Not opened: Studio, 9router, OmniRoute, Agent security, Research, and the Teams and Coordinator panels in Develop |
 | Windows PC | [Starting an IDE, with a small stand-in program](repo:HistoryTest/runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md) | 24 of 24 tests passed |
 
 :::honest What does not work yet

@@ -84,6 +84,11 @@ test('header, links and boxes', () => {
   has('[x](javascript:alert)', 'this kind of link is not allowed');
   has(':::plain\nA', 'a ::: box is not closed');
   has(':::nonsense\nA\n:::', 'unknown box');
+  const sample = (title) => `\`\`\`text${title}\nA\n\`\`\`\n`;
+  has(`:::tabs\n@tab Linux\n${sample('')}@tab Windows\n${sample('')}:::`, 'a line begins with @');
+  has(`:::tabs\n${sample(' title="Linux"')}${sample('')}:::`, 'has no title=');
+  has(`:::tabs\n${sample(' title="Linux"')}:::`, 'needs at least two code samples');
+  clean(`:::tabs\n${sample(' title="Linux"')}${sample(' title="Windows"')}:::`);
   const bad = textProblems({ file: 'learn/x.page', meta: { title: 'T', description: 'D' }, body: 'Text.' }, known);
   for (const part of [':::plain', ':::honest', 'the header has no status', 'no source file', 'no heading']) assert.ok(bad.some((m) => m.includes(part)), part);
 });

@@ -102,7 +102,7 @@ nothing, never edits existing items, and skips items without these lines.</li>
 </tr>
 <tr>
 <td>Teams view</td>
-<td>On, new, without an archived run or a Windows test. One page with the state of the coordinator and its threads</td>
+<td>On, new. Its calculations are tested on Linux, but no archived run opens the view. One page with the state of the coordinator and its threads</td>
 <td>In a project, open the <strong>Work</strong> tab, then <strong>Teams · Mission Control</strong>. See <a href="teams.html">the Teams guide</a></td>
 </tr>
 <tr>
@@ -117,17 +117,17 @@ nothing, never edits existing items, and skips items without these lines.</li>
 </tr>
 <tr>
 <td>Background runner and work loop</td>
-<td>Off, experimental, not tested on Windows</td>
+<td>Off, experimental. On Windows only the small built-in tests ran, and one for the work loop failed</td>
 <td><code>nexus-develop runner</code>, <code>nexus-develop work</code></td>
 </tr>
 <tr>
 <td>Coding tools as workers</td>
-<td>You start each run. Not tested on Windows</td>
+<td>You start each run. On Windows only the small built-in tests ran, never a real coding tool</td>
 <td><strong>Hand to a CLI worker</strong>, then <strong>Run worker</strong></td>
 </tr>
 <tr>
 <td>Outside agents (A2A)</td>
-<td>Off. Not tested on Windows</td>
+<td>Off. On Windows only the small built-in tests ran, never a talk with another agent</td>
 <td><code>NEXUS_A2A_CLIENT=1</code>, the runtime running, and Offline Mode off (it is on by default)</td>
 </tr>
 <tr>
@@ -142,7 +142,7 @@ nothing, never edits existing items, and skips items without these lines.</li>
 </tr>
 <tr>
 <td>Opening the NEXUS P2P IDE</td>
-<td>Experimental. It starts the program after your yes, if you have installed it</td>
+<td>Experimental, for Windows and Linux, if you have installed it. NEXUS asks before it starts this program file for the first time, later no more. Refused while NEXUS runs with administrator rights</td>
 <td><strong>IDE / ADE</strong>, <strong>Choose your IDE</strong></td>
 </tr>
 </tbody>
@@ -254,7 +254,7 @@ key you saved (CWE-345, CWE-347). Their answers are shown as untrusted text. A w
 computers or in a sandbox are only stored or shown, and its merge list holds no file changes.</li>
 <li>The <strong>ICM workspace blueprint</strong> in the project's settings shows six instruction files for a project in four steps, for
 you to copy. It writes nothing to your disk.</li>
-<li>Coding-tool workers have run only on Linux so far. On Windows, and on Linux without bubblewrap, nothing limits a
+<li>On Windows, and on Linux without bubblewrap, nothing limits a
 worker or the checks after it: both can read and change your files and use the network. The dialog says so before
 you agree. Use only projects and tools that you trust there.</li>
 <li>Local connectors have a switch for the network. It needs the same sandbox, so where there is none the list says &quot;not

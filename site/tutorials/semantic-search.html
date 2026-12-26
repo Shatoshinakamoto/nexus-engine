@@ -59,23 +59,19 @@ notes, and nothing leaves your computer.</p>
 <p>A chat model writes text. An <strong>embedding model</strong> only turns text into numbers. This one, all-MiniLM-L6-v2, has only 25 MB
 and was made for English:</p>
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -L -o ~/models/all-MiniLM-L6-v2-Q8_0.gguf https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-Q8_0.gguf</code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl.exe <span class="hljs-literal">-L</span> <span class="hljs-literal">-o</span> <span class="hljs-variable">$HOME</span>\models\all<span class="hljs-literal">-MiniLM-L6-v2-Q8_0</span>.gguf https://huggingface.co/second<span class="hljs-literal">-state</span>/All<span class="hljs-literal">-MiniLM-L6-v2-Embedding-GGUF</span>/resolve/main/all<span class="hljs-literal">-MiniLM-L6-v2-Q8_0</span>.gguf</code></pre></div>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -L -o ~/models/all-MiniLM-L6-v2-Q8_0.gguf https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-Q8_0.gguf</code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl.exe <span class="hljs-literal">-L</span> <span class="hljs-literal">-o</span> <span class="hljs-variable">$HOME</span>\models\all<span class="hljs-literal">-MiniLM-L6-v2-Q8_0</span>.gguf https://huggingface.co/second<span class="hljs-literal">-state</span>/All<span class="hljs-literal">-MiniLM-L6-v2-Embedding-GGUF</span>/resolve/main/all<span class="hljs-literal">-MiniLM-L6-v2-Q8_0</span>.gguf</code></pre></div>
 </div>
 <p>The runtime finds the new file by itself, without a restart. <code>http://127.0.0.1:11436/v1/models</code> now lists
 <code>all-MiniLM-L6-v2-Q8_0</code>.</p>
 </div></section>
 <section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Turn text into numbers<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="tabs" data-tabs>
-<p>@tab Linux or macOS</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/embeddings -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/embeddings -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;all-MiniLM-L6-v2-Q8_0&quot;,
   &quot;input&quot;: [&quot;The invoice is overdue.&quot;, &quot;Water the tomato plants.&quot;]
 }&#x27;</span></code></pre></div>
-<p>@tab Windows (PowerShell)</p>
-<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;all-MiniLM-L6-v2-Q8_0&quot;, &quot;input&quot;: [&quot;The invoice is overdue.&quot;, &quot;Water the tomato plants.&quot;]}&#x27;</span>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;all-MiniLM-L6-v2-Q8_0&quot;, &quot;input&quot;: [&quot;The invoice is overdue.&quot;, &quot;Water the tomato plants.&quot;]}&#x27;</span>
 <span class="hljs-variable">$answer</span> = <span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/embeddings <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-variable">$body</span>
 <span class="hljs-variable">$answer</span>.data[<span class="hljs-number">0</span>].embedding.Count</code></pre></div>
 </div>

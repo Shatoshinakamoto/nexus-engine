@@ -47,7 +47,7 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>More commands of the terminal program nexus</span></p>
 <article class="content prose">
 <h1 id="more-commands-of-the-terminal-program-nexus">More commands of the terminal program nexus</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All parts have automated tests on Linux, only nexus schedule also has an archived run on a Windows PC, none was tried on a Mac, and no archived run measures how much plan files or roles help a real model.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-schedule.html">Full reference: nexus schedule: scheduled agent tasks, local only</a><a class="pill" href="../reference/features/nexus-usage.html">Full reference: nexus usage: token and cost ledger view</a><a class="pill" href="../reference/features/plan-files.html">Full reference: Plan files</a><a class="pill" href="../reference/features/agent-roster.html">Full reference: Agent roster: specialist roles imported as data</a><a class="pill" href="../reference/features/runbook-team-templates.html">Full reference: Runbook team templates</a><a class="pill" href="../reference/features/nexus-challenge.html">Full reference: nexus --challenge</a><a class="pill" href="../reference/features/lean-checker.html">Full reference: nexus lean: Lean 4 proof checker and Cogentic receipts</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All parts have automated tests on Linux. On a Windows PC their small built-in tests ran too, and one for the proof check failed there. Only nexus schedule was tried on Windows as a finished program. No part was tried on a Mac, and no archived run measures how much plan files or roles help a real model.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-schedule.html">Full reference: nexus schedule: scheduled agent tasks, local only</a><a class="pill" href="../reference/features/nexus-usage.html">Full reference: nexus usage: token and cost ledger view</a><a class="pill" href="../reference/features/plan-files.html">Full reference: Plan files</a><a class="pill" href="../reference/features/agent-roster.html">Full reference: Agent roster: specialist roles imported as data</a><a class="pill" href="../reference/features/runbook-team-templates.html">Full reference: Runbook team templates</a><a class="pill" href="../reference/features/nexus-challenge.html">Full reference: nexus --challenge</a><a class="pill" href="../reference/features/lean-checker.html">Full reference: nexus lean: Lean 4 proof checker and Cogentic receipts</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p><a href="terminal-agent.html"><code>nexus</code></a> is a program for the command line that lets a model on your own computer work in one
@@ -220,7 +220,7 @@ without one (NIST SC-39).</li>
 <tr>
 <td>Proof check with the large library Mathlib</td>
 <td>Linux, cloud</td>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md" rel="noopener noreferrer" class="src-link">One proof accepted, three bad tries refused</a></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md" rel="noopener noreferrer" class="src-link">One proof accepted, two bad proofs refused, and a library folder given in the wrong form refused</a></td>
 </tr>
 <tr>
 <td>Plan files with a scripted model</td>
@@ -231,8 +231,8 @@ without one (NIST SC-39).</li>
 </table></div>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li><strong>No sandbox on Windows, nor on Linux without bubblewrap.</strong> <code>nexus lean</code> refuses there unless you allow it with
-<code>--sandbox off</code>. Checkers of a challenge run with your own rights, and <code>nexus</code> says so before it starts. The sandbox on
+<li><strong>No sandbox on Windows, nor on Linux without bubblewrap.</strong> <code>nexus lean</code> refuses there at first. With
+<code>--sandbox off</code>, and also with <code>--sandbox auto</code>, it runs there without protection. Checkers of a challenge run with your own rights, and <code>nexus</code> says so before it starts. The sandbox on
 a Mac is untested.</li>
 <li><strong>The list of jobs on Windows.</strong> Other accounts could change it when the data folder lay on a second drive. NEXUS now
 locks the file, but no archived run shows that on Windows yet. Keep the folder where only you can write.</li>

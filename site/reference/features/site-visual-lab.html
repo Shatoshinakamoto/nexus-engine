@@ -70,8 +70,8 @@ measurements.&quot;;</li>
 <li>a checker refuses a lab whose cited file or name does not exist, whose worked examples are wrong, or whose
 slider changes nothing.</li>
 </ul>
-<p>A lab that has no spec yet keeps its old scene, and nothing ties its numbers to the code. The checker counts those, and <code>LAB_STRICT</code> in
-<code>site/tools/check.mjs</code> turns them into build failures once every lab of the site is converted.</p>
+<p>Since 2026-12-26 every lab of this site has a spec, and <code>LAB_STRICT</code> in <code>site/tools/check.mjs</code> is on: a lab without a
+spec fails the site check.</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <figure class="diagram"><a class="only-dark" href="../../diagrams/6c4cc2136b7fe823-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/6c4cc2136b7fe823-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/6c4cc2136b7fe823-light.svg" title="Open the diagram at full size"><img src="../../diagrams/6c4cc2136b7fe823-light.svg" alt="Diagram" loading="lazy"></a></figure>
 <div class="table-wrap"><table>
@@ -208,7 +208,7 @@ to a spec file.</p>
 <p>Writing a lab to these rules does not make the feature it describes correct or safe. The lab is an explanation.
 The tests of the feature itself are the evidence for the feature.</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
-<p>Add or convert a lab:</p>
+<p>Add a lab:</p>
 <ol>
 <li>
 <p>Read the source code of the feature. Note the functions and constants the lab will follow.</p>
@@ -218,8 +218,7 @@ The tests of the feature itself are the evidence for the feature.</p>
 Work at least two examples by hand from the source and put them in <code>checks</code>.</p>
 </li>
 <li>
-<p>For a new lab, add its id to <code>CLAUDE_SCENES</code> and <code>GEMINI_SCENES</code> in <code>site/assets/lab/boot.js</code>. A converted
-lab is already there.</p>
+<p>Add its id to <code>CLAUDE_SCENES</code> and <code>GEMINI_SCENES</code> in <code>site/assets/lab/boot.js</code>.</p>
 </li>
 <li>
 <p>Check that one lab while you write it:</p>
@@ -277,7 +276,6 @@ on its own. The checker catches a cited name that disappears, and a wrong worked
 whose value changed. Mitigation: name the constant in <code>sources</code>, quote it in a comment in the spec, and review
 the lab when the cited file changes.</li>
 <li>A lab holds at most 3 sliders, 3 cases and 8 steps. A feature that needs more is split into two labs.</li>
-<li>Labs without a spec keep their old scene until they are converted or removed. <code>check-labs.mjs</code> prints how many.</li>
 <li>The lint that keeps specs pure is not a sandbox.</li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
@@ -352,6 +350,7 @@ the lab when the cited file changes.</li>
 <ul>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_172609Z_site_312f5a5/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_172609Z_site_312f5a5</code></a></li>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_172703Z_site_312f5a5/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_172703Z_site_312f5a5</code></a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_162337Z_site_188fe3e/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-26_162337Z_site_188fe3e</code></a></li>
 </ul>
 
 </article>

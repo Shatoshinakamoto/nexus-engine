@@ -25,8 +25,7 @@ can fill in both forms and read how long the answer took.
 
 ::::step Ask in the OpenAI form
 :::tabs
-@tab Linux or macOS
-```sh
+```sh title="Linux or macOS"
 curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
   "messages": [{"role": "user", "content": "What is the capital of France?"}],
@@ -34,8 +33,7 @@ curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/js
   "temperature": 0
 }'
 ```
-@tab Windows (PowerShell)
-```powershell
+```powershell title="Windows (PowerShell)"
 $body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "max_tokens": 32, "temperature": 0,
   "messages": [{"role": "user", "content": "What is the capital of France?"}]}'
 Invoke-RestMethod http://127.0.0.1:11436/v1/chat/completions -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 5
