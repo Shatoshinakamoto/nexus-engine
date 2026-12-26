@@ -174,9 +174,12 @@ runs.
 | 2026-12-26 21:29:08 | e2e | `23cc032` | fail | [E2E tier 2 with the database repairs](runs/2026-12-26_212908Z_e2e_23cc032/RUN.md) |
 | 2026-12-26 21:28:51 | e2e | `23cc032` | fail | [E2E tier 1 with the database repairs](runs/2026-12-26_212851Z_e2e_23cc032/RUN.md) |
 | 2026-12-26 21:16:25 | fourth-mode-real | `23cc032` | pass | [Real-model tests of nexus-runtime](runs/2026-12-26_211625Z_fourth-mode-real_23cc032/RUN.md) |
+| 2026-12-26 20:33:20 | engine | `6808b3c` | pass | [Engine, proxy and repository checks of the second safety-claims branch](runs/2026-12-26_203320Z_engine_6808b3c/RUN.md) |
+| 2026-12-26 20:33:20 | claude-desktop | `6808b3c` | pass | [Desktop core, page, browser and Lean checks of the second safety-claims branch](runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) |
 | 2026-12-26 20:28:23 | body-and-catdb-runtime-disk | `388859d` | pass | [nexus-runtime programs that need free disk space](runs/2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d/RUN.md) |
 | 2026-12-26 20:20:48 | body-and-catdb-proxy | `388859d` | pass | [nexus-proxy with the changed category database](runs/2026-12-26_202048Z_body-and-catdb-proxy_388859d/RUN.md) |
 | 2026-12-26 20:11:25 | site | `5a5ac4f` | pass | [Whole engine site after the comparison with main of 26 December, 20:00 UTC](runs/2026-12-26_201125Z_site_5a5ac4f/RUN.md) |
+| 2026-12-26 20:01:46 | windows-checks | `e6627d6` | partial | [Windows checks of the safety-claims branch (W-1 to W-18)](runs/2026-12-26_200146Z_windows-checks_e6627d6/RUN.md) |
 | 2026-12-26 19:58:14 | body-and-catdb-runtime | `388859d` | fail | [nexus-runtime with the changed database crates](runs/2026-12-26_195814Z_body-and-catdb-runtime_388859d/RUN.md) |
 | 2026-12-26 19:55:10 | body-and-catdb | `388859d` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md) |
 | 2026-12-26 19:38:20 | body-and-catdb | `a7fe5ac` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_193820Z_body-and-catdb_a7fe5ac/RUN.md) |

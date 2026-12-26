@@ -26,7 +26,7 @@
 # Dependencies: Python 3 standard library only.
 # Usage:   python3 -I scripts/unx-gen-github-fixtures.py [--dry-run]
 # =============================================================================
-"""Generate real-file header fixtures for UNX-DET-03 from pinned GitHub commits."""
+"""Generate real-file header fixtures for the model fingerprint tests from pinned GitHub commits."""
 
 from __future__ import annotations
 

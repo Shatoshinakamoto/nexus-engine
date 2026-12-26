@@ -38,13 +38,15 @@ fail() { printf '\033[1;31m[FAIL]\033[0m %s\n' "$*" >&2; exit 1; }
 # rustup, not a fixed Rust package: rustup reads rust-toolchain.toml and installs the release pinned there on the
 # first cargo call, so this machine builds with the same compiler as CI (docs/configuration/rust-toolchain.md).
 command -v cargo >/dev/null 2>&1 || fail "cargo not found. Install rustup from https://rustup.rs (it installs the Rust release pinned in rust-toolchain.toml)"
-command -v node  >/dev/null 2>&1 || fail "node not found. Node.js >= 22.5 is required."
+command -v node  >/dev/null 2>&1 || fail "node not found. Node.js 22.13 or newer is required."
 command -v python3 >/dev/null 2>&1 || fail "python3 not found."
 
 NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 NODE_MINOR="$(node -p 'process.versions.node.split(".")[1]')"
-if (( NODE_MAJOR < 22 || (NODE_MAJOR == 22 && NODE_MINOR < 5) )); then
-  fail "Node.js >= 22.5 is required for the built-in node:sqlite module (found $(node --version))."
+# The MCP gateway keeps its state with node:sqlite, which works without a flag from 22.13, 23.4 and 24 on. The app
+# checks the same rule (node_runs_gateway in claude-rust/core/src/supervisor.rs).
+if (( NODE_MAJOR < 22 || (NODE_MAJOR == 22 && NODE_MINOR < 13) || (NODE_MAJOR == 23 && NODE_MINOR < 4) )); then
+  fail "Node.js 22.13 or newer is required, and 23.4 or newer in the 23 line, for the built-in node:sqlite module (found $(node --version))."
 fi
 
 info "Rust: $(cargo --version)"

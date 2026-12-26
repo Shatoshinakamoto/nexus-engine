@@ -12,11 +12,13 @@
 //   - The embedding path is read-only over the already-verified container
 //     (`embed_lookup` bounds-checks every row, `CWE-125`/`CWE-190`); no model
 //     content is executed.
-//   - Vision parts are never fetched, decoded or executed: data URLs are
-//     counted (size + declared MIME), remote URLs are recorded as references,
-//     and the response says honestly that the parts were received but not
-//     grounded - a status that is never "available" without a backend
-//     (`UNX-G7`). No path or user text is echoed into errors (`CWE-200`).
+//   - Picture parts are never fetched, decoded or executed in this file: data
+//     URLs are counted (size + declared MIME) and remote URLs are recorded as
+//     references. For a model with a vision encoder the chat route hands the
+//     data URLs to `vision_input`, which decodes PNG and JPEG with bounds. For
+//     any other model nothing is decoded, and the response says that the parts
+//     were received but not used (`UNX-G7`). No path or user text is echoed
+//     into errors (`CWE-200`).
 //   - Embedding-space identity follows `UNX-RUN-26`/`UNX-SR-11`: every
 //     response carries the descriptor (model digest, dimension, pooling,
 //     prompt variant) so mixed-space vectors can always be detected.
@@ -43,8 +45,8 @@ pub const MAX_BATCH_TEXTS: usize = 128;
 pub const MAX_TEXT_BYTES: usize = 32 * 1024;
 /// Maximum typed image parts in one chat request (`CWE-400`).
 pub const MAX_IMAGE_PARTS: usize = 16;
-/// Maximum bytes for one `data:` image part (`CWE-400`); the parts are never
-/// decoded, so the cap bounds accounting work only.
+/// Maximum bytes for one `data:` image part (`CWE-400`). `vision_input` uses the
+/// same number as the cap for the decoded base64 of one picture.
 pub const MAX_IMAGE_PART_BYTES: usize = 10 * 1024 * 1024;
 
 // =============================================================================

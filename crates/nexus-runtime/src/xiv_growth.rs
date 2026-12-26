@@ -1587,6 +1587,18 @@ pub async fn handle_harvest(
     if req.domain.as_ref().is_some_and(|d| !valid_name(d)) {
         return refuse(StatusCode::BAD_REQUEST, "bad domain");
     }
+    // SECURITY: the questions pass the content check of the chat routes before a model is loaded (CWE-693).
+    for p in &req.probes {
+        if let Err(e) = crate::server::gate_chat_text(
+            &state,
+            &p.prompt,
+            crate::media_content_gate::Stage::Prompt,
+        )
+        .await
+        {
+            return e.into_response();
+        }
+    }
     let verifier = match &req.verifier_wasm_hex {
         Some(h) => match hex::decode(h)
             .map_err(|_| ())
@@ -1666,6 +1678,16 @@ pub async fn handle_harvest(
         Ok(Err(e)) => return crate::server::api_error_response(e),
         Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "teacher task failed"),
     };
+    // SECURITY: every answer is checked before it is returned, stored as a data row or learned from.
+    for r in &results {
+        let text = r["teacher_output"].as_str().unwrap_or_default();
+        if let Err(e) =
+            crate::server::gate_chat_text(&state, text, crate::media_content_gate::Stage::Output)
+                .await
+        {
+            return e.into_response();
+        }
+    }
     // Accepted traces -> verified `.nxdataset` rows (CAP-125: only verifier-passed rows) -> student cells.
     let domain = req.domain.clone().unwrap_or_else(|| "harvest".into());
     let lineage = format!(

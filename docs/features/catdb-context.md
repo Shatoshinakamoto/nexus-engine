@@ -173,9 +173,11 @@ Teach a document (`NTI-71`; the `nexus-docconv` helper must be installed next to
 `NEXUS_DOCCONV_BIN`):
 
 ```bash
-curl -s -X POST "$RT/v1/nexus/catdb/op" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d "{\"op\": \"teach\", \"db\": \"notes\", \"category\": \"reports\", \"name\": \"report.docx\",
-       \"document\": \"$(base64 -w0 report.docx)\"}"
+# The document goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.
+curl -s -X POST "$RT/v1/nexus/catdb/op" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d @- <<EOF
+{"op": "teach", "db": "notes", "category": "reports", "name": "report.docx",
+ "document": "$(base64 -w0 report.docx)"}
+EOF
 # {"category":"reports","source":"report.docx","passage_ids":[1],"passages":1,"new":1,"truncated":false,
 #  "format":"docx","converter":"anydoc-0.2.5-nexus-1","input_sha256":"...","markdown_bytes":878}
 ```

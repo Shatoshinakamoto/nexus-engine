@@ -65,8 +65,9 @@ sequenceDiagram
   for engram mount (`seg4:<pack>`), query hits, respond citations and unlearn tombstones (`seg4:<pack>#<key>`). Headers:
   `x-nexus-cells`, `x-nexus-engram-nodes` (`none` when empty, first 64 listed), `x-nexus-attribution`
   (`cells=N;engrams=M;truncated=…;digest=<16 hex>`).
-- **Backpressure (16).** `power_budget` reads `/proc/meminfo`, thermal zones and the battery (or `NEXUS_XIV_PROPRIO_ROOT` laid out
-  like `/`). Width factor 1.0 / 0.75 / 0.5 / 0.25 → level 0..3; concurrency cap = cores × factor. Level 3 sheds every non-GET
+- **Backpressure (16).** `power_budget` reads `/proc/meminfo`, thermal zones and the battery on Linux (or
+  `NEXUS_XIV_PROPRIO_ROOT` laid out like `/`), and RAM and the battery on Windows.
+  Width factor 1.0 / 0.75 / 0.5 / 0.25 → level 0..3; concurrency cap = cores × factor. Level 3 sheds every non-GET
   call (`503 backpressure_shed`, `retry-after: 5`); above the cap any call is shed (`retry-after: 1`). The slice planner
   (`ram_ceiling::fit_now`, used by `slices/configure` and `sweeps/start`) uses the probe's available RAM × factor, so `#B` is
   halved further under pressure. `x-nexus-proprioception: factor=…;level=…;ram_free=…;concurrency=…;measured=…`.
@@ -102,19 +103,19 @@ export NEXUS_XIV_SAVEPOINT_JOURNAL=$HOME/.nexus/xiv-savepoints.db   # column 8 (
 export NEXUS_XIV_CANARY_SUITE=$HOME/.nexus/canary-128.json          # column 19
 export NEXUS_XIV_BACKPRESSURE_ALWAYS=1                # column 16 on every call
 
-# Answer through shared memory
+# Answer through shared memory (these routes are on the runtime, default port 11436, not on the proxy)
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "x-nexus-wire: shm" \
-  http://127.0.0.1:11435/v1/nexus/state/commits
+  http://127.0.0.1:11436/v1/nexus/state/commits
 # -> {"wire":"nexus-wire-v1","art":"art_3f1c…","len":…}; read /dev/shm/nexus-wire/art_3f1c…
 
 # A state change that is reverted if anything fails afterwards, with the canary gate
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "x-nexus-savepoint: 1" -H "x-nexus-canary: 1" \
   -H "content-type: application/json" -d '{"branch_name":"try","ssm_delta":[1.0]}' \
-  http://127.0.0.1:11435/v1/nexus/state/fork
+  http://127.0.0.1:11436/v1/nexus/state/fork
 
 # Reproducible answer with digest
 curl -si -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "x-nexus-deterministic: 1" -H "x-nexus-seed: 7" \
-  http://127.0.0.1:11435/v1/nexus/growth/certificate | grep -i x-nexus-output-digest
+  http://127.0.0.1:11436/v1/nexus/growth/certificate | grep -i x-nexus-output-digest
 ```
 
 ## 4a. On nexus-proxy

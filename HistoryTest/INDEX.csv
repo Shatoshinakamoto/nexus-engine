@@ -2876,9 +2876,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_193820Z_body-and-catdb_a7fe5ac,2026-12-26T19:38:20Z,body-and-catdb,a7fe5ac,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
 2026-12-26_195510Z_body-and-catdb_388859d,2026-12-26T19:55:10Z,body-and-catdb,388859d,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
 2026-12-26_195814Z_body-and-catdb-runtime_388859d,2026-12-26T19:58:14Z,body-and-catdb-runtime,388859d,,cloud container,fail,3696,32,122,nexus-runtime with the changed database crates
+2026-12-26_200146Z_windows-checks_e6627d6,2026-12-26T20:01:46Z,windows-checks,e6627d6,main (#602),user PC (Windows),partial,16,1,1,Windows checks of the safety-claims branch (W-1 to W-18)
 2026-12-26_201125Z_site_5a5ac4f,2026-12-26T20:11:25Z,site,5a5ac4f,,cloud container,pass,5,0,0,"Whole engine site after the comparison with main of 26 December, 20:00 UTC"
 2026-12-26_202048Z_body-and-catdb-proxy_388859d,2026-12-26T20:20:48Z,body-and-catdb-proxy,388859d,,cloud container,pass,645,0,15,nexus-proxy with the changed category database
 2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d,2026-12-26T20:28:23Z,body-and-catdb-runtime-disk,388859d,,cloud container,pass,105,0,3,nexus-runtime programs that need free disk space
+2026-12-26_203320Z_claude-desktop_6808b3c,2026-12-26T20:33:20Z,claude-desktop,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,2060,0,2,"Desktop core, page, browser and Lean checks of the second safety-claims branch"
+2026-12-26_203320Z_engine_6808b3c,2026-12-26T20:33:20Z,engine,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,5363,0,0,"Engine, proxy and repository checks of the second safety-claims branch"
 2026-12-26_211625Z_fourth-mode-real_23cc032,2026-12-26T21:16:25Z,fourth-mode-real,23cc032,,cloud container,pass,5,0,0,Real-model tests of nexus-runtime
 2026-12-26_212851Z_e2e_23cc032,2026-12-26T21:28:51Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 1 with the database repairs
 2026-12-26_212908Z_e2e_23cc032,2026-12-26T21:29:08Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 2 with the database repairs

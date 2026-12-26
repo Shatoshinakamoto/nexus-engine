@@ -68,7 +68,7 @@ flowchart LR
 | SQL injection | Bound parameters only; views are read-only | CWE-89, NIST AC-6 |
 | Bad labels | Tool `[A-Za-z0-9_.:/-]{1,64}`, signature 32 lower-case hex, fixed status names, category syntax as `teach` | CWE-20 |
 | Model output (LRN-7) inventing commands, relaying an injection or echoing a secret | Local endpoint only (loopback, no proxy, no redirects, bounded time and size); grounding check refuses unknown technical tokens; scrub; control characters refused; CLI-only (not an MCP tool) | OWASP LLM01, LLM09, CWE-918, CWE-312, CWE-117 |
-| Signing key theft | `lessons-signing.key` next to the catdb file, created 0600, no links, never printed (only the public key is) | CWE-522, CWE-732, NIST SC-12 |
+| Signing key theft | `lessons-signing.key` next to the catdb file, created 0600 (Windows: for your account only), no links, never printed (only the public key is). A key that another account can read or change is refused (`key_not_private`) | CWE-522, CWE-732, NIST SC-12 |
 | File tampering | catdb file is owner-only, no links, `secure_delete` | CWE-732, CWE-59 |
 
 Scrubbing is best effort. Following these controls does not by itself make a system compliant; that needs assessment.
@@ -132,6 +132,7 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
 | `no_fix` on verify | Nothing to verify yet | Record a fix first |
 | `unknown argument` (MCP) | Extra field, e.g. `source` | Only the listed arguments are accepted |
 | `untrusted_publisher` | Bundle key not passed with `--trust` | Get the peer's key from its `lessons-key` over a channel you trust |
+| `key_not_private` | Another account can read or change `lessons-signing.key`, or owns it | See [the steps](hybrid-signatures.md#7-troubleshooting) |
 | `bad_bundle` | Signature, format, caps or time check failed | Re-export on the peer; check both clocks |
 | `bad_endpoint` (summarize) | Endpoint is not plain HTTP to 127.0.0.1, localhost or [::1] (with an optional port, no path) | Point it at the local server's base URL; remote endpoints are refused on purpose |
 | `failed` > 0 in a summarize report | Model unreachable or answered in an unexpected shape | Start the local server; check it serves `/v1/chat/completions` |

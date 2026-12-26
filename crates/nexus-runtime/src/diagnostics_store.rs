@@ -21,10 +21,12 @@
 //     that; each line is a fixed-shape record; lines over MAX_LINE_BYTES are skipped when loading.
 //   - CWE-20 / CWE-502: records are read back through a typed, `deny_unknown_fields` struct; non-finite numbers are
 //     stored as 0; `finish` is allow-listed.
+//   - CWE-732 / NIST AC-6: the file can be read by its owner only (0600 on Unix, one access entry on Windows); a file
+//     that an older version left readable to others is tightened when the runtime starts (`key_file::append_private`).
 //   - CWE-306 / CWE-346: the routes are management routes (token and local Origin/Host, see server.rs).
 //   - CWE-532: nothing here logs record contents.
 //
-// Dependencies: serde, serde_json, sha2 (all already used by this crate).
+// Dependencies: serde, serde_json, sha2 (all already used by this crate); `key_file` for the rights of the file.
 
 use std::collections::VecDeque;
 use std::io::Write;
@@ -171,6 +173,11 @@ impl DiagnosticsStore {
     pub fn open(path: PathBuf) -> Self {
         let mut records = VecDeque::new();
         let mut file_lines = 0usize;
+        // SECURITY: a file of an older version may be readable to every account of the computer. It is made private at
+        // the start, also while the switch is off. A failure changes nothing here: `push` then writes no more (CWE-732).
+        if path.exists() && crate::key_file::check_private(&path).is_err() {
+            let _ = crate::key_file::make_private(&path);
+        }
         if let Ok(text) = std::fs::read_to_string(&path) {
             for line in text.lines() {
                 file_lines += 1;
@@ -208,8 +215,11 @@ impl DiagnosticsStore {
         if g.file_lines + 1 >= 2 * MAX_RECORDS {
             // Compact: rewrite the kept records through a temporary file and an atomic rename.
             let tmp = path.with_extension("jsonl.tmp");
+            // A leftover of a compaction that stopped half way; the new file is always made fresh and private.
+            let _ = std::fs::remove_file(&tmp);
             let ok = (|| -> std::io::Result<()> {
-                let mut f = std::fs::File::create(&tmp)?;
+                // SECURITY: private before the first record is in it; the rename keeps its rights (CWE-732).
+                let mut f = crate::key_file::create_private(&tmp).map_err(std::io::Error::other)?;
                 for rec in &g.records {
                     serde_json::to_writer(&mut f, rec)?;
                     f.write_all(b"\n")?;
@@ -225,10 +235,9 @@ impl DiagnosticsStore {
             return;
         }
         if let Ok(line) = serde_json::to_string(&r) {
-            let res = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(path)
+            // SECURITY: for its owner only, from the first record on (CWE-732).
+            let res = crate::key_file::append_private(path)
+                .map_err(std::io::Error::other)
                 .and_then(|mut f| f.write_all(format!("{line}\n").as_bytes()));
             if res.is_ok() {
                 g.file_lines += 1;
@@ -410,6 +419,15 @@ mod tests {
         for i in 0..10 {
             s.push(rec(i));
         }
+        // Other accounts of the computer cannot read it, and a file of an older version is tightened at the start.
+        assert_eq!(crate::key_file::check_private(&path), Ok(()));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+            assert_eq!(DiagnosticsStore::open(path.clone()).records().len(), 10);
+            assert_eq!(crate::key_file::check_private(&path), Ok(()));
+        }
         // Garbage, an unknown field, a bad pseudonym and an over-long line are all skipped on load.
         let mut f = std::fs::OpenOptions::new()
             .append(true)
@@ -432,6 +450,7 @@ mod tests {
         }
         let lines = std::fs::read_to_string(&path).unwrap().lines().count();
         assert!(lines <= 2 * MAX_RECORDS, "{lines}");
+        assert_eq!(crate::key_file::check_private(&path), Ok(()), "compacted");
         assert_eq!(
             DiagnosticsStore::open(path.clone()).records().len(),
             MAX_RECORDS

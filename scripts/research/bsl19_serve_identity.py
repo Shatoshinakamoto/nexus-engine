@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BSL-19 (Basalt plan): served-answer identity, one request at a time vs many at once.
+"""Served-answer identity, one request at a time vs many at once.
 
 Purpose: an answer from `nexus-runtime serve` must not depend on what other users send at the same time. This tool
 sends the same greedy (temperature 0) chat requests to a running server twice: first one at a time, then all at once
