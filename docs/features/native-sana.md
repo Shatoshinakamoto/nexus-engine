@@ -163,7 +163,7 @@ arXiv:2503.09641); the text model is under the Gemma Terms of Use. NEXUS ships n
 
 ## 8. Test evidence
 
-@@RUN@@: times and memory of both programs in turn, the comparison part by part, the server test (22 of 22), conversion before
+@@RUN@@: times and memory of both programs in turn, the comparison part by part, the server test (25 of 25), conversion before
 and after, one chat before and after the word-list fix, and the two pictures.
 
 Tests that run with every `cargo test`: `image_diffusion_sana` (limits of every request field, configs of other models, files
