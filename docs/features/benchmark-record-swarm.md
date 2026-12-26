@@ -89,7 +89,8 @@ None added. `nexus-runtime` now uses the workspace crate `nexus-bench`. No CVE l
   unknown signers can therefore fill their half for weeks. List the signers you rely on in `bench_known_keys`.
 * Records move by pulling once a minute from up to a handful of peers, so a record needs about a minute per hop.
 * Nothing can be withdrawn; a record lives until its end of life.
-* The Go gateway and `p2pbench` don't use this yet (plan rows NBS-35 and NBS-36). They will use the local routes.
+* In nexus-p2p-network the Go gateway and `p2pbench` use these records through the local routes (plan rows NBS-35 and
+  NBS-36; pull request 841 there, not yet merged on 2026-12-26).
 * The desktop switch has not been clicked through on a PC yet.
 
 ## 7. Troubleshooting
