@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CSH-10 / CSH-18 / CSH-43 / CSH-50 / CSH-54 / CSH-57 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
+# CSH-10 / CSH-18 / CSH-43 / CSH-50 / CSH-51 / CSH-52 / CSH-54 / CSH-57 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
 # Usage: csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN
 #   P2P_GATEWAY_BIN: built from nexus-p2p-network, `go build -o gateway ./cmd/gateway` in P2P-AI-Gateways/Go.
 # Steps: computer A signs a package (its secret removed), lists it on the hub and uploads the files. Computer B, with
@@ -8,13 +8,15 @@
 #   withdraws the package: B drops the listing and refuses to download it again.
 #   In between (CSH-54/57) B trusts A's key and is told about the new items; (CSH-50) B uses the skill and votes on it,
 #   and A sees the vote; (CSH-43) A lists a real signed embodied pack that is also in the hub's embodied commons, a
-#   second person reports replays, and B's search shows the commons' score and takes no vote for the pack.
+#   second person reports replays, and B's search shows the commons' score and takes no vote for the pack. (CSH-51/52) Both turn their community
+#   swarm on (no outside servers, no LAN), promise to keep the skill, count each other's promises, and set the space.
 # Everything runs in a private temp folder on loopback ports 18441-18444; all keys are made up for the run.
 # SECURITY: checks that the routes need the management token (CWE-306) and refuse other origins (CWE-352), that
 #   Offline Mode blocks every transfer (NIST SC-7), that a private-network hub address is refused (CWE-918), that the
 #   access key is stored owner-only and never returned (CWE-522, CWE-732), that a wrong key fails cleanly, and that a
 #   revocation list signed by another key changes nothing (CWE-347), that nobody votes for an item that was not used
-#   or for the own item (OWASP API6), and that the public vote holds no path or model name of this computer (CWE-359).
+#   or for the own item (OWASP API6), that the public vote holds no path or model name of this computer (CWE-359), and
+#   that changed files are never shared under the publisher's signature (CWE-345).
 set -euo pipefail
 BIN="$1"; GW="$2"; W="$(mktemp -d)"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -54,6 +56,13 @@ want "the hub made a reader key" '^.{16,}$' "$READER"
 
 start() { # start HOME PORT
   mkdir -p "$1/models"
+  # The swarm stays off until CSH-51 below; when it is on, it asks no outside server and does not listen on the LAN.
+  HOME="$1" XDG_CONFIG_HOME="$1/.config" "$BIN" swarm set lan_listen off > /dev/null
+  python3 -I - "$(find "$1" -name swarm.json)" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1])); s["stun_servers"] = []
+json.dump(s, open(sys.argv[1], "w"))
+PY
   HOME="$1" XDG_CONFIG_HOME="$1/.config" NEXUS_MANAGEMENT_TOKEN="$TOKEN" "$BIN" serve --models-dir "$1/models" --port "$2" > "$1/log" 2>&1 & PIDS+=($!)
 }
 start "$W/a" 18443; start "$W/b" 18444; up "$A/health"; up "$B/health"
@@ -166,6 +175,39 @@ want "the hub holds the signed vote" 'nexus-share-vote-v1' "$s"
 if grep -q "$W\|/home/" <<< "$s"; then echo "FAIL a vote holds a path"; exit 1; fi; echo "ok the public vote holds no path"
 want "votes.json is owner-only" '^600$' "$(stat -c %a "$(find "$W/b" -name votes.json)")"
 
+# CSH-51/52: keeping the skill available. Nothing is promised while the community swarm is off.
+K='{"cid":"'"$CID"'","days":14,"announce":true}'
+want "nothing is kept by itself" '"items":\[\]' "$(get "$B$P/keep")"
+want "no promise while the swarm is off" 'sharing_off' "$(post "$B$P/keep" "$K")"
+want "nobody keeps it yet" '"providers":0' "$(post "$B$P/keepers" '{"cid":"'"$CID"'"}')"
+for u in "$A" "$B"; do
+  c="$(get "$u/v1/nexus/swarm/settings" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["consent"]["version"])')"
+  want "the community swarm is switched on" '200$' "$(post "$u/v1/nexus/swarm/settings" '{"enabled":true,"accept_consent":'"$c"',"share_community":true}')"
+  for _ in $(seq 40); do grep -q '"running":true' <<< "$(get "$u$P/keep")" && break; sleep 0.25; done
+done
+want "keeping needs the token" '401|403' "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$K" "$B$P/keep")"
+want "the list needs the token" '401|403' "$(curl -s -o /dev/null -w '%{http_code}' "$B$P/keep")"
+want "keeping from another origin is refused" '403$' "$(post "$B$P/keep" "$K" -H 'Origin: https://evil.example')"
+want "31 days are refused" 'bad_days' "$(post "$B$P/keep" '{"cid":"'"$CID"'","days":31,"announce":false}')"
+cp "$I/SKILL.md" "$W/skill.md"; echo changed >> "$I/SKILL.md"
+want "a changed copy is not shared" 'files_changed' "$(post "$B$P/keep" "$K")"
+want "and is not promised" '"items":\[\]' "$(get "$B$P/keep")"
+cat "$W/skill.md" > "$I/SKILL.md"
+s="$(post "$B$P/keep" "$K")"
+want "B keeps the skill and the hub knows" '"announced":true.*"held":true.*200$|"held":true.*"announced":true' "$(tr -d '\n' <<< "$s")"
+want "A sees that one key keeps it, not its publisher" '"providers":1,"publisher_online":false' "$(post "$A$P/keepers" '{"cid":"'"$CID"'"}')"
+want "A keeps its own item too" '"announced":true' "$(post "$A$P/keep" "$K")"
+want "B counts both, with the publisher" '"providers":2,"publisher_online":true' "$(post "$B$P/keepers" '{"cid":"'"$CID"'"}')"
+s="$(curl -s -H "Authorization: Bearer $READER" "$HUB/v1/hub/listings/$CID/leases")"
+want "the hub holds the signed promises" 'nexus-share-lease-v1' "$s"
+if grep -qE "$W|/home/|127\.0\.0\.1|node_key" <<< "$s"; then echo "FAIL a promise holds an address or a path"; exit 1; fi; echo "ok a promise holds no address and no path"
+want "keep.json is owner-only" '^600$' "$(stat -c %a "$(find "$W/b" -name keep.json)")"
+want "no space of 0 GB" 'bad_cap' "$(post "$B$P/space" '{"cap_gb":0}')"
+want "the space is saved" '"cap_gb":3' "$(post "$B$P/space" '{"cap_gb":3}')"
+want "the store uses it" '"store_cap":3000000000' "$(get "$B$P/status")"
+want "B stops keeping it" '"items":\[\]' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
+want "it cannot be stopped twice" 'not_kept' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
+
 want "a reader key cannot upload files" 'mirror_error":"hub_refused:403' "$(mkdir -p "$(dirname "$I")/../packages" && cp -r "$(find "$W/a" -type d -path '*packages/hub-demo-1.0.0')" "$(dirname "$I")/../packages/" && post "$B$P/hub/publish" '{"package":"hub-demo-1.0.0","files":true}' > /dev/null && settle "$B")"
 
 # The master withdraws the package. A list signed by another key is ignored; the real one is obeyed.
@@ -177,6 +219,7 @@ revoke "$W/master.pem" "$CID"
 post "$B$P/hub/sync" '{}' > /dev/null
 want "the master's list removes the listing" '"revoked":1' "$(settle "$B")"
 want "B's search no longer shows it" '"listings":\[\]' "$(get "$B$P/search?q=hub")"
+want "a withdrawn item cannot be kept" 'withdrawn' "$(post "$B$P/keep" "$K")"
 want "a withdrawn item takes no vote" 'withdrawn|revoked' "$(post "$B$P/vote" '{"cid":"'"$CID"'","works":true}')"
 want "B refuses to download it again" 'revoked' "$(post "$B$P/hub/fetch" "@$W/m.json")"
 want "B refuses to list it again" 'revoked' "$(post "$B$P/list" "@$W/m.json")"

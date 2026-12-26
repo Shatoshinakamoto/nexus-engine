@@ -17,7 +17,7 @@ import type { CallResult } from "../bridge/types";
 import { useBridge } from "../lib/bridge-context";
 import { gb, KEEP_DAYS, keepersText, keepRefusal, keptState, MAX_SPACE_GB, parseKeep, parseKeepers, spaceOf, type Keepers, type KeepState } from "../lib/shareKeep";
 import { toast } from "../lib/store";
-import { Button, Callout, Field, Input, Select } from "./ui";
+import { Button, Callout, Field, Input, Select, Switch } from "./ui";
 
 const UNREADABLE = "The answer could not be read.";
 
@@ -97,9 +97,9 @@ export function ShareKeep({ cid, title }: { cid: string; title: string }) {
               <Field label="Keep it for">
                 <Select aria-label={`How long to keep: ${title}`} value={days} onChange={(e) => setDays(e.target.value)} options={KEEP_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />
               </Field>
-              <label className="row small" style={{ gap: 6 }}>
-                <input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} aria-label={`Tell my hub: ${title}`} /> Tell my hub
-              </label>
+              <div className="row small" style={{ padding: "10px 0" }}>
+                <Switch checked={announce} onChange={setAnnounce} label={`Tell my hub: ${title}`} /> <span aria-hidden="true">Tell my hub</span>
+              </div>
               <p className="muted small">Your hub then shows the promise with your publisher key, so that others know the item will stay. Your address is not in it.</p>
               <div className="row">
                 <Button size="sm" onClick={() => void keep()} busy={busy === "keep"} disabled={busy !== null} aria-label={`Keep it available: ${title}`}>
