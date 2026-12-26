@@ -1,0 +1,66 @@
+{
+  "schema": "nexus-open-knowledge-catalog/v1",
+  "updated": "2026-12-25",
+  "sources": [
+    {
+      "id": "ebookfoundation-free-programming-books",
+      "title": "Free Programming Books (EbookFoundation)",
+      "url": "https://github.com/ebookfoundation/free-programming-books",
+      "format": "markdown-catalog",
+      "category": "programming",
+      "keywords": ["programming", "books", "languages", "cs", "algorithms", "systems", "rust", "go", "python"],
+      "license": "CC-BY-4.0",
+      "license_verified": true,
+      "commercial_ok": true,
+      "notes": "Master index repository (CC-BY-4.0). Linked third-party books carry their own per-book licences and must be checked individually before training or redistribution."
+    },
+    {
+      "id": "ebookfoundation-fpb-search",
+      "title": "Free Programming Books Search (Languages Index)",
+      "url": "https://ebookfoundation.github.io/free-programming-books-search/?&sect=books&file=free-programming-books-langs.md",
+      "format": "html-index",
+      "category": "programming",
+      "keywords": ["programming", "search", "catalog", "languages"],
+      "license": "CC-BY-4.0",
+      "license_verified": true,
+      "commercial_ok": true,
+      "notes": "Companion nightly-parsed index of the Markdown lists in ebookfoundation/free-programming-books."
+    },
+    {
+      "id": "umn-computer-org-asm-1e",
+      "title": "Computer Organization and Assembly Language Programming (1st ed., Wang & Rashed)",
+      "url": "https://open.umn.edu/opentextbooks/textbooks/computer-organization-and-assembly-language-programming-1st-edition",
+      "format": "open-textbook",
+      "category": "computer-architecture",
+      "keywords": ["assembly", "armv7", "computer-organization", "pipeline", "cache", "virtual-memory"],
+      "license": "CC-BY-NC-SA-4.0",
+      "license_verified": true,
+      "commercial_ok": false,
+      "notes": "Published by Mavs Open Press (UT Arlington). Free to read/reuse/adapt for non-commercial purposes with attribution and share-alike."
+    },
+    {
+      "id": "justinhartman-ui-ux-design-library",
+      "title": "UI/UX Design Library (curated resource repo)",
+      "url": "https://github.com/justinhartman/ui-ux-design-library",
+      "format": "curated-ebooks",
+      "category": "ui-ux-design",
+      "keywords": ["ui", "ux", "interaction-design", "mobile-design", "accessibility", "layout"],
+      "license": "verify-per-file",
+      "license_verified": false,
+      "commercial_ok": false,
+      "notes": "Curated collection of third-party design eBooks/PDFs. Blocked from automatic training or hub redistribution until each individual file's licence is verified."
+    },
+    {
+      "id": "internet-archive-public-domain",
+      "title": "Internet Archive (Public Domain / Open License Query Template)",
+      "url": "https://archive.org/",
+      "format": "api-template",
+      "category": "general-knowledge",
+      "keywords": ["ebooks", "archive", "public-domain", "textbooks", "science", "history"],
+      "license": "verify-per-file",
+      "license_verified": false,
+      "commercial_ok": false,
+      "notes": "Respect robots.txt, rate limits, and item-level license metadata; only ingest items explicitly marked public domain or permissive CC."
+    }
+  ]
+}

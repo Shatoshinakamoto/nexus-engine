@@ -23,6 +23,7 @@ pub mod export;
 pub mod hardware;
 pub mod hfexport;
 pub mod host;
+pub mod hyperbolic_3d;
 pub mod importers;
 pub mod irt;
 pub mod judge;
