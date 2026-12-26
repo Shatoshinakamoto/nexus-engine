@@ -1,0 +1,11 @@
+id: 2026-12-22_124111Z_desktop-rechecks-pc_5e7e037
+verdict: pass
+verdict_reason: All three fixes confirmed.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5e7e037e5f1f3328d7a60baba9d6fd97bd75279a
+machine: pc

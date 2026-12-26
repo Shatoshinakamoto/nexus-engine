@@ -8,6 +8,48 @@
 - **Residual risk:** files written by other routes are still not rolled back; a compile that is already running cannot be interrupted by a cancel; the proxy gate tests the upstream model.
 - **Verification:** the fourth-mode test files listed in [the verification page](features/fourth-mode-verification.md), run archived under `HistoryTest/`.
 
+## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)
+- **Severity:** Vite: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N, rated critical, KEV listed yes, EPSS not
+  looked up. p521: the advisory has no score; KEV no.
+- **Affected:** `scripts/real/c2pa_verify` (p521 0.14.0), `deprecated/desktop-rust/frontend` (Vite 5.4). Neither is shipped.
+- **What changed:** p521 0.14.1 with ecdsa 0.17.1; Vite `^6.4.6`, because no 5.x version has the repair.
+- **Why it is secure now:** the repaired versions have no advisory on OSV.dev on 2026-12-26. The exposure was small: the
+  checker only verifies and holds no private key, and the Vite fault needs a development server that is open to a network.
+- **Verification:** `cargo build --locked` of the checker; `vite build` of the frontend with 6.4.6 and `npm audit`: 0
+  vulnerabilities. `npm run build` there stops at a type error in `src/App.tsx` that has nothing to do with Vite
+  and is left, because that app is retired. Still open without a repaired version: rsa 0.9.10 (RUSTSEC-2023-0071).
+
+## 2026-12-26 — The release workflow builds with a read-only token, pinned actions and no cache
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-829, CWE-494, CWE-522, CWE-636; NIST SP 800-53 AC-6; NIST SP 800-161 SR-3; SLSA
+- **Severity:** own assessment: medium for the supply chain, no known misuse. No CVE, so no EPSS; KEV no.
+- **Affected:** `.github/workflows/release.yml`, `workflow-v1-smoke-once.yml`, `claude-desktop.yml`
+- **What changed:** every build job of a release had a token that could change releases, while it ran build scripts of
+  third-party crates. Actions were named by movable tags, crates could be newer than the lock file, and a cache filled by
+  other runs was used. Now only the publishing job may write, and it runs no code of a crate. Actions are pinned to full
+  commit ids, `--locked` is set, the cache is gone, and no token stays on disk. `scripts/check_glibc.py` stops a release
+  whose Linux files need more than glibc 2.39, also when it cannot judge a file.
+- **Why it is secure now:** a bad build script can no longer change a release, and what is built is what was reviewed. Not
+  covered: the files are not signed, and nexus-database is taken from its `main`.
+- **Verification:** `tests/test_check_glibc.py`, and the runs named in
+  [the manual](configuration/release-workflow.md#tests). OSV.dev on 2026-12-26: no advisory for the pinned versions.
+
+## 2026-12-26 — A changed training is found by a second machine, an adapter leaves only on a second yes, data leaves only for the machine on the screen, and the server trains only after a yes (LTS-5, LTS-7, LTS-8, DST-7, DST-8)
+- **Type:** hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-345 (training that was not as ordered; scores under a false name), CWE-330 (a draw nobody can foresee), CWE-862 (only the one who ordered a job judges or shares its adapter), CWE-636 (a disputed adapter counts for nobody and is not shared), CWE-200 (training text inside an adapter), CWE-73 / CWE-59 / CWE-367 (files); NIST SP 800-53 AC-4, AU-10, SI-7
+- **Severity:** not scored; no released weakness is fixed. One documented limit gets smaller: a provider that trains on other rows than its receipt says.
+- **Affected:** `crates/nexus-distil/src/{replay,effect,publish,demand,licence,claim,offers,files,record}.rs`, `crates/nexus-distil/src/bin/nexus-distil.rs`, `crates/nexus-runtime/src/{lora_compare,lora_orders,lora_provider,lessons,distil_auto,passive_scheduler,server,main}.rs`, `claude-ui/src/{components/{Lessons,LoraOrders}.tsx,lib/{lessons,loraOrders}.ts,shared/endpoints.ts}`, `claude-rust/core/src/{endpoints,methods,describe}.rs`
+- **What changed:** (1) `nexus-distil repeat` lets the requester have a drawn share of accepted jobs trained again by another machine; `nexus-runtime lora-compare` compares the two adapters matrix by matrix and signs the result. (2) `nexus-distil effect` signs what an adapter did to public benchmark scores. (3) `nexus-distil share` prepares an adapter for the community hub, with a warning and a second yes. (4) Replacing a ledger or outbox file on Windows is tried again for about half a second when another program holds it. (5) DST-7: the runtime server takes distillation steps by itself while it is idle; route `/v1/nexus/training/lessons` and a desktop card change its level. What a gateway says it is asked for most (`demand_file`, untrusted) changes the order of proven lessons only; an unusable file is reported and left out (CWE-20). (6) LTS-8: LoRA jobs for other machines from the desktop, route `/v1/nexus/training/orders`.
+- **Why it is secure now:** the draw is the requester's own signature over the result's content id, so a provider cannot know whether it is checked. The machine that trained first never gets the second job. `agrees`, `better` and `improved` have to follow from the signed numbers, or the record is not valid. A disagreement blames nobody, stops sharing and takes the job out of both standings. Runs with an adapter carry the adapter's own id, so they never raise the plain model's score. The files in a shared folder are hashed while they are copied. Lessons are off without a configuration file; a missing or broken file counts as off, also during a lesson. The route needs the management token to change anything, accepts only a level or one step now, and answers without any path; in NEXUS Desktop a system dialog asks first (NIST AC-3, AC-6, CWE-862, CWE-915). One training runs at a time, a lesson waits while requests run, and an error ends the tries of that day (CWE-400). A level change is a security event (NIST AU-2). LTS-8: a job for strangers needs the statement that the data is public; a release names the claim that was shown, needs its own yes, is refused when another machine would be chosen by now (CWE-367) and is a security event. Both routes need the management token; ids from a request are only compared with the own list (CWE-22); nothing in this part opens a connection.
+- **Accepted risks:** the repeat is a sample. Two machines of one person can agree on a wrong adapter. A hidden trigger that is in the ordered data itself is not found. The warning about training text is a warning: no test can show that an adapter gives nothing away.
+- **Dependencies:** none added or raised.
+- **Verification:** 1,881 `nexus-runtime` tests ([`2026-12-26_181328Z_lora-service_64beeaf`](../HistoryTest/runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md)), 105 `nexus-distil` tests
+  ([`2026-12-26_180808Z_distil_64beeaf`](../HistoryTest/runs/2026-12-26_180808Z_distil_64beeaf/RUN.md)), the desktop core and pages ([`2026-12-26_182324Z_desktop_64beeaf`](../HistoryTest/runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md)), the
+  end-to-end and documentation checks ([`2026-12-26_182752Z_e2e_64beeaf`](../HistoryTest/runs/2026-12-26_182752Z_e2e_64beeaf/RUN.md)), format and lint
+  ([`2026-12-26_182939Z_lint_64beeaf`](../HistoryTest/runs/2026-12-26_182939Z_lint_64beeaf/RUN.md)): all passed.
+
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-862, CWE-522, CWE-346, CWE-613, CWE-451; NIST SP 800-53 AC-5, AC-3

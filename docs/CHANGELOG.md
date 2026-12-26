@@ -15,6 +15,71 @@
 - A store-and-forward timeout or size refusal no longer keeps the changes of a savepoint call.
 - The heatmap stream task ends when its client goes away.
 
+## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
+
+### Added
+- `scripts/check_glibc.py` ([page](commands/check-glibc.md)): stops a release when a Linux program needs a newer glibc than
+  the promised 2.39. Tests: `tests/test_check_glibc.py`.
+- Manuals for [`release.yml`](configuration/release-workflow.md) and
+  [`workflow-v1-smoke-once.yml`](configuration/workflow-v1-smoke-workflow.md).
+- Five runs of the PC test pass of 2026-12-22 are archived. They close PRC-19b, PRC-27b, PRC-62b and SHP-PC-N1.
+- Roadmap rows [PRC-75 to PRC-77](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): signals of a sandboxed helper, speech and voice
+  helpers with a real program, and a suggestion in the first-run setup.
+- [List of engine modules that nothing uses yet](qa/unused-modules-2026-12-26.md), with row PRC-78: several rows say
+  "built" because of a module that no program, route or page calls.
+
+### Changed
+- `release.yml`: Linux programs are built on Ubuntu 24.04. Only the publishing job may write, actions are pinned to commits,
+  crates come from the lock file, nothing comes from a cache, and a release gets a `SHA256SUMS.txt`.
+- p521 0.14.1 in the C2PA checker and Vite 6.4.6 in the retired desktop frontend, both because of published faults
+  ([SECURITY-LOG.md](SECURITY-LOG.md)).
+- `workflow-v1-smoke-once.yml` is started by hand only. `ci.yml` tests the same crates on every pull request.
+
+### Fixed
+- The Linux programs of `v0.1.0-alpha.4` need glibc 2.43 and start only on the newest systems, because GitHub moved
+  `ubuntu-latest` to Ubuntu 26.04. The next release has the repaired files; published ones are unchanged.
+- NEXUS Desktop: the sidebar was cut off below "Fourth mode" in the default window size, so Activity, Help and Settings
+  could not be reached with the mouse. Its entries scroll now. The page test checks that the mouse wheel reaches
+  every entry; it had missed the fault, because a scripted click also scrolls what a person cannot scroll.
+- `claude-desktop.yml` could not build: its three jobs did not fetch nexus-database, which the engine needs.
+- The scheduled smoke check failed every time, because it also checked the format of nexus-database.
+- The federation tests gave MariaDB 20 seconds and Postgres 10 seconds to start, too little on a busy CI machine. They wait
+  up to 120 seconds, try another port when the server ends by itself, and show the end of its log.
+
+## 2026-12-26 - The generated roadmap check list is 1 MB instead of 63 MB
+
+### Changed
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` folds the checked rows of the 16 documents with more than 1,000 rows into one
+  line each, with their number and a SHA-256. Open and partly done rows are all still listed, the totals are the same, and
+  `--check` still fails for each change. The file was over the size at which GitHub warns (50 MB) and would have reached the
+  one at which it refuses a push (100 MB).
+
+### Added
+- `scripts/master-roadmap-inventory.py --full FILE` writes the list with every row
+  ([command page](commands/master-roadmap-inventory.md)).
+
+## 2026-12-26 - Lessons between models inside the server, LoRA jobs for other machines from the desktop, a second machine checks a job, benchmarks before and after, sharing an adapter (DST-7, DST-8, LTS-5, LTS-7, LTS-8)
+
+### Added
+- `nexus-runtime serve` lets the better model of a computer teach the weaker one by itself while nobody uses it (off until you set it up). A lesson waits while the server answers requests. New configuration key `idle_minutes` and route `/v1/nexus/training/lessons` ([how to](commands/distil-auto.md#inside-the-server)).
+- NEXUS Desktop: card **Lessons between your models** in Model Workshop › Passive training. It shows the running lesson, the last results and the benchmarks that are missing, and changes the level after a system dialog.
+- NEXUS Desktop: **Where to train** in Model Workshop › Train LoRA: this computer, machines I trust, or the network, with a table of who can read the training data. A job is signed, shows its offers, sends the encrypted data only after a second yes, and checks the returned adapter on rows that never left ([how it works](features/lora-training-service.md#from-nexus-desktop)). New route `/v1/nexus/training/orders` and variable `NEXUS_LORA_ORDERS`. `p2pai train carry` in nexus-p2p-network moves the files over a gateway.
+- `nexus-distil repeat` draws whether an accepted LoRA job is trained again by another machine, and signs that second job. The first job of a provider is always repeated, later ones less often, never under 1 in 20. A provider cannot foresee the draw ([how it works](features/lora-training-service.md#repeating-a-job)).
+- [`nexus-runtime lora-compare`](commands/lora-compare.md) measures how far the two adapters are apart and signs whether they agree. A job whose machines disagree counts for neither of them.
+- `nexus-distil effect` compares benchmark runs of a model without and with an adapter, question by question, on the taught skill and at least one other, and signs `better`, `worse` or `no_clear_difference`. `audit --effect` recomputes it ([how to](commands/nexus-distil.md#before-and-after)).
+- `nexus-distil share` prepares an accepted adapter for the community hub: README with the signed numbers, licence text and records. It warns that training text can be read back out of an adapter and asks for a second yes unless the data was public.
+- Gate [`dst_effect_real.sh`](commands/dst-effect-real.md). Its first full run found that the kept pilot lesson of 2026-12-22 made
+  the student worse: GSM8K 51 of 100 right before, 38 after, although the loss had fallen by 14 %
+  ([numbers](features/autonomous-distillation.md#measured)). Plan row DST-16 (open): lessons that make answers better.
+- `distil-auto` and the lessons in the server can take the skill first that a gateway is asked for most: `demand_file` names what `p2pai train demand` wrote ([how to](commands/distil-auto.md#what-a-gateway-is-asked-for-most)).
+
+### Changed
+- `nexus-distil claims` and `release` no longer give a job to a machine that already delivered an adapter for the same training (`trained_it_before`); `--again` allows it.
+- `standing` has a third count, `disputed`. Ledgers with the new records `nexus-lora-replay-v1` and `nexus-distil-effect-v1` need this version on every machine that shares them.
+
+### Fixed
+- On Windows a virus scanner or another reader could make replacing a ledger or outbox file fail for a moment ("the outbox cannot be written"). The replacement is now tried again for about half a second.
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or
