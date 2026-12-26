@@ -7,7 +7,8 @@
 //            CAP-437: a long last message is read as "material, blank line, question"; only the
 //                     lines of the material that the question is about are kept.
 //            CAP-415: a long history keeps the system messages and the last 3 turns exact; older
-//                     turns keep only their FACT: / VERIFIED: / DECISION: / MILESTONE: lines.
+//                     turns keep their FACT: / VERIFIED: / DECISION: / MILESTONE: lines, and the
+//                     lines the last message is about (the CAP-437 routing).
 // Inputs/outputs: the request's chat messages (untrusted text), rewritten in place.
 // Security controls: every message has passed the content gate before this runs, and folding only
 //          removes or repeats its text. The archive is in memory and dropped with the request, so
@@ -122,14 +123,23 @@ pub fn apply(messages: &mut Vec<ChatMessageInput>) -> Result<()> {
         .collect();
     let mut pyramid = fold(&store, "chat", &as_turns, 0)?;
     pyramid.exact.clear();
-    let kept = pyramid.render(budget);
+    let mut kept = pyramid.render(budget);
+    let from = turns.len() - EXACT_TURNS;
+    // Untagged facts would otherwise be lost: also keep the older lines the last message is about.
+    let older: String = turns[..from].iter().map(|m| wrap(&m.content)).collect();
+    let question = turns.last().map(|m| m.content.as_str()).unwrap_or("");
+    if !older.trim().is_empty() && !question.trim().is_empty() && question.len() <= 4096 {
+        let mut ctx = ElasticContext::ingest(&store, "history", &older, 4, 0)?;
+        ctx.budget_words = budget;
+        let found = ctx.query(&store, question, 0)?;
+        kept = format!("{kept}\n{}", found.prompt).trim().to_string();
+    }
     if !kept.is_empty() {
         messages.push(ChatMessageInput {
             role: "system".to_string(),
             content: format!("Earlier conversation, shortened:\n{kept}"),
         });
     }
-    let from = turns.len() - EXACT_TURNS;
     messages.extend(turns.into_iter().skip(from));
     Ok(())
 }
