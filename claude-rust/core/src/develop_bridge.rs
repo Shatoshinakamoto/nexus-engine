@@ -184,6 +184,10 @@ impl Bridge {
             "cliWorkerPresets" | "cliWorkerRun" | "cliWorkerApply" | "cliWorkerDiscard" => {
                 self.develop_cli_worker(&action, actor, &payload).await
             }
+            // SHP-13, SHP-24: live refresh and the merge queue; never a model's (rule inside develop_queue).
+            "eventsWait" | "mergeQueueList" | "mergeQueueRun" | "mergeQueueLand" | "mergeQueueWithdraw" => {
+                self.develop_queue(&action, actor, &payload).await
+            }
             "checkApprove" => self.develop_check_approve(&payload).await,
             "checkRun" => self.develop_check_run(&payload, false).await,
             "creditScan" => self.develop_credit_scan(&payload).await,

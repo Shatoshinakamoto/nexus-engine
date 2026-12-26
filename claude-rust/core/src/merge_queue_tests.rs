@@ -189,7 +189,12 @@ fn three_offers_one_conflicts_one_breaks_and_the_good_one_lands() {
     assert_eq!(f.main(), base);
     assert_eq!(f.repo.git(&["status", "--porcelain"]), "");
 
-    let l = f.q().land(&f.open(), None).unwrap();
+    let e = f.q().land(&f.open(), None, Some(&base)).unwrap_err();
+    assert!(
+        e.contains("changed"),
+        "another commit than the one shown: {e}"
+    );
+    let l = f.q().land(&f.open(), None, None).unwrap();
     assert_eq!(
         (l.from.as_str(), l.to.as_str()),
         (base.as_str(), f.main().as_str())
@@ -208,7 +213,7 @@ fn three_offers_one_conflicts_one_breaks_and_the_good_one_lands() {
     );
     assert_eq!(f.get(&good).state, "landed");
     assert!(
-        f.q().land(&f.open(), None).is_err(),
+        f.q().land(&f.open(), None, None).is_err(),
         "a second Land has nothing"
     );
 
@@ -264,7 +269,7 @@ fn two_breakers_are_both_found_and_real_merges_land() {
     }
     let r = f.run();
     assert_eq!((r.ready.len(), r.returned.len()), (4, 2), "{r:?}");
-    f.q().land(&f.open(), Some("main")).unwrap();
+    f.q().land(&f.open(), Some("main"), None).unwrap();
     assert!(f.repo.dir.join("ok5").exists() && !f.repo.dir.join("bad4").exists());
     f.repo.git(&["fsck", "--strict"]);
     assert_eq!(
@@ -313,7 +318,7 @@ fn a_ready_group_grows_and_is_dropped_when_the_target_moves() {
     let r = f.run();
     assert_eq!((r.ready, r.checks), (vec![one.clone(), two.clone()], 1));
     f.repo.commit("main moves", &[("c.txt", "c\n")]);
-    let e = f.q().land(&f.open(), None).unwrap_err();
+    let e = f.q().land(&f.open(), None, None).unwrap_err();
     assert!(e.contains("moved"), "{e}");
     // The next run builds on the new target.
     let f2 = f.run();
@@ -321,9 +326,9 @@ fn a_ready_group_grows_and_is_dropped_when_the_target_moves() {
     // Withdrawing one member makes the rest wait for a new test.
     f.q().withdraw(&one, None).unwrap();
     assert_eq!(f.get(&two).state, "waiting");
-    assert!(f.q().land(&f.open(), None).is_err());
+    assert!(f.q().land(&f.open(), None, None).is_err());
     assert_eq!(f.run().ready, [two]);
-    f.q().land(&f.open(), None).unwrap();
+    f.q().land(&f.open(), None, None).unwrap();
     assert!(!f.repo.dir.join("one").exists() && f.repo.dir.join("two").exists());
 }
 
@@ -336,7 +341,7 @@ fn land_never_touches_a_dirty_checkout_or_untracked_files() {
     f.run();
     let base = f.main();
     fs::write(f.repo.dir.join("a.txt"), "my work\n").unwrap();
-    let e = f.q().land(&f.open(), None).unwrap_err();
+    let e = f.q().land(&f.open(), None, None).unwrap_err();
     assert!(e.contains("uncommitted"), "{e}");
     assert_eq!(
         fs::read_to_string(f.repo.dir.join("a.txt")).unwrap(),
@@ -345,11 +350,11 @@ fn land_never_touches_a_dirty_checkout_or_untracked_files() {
     // Even a change in another file.
     fs::write(f.repo.dir.join("a.txt"), "a\n").unwrap();
     fs::write(f.repo.dir.join("b.txt"), "mine\n").unwrap();
-    assert!(f.q().land(&f.open(), None).is_err());
+    assert!(f.q().land(&f.open(), None, None).is_err());
     fs::write(f.repo.dir.join("b.txt"), "b\n").unwrap();
     // An untracked file that the merge would overwrite.
     fs::write(f.repo.dir.join("n.txt"), "untracked\n").unwrap();
-    let e = f.q().land(&f.open(), None).unwrap_err();
+    let e = f.q().land(&f.open(), None, None).unwrap_err();
     assert!(e.contains("untracked"), "{e}");
     assert_eq!(
         (
@@ -359,7 +364,7 @@ fn land_never_touches_a_dirty_checkout_or_untracked_files() {
         (base, "untracked\n".into())
     );
     fs::remove_file(f.repo.dir.join("n.txt")).unwrap();
-    f.q().land(&f.open(), None).unwrap();
+    f.q().land(&f.open(), None, None).unwrap();
     assert_eq!(f.repo.git(&["status", "--porcelain"]), "");
 }
 
@@ -388,7 +393,7 @@ fn land_moves_a_target_that_is_not_checked_out_and_works_from_a_worktree() {
     f.q().offer(&f.store, &r, &n).unwrap();
     f.run();
     fs::write(f.repo.dir.join("a.txt"), "unrelated work\n").unwrap();
-    let l = f.q().land(&r, None).unwrap();
+    let l = f.q().land(&r, None, None).unwrap();
     assert_eq!(f.main(), l.to);
     assert!(
         !f.repo.dir.join("n.txt").exists(),
@@ -421,11 +426,11 @@ fn a_second_runner_is_refused_and_a_crash_is_cleaned_up() {
     f.repo.branch("ok", &[("ok", "x\n")]);
     let id = f.offer(None, "ok");
     let key = key_of(&f.open());
-    let held = f.q().run_lock(&key).unwrap();
+    let held = f.q().run_lock(&key, true).unwrap();
     assert!(f.try_run(4).unwrap_err().contains("Another run"));
     assert!(f
         .q()
-        .land(&f.open(), None)
+        .land(&f.open(), None, None)
         .unwrap_err()
         .contains("Another run"));
     // The state a killed runner leaves: "testing" and files in work/.
@@ -573,10 +578,10 @@ fn lfs_like_filters_stop_a_checked_out_land_only() {
     );
     f.offer(None, "lfs");
     f.run();
-    let e = f.q().land(&f.open(), None).unwrap_err();
+    let e = f.q().land(&f.open(), None, None).unwrap_err();
     assert!(e.contains("filters"), "{e}");
     f.repo.git(&["checkout", "-q", "-b", "away"]);
-    f.q().land(&f.open(), None).unwrap();
+    f.q().land(&f.open(), None, None).unwrap();
 }
 
 #[test]

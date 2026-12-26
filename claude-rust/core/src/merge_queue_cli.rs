@@ -194,7 +194,7 @@ fn command(
             })
         }
         "land" => {
-            let l = q.land(&repo()?, get("--target")).map_err(Some)?;
+            let l = q.land(&repo()?, get("--target"), None).map_err(Some)?;
             if as_json {
                 let _ = writeln!(out, "{}", json!({ "ok": true, "landed": l }));
             } else {

@@ -557,7 +557,9 @@ impl Queues {
             if let Some(mut q) = self.load(&k)? {
                 if project.is_none_or(|p| p == q.project_id) {
                     // A runner that stopped in the middle left "testing" behind; without its lock nobody tests.
-                    if q.offers.iter().any(|o| o.state == "testing") && self.run_lock(&k).is_ok() {
+                    if q.offers.iter().any(|o| o.state == "testing")
+                        && self.run_lock(&k, false).is_ok()
+                    {
                         for o in q.offers.iter_mut().filter(|o| o.state == "testing") {
                             o.state = "waiting".into();
                         }
@@ -603,14 +605,21 @@ impl Queues {
     }
 
     /// The runner's lock. Held for a whole run or landing; the kernel frees it when the process stops.
-    fn run_lock(&self, key: &str) -> R<File> {
+    /// `patient` tries for a second: a list that looks whether somebody runs, or a program that another thread is just
+    /// starting (it holds copies of our open files until it begins), has the lock for a moment only.
+    fn run_lock(&self, key: &str, patient: bool) -> R<File> {
         let dir = self.folder(key);
         ensure_private_dir(&dir)
             .map_err(|_| "The queue folder could not be created.".to_string())?;
         let f = open_append_private(&dir.join("run.lock"))
             .map_err(|_| "The queue lock could not be opened.".to_string())?;
-        f.try_lock()
-            .map_err(|_| "Another run is working on this queue. Wait for it to end.".to_string())?;
+        let until = Instant::now() + Duration::from_millis(if patient { 1_000 } else { 0 });
+        while f.try_lock().is_err() {
+            if Instant::now() >= until {
+                return Err("Another run is working on this queue. Wait for it to end.".into());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
         Ok(f)
     }
 
@@ -625,7 +634,7 @@ impl Queues {
     ) -> R<RunReport> {
         let key = key_of(repo);
         let before = self.of_repo(repo)?;
-        let _run = self.run_lock(&key)?;
+        let _run = self.run_lock(&key, true)?;
         let folder = self.folder(&key);
         // A crash in an earlier run left files and "testing" offers behind.
         remove_tree(&folder.join("work"))?;
@@ -796,12 +805,14 @@ impl Queues {
 
     /// Moves the local target branch to the tested future. The caller is the person. Never pushes.
     ///
+    /// `shown` is the tested commit the person saw in a dialog: another one is refused (CWE-367).
+    ///
     /// Errors: nothing ready, the target moved since the test, or the target is checked out with uncommitted changes
     /// (or in several places, or uses git filters that NEXUS does not run).
-    pub fn land(&self, repo: &Repo, target: Option<&str>) -> R<Landed> {
+    pub fn land(&self, repo: &Repo, target: Option<&str>, shown: Option<&str>) -> R<Landed> {
         let key = key_of(repo);
         let q = self.of_repo(repo)?;
-        let _run = self.run_lock(&key)?;
+        let _run = self.run_lock(&key, true)?;
         let q = self.load(&key)?.unwrap_or(q);
         let f = match target {
             Some(t) => q.futures.iter().find(|f| f.target == t),
@@ -813,6 +824,9 @@ impl Queues {
         let f = f
             .ok_or("Nothing is ready to land. Run the queue first.")?
             .clone();
+        if shown.is_some_and(|t| t != f.tip) {
+            return Err("The tested group changed while you were asked. Look again.".into());
+        }
         if f.offers
             .iter()
             .any(|id| !q.offers.iter().any(|o| o.id == *id && o.state == "ready"))
