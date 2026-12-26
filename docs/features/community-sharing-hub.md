@@ -1043,6 +1043,14 @@ the signed test records (section 4h): the runtime already contained the readers 
 ## 8. Test evidence
 
 - CSH-28, CSH-37, CSH-43, CSH-47, CSH-50, CSH-54 and CSH-57 (commit `5231bc4`, 2026-12-26):
+  - after the merge with the new access check of the server (#594), runtime tests: 1,846 passed:
+    [2026-12-26_150806Z_runtime_12526c4](../../HistoryTest/runs/2026-12-26_150806Z_runtime_12526c4/RUN.md)
+  - the desktop core on the same code: 742 passed:
+    [2026-12-26_150917Z_desktop_12526c4](../../HistoryTest/runs/2026-12-26_150917Z_desktop_12526c4/RUN.md)
+  - the real hub test on the same code: 68 checks:
+    [2026-12-26_152505Z_share_12526c4](../../HistoryTest/runs/2026-12-26_152505Z_share_12526c4/RUN.md)
+  - end-to-end tiers 1 and 2 of the Actions workflow, run locally: 200 passed:
+    [2026-12-26_145748Z_ci_0afaa7d](../../HistoryTest/runs/2026-12-26_145748Z_ci_0afaa7d/RUN.md)
   - the whole runtime library, the use routes over HTTP and the audit of outgoing connections: 1,773 passed:
     [2026-12-26_142608Z_runtime_5231bc4](../../HistoryTest/runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md)
   - twenty server and lab test programs: 253 passed, 5 failed because less than 16 GiB of disk space was free:

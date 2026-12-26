@@ -243,6 +243,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Expert profile builder, BSL-10 (2026-12-13)](../commands/bsl10-profile.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
+- [Local request gate: who may call the local services](../features/local-request-gate.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
 - [Feature Documentation: Unified State & Hybrid Retrieval Store (`crates/nexus-store`)](../features/nexus-store.md)
 - [Feature Specification: Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`)](../features/nexus-ternary-kernels.md)
