@@ -7,7 +7,7 @@ Code: `crates/nexus-bench/src/swarm.rs` (store, protocol, sync step), `crates/ne
 
 ## 1. Overview
 
-Benchmark jobs, order witnesses, claims, results and score cards are small signed records. Until now they only moved
+Benchmark jobs, order witnesses, claims, results, part records and score cards are small signed records. Until now they only moved
 through a gateway. With this feature NEXUS computers pass them on to each other, so benchmarking keeps working when no
 gateway is up (owner rule 2026-12-22: no part may depend on one server). Every computer that collects records also
 serves them, and every computer applies the same public rules
@@ -30,8 +30,9 @@ flowchart LR
    the ones it lacks (type 51, at most 32 per request).
 3. Each record is checked before it is kept: the bytes must hash to the id asked for, and format, fields and signature
    must verify. Then it is stored as one file named by its id and offered to the next peer.
-4. Records leave by age: jobs and witnesses 30 days after their time, claims one hour after they lapse, results after
-   90 days, score cards when they expire.
+4. Records leave by age: jobs and witnesses 30 days after their time, claims one hour after they lapse, results and part
+   records after 90 days, score cards when they expire. A node that doesn't know a kind yet (part records came with
+   NBS-36) skips it and blames nobody.
 
 **Wire format** (integers big-endian): request = version `1`, type, body. Type 50 body: epoch (8 bytes), last arrival
 number (8). Answer: status, epoch, next arrival number, more (0/1), count (2 bytes), ids (36 bytes each, at most 1,000).
@@ -66,7 +67,7 @@ Optional, in `swarm.json`: `"bench_known_keys": ["<64 hex>", ...]` for signers y
 | Route (management token) | Meaning |
 |---|---|
 | `GET /v1/nexus/swarm/bench/status` | `running`, `records`, `bytes`, numbers of the last round |
-| `GET /v1/nexus/swarm/bench/records?epoch=&after=&kind=&limit=` | Ids in arrival order: `cid`, `kind` (`job`, `witness`, `claim`, `result`, `host`), `signer`, `keep_until`, `bytes`. Send back `epoch` and `next` to get only newer ones. `limit` 1 to 1000, default 200 |
+| `GET /v1/nexus/swarm/bench/records?epoch=&after=&kind=&limit=` | Ids in arrival order: `cid`, `kind` (`job`, `witness`, `claim`, `result`, `part`, `host`), `signer`, `keep_until`, `bytes`. Send back `epoch` and `next` to get only newer ones. `limit` 1 to 1000, default 200 |
 | `GET /v1/nexus/swarm/bench/record?cid=` | The record, byte for byte |
 | `POST /v1/nexus/swarm/bench/records` | Body = one signed record (at most 512 KiB). 200 `{cid, kind, new}`; 422 with a code when it doesn't verify; 507 when a cap is reached; 409 when sharing is off |
 

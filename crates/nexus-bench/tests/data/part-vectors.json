@@ -1,0 +1,560 @@
+{
+  "about": "Written by crates/nexus-bench/tests/job_parts.rs in nexus-engine. Test keys, never real ones.",
+  "agreement": [
+    {
+      "a": [
+        1000000,
+        0,
+        1000000
+      ],
+      "agree": true,
+      "b": [
+        1000000,
+        0,
+        1000000
+      ],
+      "tolerance_permille": 1000
+    },
+    {
+      "a": [
+        1000000,
+        0,
+        1000000
+      ],
+      "agree": false,
+      "b": [
+        1000000,
+        1000000,
+        1000000
+      ],
+      "tolerance_permille": 950
+    },
+    {
+      "a": [
+        1000000,
+        0,
+        1000000
+      ],
+      "agree": true,
+      "b": [
+        1000000,
+        1000000,
+        1000000
+      ],
+      "tolerance_permille": 666
+    },
+    {
+      "a": [
+        1000000,
+        0
+      ],
+      "agree": false,
+      "b": [
+        1000000,
+        0,
+        0
+      ],
+      "tolerance_permille": 0
+    },
+    {
+      "a": [],
+      "agree": false,
+      "b": [],
+      "tolerance_permille": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "first run",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "checks": null,
+        "cid": "bafkreihu7kwcuco2xtn3dnqox2cwhvkyoeqn3ajdthhp6vzwb72zvn2yk4",
+        "created_at": 1798279200,
+        "job_cid": "bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe",
+        "key": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+        "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+        "role": "primary",
+        "shard": 0,
+        "ticket": null
+      }
+    },
+    {
+      "name": "check",
+      "record": "{\"checks\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i\",\"role\":\"verify\",\"shard\":0,\"sig\":{\"public_key\":\"6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1\",\"signature\":\"47bf74f50accf029ddb27c340e081997e61e2c0d7aa84b73daf6789731b63f418e498d97320b35c2be5a39df072c2cce5607f120dd08cb427edcb967e5762103\"},\"ticket\":\"8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904\"}",
+      "said": {
+        "checks": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+        "cid": "bafkreiguv2zfmlwkey4p22vx5olipti7vlxudovyzusde5dct4x5ceqmqm",
+        "created_at": 1798279200,
+        "job_cid": "bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe",
+        "key": "6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1",
+        "result_cid": "bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i",
+        "role": "verify",
+        "shard": 0,
+        "ticket": "8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904"
+      }
+    },
+    {
+      "name": "tiebreak",
+      "record": "{\"checks\":\"bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigqvhqvruqden4avrcisc2p7nz4hin66dqiatnubsedzvrmbugrny\",\"role\":\"tiebreak\",\"shard\":1,\"sig\":{\"public_key\":\"ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c\",\"signature\":\"2573ffeaa9cd94ead9a0d40f70f5fc8c7125858beba2db8577806ef3336963d31cd6f07c8df043d3b2ac25bdb9eb033f8a8c092d0fa51b0cd0f750a467031c01\"}}",
+      "said": {
+        "checks": "bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy",
+        "cid": "bafkreidcbe2d3xmrwcpevajwvjkvdkeh6s4qma3xu4kvl7q6yb4jbywzh4",
+        "created_at": 1798279200,
+        "job_cid": "bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe",
+        "key": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+        "result_cid": "bafkreigqvhqvruqden4avrcisc2p7nz4hin66dqiatnubsedzvrmbugrny",
+        "role": "tiebreak",
+        "shard": 1,
+        "ticket": null
+      }
+    },
+    {
+      "name": "format",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v2\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_format"
+      }
+    },
+    {
+      "name": "job id",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafk\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_job_cid"
+      }
+    },
+    {
+      "name": "shard too high",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":256,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_shard"
+      }
+    },
+    {
+      "name": "role",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"owner\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_role"
+      }
+    },
+    {
+      "name": "result id",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"Qm\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_result_cid"
+      }
+    },
+    {
+      "name": "time",
+      "record": "{\"created_at\":\"2026-02-30T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_created_at"
+      }
+    },
+    {
+      "name": "a first run that checks",
+      "record": "{\"checks\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1\",\"signature\":\"47bf74f50accf029ddb27c340e081997e61e2c0d7aa84b73daf6789731b63f418e498d97320b35c2be5a39df072c2cce5607f120dd08cb427edcb967e5762103\"},\"ticket\":\"8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904\"}",
+      "said": {
+        "error": "bad_checks"
+      }
+    },
+    {
+      "name": "a check of nothing",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"tiebreak\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_checks"
+      }
+    },
+    {
+      "name": "a check of itself",
+      "record": "{\"checks\":\"bafkreigqvhqvruqden4avrcisc2p7nz4hin66dqiatnubsedzvrmbugrny\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigqvhqvruqden4avrcisc2p7nz4hin66dqiatnubsedzvrmbugrny\",\"role\":\"tiebreak\",\"shard\":1,\"sig\":{\"public_key\":\"ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c\",\"signature\":\"2573ffeaa9cd94ead9a0d40f70f5fc8c7125858beba2db8577806ef3336963d31cd6f07c8df043d3b2ac25bdb9eb033f8a8c092d0fa51b0cd0f750a467031c01\"}}",
+      "said": {
+        "error": "bad_checks"
+      }
+    },
+    {
+      "name": "a tiebreak with a draw",
+      "record": "{\"checks\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i\",\"role\":\"tiebreak\",\"shard\":0,\"sig\":{\"public_key\":\"6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1\",\"signature\":\"47bf74f50accf029ddb27c340e081997e61e2c0d7aa84b73daf6789731b63f418e498d97320b35c2be5a39df072c2cce5607f120dd08cb427edcb967e5762103\"},\"ticket\":\"8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904\"}",
+      "said": {
+        "error": "bad_ticket"
+      }
+    },
+    {
+      "name": "a draw in capitals",
+      "record": "{\"checks\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i\",\"role\":\"verify\",\"shard\":0,\"sig\":{\"public_key\":\"6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1\",\"signature\":\"47bf74f50accf029ddb27c340e081997e61e2c0d7aa84b73daf6789731b63f418e498d97320b35c2be5a39df072c2cce5607f120dd08cb427edcb967e5762103\"},\"ticket\":\"8AB835189B4DB58153B4DD947FD12DD81B32F6175C3B47EE5918F96A355CF3246759CDBEC97B46BB5F79F214477BC2D85B76B1E6552D94C9029C5C0904D09904\"}",
+      "said": {
+        "error": "bad_ticket"
+      }
+    },
+    {
+      "name": "another shard",
+      "record": "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":1,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "bad_signature"
+      }
+    },
+    {
+      "name": "not canonical",
+      "record": "{ \"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "said": {
+        "error": "not_canonical"
+      }
+    }
+  ],
+  "draws": [
+    {
+      "key": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+      "permille": 0,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "0fc826915aa98ef5016954d17efb0b6ea4a2bbd18e4382048eb22f6f8ea602d8ba8a3b569893780de5d8a092aefe33079803deaac10f98ce203dd7ed5ca8f30e",
+      "wins": false
+    },
+    {
+      "key": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+      "permille": 500,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "0fc826915aa98ef5016954d17efb0b6ea4a2bbd18e4382048eb22f6f8ea602d8ba8a3b569893780de5d8a092aefe33079803deaac10f98ce203dd7ed5ca8f30e",
+      "wins": false
+    },
+    {
+      "key": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+      "permille": 1000,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "0fc826915aa98ef5016954d17efb0b6ea4a2bbd18e4382048eb22f6f8ea602d8ba8a3b569893780de5d8a092aefe33079803deaac10f98ce203dd7ed5ca8f30e",
+      "wins": true
+    },
+    {
+      "key": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+      "permille": 0,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "db7dd8225f6c8edd772a5f7121698e9c3cec0bd3fc87e7dfb9c15edcead9a4c1635edb87be0a55b0bc4b1222ffe267e05971e15f1884754deaf0beab054b5600",
+      "wins": false
+    },
+    {
+      "key": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+      "permille": 500,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "db7dd8225f6c8edd772a5f7121698e9c3cec0bd3fc87e7dfb9c15edcead9a4c1635edb87be0a55b0bc4b1222ffe267e05971e15f1884754deaf0beab054b5600",
+      "wins": true
+    },
+    {
+      "key": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+      "permille": 1000,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "db7dd8225f6c8edd772a5f7121698e9c3cec0bd3fc87e7dfb9c15edcead9a4c1635edb87be0a55b0bc4b1222ffe267e05971e15f1884754deaf0beab054b5600",
+      "wins": true
+    },
+    {
+      "key": "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c",
+      "permille": 0,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "f0d665d461e34efecab14ce3f5d66e2558580aa8a492217140c442c909877a7b3237e95712d2cec33630d4eeb0e1528d26a568f2048d4354f653dd487a9d1900",
+      "wins": false
+    },
+    {
+      "key": "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c",
+      "permille": 500,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "f0d665d461e34efecab14ce3f5d66e2558580aa8a492217140c442c909877a7b3237e95712d2cec33630d4eeb0e1528d26a568f2048d4354f653dd487a9d1900",
+      "wins": true
+    },
+    {
+      "key": "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c",
+      "permille": 1000,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "f0d665d461e34efecab14ce3f5d66e2558580aa8a492217140c442c909877a7b3237e95712d2cec33630d4eeb0e1528d26a568f2048d4354f653dd487a9d1900",
+      "wins": true
+    },
+    {
+      "key": "6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1",
+      "permille": 0,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904",
+      "wins": false
+    },
+    {
+      "key": "6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1",
+      "permille": 500,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904",
+      "wins": true
+    },
+    {
+      "key": "6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1",
+      "permille": 1000,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904",
+      "wins": true
+    },
+    {
+      "key": "8a875fff1eb38451577acd5afee405456568dd7c89e090863a0557bc7af49f17",
+      "permille": 0,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "bc6e5e2a0247a206741cb83e43772d0aba511b1c9b3a97ae4ce9cbcc85c59ad8df9944ff4745c118fb35b75fc65a0740d09af93b583ec6d99131ec81d853af04",
+      "wins": false
+    },
+    {
+      "key": "8a875fff1eb38451577acd5afee405456568dd7c89e090863a0557bc7af49f17",
+      "permille": 500,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "bc6e5e2a0247a206741cb83e43772d0aba511b1c9b3a97ae4ce9cbcc85c59ad8df9944ff4745c118fb35b75fc65a0740d09af93b583ec6d99131ec81d853af04",
+      "wins": true
+    },
+    {
+      "key": "8a875fff1eb38451577acd5afee405456568dd7c89e090863a0557bc7af49f17",
+      "permille": 1000,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "bc6e5e2a0247a206741cb83e43772d0aba511b1c9b3a97ae4ce9cbcc85c59ad8df9944ff4745c118fb35b75fc65a0740d09af93b583ec6d99131ec81d853af04",
+      "wins": true
+    },
+    {
+      "key": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+      "permille": 1000,
+      "result_cid": "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+      "ticket": "045c9ed74059ac8f169c52a16efe1846c69d62eea8d581b390a7ee60b4afcf708d3b14347b5238639f01f36550679c6e5d748ccc10f3ccb3f6da1c059355a404",
+      "wins": false
+    }
+  ],
+  "queue": {
+    "jobs": [
+      "{\"benchmark\":\"mmlu-pro\",\"format\":\"nexus-bench-job-v1\",\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"needs\":{\"disk_mb\":1,\"modality\":\"text\",\"ram_mb\":1,\"vram_mb\":0},\"pack_cid\":\"bafkreif5brd76kx2p5zbqb7gsxz2ljlcl23vzcmwgudjipnvqbopp46cyy\",\"posted_at\":\"2026-12-26T08:00:00Z\",\"shards\":3,\"sig\":{\"public_key\":\"8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c\",\"signature\":\"549891865beab9d6f815fdf8f10995110b984a6ee3e6f78df975fe37f9304adfa291e9b87230c011909a91a021cb4b4eb816f01151d57d8c0b7c09e98d609603\"},\"tier\":\"standard\",\"verify_permille\":1000}",
+      "{\"benchmark\":\"gsm8k\",\"format\":\"nexus-bench-job-v1\",\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"needs\":{\"disk_mb\":1,\"modality\":\"text\",\"ram_mb\":1,\"vram_mb\":0},\"pack_cid\":\"bafkreif5brd76kx2p5zbqb7gsxz2ljlcl23vzcmwgudjipnvqbopp46cyy\",\"posted_at\":\"2026-12-26T08:01:00Z\",\"shards\":2,\"sig\":{\"public_key\":\"8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c\",\"signature\":\"30c86094afd10fb0afe2bcd5d03512dc4410a1aecf52d5b1f60158ef73480402fcf7602b7446bb6d95e1a4161da346ec0d600f362623e34413c10604afe82f0f\"},\"tier\":\"standard\",\"verify_permille\":1000}"
+    ],
+    "parts": [
+      "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"role\":\"primary\",\"shard\":0,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"187396f4ab5b668af7ab7fb76a35b63adbeabc67671d79bd9de7d92c184c6c1421f37d2e1f46cb39ecb4655e2f4617ea042d4d80b055c0fae5346653f0fc7f0f\"}}",
+      "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy\",\"role\":\"primary\",\"shard\":1,\"sig\":{\"public_key\":\"ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1\",\"signature\":\"ac7fd3057f03c7ebb73d47d13f9495467ff7c9bc71989600465feb205f55f92ba9e856a4a38ac0b8874d195de9be969e5e8cf584f52a5c93bb925749291f1401\"}}",
+      "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreiax3kdh3zpreqhrkaea7fttr7yzq7ywcktxrlepo6he6eb2to6prq\",\"role\":\"primary\",\"shard\":2,\"sig\":{\"public_key\":\"ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c\",\"signature\":\"13c5ea23ca4ef2ed854bc2ce3e15ac575ebd4facb1d8c764efabdf5a8a4be85e09d35f71c11b16fafed753614fec22bb9b0170c203a7f57bf38ba51420234505\"}}",
+      "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreiggkl7lna6ux2tukwmjxzoheu6h7wqxp6igbulo2fd7kelfcre4be\",\"role\":\"primary\",\"shard\":2,\"sig\":{\"public_key\":\"fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618\",\"signature\":\"523eb0af933893f0565a72d3acbd0d1917c724043b7ab64446626ddefc28f3db01f79ea1bc7a6f53b36de6a40e1201933293ef398488b76d9e05bda2b19d960e\"}}",
+      "{\"checks\":\"bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i\",\"role\":\"verify\",\"shard\":0,\"sig\":{\"public_key\":\"6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1\",\"signature\":\"47bf74f50accf029ddb27c340e081997e61e2c0d7aa84b73daf6789731b63f418e498d97320b35c2be5a39df072c2cce5607f120dd08cb427edcb967e5762103\"},\"ticket\":\"8ab835189b4db58153b4dd947fd12dd81b32f6175c3b47ee5918f96a355cf3246759cdbec97b46bb5f79f214477bc2d85b76b1e6552d94c9029c5c0904d09904\"}",
+      "{\"checks\":\"bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreiapgt4wsg5ag7hklxtmrko2lrmngl4fdjjoieofssanbwpvh7sjpq\",\"role\":\"verify\",\"shard\":1,\"sig\":{\"public_key\":\"8a875fff1eb38451577acd5afee405456568dd7c89e090863a0557bc7af49f17\",\"signature\":\"c3e295b13e090f9f714610f660d81ddaeab27fc1015d70fcf80951160ca7ea185ad80c109bf0878da3d534982ecad1b6ffb9a4ea3b598e39d16f2a0ec316b201\"},\"ticket\":\"f8f71159b259aa114f5b1168d3b97568683b2cc0e757b17ec001d4ef0b7584e7a38f978c69b81af60c3ab339e3224c105e9053bc914a3b437bac05300bcbae02\"}",
+      "{\"checks\":\"bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy\",\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreigqvhqvruqden4avrcisc2p7nz4hin66dqiatnubsedzvrmbugrny\",\"role\":\"tiebreak\",\"shard\":1,\"sig\":{\"public_key\":\"ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c\",\"signature\":\"2573ffeaa9cd94ead9a0d40f70f5fc8c7125858beba2db8577806ef3336963d31cd6f07c8df043d3b2ac25bdb9eb033f8a8c092d0fa51b0cd0f750a467031c01\"}}",
+      "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreifxbe7jxutptntoomptt4e2jpiwi2dktsxxj2zgfozq5uok5s25hu\",\"result_cid\":\"bafkreidxsigpou7fabouybj64prbogcqdz7agcfplltfc3t5ic6q63zeuq\",\"role\":\"primary\",\"shard\":1,\"sig\":{\"public_key\":\"1398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93ca\",\"signature\":\"f19a54864f3fed9fc85d3be8071f9cbb1bd295728c216893684fc04de95ff2c0a5a99f7d971a198a15c613b71ccb7f34a83a1ea45dc0db79bfc3b083ea8cca0a\"}}",
+      "{\"created_at\":\"2026-12-26T10:00:00Z\",\"format\":\"nexus-bench-part-v1\",\"job_cid\":\"bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe\",\"result_cid\":\"bafkreiax3kdh3zpreqhrkaea7fttr7yzq7ywcktxrlepo6he6eb2to6prq\",\"role\":\"primary\",\"shard\":2,\"sig\":{\"public_key\":\"fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618\",\"signature\":\"ee8d847134aea247bca0354aebe6cf202695ca567bb6b27d27c6f16e20d5fc53df092cd8a12aa2cfeed6f75aaa9c09d9b6110b000e0a242a93d41600e0a49101\"}}"
+    ],
+    "results": [
+      "{\"benchmark\":\"mmlu-pro\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:00:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[1000000,1000000,0,1000000],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":4,\"sig\":{\"public_key\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"signature\":\"36eae3cd218e80358836eca0c84ce2c89bbb75f1b9f925b344d326617cc8ded1c90b0a72fe60ffc09feaafa0987424fefbdf90659a4f2a09727876951e33bd0d\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":750000}",
+      "{\"benchmark\":\"mmlu-pro\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:00:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[1000000,1000000,1000000],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":3,\"sig\":{\"public_key\":\"ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1\",\"signature\":\"fa71c8f60c43140a2b3586737eea72f689cc89cda6e7a7cc699449e1ad42d6f1e431d416ffc149b0ff8696aba7041e508b35305343017166458536df2e255a0f\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":1000000}",
+      "{\"benchmark\":\"mmlu-pro\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:00:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[1000000,0,1000000],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":3,\"sig\":{\"public_key\":\"ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c\",\"signature\":\"cedd3c39a2d47aaf27b44fb71e8828e0f1ac6213cb72fd583999712c8fc8e634616483cedc11565f45b697826d646e5bfcf5ffe5287305edec20e0d2891c8e05\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":666667}",
+      "{\"benchmark\":\"mmlu-pro\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:00:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[0],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":1,\"sig\":{\"public_key\":\"fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618\",\"signature\":\"bf2574acb6cc3b6adec93d8744c697f7f430a04275335d9f5751844eb6a6bcbc9e4402c760621212740c1b3ded33ba9245b8eff6b53745a69a48f4489a95c009\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":0}",
+      "{\"benchmark\":\"mmlu-pro\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:30:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[1000000,1000000,0,1000000],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":4,\"sig\":{\"public_key\":\"6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1\",\"signature\":\"bc7baf89040628a5e9d52877485c2bf877c9bf527ab3ae2b519443f33d95b4ed71b6877d3837ac54a08f6fd38d3e8ddb67ae7724b2b5590a52a8f2e343ec670c\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":750000}",
+      "{\"benchmark\":\"mmlu-pro\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:30:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[0,1000000,1000000],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":3,\"sig\":{\"public_key\":\"8a875fff1eb38451577acd5afee405456568dd7c89e090863a0557bc7af49f17\",\"signature\":\"ef9d167ee48e936c0d31f5089c8c6a7e020b2c7d76271485530057124d76c8c5989d1bcc54a4138a9f0054e8c0222ea699005b7424ecd79f3067c3037b06520f\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":666667}",
+      "{\"benchmark\":\"mmlu-pro\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:30:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[0,1000000,1000000],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":3,\"sig\":{\"public_key\":\"ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c\",\"signature\":\"b89f4427002895432234dbd233604bd8703c85d469448b1c58b4755adb8e139676a26ee2841024880295871a01522a1771eea86fe83167f408d78f79f660b90f\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":666667}",
+      "{\"benchmark\":\"gsm8k\",\"benchmark_version\":\"1\",\"config\":{\"chain_of_thought\":true,\"harness\":\"vector\",\"harness_version\":\"1\",\"seed\":0,\"shots\":0,\"temperature_milli\":0,\"thinking\":\"off\",\"tools\":false},\"created_at\":\"2026-12-26T09:00:00Z\",\"data_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"format\":\"nexus-bench-result-v1\",\"hardware\":\"cpu\",\"item_scores_micro\":[1000000,0,1000000,1000000,0],\"model_cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"model_name\":\"vector model\",\"n_items\":5,\"sig\":{\"public_key\":\"1398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93ca\",\"signature\":\"440e09b9c86ddf828390e4ab0ebba6878adc029733bf7a66809fe920edd1c370dff563c61b8b2a82404aad47e5c16a032ec98c86cdb9071f8aa17a05461c9d05\"},\"usage\":{\"completion_tokens\":200,\"prompt_tokens\":50,\"wall_ms\":1000},\"value_micro\":600000}"
+    ],
+    "trusted": [
+      "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+      "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+      "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c",
+      "6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1",
+      "8a875fff1eb38451577acd5afee405456568dd7c89e090863a0557bc7af49f17",
+      "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+      "1398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93ca"
+    ],
+    "with_trust": {
+      "jobs": [
+        {
+          "benchmark": "mmlu-pro",
+          "benchmark_version": "1",
+          "ci_high_micro": 892211,
+          "ci_low_micro": 396773,
+          "complete": true,
+          "config": {
+            "chain_of_thought": true,
+            "harness": "vector",
+            "harness_version": "1",
+            "seed": 0,
+            "shots": 0,
+            "temperature_milli": 0,
+            "thinking": "off",
+            "tools": false
+          },
+          "created_at": "2026-12-26T09:30:00Z",
+          "data_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "have": [
+            0,
+            1,
+            2
+          ],
+          "job_cid": "bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe",
+          "model_cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
+          "model_name": "vector model",
+          "n_items": 10,
+          "producers": [
+            "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+            "8a875fff1eb38451577acd5afee405456568dd7c89e090863a0557bc7af49f17",
+            "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c"
+          ],
+          "reproduced": false,
+          "results": [
+            "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+            "bafkreiapgt4wsg5ag7hklxtmrko2lrmngl4fdjjoieofssanbwpvh7sjpq",
+            "bafkreiax3kdh3zpreqhrkaea7fttr7yzq7ywcktxrlepo6he6eb2to6prq"
+          ],
+          "shards": 3,
+          "usage": {
+            "completion_tokens": 600,
+            "hardware": "cpu",
+            "prompt_tokens": 150,
+            "wall_ms": 3000
+          },
+          "value_micro": 700000
+        },
+        {
+          "benchmark": "gsm8k",
+          "benchmark_version": "1",
+          "ci_high_micro": 882382,
+          "ci_low_micro": 230720,
+          "complete": false,
+          "config": {
+            "chain_of_thought": true,
+            "harness": "vector",
+            "harness_version": "1",
+            "seed": 0,
+            "shots": 0,
+            "temperature_milli": 0,
+            "thinking": "off",
+            "tools": false
+          },
+          "created_at": "2026-12-26T09:00:00Z",
+          "data_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "have": [
+            1
+          ],
+          "job_cid": "bafkreifxbe7jxutptntoomptt4e2jpiwi2dktsxxj2zgfozq5uok5s25hu",
+          "model_cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
+          "model_name": "vector model",
+          "n_items": 5,
+          "producers": [
+            "1398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93ca"
+          ],
+          "reproduced": false,
+          "results": [
+            "bafkreidxsigpou7fabouybj64prbogcqdz7agcfplltfc3t5ic6q63zeuq"
+          ],
+          "shards": 2,
+          "usage": {
+            "completion_tokens": 200,
+            "hardware": "cpu",
+            "prompt_tokens": 50,
+            "wall_ms": 1000
+          },
+          "value_micro": 600000
+        }
+      ],
+      "members": [
+        "bafkreiapgt4wsg5ag7hklxtmrko2lrmngl4fdjjoieofssanbwpvh7sjpq",
+        "bafkreiax3kdh3zpreqhrkaea7fttr7yzq7ywcktxrlepo6he6eb2to6prq",
+        "bafkreidxsigpou7fabouybj64prbogcqdz7agcfplltfc3t5ic6q63zeuq",
+        "bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i",
+        "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+        "bafkreiggkl7lna6ux2tukwmjxzoheu6h7wqxp6igbulo2fd7kelfcre4be",
+        "bafkreigqvhqvruqden4avrcisc2p7nz4hin66dqiatnubsedzvrmbugrny",
+        "bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy"
+      ],
+      "unused_parts": 1
+    },
+    "without_trust": {
+      "jobs": [
+        {
+          "benchmark": "mmlu-pro",
+          "benchmark_version": "1",
+          "ci_high_micro": 943319,
+          "ci_low_micro": 490157,
+          "complete": true,
+          "config": {
+            "chain_of_thought": true,
+            "harness": "vector",
+            "harness_version": "1",
+            "seed": 0,
+            "shots": 0,
+            "temperature_milli": 0,
+            "thinking": "off",
+            "tools": false
+          },
+          "created_at": "2026-12-26T09:00:00Z",
+          "data_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "have": [
+            0,
+            1,
+            2
+          ],
+          "job_cid": "bafkreicym52vifjjgfpbml4qgl63ijnkvmpuwqetfjiz7hrenu4asizybe",
+          "model_cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
+          "model_name": "vector model",
+          "n_items": 10,
+          "producers": [
+            "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+            "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c",
+            "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+          ],
+          "reproduced": false,
+          "results": [
+            "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+            "bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy",
+            "bafkreiax3kdh3zpreqhrkaea7fttr7yzq7ywcktxrlepo6he6eb2to6prq"
+          ],
+          "shards": 3,
+          "usage": {
+            "completion_tokens": 600,
+            "hardware": "cpu",
+            "prompt_tokens": 150,
+            "wall_ms": 3000
+          },
+          "value_micro": 800000
+        },
+        {
+          "benchmark": "gsm8k",
+          "benchmark_version": "1",
+          "ci_high_micro": 882382,
+          "ci_low_micro": 230720,
+          "complete": false,
+          "config": {
+            "chain_of_thought": true,
+            "harness": "vector",
+            "harness_version": "1",
+            "seed": 0,
+            "shots": 0,
+            "temperature_milli": 0,
+            "thinking": "off",
+            "tools": false
+          },
+          "created_at": "2026-12-26T09:00:00Z",
+          "data_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "have": [
+            1
+          ],
+          "job_cid": "bafkreifxbe7jxutptntoomptt4e2jpiwi2dktsxxj2zgfozq5uok5s25hu",
+          "model_cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
+          "model_name": "vector model",
+          "n_items": 5,
+          "producers": [
+            "1398f62c6d1a457c51ba6a4b5f3dbd2f69fca93216218dc8997e416bd17d93ca"
+          ],
+          "reproduced": false,
+          "results": [
+            "bafkreidxsigpou7fabouybj64prbogcqdz7agcfplltfc3t5ic6q63zeuq"
+          ],
+          "shards": 2,
+          "usage": {
+            "completion_tokens": 200,
+            "hardware": "cpu",
+            "prompt_tokens": 50,
+            "wall_ms": 1000
+          },
+          "value_micro": 600000
+        }
+      ],
+      "members": [
+        "bafkreiapgt4wsg5ag7hklxtmrko2lrmngl4fdjjoieofssanbwpvh7sjpq",
+        "bafkreiax3kdh3zpreqhrkaea7fttr7yzq7ywcktxrlepo6he6eb2to6prq",
+        "bafkreidxsigpou7fabouybj64prbogcqdz7agcfplltfc3t5ic6q63zeuq",
+        "bafkreifo4pj7kz35xuf3wppp25x47tdlwegfrufwn3j7mtiov6ptbgfs5i",
+        "bafkreigcvlj3dertlxnglxlu3fktgiw6ex5qnoyf66qoajdcosgekbugui",
+        "bafkreiggkl7lna6ux2tukwmjxzoheu6h7wqxp6igbulo2fd7kelfcre4be",
+        "bafkreigqvhqvruqden4avrcisc2p7nz4hin66dqiatnubsedzvrmbugrny",
+        "bafkreigvxujngbe26edkn2c2zlqkq23xwni3yflstlb6e2yy2dj42havzy"
+      ],
+      "unused_parts": 1
+    }
+  }
+}

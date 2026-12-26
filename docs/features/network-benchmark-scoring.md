@@ -258,12 +258,14 @@ reach, stops the run. Format, reasons for the rule and edge cases:
 ### Decentralized queue records and rules (NBS-32, NBS-33)
 
 Owner rule: no part of benchmarking may depend on one gateway (plan 8.7). `crates/nexus-bench/src/decentral.rs` holds
-three signed records and the rules every peer computes for itself; `tally.rs` works out verdicts and each key's
+four signed records and the rules every peer computes for itself; `tally.rs` works out verdicts and each key's
 standing from them. These modules send nothing over the network; the transport is NBS-34.
 
 - `nexus-bench-job-v1`: a submitter asks for a benchmark. The job id is the CID of the signed bytes.
 - `nexus-bench-witness-v1`: a peer states when it first saw a job.
 - `nexus-bench-claim-v1`: a provider takes a shard for at most one hour, as `primary`, `verify` or `tiebreak`.
+- `nexus-bench-part-v1`: the producer of a result says which shard of which job the result is, and which result it
+  checks, if any (see [jobs in several shards](#jobs-in-several-shards-nbs-36)).
 
 Rules:
 
@@ -280,10 +282,10 @@ Rules:
 works them out from the records it holds, its own list of admitted keys and its own tolerance (default 950 of 1000
 items equal), so two peers with the same records and settings reach the same answer.
 
-A *vote* on a result is a re-run by another key: a `verify` or `tiebreak` claim that names the result, signed by the
-re-runner's own key, for a known one-shard job with the result's model and benchmark, plus that key's own result for
-the same benchmark version, item set and number of items, made inside the claim's time. A `verify` claim must carry
-a winning draw. The result's producer and the job's submitter never vote, a key votes once per result, only admitted
+A *vote* on a result is a re-run by another key: its own result for the same model, benchmark version, item set and
+number of items, for a known job. Either a part record with role `verify` or `tiebreak` says so (for any job; with
+several shards the checked result must have a part record for the same shard), or, for one-shard jobs, a claim with that
+role that names the result, when the re-run was made inside the claim's time. A `verify` vote must carry a winning draw. The result's producer and the job's submitter never vote, a key votes once per result, only admitted
 keys vote, and tiebreak votes count only when a verify re-run disagreed. At most 32 verify and 32 tiebreak re-runs
 count per result (the earliest claims).
 
@@ -300,6 +302,39 @@ more of them disagree than agree. So nobody is struck, and nothing is rejected, 
 the tolerance of most of the standing group is left alone. A key's standing counts its own results per verdict, its
 `checks` (re-runs that ended in the standing group) and its `strikes`. Nothing acts on strikes yet: the tally only
 reports them.
+
+### Jobs in several shards (NBS-36)
+
+A large benchmark is split into shards that different providers run. A provider signs its result as always, plus a
+`nexus-bench-part-v1` record: "this result is shard 2 of job X". `parts.rs` puts the shards together, and any peer that
+holds the records gets the same answer:
+
+- **Items.** Shard `s` of `N` holds the items `s, s+N, s+2N, ...` of the job's list, so the shards never overlap. The
+  score is the mean over the items of all shards, with the interval the adapters would give one run of the whole list.
+  Some shards alone are still a fair sample; such a job counts with the items it has and is marked `job_incomplete`.
+- **Which run counts for a shard.** Runs with the same benchmark version, item data and settings belong together. For one
+  shard the producer with the lowest claim rank counts, the same order that decides who may run it, so nobody gets in by
+  dating a result earlier. A run whose item count does not fit the other shards, or whose value is not the mean of its
+  items, is left out.
+- **Checks.** Re-runs of a shard carry the result they check. With your list of trusted keys (`--admitted`) a run that
+  re-runs rejected is replaced by the re-run that stands instead.
+- **Trust.** The job counts as one run (`job:<CID>` as its source), and its shard results no longer count on their own.
+  It is reproduced (N2) when every shard was run again by another key and agrees, or when a run by other producers agrees.
+
+`nexus-bench score`, `block`, `export` and `hf-eval-results` do this whenever the job and part records lie beside the
+results; `irt fit` and `quality` use complete jobs. `nexus-bench queue parts` shows the jobs themselves.
+
+| Threat | Control |
+|---|---|
+| Labelling another provider's result, or a result for another model | A part record counts only when its signer produced the result and model and benchmark are the job's (CWE-345) |
+| One result used for two shards, or as a first run and a check | Two different statements about one result: neither is believed |
+| The job's submitter runs its own job | Never counted, nor as a check |
+| Results that don't belong together | Same version, item data and settings; sizes must fit one list; the value must follow from the signed items (CWE-20) |
+| Re-runs under fresh keys to push a result out | Re-runs reject a result only among the keys you list, and only when two of them agree with each other |
+| Floods | At most 100,000 records of each kind; the work grows with the number of records, not with its square (CWE-400) |
+
+A provider can still publish a wrong shard that nobody checks. The result then has the trust of one unconfirmed run, as
+with a job in one piece.
 
 ### Records between peers (NBS-34)
 
