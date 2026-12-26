@@ -1,3 +1,8 @@
+## 2026-12-26 - Answer checks reachable through one route
+
+### Added
+- `POST /v1/nexus/answer/check` ([page](features/answer-check.md)): run named fourth-mode checks (diagrams, quotes, numbers, contradictions, requirements, calibration, request load, hidden characters, deep-grid records) on a finished answer. Test: `crates/nexus-runtime/tests/answer_check_route.rs`.
+
 ## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
 
 ### Added

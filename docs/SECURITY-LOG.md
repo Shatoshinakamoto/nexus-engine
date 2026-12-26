@@ -1,3 +1,12 @@
+## 2026-12-26 - New management route for answer checks
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-20, CWE-400
+- **Severity:** n/a (new opt-in route)
+- **Affected:** crates/nexus-runtime/src/answer_check.rs, server.rs
+- **What changed:** `POST /v1/nexus/answer/check` runs only the named checks, with size caps and an allow-list of names.
+- **Why it is secure now:** not on the open-writes list, so it needs the management token; unknown names are refused; no I/O.
+- **Verification:** `cargo test -p nexus-runtime --test answer_check_route` (401 without token, 400 for unknown or oversized).
+
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)
