@@ -112,7 +112,9 @@ impl Command {
     /// The command line without `nexus-develop`; None when it is not in the terminal.
     pub fn cli_words(&self) -> Option<String> {
         match self.cli {
-            Place::At("") if self.area == Area::Coord => Some(format!("nexus-develop coord act {}", self.id)),
+            Place::At("") if self.area == Area::Coord => {
+                Some(format!("nexus-develop coord act {}", self.id))
+            }
             Place::At("") => Some(format!("nexus-develop act {}", self.id)),
             Place::At(w) => Some(w.to_string()),
             _ => None,
@@ -149,7 +151,8 @@ const PERSON: &str = "Only the person can do this.";
 const BYPASS: &str = "A chat's model may do this only while the person has Bypass permissions on; it is not an MCP action.";
 const WINDOW_READ: &str = "A chat's model may read this in the window; it is not an MCP action.";
 /// Why a window action has no command in the terminal.
-const DIALOG: &str = "It needs the native dialog of the desktop, which shows the exact command first.";
+const DIALOG: &str =
+    "It needs the native dialog of the desktop, which shows the exact command first.";
 const ONLY_WINDOW: &str = "It answers a question of the window and does nothing by itself.";
 const NOT_ALONE: &str = "It is a step of its panel and needs what the panel shows.";
 const TERMINAL: &str = "It runs in a terminal, beside the project folder.";
@@ -181,7 +184,13 @@ const fn coord(id: &'static str, title: &'static str, args: &'static str) -> Com
     }
 }
 
-const fn window(id: &'static str, title: &'static str, args: &'static str, cli: Place, palette: Place) -> Command {
+const fn window(
+    id: &'static str,
+    title: &'static str,
+    args: &'static str,
+    cli: Place,
+    palette: Place,
+) -> Command {
     Command {
         id,
         area: Area::Window,
@@ -194,7 +203,13 @@ const fn window(id: &'static str, title: &'static str, args: &'static str, cli: 
     }
 }
 
-const fn program(id: &'static str, title: &'static str, cli: &'static str, mcp: Place, palette: Place) -> Command {
+const fn program(
+    id: &'static str,
+    title: &'static str,
+    cli: &'static str,
+    mcp: Place,
+    palette: Place,
+) -> Command {
     Command {
         id,
         area: Area::Program,
@@ -368,7 +383,12 @@ pub const COMMANDS: &[Command] = &[
     program("work", "Run the work loop of a local model", "nexus-develop work", No("A model does not start other agents."), No(TERMINAL)),
 ];
 
-const fn guard(id: &'static str, title: &'static str, args: &'static str, cli: &'static str) -> Command {
+const fn guard(
+    id: &'static str,
+    title: &'static str,
+    args: &'static str,
+    cli: &'static str,
+) -> Command {
     Command {
         id,
         area: Area::Guards,
@@ -417,7 +437,10 @@ pub fn to_json() -> Value {
 pub fn to_file_text() -> String {
     let list: Vec<String> = COMMANDS.iter().map(|c| format!("  {}", c.json())).collect();
     // One command per line keeps changes readable.
-    format!("{{\"version\":1,\"commands\":[\n{}\n]}}\n", list.join(",\n"))
+    format!(
+        "{{\"version\":1,\"commands\":[\n{}\n]}}\n",
+        list.join(",\n")
+    )
 }
 
 /// The table as text for `nexus-develop commands`; `area` limits it.
@@ -428,15 +451,32 @@ pub fn to_text(area: Option<Area>) -> String {
             .arguments()
             .iter()
             .map(|a| {
-                let kind = if a.choices.is_empty() { a.kind.to_string() } else { a.choices.join("|") };
-                if a.required { format!("{}: {kind}", a.name) } else { format!("[{}: {kind}]", a.name) }
+                let kind = if a.choices.is_empty() {
+                    a.kind.to_string()
+                } else {
+                    a.choices.join("|")
+                };
+                if a.required {
+                    format!("{}: {kind}", a.name)
+                } else {
+                    format!("[{}: {kind}]", a.name)
+                }
             })
             .collect();
-        out.push_str(&format!("{} - {}{}\n", c.id, c.title, if c.person_only { " (person only)" } else { "" }));
+        out.push_str(&format!(
+            "{} - {}{}\n",
+            c.id,
+            c.title,
+            if c.person_only { " (person only)" } else { "" }
+        ));
         if !args.is_empty() {
             out.push_str(&format!("    arguments  {}\n", args.join(", ")));
         }
-        for (name, p, at) in [("terminal", c.cli, c.cli_words()), ("mcp", c.mcp, None), ("palette", c.palette, None)] {
+        for (name, p, at) in [
+            ("terminal", c.cli, c.cli_words()),
+            ("mcp", c.mcp, None),
+            ("palette", c.palette, None),
+        ] {
             let text = match p {
                 Place::At(x) if name == "palette" => format!("opens Develop, {x}"),
                 Place::At(x) => at.unwrap_or_else(|| x.to_string()),
@@ -458,8 +498,17 @@ pub fn cli(more: &[&str], out: &mut dyn std::io::Write, err: &mut dyn std::io::W
             "--json" => as_json = true,
             "--file" => file = true,
             "--area" => {
-                let all = [Area::Board, Area::Coord, Area::Window, Area::Guards, Area::Program];
-                match it.next().and_then(|v| all.into_iter().find(|x| x.name() == *v)) {
+                let all = [
+                    Area::Board,
+                    Area::Coord,
+                    Area::Window,
+                    Area::Guards,
+                    Area::Program,
+                ];
+                match it
+                    .next()
+                    .and_then(|v| all.into_iter().find(|x| x.name() == *v))
+                {
                     Some(x) => area = Some(x),
                     None => {
                         let _ = writeln!(err, "nexus-develop commands: --area is board, coord, window, guards or program");
@@ -468,7 +517,10 @@ pub fn cli(more: &[&str], out: &mut dyn std::io::Write, err: &mut dyn std::io::W
                 }
             }
             _ => {
-                let _ = writeln!(err, "nexus-develop commands: takes --area A, --json or --file");
+                let _ = writeln!(
+                    err,
+                    "nexus-develop commands: takes --area A, --json or --file"
+                );
                 return 2;
             }
         }
@@ -476,8 +528,16 @@ pub fn cli(more: &[&str], out: &mut dyn std::io::Write, err: &mut dyn std::io::W
     let text = if file {
         to_file_text()
     } else if as_json {
-        let list: Vec<Value> = COMMANDS.iter().filter(|c| area.is_none_or(|a| a == c.area)).map(Command::json).collect();
-        format!("{}\n", serde_json::to_string_pretty(&json!({ "version": 1, "commands": list })).unwrap_or_default())
+        let list: Vec<Value> = COMMANDS
+            .iter()
+            .filter(|c| area.is_none_or(|a| a == c.area))
+            .map(Command::json)
+            .collect();
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&json!({ "version": 1, "commands": list }))
+                .unwrap_or_default()
+        )
     } else {
         to_text(area)
     };
@@ -496,13 +556,23 @@ mod tests {
 
     #[test]
     fn every_store_action_is_in_the_table_and_nothing_else() {
-        assert_eq!(ids(Area::Board), crate::develop::ACTIONS.into_iter().collect());
-        assert_eq!(ids(Area::Coord), crate::coord::ACTIONS.into_iter().collect());
+        assert_eq!(
+            ids(Area::Board),
+            crate::develop::ACTIONS.into_iter().collect()
+        );
+        assert_eq!(
+            ids(Area::Coord),
+            crate::coord::ACTIONS.into_iter().collect()
+        );
         let mut seen = BTreeSet::new();
         for c in COMMANDS {
             assert!(seen.insert(c.id), "{} is twice in the table", c.id);
             assert!(c.id.bytes().all(|b| b.is_ascii_alphanumeric()), "{}", c.id);
-            assert!(!c.title.is_empty() && !c.title.contains(['<', '>']), "{}", c.id);
+            assert!(
+                !c.title.is_empty() && !c.title.contains(['<', '>']),
+                "{}",
+                c.id
+            );
         }
     }
 
@@ -515,7 +585,11 @@ mod tests {
                     assert!(why.len() >= 12 && why.ends_with('.'), "{}: {why:?}", c.id);
                 }
             }
-            assert!(!matches!((c.cli, c.mcp), (Place::Form, _) | (_, Place::Form)), "{}", c.id);
+            assert!(
+                !matches!((c.cli, c.mcp), (Place::Form, _) | (_, Place::Form)),
+                "{}",
+                c.id
+            );
         }
     }
 
@@ -523,40 +597,82 @@ mod tests {
     #[test]
     fn rights_are_those_of_the_stores() {
         for c in of(Area::Board) {
-            assert_eq!(c.person_only, crate::develop::is_person_only(c.id), "{}", c.id);
+            assert_eq!(
+                c.person_only,
+                crate::develop::is_person_only(c.id),
+                "{}",
+                c.id
+            );
         }
         for c in of(Area::Coord) {
-            assert_eq!(c.person_only, crate::coord::is_person_only(c.id), "{}", c.id);
+            assert_eq!(
+                c.person_only,
+                crate::coord::is_person_only(c.id),
+                "{}",
+                c.id
+            );
         }
         for c in COMMANDS.iter().filter(|c| c.person_only) {
-            assert!(matches!(c.mcp, Place::No(_)), "{} is the person's and is offered over MCP", c.id);
+            assert!(
+                matches!(c.mcp, Place::No(_)),
+                "{} is the person's and is offered over MCP",
+                c.id
+            );
         }
         // Whatever the table says, the store refuses a model (NIST AC-6).
-        let dir = std::env::temp_dir().join(format!("nexus-cat-{}", crate::rng::random_hex(6).unwrap()));
+        let dir =
+            std::env::temp_dir().join(format!("nexus-cat-{}", crate::rng::random_hex(6).unwrap()));
         let store = crate::develop::DevelopStore::new(dir.clone());
         for c in of(Area::Board).filter(|c| c.person_only) {
-            assert!(store.act(crate::develop::Actor::Model, c.id, &json!({})).is_err(), "{}", c.id);
+            assert!(
+                store
+                    .act(crate::develop::Actor::Model, c.id, &json!({}))
+                    .is_err(),
+                "{}",
+                c.id
+            );
         }
         let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
     fn arguments_are_well_formed_and_needed_ones_are_needed() {
-        let dir = std::env::temp_dir().join(format!("nexus-cat-{}", crate::rng::random_hex(6).unwrap()));
+        let dir =
+            std::env::temp_dir().join(format!("nexus-cat-{}", crate::rng::random_hex(6).unwrap()));
         let board = crate::develop::DevelopStore::new(dir.clone());
         let coord = crate::coord::CoordStore::new(dir.clone());
         for c in COMMANDS {
             let args = c.arguments();
             for a in &args {
-                assert!(a.kind == "choice" || KINDS.contains(&a.kind), "{}: {a:?}", c.id);
-                assert!(a.name.bytes().all(|b| b.is_ascii_alphanumeric()), "{}: {a:?}", c.id);
+                assert!(
+                    a.kind == "choice" || KINDS.contains(&a.kind),
+                    "{}: {a:?}",
+                    c.id
+                );
+                assert!(
+                    a.name.bytes().all(|b| b.is_ascii_alphanumeric()),
+                    "{}: {a:?}",
+                    c.id
+                );
                 assert!(a.choices.iter().all(|x| !x.is_empty()), "{}: {a:?}", c.id);
             }
             // A form that leaves out something needed gets a refusal from the store, so `*` tells the truth.
             if args.iter().any(|a| a.required) {
                 match c.area {
-                    Area::Board => assert!(board.act(crate::develop::Actor::Person, c.id, &json!({})).is_err(), "{}", c.id),
-                    Area::Coord => assert!(coord.act(&crate::coord::Who::Person, c.id, &json!({})).is_err(), "{}", c.id),
+                    Area::Board => assert!(
+                        board
+                            .act(crate::develop::Actor::Person, c.id, &json!({}))
+                            .is_err(),
+                        "{}",
+                        c.id
+                    ),
+                    Area::Coord => assert!(
+                        coord
+                            .act(&crate::coord::Who::Person, c.id, &json!({}))
+                            .is_err(),
+                        "{}",
+                        c.id
+                    ),
                     _ => {}
                 }
             }
@@ -566,9 +682,15 @@ mod tests {
 
     #[test]
     fn the_desktop_is_built_with_this_table() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../claude-ui/src/shared/command-catalog.json");
-        let have = std::fs::read_to_string(path).expect("command-catalog.json").replace("\r\n", "\n");
-        assert!(have == to_file_text(), "run: nexus-develop commands --file > claude-ui/src/shared/command-catalog.json");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../claude-ui/src/shared/command-catalog.json");
+        let have = std::fs::read_to_string(path)
+            .expect("command-catalog.json")
+            .replace("\r\n", "\n");
+        assert!(
+            have == to_file_text(),
+            "run: nexus-develop commands --file > claude-ui/src/shared/command-catalog.json"
+        );
         assert_eq!(serde_json::from_str::<Value>(&have).unwrap(), to_json());
     }
 
@@ -577,12 +699,21 @@ mod tests {
         let run = |a: &[&str]| {
             let (mut o, mut e) = (Vec::new(), Vec::new());
             let code = cli(a, &mut o, &mut e);
-            (code, String::from_utf8(o).unwrap(), String::from_utf8(e).unwrap())
+            (
+                code,
+                String::from_utf8(o).unwrap(),
+                String::from_utf8(e).unwrap(),
+            )
         };
-        assert!(run(&["--area", "coord"]).1.contains("nexus-develop coord act queueJoin"));
+        assert!(run(&["--area", "coord"])
+            .1
+            .contains("nexus-develop coord act queueJoin"));
         assert!(!run(&["--area", "coord"]).1.contains("itemAdd"));
         let v: Value = serde_json::from_str(&run(&["--area", "board", "--json"]).1).unwrap();
-        assert_eq!(v["commands"].as_array().unwrap().len(), crate::develop::ACTIONS.len());
+        assert_eq!(
+            v["commands"].as_array().unwrap().len(),
+            crate::develop::ACTIONS.len()
+        );
         for bad in [vec!["--area", "x"], vec!["--area"], vec!["--jsn"]] {
             assert_eq!(run(&bad).0, 2);
         }

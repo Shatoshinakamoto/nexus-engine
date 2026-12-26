@@ -61,7 +61,14 @@ const EXAMPLE: &str = r#"{
 type Fail = Option<String>;
 
 /// Runs the command. `tty` says whether a person types into `input`. Returns the exit code.
-pub fn cli(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+pub fn cli(
+    args: &[&str],
+    data: &Path,
+    input: &mut dyn BufRead,
+    tty: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
     match command(args, data, input, tty, out) {
         Ok(code) => code,
         Err(None) => {
@@ -75,7 +82,13 @@ pub fn cli(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: 
     }
 }
 
-fn command(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: &mut dyn Write) -> Result<u8, Fail> {
+fn command(
+    args: &[&str],
+    data: &Path,
+    input: &mut dyn BufRead,
+    tty: bool,
+    out: &mut dyn Write,
+) -> Result<u8, Fail> {
     let as_json = args.contains(&"--json");
     let words: Vec<&str> = args.iter().copied().filter(|a| *a != "--json").collect();
     let store = Automations::new(data);
@@ -88,7 +101,11 @@ fn command(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: 
         }
     }
     let print = |out: &mut dyn Write, all: &[Automation]| {
-        let _ = writeln!(out, "{}", serde_json::to_string_pretty(&au::view(all, board.as_ref())).unwrap_or_default());
+        let _ = writeln!(
+            out,
+            "{}",
+            serde_json::to_string_pretty(&au::view(all, board.as_ref())).unwrap_or_default()
+        );
     };
     match words.as_slice() {
         ["list"] | ["list", "--project", _] => {
@@ -97,7 +114,14 @@ fn command(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: 
                 print(out, &all);
             } else {
                 for a in &all {
-                    let _ = writeln!(out, "{}  {}  {}  {}", a.id, state(a), plan(a), a.definition.name);
+                    let _ = writeln!(
+                        out,
+                        "{}  {}  {}  {}",
+                        a.id,
+                        state(a),
+                        plan(a),
+                        a.definition.name
+                    );
                 }
             }
         }
@@ -112,7 +136,11 @@ fn command(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: 
         ["log", id] => {
             let a = store.get(id)?;
             if as_json {
-                let _ = writeln!(out, "{}", serde_json::to_string_pretty(&json!({ "runs": a.runs })).unwrap_or_default());
+                let _ = writeln!(
+                    out,
+                    "{}",
+                    serde_json::to_string_pretty(&json!({ "runs": a.runs })).unwrap_or_default()
+                );
             } else {
                 for r in &a.runs {
                     run_text(out, r);
@@ -128,7 +156,11 @@ fn command(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: 
             let a = store.save(id, &text)?;
             let _ = writeln!(out, "{}", a.id);
             if !a.is_approved() {
-                let _ = writeln!(out, "Not approved yet. Next: nexus-develop automation approve {}", a.id);
+                let _ = writeln!(
+                    out,
+                    "Not approved yet. Next: nexus-develop automation approve {}",
+                    a.id
+                );
             }
         }
         ["approve", id] => {
@@ -150,7 +182,11 @@ fn command(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: 
         ["run", id] => {
             let r = store.run(id, Trigger::Person, &mut http_model)?;
             if as_json {
-                let _ = writeln!(out, "{}", serde_json::to_string_pretty(&r).unwrap_or_default());
+                let _ = writeln!(
+                    out,
+                    "{}",
+                    serde_json::to_string_pretty(&r).unwrap_or_default()
+                );
             } else {
                 run_text(out, &r);
             }
@@ -161,7 +197,11 @@ fn command(args: &[&str], data: &Path, input: &mut dyn BufRead, tty: bool, out: 
             for (id, r) in &ran {
                 let _ = writeln!(out, "{id}  {}", r.result);
             }
-            return Ok(if ran.iter().all(|(_, r)| r.result == "passed") { 0 } else { 3 });
+            return Ok(if ran.iter().all(|(_, r)| r.result == "passed") {
+                0
+            } else {
+                3
+            });
         }
         ["pause", id] => {
             store.pause(id, true)?;
@@ -182,9 +222,14 @@ fn read(file: &str, input: &mut dyn BufRead) -> Result<String, Fail> {
     let cap = au::MAX_TEXT + 1;
     let text = if file == "-" {
         let mut s = String::new();
-        input.take(cap as u64).read_to_string(&mut s).map(|_| Some(s)).map_err(|_| Some("The definition could not be read.".to_string()))?
+        input
+            .take(cap as u64)
+            .read_to_string(&mut s)
+            .map(|_| Some(s))
+            .map_err(|_| Some("The definition could not be read.".to_string()))?
     } else {
-        crate::fsutil::read_text_capped(Path::new(file), cap).map_err(|_| Some("The file could not be read; 64 KiB at most.".to_string()))?
+        crate::fsutil::read_text_capped(Path::new(file), cap)
+            .map_err(|_| Some("The file could not be read; 64 KiB at most.".to_string()))?
     };
     text.ok_or_else(|| Some("There is no such file.".into()))
 }
@@ -200,7 +245,10 @@ fn state(a: &Automation) -> &'static str {
 }
 
 fn plan(a: &Automation) -> String {
-    a.definition.every.as_ref().map_or("by hand".into(), |e| format!("every {e}"))
+    a.definition
+        .every
+        .as_ref()
+        .map_or("by hand".into(), |e| format!("every {e}"))
 }
 
 fn show(out: &mut dyn Write, a: &Automation, board: Option<&crate::develop::Board>) {
@@ -238,7 +286,13 @@ fn run_text(out: &mut dyn Write, r: &Run) {
         r.tokens
     );
     for s in &r.steps {
-        let _ = writeln!(out, "  {} {}: {}", if s.ok { "ok  " } else { "stop" }, s.kind, s.note);
+        let _ = writeln!(
+            out,
+            "  {} {}: {}",
+            if s.ok { "ok  " } else { "stop" },
+            s.kind,
+            s.note
+        );
     }
     if let Some(s) = &r.session {
         let _ = writeln!(out, "  session {s} (nexus sessions show {s})");

@@ -188,7 +188,12 @@ mod tests {
         assert_eq!((l.code, l.retry_after), ("insufficient_quota", Some(7_200)));
         assert!(l.message().contains("2 hours"));
         // Anthropic's shape, and a bare 402.
-        let l = from_reply(402, None, br#"{"type":"error","error":{"type":"billing_error","message":"m"}}"#).unwrap();
+        let l = from_reply(
+            402,
+            None,
+            br#"{"type":"error","error":{"type":"billing_error","message":"m"}}"#,
+        )
+        .unwrap();
         assert_eq!(l.code, "billing_error");
         assert_eq!(from_reply(402, None, b"").unwrap().code, "payment_required");
         // A plain rate limit, another status, another spelling, or a text that only talks about limits: not typed.
@@ -199,7 +204,10 @@ mod tests {
             (400, body("insufficient_quota")),
             (429, body("INSUFFICIENT_QUOTA")),
             (429, body("insufficient_quota ")),
-            (429, r#"{"error":{"message":"insufficient_quota usage limit reached"}}"#.into()),
+            (
+                429,
+                r#"{"error":{"message":"insufficient_quota usage limit reached"}}"#.into(),
+            ),
             (429, r#"{"error":"insufficient_quota"}"#.into()),
             (429, r#"["insufficient_quota"]"#.into()),
             (403, "<html>quota_exceeded</html>".into()),
@@ -210,9 +218,19 @@ mod tests {
 
     #[test]
     fn hostile_replies_are_bounded_and_never_quoted() {
-        let big = format!(r#"{{"error":{{"code":"insufficient_quota","message":"{}"}}}}"#, "x".repeat(MAX_BODY));
+        let big = format!(
+            r#"{{"error":{{"code":"insufficient_quota","message":"{}"}}}}"#,
+            "x".repeat(MAX_BODY)
+        );
         assert_eq!(from_reply(429, None, big.as_bytes()), None);
-        for bad in ["-5", "0", "99999999999", "soon", "Wed, 21 Oct 2026 07:28:00 GMT", "1e9"] {
+        for bad in [
+            "-5",
+            "0",
+            "99999999999",
+            "soon",
+            "Wed, 21 Oct 2026 07:28:00 GMT",
+            "1e9",
+        ] {
             let l = from_reply(402, Some(bad), b"{}").unwrap();
             assert_eq!(l.retry_after, None, "{bad}");
         }
@@ -231,7 +249,10 @@ mod tests {
             _ => None,
         };
         let old = "https://one.example/v1";
-        assert_eq!(key_for(old, "https://one.example:443", None, &env), Ok(Some("old".into())));
+        assert_eq!(
+            key_for(old, "https://one.example:443", None, &env),
+            Ok(Some("old".into()))
+        );
         for other in [
             "https://two.example",
             "https://one.example:8443",
@@ -242,7 +263,10 @@ mod tests {
         ] {
             assert_eq!(key_for(old, other, None, &env), Ok(None), "{other}");
         }
-        assert_eq!(key_for(old, "https://two.example", Some("OTHER_KEY"), &env), Ok(Some("new".into())));
+        assert_eq!(
+            key_for(old, "https://two.example", Some("OTHER_KEY"), &env),
+            Ok(Some("new".into()))
+        );
         assert!(key_for(old, old, Some("MISSING"), &env).is_err());
         for bad in ["", "a b", "PATH=x", "lower", "1A", "$X"] {
             assert!(key_for(old, old, Some(bad), &env).is_err(), "{bad}");

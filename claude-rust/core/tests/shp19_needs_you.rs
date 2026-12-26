@@ -22,12 +22,25 @@ fn thread(n: usize) -> String {
 
 /// `n` threads that each asked one question.
 fn data(n: usize) -> Data {
-    let d = Data(std::env::temp_dir().join(format!("nexus-ny-{}", claude_rust_core::rng::random_hex(6).unwrap())));
+    let d = Data(std::env::temp_dir().join(format!(
+        "nexus-ny-{}",
+        claude_rust_core::rng::random_hex(6).unwrap()
+    )));
     let c = CoordStore::new(d.0.join("develop"));
     for i in 1..=n {
         let who = Who::Model { thread: thread(i) };
-        c.act(&who, "roleSet", &json!({"projectId": "pj_00000000000000aa", "title": format!("T{i}")})).unwrap();
-        c.act(&who, "send", &json!({"to": "person", "text": "Which one?", "reason": "question"})).unwrap();
+        c.act(
+            &who,
+            "roleSet",
+            &json!({"projectId": "pj_00000000000000aa", "title": format!("T{i}")}),
+        )
+        .unwrap();
+        c.act(
+            &who,
+            "send",
+            &json!({"to": "person", "text": "Which one?", "reason": "question"}),
+        )
+        .unwrap();
     }
     d
 }
@@ -50,7 +63,10 @@ fn run(d: &Path, args: &[&str]) -> Output {
 }
 
 fn rows(d: &Path) -> Vec<Value> {
-    serde_json::from_slice::<Value>(&run(d, &["--json"]).stdout).unwrap()["rows"].as_array().unwrap().clone()
+    serde_json::from_slice::<Value>(&run(d, &["--json"]).stdout).unwrap()["rows"]
+        .as_array()
+        .unwrap()
+        .clone()
 }
 
 #[test]
@@ -62,19 +78,51 @@ fn the_list_says_with_its_exit_code_whether_something_waits() {
     let key = rows(&d.0)[0]["key"].as_str().unwrap().to_string();
 
     // An agent may look, and nothing else.
-    for args in [&["answer", key.as_str(), "this one"][..], &["snooze", key.as_str()], &["wake", key.as_str()]] {
+    for args in [
+        &["answer", key.as_str(), "this one"][..],
+        &["snooze", key.as_str()],
+        &["wake", key.as_str()],
+    ] {
         for var in ["NEXUS_AGENT_RUN", "NEXUS_BUDGET_ID"] {
             let o = command(&d.0, args).env(var, "1").output().unwrap();
             assert_eq!(o.status.code(), Some(1), "{args:?}");
         }
     }
-    assert_eq!(command(&d.0, &[]).env("NEXUS_AGENT_RUN", "1").output().unwrap().status.code(), Some(3));
+    assert_eq!(
+        command(&d.0, &[])
+            .env("NEXUS_AGENT_RUN", "1")
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(3)
+    );
 
-    assert_eq!(run(&d.0, &["answer", &key, "the", "second", "one"]).status.code(), Some(0));
+    assert_eq!(
+        run(&d.0, &["answer", &key, "the", "second", "one"])
+            .status
+            .code(),
+        Some(0)
+    );
     assert_eq!(run(&d.0, &[]).status.code(), Some(0));
-    let m = CoordStore::new(d.0.join("develop")).load().unwrap().messages;
-    assert_eq!((m.last().unwrap().from.as_str(), m.last().unwrap().text.as_str()), ("person", "the second one"));
-    for bad in [&["answer"][..], &["snooze"], &["--project", "x"], &["--unknown"], &["snooze", "a", "--for"]] {
+    let m = CoordStore::new(d.0.join("develop"))
+        .load()
+        .unwrap()
+        .messages;
+    assert_eq!(
+        (
+            m.last().unwrap().from.as_str(),
+            m.last().unwrap().text.as_str()
+        ),
+        ("person", "the second one")
+    );
+    for bad in [
+        &["answer"][..],
+        &["snooze"],
+        &["--project", "x"],
+        &["--unknown"],
+        &["snooze", "a", "--for"],
+    ] {
         assert_eq!(run(&d.0, bad).status.code(), Some(2), "{bad:?}");
     }
 }
@@ -82,9 +130,19 @@ fn the_list_says_with_its_exit_code_whether_something_waits() {
 #[test]
 fn programs_that_snooze_at_once_lose_nothing() {
     let d = data(8);
-    let keys: Vec<String> = rows(&d.0).iter().map(|r| r["key"].as_str().unwrap().to_string()).collect();
+    let keys: Vec<String> = rows(&d.0)
+        .iter()
+        .map(|r| r["key"].as_str().unwrap().to_string())
+        .collect();
     assert_eq!(keys.len(), 8);
-    let kids: Vec<_> = keys.iter().map(|k| command(&d.0, &["snooze", k, "--for", "2h"]).spawn().unwrap()).collect();
+    let kids: Vec<_> = keys
+        .iter()
+        .map(|k| {
+            command(&d.0, &["snooze", k, "--for", "2h"])
+                .spawn()
+                .unwrap()
+        })
+        .collect();
     for k in kids {
         let o = k.wait_with_output().unwrap();
         assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));

@@ -26,12 +26,22 @@ fn bad(msg: impl Into<String>) -> Value {
 
 impl Bridge {
     /// Routes the seven actions (module header).
-    pub(super) async fn develop_automation(&self, action: &str, actor: Actor, p: &Value) -> Result<Value, BridgeError> {
+    pub(super) async fn develop_automation(
+        &self,
+        action: &str,
+        actor: Actor,
+        p: &Value,
+    ) -> Result<Value, BridgeError> {
         // SECURITY: deny a model before anything is read (NIST AC-6).
         if actor == Actor::Model {
             return Ok(bad("Only the person can do that."));
         }
-        let data = self.deps.develop_dir.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+        let data = self
+            .deps
+            .develop_dir
+            .parent()
+            .map(std::path::Path::to_path_buf)
+            .unwrap_or_default();
         let id = match field(p, "id") {
             None | Some(Value::Null) => None,
             Some(Value::String(s)) if is_automation_id(s) => Some(s.clone()),
@@ -39,28 +49,56 @@ impl Bridge {
         };
         match (action, id) {
             ("automationList", _) => {
-                let Some(project) = field(p, "projectId").and_then(Value::as_str).filter(|s| is_id(s)).map(str::to_string) else {
+                let Some(project) = field(p, "projectId")
+                    .and_then(Value::as_str)
+                    .filter(|s| is_id(s))
+                    .map(str::to_string)
+                else {
                     return Ok(bad("Unknown project."));
                 };
-                self.automation_store(data, move |s, board| Ok(view(&s.list(Some(&project))?, board))).await
+                self.automation_store(data, move |s, board| {
+                    Ok(view(&s.list(Some(&project))?, board))
+                })
+                .await
             }
             ("automationSave", id) => {
-                let Some(text) = field(p, "text").and_then(Value::as_str).filter(|t| t.len() <= MAX_TEXT).map(str::to_string) else {
+                let Some(text) = field(p, "text")
+                    .and_then(Value::as_str)
+                    .filter(|t| t.len() <= MAX_TEXT)
+                    .map(str::to_string)
+                else {
                     return Ok(bad("An automation has at most 64 KiB of text."));
                 };
-                self.automation_store(data, move |s, board| Ok(view(&[s.save(id.as_deref(), &text)?], board))).await
+                self.automation_store(data, move |s, board| {
+                    Ok(view(&[s.save(id.as_deref(), &text)?], board))
+                })
+                .await
             }
             ("automationApprove", Some(id)) => {
-                let sha = field(p, "sha256").and_then(Value::as_str).unwrap_or("").to_string();
+                let sha = field(p, "sha256")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
                 self.automation_approve(data, id, sha).await
             }
             ("automationRun", Some(id)) => self.automation_run(data, id).await,
             ("automationPause", Some(id)) => {
                 let on = field(p, "paused").and_then(Value::as_bool).unwrap_or(true);
-                self.automation_store(data, move |s, board| Ok(view(&[s.pause(&id, on)?], board))).await
+                self.automation_store(data, move |s, board| Ok(view(&[s.pause(&id, on)?], board)))
+                    .await
             }
-            ("automationRemove", Some(id)) => self.automation_store(data, move |s, _| s.remove(&id).map(|()| json!({ "removed": id }))).await,
-            ("automationDismiss", Some(id)) => self.automation_store(data, move |s, _| s.dismiss(&id).map(|()| json!({ "dismissed": id }))).await,
+            ("automationRemove", Some(id)) => {
+                self.automation_store(data, move |s, _| {
+                    s.remove(&id).map(|()| json!({ "removed": id }))
+                })
+                .await
+            }
+            ("automationDismiss", Some(id)) => {
+                self.automation_store(data, move |s, _| {
+                    s.dismiss(&id).map(|()| json!({ "dismissed": id }))
+                })
+                .await
+            }
             _ => Ok(bad("Name an automation.")),
         }
     }
@@ -69,7 +107,9 @@ impl Bridge {
     async fn automation_store(
         &self,
         data: std::path::PathBuf,
-        f: impl FnOnce(&Automations, Option<&crate::develop::Board>) -> Result<Value, String> + Send + 'static,
+        f: impl FnOnce(&Automations, Option<&crate::develop::Board>) -> Result<Value, String>
+            + Send
+            + 'static,
     ) -> Result<Value, BridgeError> {
         let r = blocking(move || {
             let board = DevelopStore::new(data.join("develop")).load().ok();
@@ -83,11 +123,18 @@ impl Bridge {
     }
 
     /// The person's yes in the native dialog to exactly the revision that the window showed.
-    async fn automation_approve(&self, data: std::path::PathBuf, id: String, sha: String) -> Result<Value, BridgeError> {
+    async fn automation_approve(
+        &self,
+        data: std::path::PathBuf,
+        id: String,
+        sha: String,
+    ) -> Result<Value, BridgeError> {
         let (d, i) = (data.clone(), id.clone());
         let found = blocking(move || {
             let board = DevelopStore::new(d.join("develop")).load().ok();
-            Ok(Automations::new(&d).get(&i).map(|a| (a.definition.describe(board.as_ref()), a)))
+            Ok(Automations::new(&d)
+                .get(&i)
+                .map(|a| (a.definition.describe(board.as_ref()), a)))
         })
         .await?;
         let (mut detail, a) = match found {
@@ -102,7 +149,10 @@ impl Bridge {
         let req = ApprovalRequest {
             action: "develop.automationApprove".into(),
             target: id.clone(),
-            title: format!("Allow the automation {} to run?", crate::describe::quote(&a.definition.name, 80)),
+            title: format!(
+                "Allow the automation {} to run?",
+                crate::describe::quote(&a.definition.name, 80)
+            ),
             detail,
             body: json!({ "id": id, "sha256": sha }),
             allow_label: Some("Approve".into()),
@@ -110,14 +160,24 @@ impl Bridge {
         // SECURITY: deny by default; only the person's click counts (CWE-862, NIST AC-3).
         let answer = self.deps.approvals.request(&req).await?;
         if answer.decision != Decision::Allowed {
-            return Ok(declined(answer.decision, "The automation was not approved."));
+            return Ok(declined(
+                answer.decision,
+                "The automation was not approved.",
+            ));
         }
         // The store compares the hash again under its lock (CWE-367).
-        self.automation_store(data, move |s, board| Ok(view(&[s.approve(&id, &sha)?], board))).await
+        self.automation_store(data, move |s, board| {
+            Ok(view(&[s.approve(&id, &sha)?], board))
+        })
+        .await
     }
 
     /// Starts an approved automation in a program of its own, so it goes on when the window closes.
-    async fn automation_run(&self, data: std::path::PathBuf, id: String) -> Result<Value, BridgeError> {
+    async fn automation_run(
+        &self,
+        data: std::path::PathBuf,
+        id: String,
+    ) -> Result<Value, BridgeError> {
         let (d, i) = (data.clone(), id.clone());
         let a = match blocking(move || Ok(Automations::new(&d).get(&i))).await? {
             Ok(a) => a,
@@ -125,12 +185,15 @@ impl Bridge {
         };
         // Said here so the person reads it; the program that starts checks it again.
         if !a.is_approved() {
-            return Ok(bad("Approve this automation first; its text is new or was changed."));
+            return Ok(bad(
+                "Approve this automation first; its text is new or was changed.",
+            ));
         }
         if a.runs.last().is_some_and(|r| r.result == "running") {
             return Ok(bad("This automation is running."));
         }
-        let Some(bin) = super::fast_bridge::find_program("nexus-develop", self.bundled_bin()) else {
+        let Some(bin) = super::fast_bridge::find_program("nexus-develop", self.bundled_bin())
+        else {
             return Ok(bad(format!("The nexus-develop program was not found. In a terminal: nexus-develop automation run {id}")));
         };
         let mut cmd = tokio::process::Command::new(bin);

@@ -89,7 +89,10 @@ pub struct Local<'a>(pub &'a Path);
 
 fn text(s: &str) -> String {
     let head: String = s.chars().take(8 * 1024).collect();
-    crate::rail::clean(&crate::redact::redact(&head).replace(['\n', '\r', '\t'], " "), MAX_TEXT)
+    crate::rail::clean(
+        &crate::redact::redact(&head).replace(['\n', '\r', '\t'], " "),
+        MAX_TEXT,
+    )
 }
 
 fn row(state: State, kind: &str, id: &str, title: &str, detail: &str, at: u64) -> Row {
@@ -142,8 +145,21 @@ fn coord_rows(c: &Coord, titles: &HashMap<String, String>, now: u64, out: &mut V
     let first = out.len();
     for d in c.decisions.iter().filter(|d| d.status == "open") {
         // A step that cannot be undone says so where it is answered.
-        let detail = if d.reversible { d.reason.clone() } else { format!("Cannot be undone. {}", d.reason) };
-        let mut r = row(State::Waiting, "decision", &d.id, &d.question, &detail, d.at as u64).of(&d.project_id, &d.thread_id).asking();
+        let detail = if d.reversible {
+            d.reason.clone()
+        } else {
+            format!("Cannot be undone. {}", d.reason)
+        };
+        let mut r = row(
+            State::Waiting,
+            "decision",
+            &d.id,
+            &d.question,
+            &detail,
+            d.at as u64,
+        )
+        .of(&d.project_id, &d.thread_id)
+        .asking();
         r.options = d.options.iter().map(|o| text(&o.label)).collect();
         r.recommended = Some(d.recommended).filter(|n| *n < d.options.len());
         out.push(r);
@@ -153,16 +169,50 @@ fn coord_rows(c: &Coord, titles: &HashMap<String, String>, now: u64, out: &mut V
     for m in c.messages.iter().rev() {
         if m.from == "person" {
             seen.insert(&m.to);
-        } else if m.to == "person" && matches!(m.kind.as_str(), "question" | "blocker") && seen.insert(&m.from) {
-            out.push(row(State::Waiting, &m.kind, &m.id, &name(&m.from), &m.text, m.at as u64).of(&m.project_id, &m.from).asking());
+        } else if m.to == "person"
+            && matches!(m.kind.as_str(), "question" | "blocker")
+            && seen.insert(&m.from)
+        {
+            out.push(
+                row(
+                    State::Waiting,
+                    &m.kind,
+                    &m.id,
+                    &name(&m.from),
+                    &m.text,
+                    m.at as u64,
+                )
+                .of(&m.project_id, &m.from)
+                .asking(),
+            );
         }
     }
     for r in c.rules.iter().filter(|r| r.status == "suggested") {
-        out.push(row(State::Waiting, "rule", &r.id, "A thread suggests a rule", &r.text, r.said_at as u64).of(&r.project_id, ""));
+        out.push(
+            row(
+                State::Waiting,
+                "rule",
+                &r.id,
+                "A thread suggests a rule",
+                &r.text,
+                r.said_at as u64,
+            )
+            .of(&r.project_id, ""),
+        );
     }
     for m in &c.proposed_memory {
         // The text is long and comes from an agent outside; it is read where it is accepted.
-        out.push(row(State::Waiting, "memory", &format!("{}/{}", m.project_id, m.name), "An agent wants to write a note", &m.name, m.updated_at as u64).of(&m.project_id, ""));
+        out.push(
+            row(
+                State::Waiting,
+                "memory",
+                &format!("{}/{}", m.project_id, m.name),
+                "An agent wants to write a note",
+                &m.name,
+                m.updated_at as u64,
+            )
+            .of(&m.project_id, ""),
+        );
     }
     let asked: HashSet<String> = out[first..].iter().map(|r| r.thread_id.clone()).collect();
     for r in c.roles.iter().filter(|r| !asked.contains(&r.thread_id)) {
@@ -173,9 +223,28 @@ fn coord_rows(c: &Coord, titles: &HashMap<String, String>, now: u64, out: &mut V
             "done" => State::Done,
             _ => State::Running,
         };
-        let step = r.progress.iter().find(|p| p.state == "doing").map(|p| p.text.as_str()).unwrap_or("");
-        let detail = if r.waiting_on.is_empty() { step.to_string() } else { format!("waits for {}", r.waiting_on) };
-        out.push(row(state, "thread", &r.thread_id, &name(&r.thread_id), &detail, at).of(&r.project_id, &r.thread_id));
+        let step = r
+            .progress
+            .iter()
+            .find(|p| p.state == "doing")
+            .map(|p| p.text.as_str())
+            .unwrap_or("");
+        let detail = if r.waiting_on.is_empty() {
+            step.to_string()
+        } else {
+            format!("waits for {}", r.waiting_on)
+        };
+        out.push(
+            row(
+                state,
+                "thread",
+                &r.thread_id,
+                &name(&r.thread_id),
+                &detail,
+                at,
+            )
+            .of(&r.project_id, &r.thread_id),
+        );
     }
 }
 
@@ -190,14 +259,39 @@ fn automation_rows(all: &[crate::automations::Automation], now: u64, out: &mut V
                 _ => "The last run broke off. Look at its log.",
             };
             // `key` is in seconds. A nudge's own words come from outside; `automation show` has them.
-            out.push(row(State::Waiting, "automation", &a.id, &a.definition.name, why, q.key.saturating_mul(1_000)).of(project, "").asking());
+            out.push(
+                row(
+                    State::Waiting,
+                    "automation",
+                    &a.id,
+                    &a.definition.name,
+                    why,
+                    q.key.saturating_mul(1_000),
+                )
+                .of(project, "")
+                .asking(),
+            );
             continue;
         }
         let Some(r) = a.runs.last() else { continue };
-        let (state, at) = if r.result == "running" { (State::Running, r.at) } else { (State::Done, r.ended) };
+        let (state, at) = if r.result == "running" {
+            (State::Running, r.at)
+        } else {
+            (State::Done, r.ended)
+        };
         let at = at.saturating_mul(1_000);
         if state == State::Running || now.saturating_sub(at) <= DONE_MS {
-            out.push(row(state, "automation", &a.id, &a.definition.name, &r.result, at).of(project, ""));
+            out.push(
+                row(
+                    state,
+                    "automation",
+                    &a.id,
+                    &a.definition.name,
+                    &r.result,
+                    at,
+                )
+                .of(project, ""),
+            );
         }
     }
 }
@@ -213,15 +307,33 @@ impl Source for Local<'_> {
                 None
             }
         };
-        let titles: HashMap<String, String> = board.iter().flat_map(|b| &b.threads).map(|t| (t.id.clone(), t.title.clone())).collect();
+        let titles: HashMap<String, String> = board
+            .iter()
+            .flat_map(|b| &b.threads)
+            .map(|t| (t.id.clone(), t.title.clone()))
+            .collect();
         match CoordStore::new(dir).load() {
             Ok(c) => coord_rows(&c, &titles, now, out),
             Err(_) => unread.push("coordinator".into()),
         }
         // Threads of the board that wait and that the coordinator does not know.
         let known: HashSet<String> = out.iter().map(|r| r.thread_id.clone()).collect();
-        for t in board.iter().flat_map(|b| &b.threads).filter(|t| t.status == "waiting" && !known.contains(&t.id)) {
-            out.push(row(State::Waiting, "thread", &t.id, &t.title, "", t.updated_at as u64).of(&t.project_id, &t.id));
+        for t in board
+            .iter()
+            .flat_map(|b| &b.threads)
+            .filter(|t| t.status == "waiting" && !known.contains(&t.id))
+        {
+            out.push(
+                row(
+                    State::Waiting,
+                    "thread",
+                    &t.id,
+                    &t.title,
+                    "",
+                    t.updated_at as u64,
+                )
+                .of(&t.project_id, &t.id),
+            );
         }
         // One row for each session or thread with held turns.
         let sessions = crate::agent_cli::SessionStore::new(data.join("cli").join("sessions"));
@@ -231,8 +343,20 @@ impl Source for Local<'_> {
                 continue;
             }
             let run = crate::agent_cli::is_session_id(&e.key);
-            let title = if run { sessions.load(&e.key).map(|(m, _)| m.task).ok() } else { titles.get(&e.key).cloned() };
-            let mut r = row(State::Waiting, "held", &e.key, &title.unwrap_or_else(|| e.key.clone()), &e.describe(), e.changed.saturating_mul(1_000)).asking();
+            let title = if run {
+                sessions.load(&e.key).map(|(m, _)| m.task).ok()
+            } else {
+                titles.get(&e.key).cloned()
+            };
+            let mut r = row(
+                State::Waiting,
+                "held",
+                &e.key,
+                &title.unwrap_or_else(|| e.key.clone()),
+                &e.describe(),
+                e.changed.saturating_mul(1_000),
+            )
+            .asking();
             if !run {
                 r.thread_id = e.key;
             }
@@ -242,9 +366,23 @@ impl Source for Local<'_> {
             Ok(all) => automation_rows(&all, now, out),
             Err(_) => unread.push("automations".into()),
         }
-        for v in crate::rail::RailStore::new(data).list().iter().filter(|v| v["state"] == "running") {
-            let (id, at) = (v["id"].as_str().unwrap_or(""), v["startedAt"].as_u64().unwrap_or(0));
-            out.push(row(State::Running, "tests", id, "Tests", v["command"].as_str().unwrap_or(""), at));
+        for v in crate::rail::RailStore::new(data)
+            .list()
+            .iter()
+            .filter(|v| v["state"] == "running")
+        {
+            let (id, at) = (
+                v["id"].as_str().unwrap_or(""),
+                v["startedAt"].as_u64().unwrap_or(0),
+            );
+            out.push(row(
+                State::Running,
+                "tests",
+                id,
+                "Tests",
+                v["command"].as_str().unwrap_or(""),
+                at,
+            ));
         }
     }
 }
@@ -271,7 +409,10 @@ fn file(data: &Path) -> PathBuf {
 
 fn load(data: &Path) -> Snoozes {
     // A file that cannot be read hides nothing.
-    let t = crate::fsutil::read_text_capped(&file(data), 256 * 1024).ok().flatten().unwrap_or_default();
+    let t = crate::fsutil::read_text_capped(&file(data), 256 * 1024)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
     let mut s: Snoozes = serde_json::from_str(&t).unwrap_or_default();
     s.snoozes.truncate(MAX_SNOOZES);
     s
@@ -280,7 +421,9 @@ fn load(data: &Path) -> Snoozes {
 impl Snooze {
     fn over(&self, now: u64) -> bool {
         // `since` in the future (a changed clock, an edited file) ends it too.
-        self.since > now || now - self.since > SNOOZE_MAX_MS || (self.until != 0 && now >= self.until)
+        self.since > now
+            || now - self.since > SNOOZE_MAX_MS
+            || (self.until != 0 && now >= self.until)
     }
     /// A question that came after the snooze shows at once.
     fn hides(&self, r: &Row, now: u64) -> bool {
@@ -291,16 +434,29 @@ impl Snooze {
 /// True for a row key as the commands take it (CWE-20).
 pub fn is_key(s: &str) -> bool {
     (3..=200).contains(&s.len())
-        && s.split_once(':').is_some_and(|(k, id)| !id.is_empty() && k.bytes().all(|b| b.is_ascii_lowercase()))
+        && s.split_once(':')
+            .is_some_and(|(k, id)| !id.is_empty() && k.bytes().all(|b| b.is_ascii_lowercase()))
         && s.bytes().all(|b| b.is_ascii_graphic())
 }
 
 /// The whole list as the window and `--json` show it. `all` also shows snoozed rows, marked.
 pub fn list(data: &Path, project: Option<&str>, all: bool) -> Value {
-    list_from(&[&Local(data)], &load(data), develop::now_ms() as u64, project, all)
+    list_from(
+        &[&Local(data)],
+        &load(data),
+        develop::now_ms() as u64,
+        project,
+        all,
+    )
 }
 
-fn list_from(sources: &[&dyn Source], s: &Snoozes, now: u64, project: Option<&str>, all: bool) -> Value {
+fn list_from(
+    sources: &[&dyn Source],
+    s: &Snoozes,
+    now: u64,
+    project: Option<&str>,
+    all: bool,
+) -> Value {
     let (mut rows, mut unread) = (Vec::new(), Vec::new());
     for src in sources {
         src.rows(now, &mut rows, &mut unread);
@@ -346,7 +502,8 @@ fn change(data: &Path, f: impl FnOnce(&mut Snoozes, u64)) -> Result<(), String> 
         return Err("Too many snoozed rows. Wake some first.".into());
     }
     let t = serde_json::to_vec(&s).map_err(|_| "The list could not be saved.".to_string())?;
-    crate::fsutil::write_file_atomic(&file(data), &t).map_err(|_| "The list could not be saved.".to_string())
+    crate::fsutil::write_file_atomic(&file(data), &t)
+        .map_err(|_| "The list could not be saved.".to_string())
 }
 
 fn find(data: &Path, key: &str) -> Result<Row, String> {
@@ -355,7 +512,9 @@ fn find(data: &Path, key: &str) -> Result<Row, String> {
     }
     let (mut rows, mut unread) = (Vec::new(), Vec::new());
     Local(data).rows(develop::now_ms() as u64, &mut rows, &mut unread);
-    rows.into_iter().find(|r| r.key == key).ok_or_else(|| "That row is gone.".into())
+    rows.into_iter()
+        .find(|r| r.key == key)
+        .ok_or_else(|| "That row is gone.".into())
 }
 
 /// Hides the row, or its whole thread, until it asks something new, or for `secs` seconds.
@@ -366,7 +525,11 @@ pub fn snooze(data: &Path, key: &str, secs: Option<u64>) -> Result<(), String> {
     let subject = find(data, key)?.subject().to_string();
     change(data, |s, now| {
         s.snoozes.retain(|z| z.subject != subject);
-        s.snoozes.push(Snooze { subject, since: now, until: secs.map_or(0, |n| now + n * 1_000) });
+        s.snoozes.push(Snooze {
+            subject,
+            since: now,
+            until: secs.map_or(0, |n| now + n * 1_000),
+        });
     })
 }
 
@@ -406,15 +569,27 @@ pub fn answer(data: &Path, key: &str, reply: &str) -> Result<String, String> {
 pub const USAGE: &str = "usage:\n  nexus-develop needs-you [--project ID] [--all] [--json]   what waits for you, then what runs, then what is done\n  nexus-develop needs-you answer KEY (NUMBER | TEXT)       answer a decision (its option) or a question\n  nexus-develop needs-you snooze KEY [--for 30m|2h|1d]     hide it until it asks something new, or for a time\n  nexus-develop needs-you wake KEY                         show it again\n\nexit codes: 0 done (list: nothing waits), 3 list: something waits, 1 failed, 2 usage\n";
 
 /// Runs the command; returns the exit code.
-pub fn cli(args: &[&str], data: &Path, out: &mut dyn std::io::Write, err: &mut dyn std::io::Write) -> u8 {
+pub fn cli(
+    args: &[&str],
+    data: &Path,
+    out: &mut dyn std::io::Write,
+    err: &mut dyn std::io::Write,
+) -> u8 {
     // SECURITY: the answers count as the person's words, so a program that an agent started may only look (NIST AC-6).
-    if matches!(args.first(), Some(&("answer" | "snooze" | "wake"))) && crate::automations::agent_refusal().is_some() {
-        let _ = writeln!(err, "nexus-develop: An agent cannot do this; the person answers.");
+    if matches!(args.first(), Some(&("answer" | "snooze" | "wake")))
+        && crate::automations::agent_refusal().is_some()
+    {
+        let _ = writeln!(
+            err,
+            "nexus-develop: An agent cannot do this; the person answers."
+        );
         return 1;
     }
     let done = match args {
         ["answer", key, reply @ ..] if !reply.is_empty() => answer(data, key, &reply.join(" ")),
-        ["snooze", key] => snooze(data, key, None).map(|()| "snoozed until it asks something".to_string()),
+        ["snooze", key] => {
+            snooze(data, key, None).map(|()| "snoozed until it asks something".to_string())
+        }
         ["snooze", key, "--for", t] => crate::schedule::parse_every(t)
             .map_err(|_| "--for takes 5m to 30d, such as 30m, 2h or 1d.".to_string())
             .and_then(|s| snooze(data, key, Some(s)))
@@ -438,8 +613,16 @@ pub fn cli(args: &[&str], data: &Path, out: &mut dyn std::io::Write, err: &mut d
                 i += 1;
             }
             let v = list(data, project, all);
-            let _ = if as_json { writeln!(out, "{v}") } else { print(&v, out) };
-            return if v["waiting"].as_u64().unwrap_or(0) > 0 { 3 } else { 0 };
+            let _ = if as_json {
+                writeln!(out, "{v}")
+            } else {
+                print(&v, out)
+            };
+            return if v["waiting"].as_u64().unwrap_or(0) > 0 {
+                3
+            } else {
+                0
+            };
         }
     };
     match done {
@@ -460,17 +643,35 @@ fn print(v: &Value, out: &mut dyn std::io::Write) -> std::io::Result<()> {
     for r in v["rows"].as_array().into_iter().flatten() {
         let state = s(r, "state");
         if state != last {
-            writeln!(out, "{}", match state.as_str() {
-                "waiting" => "WAITS FOR YOU",
-                "running" => "RUNNING",
-                _ => "DONE",
-            })?;
+            writeln!(
+                out,
+                "{}",
+                match state.as_str() {
+                    "waiting" => "WAITS FOR YOU",
+                    "running" => "RUNNING",
+                    _ => "DONE",
+                }
+            )?;
             last = state;
         }
-        let z = if r["snoozed"] == true { " (snoozed)" } else { "" };
-        writeln!(out, "  {}{z}\n      {}  {}", s(r, "key"), s(r, "title"), s(r, "detail"))?;
+        let z = if r["snoozed"] == true {
+            " (snoozed)"
+        } else {
+            ""
+        };
+        writeln!(
+            out,
+            "  {}{z}\n      {}  {}",
+            s(r, "key"),
+            s(r, "title"),
+            s(r, "detail")
+        )?;
         for (i, o) in r["options"].as_array().into_iter().flatten().enumerate() {
-            let best = if r["recommended"].as_u64() == Some(i as u64) { " (recommended)" } else { "" };
+            let best = if r["recommended"].as_u64() == Some(i as u64) {
+                " (recommended)"
+            } else {
+                ""
+            };
             writeln!(out, "      {}. {}{best}", i + 1, o.as_str().unwrap_or(""))?;
         }
     }

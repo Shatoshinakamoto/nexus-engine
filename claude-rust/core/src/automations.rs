@@ -248,8 +248,12 @@ impl Definition {
         if text.len() > MAX_TEXT {
             return Err("An automation has at most 64 KiB of text.".into());
         }
-        let mut d: Definition =
-            serde_json::from_str(text).map_err(|e| format!("This is not an automation: {}", crate::rail::clean(&e.to_string(), 200)))?;
+        let mut d: Definition = serde_json::from_str(text).map_err(|e| {
+            format!(
+                "This is not an automation: {}",
+                crate::rail::clean(&e.to_string(), 200)
+            )
+        })?;
         d.check()?;
         let folder = std::fs::canonicalize(&d.folder)
             .ok()
@@ -292,7 +296,11 @@ impl Definition {
                 return Err("\"every\" is shorter than the time limit of one run.".into());
             }
         }
-        if self.resource.as_ref().is_some_and(|r| !r.starts_with("rs_") || !is_id(r)) {
+        if self
+            .resource
+            .as_ref()
+            .is_some_and(|r| !r.starts_with("rs_") || !is_id(r))
+        {
             return Err("\"resource\" is a resource id such as rs_0123456789abcdef.".into());
         }
         for (i, s) in self.steps.iter().enumerate() {
@@ -300,7 +308,11 @@ impl Definition {
             match s {
                 Step::Pull(_) => {}
                 Step::Check(id) if id.starts_with("ck_") && is_id(id) => {}
-                Step::Check(_) => return Err(format!("Step {n}: \"check\" is a check id such as ck_0123456789abcdef.")),
+                Step::Check(_) => {
+                    return Err(format!(
+                        "Step {n}: \"check\" is a check id such as ck_0123456789abcdef."
+                    ))
+                }
                 Step::Agent(a) => {
                     if a.prompt.trim().is_empty() || a.prompt.len() > MAX_PROMPT {
                         return Err(format!("Step {n}: the prompt has 1 to {MAX_PROMPT} bytes."));
@@ -310,13 +322,17 @@ impl Definition {
                         return Err(format!("Step {n}: \"mode\" is plan or auto-edit."));
                     }
                     if !(1..=agent_cli::MAX_STEPS).contains(&a.max_steps) {
-                        return Err(format!("Step {n}: \"maxSteps\" is 1 to {}.", agent_cli::MAX_STEPS));
+                        return Err(format!(
+                            "Step {n}: \"maxSteps\" is 1 to {}.",
+                            agent_cli::MAX_STEPS
+                        ));
                     }
                     if a.endpoint.len() > 2_000 {
                         return Err(format!("Step {n}: the endpoint is too long."));
                     }
                     // SECURITY: https, or http on this computer (CWE-319).
-                    HttpModel::new(&a.endpoint, &a.model, None, MAX_ANSWER).map_err(|e| format!("Step {n}: {e}"))?;
+                    HttpModel::new(&a.endpoint, &a.model, None, MAX_ANSWER)
+                        .map_err(|e| format!("Step {n}: {e}"))?;
                 }
             }
         }
@@ -335,21 +351,33 @@ impl Definition {
         let q = |s: &str| crate::describe::quote(s, crate::describe::FULL);
         let mut out = vec![format!("Folder: {}", q(&self.folder))];
         if let Some(r) = &self.resource {
-            out.push(format!("Waits for the shared resource {r}, behind people and agents."));
+            out.push(format!(
+                "Waits for the shared resource {r}, behind people and agents."
+            ));
         }
         for (i, s) in self.steps.iter().enumerate() {
             let n = i + 1;
             match s {
-                Step::Pull(_) => out.push(format!("{n}. Pull: git fetch from origin, then fast-forward only.")),
+                Step::Pull(_) => out.push(format!(
+                    "{n}. Pull: git fetch from origin, then fast-forward only."
+                )),
                 Step::Check(id) => {
                     let what = board
-                        .and_then(|b| b.checks.iter().find(|c| &c.id == id && c.project_id == self.project))
+                        .and_then(|b| {
+                            b.checks
+                                .iter()
+                                .find(|c| &c.id == id && c.project_id == self.project)
+                        })
                         .map(|c| format!("{} ({})", q(&c.name), q(&c.argv.join(" "))))
                         .unwrap_or_else(|| format!("{id} (not in this project)"));
                     out.push(format!("{n}. Run the check {what}."));
                 }
                 Step::Agent(a) => {
-                    let how = if a.mode == "auto-edit" { "It changes files without asking." } else { "It only reads." };
+                    let how = if a.mode == "auto-edit" {
+                        "It changes files without asking."
+                    } else {
+                        "It only reads."
+                    };
                     out.push(format!(
                         "{n}. Start an agent with {} at {}, at most {} steps. {how} It runs no command.",
                         q(&a.model),
@@ -360,9 +388,15 @@ impl Definition {
                 }
             }
         }
-        out.push(format!("Limits for one run: {} tokens, {} seconds.", self.caps.tokens, self.caps.seconds));
+        out.push(format!(
+            "Limits for one run: {} tokens, {} seconds.",
+            self.caps.tokens, self.caps.seconds
+        ));
         out.push(match &self.every {
-            Some(e) => format!("Starts every {} while `nexus-develop automation run-due` is called by a timer.", q(e)),
+            Some(e) => format!(
+                "Starts every {} while `nexus-develop automation run-due` is called by a timer.",
+                q(e)
+            ),
             None => "Starts only when you start it.".into(),
         });
         out
@@ -392,7 +426,10 @@ impl std::io::Write for Log {
         if self.0.len() > 2 * LOG_BUFFER {
             let from = self.0.len() - LOG_BUFFER;
             // Go on at a line start: half a line could hold half a key that no pattern knows.
-            let cut = self.0[from..].iter().position(|c| *c == b'\n').map_or(self.0.len(), |i| from + i + 1);
+            let cut = self.0[from..]
+                .iter()
+                .position(|c| *c == b'\n')
+                .map_or(self.0.len(), |i| from + i + 1);
             self.0.drain(..cut);
         }
         Ok(b.len())
@@ -442,7 +479,14 @@ impl Model for Until<'_> {
     fn chat_slot(&mut self, slot: &str, system: &str, user: &str) -> R<String> {
         self.go(&mut |m| m.chat_slot(slot, system, user))
     }
-    fn chat_sample(&mut self, slot: &str, system: &str, user: &str, t: f32, seed: u64) -> R<String> {
+    fn chat_sample(
+        &mut self,
+        slot: &str,
+        system: &str,
+        user: &str,
+        t: f32,
+        seed: u64,
+    ) -> R<String> {
         self.go(&mut |m| m.chat_sample(slot, system, user, t, seed))
     }
     fn chat_turns(&mut self, slot: &str, system: &str, turns: &[(String, String)]) -> R<String> {
@@ -459,8 +503,12 @@ impl Model for Until<'_> {
         }
     }
     fn limit_call(&mut self, max: Option<Duration>) {
-        let left = self.end.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
-        self.inner.limit_call(Some(max.map_or(left, |m| m.min(left))));
+        let left = self
+            .end
+            .saturating_duration_since(Instant::now())
+            .max(Duration::from_millis(1));
+        self.inner
+            .limit_call(Some(max.map_or(left, |m| m.min(left))));
     }
     fn ready(&mut self) -> R<()> {
         self.inner.ready()
@@ -478,8 +526,15 @@ pub type MakeModel<'a> = &'a mut dyn FnMut(&AgentStep) -> R<Box<dyn Model>>;
 
 /// The model of a real run. The key comes from the environment only (CWE-214, CWE-256).
 pub fn http_model(a: &AgentStep) -> R<Box<dyn Model>> {
-    let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
-    Ok(Box::new(HttpModel::new(&a.endpoint, &a.model, key, MAX_ANSWER)?))
+    let key = std::env::var("NEXUS_API_KEY")
+        .ok()
+        .filter(|k| !k.is_empty());
+    Ok(Box::new(HttpModel::new(
+        &a.endpoint,
+        &a.model,
+        key,
+        MAX_ANSWER,
+    )?))
 }
 
 /// The store in one data folder.
@@ -495,7 +550,10 @@ struct Done {
 }
 
 fn done(ok: bool, text: impl AsRef<str>) -> Done {
-    Done { ok, note: note(text.as_ref()) }
+    Done {
+        ok,
+        note: note(text.as_ref()),
+    }
 }
 
 fn now() -> u64 {
@@ -504,7 +562,9 @@ fn now() -> u64 {
 
 impl Automations {
     pub fn new(data: &Path) -> Self {
-        Automations { data: data.to_path_buf() }
+        Automations {
+            data: data.to_path_buf(),
+        }
     }
 
     fn dir(&self) -> PathBuf {
@@ -512,37 +572,78 @@ impl Automations {
     }
 
     fn load(&self) -> R<Book> {
-        let text = read_text_capped(&self.dir().join(FILE), MAX_FILE).map_err(|_| "The automations could not be read.".to_string())?;
-        let Some(text) = text else { return Ok(Book { version: VERSION, automations: vec![] }) };
-        let b: Book = serde_json::from_str(&text).map_err(|_| "The automations file is damaged.".to_string())?;
+        let text = read_text_capped(&self.dir().join(FILE), MAX_FILE)
+            .map_err(|_| "The automations could not be read.".to_string())?;
+        let Some(text) = text else {
+            return Ok(Book {
+                version: VERSION,
+                automations: vec![],
+            });
+        };
+        let b: Book = serde_json::from_str(&text)
+            .map_err(|_| "The automations file is damaged.".to_string())?;
         // SECURITY: the file is read as untrusted: ids become file names, and a definition is checked again (CWE-22).
-        if b.version > VERSION || b.automations.len() > MAX_AUTOMATIONS || !b.automations.iter().all(|a| is_automation_id(&a.id) && a.definition.check().is_ok()) {
+        if b.version > VERSION
+            || b.automations.len() > MAX_AUTOMATIONS
+            || !b
+                .automations
+                .iter()
+                .all(|a| is_automation_id(&a.id) && a.definition.check().is_ok())
+        {
             return Err("The automations file is damaged or from a newer version.".into());
         }
         Ok(b)
     }
 
     /// Changes the store under its lock. `act` names the change in the event file, without texts.
-    fn update<T>(&self, act: &str, change: impl FnOnce(&mut Book) -> R<(T, String, String)>) -> R<T> {
+    fn update<T>(
+        &self,
+        act: &str,
+        change: impl FnOnce(&mut Book) -> R<(T, String, String)>,
+    ) -> R<T> {
         let dir = self.dir();
-        let _lock = exclusive_lock(&dir, LOCK, "The automations are busy. Try again in a moment.")?;
+        let _lock = exclusive_lock(
+            &dir,
+            LOCK,
+            "The automations are busy. Try again in a moment.",
+        )?;
         let mut b = self.load()?;
         let (out, id, project) = change(&mut b)?;
         b.version = VERSION;
-        let text = serde_json::to_vec_pretty(&b).map_err(|_| "The automations could not be saved.".to_string())?;
+        let text = serde_json::to_vec_pretty(&b)
+            .map_err(|_| "The automations could not be saved.".to_string())?;
         if text.len() > MAX_FILE {
             return Err("The automations file is full. Remove an automation first.".into());
         }
-        write_file_atomic(&dir.join(FILE), &text).map_err(|_| "The automations could not be saved.".to_string())?;
-        let who = if agent_refusal().is_some() { Actor::Model } else { Actor::Person }.as_str();
-        EventLog::new(&dir).append("automation", None, &[Draft { action: act.into(), project, who: who.into(), ids: vec![id] }]);
+        write_file_atomic(&dir.join(FILE), &text)
+            .map_err(|_| "The automations could not be saved.".to_string())?;
+        let who = if agent_refusal().is_some() {
+            Actor::Model
+        } else {
+            Actor::Person
+        }
+        .as_str();
+        EventLog::new(&dir).append(
+            "automation",
+            None,
+            &[Draft {
+                action: act.into(),
+                project,
+                who: who.into(),
+                ids: vec![id],
+            }],
+        );
         Ok(out)
     }
 
     /// [`Automations::update`] of one automation.
     fn on<T>(&self, act: &str, id: &str, change: impl FnOnce(&mut Automation) -> R<T>) -> R<T> {
         self.update(act, |b| {
-            let a = b.automations.iter_mut().find(|a| a.id == id).ok_or("No such automation.")?;
+            let a = b
+                .automations
+                .iter_mut()
+                .find(|a| a.id == id)
+                .ok_or("No such automation.")?;
             let out = change(a)?;
             a.updated = now();
             Ok((out, a.id.clone(), a.definition.project.clone()))
@@ -567,7 +668,10 @@ impl Automations {
     }
 
     pub fn get(&self, id: &str) -> R<Automation> {
-        self.list(None)?.into_iter().find(|a| a.id == id).ok_or("No such automation.".into())
+        self.list(None)?
+            .into_iter()
+            .find(|a| a.id == id)
+            .ok_or("No such automation.".into())
     }
 
     /// Adds a definition, or replaces the one of `id`. It is not approved by this. The person only.
@@ -591,7 +695,9 @@ impl Automations {
             }),
             None => self.update("automationSave", |b| {
                 if b.automations.len() >= MAX_AUTOMATIONS {
-                    return Err(format!("There can be {MAX_AUTOMATIONS} automations. Remove one first."));
+                    return Err(format!(
+                        "There can be {MAX_AUTOMATIONS} automations. Remove one first."
+                    ));
                 }
                 let a = Automation {
                     id: format!("au_{}", random_hex(8).map_err(str::to_string)?),
@@ -635,7 +741,11 @@ impl Automations {
             }
             Ok(a.clone())
         })?;
-        if let Some(r) = a.runs.last().filter(|r| on && r.result == "running" && !r.budget.is_empty()) {
+        if let Some(r) = a
+            .runs
+            .last()
+            .filter(|r| on && r.result == "running" && !r.budget.is_empty())
+        {
             // The run may have ended in this moment; then its budget is closed and there is nothing to stop.
             let _ = Budgets::open(&self.dir()).pause(&r.budget);
         }
@@ -646,7 +756,11 @@ impl Automations {
     pub fn remove(&self, id: &str) -> R<()> {
         let _run = self.run_lock(id)?;
         self.update("automationRemove", |b| {
-            let i = b.automations.iter().position(|a| a.id == id).ok_or("No such automation.")?;
+            let i = b
+                .automations
+                .iter()
+                .position(|a| a.id == id)
+                .ok_or("No such automation.")?;
             let a = b.automations.remove(i);
             Ok(((), a.id, a.definition.project))
         })
@@ -657,7 +771,11 @@ impl Automations {
         self.on("automationNudge", id, |a| {
             // The first question stays: a stream of nudges cannot replace what the person has not read (CWE-400).
             if a.question.is_none() {
-                a.question = Some(Question { kind: "nudge".into(), key: now(), note: note(text) });
+                a.question = Some(Question {
+                    kind: "nudge".into(),
+                    key: now(),
+                    note: note(text),
+                });
             }
             Ok(())
         })
@@ -681,8 +799,10 @@ impl Automations {
     /// One run at a time. The system frees the lock when the process ends, however it ends.
     fn run_lock(&self, id: &str) -> R<File> {
         let path = self.lock_file(id)?;
-        crate::fsutil::ensure_private_dir(&self.dir()).map_err(|_| "The Develop folder could not be created.".to_string())?;
-        let f = open_append_private(&path).map_err(|_| "The automation's lock could not be opened.".to_string())?;
+        crate::fsutil::ensure_private_dir(&self.dir())
+            .map_err(|_| "The Develop folder could not be created.".to_string())?;
+        let f = open_append_private(&path)
+            .map_err(|_| "The automation's lock could not be opened.".to_string())?;
         // A list that looks whether somebody runs holds the lock for an instant.
         for _ in 0..25 {
             if f.try_lock().is_ok() {
@@ -694,7 +814,10 @@ impl Automations {
     }
 
     fn in_use(&self, id: &str) -> bool {
-        let f = self.lock_file(id).ok().and_then(|p| std::fs::OpenOptions::new().read(true).open(p).ok());
+        let f = self
+            .lock_file(id)
+            .ok()
+            .and_then(|p| std::fs::OpenOptions::new().read(true).open(p).ok());
         f.is_some_and(|f| matches!(f.try_lock_shared(), Err(std::fs::TryLockError::WouldBlock)))
     }
 
@@ -708,17 +831,31 @@ impl Automations {
             .load()?
             .automations
             .iter()
-            .filter(|a| !a.paused && a.next_at > 0 && a.next_at <= t && a.definition.every.is_some())
+            .filter(|a| {
+                !a.paused && a.next_at > 0 && a.next_at <= t && a.definition.every.is_some()
+            })
             .map(|a| a.id.clone())
             .collect();
         let mut ran = Vec::new();
         for id in due {
             let go = self.on("automationDue", &id, |a| {
-                let Some(every) = a.definition.every_secs().filter(|_| !a.paused && a.next_at <= t) else { return Ok(false) };
+                let Some(every) = a
+                    .definition
+                    .every_secs()
+                    .filter(|_| !a.paused && a.next_at <= t)
+                else {
+                    return Ok(false);
+                };
                 let planned = a.next_at;
                 let late = (t - planned) / every;
                 a.next_at = planned + (late + 1) * every;
-                let ask = |kind: &str| Some(Question { kind: kind.into(), key: planned, note: String::new() });
+                let ask = |kind: &str| {
+                    Some(Question {
+                        kind: kind.into(),
+                        key: planned,
+                        note: String::new(),
+                    })
+                };
                 if !a.is_approved() {
                     a.question = a.question.take().or_else(|| ask("approval"));
                     return Ok(false);
@@ -756,7 +893,11 @@ impl Automations {
         let budget = budgets.create(
             "automation",
             Some(&seen.definition.project),
-            Limits { turns: None, tokens: Some(caps.tokens), seconds: Some(caps.seconds) },
+            Limits {
+                turns: None,
+                tokens: Some(caps.tokens),
+                seconds: Some(caps.seconds),
+            },
         )?;
         let started = self.on("automationRun", id, |a| {
             // SECURITY: asked again under the store's lock, for the very text that runs below (CWE-367).
@@ -773,7 +914,12 @@ impl Automations {
             }
             let run = Run {
                 id: format!("ar_{}", random_hex(8).map_err(str::to_string)?),
-                trigger: if trigger == Trigger::Person { "person" } else { "plan" }.into(),
+                trigger: if trigger == Trigger::Person {
+                    "person"
+                } else {
+                    "plan"
+                }
+                .into(),
                 sha256: a.definition.sha256(),
                 at: now(),
                 ended: 0,
@@ -826,7 +972,11 @@ impl Automations {
 
 /// True for `au_` + 16 hex.
 pub fn is_automation_id(s: &str) -> bool {
-    s.strip_prefix("au_").is_some_and(|h| h.len() == 16 && h.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+    s.strip_prefix("au_").is_some_and(|h| {
+        h.len() == 16
+            && h.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
 }
 
 /// One run on its way.
@@ -853,18 +1003,36 @@ impl Worker<'_> {
         if let Some(r) = self.def.resource.clone() {
             let d = self.join(&r).unwrap_or_else(|e| done(false, e));
             let ok = d.ok;
-            run.steps.push(StepRun { kind: "queue".into(), ok, note: d.note });
+            run.steps.push(StepRun {
+                kind: "queue".into(),
+                ok,
+                note: d.note,
+            });
             if !ok {
                 self.leave(&r);
-                run.result = if self.left().is_zero() { "capped" } else { "stopped" }.into();
+                run.result = if self.left().is_zero() {
+                    "capped"
+                } else {
+                    "stopped"
+                }
+                .into();
                 return;
             }
         }
         run.result = "passed".into();
         for s in &self.def.steps {
             if let Some(why) = self.halted() {
-                run.steps.push(StepRun { kind: kind(s).into(), ok: false, note: note(&why) });
-                run.result = if self.left().is_zero() { "capped" } else { "stopped" }.into();
+                run.steps.push(StepRun {
+                    kind: kind(s).into(),
+                    ok: false,
+                    note: note(&why),
+                });
+                run.result = if self.left().is_zero() {
+                    "capped"
+                } else {
+                    "stopped"
+                }
+                .into();
                 break;
             }
             let d = match s {
@@ -874,13 +1042,29 @@ impl Worker<'_> {
             }
             .unwrap_or_else(|e| done(false, e));
             let ok = d.ok;
-            run.steps.push(StepRun { kind: kind(s).into(), ok, note: d.note });
+            run.steps.push(StepRun {
+                kind: kind(s).into(),
+                ok,
+                note: d.note,
+            });
             if !ok {
-                let spent = self.budgets.get(self.budget).is_ok_and(|b| b.used.tokens >= self.def.caps.tokens);
-                let paused = self.budgets.get(self.budget).is_ok_and(|b| b.state == task_budget::State::Paused);
+                let spent = self
+                    .budgets
+                    .get(self.budget)
+                    .is_ok_and(|b| b.used.tokens >= self.def.caps.tokens);
+                let paused = self
+                    .budgets
+                    .get(self.budget)
+                    .is_ok_and(|b| b.state == task_budget::State::Paused);
                 run.result = if paused {
                     "stopped"
-                } else if spent || self.left().is_zero() || self.budgets.stop_reason(self.budget).is_ok_and(|w| w.is_some()) {
+                } else if spent
+                    || self.left().is_zero()
+                    || self
+                        .budgets
+                        .stop_reason(self.budget)
+                        .is_ok_and(|w| w.is_some())
+                {
                     "capped"
                 } else {
                     "failed"
@@ -899,16 +1083,26 @@ impl Worker<'_> {
         if self.left().is_zero() {
             return Some("The time limit of this run is used up.".into());
         }
-        match self.all.load().map(|b| b.automations.into_iter().find(|a| a.id == self.id)) {
+        match self
+            .all
+            .load()
+            .map(|b| b.automations.into_iter().find(|a| a.id == self.id))
+        {
             Ok(Some(a)) if a.paused => return Some("You paused this automation.".into()),
             Ok(Some(_)) => {}
             // Fail closed: without its record nobody could stop it.
             _ => return Some("The automation's record cannot be read.".into()),
         }
-        let (Some(t), Some(r)) = (&self.thread, &self.def.resource) else { return None };
+        let (Some(t), Some(r)) = (&self.thread, &self.def.resource) else {
+            return None;
+        };
         // SECURITY: a lease that ran out or was taken by the person ends the run here (NIST AC-3).
         CoordStore::new(self.all.dir())
-            .act(&Who::Model { thread: t.clone() }, "renew", &json!({ "resourceId": r }))
+            .act(
+                &Who::Model { thread: t.clone() },
+                "renew",
+                &json!({ "resourceId": r }),
+            )
             .err()
             .map(|_| "It no longer holds the shared resource.".into())
     }
@@ -917,10 +1111,16 @@ impl Worker<'_> {
     fn join(&mut self, resource: &str) -> R<Done> {
         let coord = CoordStore::new(self.all.dir());
         let thread = self.board_thread(&coord)?;
-        let me = Who::Model { thread: thread.clone() };
+        let me = Who::Model {
+            thread: thread.clone(),
+        };
         self.thread = Some(thread.clone());
         // A crash may have left it in the queue; then this says so and it waits on.
-        let joined = coord.act(&me, "queueJoin", &json!({ "resourceId": resource, "class": "automation", "note": "automation" }));
+        let joined = coord.act(
+            &me,
+            "queueJoin",
+            &json!({ "resourceId": resource, "class": "automation", "note": "automation" }),
+        );
         let start = Instant::now();
         loop {
             let c = coord.load()?;
@@ -930,14 +1130,29 @@ impl Worker<'_> {
                 .find(|r| r.id == resource && r.project_id == self.def.project)
                 .ok_or("The shared resource is not in this project.")?;
             if r.holders.iter().any(|h| h.thread_id == thread) {
-                return Ok(done(true, format!("Got {} after {} s.", r.name, start.elapsed().as_secs())));
+                return Ok(done(
+                    true,
+                    format!("Got {} after {} s.", r.name, start.elapsed().as_secs()),
+                ));
             }
             if !r.queue.iter().any(|w| w.thread_id == thread) {
-                return Ok(done(false, joined.err().unwrap_or_else(|| "It was taken out of the queue.".into())));
+                return Ok(done(
+                    false,
+                    joined
+                        .err()
+                        .unwrap_or_else(|| "It was taken out of the queue.".into()),
+                ));
             }
             let paused = self.all.get(self.id).is_ok_and(|a| a.paused);
             if self.left().is_zero() || paused {
-                return Ok(done(false, if paused { "You paused it while it waited." } else { "The resource did not get free within the time limit." }));
+                return Ok(done(
+                    false,
+                    if paused {
+                        "You paused it while it waited."
+                    } else {
+                        "The resource did not get free within the time limit."
+                    },
+                ));
             }
             std::thread::sleep(POLL.min(self.left()));
         }
@@ -957,12 +1172,23 @@ impl Worker<'_> {
     fn board_thread(&self, coord: &CoordStore) -> R<String> {
         let store = DevelopStore::new(self.all.dir());
         let known = self.all.get(self.id)?.thread;
-        if let Some(t) = known.filter(|t| store.load().is_ok_and(|b| b.threads.iter().any(|x| &x.id == t))) {
+        if let Some(t) = known.filter(|t| {
+            store
+                .load()
+                .is_ok_and(|b| b.threads.iter().any(|x| &x.id == t))
+        }) {
             return Ok(t);
         }
         let title = format!("Automation: {}", self.def.name);
-        let (v, _) = store.act(Actor::Person, "threadCreate", &json!({ "projectId": self.def.project, "title": title, "kind": "subagent" }))?;
-        let t = v["id"].as_str().ok_or("The thread could not be made.")?.to_string();
+        let (v, _) = store.act(
+            Actor::Person,
+            "threadCreate",
+            &json!({ "projectId": self.def.project, "title": title, "kind": "subagent" }),
+        )?;
+        let t = v["id"]
+            .as_str()
+            .ok_or("The thread could not be made.")?
+            .to_string();
         coord.act(&Who::Person, "roleSet", &json!({ "projectId": self.def.project, "threadId": t, "role": "worker", "title": title }))?;
         self.all.on("automationThread", self.id, |a| {
             a.thread = Some(t.clone());
@@ -980,8 +1206,12 @@ impl Worker<'_> {
             .find(|c| c.id == id && c.project_id == self.def.project)
             .ok_or("The check is not in this project.")?;
         // SECURITY: the exact command must be approved, whatever the automation's own approval says (CWE-862).
-        if c.approved_digest.as_deref() != Some(develop::check_digest(&c.argv, &c.workdir).as_str()) {
-            return Err(format!("The check \"{}\" is not approved. Approve it in Develop, Checks.", c.name));
+        if c.approved_digest.as_deref() != Some(develop::check_digest(&c.argv, &c.workdir).as_str())
+        {
+            return Err(format!(
+                "The check \"{}\" is not approved. Approve it in Develop, Checks.",
+                c.name
+            ));
         }
         if let Some(why) = develop::program_refusal(&c.argv) {
             return Err(why.into());
@@ -994,8 +1224,13 @@ impl Worker<'_> {
         };
         // SECURITY: a check that calls `nexus` spends from this run's budget, not from a new one (CWE-770).
         let env = [(BUDGET_ENV.to_string(), self.budget.to_string())];
-        let (ok, code, out) = run_command_with(Path::new(&self.def.folder), &spec, true, &env, LOG_BUFFER)?;
-        self.say(&format!("check {}: {}\n{out}", c.name, if ok { "passed" } else { "failed" }));
+        let (ok, code, out) =
+            run_command_with(Path::new(&self.def.folder), &spec, true, &env, LOG_BUFFER)?;
+        self.say(&format!(
+            "check {}: {}\n{out}",
+            c.name,
+            if ok { "passed" } else { "failed" }
+        ));
         let how = match code {
             _ if ok => "passed".to_string(),
             Some(n) => format!("failed with exit code {n}"),
@@ -1049,14 +1284,34 @@ impl Worker<'_> {
         let mut locks = TurnLocks::for_run(PathLocks::open(&self.all.dir(), &root)?, "")?;
         let journal = TurnStore::new(&self.all.data).open(&sid, Origin::Schedule)?;
         let mut nobody = Unattended::default();
-        let mut until = Until { inner: &mut *model, end: self.end, over: false };
+        let mut until = Until {
+            inner: &mut *model,
+            end: self.end,
+            over: false,
+        };
         let purse = (self.budgets.clone(), self.budget.to_string());
         let log = &mut self.log;
-        let (out, why) = task_budget::with_budget(&mut until, Some(&purse), "agent", u64::from(MAX_ANSWER), |m| {
-            turn_journal::with(Some(journal), || {
-                agent_cli::run_state_guarded(&spec, m, &mut nobody, None, log, &mut state, &mut save, None, &mut locks)
-            })
-        })?;
+        let (out, why) = task_budget::with_budget(
+            &mut until,
+            Some(&purse),
+            "agent",
+            u64::from(MAX_ANSWER),
+            |m| {
+                turn_journal::with(Some(journal), || {
+                    agent_cli::run_state_guarded(
+                        &spec,
+                        m,
+                        &mut nobody,
+                        None,
+                        log,
+                        &mut state,
+                        &mut save,
+                        None,
+                        &mut locks,
+                    )
+                })
+            },
+        )?;
         for q in &nobody.asked {
             self.say(&format!("answered no: {q}"));
         }
@@ -1064,7 +1319,12 @@ impl Worker<'_> {
         let text = match (out, why) {
             (_, Some(why)) => why,
             (Err(e), _) => e,
-            (Ok(()), _) if r.finished => format!("Done after {} steps, {} files changed. {}", r.steps, r.files_written.len(), r.summary),
+            (Ok(()), _) if r.finished => format!(
+                "Done after {} steps, {} files changed. {}",
+                r.steps,
+                r.files_written.len(),
+                r.summary
+            ),
             (Ok(()), _) => format!("Not finished after {} steps. {}", r.steps, r.summary),
         };
         Ok(done(r.finished, text))
@@ -1096,10 +1356,16 @@ fn pull(folder: &Path, extra: &[&str]) -> R<String> {
         person_setting(&repo, "core.autocrlf", &["true", "false", "input"]),
         person_setting(&repo, "core.eol", &["lf", "crlf", "native"]),
     ];
-    for s in own.into_iter().flatten().chain(extra.iter().map(|s| s.to_string())) {
+    for s in own
+        .into_iter()
+        .flatten()
+        .chain(extra.iter().map(|s| s.to_string()))
+    {
         g = g.setting(s);
     }
-    let branch = g.text(&["symbolic-ref", "--short", "HEAD"]).map_err(|_| "No branch is checked out.".to_string())?;
+    let branch = g
+        .text(&["symbolic-ref", "--short", "HEAD"])
+        .map_err(|_| "No branch is checked out.".to_string())?;
     if !is_branch(&branch) {
         return Err("The branch has a name that NEXUS does not pass to git.".into());
     }
@@ -1108,7 +1374,9 @@ fn pull(folder: &Path, extra: &[&str]) -> R<String> {
         .net(Net::On)
         .bytes(&["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "origin", &spec], None)
         .map_err(|_| "git fetch from origin failed. Sign-in helpers are off; use ssh with an agent, or pull yourself.".to_string())?;
-    let new = g.commit_of(&format!("refs/remotes/origin/{branch}"))?.ok_or("origin has no such branch.")?;
+    let new = g
+        .commit_of(&format!("refs/remotes/origin/{branch}"))?
+        .ok_or("origin has no such branch.")?;
     let old = g.commit_of("HEAD")?.ok_or("The branch has no commit.")?;
     if g.is_ancestor(&new, &old)? {
         return Ok("Already up to date.".into());
