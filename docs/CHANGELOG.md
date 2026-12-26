@@ -1,3 +1,44 @@
+## 2026-12-26 - Long prompts, large models, loading and containers (BML-10, BML-13, BML-14, BML-15)
+
+From the study of a big-model TPU engine ([lessons](research/tpu-big-model-lessons.md)). All times are from the cloud machine
+with 4 processor threads; the check on the owner's PC is `BML-PC-5`.
+
+### Fixed
+- Since 2026-12-06 all expert work of a prompt block ran on one processor core. DeepSeek-V2-Lite (`Q4_K_M` in place, 289
+  tokens) needs 26 to 30 instead of 53 seconds to its first token with this fix alone
+  ([what happened](features/prompt-blocks.md#25-the-fault-that-held-blocks-back)).
+- In a container or a service with a memory limit, NEXUS planned for the memory of the whole computer, and the kernel ended the
+  process while a model was loading. On Linux the limit counts now ([memory limits](features/memory-limits.md)).
+
+### Changed
+- A model larger than half the memory reads a prompt in passes of up to 512 tokens as soon as that halves the reading from the
+  disk. DeepSeek-V2-Lite with 6 GB of memory reads 289 tokens in 17 seconds instead of almost 4 minutes (estimated).
+  `NEXUS_BATCHED_FORWARD=0` goes back to one token at a time ([how prompts are read](features/prompt-blocks.md)).
+- Models with experts read up to 512 instead of 64 tokens per pass in memory too.
+- On Linux the weights of the next layer are read ahead for a model larger than half the memory. Writing with 6 GB of memory
+  goes from 1.26 to 1.54 tokens per second. `NEXUS_ORDERED_READER=0` turns it off.
+- The attention step of DeepSeek and Kimi models works on all tokens and heads of a block at once, with the same bits. First
+  token after 949 tokens: 72 instead of 117 seconds. `NEXUS_MLA_BLOCK=0` is the way back
+  ([latency fast paths](features/latency-fast-paths.md)).
+- Weights that have to be rewritten, at load or by `nexus-ollama compile`, are rewritten by all processor threads, with the same
+  bytes as before. Loading Qwen2.5-Coder-1.5B `Q3_K_M` takes 1.7 instead of 13 seconds, DeepSeek-V2-Lite 2.6 instead of 18 to
+  25 seconds ([direct loading](features/direct-model-loading.md)).
+- A long pass stops between two layers when the client has gone.
+
+### Added
+- Two opt-in kernel families for long prompts ([CPU kernel modes](features/cpu-kernel-modes.md)): `NEXUS_PANEL_KERNELS=1` gives
+  the same bits and halves the time to the first token of K-quant models in place; `NEXUS_CPU_KERNELS=int16` calculates with
+  whole numbers, is faster still, and moves the products by about 0.003 %.
+- `NEXUS_LOAD_THREADS` (1 to 256) sets the number of loading threads.
+- `GET /api/ps` shows in `nexus_serving.panel_matvecs` how many products used the panel kernels.
+- Test tools: `switch_fidelity` (how far a switch moves the scores of a model), `panel_kernel_lab` (speed of the kernels alone),
+  and in `latency_lab` the load time and `LAT_COLD=1`, a cold start that checks that it is cold.
+- Pages: [how prompts are read](features/prompt-blocks.md), [memory limits](features/memory-limits.md),
+  [switch_fidelity](commands/switch-fidelity.md), and the steps of the PC checks `BML-PC-3` and `BML-PC-5`.
+- `environment-variables.md` lists `NEXUS_ORDERED_READER`, `NEXUS_ORDERED_READER_MAX_MIBS` and `NEXUS_EXPERT_PREFETCH`.
+
+Evidence: [tests](../HistoryTest/runs/RUN_TESTS/RUN.md), [measurements](../HistoryTest/runs/RUN_MEASURE/RUN.md).
+
 ## 2026-12-26 - Lessons between models inside the server, LoRA jobs for other machines from the desktop, a second machine checks a job, benchmarks before and after, sharing an adapter (DST-7, DST-8, LTS-5, LTS-7, LTS-8)
 
 ### Added
