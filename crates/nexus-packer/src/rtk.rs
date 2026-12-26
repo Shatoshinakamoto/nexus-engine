@@ -8,11 +8,13 @@
 //             overwrites, and unsafe ASCII control bytes (`CWE-150`).
 //          2. Collapses consecutive duplicate log lines (`[... repeated N times]`).
 //          3. Deduplicates repeated large skill/system blocks within a session
-//             via SHA-256 (`RtkSessionSkillDeduplicator`), achieving 60-90%
-//             token savings on noisy CLI/MCP/IDE transcripts.
+//             via SHA-256 (`RtkSessionSkillDeduplicator`).
 //          4. Enforces `.umf` §5.2 `UmfSlicingPolicy` so iterative Diffusion
 //             UNet/DiT and Video 3D-DiT components use sequential full-component
 //             VRAM offloading rather than prompt-time P2P/PCIe layer slicing.
+// Status: called by tests only. `ContextPacker`, the proxy and the desktop do not shorten tool output with it; long
+//         tool output goes to the Airlock instead (`nexus-airlock`), and `nexus pack` has its own rules. No savings
+//         on real transcripts were measured.
 // Inputs/Outputs:
 //   - Inputs: Raw tool/CLI/system strings, session IDs, and model modality roles.
 //   - Outputs: Deterministically compacted UTF-8 strings + `RtkCompactionReport`

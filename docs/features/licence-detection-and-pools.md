@@ -108,9 +108,14 @@ Apache-only request gets the Apache backbone without the CC-BY-NC expert; a requ
 ### 2.5 Loader licence gate (LIC-6, opt-in)
 
 `crates/nexus-runtime/src/licence_gate.rs`. When the operator sets `NEXUS_LICENCE_ACCEPTED` (comma-separated
-registry ids), `serve` checks every model **before any weight is read** and refuses one whose licence is not in
-the set (HTTP 400, `security_error`, a `licence-gate-refused` security event). Without the variable nothing
-changes.
+registry ids), `serve` checks each model that a request wants an answer from **before any weight is read** and refuses
+one whose licence is not in the set (HTTP 400, `security_error`, a `licence-gate-refused` security event).
+`nexus-runtime run` checks its model the same way and ends with an error, and `nexus-runtime decide --next-models-dir`
+leaves such models out of its search. Without the variable nothing changes.
+
+**Nothing else asks this rule.** Every other command, such as `bench`, `guard`, `sweep` or `train-lora`, opens the model
+it is told to open, and so does `decide` for the models that you name. The same is true inside the server for training
+and distillation jobs, model growth, and the model parts that the swarm runs.
 
 | Model | How its licence is decided |
 |---|---|
@@ -222,7 +227,8 @@ standing `cargo audit` results apply (see [`../SECURITY-LOG.md`](../SECURITY-LOG
 - DDUF archives are not opened for a README/LICENSE inside; their licence comes from the folder around them.
 - `.nxm` licence records are as good as the evidence used when the component was added; the composite signature
   (UNX-SEC) protects them from later edits, not from a wrong first declaration.
-- The loader gate (LIC-6) is off unless `NEXUS_LICENCE_ACCEPTED` is set. Chat loads only a composite's compiled
+- The loader gate (LIC-6) is off unless `NEXUS_LICENCE_ACCEPTED` is set, and only `serve`, `run` and the search of
+  `decide` ask it (section 2.5). Chat loads only a composite's compiled
   text weights, never its optional components, so `routed_partial` cannot load an excluded part today; a future
   loader that runs optional components must take the pool's `allowed` list.
 - A model with no card or LICENSE next to it is `unknown` to the gate; native `.nexus` files carry no licence

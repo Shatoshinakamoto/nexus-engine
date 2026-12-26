@@ -1,136 +1,176 @@
 ---
-title: Speculative decoding, continuous batching, and roofline tuning
-description: Follow-along tutorial driving NEXUS_BATCHING=1, GET /v1/nexus/runtime/config, the UNX-RUN-25 Memory Arbiter (/v1/nexus/memory/*), model-free Prompt Lookup replay (POST /v1/nexus/speculative/preview), and the N9/M9 roofline device tuner (POST /v1/nexus/tune-for-device).
+title: Serve several people at once
+description: Let one model answer several questions together, see the waiting line, set a memory limit for loaded models, and look at the preview of guessed words. With commands for Linux, macOS and Windows.
 group: Advanced runtime
 order: 48
-status: tested
-status_note: Live endpoints run against your local nexus-runtime on 127.0.0.1:11436; management routes require NEXUS_MANAGEMENT_TOKEN.
+status: partial
+status_note: Every step ran on a Linux cloud computer against a fresh build. The PowerShell lines ran in PowerShell 7 on Linux, not on Windows.
+ref: docs/features/serving-runtime.md, docs/features/draft-model-speculation.md
+lab: paged-kv-speculative-serving
 api: runtime /v1/nexus/speculative
 ---
-# Speculative decoding, continuous batching, and roofline tuning
+# Serve several people at once
 
 :::plain In plain English
-This tutorial walks through the **serving-layer controls** that keep `nexus-runtime` fast and predictable under concurrent load. You will:
-
-1. Start `nexus-runtime` with continuous batching and a hard paged-KV token ceiling.
-2. Register a device memory ceiling in the fail-closed **Memory Arbiter** and dry-run an eviction plan before loading weights.
-3. Replay **model-free Prompt Lookup Decoding** on repetitive vs novel token sequences to measure expected acceptance ratio without loading a second draft model.
-4. Run an **analytic hardware roofline preflight** (`apply: false`) to see which execution mode (`Standard`, `AirLLM`, `SliceSwarm`, `Rubiks`) fits your machine for a target model scale and tokens/sec goal.
-
-Every **Run against my engine** box below talks directly to your local `nexus-runtime` on `http://127.0.0.1:11436` (no mocks). Pair this walkthrough with the [Serving Engine Learn Guide](../learn/serving-engine-kv-batching-speculative.html), the [Paged KV & Speculative Serving Lab](../lab/paged-kv-speculative-serving.html), and the standalone [Router & Tuner Web App](../examples/router-and-tuner.html).
+At the end one runtime answers several questions at the same time, and you can see who is being served. Think of a small
+restaurant: a fixed number of tables, a waiting line at the door, and a kitchen that cooks for all tables in one go. You
+choose the number of tables. You also set a limit for the memory that models may take, and look at a calculation that
+shows how guessing ahead works.
 :::
 
-## Prerequisites
+## What you need
 
-- A built `nexus-runtime` binary and at least one local `.nexus` or GGUF model (steps 1–4 also work immediately with zero models loaded for config, arbiter, speculative preview, and roofline preflight!).
-- Because steps 2–4 call **management routes**, generate or copy your loopback management token from `NEXUS_MANAGEMENT_TOKEN` (printed at startup when configured, or exported in your shell before starting `nexus-runtime`).
+- The runtime and the small model from [Start the NEXUS runtime](run-the-runtime.html). Stop a runtime that is
+  still running with **Ctrl+C**.
+- Two terminal windows.
 
-::::step Start the runtime with continuous batching and inspect its live config
-Launch `nexus-runtime` with iteration-level continuous batching enabled (`NEXUS_BATCHING=1`), a capped concurrent session slot count, a hard paged-KV token budget, and bounded prefill chunks so long prompts cannot stall active decode streams:
+| Part | State | How to switch it on |
+|---|---|---|
+| Answering together, called **batching** | Off | `--max-sessions 2` at the start (1 to 64), or `NEXUS_BATCHING=1`. In the desktop app: **Settings › Services**, field **Chats served at once** |
+| Waiting line | On together with batching, 128 requests long | `NEXUS_BATCH_MAX_QUEUED` changes the length |
+| Memory limit for loaded models | Off | `POST /v1/nexus/memory/policy` |
+| `/v1/nexus/memory/plan` | **Only a calculation** | You ask for it |
+| `/v1/nexus/speculative/preview` | **Only a calculation** | You ask for it |
+| Guessing ahead in real answers | Off | `NEXUS_SPECULATIVE=prompt-lookup` |
+
+::::step Start the runtime with two places
+:::tabs
+```sh title="Linux or macOS"
+./bin/nexus-runtime serve --models-dir ~/models --max-sessions 2
+```
+```powershell title="Windows (PowerShell)"
+.\bin\nexus-runtime.exe serve --models-dir $HOME\models --max-sessions 2
+```
+:::
+
+You see the usual line `listening on http://127.0.0.1:11436`. Two answers can now be written together. More requests wait.
+::::
+
+::::step Send five questions at once
+In the second window:
 
 :::tabs
-@tab Shell
+```sh title="Linux or macOS"
+for n in 1 2 3 4 5; do
+  curl -s http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
+    "model": "qwen2.5-0.5b-instruct-q4_k_m", "max_tokens": 40, "temperature": 0,
+    "messages": [{"role": "user", "content": "Write one sentence about the sea."}]}' &
+done
+sleep 2; curl -s http://127.0.0.1:11436/api/ps
+wait
+```
+```powershell title="Windows (PowerShell)"
+$body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "max_tokens": 40, "temperature": 0, "messages": [{"role": "user", "content": "Write one sentence about the sea."}]}'
+$jobs = 1..5 | ForEach-Object { Start-Job { Invoke-RestMethod http://127.0.0.1:11436/v1/chat/completions -Method Post -ContentType "application/json" -Body $using:body } }
+$jobs | Receive-Job -Wait | ForEach-Object { $_.choices[0].message.content }
+Invoke-RestMethod http://127.0.0.1:11436/api/ps | ConvertTo-Json -Depth 5
+```
+:::
+
+Five answers arrive as long lines of text, not all at once. On Linux and macOS, `/api/ps` was asked in the middle. If it
+says `{"models":[]}`, the model was still being loaded: send the questions once more. The part `batching` looked like this:
+
+```text
+"batching": {"admitted": 2, ..., "finished": 0, ..., "max_running": 2, "peak_running": 2, ..., "refused": 0, "running": 2, ...}
+```
+
+After the last answer:
+
+```text
+"batching": {"admitted": 5, ..., "finished": 5, ..., "max_running": 2, "peak_running": 2, ..., "refused": 0, "running": 0, ...}
+```
+
+- **admitted**: requests that got a place so far.
+- **running**: places in use now. **peak_running** is the highest number so far.
+- **refused**: requests that were turned away.
+
+There is no number for the waiting requests themselves. Here five were sent and two admitted, so three were waiting.
+::::
+
+::::step Make the waiting line short
+A short line is useful when a late answer is worth nothing. Stop the runtime with **Ctrl+C** and start it like this:
+
+:::tabs
+```sh title="Linux or macOS"
+NEXUS_BATCH_MAX_QUEUED=2 ./bin/nexus-runtime serve --models-dir ~/models --max-sessions 2
+```
+```powershell title="Windows (PowerShell)"
+$env:NEXUS_BATCH_MAX_QUEUED = "2"
+.\bin\nexus-runtime.exe serve --models-dir $HOME\models --max-sessions 2
+```
+:::
+
+Send the questions of the last step again, but six of them: write `1 2 3 4 5 6`, or `1..6` on Windows. In our run three were
+answered and three were refused at once, with this message:
+
+```text
+{"error":{"message":"Invalid input: queue is full (max_queued=2)","type":"invalid_request_error"}}
+```
+
+How many are refused depends on how close together they arrive. On Windows, close this window afterwards, or the short
+line stays set.
+::::
+
+::::step Set a memory limit
+Stop the runtime and start it again without the extra variable. The limit counts only models that are loaded after you set it,
+so do not ask a question first. In the second window, define a short helper. After that the lines are the same on every system:
+
+:::tabs
+```sh title="Linux or macOS"
+ask() { curl -s "http://127.0.0.1:11436$1" -H "Content-Type: application/json" -d "$2"; echo; }
+```
+```powershell title="Windows (PowerShell)"
+function ask($path, $body) { Invoke-RestMethod "http://127.0.0.1:11436$path" -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 9 -Compress }
+```
+:::
+
+Allow 300 million bytes, which is less than the model file, and ask something:
+
 ```sh
-export NEXUS_MANAGEMENT_TOKEN="local-dev-token-change-me"
-export NEXUS_DIRECT_LOAD=1
-export NEXUS_BATCHING=1
-export NEXUS_BATCH_MAX_RUNNING=8
-export NEXUS_BATCH_MAX_QUEUED=64
-export NEXUS_BATCH_KV_TOKENS=32768
-export NEXUS_BATCH_PREFILL_CHUNK=32
-
-nexus-runtime serve --models-dir /srv/nexus/models --max-sessions 8
-# [nexus-runtime] listening on http://127.0.0.1:11436
-```
-@tab PowerShell
-```powershell
-$env:NEXUS_MANAGEMENT_TOKEN = "local-dev-token-change-me"
-$env:NEXUS_DIRECT_LOAD = "1"
-$env:NEXUS_BATCHING = "1"
-$env:NEXUS_BATCH_MAX_RUNNING = "8"
-$env:NEXUS_BATCH_MAX_QUEUED = "64"
-$env:NEXUS_BATCH_KV_TOKENS = "32768"
-$env:NEXUS_BATCH_PREFILL_CHUNK = "32"
-
-nexus-runtime serve --models-dir D:\nexus\models --max-sessions 8
-```
-:::
-
-Now query `GET /v1/nexus/runtime/config` (read-only on loopback, no token required) to verify the probed hardware profile, active `runtime_config`, and computed `auto_matrix`:
-
-```live GET runtime /v1/nexus/runtime/config
+ask /v1/nexus/memory/policy '{"device": "cpu", "ceiling_bytes": 300000000}'
+ask /v1/chat/completions '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "messages": [{"role": "user", "content": "Hello!"}]}'
 ```
 
-You should receive `ok: true`, a `hardware` object (`cpu_logical_cores`, `arch`, `os`, `active_simd`, `available_ram_bytes`, `total_ram_bytes`, `storage`), your live `runtime_config`, and `auto_matrix` rows across model scales.
+```text
+{"ceiling_bytes":300000000,"device":"cpu","ok":true}
+{"error":{"message":"... memory arbiter refused the load: device 'cpu' has 0 of 300000000 bytes reserved; a load of 491400032 bytes needs 191400032 free ...","type":"security_error"}}
+```
+
+PowerShell shows the second answer in red. Now allow 4 billion bytes and ask again:
+
+```sh
+ask /v1/nexus/memory/policy '{"device": "cpu", "ceiling_bytes": 4000000000}'
+ask /v1/chat/completions '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "messages": [{"role": "user", "content": "Hello!"}]}'
+```
+
+```text
+{"ceiling_bytes":4000000000,"device":"cpu","ok":true}
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"Hello! How can I assist you today?","role":"assistant"}}], ...}
+```
+
+`curl http://127.0.0.1:11436/v1/nexus/memory/state` (`curl.exe` on Windows) now shows the limit and an entry `"bytes":837535232` for the model.
+That is an estimate from the file, not a measurement.
 ::::
 
-::::step Set a fail-closed Memory Arbiter ceiling and dry-run an eviction plan
-Before loading multiple models or multi-component pipelines, inspect `GET /v1/nexus/memory/state`. Notice that the `UNX-RUN-25` Memory Arbiter **fails closed** on every device (`cpu`, `gpu:0`, etc.) until you register an explicit byte ceiling:
-
-```live GET runtime /v1/nexus/memory/state
+::::step Ask the planner about a second model
+```sh
+ask /v1/nexus/memory/plan '{"device": "cpu", "owner": "second-model", "bytes": 3900000000}'
 ```
 
-Next, register a 12 GiB (`12884901888` bytes) ceiling for `gpu:0` via `POST /v1/nexus/memory/policy` (management token required):
-
-```live POST runtime /v1/nexus/memory/policy token
-{
-  "device": "gpu:0",
-  "ceiling_bytes": 12884901888
-}
+```text
+{"ok":true,"plan":{"device":"cpu","evict":["engine:qwen2.5-0.5b-instruct-q4_k_m:..."],"explain":"device 'cpu' has 3162464768 free of 4000000000 bytes; a load of 3900000000 bytes fits after evicting 1 reservation(s) freeing 837535232 bytes", ...}}
 ```
 
-Reserve 7 GiB for a pinned primary language model (`pinned: true` ensures it can never be chosen as an eviction victim), and reserve 4 GiB for an unpinned vision projector:
-
-```live POST runtime /v1/nexus/memory/reserve token
-{
-  "owner": "primary-llm-7b",
-  "device": "gpu:0",
-  "bytes": 7516192768,
-  "pinned": true,
-  "policy": "lru"
-}
-```
-
-```live POST runtime /v1/nexus/memory/reserve token
-{
-  "owner": "vision-projector",
-  "device": "gpu:0",
-  "bytes": 4294967296,
-  "pinned": false,
-  "policy": "lru"
-}
-```
-
-Now ask the arbiter for a **dry-run fit plan** (`POST /v1/nexus/memory/plan`) for an incoming 4.5 GiB audio encoder. Because $7 + 4 + 4.5 = 15.5\text{ GiB} > 12\text{ GiB}$, the arbiter keeps `primary-llm-7b` pinned and plans to evict only `vision-projector` — returning exact byte arithmetic in `explain`:
-
-```live POST runtime /v1/nexus/memory/plan token
-{
-  "owner": "audio-encoder",
-  "device": "gpu:0",
-  "bytes": 4831838208,
-  "policy": "lru"
-}
-```
-
-Clean up your test reservations when finished with `POST /v1/nexus/memory/release`:
-
-```live POST runtime /v1/nexus/memory/release token
-{
-  "owner": "vision-projector"
-}
-```
+In words: the second model would fit if the first one were removed. **This route only calculates.** The first model stays
+loaded. If you really load a second model and there is not enough room, the runtime removes idle models by itself, never one that is
+answering.
 ::::
 
-::::step Replay model-free Prompt Lookup Speculative Decoding
-Model-free Prompt Lookup Decoding (`AG-01` / `AG-02`) looks backward across the prompt and already-generated tokens for the most recent occurrence of the trailing $n$-gram (`ngram_n`, default `6`, valid `1..=16`) and drafts up to `draft_m` following tokens (`default 10`, valid `1..=64`) at near-zero compute cost ($c \approx 0$).
+::::step Look at the guessing preview
+A model writes one **token** at a time, a word or a piece of a word. **Prompt lookup** guesses ahead: if the last tokens already
+appeared earlier, perhaps the same ones follow again. The model then only checks the guess.
 
-:::math Expected tokens per target verification step
-With average per-token acceptance rate $\alpha \in [0, 1)$ over $k$ proposed draft tokens, each verification pass emits on average:
-$$\mathbb{E}[\text{tokens per step}] = \frac{1 - \alpha^{k+1}}{1 - \alpha}$$
-Because Prompt Lookup runs a fast backward scan over integer token IDs ($c \approx 0$), even modest acceptance on code edits, RAG quotes, or JSON keys accelerates decoding without holding a second draft model in RAM.
-:::
-
-Run `POST /v1/nexus/speculative/preview` (management token required) against a repetitive code/RAG-like token stream where the continuation echoes a span from the prompt:
+This route shows the counting with plain numbers in place of words. **It loads no model and makes no answer faster:**
 
 ```live POST runtime /v1/nexus/speculative/preview token
 {
@@ -141,104 +181,57 @@ Run `POST /v1/nexus/speculative/preview` (management token required) against a r
 }
 ```
 
-Inspect `totals.proposed`, `totals.matched`, `totals.acceptance_ratio`, and the per-step `steps[]` trace (`proposed`, `matched`, `mismatch_at`). Then re-run the same panel replacing `continuation_token_ids` with novel token IDs (`[801, 802, 803, 804, 805, 806]`) — `totals.proposed` drops to `0`, confirming the drafter stays out of the way instead of proposing garbage when the prompt lacks a matching $n$-gram.
-::::
+The button works only if you serve this site from your own computer. In the terminal:
 
-::::step Run an N9/M9 hardware roofline preflight (`apply: false`)
-Ask the runtime's roofline planner (`POST /v1/nexus/tune-for-device`) to evaluate candidate execution profiles for a 7B model targeting `12 tok/s` at `4096` context tokens inside a `16384 MiB` (16 GiB) RAM budget. Keep `"apply": false` so the preflight inspects without mutating live config:
-
-```live POST runtime /v1/nexus/tune-for-device token
-{
-  "model_size_b": 7.0,
-  "target_tps": 12.0,
-  "min_context_tokens": 4096,
-  "max_ram_budget_mb": 16384,
-  "apply": false
-}
+```sh
+ask /v1/nexus/speculative/preview '{"prompt_token_ids": [10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,10,20,30,40], "continuation_token_ids": [50,60,70,80,90,100,110,120,130,140,150,999], "ngram_n": 4, "draft_m": 10}'
 ```
 
-Review `plan.verdict`, `plan.feasible`, `plan.recommended` (`mode`, `tier`, `estimated_peak_ram_mb`, `analytic_optimistic_tps_bound`, `limiting_factor`), `plan.candidates[]`, and `plan.bottlenecks[]`. Next, test an intentionally tight constraint (`"model_size_b": 70.0, "target_tps": 60.0, "max_ram_budget_mb": 4096, "apply": false`) to verify that the planner refuses to pretend an impossible hardware target is feasible and explains the exact RAM/bandwidth bottlenecks instead.
+```text
+{..., "steps":[{"matched":10,"mismatch_at":null,"proposed":10},{"matched":0,"mismatch_at":0,"proposed":10}],
+ "totals":{"acceptance_ratio":0.5,"matched":10,"proposed":20,"steps":2}}
+```
+
+The first ten guesses were right, the next ten wrong: half of all guesses.
 ::::
 
-::::step Automate the full preflight from curl or Python
-Copy either script to integrate Memory Arbiter planning, Prompt Lookup evaluation, and roofline preflight into CI or local startup scripts:
+::::step Switch real guessing on
+Guessing runs only without batching and at temperature 0. Try it with one single question. The command `run` loads the
+model by itself, so you can stop the runtime first:
 
 :::tabs
-@tab curl
-```sh
-TOKEN="${NEXUS_MANAGEMENT_TOKEN:?set NEXUS_MANAGEMENT_TOKEN}"
-BASE="http://127.0.0.1:11436"
-
-# 1. Inspect runtime hardware & active config
-curl -sS "$BASE/v1/nexus/runtime/config" | jq '.hardware | {cpu_logical_cores, active_simd, available_ram_bytes}'
-
-# 2. Replay Prompt Lookup speculative decoding
-curl -sS -X POST "$BASE/v1/nexus/speculative/preview" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"prompt_token_ids":[10,20,30,40,50,60,70,80,10,20,30,40],"continuation_token_ids":[50,60,70,80],"ngram_n":4,"draft_m":8}' \
-  | jq '.totals'
-
-# 3. Roofline preflight (read-only, apply=false)
-curl -sS -X POST "$BASE/v1/nexus/tune-for-device" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"model_size_b":7.0,"target_tps":12.0,"min_context_tokens":4096,"max_ram_budget_mb":16384,"apply":false}' \
-  | jq '{verdict: .plan.verdict, feasible: .plan.feasible, recommended: .plan.recommended.mode, bottlenecks: .plan.bottlenecks}'
+```sh title="Linux or macOS"
+NEXUS_SPECULATIVE=prompt-lookup ./bin/nexus-runtime run ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt "Repeat this list twice: red, green, blue." --max-tokens 40
 ```
-@tab Python
-```python
-import os, json, urllib.request
-
-BASE = "http://127.0.0.1:11436"
-TOKEN = os.environ["NEXUS_MANAGEMENT_TOKEN"]
-
-def post_mgmt(path: str, payload: dict) -> dict:
-    req = urllib.request.Request(
-        f"{BASE}{path}",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {TOKEN}",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
-preview = post_mgmt("/v1/nexus/speculative/preview", {
-    "prompt_token_ids": [10, 20, 30, 40, 50, 60, 70, 80, 10, 20, 30, 40],
-    "continuation_token_ids": [50, 60, 70, 80],
-    "ngram_n": 4,
-    "draft_m": 8,
-})
-print("Speculative totals:", preview["totals"])
-
-tune = post_mgmt("/v1/nexus/tune-for-device", {
-    "model_size_b": 7.0,
-    "target_tps": 12.0,
-    "min_context_tokens": 4096,
-    "max_ram_budget_mb": 16384,
-    "apply": False,
-})
-print("Roofline verdict:", tune["plan"]["verdict"], "feasible:", tune["plan"]["feasible"])
+```powershell title="Windows (PowerShell)"
+$env:NEXUS_SPECULATIVE = "prompt-lookup"
+.\bin\nexus-runtime.exe run $HOME\models\qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt "Repeat this list twice: red, green, blue." --max-tokens 40
 ```
 :::
+
+The text is the same as without the variable: "Sure, here is the list twice: red, green, blue, ...". Only the time can differ. On
+Windows, close this window afterwards, or guessing stays on. In
+[tests on a Windows PC](repo:HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md) prompt lookup was between
+0.92 and 1.58 times as fast as no guessing, depending on the text. So it can also be slower.
 ::::
 
-:::secure Security checklist for serving-layer automation
-- **Loopback + management token (`CWE-306`):** Never expose `nexus-runtime` beyond `127.0.0.1`, and never bake `NEXUS_MANAGEMENT_TOKEN` into source control or browser `localStorage`.
-- **Input bounds (`CWE-400`):** `speculative/preview` enforces `prompt_token_ids <= 8192`, `continuation_token_ids <= 512`, and token IDs `<= 500_000`; `NEXUS_BATCH_KV_TOKENS` is capped at `4 Mi` tokens.
-- **Dry-run before mutating:** Always inspect `POST /v1/nexus/memory/plan` and `POST /v1/nexus/tune-for-device` with `apply: false` before committing reservations or runtime profile updates.
+## Does batching help?
+
+With more chats you get more text in total, but each single chat becomes slower. On a
+[Windows PC with 12 cores](repo:HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md)
+and Llama 3.2 1B, one chat got 10.5 tokens per second. Eight chats got 33.4 together, so about 4 each. Batching was on
+in both cases. No archived run compares the same load with batching on and off.
+
+:::honest What to keep in mind
+- **The runtime counts requests, not people.** Whoever sends the most gets the most places.
+- **A memory limit cannot be deleted**, only changed. It is gone after a restart. The limit uses estimates.
+- **Limits for graphics cards** (`gpu:0`) are only noted. No model load is checked against them.
+- **The runtime answers only your own computer.** To let other people in, you need a program in front of it that
+  checks who they are.
+- With `NEXUS_MANAGEMENT_TOKEN` set, the limit, the planner and the preview ask for that token: add the header
+  `Authorization: Bearer ...`.
+- **Windows and macOS:** we did not try these steps there in this form.
 :::
 
-:::honest What this tutorial exercises — and what it does not
-- **Batching is iteration-level interleaving today:** Enabling `NEXUS_BATCHING=1` enforces hard paged-KV memory ceilings, fair session interleaving, queue back-pressure, recompute preemption, and mid-prompt injection/undo — not multi-request batched GEMM throughput scaling yet.
-- **Speculative preview & roofline tuning are analytical:** `speculative/preview` replays `PromptLookupDrafter` over token IDs without loading model weights, and `tune-for-device` explicitly marks `is_theoretical_roofline: true` because real tokens/sec depends on actual kernels, quantization, and host thermals.
-:::
-
-## Next steps
-
-- Try the interactive single-page console: [MCP Tool Router, Speculative Preview & Roofline Tuner](../examples/router-and-tuner.html)
-- Explore paged KV fragmentation visually: [Paged KV & Speculative Serving Lab](../lab/paged-kv-speculative-serving.html)
-- Continue to governance & verification: [Quorums, Cogentic Proof Sessions & Signed Provenance](quorums-cogentic-and-provenance.html)
+Next: [how the runtime plans this work](../learn/serving-engine-kv-batching-speculative.html), or
+[watch the steps in the lab](../lab/paged-kv-speculative-serving.html).

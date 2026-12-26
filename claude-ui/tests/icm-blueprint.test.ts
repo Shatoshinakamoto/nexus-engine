@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/tests/icm-blueprint.test.ts
- * Purpose: Unit tests for ICM-03 folder blueprint validation and generated links/sequences.
+ * Purpose: Unit tests for the ICM folder blueprint: validation, generated links and order, honest wording.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -31,4 +31,7 @@ test("buildIcmBlueprint emits AGENTS.md, CATALOG.md, and numbered sequence READM
   const catalog = r.files[1].content;
   for (const p of paths.slice(2)) assert.ok(catalog.includes(`(${p})`), `CATALOG missing link to ${p}`);
   assert.ok(r.files[0].content.includes("Never store API keys"));
+  // No program reads the layout, so the text for agents must not say that a program enforces it.
+  assert.ok(r.files[0].content.includes("no program enforces them"));
+  assert.doesNotMatch(r.files[0].content, /enforced by/i);
 });

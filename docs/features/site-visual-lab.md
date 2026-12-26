@@ -22,8 +22,8 @@ The new format fixes that:
 - a checker refuses a lab whose cited file or name does not exist, whose worked examples are wrong, or whose
   slider changes nothing.
 
-A lab that has no spec yet keeps its old scene, and nothing ties its numbers to the code. The checker counts those, and `LAB_STRICT` in
-`site/tools/check.mjs` turns them into build failures once every lab of the site is converted.
+Since 2026-12-26 every lab of this site has a spec, and `LAB_STRICT` in `site/tools/check.mjs` is on: a lab without a
+spec fails the site check.
 
 ## 2. How it works
 
@@ -86,13 +86,12 @@ The tests of the feature itself are the evidence for the feature.
 
 ## 4. How to use it
 
-Add or convert a lab:
+Add a lab:
 
 1. Read the source code of the feature. Note the functions and constants the lab will follow.
 2. Write `site/assets/lab/specs/<id>.js` to the format in [files/site-lab-specs.md](../files/site-lab-specs.md).
    Work at least two examples by hand from the source and put them in `checks`.
-3. For a new lab, add its id to `CLAUDE_SCENES` and `GEMINI_SCENES` in `site/assets/lab/boot.js`. A converted
-   lab is already there.
+3. Add its id to `CLAUDE_SCENES` and `GEMINI_SCENES` in `site/assets/lab/boot.js`.
 4. Check that one lab while you write it:
 
    ```bash
@@ -136,7 +135,6 @@ kept as a picture.
   whose value changed. Mitigation: name the constant in `sources`, quote it in a comment in the spec, and review
   the lab when the cited file changes.
 - A lab holds at most 3 sliders, 3 cases and 8 steps. A feature that needs more is split into two labs.
-- Labs without a spec keep their old scene until they are converted or removed. `check-labs.mjs` prints how many.
 - The lint that keeps specs pure is not a sandbox.
 
 ## 7. Troubleshooting
@@ -161,3 +159,4 @@ Each run below is archived with its full output. The verdict and the counts are 
 
 - [`HistoryTest/runs/2026-12-22_172609Z_site_312f5a5`](../../HistoryTest/runs/2026-12-22_172609Z_site_312f5a5/RUN.md)
 - [`HistoryTest/runs/2026-12-22_172703Z_site_312f5a5`](../../HistoryTest/runs/2026-12-22_172703Z_site_312f5a5/RUN.md)
+- [`HistoryTest/runs/2026-12-26_164041Z_site_1b4a4da`](../../HistoryTest/runs/2026-12-26_164041Z_site_1b4a4da/RUN.md)

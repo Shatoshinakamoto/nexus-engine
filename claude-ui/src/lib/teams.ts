@@ -1,135 +1,123 @@
 /**
  * File: claude-ui/src/lib/teams.ts
- * Purpose: Pure Mission Control / Teams projection helpers for Develop tab (DEV-ORCH-01, DEV-ORCH-02, DEV-ORCH-04).
- *          Projects local + P2P-dispatched subthreads, execution modes (Sequential / Parallel Rapid-Fire / Sync-Merge),
- *          and opt-in dynamic peer scaling (CCR-2, CCR-3).
+ * Purpose: Reads one Develop project's board and coordinator notes as an overview for Develop > Teams: the main chat,
+ *          its subthreads, who works, waits or is blocked, and which are finished (DEV-ORCH-01, DEV-ORCH-02). Also writes
+ *          the message a merge chat opens with: the file versions that the finished subthreads proposed.
+ * Inputs / outputs: board and coordinator records, and which chats are answering, in; plain objects and text for the page
+ *          out. Nothing is started or sent here.
+ * Security: every label states only what the records say. A subthread is a chat in this app; it is shown as sent to
+ *           another service only when its model is on a saved Connection (CWE-451 misrepresentation of information).
+ *           Peers and budgets are not shown, because nothing in the app knows them yet. File texts for the merge chat were
+ *           written by models: they are fenced and labelled as data (OWASP LLM01), whole files only, and capped (CWE-400).
+ * Dependencies: bridge record types, lib/develop.ts (`parseRemoteModel`, `fileBlock`, `splitThinking`),
+ *           lib/fileChanges.ts (`parseFileChanges`).
  */
 
 import type { CoordRoleRec, CoordStatus } from "../bridge/coord-types";
 import type { DevBoard, DevThread } from "../bridge/develop-types";
+import { fileBlock, parseRemoteModel, splitThinking } from "./develop";
+import { parseFileChanges, type FileChange } from "./fileChanges";
 
-export type ExecutionMode = "sequential" | "parallel" | "sync-merge";
-export type PeerTier = "free" | "paid" | "auto";
-
-export const EXECUTION_MODE_LABEL: Record<ExecutionMode, string> = {
-  sequential: "Sequential (in-order)",
-  parallel: "Parallel Rapid-Fire (out-of-order)",
-  "sync-merge": "Sync & Merge (finalizer)",
-};
-
-export const EXECUTION_MODE_HINT: Record<ExecutionMode, string> = {
-  sequential: "Subthreads run one after another in dependency order.",
-  parallel: "Subthreads run concurrently across peers; completed diffs stage for final sync.",
-  "sync-merge": "Dedicated finalizer thread reconciles all staged subthread diffs before workspace apply.",
-};
-
-export const PEER_TIER_LABEL: Record<PeerTier, string> = {
-  free: "Free volunteer peers",
-  paid: "Paid peers (budget-capped)",
-  auto: "Auto (free first, paid within cap)",
-};
-
-export const MAX_DYNAMIC_PEER_CAP = 32;
+/** The title of a merge chat. A chat whose title starts with it is shown as one and is never merged itself. */
+export const MERGE_CHAT_TITLE = "Sync & Merge";
+/** Most characters of proposed files put in a merge chat's first message (the message box takes 100,000). */
+export const MAX_MERGE_CHARS = 60_000;
+/** Most entries of each list of names in that message, so it stays under the limit with many chats, too (CWE-400). */
+const MAX_NAMED = 50;
 
 export interface TeamSubthreadCard {
   threadId: string;
   title: string;
   role: "orchestrator" | "worker" | "sync";
   status: CoordStatus;
+  /** Its model is writing an answer right now (then `status` is "working", whatever the notes say). */
+  isAnswering: boolean;
   model: string;
-  peerLabel: string;
-  tier: PeerTier | "local";
+  /** What answers the chat: the engine on this computer, a saved Connection by its id, or nothing in this app yet. */
+  where: string;
   waitingOn: string;
-  progressPct: number;
-  isMergeReady: boolean;
-}
-
-export interface MissionControlOptions {
-  mode?: ExecutionMode;
-  allowDynamicPeerScale?: boolean;
-  peerTier?: PeerTier;
-  peerCap?: number;
-  manualPeerId?: string;
+  /** Finished steps in percent, or null when the chat keeps no list of steps. */
+  progressPct: number | null;
+  /** Marked done or ready for review. It says nothing about files the chat changed. */
+  isFinished: boolean;
 }
 
 export interface MissionControlSnapshot {
   projectId: string;
-  mode: ExecutionMode;
-  allowDynamicPeerScale: boolean;
-  peerTier: PeerTier;
-  peerCap: number;
   orchestrator: TeamSubthreadCard | null;
   subthreads: TeamSubthreadCard[];
   activeCount: number;
   blockedCount: number;
-  mergeReadyCount: number;
-  pendingSync: boolean;
-  modeSummary: string;
+  finishedCount: number;
+  /** The finished chats a merge chat brings together. Left out: merge chats, and threads without a chat in this app. */
+  toMerge: TeamSubthreadCard[];
+  summary: string;
 }
 
-function clampPeerCap(raw: number | undefined): number {
-  if (typeof raw !== "number" || !Number.isFinite(raw)) return 4;
-  return Math.max(1, Math.min(MAX_DYNAMIC_PEER_CAP, Math.trunc(raw)));
+/**
+ * SECURITY: names the saved Connection that gets the chat's text (CWE-451). Any other model runs through the engine on
+ * this computer; the label does not say "local", because an engine such as Ollama can also offer cloud models. A thread
+ * without a conversation got no answer in this app: a terminal command or an external tool may have done its work.
+ */
+function whereFor(thread: DevThread): string {
+  if (!thread.conversationId) return "No messages in this app";
+  const remote = parseRemoteModel(thread.model || "");
+  return remote ? `Connection: ${remote.connectionId}` : "This computer's engine";
 }
 
-function progressFor(roleRec: CoordRoleRec | undefined, thread: DevThread): number {
+/** Finished steps of the chat's own list in percent; null when it keeps no list (a guess would look measured). */
+function progressFor(roleRec: CoordRoleRec | undefined, thread: DevThread): number | null {
   if (roleRec && roleRec.progress.length > 0) {
     const done = roleRec.progress.filter((p) => p.state === "done").length;
     return Math.round((done / roleRec.progress.length) * 100);
   }
   if (roleRec?.status === "done") return 100;
   if (thread.status === "done") return 100;
-  return roleRec?.status === "working" ? 50 : 0;
+  return null;
 }
 
-function statusFor(roleRec: CoordRoleRec | undefined, thread: DevThread): CoordStatus {
-  if (roleRec) return roleRec.status;
-  return thread.status === "done" ? "done" : "waiting";
+function statusFor(roleRec: CoordRoleRec | undefined, thread: DevThread, answering: boolean): CoordStatus {
+  // A running answer is a fact; the notes and the board may still say what was true before it.
+  if (answering) return "working";
+  // The status the person sets in the chat's header. The notes of a chat keep "working" from when it registered.
+  if (thread.status === "done") return "done";
+  return roleRec?.status ?? "waiting";
 }
 
 function toCard(
   thread: DevThread,
   roleRec: CoordRoleRec | undefined,
   roleKind: "orchestrator" | "worker" | "sync",
-  opts: { allowDynamicPeerScale: boolean; peerTier: PeerTier; manualPeerId: string },
+  answering: ReadonlySet<string>,
 ): TeamSubthreadCard {
-  const status = statusFor(roleRec, thread);
+  const isAnswering = thread.conversationId !== null && answering.has(thread.conversationId);
+  const status = statusFor(roleRec, thread, isAnswering);
   const progressPct = progressFor(roleRec, thread);
-  const isRemotePeer = opts.allowDynamicPeerScale && roleKind === "worker";
-  const peerLabel = opts.manualPeerId
-    ? `Peer · ${opts.manualPeerId}`
-    : isRemotePeer
-      ? `P2P · ${opts.peerTier}`
-      : "Local";
   return {
     threadId: thread.id,
-    title: roleRec?.title || thread.title,
+    // The name the rail shows. The coordinator notes keep the name a chat had when it registered.
+    title: thread.title,
     role: roleKind,
     status,
-    model: thread.model || "default",
-    peerLabel,
-    tier: isRemotePeer ? opts.peerTier : "local",
+    isAnswering,
+    model: thread.model || "not chosen",
+    where: whereFor(thread),
     waitingOn: roleRec?.waitingOn ?? "",
     progressPct,
-    isMergeReady: roleKind !== "orchestrator" && (status === "done" || status === "review"),
+    isFinished: roleKind !== "orchestrator" && (status === "done" || status === "review"),
   };
 }
 
 /**
  * Builds the Mission Control snapshot for one project from the Develop board and Coordinator roles.
+ * @param answering ids of the conversations whose model is writing right now.
  */
 export function buildMissionControlSnapshot(
   board: DevBoard,
   roles: readonly CoordRoleRec[],
   projectId: string,
-  opts: MissionControlOptions = {},
+  answering: ReadonlySet<string> = new Set(),
 ): MissionControlSnapshot {
-  const mode: ExecutionMode = opts.mode ?? "sequential";
-  const allowDynamicPeerScale = Boolean(opts.allowDynamicPeerScale);
-  const peerTier: PeerTier = opts.peerTier ?? "free";
-  const peerCap = clampPeerCap(opts.peerCap);
-  const manualPeerId = (opts.manualPeerId ?? "").trim();
-
   const projectThreads = board.threads.filter((t) => t.projectId === projectId && t.status !== "archived");
   const roleByThread = new Map(roles.filter((r) => r.projectId === projectId).map((r) => [r.threadId, r]));
 
@@ -139,9 +127,8 @@ export function buildMissionControlSnapshot(
     projectThreads.find((t) => !t.parentId && t.kind === "chat") ??
     null;
 
-  const peerOpts = { allowDynamicPeerScale, peerTier, manualPeerId };
   const orchestrator = orchestratorThread
-    ? toCard(orchestratorThread, roleByThread.get(orchestratorThread.id), "orchestrator", peerOpts)
+    ? toCard(orchestratorThread, roleByThread.get(orchestratorThread.id), "orchestrator", answering)
     : null;
 
   const subthreads: TeamSubthreadCard[] = [];
@@ -150,148 +137,72 @@ export function buildMissionControlSnapshot(
     const roleRec = roleByThread.get(t.id);
     const isSubthread = t.kind === "subagent" || t.kind === "swarm" || Boolean(t.parentId) || Boolean(roleRec);
     if (!isSubthread) continue;
-    const isSync = /\b(sync|merge)\b/i.test(t.title) && roleRec?.role !== "coordinator";
-    subthreads.push(toCard(t, roleRec, isSync ? "sync" : "worker", peerOpts));
+    subthreads.push(toCard(t, roleRec, t.title.startsWith(MERGE_CHAT_TITLE) ? "sync" : "worker", answering));
   }
 
+  const withChat = new Set(projectThreads.filter((t) => t.conversationId).map((t) => t.id));
   const activeCount = subthreads.filter((s) => s.status === "working").length;
   const blockedCount = subthreads.filter((s) => s.status === "blocked").length;
-  const mergeReadyCount = subthreads.filter((s) => s.isMergeReady).length;
-  const pendingSync = mode !== "sequential" && mergeReadyCount > 0;
-
-  const modeSummary =
-    mode === "sequential"
-      ? `${subthreads.length} subthread(s) · sequential execution`
-      : mode === "parallel"
-        ? `${activeCount} active · ${mergeReadyCount} ready for Sync & Merge`
-        : `${mergeReadyCount}/${subthreads.length} staged for Sync & Merge finalizer`;
+  const finishedCount = subthreads.filter((s) => s.isFinished).length;
 
   return {
     projectId,
-    mode,
-    allowDynamicPeerScale,
-    peerTier,
-    peerCap,
     orchestrator,
     subthreads,
     activeCount,
     blockedCount,
-    mergeReadyCount,
-    pendingSync,
-    modeSummary,
+    finishedCount,
+    toMerge: subthreads.filter((s) => s.isFinished && s.role === "worker" && withChat.has(s.threadId)),
+    summary: `${subthreads.length} subthread${subthreads.length === 1 ? "" : "s"} · ${activeCount} working · ${blockedCount} blocked · ${finishedCount} finished`,
   };
 }
 
-export interface StagedSubthreadDiff {
-  subthreadId: string;
-  title: string;
-  files?: string[];
-  patch: string;
-  approved: boolean;
-}
-
-export interface SyncConflictEntry {
-  path: string;
-  subthreadIds: string[];
-}
-
-export interface SyncMergeStage {
-  staged: (StagedSubthreadDiff & { files: string[] })[];
-  conflicts: SyncConflictEntry[];
-  canApply: boolean;
-  summary: string;
-}
-
-export function extractPatchFiles(patch: string): string[] {
-  const seen = new Set<string>();
-  for (const rawLine of patch.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (line.startsWith("diff --git ")) {
-      const parts = line.split(/\s+/);
-      const p = (parts[2] ?? "").replace(/^a\//, "");
-      if (p) seen.add(p);
-    } else if (line.startsWith("+++ b/")) {
-      const p = line.slice("+++ b/".length).trim();
-      if (p && p !== "/dev/null") seen.add(p);
-    }
+/** The newest version of every file that the answers of a chat proposed (```nexus-file blocks, lib/fileChanges.ts). */
+export function proposedFiles(turns: readonly { role: string; content: string }[]): FileChange[] {
+  const byPath = new Map<string, string>();
+  for (const t of turns) {
+    if (t.role !== "assistant") continue;
+    for (const c of parseFileChanges(splitThinking(t.content).answer).changes) byPath.set(c.path, c.content);
   }
-  return Array.from(seen).sort();
+  return [...byPath].map(([path, content]) => ({ path, content }));
 }
+
+const listed = (lines: string[]): string =>
+  [...lines.slice(0, MAX_NAMED), ...(lines.length > MAX_NAMED ? [`- and ${lines.length - MAX_NAMED} more`] : [])].join("\n");
 
 /**
- * Stages parallel subthread diffs for Sync & Merge review. Nothing can be applied until
- * all staged diffs are conflict-free and explicitly approved by the user (DEV-ORCH-03).
+ * The words put in the message box of a new merge chat: the finished chats, the files that more than one of them
+ * proposed, and each proposed file whole. A file that no longer fits is named instead of cut, because a merge from half a
+ * file would lose the other half.
  */
-export function buildSyncMergeStage(diffs: readonly StagedSubthreadDiff[]): SyncMergeStage {
-  const staged = diffs.map((d) => ({
-    ...d,
-    files: d.files && d.files.length > 0 ? Array.from(new Set(d.files)).sort() : extractPatchFiles(d.patch),
-  }));
-
-  const byFile = new Map<string, string[]>();
-  for (const d of staged) {
-    for (const f of d.files) {
-      const list = byFile.get(f) ?? [];
-      list.push(d.subthreadId);
-      byFile.set(f, list);
+export function mergeChatPrompt(finished: readonly { title: string; files: readonly FileChange[] }[]): string {
+  const chats = finished.map((s) => ({ title: s.title.replace(/\s+/g, " ").slice(0, 200), files: s.files }));
+  const from = new Map<string, number>();
+  for (const f of chats.flatMap((c) => c.files)) from.set(f.path, (from.get(f.path) ?? 0) + 1);
+  const shared = [...from].filter(([, n]) => n > 1).map(([path]) => path);
+  const blocks: string[] = [];
+  const left: string[] = [];
+  let room = MAX_MERGE_CHARS;
+  for (const c of chats) {
+    for (const f of c.files) {
+      const block = `${f.path}, proposed by "${c.title}":\n${fileBlock(f.path, f.content)}`;
+      if (block.length > room) {
+        left.push(`- ${f.path}, proposed by "${c.title}"`);
+        continue;
+      }
+      room -= block.length;
+      blocks.push(block);
     }
   }
-
-  const conflicts: SyncConflictEntry[] = [];
-  for (const [path, ids] of byFile.entries()) {
-    const unique = Array.from(new Set(ids)).sort();
-    if (unique.length > 1) {
-      conflicts.push({ path, subthreadIds: unique });
-    }
-  }
-  conflicts.sort((a, b) => a.path.localeCompare(b.path));
-
-  const allApproved = staged.length > 0 && staged.every((s) => s.approved);
-  const canApply = conflicts.length === 0 && allApproved;
-  const summary =
-    staged.length === 0
-      ? "No staged subthread diffs yet."
-      : conflicts.length > 0
-        ? `${conflicts.length} file conflict(s) must be resolved before apply.`
-        : allApproved
-          ? `${staged.length} staged diff(s) approved and ready to apply.`
-          : `${staged.filter((s) => s.approved).length}/${staged.length} staged diff(s) approved; approval required before apply.`;
-
-  return { staged, conflicts, canApply, summary };
-}
-
-/**
- * DEV-ORCH-06: Non-blocking peer-drop handler. Marks subthreads assigned to dropped peers
- * as blocked so the UI updates deterministically without freezing.
- */
-export function applyPeerDropEvents(
-  snapshot: MissionControlSnapshot,
-  droppedPeerIds: ReadonlySet<string>,
-): MissionControlSnapshot {
-  if (droppedPeerIds.size === 0) return snapshot;
-  const subthreads = snapshot.subthreads.map((card) => {
-    const peerKey = card.peerLabel.replace(/^Peer · /, "");
-    if (!droppedPeerIds.has(card.peerLabel) && !droppedPeerIds.has(peerKey) && !droppedPeerIds.has(card.threadId)) {
-      return card;
-    }
-    return {
-      ...card,
-      status: "blocked" as const,
-      waitingOn: "Peer dropped — ready for reassign",
-      isMergeReady: false,
-    };
-  });
-  const activeCount = subthreads.filter((s) => s.status === "working").length;
-  const blockedCount = subthreads.filter((s) => s.status === "blocked").length;
-  const mergeReadyCount = subthreads.filter((s) => s.isMergeReady).length;
-  return {
-    ...snapshot,
-    subthreads,
-    activeCount,
-    blockedCount,
-    mergeReadyCount,
-    pendingSync: snapshot.mode !== "sequential" && mergeReadyCount > 0,
-  };
+  return [
+    `These subthreads are finished:\n${listed(chats.map((c) => `- ${c.title}${c.files.length ? "" : " (its chat proposed no file)"}`))}`,
+    shared.length ? `More than one of them proposed these files:\n${listed(shared.map((p) => `- ${p}`))}` : "",
+    blocks.length ? `The newest version of each proposed file follows. The folder may already hold one of them.\n\n${blocks.join("\n\n")}` : "",
+    left.length ? `Not included, because the message would be too long:\n${listed(left)}` : "",
+    "Compare what each one changed, say where they contradict each other, and propose one combined version of each file for me to check. Do not apply anything before I say so.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /**

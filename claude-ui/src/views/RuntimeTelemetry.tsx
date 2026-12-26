@@ -8,8 +8,8 @@
  *         CAP-1286..1293) through the bridge, polled every POLL_MS with a cursor (only events after the last seq seen
  *         come back). The terminal twin is `nexus-runtime telemetry tail [--source db]`.
  * Security:
- *  - Read only: no setting changes, so no sensitive action. The route is a management route: the shell adds the
- *    runtime's management token, the window never sees it (NIST AC-3, IA-2).
+ *  - Read only: no setting changes, so no sensitive action. The route is a management route: the runtime
+ *    refuses a foreign Origin or Host (CWE-346). The runtime this app starts has no management token.
  *  - The filter is checked in lib/telemetry.ts with the runtime's own name rule before a request is built, and
  *    again by the endpoint table and the runtime (CWE-20).
  *  - Events are shape-checked (lib/telemetry.ts) and rendered as React text only (CWE-79); the kept list is capped
@@ -171,7 +171,7 @@ export function Telemetry() {
             ))}
           </div>
           {filterError && <Callout tone="warn">{filterError}</Callout>}
-          {error && <Callout tone="warn" title={source === "db" ? "The database engine did not answer (is the proxy running with NEXUS_SQLITE_NX=1?)." : "The runtime did not answer."}>{error}</Callout>}
+          {error && <Callout tone="warn" title={source === "db" ? "The database engine did not answer. It is off in the proxy that this app starts; it needs a nexus-proxy started by hand with NEXUS_SQLITE_NX=1." : "The runtime did not answer."}>{error}</Callout>}
           {skipped > 0 && (
             <Callout tone="warn">
               {filter === "" ? `${fmtNumber(skipped)} updates were missed between refreshes.` : `Up to ${fmtNumber(skipped)} updates may have been missed between refreshes.`}

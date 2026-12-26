@@ -222,7 +222,8 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   artexHealth: () => ({ method: "POST", path: "/v1/nexus/artex/health", body: {} }),
   artexCreateEngagement: (b) => ({ method: "POST", path: "/v1/nexus/artex/engagements", body: pick(obj(b), ["name", "goal", "scope_targets"]) }),
   artexFindings: () => ({ method: "GET", path: "/v1/nexus/artex/findings" }),
-  // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+  // ALR-2 external engine registry & WFR-4..9 workflow-v1 job records. The fields of the three changing calls are the
+  // ones that the proxy's request types accept (see registry/examples/workflow-v1/desktop-calls.example.json).
   registeredEnginesList: () => ({ method: "GET", path: "/v1/nexus/engines" }),
   workflowV1Submit: (b) => ({ method: "POST", path: "/v1/nexus/workflows", body: obj(b) }),
   workflowV1Status: (b) => {
@@ -240,14 +241,14 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   },
   workflowV1Cancel: (b) => {
     const o = obj(b);
-    return { method: "POST", path: `/v1/nexus/workflows/${wfJobId(o)}/cancel`, body: pick(o, ["tenant_id"]) };
+    return { method: "POST", path: `/v1/nexus/workflows/${wfJobId(o)}/cancel`, body: pick(o, ["tenant_id", "event_id"]) };
   },
   workflowV1Approve: (b) => {
     const o = obj(b);
     return {
       method: "POST",
       path: `/v1/nexus/workflows/${wfJobId(o)}/approvals`,
-      body: pick(o, ["tenant_id", "task_id", "approval_id", "approver_id", "decision", "approved_digest", "expires_at_ms"]),
+      body: pick(o, ["tenant_id", "approval_id", "operation", "args_digest_hex", "target", "ttl_ms", "event_id"]),
     };
   },
   workflowV1Verify: (b) => {
@@ -255,7 +256,7 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
     return {
       method: "POST",
       path: `/v1/nexus/workflows/${wfJobId(o)}/verify`,
-      body: pick(o, ["tenant_id", "task_id", "verdict", "evidence_digest", "checks_passed"]),
+      body: pick(o, ["tenant_id", "verification_id", "task_id", "outcome", "summary", "evidence_sha256", "event_id"]),
     };
   },
 };

@@ -25,13 +25,14 @@ use serde_json::{json, Value};
 
 static SEQ: AtomicUsize = AtomicUsize::new(0);
 
-/// A fresh scratch folder (removed first if a previous run left it).
+/// A fresh scratch folder (removed first if a previous run left it), in the canonical form that both callers of
+/// `converge` hand over: the file checks compare with it, and Windows writes a canonical path in another way.
 fn scratch(tag: &str) -> PathBuf {
     let n = SEQ.fetch_add(1, Ordering::SeqCst);
     let p = std::env::temp_dir().join(format!("nti82-{tag}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&p);
     std::fs::create_dir_all(&p).unwrap();
-    p
+    p.canonicalize().unwrap()
 }
 
 /// Copies a folder of plain files (the fixture has no links).
@@ -454,6 +455,7 @@ fn require_failing_test_asks_for_a_test_first() {
     assert_eq!(r["added"], json!(4));
 }
 
+/// Unix only: making a link needs a special right on Windows. No Windows test covers this yet.
 #[cfg(unix)]
 #[test]
 fn a_link_out_of_the_folder_is_not_followed() {

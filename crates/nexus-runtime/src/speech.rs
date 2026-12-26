@@ -82,7 +82,7 @@ pub fn speech_tasks() -> &'static [SpeechTask] {
         SpeechTask {
             task: "text-to-speech",
             route: "POST /v1/audio/speech",
-            decider: "UNX-QA-03 suite text-to-speech",
+            decider: "conformance suite text-to-speech",
             kind: "declared",
             when_it_passes: "the declared-surface suite passes today (catalog + generation-schema support); synthesis conformance passes when the isolated TTS engine runs",
         },
@@ -96,7 +96,7 @@ pub fn speech_tasks() -> &'static [SpeechTask] {
         SpeechTask {
             task: "voice-cloning",
             route: "",
-            decider: "consent gate (UNX-D10, UNX-SEC-15)",
+            decider: "consent gate (a written consent record)",
             kind: "consent-gated",
             when_it_passes: "refused without a written per-person per-purpose consent record even when a backend exists; passes only with the record and the backend",
         },
@@ -121,10 +121,10 @@ pub fn worker_dialect() -> serde_json::Value {
             },
             "response": { "text": "the transcription" },
             "health": "GET /health",
-            "note": "the worker's own binary is digest-pinned at install (UNX-RUN-23); the dialect is declared so a conformant worker can be verified, not so one is spawned here",
+            "note": "the worker's own binary is digest-pinned at install; the dialect is declared so a conformant worker can be verified, not so one is spawned here",
         },
         "tts": {
-            "voice_model": "Piper ONNX + <voice>.onnx.json sidecar (read bounded by the wave-2 readers, UNX-FMT-10)",
+            "voice_model": "Piper ONNX + <voice>.onnx.json sidecar (read with size limits)",
             "request": "text + voice id + optional length scale (the neutral mapping of the OpenAI speech shape)",
             "output": "WAV samples streamed to the caller",
         },
@@ -159,13 +159,13 @@ pub fn metrics_registry() -> &'static [SpeechMetric] {
             id: "WER",
             definition: "word error rate: Levenshtein distance over the word sequences (substitutions + insertions + deletions) divided by the reference word count; case-insensitive, punctuation stripped",
             status: "computed",
-            publication: "published with the sample set id, the hardware and the engine settings (QA-04)",
+            publication: "published with the sample set id, the hardware and the engine settings",
         },
         SpeechMetric {
             id: "CER",
             definition: "character error rate: Levenshtein distance over the characters divided by the reference character count, on the same normalized text",
             status: "computed",
-            publication: "published with the sample set id, the hardware and the engine settings (QA-04)",
+            publication: "published with the sample set id, the hardware and the engine settings",
         },
         SpeechMetric {
             id: "RTF",
@@ -334,11 +334,11 @@ pub fn score_pairs(pairs: &[(String, String)]) -> Result<serde_json::Value, Stri
             "pair_count": scored.len(),
         },
         "publication_fields": {
-            "sample_set": "required in a publication (QA-04): the public sample set id",
+            "sample_set": "required in a publication: the public sample set id",
             "hardware": "required in a publication: the machine that produced the numbers",
             "settings": "required in a publication: engine version, model, language, decode flags",
         },
-        "status": "computed from supplied pairs; the measured runs publish when a backend and hardware are available (QA-04)",
+        "status": "computed from supplied pairs; the measured runs publish when a backend and hardware are available",
     }))
 }
 
@@ -349,7 +349,7 @@ pub fn contract_json() -> serde_json::Value {
         "tasks": speech_tasks(),
         "worker_dialect": worker_dialect(),
         "metrics": metrics_registry(),
-        "decode_status": "the speech backend is user-installed and isolated (UNX-D6); byte-level paths are named refusals until one serves them",
+        "decode_status": "the speech backend is user-installed and isolated; byte-level paths are named refusals until one serves them",
     })
 }
 
@@ -747,7 +747,7 @@ mod tests {
         assert!(report["publication_fields"]["sample_set"]
             .as_str()
             .unwrap()
-            .contains("QA-04"));
+            .contains("required in a publication"));
         assert!(score_pairs(&[]).unwrap_err() == "pairs-empty");
         let many: Vec<(String, String)> = (0..MAX_SCORE_PAIRS + 1)
             .map(|i| (format!("w{i}"), format!("w{i}")))
@@ -937,7 +937,10 @@ mod tests {
             .find(|t| t["task"] == "text-to-speech")
             .unwrap();
         assert_eq!(tts["kind"], "declared");
-        assert!(tts["decider"].as_str().unwrap().contains("UNX-QA-03"));
+        assert!(tts["decider"]
+            .as_str()
+            .unwrap()
+            .contains("conformance suite"));
         let clone = tasks.iter().find(|t| t["task"] == "voice-cloning").unwrap();
         assert_eq!(clone["kind"], "consent-gated");
         assert!(clone["when_it_passes"]

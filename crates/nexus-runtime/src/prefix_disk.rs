@@ -107,9 +107,13 @@ impl DiskCfg {
     /// `NEXUS_PREFIX_DISK_MIN_TOKENS` (16..=1,048,576, default 256), `NEXUS_PREFIX_DISK_WRITE_MIB_DAY`
     /// (16..=1,048,576, default 4096), `NEXUS_PREFIX_DISK_ADMIT` (`reuse` default, `always`) and
     /// `NEXUS_PREFIX_DISK_FLOOR_MIB` (0..=16,777,216, default 4096; BSL-14a free-space floor).
-    /// None when the folder is not set, empty, or the feature is forbidden in this process.
+    /// None when the folder is not set, empty, or the feature is forbidden in this process, and always in ephemeral
+    /// mode.
     pub fn from_env() -> Option<Self> {
-        if FORBIDDEN.load(Ordering::Relaxed) {
+        // SECURITY: ephemeral mode writes no prompt to disk, whatever NEXUS_PREFIX_DISK_DIR says (CWE-312, NIST SC-28).
+        if FORBIDDEN.load(Ordering::Relaxed)
+            || crate::fourth_mode_assurance::ephemeral_mode_enabled()
+        {
             return None;
         }
         let dir = std::env::var_os("NEXUS_PREFIX_DISK_DIR").filter(|v| !v.is_empty())?;

@@ -5,7 +5,10 @@ Machine-wide setting of [direct model loading](../features/direct-model-loading.
 - **Location:** `<models dir>/direct-load.json` (the folder given to `nexus-runtime serve --models-dir`).
 - **Format:** JSON object; unknown keys are refused (`deny_unknown_fields`); at most 64 KiB.
 - **Written by:** `POST /v1/nexus/direct-load` (management token, local origin), which the desktop calls from
-  Chat (Model files switch) and Runtime › Model formats. Written to a temporary file, then renamed.
+  Chat (Model files switch) and Runtime › Model formats. The desktop first asks and lists every value that changes, each
+  new folder, and whether the check of Ollama files is switched off. Written to a temporary file, then renamed.
+- **Read by:** `GET /v1/nexus/direct-load`. It answers the full folder paths, so it needs the management token when one is
+  set, and it refuses other web pages (CWE-200, CWE-306).
 - **Load order (later wins):** built-in defaults → `NEXUS_DIRECT_LOAD`, `NEXUS_DIRECT_TRANSCODE`,
   `NEXUS_DIRECT_MAX_RAM_MB` → this file (read when the server starts) → `POST /v1/nexus/direct-load` (applies at once).
   The CLI (`nexus-runtime run`) uses defaults and the environment only.
@@ -21,6 +24,7 @@ Machine-wide setting of [direct model loading](../features/direct-model-loading.
 | `lmstudio` | bool | `true` | | no | List LM Studio models. | Reads the LM Studio folder of this user. |
 | `verify_ollama_digest` | bool | `false` | | no | Check an Ollama blob against its sha256 name before loading (reads the file once). | Recommended `true` where other users can write the Ollama folder (NIST SI-7). |
 | `identity` | string | `"off"` | `off`, `digest`, `verify` | no | NFL-6 identity of GGUF / safetensors models. `digest`: the files' SHA-256, computed on the first load and cached in `<models_dir>/.direct-digests.json` by size + modification time, recorded as the model's source digest (stable base id for adapters, shown by `/api/show`). `verify`: every load re-reads the files and compares them with the pin `<model file>.sha256` (`sha256sum` output or a bare digest); no pin or a mismatch refuses the load. | `verify` is the integrity control (NIST SI-7, fail closed); `digest` only identifies (its cache trusts size + mtime). Both read the whole model once per load (`verify`) or per file change (`digest`). |
+| `extra_dirs` | array of strings | `[]` | at most 8 absolute folders on this computer, without `..`; no network folders | no | More folders with models. Their models are listed as `dir--<name>`. Folders from `NEXUS_DIRECT_DIRS` count first; both together at most 8. A folder that does not exist is skipped. A network folder (`\\host\share`, `//host/share`) is refused; one that is already in the file is ignored with a warning. | Adds folders whose model files the server may open. Every entry must resolve inside its own folder (CWE-22, CWE-59). On Windows, opening a network folder can send this user's sign-in data to that computer, which is why none is accepted (CWE-918). Name only folders that other users cannot write to. |
 
 No key holds a secret. The management token is never stored here (`NEXUS_MANAGEMENT_TOKEN`).
 
@@ -32,6 +36,7 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
 | `NEXUS_DIRECT_TRANSCODE` | `q8_0`, `q4_0` or `f16`; an invalid value is ignored with a warning. |
 | `NEXUS_DIRECT_MAX_RAM_MB` | Positive whole number of MiB (`max_transcoded_mb`); an invalid value is ignored with a warning. |
 | `NEXUS_DIRECT_IDENTITY` | `off`, `digest` or `verify` (NFL-6); an invalid value is ignored with a warning. |
+| `NEXUS_DIRECT_DIRS` | Up to 8 more model folders (`:` between them on Linux and macOS, `;` on Windows); added to `extra_dirs`. A network folder named here is used, so name only one that you trust. |
 | `OLLAMA_MODELS`, `LMSTUDIO_MODELS` | Where the Ollama and LM Studio models are (existing variables, read by the listings). |
 
 ## Annotated example
@@ -44,7 +49,8 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
   "ollama": true,
   "lmstudio": false,
   "verify_ollama_digest": true,
-  "identity": "digest"
+  "identity": "digest",
+  "extra_dirs": ["/data/models"]
 }
 ```
 
@@ -55,3 +61,4 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
 - `ollama` / `lmstudio`: list Ollama models, not LM Studio ones.
 - `verify_ollama_digest`: check each Ollama file before it is used.
 - `identity`: fingerprint GGUF / safetensors models once and remember the sha256 until the file changes.
+- `extra_dirs`: also list the models in `/data/models`, as `dir--<name>`.

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension · NEXUS Engine</title>
-<meta name="description" content="Build on Mid-Prompt Injection with MPX-1..5 — queue zero-recompute after_answer follow-ups, apply framed context updates with carried answer and fresh budget, extend max_tokens mid-stream, roll back with undo, and pair live streams with embeddings and native vision/audio.">
+<title>More ways to change a running answer · NEXUS Engine</title>
+<meta name="description" content="While a model is still writing, give it news, queue the next question, allow a longer answer, or take a message back. With one small Python program that shows each of the four, and what they do in practice.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension">
-<meta property="og:description" content="Build on Mid-Prompt Injection with MPX-1..5 — queue zero-recompute after_answer follow-ups, apply framed context updates with carried answer and fresh budget, extend max_tokens mid-stream, roll back with undo, and pair live streams with embeddings and native vision/audio.">
+<meta property="og:title" content="More ways to change a running answer">
+<meta property="og:description" content="While a model is still writing, give it news, queue the next question, allow a longer answer, or take a message back. With one small Python program that shows each of the four, and what they do in practice.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -33,459 +33,224 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
-<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html" aria-current="page">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html" aria-current="page">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Open a PyTorch model safely, and what the desktop app can do</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</span></p>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>More ways to change a running answer</span></p>
 <article class="content prose">
-<h1 id="mid-prompt-extensions-mpx-context-updates-queued-follow-ups--budget-extension">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</h1>
-<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/mid-prompt-injection.html">See it move: Mid-prompt injection</a><a class="pill" href="../reference/features/mid-prompt-extensions.html">Full reference: Mid-prompt extensions</a><a class="pill" href="../reference/features/native-vision.html">Full reference: Native vision: Gemma 3 sees pictures inside NEXUS</a><a class="pill" href="../reference/features/native-audio-input.html">Full reference: Native audio input</a><a class="pill" href="../api/runtime.html#family-v1-nexus-sessions">API routes: Mid-prompt injection</a></p></div>
+<h1 id="more-ways-to-change-a-running-answer">More ways to change a running answer</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All four ran on a Linux cloud computer with a 0.5B model. A picture in a running answer was tested earlier with another model, not for this page. Nothing was tried on Windows or macOS in this form.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/mid-prompt-injection.html">See it move: Adding text while an answer is being written</a><a class="pill" href="../reference/features/mid-prompt-extensions.html">Full reference: Mid-prompt extensions</a><a class="pill" href="../reference/features/native-vision.html">Full reference: Native vision: Gemma 3 sees pictures inside NEXUS</a><a class="pill" href="../api/runtime.html#family-v1-nexus-sessions">API routes: Mid-prompt injection</a></p></div>
 
-<p>Basic <a href="mid-prompt-injection.html">mid-prompt injection</a> (<code>MPI</code>) interrupts a running reply at the next token boundary.
-<strong>Mid-prompt extensions (<code>MPX-1</code> to <code>MPX-5</code>)</strong> turn that single capability into full real-time stream control: queue
-follow-up questions that attach after the model finishes with <strong>zero KV cache recompute</strong>, fold in a framed <strong>context
-update</strong> without forcing the model to restart its list, extend a stream's token budget on the fly by up to 8,192 tokens,
-and roll back mistakes with <code>undo</code>.</p>
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Instead of only being able to say &quot;Wait, stop and do this instead,&quot; MPX lets you steer a live answer in three new ways:</p>
-<ol>
-<li><strong>Queue after answer (<code>when: &quot;after_answer&quot;</code>)</strong> — type your next question while the model is still typing, and it
-answers it right after finishing in the <em>same</em> stream without re-reading the conversation.</li>
-<li><strong>Context update (<code>as: &quot;context&quot;</code>)</strong> — add a new constraint mid-answer and carry your partial reply forward so the
-model picks up where it left off with a fresh token budget.</li>
-<li><strong>Budget extension (<code>extend_tokens</code>)</strong> — add up to 8,192 extra tokens to a reply that is about to hit <code>max_tokens</code>.</li>
-</ol>
+<p>Imagine a colleague who is writing a list for you. You can call out &quot;it will rain today&quot;, put a note with the next
+question on the desk, say &quot;take your time, write more&quot;, or say &quot;forget what I just said&quot;. Here you do all four with a
+model that is still writing. At the end you have one small program that shows each of them. The model may still ignore
+you, and the page shows such a case too.</p>
 </div></aside>
-<figure class="diagram"><a class="only-dark" href="../diagrams/8b086af84772574d-dark.svg" title="Open the diagram at full size"><img src="../diagrams/8b086af84772574d-dark.svg" alt="Mid-prompt extensions flow: now, after_answer, context carry, extend_tokens, and undo" loading="lazy"></a><a class="only-light" href="../diagrams/8b086af84772574d-light.svg" title="Open the diagram at full size"><img src="../diagrams/8b086af84772574d-light.svg" alt="Mid-prompt extensions flow: now, after_answer, context carry, extend_tokens, and undo" loading="lazy"></a></figure>
-<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Open an injectable stream and capture nexus_session<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Start any streamed chat on <code>/api/chat</code>, <code>/v1/chat/completions</code>, or <code>/api/generate</code> with <code>&quot;stream&quot;: true</code> and
-<code>&quot;nexus_inject&quot;: true</code>. The very first frame carries the 32-hex capability ID <code>nexus_session</code> and <code>nexus_inject_url</code>:</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/api/chat&quot;,&quot;id&quot;:&quot;inject-chat&quot;,&quot;stream&quot;:true,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;stream\&quot;: true,\n  \&quot;nexus_inject\&quot;: true,\n  \&quot;messages\&quot;: [{ \&quot;role\&quot;: \&quot;user\&quot;, \&quot;content\&quot;: \&quot;Count slowly from 1 to 60, one number per line.\&quot; }],\n  \&quot;options\&quot;: { \&quot;num_predict\&quot;: 160, \&quot;temperature\&quot;: 0 }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/api/chat" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip">stream</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "stream": true,
-  "nexus_inject": true,
-  "messages": [{ "role": "user", "content": "Count slowly from 1 to 60, one number per line." }],
-  "options": { "num_predict": 160, "temperature": 0 }
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:21:49Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 3743 ms</p><pre><code class="hljs">{"done":false,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_inject_url":"/v1/nexus/sessions/d9f99e3d1c1d67f71ad6bc617254c64c/inject","nexus_session":"d9f99e3d1c1d67f71ad6bc617254c64c"}
-{"done":false,"message":{"content":"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n1DONE","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m"}
-{"done":true,"done_reason":"stop","eval_count":23,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_injections_applied":[22],"prompt_eval_count":44,"total_duration":3735562111}
-</code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>Every <code>POST /v1/nexus/sessions/{id}/inject</code> call accepts these strictly validated fields (<code>deny_unknown_fields</code>, see
-<a href="../reference/features/mid-prompt-extensions.html"><code>docs/features/mid-prompt-extensions.md</code></a>):</p>
+<p>The first step, a simple message into a running answer, is in <a href="mid-prompt-injection.html">Change the question mid-answer</a>.</p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A running runtime with the small model, from <a href="run-the-runtime.html">Start the NEXUS runtime</a>.</li>
+<li>Python 3. <code>python3 --version</code> shows whether you have it (on Windows <code>py --version</code>).</li>
+<li>An editor for plain text.</li>
+</ul>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Field</th>
-<th>Type</th>
-<th>Default</th>
-<th>Allowed values</th>
-<th>Purpose</th>
+<th>What you can send</th>
+<th>State</th>
+<th>How</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>content</code></td>
-<td>string</td>
-<td>required</td>
-<td>1..=32,768 bytes</td>
-<td>Message text (passes content gate, encoded as plain text)</td>
+<td>News, and the model goes on (<strong>context update</strong>)</td>
+<td>Off until a request asks for it</td>
+<td><code>&quot;as&quot;: &quot;context&quot;</code></td>
 </tr>
 <tr>
-<td><code>as</code></td>
-<td>string</td>
-<td><code>&quot;user_turn&quot;</code></td>
-<td><code>&quot;user_turn&quot;</code>, <code>&quot;context&quot;</code>, <code>&quot;text&quot;</code></td>
-<td>Interrupt turn, framed context update with carried answer, or raw text</td>
+<td>A question for afterwards (<strong>queue</strong>)</td>
+<td>Same</td>
+<td><code>&quot;when&quot;: &quot;after_answer&quot;</code></td>
 </tr>
 <tr>
-<td><code>when</code></td>
-<td>string</td>
-<td><code>&quot;now&quot;</code></td>
-<td><code>&quot;now&quot;</code>, <code>&quot;after_answer&quot;</code></td>
-<td>Apply at next token boundary or queue until stop-token end (<code>after_answer</code> requires <code>user_turn</code> or <code>context</code>)</td>
+<td>A longer answer</td>
+<td>Same</td>
+<td><code>&quot;extend_tokens&quot;: 200</code>, at most 8,192</td>
 </tr>
 <tr>
-<td><code>extend_tokens</code></td>
-<td>integer</td>
-<td><code>0</code></td>
-<td><code>0..=8192</code></td>
-<td>Additional answer token budget from this point (bounded by context window)</td>
+<td>Take a message back (<strong>undo</strong>)</td>
+<td>Same</td>
+<td>The address <code>undo</code> in place of <code>inject</code></td>
 </tr>
 <tr>
-<td><code>images</code></td>
-<td>array</td>
-<td><code>[]</code></td>
-<td>up to 1 base64 PNG/JPEG</td>
-<td>Vision attachment on <code>user_turn</code> or <code>context</code> injections</td>
+<td>A picture</td>
+<td>Same, and only with a model that can see</td>
+<td><code>&quot;images&quot;: [&quot;...&quot;]</code></td>
 </tr>
 </tbody>
 </table></div>
-</div></section>
-<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Queue zero-recompute follow-ups (MPX-1: when = "after_answer")<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>When the model samples its end-of-turn stop token, <code>nexus-runtime</code> stops generation <strong>without</strong> writing that stop token
-into the KV cache. Because the cache ends cleanly at the last generated assistant token, appending the template's
-<code>chat_turn_injection</code> sequence produces the exact same token sequence as a fresh two-turn prompt — at <strong>zero KV
-recompute cost</strong>.</p>
-<p>When a queued follow-up begins streaming, the runtime emits a marker frame
-<code>{&quot;nexus_follow_up&quot;:{&quot;tokens&quot;:T,&quot;at_bytes&quot;:B,&quot;at_chars&quot;:C}}</code> so your client can split the stream cleanly into separate
-chat bubbles. At the end of the stream, the final frame reports <code>nexus_injections_applied</code>, <code>nexus_follow_ups_applied</code>,
-and <code>nexus_follow_ups_dropped</code>.</p>
-<div class="tabs" data-tabs>
-<div class="code" data-lang="sh" data-title="curl"><div class="code-title">curl</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Terminal 1: open stream and copy nexus_session from line 1</span>
-curl -N -s http://127.0.0.1:11436/api/chat \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{
-    &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
-    &quot;stream&quot;: true,
-    &quot;nexus_inject&quot;: true,
-    &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;List 10 European capitals, one per line.&quot;}],
-    &quot;options&quot;: {&quot;num_predict&quot;: 120, &quot;temperature&quot;: 0}
-  }&#x27;</span>
-
-<span class="hljs-comment"># Terminal 2 (while Terminal 1 is still streaming): queue a follow-up after it finishes</span>
-curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/sessions/&lt;32-hex-id&gt;/inject&quot;</span> \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;content&quot;: &quot;Now pick the northernmost one from your list in one sentence.&quot;, &quot;when&quot;: &quot;after_answer&quot;}&#x27;</span>
-<span class="hljs-comment"># -&gt; 202 {&quot;queued_tokens&quot;: ..., &quot;when&quot;: &quot;after_answer&quot;, &quot;extend_tokens&quot;: 0}</span></code></pre></div>
-<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">const</span> <span class="hljs-variable constant_">BASE</span> = <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>;
-
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">runWithQueuedFollowUp</span>(<span class="hljs-params">model, firstPrompt, followUpPrompt</span>) {
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span>/api/chat`</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-    <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-      model,
-      <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span>,
-      <span class="hljs-attr">nexus_inject</span>: <span class="hljs-literal">true</span>,
-      <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: firstPrompt }],
-      <span class="hljs-attr">options</span>: { <span class="hljs-attr">num_predict</span>: <span class="hljs-number">160</span>, <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span> },
-    }),
-  });
-
-  <span class="hljs-keyword">const</span> reader = res.<span class="hljs-property">body</span>.<span class="hljs-title function_">getReader</span>();
-  <span class="hljs-keyword">const</span> decoder = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextDecoder</span>();
-  <span class="hljs-keyword">let</span> buf = <span class="hljs-string">&#x27;&#x27;</span>;
-  <span class="hljs-keyword">let</span> queued = <span class="hljs-literal">false</span>;
-  <span class="hljs-keyword">let</span> fullText = <span class="hljs-string">&#x27;&#x27;</span>;
-
-  <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) {
-    <span class="hljs-keyword">const</span> { value, done } = <span class="hljs-keyword">await</span> reader.<span class="hljs-title function_">read</span>();
-    <span class="hljs-keyword">if</span> (done) <span class="hljs-keyword">break</span>;
-    buf += decoder.<span class="hljs-title function_">decode</span>(value, { <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span> });
-    <span class="hljs-keyword">const</span> lines = buf.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;\n&#x27;</span>);
-    buf = lines.<span class="hljs-title function_">pop</span>() || <span class="hljs-string">&#x27;&#x27;</span>;
-
-    <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> line <span class="hljs-keyword">of</span> lines) {
-      <span class="hljs-keyword">if</span> (!line.<span class="hljs-title function_">trim</span>()) <span class="hljs-keyword">continue</span>;
-      <span class="hljs-keyword">const</span> ev = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(line);
-
-      <span class="hljs-keyword">if</span> (ev.<span class="hljs-property">nexus_session</span> &amp;&amp; !queued) {
-        queued = <span class="hljs-literal">true</span>;
-        <span class="hljs-comment">// Queue follow-up while answer 1 is still generating</span>
-        <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span><span class="hljs-subst">${ev.nexus_inject_url}</span>`</span>, {
-          <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-          <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-          <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">content</span>: followUpPrompt, <span class="hljs-attr">when</span>: <span class="hljs-string">&#x27;after_answer&#x27;</span> }),
-        });
-      }
-      <span class="hljs-keyword">if</span> (ev.<span class="hljs-property">nexus_follow_up</span>) {
-        <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;--- Follow-up starts at char&#x27;</span>, ev.<span class="hljs-property">nexus_follow_up</span>.<span class="hljs-property">at_chars</span>, <span class="hljs-string">&#x27;---&#x27;</span>);
-      }
-      <span class="hljs-keyword">if</span> (ev.<span class="hljs-property">message</span>?.<span class="hljs-property">content</span>) {
-        fullText += ev.<span class="hljs-property">message</span>.<span class="hljs-property">content</span>;
-      }
-      <span class="hljs-keyword">if</span> (ev.<span class="hljs-property">done</span>) {
-        <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Applied follow-ups:&#x27;</span>, ev.<span class="hljs-property">nexus_follow_ups_applied</span>, <span class="hljs-string">&#x27;Dropped:&#x27;</span>, ev.<span class="hljs-property">nexus_follow_ups_dropped</span>);
-      }
-    }
-  }
-  <span class="hljs-keyword">return</span> fullText;
-}</code></pre></div>
-<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> http.client
-<span class="hljs-keyword">import</span> json
-<span class="hljs-keyword">import</span> threading
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">send_inject</span>(<span class="hljs-params">inject_url: <span class="hljs-built_in">str</span>, payload: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-literal">None</span>:
-    conn = http.client.HTTPConnection(<span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span class="hljs-number">11436</span>, timeout=<span class="hljs-number">15</span>)
-    conn.request(<span class="hljs-string">&quot;POST&quot;</span>, inject_url, json.dumps(payload), {<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>})
-    r = conn.getresponse()
-    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;\n[inject -&gt; HTTP <span class="hljs-subst">{r.status}</span>] <span class="hljs-subst">{r.read().decode(<span class="hljs-string">&#x27;utf-8&#x27;</span>).strip()}</span>&quot;</span>)
-    conn.close()
-
-conn = http.client.HTTPConnection(<span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span class="hljs-number">11436</span>, timeout=<span class="hljs-number">120</span>)
-body = json.dumps({
-    <span class="hljs-string">&quot;model&quot;</span>: <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span>,
-    <span class="hljs-string">&quot;stream&quot;</span>: <span class="hljs-literal">True</span>,
-    <span class="hljs-string">&quot;nexus_inject&quot;</span>: <span class="hljs-literal">True</span>,
-    <span class="hljs-string">&quot;messages&quot;</span>: [{<span class="hljs-string">&quot;role&quot;</span>: <span class="hljs-string">&quot;user&quot;</span>, <span class="hljs-string">&quot;content&quot;</span>: <span class="hljs-string">&quot;Count from 1 to 20, one number per line.&quot;</span>}],
-    <span class="hljs-string">&quot;options&quot;</span>: {<span class="hljs-string">&quot;num_predict&quot;</span>: <span class="hljs-number">120</span>, <span class="hljs-string">&quot;temperature&quot;</span>: <span class="hljs-number">0</span>},
-})
-conn.request(<span class="hljs-string">&quot;POST&quot;</span>, <span class="hljs-string">&quot;/api/chat&quot;</span>, body, {<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>})
-resp = conn.getresponse()
-
-sent = <span class="hljs-literal">False</span>
-<span class="hljs-keyword">for</span> raw <span class="hljs-keyword">in</span> resp:
-    line = raw.decode(<span class="hljs-string">&quot;utf-8&quot;</span>).strip()
-    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> line:
-        <span class="hljs-keyword">continue</span>
-    ev = json.loads(line)
-    <span class="hljs-keyword">if</span> ev.get(<span class="hljs-string">&quot;nexus_session&quot;</span>) <span class="hljs-keyword">and</span> <span class="hljs-keyword">not</span> sent:
-        sent = <span class="hljs-literal">True</span>
-        threading.Thread(
-            target=send_inject,
-            args=(ev[<span class="hljs-string">&quot;nexus_inject_url&quot;</span>], {
-                <span class="hljs-string">&quot;content&quot;</span>: <span class="hljs-string">&quot;Now state the sum of the first five numbers.&quot;</span>,
-                <span class="hljs-string">&quot;when&quot;</span>: <span class="hljs-string">&quot;after_answer&quot;</span>,
-            }),
-            daemon=<span class="hljs-literal">True</span>,
-        ).start()
-    <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;nexus_follow_up&quot;</span> <span class="hljs-keyword">in</span> ev:
-        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;\n=== FOLLOW-UP BOUNDARY <span class="hljs-subst">{ev[<span class="hljs-string">&#x27;nexus_follow_up&#x27;</span>]}</span> ===&quot;</span>)
-    <span class="hljs-keyword">if</span> ev.get(<span class="hljs-string">&quot;message&quot;</span>, {}).get(<span class="hljs-string">&quot;content&quot;</span>):
-        <span class="hljs-built_in">print</span>(ev[<span class="hljs-string">&quot;message&quot;</span>][<span class="hljs-string">&quot;content&quot;</span>], end=<span class="hljs-string">&quot;&quot;</span>, flush=<span class="hljs-literal">True</span>)
-    <span class="hljs-keyword">if</span> ev.get(<span class="hljs-string">&quot;done&quot;</span>):
-        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;\n[done] applied=<span class="hljs-subst">{ev.get(<span class="hljs-string">&#x27;nexus_follow_ups_applied&#x27;</span>)}</span> dropped=<span class="hljs-subst">{ev.get(<span class="hljs-string">&#x27;nexus_follow_ups_dropped&#x27;</span>)}</span>&quot;</span>)</code></pre></div>
-</div>
-<aside class="callout formula"><p class="callout-title">Prefill scaling across K queued follow-ups</p><div class="callout-body">
-<p>For an initial prompt of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span> tokens followed by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> follow-ups of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">M_j</annotation></semantics></math></span> tokens (each generating <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">G_j</annotation></semantics></math></span> tokens), re-sending
-the conversation every turn prefills quadratically many tokens, whereas <code>MPX-1</code> prefills each turn once:</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Re-send chain: </mtext><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mi>P</mi><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>&lt;</mo><mi>j</mi></mrow></munder><mo stretchy="false">(</mo><msub><mi>G</mi><mi>i</mi></msub><mo>+</mo><msub><mi>M</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><msub><mi>M</mi><mi>j</mi></msub><mo fence="true">)</mo></mrow><mo>=</mo><mi mathvariant="normal">Θ</mi><mo stretchy="false">(</mo><msup><mi>K</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mtext>MPX-1 queued: </mtext><mi>P</mi><mo>+</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>M</mi><mi>j</mi></msub><mo>=</mo><mi mathvariant="normal">Θ</mi><mo stretchy="false">(</mo><mi>K</mi><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{Re-send chain: } \sum_{j=1}^{K}\!\left(P + \sum_{i&lt;j}(G_i + M_i) + M_j\right) = \Theta(K^2), \qquad \text{MPX-1 queued: } P + \sum_{j=1}^{K} M_j = \Theta(K).</annotation></semantics></math></span></div>
-</div></aside>
-</div></section>
-<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Apply framed context updates &amp; extend token budgets (MPX-2, MPX-3, MPX-4, MPX-5)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Sending a raw <code>user_turn</code> mid-stream makes most models start a brand-new answer from scratch. Setting
-<code>&quot;as&quot;: &quot;context&quot;</code> solves this in two steps (<code>GenSession::inject_turn</code> with <code>carry_answer</code>):</p>
-<ol>
-<li>The server wraps your message in a fixed frame: <em>&quot;Context update: … Continue your previous answer from exactly where
-it stopped, with this in mind. Do not repeat anything you already wrote.&quot;</em></li>
-<li>The runtime <strong>carries</strong> the answer tokens already written since <code>answer_start</code> into the new assistant prefix in KV
-memory (a small delta prefill; clients see only the newly generated continuation tokens) and grants a <strong>fresh answer
-budget</strong>.</li>
-</ol>
-<p>You can also raise the running token budget on <em>any</em> injection with <code>&quot;extend_tokens&quot;: N</code> (<code>0..=8192</code>, <code>MPX-2</code>), and
-combine options (<code>&quot;as&quot;: &quot;context&quot;, &quot;when&quot;: &quot;after_answer&quot;, &quot;extend_tokens&quot;: 512</code>):</p>
-<div class="tabs" data-tabs>
-<div class="code" data-lang="sh" data-title="curl (context update + budget extension)"><div class="code-title">curl (context update + budget extension)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># MPX-3: add context mid-stream with carried partial answer and fresh budget</span>
-curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/sessions/&lt;32-hex-id&gt;/inject&quot;</span> \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;content&quot;: &quot;Also include the Windows PowerShell flag.&quot;, &quot;as&quot;: &quot;context&quot;}&#x27;</span>
-
-<span class="hljs-comment"># MPX-2: extend budget by 512 tokens while keeping the reply flowing</span>
-curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/sessions/&lt;32-hex-id&gt;/inject&quot;</span> \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;content&quot;: &quot;Keep going with concrete numbers.&quot;, &quot;as&quot;: &quot;context&quot;, &quot;extend_tokens&quot;: 512}&#x27;</span>
-
-<span class="hljs-comment"># MPX-4: exact same body through nexus-proxy (:11435) — relays natively or restarts Ollama cleanly</span>
-curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:11435/api/nexus/sessions/&lt;32-hex-id&gt;/inject&quot;</span> \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;content&quot;: &quot;Now format as a Markdown table.&quot;, &quot;when&quot;: &quot;after_answer&quot;, &quot;extend_tokens&quot;: 256}&#x27;</span></code></pre></div>
-<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">injectContextUpdate</span>(<span class="hljs-params">sessionUrl, text, extraTokens = <span class="hljs-number">512</span></span>) {
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`http://127.0.0.1:11436<span class="hljs-subst">${sessionUrl}</span>`</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-    <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-      <span class="hljs-attr">content</span>: text,
-      <span class="hljs-attr">as</span>: <span class="hljs-string">&#x27;context&#x27;</span>,
-      <span class="hljs-attr">extend_tokens</span>: extraTokens,
-    }),
-  });
-  <span class="hljs-keyword">return</span> res.<span class="hljs-title function_">json</span>(); <span class="hljs-comment">// { queued_tokens, when: &quot;now&quot;, extend_tokens: 512 }</span>
-}</code></pre></div>
-</div>
-<p>In <strong>NEXUS Desktop (<code>MPX-5</code>)</strong>, the streaming composer exposes all three modes directly via a picker next to the send
-button (<em>Interrupt now</em>, <em>Add context, keep going</em>, and <em>After this answer</em> with a live queued count badge).</p>
-</div></section>
-<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Roll back an injection or queued follow-up with undo (RCR-6)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Changed your mind after clicking inject? Call <code>POST /v1/nexus/sessions/{id}/undo</code> (or
-<code>POST /api/nexus/sessions/{id}/undo</code> via <code>nexus-proxy</code>). Undo removes the newest item in deterministic priority order:</p>
-<ol>
-<li>A waiting <code>when: &quot;now&quot;</code> injection still in the mailbox, else</li>
-<li>A waiting <code>when: &quot;after_answer&quot;</code> follow-up, else</li>
-<li>The last <strong>applied</strong> injection, truncating the session's KV pages back to the <code>GenSession::checkpoint</code> taken right
-before it entered.</li>
-</ol>
-<div class="tabs" data-tabs>
-<div class="code" data-lang="sh" data-title="curl"><div class="code-title">curl</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/sessions/&lt;32-hex-id&gt;/undo&quot;</span> | jq .</code></pre></div>
-<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">const</span> undoRes = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`http://127.0.0.1:11436/v1/nexus/sessions/<span class="hljs-subst">${sessionId}</span>/undo`</span>, {
-  <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-});
-<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Undo result:&#x27;</span>, undoRes.<span class="hljs-property">status</span>, <span class="hljs-keyword">await</span> undoRes.<span class="hljs-title function_">json</span>());</code></pre></div>
-<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
-<span class="hljs-keyword">import</span> urllib.request
-
-req = urllib.request.Request(
-    <span class="hljs-string">f&quot;http://127.0.0.1:11436/v1/nexus/sessions/<span class="hljs-subst">{session_id}</span>/undo&quot;</span>,
-    data=<span class="hljs-string">b&quot;{}&quot;</span>,
-    method=<span class="hljs-string">&quot;POST&quot;</span>,
-)
-<span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
-    <span class="hljs-built_in">print</span>(json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>)))</code></pre></div>
-</div>
-</div></section>
-<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Pair live MPX streams with embeddings and native vision / audio pipelines<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>A powerful pattern in local agents is running <strong>live retrieval while the model streams</strong>: embed candidate notes with
-<code>POST /v1/embeddings</code> (L2-normalized mean-pooled vectors, recorded below), pick the top cosine match, and inject it into
-an active stream with <code>&quot;as&quot;: &quot;context&quot;</code>.</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/embeddings&quot;,&quot;id&quot;:&quot;embeddings&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;input\&quot;: [\&quot;The invoice is overdue.\&quot;, \&quot;Water the tomato plants.\&quot;]\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/embeddings" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "input": ["The invoice is overdue.", "Water the tomato plants."]
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:37Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 5 ms</p><p class="live-meta">Shortened for display: a vector of 896 numbers is shown as its first 6.</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-        <span class="hljs-number">0.0013469667173922062</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.006038825027644634</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.076882004737854</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.03313745558261871</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.008539055474102497</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.036527398973703384</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
-      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
-    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-        <span class="hljs-number">0.029590662568807602</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.024900171905755997</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.040446579456329346</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.007924054749310017</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.05072644352912903</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.02442222088575363</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
-      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;nexus_embedding_space&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;dimension&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">896</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;l2_normalized&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;model_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unpinned-source&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;pooling&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mean&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;prompt_variant&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;passage&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;space_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embspace-5a8c1ed00b9709d5641387a4&quot;</span>
-  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span>
-  <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>Native <code>nexus-runtime</code> also handles <strong>vision</strong> (Gemma 3, SmolVLM / Idefics3, Qwen2-VL with <code>mmproj-*.gguf</code>) and
-<strong>native audio</strong> (Voxtral Mini 3B with <code>mmproj-*.gguf</code>) in-process with zero Python or external decoders:</p>
-<div class="tabs" data-tabs>
-<div class="code" data-lang="sh" data-title="Vision + mid-stream image injection (curl)"><div class="code-title">Vision + mid-stream image injection (curl)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">IMG_B64=$(<span class="hljs-built_in">base64</span> -w0 ./diagram.png)
-
-<span class="hljs-comment"># Standard OpenAI vision request (Gemma 3 / SmolVLM / Qwen2-VL)</span>
-curl -s http://127.0.0.1:11436/v1/chat/completions \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{
-    \&quot;model\&quot;: \&quot;gemma-3-4b-it\&quot;,
-    \&quot;messages\&quot;: [{
-      \&quot;role\&quot;: \&quot;user\&quot;,
-      \&quot;content\&quot;: [
-        {\&quot;type\&quot;: \&quot;image_url\&quot;, \&quot;image_url\&quot;: {\&quot;url\&quot;: \&quot;data:image/png;base64,<span class="hljs-variable">${IMG_B64}</span>\&quot;}},
-        {\&quot;type\&quot;: \&quot;text\&quot;, \&quot;text\&quot;: \&quot;Describe the architecture shown in this image.\&quot;}
-      ]
-    }]
-  }&quot;</span>
-
-<span class="hljs-comment"># Or attach an image to a running vision stream via MPI/MPX context injection</span>
-curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:11436/v1/nexus/sessions/&lt;32-hex-id&gt;/inject&quot;</span> \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;content\&quot;: \&quot;Compare against this updated chart.\&quot;, \&quot;as\&quot;: \&quot;context\&quot;, \&quot;images\&quot;: [\&quot;<span class="hljs-variable">${IMG_B64}</span>\&quot;]}&quot;</span></code></pre></div>
-<div class="code" data-lang="sh" data-title="Native audio understanding (Voxtral WAV)"><div class="code-title">Native audio understanding (Voxtral WAV)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">WAV_B64=$(<span class="hljs-built_in">base64</span> -w0 ./speech-16khz-mono.wav)
-
-curl -s http://127.0.0.1:11436/v1/chat/completions \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{
-    \&quot;model\&quot;: \&quot;Voxtral-Mini-3B-2507-Q4_K_M\&quot;,
-    \&quot;temperature\&quot;: 0,
-    \&quot;messages\&quot;: [{
-      \&quot;role\&quot;: \&quot;user\&quot;,
-      \&quot;content\&quot;: [
-        {\&quot;type\&quot;: \&quot;input_audio\&quot;, \&quot;input_audio\&quot;: {\&quot;data\&quot;: \&quot;<span class="hljs-variable">${WAV_B64}</span>\&quot;, \&quot;format\&quot;: \&quot;wav\&quot;}},
-        {\&quot;type\&quot;: \&quot;text\&quot;, \&quot;text\&quot;: \&quot;Transcribe this clip and summarize the request.\&quot;}
-      ]
-    }]
-  }&quot;</span></code></pre></div>
-<div class="code" data-lang="python" data-title="Python (embed -&gt; rank -&gt; inject context mid-stream)"><div class="code-title">Python (embed -&gt; rank -&gt; inject context mid-stream)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
-<span class="hljs-keyword">import</span> urllib.request
+<p>&quot;Asks for it&quot; means: the question itself carries <code>&quot;stream&quot;: true</code> and <code>&quot;nexus_inject&quot;: true</code>. In the desktop chat the
+first two are in the menu beside <strong>Add to answer</strong>, and <strong>Keep going (+256)</strong> and <strong>Undo added message</strong> are buttons. A
+picture cannot be added there.</p>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Save the program<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Save this as <code>steer.py</code> in your home folder. It sends a question and prints the answer. Meanwhile it sends the changes from the list
+<code>PLANS</code>.</p>
+<div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># steer.py: asks a question and changes the running answer. Needs only Python 3.</span>
+<span class="hljs-keyword">import</span> json, sys, threading, time, urllib.error, urllib.request
 
 BASE = <span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span>
+MODEL = <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span>  <span class="hljs-comment"># a name from http://127.0.0.1:11436/v1/models</span>
 
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">post_json</span>(<span class="hljs-params">path: <span class="hljs-built_in">str</span>, payload: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
-    req = urllib.request.Request(
-        <span class="hljs-string">f&quot;<span class="hljs-subst">{BASE}</span><span class="hljs-subst">{path}</span>&quot;</span>,
-        data=json.dumps(payload).encode(<span class="hljs-string">&quot;utf-8&quot;</span>),
-        headers={<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>},
-        method=<span class="hljs-string">&quot;POST&quot;</span>,
-    )
-    <span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">30</span>) <span class="hljs-keyword">as</span> resp:
-        <span class="hljs-keyword">return</span> json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
+<span class="hljs-comment"># name: (question, longest answer in tokens, [(seconds to wait, address, message), ...])</span>
+PLANS = {
+    <span class="hljs-string">&quot;plain&quot;</span>:   (<span class="hljs-string">&quot;Count from 1 to 30, one number per line.&quot;</span>, <span class="hljs-number">40</span>, []),
+    <span class="hljs-string">&quot;longer&quot;</span>:  (<span class="hljs-string">&quot;Count from 1 to 30, one number per line.&quot;</span>, <span class="hljs-number">40</span>,
+                [(<span class="hljs-number">1</span>, <span class="hljs-string">&quot;inject&quot;</span>, {<span class="hljs-string">&quot;content&quot;</span>: <span class="hljs-string">&quot;Keep counting.&quot;</span>, <span class="hljs-string">&quot;as&quot;</span>: <span class="hljs-string">&quot;context&quot;</span>, <span class="hljs-string">&quot;extend_tokens&quot;</span>: <span class="hljs-number">200</span>})]),
+    <span class="hljs-string">&quot;context&quot;</span>: (<span class="hljs-string">&quot;Give me five tips for a picnic, one short sentence each.&quot;</span>, <span class="hljs-number">200</span>,
+                [(<span class="hljs-number">1</span>, <span class="hljs-string">&quot;inject&quot;</span>, {<span class="hljs-string">&quot;content&quot;</span>: <span class="hljs-string">&quot;It will rain today.&quot;</span>, <span class="hljs-string">&quot;as&quot;</span>: <span class="hljs-string">&quot;context&quot;</span>})]),
+    <span class="hljs-string">&quot;queue&quot;</span>:   (<span class="hljs-string">&quot;List five European capitals, one per line.&quot;</span>, <span class="hljs-number">120</span>,
+                [(<span class="hljs-number">0</span>, <span class="hljs-string">&quot;inject&quot;</span>, {<span class="hljs-string">&quot;content&quot;</span>: <span class="hljs-string">&quot;Which of these is the farthest north? One word.&quot;</span>, <span class="hljs-string">&quot;when&quot;</span>: <span class="hljs-string">&quot;after_answer&quot;</span>})]),
+    <span class="hljs-string">&quot;undo&quot;</span>:    (<span class="hljs-string">&quot;Count from 1 to 40, one number per line.&quot;</span>, <span class="hljs-number">300</span>,
+                [(<span class="hljs-number">1</span>, <span class="hljs-string">&quot;inject&quot;</span>, {<span class="hljs-string">&quot;content&quot;</span>: <span class="hljs-string">&quot;Write the numbers as English words from now on.&quot;</span>}), (<span class="hljs-number">1</span>, <span class="hljs-string">&quot;undo&quot;</span>, {})]),
+}
 
-notes = [
-    <span class="hljs-string">&quot;Oslo office closes at 15:00 on Fridays.&quot;</span>,
-    <span class="hljs-string">&quot;Quarterly invoices are reconciled on the 1st business day.&quot;</span>,
-]
-q_vec = post_json(<span class="hljs-string">&quot;/v1/embeddings&quot;</span>, {
-    <span class="hljs-string">&quot;model&quot;</span>: <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span>,
-    <span class="hljs-string">&quot;input&quot;</span>: [<span class="hljs-string">&quot;When does Oslo close on Friday?&quot;</span>],
-    <span class="hljs-string">&quot;prompt_variant&quot;</span>: <span class="hljs-string">&quot;query&quot;</span>,
-})[<span class="hljs-string">&quot;data&quot;</span>][<span class="hljs-number">0</span>][<span class="hljs-string">&quot;embedding&quot;</span>]
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">post</span>(<span class="hljs-params">path, body</span>):
+    <span class="hljs-keyword">return</span> urllib.request.urlopen(urllib.request.Request(
+        BASE + path, json.dumps(body).encode(), {<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>}))
 
-doc_vecs = [
-    d[<span class="hljs-string">&quot;embedding&quot;</span>]
-    <span class="hljs-keyword">for</span> d <span class="hljs-keyword">in</span> post_json(<span class="hljs-string">&quot;/v1/embeddings&quot;</span>, {
-        <span class="hljs-string">&quot;model&quot;</span>: <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span>,
-        <span class="hljs-string">&quot;input&quot;</span>: notes,
-        <span class="hljs-string">&quot;prompt_variant&quot;</span>: <span class="hljs-string">&quot;passage&quot;</span>,
-    })[<span class="hljs-string">&quot;data&quot;</span>]
-]
-<span class="hljs-comment"># Unit vectors -&gt; cosine similarity is the dot product</span>
-best_idx = <span class="hljs-built_in">max</span>(<span class="hljs-built_in">range</span>(<span class="hljs-built_in">len</span>(notes)), key=<span class="hljs-keyword">lambda</span> i: <span class="hljs-built_in">sum</span>(a * b <span class="hljs-keyword">for</span> a, b <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(q_vec, doc_vecs[i])))
-best_fact = notes[best_idx]
-<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Retrieved top note:&quot;</span>, best_fact)
-<span class="hljs-comment"># Pass best_fact into POST /v1/nexus/sessions/&lt;id&gt;/inject with {&quot;content&quot;: best_fact, &quot;as&quot;: &quot;context&quot;}</span></code></pre></div>
-</div>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">change</span>(<span class="hljs-params">session, steps</span>):
+    <span class="hljs-keyword">for</span> wait, address, message <span class="hljs-keyword">in</span> steps:
+        time.sleep(wait)
+        <span class="hljs-keyword">try</span>:
+            reply = post(<span class="hljs-string">f&quot;/v1/nexus/sessions/<span class="hljs-subst">{session}</span>/<span class="hljs-subst">{address}</span>&quot;</span>, message).read().decode()
+        <span class="hljs-keyword">except</span> urllib.error.HTTPError <span class="hljs-keyword">as</span> error:
+            reply = <span class="hljs-string">f&quot;<span class="hljs-subst">{error.code}</span> <span class="hljs-subst">{error.read().decode()}</span>&quot;</span>
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{address}</span>: <span class="hljs-subst">{reply}</span>&quot;</span>)
+
+question, limit, steps = PLANS[sys.argv[<span class="hljs-number">1</span>]]
+text, second = <span class="hljs-string">&quot;&quot;</span>, <span class="hljs-literal">None</span>
+<span class="hljs-keyword">for</span> line <span class="hljs-keyword">in</span> post(<span class="hljs-string">&quot;/api/chat&quot;</span>, {<span class="hljs-string">&quot;model&quot;</span>: MODEL, <span class="hljs-string">&quot;stream&quot;</span>: <span class="hljs-literal">True</span>, <span class="hljs-string">&quot;nexus_inject&quot;</span>: <span class="hljs-literal">True</span>,
+                               <span class="hljs-string">&quot;options&quot;</span>: {<span class="hljs-string">&quot;num_predict&quot;</span>: limit, <span class="hljs-string">&quot;temperature&quot;</span>: <span class="hljs-number">0</span>},
+                               <span class="hljs-string">&quot;messages&quot;</span>: [{<span class="hljs-string">&quot;role&quot;</span>: <span class="hljs-string">&quot;user&quot;</span>, <span class="hljs-string">&quot;content&quot;</span>: question}]}):
+    part = json.loads(line)
+    <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;nexus_session&quot;</span> <span class="hljs-keyword">in</span> part:  <span class="hljs-comment"># the first line holds the number of this answer</span>
+        threading.Thread(target=change, args=(part[<span class="hljs-string">&quot;nexus_session&quot;</span>], steps)).start()
+    <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;nexus_rollback&quot;</span> <span class="hljs-keyword">in</span> part:  <span class="hljs-comment"># after an undo: keep only this much of the text</span>
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;rollback:&quot;</span>, part[<span class="hljs-string">&quot;nexus_rollback&quot;</span>])
+        text = text[:part[<span class="hljs-string">&quot;nexus_rollback&quot;</span>][<span class="hljs-string">&quot;keep_chars&quot;</span>]]
+    <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;nexus_follow_up&quot;</span> <span class="hljs-keyword">in</span> part:  <span class="hljs-comment"># a queued question: its answer starts at this letter</span>
+        second = part[<span class="hljs-string">&quot;nexus_follow_up&quot;</span>][<span class="hljs-string">&quot;at_chars&quot;</span>]
+    text += part.get(<span class="hljs-string">&quot;message&quot;</span>, {}).get(<span class="hljs-string">&quot;content&quot;</span>, <span class="hljs-string">&quot;&quot;</span>)
+    <span class="hljs-keyword">if</span> part.get(<span class="hljs-string">&quot;done&quot;</span>):
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;ended because:&quot;</span>, part[<span class="hljs-string">&quot;done_reason&quot;</span>])
+<span class="hljs-built_in">print</span>(text <span class="hljs-keyword">if</span> second <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span> <span class="hljs-keyword">else</span> text[:second] + <span class="hljs-string">&quot;\n--- second answer ---\n&quot;</span> + text[second:])</code></pre></div>
+<p>How it works: the first line of the answer holds a long random number, <code>nexus_session</code>. Whoever knows it can change this one answer until it
+ends. All changes go to <code>/v1/nexus/sessions/&lt;number&gt;/inject</code> or <code>/undo</code>.</p>
 </div></section>
-<aside class="callout secure"><p class="callout-title">Security controls across MPX and multimodal inputs</p><div class="callout-body">
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>See the normal case<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 ~/steer.py plain</code></pre></div>
+<p>On Windows write <code>py $HOME\steer.py plain</code>, here and below. The question asks for the numbers 1 to 30, but the answer may have only 40
+<strong>tokens</strong> (words or pieces of words):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ended because: length
+1
+2
+...
+16
+1</code></pre></div>
+<p>It stops in the middle of 17.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Allow a longer answer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 ~/steer.py longer</code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">inject: {"extend_tokens":200,"queued_tokens":39,"when":"now"}
+ended because: stop
+1
+2
+...
+30</code></pre></div>
+<p>After one second the program sent &quot;Keep counting.&quot; together with <code>&quot;extend_tokens&quot;: 200</code>. Now the model reaches 30 and ends by
+itself (<code>stop</code>). If you need this often, choose a larger <code>num_predict</code> at the start.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Give news without a restart<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 ~/steer.py context</code></pre></div>
+<p>The question asks for five tips for a picnic. One second later the message &quot;It will rain today.&quot; follows. We got:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">inject: {"extend_tokens":0,"queued_tokens":41,"when":"now"}
+ended because: stop
+1. Pack light and light, as it will be raining today, so you'll need to bring a waterproof bag to keep your picnic items dry and secure. 2. Bring a raincoat or rain jacket ... 4. Bring a hat or a cap to protect yourself from the sun, ...</code></pre></div>
+<p>The rain is in, although tip 4 forgets it. The runtime puts a frame around your words: &quot;Context update:&quot; before them, and after them the
+request to continue the answer where it stopped. That is why 41 tokens were queued. The model reads only these, not the
+whole conversation again. In another run, with the message sent after two seconds, the tips did not change at all.</p>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Queue the next question<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 ~/steer.py queue</code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">inject: {"extend_tokens":0,"queued_tokens":22,"when":"after_answer"}
+ended because: stop
+1. Brussels
+2. Paris
+3. Berlin
+4. Rome
+5. Madrid
+--- second answer ---
+Berlin</code></pre></div>
+<p>The second question, &quot;Which of these is the farthest north?&quot;, waited until the list was complete. Its answer came in the same
+stream, and the list was not read again. The field <code>nexus_follow_up</code> says where the second answer begins. If the first answer is
+cut off by the length limit, the queued question is dropped. The last line of the stream says so.</p>
+</div></section>
+<section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Take a message back<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 ~/steer.py undo</code></pre></div>
+<p>The program first sends &quot;Write the numbers as English words from now on.&quot; and one second later the undo:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">inject: {"extend_tokens":0,"queued_tokens":20,"when":"now"}
+undo: {"undo":"scheduled"}
+rollback: {'keep_bytes': 0, 'keep_chars': 0, 'tokens': 13}
+ended because: stop
+1
+2
+...
+40</code></pre></div>
+<p>The model had already read the message. So it went back to the point before it, dropped 13 tokens, and wrote on as if nothing had
+been said. <code>keep_chars</code> tells your program how much of the text it may keep on the screen. If the message still waits, the
+answer is <code>{&quot;undo&quot;:&quot;dequeued&quot;}</code> and nothing has to be taken back.</p>
+</div></section>
+<h2 id="pictures">Pictures</h2>
+<p>The code can put one PNG or JPEG picture into a running answer. The picture is sent as Base64 text:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;What colour is this picture?&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;images&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;iVBORw0KGgo...&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span></code></pre></div>
+<p>That needs a model with a part for seeing. Our small model has none and answers:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">400 {"error":{"message":"Invalid input: this model has no vision encoder; it cannot read images","type":"invalid_request_error"}}</code></pre></div>
+<p>In an <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md" rel="noopener noreferrer" class="src-link">archived Linux test</a>, Gemma 3 4B was
+counting, got a red picture with this question, and wrote &quot;Red&quot;. We did not repeat that for this page.
+Sound cannot be added to a running answer.</p>
+<h2 id="limits-in-the-code">Limits in the code</h2>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_INJECT_SESSIONS</code></td><td><code>256</code></td><td>Most streams that can be open for injection at the same time (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/inject_routes.rs#L47"><code>nexus-runtime/src/inject_routes.rs</code></a></td></tr><tr><td><code>MAX_INJECT_BYTES</code></td><td><code>32 * 1024</code></td><td>Largest injected content in bytes (<code>CWE-400</code>); the token cap of <code>MAX_INJECT_TOKENS</code> applies as well.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/inject_routes.rs#L49"><code>nexus-runtime/src/inject_routes.rs</code></a></td></tr><tr><td><code>MAX_INJECT_IMAGES</code></td><td><code>1</code></td><td>Most pictures one injection may carry (one user turn holds one picture: <code>image_turn_injection</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/inject_routes.rs#L193"><code>nexus-runtime/src/inject_routes.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_QUEUED_INJECTIONS</code></td><td><code>16</code></td><td>Most injections one request may queue between two scheduler ticks (<code>CWE-400</code>, RCR-4).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/serving.rs#L201"><code>nexus-runtime/src/serving.rs</code></a></td></tr><tr><td><code>MAX_UNDO_POINTS</code></td><td><code>8</code></td><td>Most undo checkpoints one request keeps (RCR-6, <code>CWE-400</code>): each is a session clone whose KV pages are shared copy-on-write, so the cost is the SSM state and the page being written. Older ones are dropped first.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/serving.rs#L553"><code>nexus-runtime/src/serving.rs</code></a></td></tr></tbody></table></div>
+<aside class="callout secure"><p class="callout-title">Who may change an answer</p><div class="callout-body">
+<p>The number of an answer is random and is sent only to the program that asked. No password is needed besides it. Added text
+passes the same content check as a normal question.</p>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What can go wrong</p><div class="callout-body">
 <ul>
-<li><strong>Capability IDs &amp; uniform 404</strong>: <code>nexus_session</code> is a 128-bit random token returned only to the stream opener; unknown,
-malformed, and finished sessions all return the same <code>404</code> (CWE-330, CWE-639, CWE-204).</li>
-<li><strong>No turn-boundary forgery</strong>: injected text passes the content gate and is tokenized as plain text inside fixed
-server-owned turn markers and context frames (CWE-74, OWASP LLM01).</li>
-<li><strong>Strict resource bounds</strong>: <code>MAX_QUEUED_INJECTIONS = 16</code>, <code>MAX_EXTEND_TOKENS = 8192</code> per injection, context-window
-ceiling, 10 MiB max PNG / 8 pictures per request (no remote <code>http(s)</code> image SSRF, CWE-918), and 32 MiB / 120 s max
-WAV audio clips (CWE-400, CWE-409).</li>
+<li><strong>The model may ignore you.</strong> A context update is a request, not a command. In a
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_193437Z_runtime-mpx-real_33249fe/RUN.md" rel="noopener noreferrer" class="src-link">test with Gemma 4 E2B</a> the model kept writing
+commas after it was asked to use semicolons.</li>
+<li><strong>You may be too late.</strong> If the answer has ended, you get <code>404</code> with <code>session_not_found</code>. Small models are fast: change the
+seconds in <code>PLANS</code> if that happens.</li>
+<li><strong>Your text will differ from ours.</strong> It depends on the moment at which the message arrives.</li>
+<li><strong>Text arrives with a delay.</strong> A safety filter holds back up to about 256 bytes, so your message can take effect
+before you see the words that came earlier.</li>
+<li><strong>With models that run in Ollama</strong> it is only a substitute. The proxy stops the answer and asks again with your news. A
+queued question waits for the end, too, but undo does not work.</li>
 </ul>
 </div></aside>
-<aside class="callout honest"><p class="callout-title">Documented limits to plan around</p><div class="callout-body">
-<ul>
-<li><code>when: &quot;after_answer&quot;</code> attaches <strong>only</strong> when the reply finishes on the model's stop token. If the reply stops due to
-<code>max_tokens</code>, a stop string, or cancellation, pending follow-ups are never silently lost — they are reported in
-<code>nexus_follow_ups_dropped</code> so your client can resend them (or raise the budget with <code>extend_tokens</code>).</li>
-<li>Small models (0.27B–0.5B) continue without restarting under <code>as: &quot;context&quot;</code>, but exact instruction following depends on
-model capability.</li>
-<li><code>nexus_inject</code> is currently refused on requests containing <code>input_audio</code> parts (vision images work in <code>user_turn</code> and
-<code>context</code> injections; audio is single-turn today), and a single request carries either pictures or audio, not both.</li>
-</ul>
-</div></aside>
-<p>References: <a href="../reference/features/mid-prompt-extensions.html">Mid-prompt extensions feature specification</a> ·
-<a href="../reference/features/native-vision.html">Native vision specification</a> ·
-<a href="../reference/features/native-audio-input.html">Native audio input specification</a> ·
-<a href="../lab/mid-prompt-injection.html">Visual Lab: mid-prompt injection</a>.</p>
+<p>Next: <a href="../learn/mid-prompt-injection.html">how adding a message works inside</a>, or
+<a href="speculative-decoding-and-batching.html">serve several people at once</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/rubiks-and-sliced-runtime.html"><span>Previous</span>Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a><a class="pager-next" href="../tutorials/speculative-decoding-and-batching.html"><span>Next</span>Speculative decoding, continuous batching, and roofline tuning</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/rubiks-and-sliced-runtime.html"><span>Previous</span>Run a model that is larger than your memory</a><a class="pager-next" href="../tutorials/speculative-decoding-and-batching.html"><span>Next</span>Serve several people at once</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Open an injectable stream and capture nexus_session</a></li><li class="toc-l3"><a href="#step-2">2. Queue zero-recompute follow-ups (MPX-1: when = "after_answer")</a></li><li class="toc-l3"><a href="#step-3">3. Apply framed context updates &amp; extend token budgets (MPX-2, MPX-3, MPX-4, MPX-5)</a></li><li class="toc-l3"><a href="#step-4">4. Roll back an injection or queued follow-up with undo (RCR-6)</a></li><li class="toc-l3"><a href="#step-5">5. Pair live MPX streams with embeddings and native vision / audio pipelines</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Save the program</a></li><li class="toc-l3"><a href="#step-2">2. See the normal case</a></li><li class="toc-l3"><a href="#step-3">3. Allow a longer answer</a></li><li class="toc-l3"><a href="#step-4">4. Give news without a restart</a></li><li class="toc-l3"><a href="#step-5">5. Queue the next question</a></li><li class="toc-l3"><a href="#step-6">6. Take a message back</a></li><li class="toc-l2"><a href="#pictures">Pictures</a></li><li class="toc-l2"><a href="#limits-in-the-code">Limits in the code</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
@@ -504,6 +269,5 @@ model capability.</li>
   <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
 </dialog>
 <script type="module" src="../assets/site.js"></script>
-<script type="module" src="../assets/live.js"></script>
 </body>
 </html>

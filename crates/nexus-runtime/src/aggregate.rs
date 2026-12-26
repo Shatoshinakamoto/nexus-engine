@@ -89,7 +89,9 @@ impl TargetDelta {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Method {
     /// Drop the `trim_milli / 1000` lowest and highest values per coordinate
-    /// (by count) and take the weighted mean of the rest. Default, trim 20 %.
+    /// (by count, rounded down, but at least one on each side when the trim is
+    /// above 0; see `trim_count`) and take the weighted mean of the rest.
+    /// Default, trim 20 %. A trim of 0 drops nothing: a plain mean.
     TrimmedMean { trim_milli: u32 },
     /// Weighted median per coordinate.
     Median,
@@ -517,7 +519,7 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         let n = members.len();
         let (rows, chosen): (Vec<f32>, Vec<usize>) = match p.method {
             Method::TrimmedMean { trim_milli } => {
-                let k = n * trim_milli as usize / 1000;
+                let k = trim_count(n, trim_milli);
                 (
                     coordinatewise(&work, &weights, |v| trimmed(v, k)),
                     (0..n).collect(),
@@ -650,6 +652,29 @@ fn coordinatewise(
             f(&mut buf)
         })
         .collect()
+}
+
+/// How many of `n` values the trimmed mean drops from **each** end:
+/// `n · trim_milli / 1000` in integer arithmetic (rounded down), but at least
+/// one when `trim_milli` is above 0 and there are three or more values.
+///
+/// * `n`: values per coordinate (updates that hold the target).
+/// * `trim_milli`: 0 to 499, checked by [`aggregate`].
+///
+/// Returns 0 for a trim of 0, and for fewer than three values, where dropping
+/// one from each end would leave nothing. `2 · result` is always below `n`
+/// when `n` is above 0.
+///
+/// SECURITY: plain rounding down dropped nothing for 3 or 4 updates at the
+/// default 20 %, and 3 is the smallest allowed round, so one bad update kept
+/// its full vote there (poisoning bound, NIST SI-7).
+fn trim_count(n: usize, trim_milli: u32) -> usize {
+    let k = n * trim_milli as usize / 1000;
+    if trim_milli > 0 && n >= 3 {
+        k.max(1)
+    } else {
+        k
+    }
 }
 
 /// Weighted mean after dropping `k` values from each end (by count).
@@ -827,7 +852,10 @@ struct FactoredResult {
 ///
 /// Coordinate-wise trimmed mean and median need the dense values, so on this
 /// path they become Multi-Krum selection with `f = n · trim` (trimmed mean)
-/// or `f = (n - 3) / 2` (median), always capped at `(n - 3) / 2`.
+/// or `f = (n - 3) / 2` (median), capped at `(n - 3) / 2` but at least 1 (a
+/// trim of 0 drops nothing). With 3 or 4 updates that is one update: the one
+/// farthest from its nearest neighbour. This is weaker than Multi-Krum's own
+/// bound, which needs `2f + 3` updates, but far better than a plain mean.
 ///
 /// # Errors
 /// When the selected updates' total rank is above [`MAX_STACKED_RANK`].
@@ -885,12 +913,15 @@ fn factored_target(
     }
     let m = live.len();
     let cap = m.saturating_sub(3) / 2;
+    // SECURITY: `(m - 3) / 2` is 0 for 3 or 4 updates. Trimmed mean and median
+    // must still leave one out there, or a small round is a plain mean of the
+    // clipped updates (poisoning bound, NIST SI-7).
+    let small_cap = cap.max(usize::from(m >= 3));
     let f = match method {
-        Method::MultiKrum { f } => f,
-        Method::TrimmedMean { trim_milli } => m * trim_milli as usize / 1000,
-        Method::Median => cap,
-    }
-    .min(cap);
+        Method::MultiKrum { f } => f.min(cap),
+        Method::TrimmedMean { trim_milli } => trim_count(m, trim_milli).min(small_cap),
+        Method::Median => small_cap,
+    };
     // Squared distances between clipped updates, from the Gram matrix.
     let dist = |i: usize, j: usize| -> f64 {
         (c[i] * c[i] * g[i * n + i] + c[j] * c[j] * g[j * n + j] - 2.0 * c[i] * c[j] * g[i * n + j])
@@ -1616,6 +1647,94 @@ mod tests {
         let a = aggregate(c, &p).unwrap();
         for j in [7usize, 8, 9] {
             assert_eq!(a.contributions[j].reason, Some("against_trusted_direction"));
+        }
+    }
+
+    #[test]
+    fn trim_drops_at_least_one_on_each_side_from_three_updates_on() {
+        // (n, trim_milli) -> dropped from each side.
+        for (n, trim, want) in [
+            // The default 20 % used to round down to 0 for 3 and 4 updates.
+            (3, 200, 1),
+            (4, 200, 1),
+            (5, 200, 1),
+            (9, 200, 1),
+            (10, 200, 2),
+            // The smallest and the largest allowed trim.
+            (3, 1, 1),
+            (3, 499, 1),
+            (4, 499, 1),
+            (5, 499, 2),
+            (256, 499, 127),
+            // A trim of 0 stays a plain mean; fewer than three values cannot
+            // lose one on each side.
+            (3, 0, 0),
+            (10, 0, 0),
+            (2, 200, 0),
+            (1, 499, 0),
+            (0, 200, 0),
+        ] {
+            let k = trim_count(n, trim);
+            assert_eq!(k, want, "n={n} trim={trim}");
+            assert!(n == 0 || 2 * k < n, "n={n} trim={trim}: nothing left");
+        }
+    }
+
+    #[test]
+    fn one_bad_update_is_trimmed_from_rounds_of_three_and_four() {
+        let t = truth();
+        for n in [3usize, 4] {
+            // n - 1 copies of the honest direction and one sign-flipped copy
+            // of the same size, which the median-norm clip does not touch.
+            let mut c: Vec<Candidate> = (0..n - 1).map(|i| cand(i, t.clone())).collect();
+            c.push(cand(n - 1, t.iter().map(|x| -x).collect()));
+            let run = |trim_milli: u32| {
+                let p = Params {
+                    method: Method::TrimmedMean { trim_milli },
+                    out_rank: 2,
+                    ..Params::default()
+                };
+                let a = aggregate(c.clone(), &p).unwrap();
+                assert_eq!(a.path[T], "dense");
+                dist(&a.combined[T].to_dense().data, &t)
+            };
+            // Default trim: exactly the honest value in every coordinate.
+            assert!(run(200) < 1e-6, "n={n}: {}", run(200));
+            // Contrast: a trim of 0 is a plain mean and is pulled away.
+            assert!(run(0) > 0.4, "n={n}: {}", run(0));
+        }
+    }
+
+    #[test]
+    fn factored_rounds_of_three_and_four_leave_the_farthest_update_out() {
+        for n in [3usize, 4] {
+            let mut c: Vec<Candidate> = (0..n - 1)
+                .map(|i| fcand(i, OUT, INP, 3, 1.0, 1.0))
+                .collect();
+            c.push(fcand(n - 1, OUT, INP, 3, -1.0, 1.0));
+            for m in [Method::TrimmedMean { trim_milli: 200 }, Method::Median] {
+                let p = Params {
+                    method: m,
+                    out_rank: 3,
+                    max_dense_per_target: 0,
+                    ..Params::default()
+                };
+                let a = aggregate(c.clone(), &p).unwrap();
+                assert_eq!(a.path[T], "factored");
+                let left_out: Vec<usize> =
+                    (0..n).filter(|&i| !a.contributions[i].counted).collect();
+                assert_eq!(left_out, [n - 1], "{} n={n}", m.name());
+                assert_eq!(a.contributions[n - 1].reason, Some("krum_outlier"));
+            }
+            // A trim of 0 asks for a plain mean: nothing is left out.
+            let p = Params {
+                method: Method::TrimmedMean { trim_milli: 0 },
+                out_rank: 3,
+                max_dense_per_target: 0,
+                ..Params::default()
+            };
+            let a = aggregate(c.clone(), &p).unwrap();
+            assert!(a.contributions.iter().all(|x| x.counted));
         }
     }
 

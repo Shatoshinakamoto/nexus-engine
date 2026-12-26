@@ -17,8 +17,11 @@
  *    forwards only load-sample fields, so neither can change settings without that dialog (CWE-915).
  *  - Peer fields are checked with the runtime's own rules before sending, including its SSRF guard for peer URLs
  *    (CWE-918, CWE-20); the runtime checks again.
- *  - Honest status: quorum results are labelled Simulated, the tuner shows the runtime's estimate disclaimer word
- *    for word, and the format self-test says when no model file was read (plan §5.3).
+ *  - Safeguards: a rule that the runtime only stores carries the badge "Recorded only" and is not counted as a
+ *    protection (CWE-1059); switching Strict Offline Mode refreshes the Offline pill at once.
+ *  - Honest status: settings the runtime only saves stand apart from those it uses, quorum results are labelled
+ *    Simulated, the tuner shows the runtime's estimate disclaimer word for word, and the format self-test says when
+ *    no model file was read (plan §5.3).
  *  - All runtime text is rendered as React text (CWE-79).
  * Dependencies: React, the shared component kit.
  */
@@ -28,7 +31,9 @@ import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Inp
 import { AutoMatrixPanel, AutoPlanPanel, RooflineBarSvg } from "../components/RuntimeStudioPanels";
 import { QuorumStudio, type QuorumDef } from "../components/QuorumStudio";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
-import { toast, useApp, useAsync } from "../lib/store";
+import { settingRows, type RuntimeSettings, type RuntimeSettingsEffects } from "../lib/runtimeSettings";
+import { enforcementBadge, safeguardSummary, STRICT_OFFLINE_SWITCH, switchedMessage } from "../lib/safeguardSwitches";
+import { offlineChanged, toast, useApp, useAsync } from "../lib/store";
 import { LINKS } from "../shared/links";
 import { Retrieval } from "./RuntimeRetrieval";
 import { Neuro } from "./RuntimeNeuro";
@@ -64,22 +69,6 @@ interface Hardware {
   storage?: { storage_type: string; estimated_read_mb_s: number; available_bytes: number; total_bytes: number; mount_point: string };
 }
 
-interface RuntimeSettings {
-  active_mode: string;
-  quality_tier: string;
-  compute_backend: string;
-  context_tokens: number;
-  threads: number;
-  batch_size: number;
-  kv_cache_dtype: string;
-  gpu_offload_pct: number;
-  ram_budget_mb: number;
-  speculative_decoding: boolean;
-  zero_skipping_enabled: boolean;
-  default_max_tokens: number;
-  default_temperature: number;
-}
-
 interface TierProfile {
   quality_tier: string;
   model_mode: string;
@@ -99,6 +88,8 @@ interface TierProfile {
 interface RuntimeConfigResponse {
   hardware: Hardware;
   runtime_config: RuntimeSettings;
+  /** What the saved settings do now; missing in the answer of an older runtime. */
+  effects?: RuntimeSettingsEffects;
   auto_matrix: TierProfile[];
 }
 
@@ -187,6 +178,8 @@ interface Safeguard {
   examples_when_on: string;
   examples_when_off: string;
   policy_note: string;
+  /** Whether the runtime acts on this switch (lib/safeguardSwitches.ts); missing on an older runtime. */
+  enforcement?: string;
 }
 
 interface SafeguardsResponse {
@@ -255,7 +248,6 @@ const QUORUM_MODES = [
 const RISK_TONE: Record<string, Tone> = { critical: "danger", high: "warn", moderate: "info", low: "neutral" };
 
 const label = (map: Record<string, string>, v: string) => map[v] ?? v.replace(/_/g, " ");
-const yesNo = (v: boolean) => (v ? "Yes" : "No");
 
 /** The runtime's own peer id rule (`P2pSweepPeer::validate`). */
 export const PEER_ID = /^[A-Za-z0-9._-]{1,64}$/;
@@ -363,6 +355,7 @@ function Overview() {
   const [testing, setTesting] = useState(false);
   const hw = cfg.data?.hardware;
   const rc = cfg.data?.runtime_config;
+  const rows = rc ? settingRows(rc, label(MODE_LABELS, rc.active_mode), cfg.data?.effects) : null;
 
   const runSelfTest = async () => {
     setTesting(true);
@@ -384,27 +377,20 @@ function Overview() {
       {health.error && !health.data ? <LoadError what="runtime health" error={health.error} onRetry={health.refresh} /> : null}
 
       <div className="grid cols-2">
-        <Card title="Current settings" subtitle="What the runtime uses for the next model it runs.">
+        <Card title="Current settings" subtitle="What the runtime uses now, and what it only saves.">
           {cfg.loading && !cfg.data ? (
             <Skeleton lines={5} />
           ) : cfg.error && !cfg.data ? (
             <LoadError what="runtime settings" error={cfg.error} onRetry={cfg.refresh} />
-          ) : rc ? (
-            <KeyValues
-              items={[
-                ["Mode", label(MODE_LABELS, rc.active_mode)],
-                ["Quality tier", rc.quality_tier],
-                ["Compute", rc.compute_backend],
-                ["Context", `${fmtNumber(rc.context_tokens)} tokens`],
-                ["Threads", fmtNumber(rc.threads)],
-                ["Batch size", fmtNumber(rc.batch_size)],
-                ["KV cache", rc.kv_cache_dtype],
-                ["GPU offload", `${fmtNumber(rc.gpu_offload_pct)} %`],
-                ["Memory budget", `${fmtNumber(rc.ram_budget_mb)} MiB`],
-                ["Speculative decoding", yesNo(rc.speculative_decoding)],
-                ["Skip zero weights", yesNo(rc.zero_skipping_enabled)],
-              ]}
-            />
+          ) : rows ? (
+            <div className="stack">
+              <KeyValues items={rows.used} />
+              <strong className="small">Saved, not used yet</strong>
+              <div className="small muted">
+                The runtime keeps these values, but they do not change how it runs a model today. The memory limits that work are in Settings › Services › NEXUS runtime.
+              </div>
+              <KeyValues items={rows.savedOnly} />
+            </div>
           ) : null}
         </Card>
 
@@ -569,7 +555,7 @@ function Tuner() {
                 Apply recommended
               </Button>
             </div>
-            <div className="small muted">Estimate changes nothing. Apply sets the runtime's mode, tier and memory settings, and asks you to confirm first.</div>
+            <div className="small muted">Estimate changes nothing. Apply asks you to confirm first and then saves the suggested settings. The runtime uses the thread count from its next start, and drafting, answer length and temperature from the next request. It saves the mode, context and memory values but does not use them yet.</div>
           </div>
         </Card>
 
@@ -896,10 +882,12 @@ function Safeguards() {
 
   const toggle = async (s: Safeguard, enabled: boolean) => {
     setBusy(s.id);
-    const r = await act(bridge.runtime.call("safeguardsToggle", { id: s.id, enabled }), `${s.title} turned ${enabled ? "on" : "off"}`);
+    const r = await act(bridge.runtime.call("safeguardsToggle", { id: s.id, enabled }), switchedMessage(s.title, enabled, s));
     setBusy(null);
     if (r !== null) {
       sg.refresh();
+      // Strict Offline Mode switches the runtime's Offline Mode on, so the pill in the status bar reads it again.
+      if (s.id === STRICT_OFFLINE_SWITCH) offlineChanged();
       // DRV-11: the drive-health card follows the drive-temperature switch.
       if (s.id === "storage_drive_health") setDriveKey((k) => k + 1);
     }
@@ -908,20 +896,23 @@ function Safeguards() {
     setBusy(id);
     const r = await act(bridge.runtime.call("safeguardsProfile", { profile_id: id }), `${name} applied`);
     setBusy(null);
-    if (r !== null) sg.refresh();
+    if (r !== null) {
+      sg.refresh();
+      // A profile can switch Strict Offline Mode on too.
+      offlineChanged();
+    }
   };
 
   if (sg.loading && !sg.data) return <Skeleton lines={6} />;
   if (sg.error && !sg.data) return <LoadError what="safeguards" error={sg.error} onRetry={sg.refresh} />;
   if (!sg.data) return null;
   const { safeguards, profiles, active_profile } = sg.data;
-  const on = safeguards.filter((s) => s.enabled).length;
   const categories = ["all", ...new Set(safeguards.map((s) => s.category))];
   const shownSafeguards = catFilter === "all" ? safeguards : safeguards.filter((s) => s.category === catFilter);
 
   return (
     <div className="stack">
-      <Card title="Dry-Run Policy Evaluator (nxguard_)" subtitle="Test whether an action and scope would pass the active safeguard profile without mutating settings">
+      <Card title="Dry-Run Policy Evaluator (nxguard_)" subtitle="Shows what the stored rules answer to a program that asks about an action and a target. The answer blocks nothing by itself. It changes no switch, and each question is written to the safeguard log.">
         <div className="stack">
           <div className="grid cols-3">
             <Field label="Safeguard" htmlFor="sg-eval-id">
@@ -940,7 +931,7 @@ function Safeguards() {
             </Button>
             {evalResult ? (
               <Badge tone={Boolean(evalResult.permitted ?? evalResult.allowed) ? "ok" : "warn"}>
-                {Boolean(evalResult.permitted ?? evalResult.allowed) ? "Allowed" : "Blocked"} · {String(evalResult.audit_receipt ?? evalResult.receipt_id ?? "")}
+                Answer: {String(evalResult.status ?? (evalResult.permitted ? "allowed" : "blocked")).replace(/_/g, " ")} · {String(evalResult.audit_receipt ?? evalResult.receipt_id ?? "")}
               </Badge>
             ) : null}
           </div>
@@ -948,7 +939,7 @@ function Safeguards() {
         </div>
       </Card>
 
-      <Card title="Safety profile" subtitle={`${on} of ${safeguards.length} safeguards are on${active_profile === "custom" ? " · Custom: you changed switches after picking a profile" : ""}.`}>
+      <Card title="Safety profile" subtitle={`${safeguardSummary(safeguards)}${active_profile === "custom" ? " Custom: you changed switches after picking a profile." : ""}`}>
         <div className="grid cols-2">
           {profiles.map((p) => {
             const active = p.id === active_profile;
@@ -983,7 +974,7 @@ function Safeguards() {
 
       <Card
         title="Safeguards"
-        subtitle="Turning a safeguard off asks you to confirm and is written to the activity log."
+        subtitle="Each change asks you to confirm and is written to the activity log. A rule marked Recorded only is saved for programs that ask the runtime for it; the runtime itself does not act on it."
         actions={<Select aria-label="Filter safeguards by category" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} options={categories.map((c) => ({ value: c, label: c === "all" ? "All categories" : c.replace(/_/g, " ") }))} />}
       >
         <div className="stack">
@@ -993,7 +984,7 @@ function Safeguards() {
                 <div className="setting-title row">
                   {s.title}
                   <Badge tone={RISK_TONE[s.risk_tier] ?? "neutral"}>{s.risk_tier}</Badge>
-                  {!s.configurable ? <Badge icon="lock">Always on</Badge> : null}
+                  {!s.configurable ? <Badge icon="lock">Always on</Badge> : enforcementBadge(s) ? <Badge>{enforcementBadge(s)}</Badge> : null}
                 </div>
                 <div className="setting-desc">{s.summary}</div>
                 <button type="button" className="link-button small" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
@@ -1001,6 +992,7 @@ function Safeguards() {
                 </button>
                 {open === s.id ? (
                   <div className="stack small" style={{ marginTop: 8 }}>
+                    <div>{s.description}</div>
                     <div>
                       <strong>When on: </strong>
                       {s.examples_when_on}

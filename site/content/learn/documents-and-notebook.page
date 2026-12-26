@@ -4,7 +4,7 @@ description: Turn office files, PDFs, e-books and scans into plain text on your 
 group: Agents and tools
 order: 50
 status: partial
-status_note: Conversion, scan reading and the notebook were measured on Linux in a cloud container; the isolated helper does not run on Windows or macOS, and nothing on this page has an archived Windows run.
+status_note: Conversion, scan reading and the notebook were measured on Linux in a cloud container; the isolated helper is refused on macOS, and its new Windows version, like everything on this page, has no archived Windows run.
 ref: docs/features/document-conversion.md, docs/features/native-ocr.md, docs/features/notebook.md, docs/features/document-embedding.md
 lab: catdb-and-site-learning, sandbox-os-airlock
 tutorial: sandboxed-conversion-and-desktop-parity
@@ -28,10 +28,10 @@ A model can only read plain text, but most papers and reports are Word files, PD
 | Operating system | Office files, PDF, EPUB | HTML, JSON, Markdown, plain text |
 |---|---|---|
 | Linux on 64-bit Intel or AMD processors | Yes, in the isolated helper | Yes |
-| Windows | Refused | Yes |
+| Windows | In the newest source, in a box of its own. No archived run yet. Scanned PDFs are refused | Yes |
 | macOS, and Linux on ARM | Refused | Yes |
 
-HTML and JSON go through NEXUS's own small converter, and Markdown and plain text are used as they are. The helper needs a Linux protection called seccomp. Where that is missing, NEXUS refuses the file instead of opening it without protection. The answer says that the converter is not available, for example `docconv-unavailable:platform`. On Windows, save the document as HTML or text first. The Windows, macOS and ARM rows come from reading the code. No archived run covers them.
+HTML and JSON go through NEXUS's own small converter, and Markdown and plain text are used as they are. On Linux the helper needs a protection called seccomp. On Windows it runs in an **AppContainer**, a closed box that Windows builds around one program. Where the protection is missing, NEXUS refuses the file instead of opening it without protection. The answer says that the converter is not available, for example `docconv-unavailable:platform`. On a Mac, save the document as HTML or text first. The Windows, macOS and ARM rows come from reading the code. No archived run covers them.
 
 ## What is on and what is off
 
@@ -39,7 +39,7 @@ HTML and JSON go through NEXUS's own small converter, and Markdown and plain tex
 |---|---|---|
 | HTML and JSON conversion in the runtime | On by default | Nothing to do |
 | Office, PDF and EPUB helper | Not in the default build | Build `nexus-docconv` with the feature `docconv` and put it next to `nexus-runtime`, or set `NEXUS_DOCCONV_BIN` to its full path |
-| OCR for scanned PDFs | On in the helper when Tesseract 5 is found in `/usr/bin` or `/usr/local/bin` | Install Tesseract, or name it in `NEXUS_TESSERACT_BIN`. `NEXUS_DOCCONV_OCR=off` turns OCR off, `NEXUS_DOCCONV_OCR_LANG` sets languages |
+| OCR for scanned PDFs | Linux only. On in the helper when Tesseract 5 is found in `/usr/bin` or `/usr/local/bin` | Install Tesseract, or name it in `NEXUS_TESSERACT_BIN`. `NEXUS_DOCCONV_OCR=off` turns OCR off, `NEXUS_DOCCONV_OCR_LANG` sets languages |
 | Native OCR for page pictures | Off until a model is there | Put a TrOCR model folder, with a name that starts with `trocr`, in the models folder. Then use `POST /v1/nexus/ocr` |
 | Front matter | Off by default | Add `--front-matter MODEL` to `nexus-docconv` |
 | Search by words in the runtime | On by default | `POST /v1/nexus/documents/ingest` adds a document, `GET /v1/nexus/documents/search` finds it |
@@ -72,11 +72,12 @@ All of these ran in a Linux cloud container.
 - **Conversion:** on 11 self-written test files, [the lowest share of words kept was 99.25 %](repo:HistoryTest/runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md). That run was only partly passed because a PDF table lost its shape. [The repeat after the fix passed](repo:HistoryTest/runs/2026-12-12_215601Z_docconv-recall_db12455/RUN.md).
 - **Scanned PDFs:** [128 self-made scans all converted](repo:HistoryTest/runs/2026-12-13_005900Z_docconv-ocr_94726d1/RUN.md). The middle result had about 1.3 to 1.7 % wrong characters. The average was worse, about 6 to 8 %.
 - **Native OCR:** [2 printed pages, all 5 lines found, one wrong letter](repo:HistoryTest/runs/2026-12-08_055800Z_unx-run14-ocr_d3751c1/RUN.md), at 16.6 and 8.9 seconds per page.
-- **Front matter:** with a 7B model on 48 new documents, [authors were right in 89.6 %](repo:HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a/RUN.md). The target was 90 %, so the run failed. The organisation was right in only 75 %. It took 59 seconds per document on 4 processor cores.
+- **Front matter:** with a 7B model on 48 new documents, authors were right in 89.6 % and the organisation in 91.7 %, at 93 seconds per document on 4 processor cores. The target for authors was 90 %, so this test failed. For one document there was no answer at all, because a safety filter wrongly blocked it. The test ran in two parts. A time limit stopped [the first part](repo:HistoryTest/runs/2026-12-22_161835Z_front-matter-nti152_8f76568/INVALID.md) after 40 documents, so its record is marked invalid. [The second part](repo:HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568/NOTES.md) kept those answers, asked the last 8 and holds the result. The rules were changed again after it and not measured since.
 - **Notebook:** four question sets with the same 7B model gave [16 of 20](repo:HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01/RUN.md), [13 of 20](repo:HistoryTest/runs/2026-12-20_133829Z_notebook-nti114_df722ba/RUN.md), [20 of 24](repo:HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083/RUN.md) and, after better ranking, [23 of 24](repo:HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9/RUN.md) right answers. The target was 90 %, so the first three sets failed. In the last run all 4 questions without an answer in the sources were refused. One normal question was wrongly blocked by a safety filter, so that run counts as partial.
 
 :::secure How it is kept safe
-- The parser runs in its own process with an empty environment, a memory limit and a time limit. It first receives the document. Then it gives up every system call it does not need, so it can no longer open a file, start a program or use the network, and only then does it parse (CWE-250, NIST `SC-39`). A test program [tried 81 such calls inside each helper](doc:docs/files/helper-sandbox-calls.md).
+- The parser runs in its own process with a memory limit and a time limit. It gets an empty environment, on Windows a few fixed values. On Linux it first receives the document. Then it gives up every system call it does not need, so it can no longer open a file, start a program or use the network, and only then does it parse (CWE-250, NIST `SC-39`). A test program [tried 81 such calls inside each helper](doc:docs/files/helper-sandbox-calls.md).
+- On Windows the AppContainer gives the parser no network and no access to your own folders, and it cannot start another program. A helper that finds itself outside such a box refuses the file.
 - Tesseract runs in a second, weaker lock: it has no network and cannot change files, but it can still read them.
 - A helper that is not locked in is refused, never used anyway (CWE-636).
 - Input and output sizes are capped (CWE-400), and control characters are removed from the text (CWE-150, CWE-117).
@@ -85,7 +86,7 @@ All of these ran in a Linux cloud container.
 :::
 
 :::honest What does not work yet
-- No isolated conversion on Windows or macOS, and the helper is not part of the installers. You build it yourself.
+- No isolated conversion on macOS or on Linux with an ARM processor. The Windows version is in the source, but no archived run shows how it does on a real PC. The helper is not part of the installers. You build it yourself.
 - A citation means the facts of the sentence stand in the passage. It does not prove the passage is right. Numbers are compared as text, so a `5` also counts as found inside `150`.
 - For front matter NEXUS checks only that a name, title, organisation or date stands in the text. The role can still be wrong, and type and language are not checked. The model sees only the first 3,000 characters; the document rules that fill gaps also read the last 1,500.
 - Native OCR reads one column of printed text, up to 64 lines per page, and writes capitals. It does not read handwriting.
@@ -111,10 +112,10 @@ nexus-catdb --db notes.catdb teach --category reports --file report.pdf
 nexus-catdb --db notes.catdb notebook ask "What was the total cost?" --doc report.pdf --model MODEL
 ```
 
-All options are in the reference for [nexus-docconv](../reference/commands/nexus-docconv.html) and [nexus-catdb](../reference/commands/nexus-catdb.html).
+All options are in the reference for [nexus-docconv](../reference/commands/nexus-docconv.html) and [nexus-catdb](../reference/commands/nexus-catdb.html). For a list of free books, courses and data sets, see [free knowledge sources](open-knowledge.html).
 
 :::code Where it lives in the code
-- Conversion, limits and isolation: [doc_convert.rs](repo:crates/nexus-runtime/src/doc_convert.rs) and [isolation.rs](repo:crates/nexus-runtime/src/isolation.rs)
+- Conversion, limits and isolation: [doc_convert.rs](repo:crates/nexus-runtime/src/doc_convert.rs), [isolation.rs](repo:crates/nexus-runtime/src/isolation.rs) and, for Windows, [sandbox_windows.rs](repo:crates/nexus-runtime/src/sandbox_windows.rs)
 - Scanned PDFs: [doc_ocr.rs](repo:crates/nexus-runtime/src/doc_ocr.rs). Page pictures: [ocr.rs](repo:crates/nexus-runtime/src/ocr.rs)
 - Authors and roles: [front_matter.rs](repo:crates/nexus-runtime/src/front_matter.rs)
 - Notebook and citation check: [notebook.rs](repo:crates/nexus-catdb/src/notebook.rs). Desktop card: [NotebookView.tsx](repo:claude-ui/src/components/NotebookView.tsx)

@@ -33,4 +33,36 @@ crates/nexus-p2p-core/** text eol=lf
 # (found by the Windows installer build, 2026-12-13). -text = stored and checked out byte for byte.
 third_party/fast-anything/** -text
 third_party/agency-agents/** -text
+
+# Files that are compiled into a program and whose exact bytes count (docs/files/gitattributes.md). rustc does not
+# change the line endings of include_str! and include_bytes! files, so a Windows checkout with core.autocrlf=true
+# built CRLF into the program: the pinned SHA-256 of the model shelf no longer matched and the shelf was empty, and
+# the frozen settings dictionaries gave other share codes (found by the Windows test run, 2026-12-26).
+# SECURITY: the pins are an integrity check (NIST SI-7), so the bytes must be the reviewed ones on every system.
+claude-rust/core/model-shelf/*.json text eol=lf
+claude-rust/core/src/settings_dict/*.txt text eol=lf
+# The Lean check script: its SHA-256 is written into every proof result (claude-rust/core/src/lean_check.rs).
+claude-rust/core/src/lean/*.lean text eol=lf
+# Digests that are written into records and compared between computers: the fingerprint code hashes its own source,
+# and the rule pack is hashed as text (crates/nexus-detect/src/{fingerprint,rules}.rs).
+crates/nexus-detect/src/fingerprint.rs text eol=lf
+registry/unx-rules-v1.json text eol=lf
+# Imported catalogs: registry/catalog/manifest.json holds the SHA-256 and size of the files next to it.
+registry/catalog/** text eol=lf
+# Project memory snapshot: manifest.json holds the SHA-256 of every file (`scripts/sync_project_memory.py check`).
+docs/project-memory/** text eol=lf
+
+# Text files that a test compares byte for byte with what the program writes.
+crates/nexus-sheet/examples/bench.* text eol=lf
+crates/nexus-embodb/testdata/** text eol=lf
+crates/nexus-bench/tests/data/** text eol=lf
 crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf
+
+# Test inputs that are kept byte for byte (-text): prompt texts compared by the token, documents with a SHA-256 and
+# size list, a PDF and an RTF that git takes for text although a changed byte moves their offsets, study texts, and
+# fuzz seeds (one of them is stored with CRLF on purpose, so eol=lf would be wrong here).
+crates/nexus-runtime/tests/golden/** -text
+crates/nexus-runtime/tests/fixtures/** -text
+crates/nexus-airlock/tests/fixtures/** -text
+fuzz/corpus/** -text
+tests/fixtures/** -text

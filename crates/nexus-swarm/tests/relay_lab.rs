@@ -279,6 +279,8 @@ async fn relay_only_manager_with(
 ) -> SwarmManager {
     let s = SwarmSettings {
         enabled: true,
+        // The lab uploads slices, which is off by default.
+        seed: true,
         share_nxu,
         consent_version: CONSENT_VERSION,
         lan_listen: false,

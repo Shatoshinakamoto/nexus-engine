@@ -68,7 +68,7 @@ workspace. OSV check 2026-12-07: no advisories for `sha2` 0.10.x.
 ## 7. Troubleshooting
 - `kernel self-test failed on this machine`: even the scalar kernels gave wrong answers. Check the CPU
   and memory (memory test) before trusting any output on this machine.
-- Log line `CAP-436 mount probe: kernels [...] returned wrong known answers`: the process now runs
+- Log line `[nexus-kernels] self-test before a model is mounted: kernels [...] returned wrong known answers`: the process now runs
   slower scalar kernels; restart after fixing the cause.
 
 ## 8. Test evidence
