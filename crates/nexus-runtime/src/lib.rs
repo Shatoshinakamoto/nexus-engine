@@ -774,6 +774,17 @@ pub fn matvec_threads() -> usize {
     if SERIAL_MATVEC.with(|c| c.get()) {
         return 1;
     }
+    configured_matvec_threads()
+}
+
+/// The thread count of this process ([`matvec_threads`] without the per-thread [`SerialMatvecGuard`]).
+///
+/// The worker pools are built once, by whichever thread needs them first, and keep their size for the life of the
+/// process. They must therefore use this value: BML-13 found that the first caller was a guarded expert thread, so
+/// the rayon pool got ONE worker, and every expert of a mixture-of-experts prompt then waited in that one queue.
+///
+/// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); never changes the numbers computed.
+pub(crate) fn configured_matvec_threads() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
         let default = std::thread::available_parallelism()

@@ -6583,49 +6583,15 @@ impl NexusEngine {
             Ok(members.iter().copied().zip(d).collect())
         };
         // Experts are independent: several run at once (RCR-14 pattern); each expert's matvecs stay on its thread.
+        // Largest groups first: with the shared task counter of `run_claimed` that keeps the load even (BML-13).
         let mut work: Vec<(usize, &[usize])> =
             groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
         work.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(&b.0)));
-        let workers = crate::matvec_threads().min(work.len()).max(1);
-        let per_expert: Vec<(usize, Vec<(usize, Vec<f32>)>)> = if workers > 1 {
-            let run = &run_expert;
-            let work = &work;
-            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> =
-                std::thread::scope(|sc| {
-                    // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
-                    let handles: Vec<_> = (0..workers)
-                        .map(|w| {
-                            sc.spawn(move || {
-                                let _serial = crate::SerialMatvecGuard::enter();
-                                work.iter()
-                                    .skip(w)
-                                    .step_by(workers)
-                                    .map(|&(e, m)| run(e, m).map(|o| (e, o)))
-                                    .collect::<Result<Vec<_>>>()
-                            })
-                        })
-                        .collect();
-                    handles
-                        .into_iter()
-                        .map(|hd| {
-                            hd.join().unwrap_or_else(|_| {
-                                Err(RuntimeError::InvalidInput(
-                                    "an expert worker thread failed".into(),
-                                ))
-                            })
-                        })
-                        .collect()
-                });
-            let mut all = Vec::with_capacity(work.len());
-            for p in parts {
-                all.extend(p?);
-            }
-            all
-        } else {
-            work.iter()
-                .map(|&(e, m)| run_expert(e, m).map(|o| (e, o)))
-                .collect::<Result<Vec<_>>>()?
-        };
+        // SECURITY: at most `matvec_threads()` pool threads, all done before this returns (CWE-400, CWE-362).
+        let per_expert = crate::matvec_pool::run_claimed(work.len(), |k| {
+            let (e, members) = work[k];
+            run_expert(e, members).map(|o| (e, o))
+        })?;
         let mut outputs: Vec<std::collections::HashMap<usize, Vec<f32>>> =
             (0..n).map(|_| Default::default()).collect();
         for (e, outs) in per_expert {
@@ -6806,50 +6772,16 @@ impl NexusEngine {
         // stay on its thread). Small expert matrices are below the row-sharding threshold, so without this one core
         // did all expert work while the others idled. Every expert's arithmetic is unchanged and outputs are summed
         // in routing order below, so the result is bit-identical to the serial loop.
+        // BML-13: they run on the persistent pool, largest group first, and a thread takes the next expert when it is
+        // done with one. Fresh threads with a fixed share of the experts left cores idle at the end of every layer.
         let mut work: Vec<(usize, &[usize])> =
             groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
-        // Largest groups first, dealt round-robin, for an even load.
         work.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(&b.0)));
-        let workers = crate::matvec_threads().min(work.len()).max(1);
-        let per_expert: Vec<(usize, Vec<(usize, Vec<f32>)>)> = if workers > 1 {
-            let run = &run_expert;
-            let work = &work;
-            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> =
-                std::thread::scope(|sc| {
-                    // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
-                    let handles: Vec<_> = (0..workers)
-                        .map(|w| {
-                            sc.spawn(move || {
-                                let _serial = crate::SerialMatvecGuard::enter();
-                                work.iter()
-                                    .skip(w)
-                                    .step_by(workers)
-                                    .map(|&(e, m)| run(e, m).map(|o| (e, o)))
-                                    .collect::<Result<Vec<_>>>()
-                            })
-                        })
-                        .collect();
-                    handles
-                        .into_iter()
-                        .map(|h| {
-                            h.join().unwrap_or_else(|_| {
-                                Err(RuntimeError::InvalidInput(
-                                    "an expert worker thread failed".into(),
-                                ))
-                            })
-                        })
-                        .collect()
-                });
-            let mut all = Vec::with_capacity(work.len());
-            for p in parts {
-                all.extend(p?);
-            }
-            all
-        } else {
-            work.iter()
-                .map(|&(e, m)| run_expert(e, m).map(|o| (e, o)))
-                .collect::<Result<Vec<_>>>()?
-        };
+        // SECURITY: at most `matvec_threads()` pool threads, all done before this returns (CWE-400, CWE-362).
+        let per_expert = crate::matvec_pool::run_claimed(work.len(), |k| {
+            let (e, members) = work[k];
+            run_expert(e, members).map(|o| (e, o))
+        })?;
         for (e, outs) in per_expert {
             for (i, d) in outs {
                 let st = &mut *states[items[i].state];

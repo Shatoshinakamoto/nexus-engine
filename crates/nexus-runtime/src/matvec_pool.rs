@@ -19,6 +19,7 @@
 // =============================================================================
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
 use crate::{Result, RuntimeError};
@@ -77,8 +78,9 @@ pub fn pool_enabled() -> bool {
 fn pool() -> Option<&'static rayon::ThreadPool> {
     static POOL: OnceLock<Option<rayon::ThreadPool>> = OnceLock::new();
     POOL.get_or_init(|| {
-        // SECURITY: bounded worker count (CWE-400); named threads for diagnostics.
-        let n = crate::matvec_threads().clamp(1, crate::MATVEC_MAX_THREADS);
+        // SECURITY: bounded worker count (CWE-400); named threads for diagnostics. The process-wide count, not
+        // `matvec_threads()`: that one answers 1 on a guarded thread, and this pool is built only once (BML-13).
+        let n = crate::configured_matvec_threads().clamp(1, crate::MATVEC_MAX_THREADS);
         rayon::ThreadPoolBuilder::new()
             .num_threads(n)
             .thread_name(|i| format!("nexus-matvec-{i}"))
@@ -131,18 +133,89 @@ where
     run_shards_with(items, job, true)
 }
 
+/// BML-13: runs `task(0)` to `task(tasks - 1)` on up to [`crate::matvec_threads`] threads of the pool and returns the
+/// results in task order. A thread takes the next open task as soon as it has finished one, so tasks of very different
+/// size (the experts of a prompt block serve between 1 and 64 tokens each) keep every core busy until the end; hand in
+/// the largest tasks first. The matvecs inside a task stay on its thread ([`crate::SerialMatvecGuard`]). With one
+/// thread or one task everything runs in order on the calling thread, and its matvecs may use the pool themselves.
+///
+/// Which thread runs a task never changes what the task computes, so results do not depend on the thread count.
+///
+/// # Errors
+/// The first error by worker order; after an error no new task is started. A panic becomes the usual shard error.
+///
+/// # Security
+/// At most [`crate::MATVEC_MAX_THREADS`] workers, all finished before this returns (CWE-400); every task has its own
+/// result slot (CWE-362); a panicking task is an error, never a missing result (CWE-248, CWE-252).
+pub(crate) fn run_claimed<R, F>(tasks: usize, task: F) -> Result<Vec<R>>
+where
+    R: Send,
+    F: Fn(usize) -> Result<R> + Sync,
+{
+    let workers = crate::matvec_threads().min(tasks);
+    if workers <= 1 {
+        return (0..tasks)
+            .map(|i| {
+                // SECURITY: the same rule as on the pool: a panicking task is an error, it never unwinds (CWE-248).
+                catch_unwind(AssertUnwindSafe(|| task(i))).unwrap_or_else(|_| {
+                    Err(RuntimeError::Format("matvec shard thread panicked".into()))
+                })
+            })
+            .collect();
+    }
+    let next = AtomicUsize::new(0);
+    let slots: Vec<std::sync::Mutex<Option<R>>> =
+        (0..tasks).map(|_| std::sync::Mutex::new(None)).collect();
+    let worker = |_: usize| -> Result<()> {
+        let _serial = crate::SerialMatvecGuard::enter();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            // SECURITY: the counter runs past `tasks` by design; only indices below it are ever used (CWE-129).
+            let Some(slot) = slots.get(i) else {
+                return Ok(());
+            };
+            match task(i) {
+                Ok(r) => {
+                    if let Ok(mut g) = slot.lock() {
+                        *g = Some(r);
+                    }
+                }
+                Err(e) => {
+                    // Fail fast: the other workers find no open task any more.
+                    next.store(tasks, Ordering::Relaxed);
+                    return Err(e);
+                }
+            }
+        }
+    };
+    run_shards((0..workers).collect(), worker)?;
+    slots
+        .into_iter()
+        .map(|s| {
+            // SECURITY: a task without a result is an error, not a gap in the output (CWE-252).
+            s.into_inner()
+                .ok()
+                .flatten()
+                .ok_or_else(|| RuntimeError::Format("a pool task ended without a result".into()))
+        })
+        .collect()
+}
+
 fn run_shards_with<T, F>(items: Vec<T>, job: F, inline_fallback: bool) -> Result<()>
 where
     T: Send,
     F: Fn(T) -> Result<()> + Sync,
 {
-    if inline_fallback && (!spinning() || items.len() <= 1) {
+    // BML-13: one item gains nothing from another thread, so it runs right here. Before, a single item was handed to
+    // the rayon pool while its caller slept: a wake-up of 50 to 100 us per small matrix, and all expert threads of a
+    // batched mixture-of-experts step waited in one queue, so that step used one core.
+    if items.len() <= 1 || (inline_fallback && !spinning()) {
         return run_inline(items, &job);
     }
     let panic_err = || RuntimeError::Format("matvec shard thread panicked".into());
     // LAT-5: the spinning pool first when selected; `None` (busy with another caller, nested, or not startable)
     // falls through to the rayon pool below with the items untouched.
-    if spinning() && items.len() > 1 {
+    if spinning() {
         let n = items.len();
         let slots: Vec<std::sync::Mutex<Option<T>>> = items
             .into_iter()
@@ -161,9 +234,9 @@ where
             }
         };
         let ran = if pool_kind() == PoolKind::Epoch {
-            crate::spin_pool_epoch::dispatch(crate::matvec_threads(), n, &run)
+            crate::spin_pool_epoch::dispatch(crate::configured_matvec_threads(), n, &run)
         } else {
-            crate::spin_pool::dispatch(crate::matvec_threads(), n, &run)
+            crate::spin_pool::dispatch(crate::configured_matvec_threads(), n, &run)
         };
         if ran.is_some() {
             return results.into_iter().try_for_each(|m| {
@@ -289,6 +362,61 @@ mod tests {
             }
             Ok(())
         });
+        assert!(matches!(r, Err(RuntimeError::Format(m)) if m.contains("panicked")));
+    }
+
+    /// BML-13: tasks of very different length still come back in task order, each run exactly once, and a matvec
+    /// inside a task does not split again when several tasks run at once.
+    #[test]
+    fn claimed_tasks_return_in_order_and_keep_their_matvecs_on_one_thread() {
+        let threads = crate::matvec_threads();
+        for tasks in [0usize, 1, 2, 3, 17, 64] {
+            let runs = AtomicUsize::new(0);
+            let out = run_claimed(tasks, |i| {
+                runs.fetch_add(1, Ordering::Relaxed);
+                if i % 5 == 0 {
+                    std::thread::sleep(std::time::Duration::from_micros(300));
+                }
+                Ok((i, crate::matvec_threads()))
+            })
+            .unwrap();
+            assert_eq!(runs.load(Ordering::Relaxed), tasks);
+            assert_eq!(out.len(), tasks);
+            for (k, &(i, inner)) in out.iter().enumerate() {
+                assert_eq!(k, i, "results must be in task order");
+                // One task (or one thread) runs on the caller, whose matvecs may still use the pool.
+                let expected = if tasks > 1 && threads > 1 { 1 } else { threads };
+                assert_eq!(inner, expected, "{tasks} tasks, {threads} threads");
+            }
+        }
+        // The guard of the workers is gone again on the calling thread.
+        assert_eq!(crate::matvec_threads(), threads);
+    }
+
+    /// BML-13: an error or a panic in one task is reported, never a gap in the results, and stops the rest early.
+    #[test]
+    fn a_failing_claimed_task_is_an_error_and_starts_no_further_tasks() {
+        let runs = AtomicUsize::new(0);
+        let r: Result<Vec<usize>> = run_claimed(10_000, |i| {
+            runs.fetch_add(1, Ordering::Relaxed);
+            if i == 3 {
+                return Err(RuntimeError::Format("bad task".into()));
+            }
+            std::thread::sleep(std::time::Duration::from_micros(50));
+            Ok(i)
+        });
+        assert!(matches!(r, Err(RuntimeError::Format(m)) if m.contains("bad task")));
+        assert!(
+            runs.load(Ordering::Relaxed) < 10_000,
+            "the other workers must stop claiming tasks"
+        );
+        let r: Result<Vec<usize>> = run_claimed(8, |i| {
+            if i == 5 {
+                panic!("task panic in test");
+            }
+            Ok(i)
+        });
+        // SECURITY: a panicking task becomes an error of the request (CWE-248), whatever the thread count.
         assert!(matches!(r, Err(RuntimeError::Format(m)) if m.contains("panicked")));
     }
 
