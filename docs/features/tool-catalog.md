@@ -52,6 +52,7 @@ proprietary text), `several-licences` (dual or mixed text: fail closed), `not-fe
 | Hostile text (bidi, control characters, huge lines) | `clean()` strips control and bidi characters, caps lengths; badges dropped | CWE-116, CWE-400 |
 | YAML deserialisation attacks | line-based subset reader: no anchors, aliases, tags or object construction | CWE-502 |
 | SSRF / path traversal in the fetcher | fixed host only, final URL re-checked, owner/repo allow-list before use in URLs and file names | CWE-918, CWE-22 |
+| An old or changed copy replaces the catalog | every copy has a day and a checksum; `update` refuses an older one; the day is always shown | CWE-1328, CWE-354 |
 | Catalog tampering | `registry/catalog/manifest.json` pins SHA-256 of each file and the list commits | NIST SI-7 |
 
 ## 4. How to use it

@@ -8,8 +8,10 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PROVIDERS_CURATED, PROVIDERS_MORE } from "../src/lib/providerCatalog";
-import { matchPreset } from "../src/components/ProviderCatalog";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PROVIDERS_AS_OF, PROVIDERS_CURATED, PROVIDERS_MORE } from "../src/lib/providerCatalog";
+import { ProviderCatalog, matchPreset } from "../src/components/ProviderCatalog";
 
 const all = [...PROVIDERS_CURATED, ...PROVIDERS_MORE];
 
@@ -30,6 +32,11 @@ describe("provider catalog", () => {
       assert.match(p.name, /^[\w .&()+/,'-]{1,48}$/);
       if (p.keyName) assert.match(p.keyName, /^[A-Za-z0-9_.-]{1,64}$/);
     }
+  });
+  it("shows the day the list was taken (OMS-E9)", () => {
+    assert.match(PROVIDERS_AS_OF, /^20\d\d-\d\d-\d\d$/);
+    const html = renderToStaticMarkup(createElement(ProviderCatalog, { keyNames: [], onPick: () => {}, onPickLocal: () => {}, onClose: () => {} }));
+    assert.ok(html.includes(`as of ${PROVIDERS_AS_OF}`));
   });
   it("lists the 9router API-key providers", () => {
     const ids = new Set(PROVIDERS_CURATED.map((p) => p.id));

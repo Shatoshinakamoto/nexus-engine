@@ -1,0 +1,61 @@
+# Explain outline
+
+Changed code symbols: 2 (6 changed lines); tests changed: 1.
+
+| Mark | Symbols | Changed lines | Meaning |
+|---|---:|---:|---|
+| checked | 1 | 5 | a test names it (read the test) |
+| reached | 0 | 0 | no test names it, but a checked symbol uses it (tests run it indirectly) |
+| assumed | 0 | 0 | explained (doc comment, commit message or docs) but no test names it |
+| unexplained | 1 | 1 | neither: review these first |
+
+Files are ordered so that a file comes after the changed code it uses.
+
+## `src/cart.py`
+
+| Mark | Kind | Symbol | Lines | Uses | Named by test |
+|---|---|---|---:|---|---|
+| checked | def | `src/cart.py:total` (L4-8) | 5 |  | tests/test_cart.py:test_total |
+| unexplained | def | `src/cart.py:lines` (L11-12) | 1 |  |  |
+
+## Other changed files
+
+| File | Kind | Lines |
+|---|---|---:|
+| `tests/test_cart.py` | file-level lines | 3 |
+
+## The change itself
+
+<details><summary>src/cart.py (changed, +6 -4)</summary>
+
+```diff
+@@ -4,3 +4,5 @@
+-def total(prices):
+-    """Sum of the prices."""
+-    return sum(prices)
++def total(prices, discount=0):
++    """Sum of the prices after a discount in percent."""
++    if not 0 <= discount <= 100:
++        raise ValueError("discount must be 0 to 100")
++    return sum(prices) * (100 - discount) / 100
+@@ -10 +12 @@ def lines(prices):
+-    return [f"{p:.2f}" for p in prices]
++    return [f"{p:.3f}" for p in prices]
+```
+
+</details>
+
+<details><summary>tests/test_cart.py (added, +6 -0)</summary>
+
+```diff
+@@ -0,0 +1,6 @@
++from src.cart import total
++
++
++def test_total():
++    assert total([1, 2]) == 3
++    assert total([10], 50) == 5
+```
+
+</details>
+

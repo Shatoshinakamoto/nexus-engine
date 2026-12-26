@@ -1,0 +1,49 @@
+// How fast a model decodes on one computer, predicted from its size alone (rows OMS-E5, RTM-1 to RTM-3).
+// Raw numbers: HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/results/fit_results.json (4 vCPU cloud VM).
+// Your own computer: put its bandwidth in Bandwidth (`nexus-fit --hardware`), your runs in Run1 and Run2, then
+// `nexus-sheet print docs/sheets/fit-predictor.nxs`.
+const Bandwidth = 35.73GB/s
+// Stated uncertainty of a prediction, as a factor: the measured speed lies within prediction / Factor and
+// prediction * Factor. Set from the widest miss of the runs below (the F16 file, 2.9 times), so it describes this
+// computer; it is not a promise for another one.
+const Factor = 3
+
+sheet Models
+
+Model     : Text
+Active    : Number B/tok
+Run1      : Number tok/s
+Run2      : Number tok/s
+Roofline  : Number tok/s
+Measured  : Number tok/s
+Efficiency : Number %
+Predicted : Number tok/s
+
+| Model | Active | Run1 | Run2 | Roofline | Measured | Efficiency | Predicted | Within |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| granite-4.0-h-1b-Q8_0 | 1555351392 | 4.61 | 4.48 | * | * | * | * | * |
+| granite-4.0-h-tiny-Q4_K_M | 1571080032 | 3.7 | 3.87 | * | * | * | * | * |
+| Phi-4-mini-instruct-Q4_K_M | 4076363328 | 2.24 | 2.3 | * | * | * | * | * |
+| qwen2.5-0.5b-instruct-q4_k_m | 525120952 | 14.01 | 15.09 | * | * | * | * | * |
+| qwen2.5-0.5b-instruct-q8_0 | 525120952 | 14.9 | 14.07 | * | * | * | * | * |
+| Qwen3.5-0.8B-Q8_0 | 822630720 | 9.24 | 9.62 | * | * | * | * | * |
+| SmolLM2-135M-Instruct-Q4_K_M | 143026020 | 28.88 | 31.53 | * | * | * | * | * |
+| SmolLM2-135M-Instruct-Q8_0 | 143026020 | 33.81 | 33.5 | * | * | * | * | * |
+| SmolLM2-135M-Instruct-f16 | 269101440 | 8.73 | 8.45 | * | * | * | * | * |
+
+// Every generated token reads the active weights and the KV cache once.
+// Two decimals are kept: the runs themselves differ by several percent.
+Roofline   := round(Bandwidth / Active, 2)
+Measured   := (Run1 + Run2) / 2
+Efficiency := round(Measured / Roofline, 3)
+// One efficiency for the whole computer: the mean of the other models, so no model predicts itself.
+Predicted  := round(Roofline * (Models.Efficiency.sum() - Efficiency) / (Models.Efficiency.count() - 1), 2)
+Within     := Measured <= Predicted * Factor and Measured >= Predicted / Factor
+
+sheet Result
+
+| Label | Value |
+| --- | --- |
+| Efficiency of this computer | = Models.Efficiency.estimate() |
+| Models inside the stated uncertainty | = Models.Within.trues() |
+| Models measured | = Models.Within.count() |

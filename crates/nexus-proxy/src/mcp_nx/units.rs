@@ -16,10 +16,11 @@
 //   - CWE-20 / CWE-1284 (improper quantity validation): allow-listed units only,
 //     finite numbers only, range checks per dimension.
 //   - CWE-400: recursion depth cap; suffix strings capped at 64 bytes.
-// Dependencies: serde_json.
+// Dependencies: serde_json; nexus-sheet (the shared unit table with exact factors).
 // =============================================================================
 
 use super::{McpNxError, Result};
+use nexus_sheet::{units, BigRational, ToPrimitive};
 use serde_json::{Map, Value};
 
 /// Physical dimension of a unit.
@@ -33,28 +34,30 @@ pub enum Dim {
     Line,
 }
 
-/// Looks up a unit: (dimension, factor to the base unit, offset for line bases).
-/// Base units: seconds, bytes, 0-indexed line.
-pub fn unit(name: &str) -> Option<(Dim, f64)> {
-    Some(match name {
-        "ns" => (Dim::Time, 1e-9),
-        "us" => (Dim::Time, 1e-6),
-        "ms" => (Dim::Time, 1e-3),
-        "s" => (Dim::Time, 1.0),
-        "min" => (Dim::Time, 60.0),
-        "h" => (Dim::Time, 3600.0),
-        "B" | "bytes" => (Dim::Bytes, 1.0),
-        "KB" => (Dim::Bytes, 1e3),
-        "MB" => (Dim::Bytes, 1e6),
-        "GB" => (Dim::Bytes, 1e9),
-        "KiB" => (Dim::Bytes, 1024.0),
-        "MiB" => (Dim::Bytes, 1_048_576.0),
-        "GiB" => (Dim::Bytes, 1_073_741_824.0),
-        // Line offsets: value_base = value - offset (factor holds the offset here).
-        "line_0_indexed" => (Dim::Line, 0.0),
-        "line_1_indexed" => (Dim::Line, 1.0),
+/// Looks up a unit: (dimension, exact factor to the base unit, or the offset for line bases).
+/// Base units: seconds, bytes, 0-indexed line. Times and sizes come from the one table every NEXUS part uses
+/// (`nexus_sheet::units`, OMS-E4), so a unit can't mean two things in two places.
+///
+/// SECURITY: one allow-listed atom only (CWE-1284): rates, products, tokens and `%` are not tool units.
+pub fn unit(name: &str) -> Option<(Dim, BigRational)> {
+    let whole = |n: i64| BigRational::from_integer(n.into());
+    match name {
+        // Line offsets: value_base = value - offset (the second field holds the offset here).
+        "line_0_indexed" => return Some((Dim::Line, whole(0))),
+        "line_1_indexed" => return Some((Dim::Line, whole(1))),
+        "bytes" => return Some((Dim::Bytes, whole(1))),
+        _ => {}
+    }
+    if !name.chars().all(units::is_unit_char) {
+        return None;
+    }
+    let u = units::parse(name).ok()?;
+    let dim = match u.dim.0 {
+        [1, 0, 0] => Dim::Time,
+        [0, 1, 0] => Dim::Bytes,
         _ => return None,
-    })
+    };
+    Some((dim, u.factor))
 }
 
 fn convert(v: f64, from: &str, to: &str, field: &str) -> Result<f64> {
@@ -67,11 +70,16 @@ fn convert(v: f64, from: &str, to: &str, field: &str) -> Result<f64> {
             "{field}: unit {from} is not a {to} quantity"
         )));
     }
-    Ok(match df {
+    // Exact in between, so 0.1 s is 100 ms and not 100.00000000000001.
+    let v = BigRational::from_float(v)
+        .ok_or_else(|| McpNxError::Invalid(format!("{field}: not a finite number")))?;
+    let out = match df {
         // Line: base = v - offset_from; out = base + offset_to.
         Dim::Line => v - ff + ft,
         _ => v * ff / ft,
-    })
+    };
+    out.to_f64()
+        .ok_or_else(|| McpNxError::Limit(format!("{field}: value too large")))
 }
 
 fn parse_suffixed(s: &str) -> Option<(f64, String)> {
@@ -92,6 +100,7 @@ fn check_range(v: f64, declared: &str, field: &str) -> Result<()> {
     }
     let (d, off) = unit(declared)
         .ok_or_else(|| McpNxError::Invalid(format!("{field}: schema declares an unknown unit")))?;
+    let off = off.to_f64().unwrap_or(0.0);
     match d {
         Dim::Line if v < off || v.fract() != 0.0 => Err(McpNxError::Refused(format!(
             "{field}: line must be a whole number >= {off}"

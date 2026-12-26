@@ -34,8 +34,8 @@ No key holds a secret.
 |---|---|---|
 | `NEXUS_GROWTH_LIMITS` | path | Policy file location. |
 | `NEXUS_GROWTH_MAX_PARAMS_B` | billions | Overrides `max_parameters`; `none` or `0` clears it. |
-| `NEXUS_GROWTH_MAX_STORAGE_GIB` | GiB | Overrides `max_storage_bytes`; `none` or `0` clears it. |
-| `NEXUS_GROWTH_MIN_FREE_GIB` | GiB | Overrides `min_free_disk_bytes`. |
+| `NEXUS_GROWTH_MAX_STORAGE_GIB` | GiB, or a size with its unit such as `2TiB` | Overrides `max_storage_bytes`; `none` or `0` clears it. |
+| `NEXUS_GROWTH_MIN_FREE_GIB` | GiB, or a size with its unit | Overrides `min_free_disk_bytes`. |
 
 A malformed value is an error, never ignored.
 

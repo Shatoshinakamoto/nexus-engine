@@ -10,6 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { DEMO_SHEET, mockSheetsCalc } from "./mockSheets";
 import { mockRosterGet } from "./mockRoster";
 import { createMediaRulesDemo } from "./mockMediaRules";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
@@ -146,6 +147,7 @@ const demoWorkspace = {
     ["README.md", "# Demo project\n\nA tiny project used by the NEXUS Desktop preview.\n"],
     ["src/main.py", "def greet(name):\n    # TODO: say more\n    return f\"Hello, {name}\"\n\nprint(greet(\"NEXUS\"))\n"],
     ["src/config.toml", "[app]\nname = \"demo\"\nport = 8080\n"],
+    ["bench/runs.nxs", DEMO_SHEET],
   ]),
 };
 /**
@@ -2237,6 +2239,11 @@ export function createMockBridge(): Bridge {
       },
       async act(id, projectId, action, payload) {
         return delay(mockDocsAct(id, projectId, action, payload ?? {}));
+      },
+    },
+    sheets: {
+      async calc(text, edit) {
+        return delay(mockSheetsCalc(text, edit));
       },
     },
     quality: {

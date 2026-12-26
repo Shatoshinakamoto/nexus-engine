@@ -89,8 +89,8 @@ variables in this version.
 | `NEXUS_RETRIEVAL_SETTINGS_FILE` | `nexus-runtime sweep`, `retrieval-settings`, runtime server at start | unset (per-user `retrieval-settings.json`) | retrieval settings file ([`retrieval-settings.md`](retrieval-settings.md)) | regular file only, 64 KiB max, unknown keys refused; a broken file blocks sweeps (fail closed) |
 | `NEXUS_GROWTH_LIMITS` | `nexus-runtime grow`, `growth-limits`, runtime server at start | unset (per-user `growth-limits.json`) | growth limits policy file ([`growth-limits.md`](growth-limits.md)) | regular file only, 64 KiB max, unknown keys refused; a broken file blocks growth (fail closed) |
 | `NEXUS_GROWTH_MAX_PARAMS_B` | same | unset | parameter cap in billions; `none`/`0` clears | malformed values are errors (CWE-20) |
-| `NEXUS_GROWTH_MAX_STORAGE_GIB` | same | unset | storage cap in GiB; `none`/`0` clears | CWE-400 |
-| `NEXUS_GROWTH_MIN_FREE_GIB` | same | unset (10 GiB) | free space to keep on the output drive | `0` removes the disk-full guard |
+| `NEXUS_GROWTH_MAX_STORAGE_GIB` | same | unset | storage cap in GiB, or with a unit (`2TiB`); `none`/`0` clears | CWE-400 |
+| `NEXUS_GROWTH_MIN_FREE_GIB` | same | unset (10 GiB) | free space to keep on the output drive, in GiB or with a unit | `0` removes the disk-full guard |
 
 ## Added 2026-11-30 (passive training)
 
@@ -301,3 +301,22 @@ in the [feature page](../features/community-sharing-hub.md), sections 4a and 6.
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
 | `NEXUS_CHILD_SAFETY_BROAD_SCREEN` | nexus-runtime, once at start (`MediaSafetyState::from_env`) | unset (broad screen **on**) | `off` (trimmed, any case) = the broad screen starts off; **anything else, including `0` or `false`, leaves it on** (fail safe) | Switches only the broad child-safety word screen (`ms-child-safety-broad-screen`), which still false-flags ordinary text. The always-on core (`ms-child-safety-block`: a clear minor word with a clear sexual word in one sentence) **cannot** be switched off by this or any other setting. Starting with it off writes one line with the disclaimer to the runtime log (NIST AU-2). The desktop card and `POST /v1/nexus/media/safeguards/toggle` change it while the runtime runs. Recommended: unset. [Feature page](../features/child-safety-broad-screen.md). |
+
+## Sizes and times with units
+
+Added 2026-12-26 (row OMS-E4). These settings take a bare number, as before, or a number with its unit. One table of
+units serves the runtime, the proxy and the sheets (`nexus_sheet::units`). A value of another kind (`8s` for a size,
+`5GiB` for a time), a rate, a negative number or a value outside the range is refused with a message that names the
+setting; it is never read as if it had the default unit (CWE-1284, NIST SI-10).
+
+| Variable | Bare number means | Example | A refused value |
+|---|---|---|---|
+| `NEXUS_RESIDENCY_BUDGET_MB` | MiB | `24GiB` | warning, no budget |
+| `NEXUS_DIRECT_MAX_RAM_MB` | MiB | `2GiB` | warning, setting ignored |
+| `NEXUS_EXPERT_TIER_MB` | MiB | `8GiB` | warning, tier off |
+| `NEXUS_PIN_MAX_BYTES` | bytes | `512MiB` | default (256 MiB) |
+| `NEXUS_GROWTH_MAX_STORAGE_GIB`, `NEXUS_GROWTH_MIN_FREE_GIB` | GiB | `2TiB`, `500MB` | error, growth stops |
+| `NEXUS_IDLE_SUSPEND_SECS` | seconds | `10min` | warning, default (60 s) |
+| `NEXUS_UPSTREAM_TIMEOUT_SECS` | seconds | `5min` | error, the proxy does not start |
+
+Units: `ns us ms s min h`, `B kB MB GB TB KiB MiB GiB TiB`. `MB` is 1,000,000 bytes and `MiB` is 1,048,576.

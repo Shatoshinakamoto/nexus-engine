@@ -208,9 +208,13 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/benchmark-record-swarm.md`](./features/benchmark-record-swarm.md) | Benchmark records between peers without a gateway (NBS-34): `share_bench`, request types 50/51, local routes, limits. |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1` and `nexus-bench-import-v1` record fields, the benchmark registry and weight profile files. |
 | [`docs/commands/nexus-bench.md`](./commands/nexus-bench.md) | `nexus-bench` CLI: registry, profiles, sign-result, sign-import, verify, score, cite. |
-| [`docs/features/nxs-sheets.md`](./features/nxs-sheets.md) | `.nxs` plain-text sheets (`crates/nexus-sheet`, OMS-E1): typed columns with units, column formulas, exact arithmetic, uncertainty, all errors at once. |
+| [`docs/features/nxs-sheets.md`](./features/nxs-sheets.md) | `.nxs` plain-text sheets (`crates/nexus-sheet`, OMS-E1..E10) and the Sheets panel: typed columns with units, column formulas, exact arithmetic, uncertainty, all errors at once. |
 | [`docs/files/nxs-sheet-format.md`](./files/nxs-sheet-format.md) | The `.nxs` sheet format spec (OMS-X1): lines, cells, units, uncertainty, formulas, limits. |
-| [`docs/commands/nexus-sheet.md`](./commands/nexus-sheet.md) | `nexus-sheet` CLI: lint, print, eval, `--exact`; the agent check loop. |
+| [`docs/commands/nexus-sheet.md`](./commands/nexus-sheet.md) | `nexus-sheet` CLI: lint, print, eval, render reports, `--exact`, `--concise`, `--json`; the agent check loop. |
+| [`docs/commands/cli-golden.md`](./commands/cli-golden.md) | `scripts/cli_golden.py`: golden outputs of `nexus-sheet print`, `nexus-bench block` and `nexus explain`; compare, regenerate (OMS-E7). |
+| [`docs/features/file-checkers.md`](./features/file-checkers.md) | Checkers for structured files: the `nexus` agent cannot finish while a file it wrote is broken; `nexus check` (OMS-E6). |
+| [`docs/files/checker-results.md`](./files/checker-results.md) | `nxs-checkers-v1`, the JSON of `nexus check --json`. |
+| [`docs/reports/fit-predictor-measured.md`](./reports/fit-predictor-measured.md) | Fit predictor against measured runs, calculated from [`docs/sheets/fit-predictor.nxs`](./sheets/fit-predictor.nxs) (OMS-E5). |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1`, `nexus-bench-import-v1` and `nexus-bench-pack-v1` fields, the benchmark registry, weight profiles, importer name map and pack licence list. |
 | [`docs/files/bench-review-trust.md`](./files/bench-review-trust.md) | `nexus-bench-review-trust-v1` (NBS-37): your own trusted reviewer keys and quorums for imported benchmark scores, the decision rule, risks. |
 | [`docs/commands/nbs-adapters.md`](./commands/nbs-adapters.md) | `scripts/bench/nbs_adapters.py`: benchmark adapters (NBS-4): pinned source fetch, items + pack spec, run on an endpoint, unsigned result record (GSM8K, MATH-500, BBH; IFEval items). |
@@ -525,7 +529,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | Document | One-Line Description |
 |---|---|
 | [`docs/commands/nexus-router9.md`](./commands/nexus-router9.md) | `nexus-router9`: stand-alone 9router-compatible endpoint (`--host`, `--port`, `--config`, `--print-default-config`). |
-| [`docs/commands/nexus-catalog.md`](./commands/nexus-catalog.md) | `nexus-catalog`: `import-selfhosted`, `import-markdown`, `search`, `stats` for the tool catalog; refresh steps. |
+| [`docs/commands/nexus-catalog.md`](./commands/nexus-catalog.md) | `nexus-catalog`: `import-selfhosted`, `import-markdown`, `search`, `stats`, `lists`, `update` for the tool catalog; refresh steps. |
 | [`docs/commands/nexus-settings.md`](./commands/nexus-settings.md) | `nexus-settings`: export, offline codes, share codes (folder or relay), import preview/apply, revoke, codec bench. |
 | [`docs/commands/nexus.md`](./commands/nexus.md) | `nexus`: terminal coding agent on local models (read, search, edit, approved commands; ask / auto-edit / plan modes; `--check`) (CLI-2, 2026-12-07). |
 | [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |

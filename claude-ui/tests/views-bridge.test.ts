@@ -395,6 +395,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.browse.stop(),
     bridge.docs.get("ws_0123456789abcdef"),
     bridge.docs.act("ws_0123456789abcdef", "pj_0123456789abcdef", "index"),
+    bridge.sheets.calc("sheet A\n"),
     bridge.quality.plan("ws_0123456789abcdef"),
     bridge.quality.findings("ws_0123456789abcdef"),
     bridge.quality.head("ws_0123456789abcdef"),

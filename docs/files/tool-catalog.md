@@ -17,6 +17,14 @@ by the "Run tool, router and client studies" thread for plan rows `NTI-22` and `
 Refused on purpose (recorded in `manifest.json`): `hesreallyhim/awesome-claude-code` (CC-BY-NC-ND-4.0, no derived
 works) and the glama.ai registry (API key and per-record attribution required). Both are linked, not imported.
 
+## Dates and updated copies
+
+`manifest.json` has the day the lists were taken (`generated`). The program compiles the lists and this day in. An
+updated copy lives in the cache folder (default `.nexus/catalog` in the home folder), written only by
+[`nexus-catalog update`](../commands/nexus-catalog.md): `<list>.jsonl` and a `manifest.json` with
+`{"lists": {"<list>": {"as_of": "YYYY-MM-DD", "sha256": "..."}}}`. A copy is used only when it is newer than the built-in
+list, its day is a real past day and its SHA-256 matches (CWE-354, NIST SI-7). Delete the folder to go back.
+
 ## Entry format
 
 One JSON object per line:

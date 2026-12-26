@@ -16,6 +16,7 @@ usage:
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench sheet PATH... --out FILE [--model KEY] [--target ID=N[,ID=N]] [--require-pq]
   nexus-bench cite FILE [--require-pq]
   nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                     [--readme FILE --out FILE] [--require-pq]
@@ -61,7 +62,7 @@ usage:
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
-Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
+Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
 take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
 [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
@@ -103,8 +104,9 @@ text.
 |---|---|---|---|---|
 | `--axis` | axis name | all | `registry` | Only benchmarks on this axis (`coding`, `math`, `perception`, ...) |
 | `--signature` | model type | all | `registry` | Only benchmarks that score this type (`t2t`, `it2t`, `t2i`, ...) |
+| `--target` | `ID=N[,ID=N]`, repeatable by comma | none | `sheet` | Adds a Targets sheet: for each benchmark id, whether the mean reaches N in the direction that is better for it |
 | `--key-dir` | folder | required | `sign-*`, `import`, `pack build` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it |
-| `--out` | file | required | `sign-*`, `block` with `--readme` | Where the signed record / filled README is written; never overwrites an existing file |
+| `--out` | file | required | `sign-*`, `sheet`, `block` with `--readme` | Where the signed record / sheet / filled README is written; never overwrites an existing file |
 | `--pq` | switch | off | `sign-*`, `import`, `pack build` | Adds an ML-DSA-65 signature (hybrid, FIPS 204) |
 | `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | every command that reads signed files (see the synopsis) | Refuse records without the ML-DSA-65 signature. Not the same as `--pq`, which signs: each is refused where only the other has a meaning |
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
@@ -502,4 +504,18 @@ nexus-bench judge commit --rubric answer-correctness-v1 --judge-model JUDGE_CID 
 nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json --candidate MODEL_CID \
   --candidate-family llama3 --key-dir ~/.config/nexus/bench --out item-1.reveal.json
 nexus-bench judge calibrate cal/ --gold cal/gold.jsonl
+```
+
+## `sheet`: results that anyone can recalculate
+
+`nexus-bench sheet PATH... --out FILE.nxs [--model KEY] [--target ID=N]` (row OMS-E2) verifies the records like `score` does and
+writes their raw values as an [`.nxs` sheet](../files/nxs-sheet-format.md): one table per model and benchmark with each
+run, a Summary with mean and standard error (`mean(se)` with `nexus-sheet print --concise`), the targets, and imported
+scores with the day they were read. The tool writes no derived number, only the formula, so a reader does not have to
+trust the average. Records that fail verification are counted as refused and left out. Names and citations are written
+as text, never as formulas (CWE-94).
+
+```sh
+nexus-bench sheet results/ --out results.nxs --target gsm8k=0.8
+nexus-sheet print results.nxs --concise
 ```

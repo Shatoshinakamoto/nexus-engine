@@ -104,7 +104,7 @@ Body fields of `linearize-ssm`: `source`, `out` (required), `layers` (default al
 
 | Env var | Default | Effect |
 |---|---|---|
-| `NEXUS_PIN_MAX_BYTES` | 268435456 | Global cap on pinned bytes (4096 .. 17179869184; other values ignored). |
+| `NEXUS_PIN_MAX_BYTES` | 268435456 | Global cap on pinned bytes, or a size with its unit such as `512MiB` (4096 .. 17179869184; other values ignored). |
 
 ## 5. Dependencies
 

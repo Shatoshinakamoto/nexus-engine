@@ -395,6 +395,7 @@ FILE_NOTES = {
     "RUN.md": "this description", "command.txt": "the exact commands that were run",
     "environment.md": "machine, OS, tools, models and settings of the run",
     "results/summary.txt": "verdict, counts, exit code and duration",
+    "results/summary.nxs": "every timed run as a sheet; `nexus-sheet print` recalculates the statistics",
     "projects/diff.patch": "unified diff from the test project (input) to the finished project (output)",
     "manifest.json": "run facts and the SHA-256 of every file in this folder",
     "NOTES.md": "dated notes and corrections added to this run",
@@ -606,21 +607,36 @@ def cmd_run(args):
     def fill(packer, tmp):
         raw = os.path.join(tmp, ".output.raw")
         t0 = time.monotonic()
-        try:
-            with open(raw, "wb") as out:
-                # SECURITY: argument list, no shell (CWE-78); stdin closed; time limit (CWE-400).
-                p = subprocess.run(cmd, cwd=args.cwd or os.getcwd(), stdout=out, stderr=subprocess.STDOUT,
-                                   stdin=subprocess.DEVNULL, timeout=args.timeout)
-            rc = p.returncode
-        except subprocess.TimeoutExpired:
-            rc = 124
-        except OSError as e:
-            die("could not start the command: " + e.__class__.__name__)
+        samples, rc = [], 0
+        with open(raw, "wb") as out:
+            for i in range(args.repeat):
+                if args.repeat > 1:
+                    out.write(b"=== repeat %d of %d ===\n" % (i + 1, args.repeat))
+                    out.flush()
+                one = time.monotonic()
+                try:
+                    # SECURITY: argument list, no shell (CWE-78); stdin closed; time limit per repeat (CWE-400).
+                    code = subprocess.run(cmd, cwd=args.cwd or os.getcwd(), stdout=out, stderr=subprocess.STDOUT,
+                                          stdin=subprocess.DEVNULL, timeout=args.timeout).returncode
+                except subprocess.TimeoutExpired:
+                    code = 124
+                except OSError as e:
+                    die("could not start the command: " + e.__class__.__name__)
+                samples.append((time.monotonic() - one, code))
+                # The first failure decides the verdict: a run that fails once out of five did not pass.
+                rc = rc or code
         state["rc"] = rc
         with open(raw, "rb") as f:
-            counts = count_results(f.read(64 << 20).decode("utf-8", "ignore"))
+            # With repeats the counts are those of the last one, not the sum of the same tests over and over.
+            text = f.read(64 << 20).decode("utf-8", "ignore").rpartition("=== repeat ")[2]
+            counts = count_results(text)
         packer.store(raw, "logs/output.log", log=True)
         os.remove(raw)
+        write_text(os.path.join(tmp, "results", "summary.nxs"),
+                   run_sheet(packer.clean(args.title) or args.area, samples, args.target_seconds))
+        if args.repeat > 1 or args.target_seconds is not None:
+            args.results_text = (args.results_text + "\n\n" if args.results_text else "") + repeat_table(
+                samples, args.target_seconds)
         for src in args.log or []:
             packer.add_path(src, "logs", log=True)
         folder = os.path.relpath(os.path.abspath(args.cwd or os.getcwd()), ROOT).replace(os.sep, "/")
@@ -631,6 +647,10 @@ def cmd_run(args):
                 "command": "# run in %s, as an argument list (no shell)\n%s" % (where, packer.clean(" ".join(cmd))),
                 "duration_s": round(time.monotonic() - t0, 1)}
 
+    if not 1 <= args.repeat <= 100:
+        die("--repeat must be 1 to 100")
+    if args.target_seconds is not None and not 0 < args.target_seconds <= 604800:  # also refuses nan
+        die("--target-seconds must be above 0 and at most 604800")
     final = new_run(args, started, "captured", fill)
     print("recorded %s (exit code %d)" % (os.path.relpath(final, os.getcwd()), state["rc"]))
     return 1 if args.strict and state["rc"] != 0 else 0
@@ -660,6 +680,51 @@ def cmd_add(args):
 
     print("recorded " + os.path.relpath(new_run(args, started, record, fill), os.getcwd()))
     return 0
+
+
+def sheet_cell(text):
+    """One cell of an `.nxs` table. SECURITY: text from outside can't become a formula, a cell or a line (CWE-94,
+    CWE-116); the same rule as `nexus_sheet::edit::cell_text`."""
+    t = "".join(" " if ord(c) < 32 or 127 <= ord(c) < 160 else c for c in str(text))[:1024].strip()
+    t = t.replace("\\", "\\\\").replace("|", "\\|")
+    return "'" + t if t.startswith("=") or t == "*" else t
+
+
+def run_sheet(title, samples, limit=None):
+    """The timed repeats of a run as an `.nxs` sheet (row OMS-E2, docs/files/nxs-sheet-format.md).
+
+    `samples` is a list of (seconds, exit code). Only raw values are written; `nexus-sheet print` calculates the mean,
+    its standard error and the check against the time limit, so the table of RUN.md can be recomputed by anyone.
+    """
+    many = len(samples) > 1
+    lines = ["// %s" % sheet_cell(title), "// Recalculate: nexus-sheet print results/summary.nxs"]
+    if limit is not None:
+        lines.append("const Limit = %ss" % limit)
+    lines += ["", "sheet Runs", "", "Seconds : Number s", "Exit    : Number", ""]
+    head = ["Run", "Seconds", "Exit", "Passed"] + (["InTime"] if limit is not None else [])
+    lines += ["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
+    for i, (seconds, code) in enumerate(samples, 1):
+        lines.append("| " + " | ".join([str(i), "%.1f" % seconds, str(code)] + ["*"] * (len(head) - 3)) + " |")
+    lines += ["", "Passed := Exit == 0"] + (["InTime := Seconds <= Limit"] if limit is not None else [])
+    lines += ["", "sheet Summary", "", "| Label | Value |", "| --- | --- |",
+              "| Duration | = Runs.Seconds.%s() |" % ("estimate" if many else "mean"),
+              "| Passed | = Runs.Passed.trues() |", "| Runs | = Runs.Run.count() |"]
+    if limit is not None:
+        lines.append("| In time | = Runs.InTime.trues() |")
+    return "\n".join(lines) + "\n"
+
+
+def repeat_table(samples, limit=None):
+    """The same repeats for RUN.md: the raw rows, and where the derived numbers are calculated."""
+    head = ["Run", "Seconds", "Exit code", "Passed"] + (["Within %s s" % limit] if limit is not None else [])
+    rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for i, (seconds, code) in enumerate(samples, 1):
+        cells = [str(i), "%.1f" % seconds, str(code), "yes" if code == 0 else "no"]
+        if limit is not None:
+            cells.append("yes" if round(seconds, 1) <= limit else "no")
+        rows.append("| " + " | ".join(cells) + " |")
+    rows += ["", "Mean, standard error and counts: `nexus-sheet print results/summary.nxs` in this folder."]
+    return "\n".join(rows)
 
 
 def run_folder(args, run_id):
@@ -999,6 +1064,9 @@ def parser():
     r.add_argument("--verdict", choices=VERDICTS, help="override the verdict (default: pass when the exit code is 0)")
     r.add_argument("--cwd", help="folder to run the command in (default: current folder)")
     r.add_argument("--timeout", type=float, default=3600.0, help="seconds before the command is stopped (exit code 124)")
+    r.add_argument("--repeat", type=int, default=1,
+                   help="run the command this many times (1-100) and keep every time in results/summary.nxs")
+    r.add_argument("--target-seconds", type=float, help="time limit to compare each repeat with (reported, not enforced)")
     r.add_argument("--strict", action="store_true", help="exit 1 when the recorded command failed")
     r.add_argument("command", nargs=argparse.REMAINDER, help="-- then the command and its arguments")
     r.set_defaults(fn=cmd_run, duration=None, source_path="", command_text="", when=None)

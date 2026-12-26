@@ -30,3 +30,8 @@ crates/nexus-p2p-core/** text eol=lf
 third_party/fast-anything/** -text
 third_party/agency-agents/** -text
 crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf
+
+# Golden outputs of the command line tools and their inputs are compared byte for byte (scripts/cli_golden.py, plan
+# OMS-E7): they keep LF in every checkout.
+tests/golden/cli/** text eol=lf
+crates/nexus-sheet/examples/** text eol=lf

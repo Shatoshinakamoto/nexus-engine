@@ -535,6 +535,33 @@ fn main() {
                 _ => usage(),
             }
         }
+        "sheet" => {
+            // OMS-E2: the runs, their mean and spread, targets and dated published numbers as one `.nxs` file.
+            let targets = a.one("--target").map_or_else(Default::default, |t| {
+                nexus_bench::sheet::parse_targets(&t).unwrap_or_else(|e| fail(&e))
+            });
+            let out = a.req("--out");
+            let p = policy(&a);
+            let (mut results, mut imports, mut refused) = (Vec::new(), Vec::new(), 0usize);
+            for f in expand(&a.pos) {
+                match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => results.push(v),
+                    Ok(Loaded::Import(v)) => imports.push(v),
+                    Err(_) => refused += 1,
+                }
+            }
+            let model = a.one("--model");
+            let text = nexus_bench::sheet::build(
+                &Registry::builtin(),
+                &results,
+                &imports,
+                model.as_deref(),
+                &targets,
+            )
+            .unwrap_or_else(|e| fail(&e));
+            write_new(Path::new(&out), text.as_bytes());
+            print_json(&serde_json::json!({"written": out, "refused": refused}));
+        }
         "cite" => {
             let f = a.pos.first().cloned().unwrap_or_else(|| usage());
             match load_record(Path::new(&f), policy(&a)).unwrap_or_else(|e| fail(&e)) {

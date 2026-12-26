@@ -651,6 +651,7 @@ dependencies = [
  "miniz_oxide 0.9.1",
  "nexus-codescan",
  "nexus-redact",
+ "nexus-sheet",
  "pbkdf2",
  "qrcodegen",
  "regex",
@@ -2764,6 +2765,17 @@ name = "nexus-redact"
 version = "0.1.0"
 dependencies = [
  "regex",
+]
+
+[[package]]
+name = "nexus-sheet"
+version = "0.1.0"
+dependencies = [
+ "num-bigint",
+ "num-integer",
+ "num-rational",
+ "num-traits",
+ "serde_json",
 ]
 
 [[package]]

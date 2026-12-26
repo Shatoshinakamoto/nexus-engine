@@ -1,0 +1,39 @@
+<!-- page: ../reports/fit-predictor-measured.md -->
+<!-- nxs: fit-predictor.nxs -->
+# Speed predictor: predicted against measured
+
+This page is made by a program from [the sheet](../sheets/fit-predictor.nxs) and
+[its template](../sheets/fit-predictor.md.in). Change those, then run
+`nexus-sheet render docs/sheets/fit-predictor.md.in --out docs/reports/fit-predictor-measured.md`; a test fails when
+the page and the sheet differ. How the predictor works: [fit-predictor.md](../features/fit-predictor.md).
+
+A model that runs on the processor has to read its active weights from memory once for every token. So its speed can't
+pass the memory bandwidth divided by those bytes (the roofline), and a computer reaches a fairly steady share of it.
+
+- Memory bandwidth of the computer that was measured: **{{ Bandwidth }}**
+- Share of the roofline it reaches, over {{ Models.Model.count() }} models: **{{ Models.Efficiency.estimate() }}**
+- Stated uncertainty: the measured speed lies within **{{ Factor }} times** the prediction, either way
+- Predictions inside that range: **{{ Models.Within.trues() }} of {{ Models.Within.count() }}**
+
+{{ table Models }}
+
+Each prediction uses the share of the *other* models, so no model helps to predict itself. The uncertainty was set from
+the widest miss of these same runs (the F16 file). It is a range to screen models with, not a measurement: run the
+model before you rely on a speed.
+
+## Check your own computer
+
+1. `nexus-fit --hardware` prints your memory bandwidth. Copy the sheet and put it in `Bandwidth`.
+2. Put the speeds of two runs per model in `Run1` and `Run2` (`nexus-runtime bench MODEL --tokens 64`).
+3. `nexus-sheet print YOUR-COPY.nxs` shows your own share and which models fall outside the range.
+
+## Security
+
+The sheet is data: its formulas are read by our own small parser and nothing in it is run as code (CWE-94). Reading and
+rendering have size limits (CWE-400), and values are escaped before they enter the page (CWE-79, CWE-116; NIST SI-10,
+OWASP ASVS V5).
+
+## Test evidence
+
+Raw numbers: [`2026-12-05_142513Z_runtime-fit_66f341b`](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md),
+two runs of 64 tokens per model on a cloud machine with 4 virtual processors.

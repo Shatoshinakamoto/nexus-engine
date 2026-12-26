@@ -49,6 +49,8 @@ nexus-p2p-profile.workspace = true
 nexus-swarm.workspace = true
 # Community sharing hub (CSH-12b): signed packages, block store, block protocol and fetch engine.
 nexus-share.workspace = true
+# Unit-checked settings: `24GiB`, `10min`; a wrong dimension is refused (OMS-E4).
+nexus-sheet.workspace = true
 # DST-5: run report, held-out gate and benchmark overlap check of the distillation job (crates/nexus-distil).
 nexus-distil.workspace = true
 # Benchmark records between peers (NBS-34): record store, protocol and sync step. Also the benchmark registry for the

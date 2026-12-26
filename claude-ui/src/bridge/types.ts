@@ -14,6 +14,7 @@ import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
+import type { SheetCalc, SheetEdit } from "./sheets-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
 import type { A2AAgentAction, A2AAgentsResult, A2ADirectory, A2AFail, A2AList, A2ATaskAction, A2ATaskView } from "./a2a-types";
 import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
@@ -1294,6 +1295,13 @@ export interface Bridge extends HubBridgeParts {
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
+  };
+  /**
+   * Sheets panel (plan OMS-E8): calculates `.nxs` text, after one edit when given. It touches no file: read with
+   * `workspace.read` and save with `workspace.apply` (native dialog).
+   */
+  sheets: {
+    calc(text: string, edit?: SheetEdit): Promise<SheetCalc>;
   };
   /**
    * Security, optimization and latency auditor (plan QAH-4, 2026-12-07) for an attached folder (`id` = workspace id).

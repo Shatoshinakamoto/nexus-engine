@@ -53,3 +53,6 @@ git diff --stat claude-ui/src/lib/providerCatalog.ts
 ```
 
 Credits: models.dev (MIT, (c) 2025 models.dev / OpenCode), 9router (MIT, decolua). See `CREDITS.md`.
+
+The generated file holds `PROVIDERS_AS_OF`, the day it was made (row OMS-E9); "Browse providers" on the Connections page
+shows it. A new list comes only with a new run of this script.

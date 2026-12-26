@@ -1,0 +1,65 @@
+{
+  "symbols": [
+    {
+      "handle": "src/cart.py:total",
+      "path": "src/cart.py",
+      "name": "total",
+      "kind": "def",
+      "start": 4,
+      "end": 8,
+      "lines": 5,
+      "mark": "checked",
+      "tests": [
+        "tests/test_cart.py:test_total"
+      ],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "src/cart.py:lines",
+      "path": "src/cart.py",
+      "name": "lines",
+      "kind": "def",
+      "start": 11,
+      "end": 12,
+      "lines": 1,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    }
+  ],
+  "order": [
+    "src/cart.py"
+  ],
+  "other_files": [
+    {
+      "path": "tests/test_cart.py",
+      "kind": "file-level lines",
+      "lines": 3
+    }
+  ],
+  "tests_changed": 1,
+  "cut": 0,
+  "changes": {
+    "files": [
+      {
+        "path": "src/cart.py",
+        "status": "changed",
+        "added": 6,
+        "removed": 4,
+        "text": "@@ -4,3 +4,5 @@\n-def total(prices):\n-    \"\"\"Sum of the prices.\"\"\"\n-    return sum(prices)\n+def total(prices, discount=0):\n+    \"\"\"Sum of the prices after a discount in percent.\"\"\"\n+    if not 0 <= discount <= 100:\n+        raise ValueError(\"discount must be 0 to 100\")\n+    return sum(prices) * (100 - discount) / 100\n@@ -10 +12 @@ def lines(prices):\n-    return [f\"{p:.2f}\" for p in prices]\n+    return [f\"{p:.3f}\" for p in prices]\n",
+        "cut": false
+      },
+      {
+        "path": "tests/test_cart.py",
+        "status": "added",
+        "added": 6,
+        "removed": 0,
+        "text": "@@ -0,0 +1,6 @@\n+from src.cart import total\n+\n+\n+def test_total():\n+    assert total([1, 2]) == 3\n+    assert total([10], 50) == 5\n",
+        "cut": false
+      }
+    ],
+    "files_cut": 0
+  }
+}

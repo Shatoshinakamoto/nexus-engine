@@ -169,9 +169,12 @@ impl DirectLoadSettings {
             }
         }
         if let Ok(v) = std::env::var("NEXUS_DIRECT_MAX_RAM_MB") {
-            match v.trim().parse::<u64>() {
-                Ok(mb) if mb > 0 => s.max_transcoded_mb = Some(mb),
-                _ => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_MAX_RAM_MB ignored (expected a positive number)"),
+            // A bare number is MiB; other sizes carry their unit, other dimensions are refused (OMS-E4, CWE-1284).
+            match nexus_sheet::quantity::whole(&v, "MiB", "MiB", 1, u64::MAX >> 20) {
+                Ok(mb) => s.max_transcoded_mb = Some(mb),
+                Err(e) => {
+                    eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_MAX_RAM_MB ignored: {e}")
+                }
             }
         }
         s

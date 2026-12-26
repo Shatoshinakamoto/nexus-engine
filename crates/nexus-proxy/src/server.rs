@@ -217,6 +217,15 @@ fn validate_upstream_ollama_url(
     Ok(())
 }
 
+/// Seconds from `NEXUS_UPSTREAM_TIMEOUT_SECS`: a bare number is seconds, `5min` is read with its unit (OMS-E4).
+///
+/// # Errors
+/// Not a time, or outside 1..=3600 s. SECURITY: a size or a rate is refused, never taken as seconds (CWE-1284).
+fn upstream_timeout(v: &str) -> Result<u64, String> {
+    nexus_sheet::quantity::whole(v, "s", "s", 1, 3600)
+        .map_err(|e| format!("NEXUS_UPSTREAM_TIMEOUT_SECS: {e}"))
+}
+
 impl AppState {
     /// Creates a new [`AppState`] from configuration.
     pub fn new(config: ProxyConfig) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
@@ -238,14 +247,7 @@ impl AppState {
         // an operator running a slow CPU runtime may raise it with NEXUS_UPSTREAM_TIMEOUT_SECS (1..=3600).
         // A bad value stops the start instead of silently using the default (fail closed, CWE-20).
         let upstream_timeout_secs = match std::env::var("NEXUS_UPSTREAM_TIMEOUT_SECS") {
-            Ok(v) => match v.trim().parse::<u64>() {
-                Ok(n) if (1..=3600).contains(&n) => n,
-                _ => {
-                    return Err(
-                        "NEXUS_UPSTREAM_TIMEOUT_SECS must be a whole number from 1 to 3600".into(),
-                    )
-                }
-            },
+            Ok(v) => upstream_timeout(&v)?,
             Err(_) => 30,
         };
         let http_client = nexus_tls::RoutedClient::new(|b| {
@@ -1442,4 +1444,19 @@ fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
         None,
         done,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::upstream_timeout;
+
+    #[test]
+    fn upstream_timeout_reads_units_and_refuses_other_kinds() {
+        assert_eq!(upstream_timeout("30"), Ok(30));
+        assert_eq!(upstream_timeout("5min"), Ok(300));
+        for bad in ["0", "2h", "5GiB", "5tok/s", "-1", ""] {
+            let e = upstream_timeout(bad).unwrap_err();
+            assert!(e.starts_with("NEXUS_UPSTREAM_TIMEOUT_SECS: "), "{bad}: {e}");
+        }
+    }
 }

@@ -34,7 +34,7 @@ released), wake to first token 3.95 ms, same tokens as before suspension.
 |---|---|---|
 | Releasing a RAM buffer would turn weights into zeros | only file-backed tensors (`tensor_is_file_backed`), only whole pages inside each tensor | CWE-119, CWE-1188 |
 | Idle models starving other programs of RAM | pages released after the idle time | CWE-400, NIST SC-6 |
-| Bad configuration value | `NEXUS_IDLE_SUSPEND_SECS` accepts 0..=86400; other values keep 60 s | CWE-20 |
+| Bad configuration value | `NEXUS_IDLE_SUSPEND_SECS` accepts 0..=86400 seconds or a time with its unit (`10min`); other values, such as a size, keep 60 s with a warning | CWE-20, CWE-1284 |
 | Releasing pages under a running request (every page faults back in mid-prefill) | in-flight counter; no suspension while any request or generation runs | CWE-400, NIST SC-6 |
 | Lock contention with model loads | the checker uses `try_read` and skips a tick when the engine map is busy | CWE-833 |
 

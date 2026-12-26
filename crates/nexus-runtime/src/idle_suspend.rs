@@ -89,15 +89,25 @@ pub fn idle_for() -> Duration {
     Duration::from_millis(now_ms().saturating_sub(LAST_ACTIVITY_MS.load(Ordering::Acquire)))
 }
 
-/// Idle time from `NEXUS_IDLE_SUSPEND_SECS` (`None` = off). Bounded parse (CWE-20).
+/// Idle time from `NEXUS_IDLE_SUSPEND_SECS` (`None` = off). A bare number is seconds, `10min` is read with its unit
+/// (OMS-E4). SECURITY: bounded parse, wrong dimension refused (CWE-20, CWE-1284); the default then applies, and the
+/// reason is printed once.
 pub fn configured_idle() -> Option<Duration> {
-    match std::env::var("NEXUS_IDLE_SUSPEND_SECS")
-        .ok()
-        .map(|v| v.trim().parse::<u64>())
-    {
-        Some(Ok(0)) => None,
-        Some(Ok(s)) if s <= 86_400 => Some(Duration::from_secs(s)),
-        _ => Some(DEFAULT_IDLE),
+    let Ok(v) = std::env::var("NEXUS_IDLE_SUSPEND_SECS") else {
+        return Some(DEFAULT_IDLE);
+    };
+    match nexus_sheet::quantity::whole(&v, "s", "s", 0, 86_400) {
+        Ok(0) => None,
+        Ok(s) => Some(Duration::from_secs(s)),
+        Err(e) => {
+            static TOLD: std::sync::Once = std::sync::Once::new();
+            TOLD.call_once(|| {
+                eprintln!(
+                    "[nexus-runtime] warning: NEXUS_IDLE_SUSPEND_SECS: {e}; using the default"
+                )
+            });
+            Some(DEFAULT_IDLE)
+        }
     }
 }
 
