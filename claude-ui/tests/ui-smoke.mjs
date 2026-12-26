@@ -209,7 +209,9 @@ async function run(theme) {
   await page.getByRole("button", { name: "Save mission" }).click();
   await page.getByRole("button", { name: "Run and check" }).first().click();
   check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
-  check(`[${theme}] sandboxed runs are shown off`, await page.getByRole("switch", { name: "Run missions in a sandbox" }).isDisabled());
+  // The switch works since WFR-4 (it was a fixed "off" before); a sandboxed run stays the person's choice.
+  const sandboxed = page.getByRole("switch", { name: "Run missions in a sandbox" });
+  check(`[${theme}] sandboxed runs are off until switched on`, (await sandboxed.isEnabled()) && !(await sandboxed.isChecked()));
   await axe(page, `[${theme}] Workflows › Missions`);
 
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
@@ -272,7 +274,7 @@ async function run(theme) {
   const signIt = page.getByRole("button", { name: "Sign package" });
   check(`[${theme}] publish: signing waits for consent to the cleaned copy`, await signIt.isDisabled());
   await axe(page, `[${theme}] Swarm › Publish review`);
-  if (shots) await page.getByLabel("Review").screenshot({ path: join(out, `${theme}-publish-review.png`) });
+  if (shots) await page.getByLabel("Review", { exact: true }).screenshot({ path: join(out, `${theme}-publish-review.png`) });
   await page.locator("#publish-title").fill("SQL helper 2");
   check(`[${theme}] publish: an edit drops the review`, await hides(signIt));
   await checkFolder.click();

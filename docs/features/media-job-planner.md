@@ -550,8 +550,8 @@ or changed.
 * **One engine, two machines.** The older law is for SD-Turbo on the CPU, measured on one 4-core cloud machine and checked on
   one 12-core Windows PC. Memory carried over within a few percent; **time does not** and needs the stage factors
   (section 2f). With them the worst held-out picture on the PC was still 31 % off.
-* **The fast kernels were measured on one processor type only**, with AVX-512. The code picks AVX2 or plain instructions where
-  AVX-512 is missing. The owner's PC (no AVX-512) reported 2.1 to 2.5 times the default's speed on 2026-12-26 (`LTX-PC-4` in the plan).
+* **The fast kernels were measured on two processors only**, one with AVX-512 and one with AVX2. The code picks AVX2 or plain instructions where
+  AVX-512 is missing. The owner's PC (no AVX-512) ran 1.4 to 2.5 times as fast as the default on 2026-12-26 (`LTX-PC-4`, below).
 * **The fast kernels are for SD-Turbo.** SDXL keeps its own set, now with cache-sized bands and unchanged bits. SD 2.1 multi-step
   and image-to-image encoding keep the tensor library's convolutions.
 * **Video is unmeasured.** `video-zero` has limits but no law, so it answers `unmeasured`.
@@ -593,4 +593,6 @@ or changed.
 
 * [`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md): Sana-Sprint: the ten measured pictures behind section 2l, the unit tests of planner and hook, and the real server with the hook on. Pass.
 
-Reported by the PC pass, raw files not archived yet: the fast kernels on Windows (`LTX-PC-4` in the plan). Not run: Sana-Sprint on Windows (`LTX-PC-5`), and the test suites of crates this work did not touch.
+* [`2026-12-26_133200Z_runtime-media-plan_fcc3447`](../../HistoryTest/runs/2026-12-26_133200Z_runtime-media-plan_fcc3447/RUN.md): the fast kernels on the owner's Windows PC (`LTX-PC-4`): 24 pictures, ten comparisons and the kernels' tests. Pass.
+
+Not run: Sana-Sprint on Windows (`LTX-PC-5`), and the test suites of crates this work did not touch.

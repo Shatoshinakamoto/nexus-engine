@@ -582,7 +582,7 @@ changes and this one changes last bits. Making it the default is a decision for 
 
 **Not done, said plainly.**
 
-* One processor type. AVX2 and Windows are check LTX-PC-4.
+* One processor type when this was written. AVX2 and Windows were measured on 2026-12-26 (LTX-PC-4 in the table of PC checks).
 * SDXL keeps its own kernels. They got the cache-sized bands (same bits, unit-tested); its times were not measured again. Winograd and the 1x1 path would
   probably help it as well and need their own picture check.
 * F(4x4, 3x3) was tried in isolation: about 25 % off the decoder's convolutions for twenty times the rounding error. Not built.
@@ -619,5 +619,5 @@ PC with two small model servers, which does not matter for a merge tool.
 | LTX-PC-1 | Mender on a Windows checkout with CRLF settings: same result as on Linux | **passed 2026-12-22**: 28 tests, and the replay of a real merge leaves the same four blob ids as on Linux; run `2026-12-22_153041Z_tools-mender_e31bc61` |
 | LTX-PC-2 | Planner cells on the 12-core PC: run `scripts/real/media_plan_cells.py run` with the same grid, then compare. Expected: peak memory within a few percent of the cloud law without refitting; time off by one factor per stage. Record how far one factor for everything and one factor per stage each close the gap (this is the measured gain row LTX-E4 still owes) | **passed 2026-12-22**, section 6.5; run `2026-12-22_160500Z_runtime-media-plan_e31bc61` |
 | LTX-PC-3 | LAN Remote pairing from a real phone (after LTX-E16) | open |
-| LTX-PC-4 | Fast SD-Turbo kernels on the PC (a processor without AVX-512): speed against the default, and at most 1 of 255 apart. Exact steps: `pc-pass/ltx-pc-4-steps.md` of the project files | **reported passed 2026-12-26** by the PC pass at engine `fcc344719`: 2.1 to 2.5 times as fast as the default with the full decoder (512 pixels 26.4 to 11.3 s and 28.5 to 12.4 s, 768 pixels 56.2 to 26.2 s and 72.3 to 29.5 s, two rounds), at most 1 of 255 apart in ten comparisons, equal memory. Other programs used 20 to 28 % of the processor. The raw files are not in the archive yet |
+| LTX-PC-4 | Fast SD-Turbo kernels on the PC (a processor without AVX-512): speed against the default, and at most 1 of 255 apart. Exact steps: `pc-pass/ltx-pc-4-steps.md` of the project files | **passed 2026-12-26** at engine `fcc344719` ([run](../../HistoryTest/runs/2026-12-26_133200Z_runtime-media-plan_fcc3447/RUN.md)): faster in all twelve pairs. Full decoder 1.9 to 2.5 times (512 pixels 26.4 to 11.3 s and 28.5 to 12.4 s, 768 pixels 56.2 to 26.2 s and 72.3 to 29.5 s), banded decoder 1.4 to 2.4 times. At most 1 of 255 apart in ten comparisons. At 768 pixels the peak falls from 8.2 to 6.7 GiB (full) and from 8.1 to 5.9 GiB (banded). Other programs used 20 to 28 % of the processor |
 | LTX-PC-5 | Sana-Sprint on the PC (Windows, a processor without AVX-512): the time of a 1,024-pixel picture, the comparison with the reference numbers part by part, and peak memory against the planner's law. Needs the owner's yes to 7.7 GB of models on the A: drive (Gemma Terms of Use for the text model) | open |
