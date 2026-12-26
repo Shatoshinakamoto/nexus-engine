@@ -80,8 +80,9 @@ fn last_element(target: &str) -> &str {
 ///
 /// # Security
 /// A label check for steps that come from other people or machines (OWASP LLM06): English labels only. It does not
-/// know icon-only buttons, other languages, or key shortcuts that send, such as ctrl+enter, so whoever performs a
-/// step still has to judge it.
+/// know icon-only buttons, a selector that names a text or picture inside a button (`button:Send/text:Draft`; the shared
+/// vector holds this case), other languages, or key shortcuts that send, such as ctrl+enter, so whoever performs a step
+/// still has to judge it.
 pub fn target_irreversible(target: &str) -> bool {
     let last = last_element(target);
     let last = last.split_once(':').map_or(last, |(_, n)| n);

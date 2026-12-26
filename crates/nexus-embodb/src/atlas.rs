@@ -85,13 +85,12 @@ const PEER_SCHEMA: &str =
   to_id TEXT NOT NULL, PRIMARY KEY(from_id, action, to_id));";
 
 /// Screens whose name came from a peer pack. Such a name is another person's word and is never shared under this machine's
-/// key (CWE-359). In a file of an older version that holds traces of an import, nobody can say who gave a name, so every
-/// name there counts as a peer's until the person gives it again; nothing is deleted. One transaction, so a program that is
-/// stopped here leaves either the old file or the marked one.
+/// key (CWE-359). A file of an older version does not say who gave a name, and an import could leave no other trace than
+/// the name itself, so every name there counts as a peer's until the person gives it again; nothing is deleted. One
+/// transaction, so a program that is stopped here leaves either the old file or the marked one.
 const PEER_LABELS_SCHEMA: &str = "BEGIN IMMEDIATE;
 CREATE TABLE IF NOT EXISTS peer_labels(id TEXT PRIMARY KEY);
-INSERT OR IGNORE INTO peer_labels(id) SELECT id FROM states WHERE label IS NOT NULL
-  AND (EXISTS(SELECT 1 FROM peer_edges) OR EXISTS(SELECT 1 FROM states WHERE seen=0));
+INSERT OR IGNORE INTO peer_labels(id) SELECT id FROM states WHERE label IS NOT NULL;
 COMMIT;";
 
 /// One node of an accessibility tree, as an agent sends it.

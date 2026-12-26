@@ -187,9 +187,28 @@ pub struct LeftOut {
 pub struct Compiled {
     #[serde(flatten)]
     pub skill: Skill,
-    /// The first [`MAX_STEPS`] steps that were left out; absent when there were none.
+    /// The first [`MAX_STEPS`] steps that were left out, typed text first; absent when there were none. Text that was typed
+    /// on the last screen is among them: it comes after the skill.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub left_out: Vec<LeftOut>,
+    /// How many more there are than `left_out` has room for; absent when it names them all.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub left_out_more: usize,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+
+/// One step of a route: `(from, action, to)`.
+pub(crate) type WayStep = (String, Action, String);
+
+/// What a skill over a given way holds, before anything is stored: see [`SkillLibrary::lay_out`].
+pub(crate) struct Layout {
+    steps: Vec<SkillStep>,
+    params: Vec<String>,
+    left_out: Vec<LeftOut>,
+    left_out_more: usize,
 }
 
 /// What the agent must do next in a run.
@@ -234,31 +253,21 @@ pub struct SkillLibrary {
     runs: HashMap<String, Run>,
 }
 
-/// What this machine did with success on screen `from` beside a route's own step `own`: the steps that left the screen as
-/// it was, with their counts ([`Atlas::local_loops`]), and the texts that opened another screen for a moment
-/// ([`Atlas::local_typing_detours`]). An action that is `own`, or that stayed on the screen at another time, is not named
-/// twice.
+/// What this machine did with success on screen `from` beside a route's own steps there (`own`): the steps that left the
+/// screen as it was, with their counts ([`Atlas::local_loops`]), and the texts that opened another screen for a moment
+/// ([`Atlas::local_typing_detours`]). An action of the route itself, or one that stayed on the screen at another time, is
+/// not named twice.
 #[allow(clippy::type_complexity)]
 fn beside(
     atlas: &Atlas,
     from: &str,
-    own: &Action,
+    own: &[&Action],
 ) -> Result<(Vec<(Action, i64, i64)>, Vec<TypingDetour>), EmbError> {
     let mut loops = atlas.local_loops(from)?;
-    loops.retain(|(a, ..)| a != own);
+    loops.retain(|(a, ..)| !own.contains(&a));
     let mut detours = atlas.local_typing_detours(from)?;
-    detours.retain(|d| d.action != *own && !loops.iter().any(|(l, ..)| *l == d.action));
+    detours.retain(|d| !own.contains(&&d.action) && !loops.iter().any(|(l, ..)| *l == d.action));
     Ok((loops, detours))
-}
-
-/// Whether text was typed on screen `from` that a route with the step `own` there does not hold: [`Typing::Ask`]
-/// refuses then.
-///
-/// Text with a longer way back than one step does not count here: a search that opened its results, from which the agent
-/// came back later, looks the same, and nearly every screen has such a field. The compile names it instead.
-pub(crate) fn text_beside(atlas: &Atlas, from: &str, own: &Action) -> Result<bool, EmbError> {
-    let (loops, detours) = beside(atlas, from, own)?;
-    Ok(detours.iter().any(|d| d.straight_back) || loops.iter().any(|(a, ..)| a.kind == "type"))
 }
 
 /// Skill names: 1..64 of `A-Z a-z 0-9 . _ -`. Errors: `bad_name`.
@@ -306,6 +315,9 @@ impl SkillLibrary {
         if targets.any(target_irreversible) {
             return Err(EmbError("irreversible_step"));
         }
+        // SECURITY: the skill and its mark together or not at all: without the mark it would later be shared under this
+        // machine's key (CWE-345). An early return drops the transaction, which takes both back.
+        let tx = self.con.unchecked_transaction().map_err(sq)?;
         let name = self.import(atlas, v)?;
         self.con
             .execute(
@@ -313,6 +325,7 @@ impl SkillLibrary {
                 [&name],
             )
             .map_err(sq)?;
+        tx.commit().map_err(sq)?;
         Ok(name)
     }
 
@@ -398,6 +411,28 @@ impl SkillLibrary {
         if !(1..=1000).contains(&min_successes) {
             return Err(EmbError("bad_min"));
         }
+        self.check_new(name)?;
+        let route = atlas.plan(from, goal, 0.5)?.ok_or(EmbError("no_route"))?;
+        if route.steps.is_empty() {
+            return Err(EmbError("already_there"));
+        }
+        if route.steps.len() > MAX_STEPS {
+            return Err(EmbError("too_long"));
+        }
+        let way: Vec<WayStep> = route
+            .steps
+            .into_iter()
+            .map(|s| (s.from, s.action, s.to))
+            .collect();
+        let laid = Self::lay_out(atlas, &way, min_successes, typing, false)?;
+        self.store_way(atlas, name, &way, laid, intent)
+    }
+
+    /// The checks of a compile that need no route: the name, that it is free, and room in the library.
+    ///
+    /// Errors: `bad_name`, `skill_exists`, `too_many_skills`.
+    pub(crate) fn check_new(&self, name: &str) -> Result<(), EmbError> {
+        check_name(name)?;
         if self.get(name)?.is_some() {
             return Err(EmbError("skill_exists"));
         }
@@ -408,54 +443,88 @@ impl SkillLibrary {
         if n >= MAX_SKILLS {
             return Err(EmbError("too_many_skills"));
         }
-        let route = atlas.plan(from, goal, 0.5)?.ok_or(EmbError("no_route"))?;
-        if route.steps.is_empty() {
-            return Err(EmbError("already_there"));
-        }
-        if route.steps.len() > MAX_STEPS {
-            return Err(EmbError("too_long"));
-        }
-        // The route with the typed text that belongs before each of its steps: (from, action, to).
-        let (mut way, mut left_out) = (Vec::new(), Vec::new());
-        for s in &route.steps {
-            // SECURITY: a skill that would go on without the text is never made without a word (OWASP LLM06).
-            if typing == Typing::Ask && text_beside(atlas, &s.from, &s.action)? {
-                return Err(EmbError("typing_left_out"));
-            }
-            let (loops, detours) = beside(atlas, &s.from, &s.action)?;
-            for d in detours {
-                if left_out.len() < MAX_STEPS {
-                    left_out.push(LeftOut {
-                        state: s.from.clone(),
-                        action: d.action,
-                        to: Some(d.to),
-                    });
+        Ok(())
+    }
+
+    /// Works out the skill over exactly the steps of `way`, with the typed text beside it treated as `typing` says. Nothing
+    /// is stored.
+    ///
+    /// * `shown`: the person has just shown these very steps (a demonstration), so they need no earlier proof. Text that is
+    ///   put in from beside the way needs `min_successes` in any case.
+    ///
+    /// Errors: `typing_left_out`, `not_proven`, `too_long`, `already_there`.
+    pub(crate) fn lay_out(
+        atlas: &Atlas,
+        way: &[WayStep],
+        min_successes: i64,
+        typing: Typing,
+        shown: bool,
+    ) -> Result<Layout, EmbError> {
+        let goal = match (way.first(), way.last()) {
+            (Some((from, ..)), Some((_, _, goal))) if from != goal => goal,
+            _ => return Err(EmbError("already_there")),
+        };
+        // The way with the typed text that belongs before its steps: (from, action, to, needs a proof).
+        let (mut all, mut typed, mut other) = (Vec::new(), Vec::new(), Vec::new());
+        let mut looked_at: Vec<&str> = Vec::new();
+        for (from, action, to) in way {
+            // A demonstration may come to a screen twice: what was done beside it is asked about and named once.
+            if !looked_at.contains(&from.as_str()) {
+                looked_at.push(from);
+                let own: Vec<&Action> = way.iter().filter(|w| w.0 == *from).map(|w| &w.1).collect();
+                let (loops, detours) = beside(atlas, from, &own)?;
+                // SECURITY: a skill that would go on without the text is never made without a word (OWASP LLM06). Text
+                // with a longer way back than one step does not count here: a search that opened its results, from which
+                // the agent came back later, looks the same, and nearly every screen has such a field. It is named.
+                if typing == Typing::Ask
+                    && (detours.iter().any(|d| d.straight_back)
+                        || loops.iter().any(|(a, ..)| a.kind == "type"))
+                {
+                    return Err(EmbError("typing_left_out"));
+                }
+                typed.extend(detours.into_iter().map(|d| LeftOut {
+                    state: from.clone(),
+                    action: d.action,
+                    to: Some(d.to),
+                }));
+                for (action, ok, fail) in loops {
+                    match (action.kind == "type", typing) {
+                        // The rule of the route itself: reliability of at least 0.5.
+                        (true, Typing::Include) if ok < fail => return Err(EmbError("not_proven")),
+                        (true, Typing::Include) => all.push((from, action, from, true)),
+                        (is_text, _) => {
+                            if is_text { &mut typed } else { &mut other }.push(LeftOut {
+                                state: from.clone(),
+                                action,
+                                to: None,
+                            })
+                        }
+                    }
                 }
             }
-            for (action, ok, fail) in loops {
-                match (action.kind == "type", typing) {
-                    // The rule of the route itself: reliability of at least 0.5.
-                    (true, Typing::Include) if ok < fail => return Err(EmbError("not_proven")),
-                    (true, Typing::Include) => way.push((&s.from, action, &s.from)),
-                    _ if left_out.len() < MAX_STEPS => left_out.push(LeftOut {
-                        state: s.from.clone(),
+            all.push((from, action.clone(), to, !shown));
+        }
+        // Text on the last screen comes after the skill, so it is no question; but the skill does not type it.
+        if !looked_at.contains(&goal.as_str()) {
+            let loops = atlas.local_loops(goal)?.into_iter();
+            typed.extend(
+                loops
+                    .filter(|(a, ..)| a.kind == "type")
+                    .map(|(action, ..)| LeftOut {
+                        state: goal.clone(),
                         action,
                         to: None,
                     }),
-                    _ => {}
-                }
-            }
-            way.push((&s.from, s.action.clone(), &s.to));
+            );
         }
-        if way.len() > MAX_STEPS {
+        if all.len() > MAX_STEPS {
             return Err(EmbError("too_long"));
         }
         let mut steps = Vec::new();
         let mut params_v = Vec::new();
-        for (step_from, action, step_to) in way {
+        for (step_from, action, step_to, prove) in all {
             // SECURITY/quality: chunk only what has been seen to work locally on this machine (NXDB-101).
-            let (ok, _) = atlas.local_edge_counts(step_from, &action, step_to)?;
-            if ok < min_successes {
+            if prove && atlas.local_edge_counts(step_from, &action, step_to)?.0 < min_successes {
                 return Err(EmbError("not_proven"));
             }
             let param = if action.kind == "type" {
@@ -475,21 +544,51 @@ impl SkillLibrary {
                 param,
             });
         }
+        // Typed text first: it is what a person must hear about when the list is cut (CWE-223).
+        typed.append(&mut other);
+        let left_out_more = typed.len().saturating_sub(MAX_STEPS);
+        typed.truncate(MAX_STEPS);
+        Ok(Layout {
+            steps,
+            params: params_v,
+            left_out: typed,
+            left_out_more,
+        })
+    }
+
+    /// Stores the skill that [`SkillLibrary::lay_out`] worked out for `way`.
+    ///
+    /// Errors: `unknown_state`, `already_there`, `store`.
+    pub(crate) fn store_way(
+        &self,
+        atlas: &Atlas,
+        name: &str,
+        way: &[WayStep],
+        laid: Layout,
+        intent: Option<&str>,
+    ) -> Result<Compiled, EmbError> {
+        let (Some((from, ..)), Some((_, _, goal))) = (way.first(), way.last()) else {
+            return Err(EmbError("already_there"));
+        };
         let app = atlas.app_of(from)?.ok_or(EmbError("unknown_state"))?;
         let skill = Skill {
             name: name.to_string(),
             app,
             start_state: from.to_string(),
             goal_state: goal.to_string(),
-            steps,
-            params: params_v,
+            steps: laid.steps,
+            params: laid.params,
             ok: 0,
             fail: 0,
             reliability: 0.5,
             intent: intent.map(str::to_string),
         };
         self.insert(&skill)?;
-        Ok(Compiled { skill, left_out })
+        Ok(Compiled {
+            skill,
+            left_out: laid.left_out,
+            left_out_more: laid.left_out_more,
+        })
     }
 
     fn insert(&self, s: &Skill) -> Result<(), EmbError> {

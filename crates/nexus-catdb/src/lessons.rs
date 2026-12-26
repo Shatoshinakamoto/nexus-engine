@@ -769,16 +769,19 @@ impl CatDb {
                     params![head, also_json],
                 )
                 .map_err(sq)?;
-            let consolidated: bool = self
+            let (consolidated, verified): (bool, bool) = self
                 .conn()
                 .query_row(
-                    "SELECT consolidated_at IS NOT NULL FROM lesson WHERE signature = ?1",
+                    "SELECT consolidated_at IS NOT NULL, status = 'verified' FROM lesson WHERE signature = ?1",
                     params![head],
-                    |r| r.get(0),
+                    |r| Ok((r.get(0)?, r.get(1)?)),
                 )
                 .map_err(sq)?;
-            if consolidated {
+            if consolidated && verified {
                 self.lesson_consolidate(&head, now)?;
+            } else if consolidated {
+                // Its fix is not proven at the moment: the samples are the evidence and stay.
+                self.lesson_teach_again(&head)?;
             }
             rep.families += 1;
         }
@@ -876,6 +879,8 @@ impl CatDb {
             .optional()
             .map_err(sq)?;
         let mut regressed = false;
+        // Whether what the lesson teaches is no longer its present state.
+        let mut stale = false;
         match &prev {
             None => {
                 self.lessons_evict_for_room(lim)?;
@@ -894,7 +899,7 @@ impl CatDb {
                 regressed = status == "verified";
                 // LRN-5: the shown fix did not prevent this failure: one failure on its record.
                 if matches!(status.as_str(), "learned" | "verified" | "regressed") {
-                    self.fix_outcome(&sig, Some(false), now)?;
+                    stale = self.fix_outcome(&sig, Some(false), now)?;
                 }
                 let new_status = if regressed {
                     "regressed"
@@ -903,6 +908,7 @@ impl CatDb {
                 } else {
                     status
                 };
+                stale |= new_status != status;
                 self.conn()
                     .execute(
                         "UPDATE lesson SET occurrences = occurrences + 1, last_seen = ?2, status = ?3, \
@@ -932,8 +938,8 @@ impl CatDb {
                 params![lim.max_samples.max(1)],
             )
             .map_err(sq)?;
-        if regressed {
-            // What the lesson teaches must not go on saying "verified" (OWASP LLM09).
+        if stale {
+            // What the lesson teaches must not go on saying "verified", or show a fix that just failed (OWASP LLM09).
             self.lesson_teach_again(&sig)?;
         }
         let l = self.lesson_get(&sig)?.ok_or(CatDbError("store"))?;
@@ -1152,11 +1158,13 @@ impl CatDb {
         };
         let before = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
         let fix = scrub(fix);
-        // A fix that lost its end can be a wrong instruction (CWE-222). The import of a bundle has cut a peer's text
-        // already, and marks the place with "…".
-        if source != "peer" && fix.len() > MAX_FIX_BYTES {
-            return Err(CatDbError("too_long"));
-        }
+        // A fix that lost its end can be a wrong instruction (CWE-222). Only a peer's text is cut, with a "…" at the place:
+        // a refusal here would stop the import of a bundle halfway.
+        let fix = match source {
+            "peer" => cut(&fix, MAX_FIX_BYTES),
+            _ if fix.len() > MAX_FIX_BYTES => return Err(CatDbError("too_long")),
+            _ => fix,
+        };
         // LRN-5: every proposed fix is a candidate; the best-scored one is shown (measured: posterior mean beats
         // "latest fix" 0.62 vs 0.50 success rate on simulated lessons, docs/research/lrn-studies.md).
         self.fix_outcome(sig, None, now)?; // keep the current fix as a candidate
@@ -1332,6 +1340,8 @@ impl CatDb {
             )),
             None => summary.push_str(" No fix is known yet."),
         }
+        // A NUL in a stored context or fix would be refused after the old passage is gone.
+        let summary = summary.replace('\0', " ");
         if let Some(p) = pid {
             // SECURITY: only the lesson's own passage, never what a noted number may mean today (CWE-639).
             let _ = self.forget_from(p, &taught_from(sig));

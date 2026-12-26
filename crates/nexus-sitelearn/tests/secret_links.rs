@@ -404,6 +404,64 @@ async fn a_site_never_takes_another_document_along_in_an_nxdb_store() {
     a_site_never_takes_another_document_along("nxdb").await;
 }
 
+/// A redirect may put a session into the path. It belongs neither into the category nor into any file.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_in_a_redirect_is_not_written_down() {
+    let mut pages = site();
+    let to = format!("/docs/shop;jsessionid={}/cart.html", secret());
+    pages.insert("/docs/moved.html".into(), ("text/html", format!("-> {to}")));
+    let cart = "<title>Cart</title><p>Pears are sold by weight.</p>";
+    pages.insert(to, ("text/html", cart.into()));
+    let robots = "User-agent: *\nAllow: /\nSitemap: http://site.test:PORT/docs/map.xml?token=";
+    pages.insert(
+        "/robots.txt".into(),
+        ("text/plain", format!("{robots}{}\n", secret())),
+    );
+    let (port, _log) = start(pages);
+    let dir = tempdir("session");
+    let mut sl = learner(port, &dir, "catdb");
+    let site_id = learn(&mut sl, port).await;
+    let learned = sl.ledger().pages(site_id, 50).unwrap();
+    assert!(learned.iter().any(|p| p.title == "Cart"), "{learned:?}");
+    drop(sl);
+    assert!(!on_disk(&dir, &secret()), "the session is in a file");
+}
+
+/// A page that the store cannot take is skipped, a stray control character does not make it one, and the round goes on.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_the_store_cannot_take_does_not_stop_the_site() {
+    let mut pages = site();
+    // The link fits, but not with the "#part-2" of a long page behind it.
+    let base = "http://site.test:PORT0/docs/".len();
+    let long = format!("/docs/{}", "a".repeat(2_046 - base));
+    let text = "<p>Quinces are hard and sour until they are cooked.</p>".repeat(400);
+    pages.insert(
+        "/docs/plain.html?page=2".into(),
+        (
+            "text/html",
+            format!("<title>Plain\u{c}er\u{1}</title><p>Cherries\0 are red.</p><a href=\"{long}\">l</a>"),
+        ),
+    );
+    let body = format!("<title>Long</title>{text}");
+    pages.insert(long.clone(), ("text/html", body));
+    let (port, log) = start(pages);
+    let dir = tempdir("not-storable");
+    let mut sl = learner(port, &dir, "catdb");
+    let site_id = learn(&mut sl, port).await;
+    let asked = log.lock().unwrap().iter().filter(|p| **p == long).count();
+    assert_eq!(asked, 1);
+    let r = rows(&dir, &"a".repeat(200));
+    assert_eq!(
+        (r[0].1.as_str(), r[0].2.as_deref()),
+        ("skipped", Some("not_storable"))
+    );
+    assert_eq!(sl.ledger().site(site_id).unwrap().pages_learned, 3);
+    drop(sl);
+    let db = CatDb::open(dir.join("web.catdb")).unwrap();
+    let all = db.passages(None, 100, 0).unwrap();
+    assert_eq!(all.len(), 3, "no half of the long page is left: {all:?}");
+}
+
 /// Signs `body` with the key of `dir` (the v1 envelope: Ed25519 over the body bytes).
 fn signed(dir: &Path, body: &BundleBody) -> SignedBundle {
     let key = bundle::load_or_create_key(dir).unwrap();

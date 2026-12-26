@@ -204,6 +204,20 @@ fn own_steps_that_send_are_not_shared() {
     let p = pack::export(Some(&a), None, &["mail".to_string()], false, &key(), None).unwrap();
     assert!(p.segments["atlas"].contains("button:New"));
     assert!(!p.segments["atlas"].contains("button:Send"));
+
+    // A skill over that step stays here as well, and is named.
+    let lib = SkillLibrary::memory().unwrap();
+    for (name, to) in [("open", 1), ("mail-it", 2)] {
+        lib.compile(&a, name, &ids[0], &ids[to], 1).unwrap();
+    }
+    let apps = ["mail".to_string()];
+    for map in [Some(&a), None] {
+        let p = pack::export(map, Some(&lib), &apps, false, &key(), None).unwrap();
+        let s = &p.segments["skills"];
+        assert!(s.contains("\"open\"") && !s.contains("button:Send"), "{s}");
+        let out = pack::skills_left_out(map, &lib, &apps).unwrap();
+        assert_eq!(out, ["mail-it"]);
+    }
 }
 
 /// A step that opens another program: a pack of one program alone does not hold that screen, and an import refuses a pack
@@ -338,7 +352,7 @@ fn form(a: &Atlas) -> (Vec<String>, [Action; 3]) {
         }
         a.record(&ids[1], &act("click", "button:Send"), &ids[2], true)
             .unwrap();
-        // On the last screen: after the skill, so it is no matter here.
+        // On the last screen: after the skill, so it is no question, but it is named.
         a.record(&ids[2], &act("type", "edit:Search"), &ids[2], true)
             .unwrap();
     }
@@ -368,7 +382,10 @@ fn typed_text_is_put_in_or_named_as_told() {
     assert_eq!(out["name"], "mail");
     assert_eq!(
         out["left_out"],
-        serde_json::json!([{"state": ids[1], "action": tick}])
+        serde_json::json!([
+            {"state": ids[2], "action": act("type", "edit:Search")},
+            {"state": ids[1], "action": tick},
+        ])
     );
 
     // The run asks for both texts and hands them out before it presses "Send".
@@ -396,7 +413,7 @@ fn typed_text_is_put_in_or_named_as_told() {
         .unwrap();
     assert_eq!(c.skill.steps.len(), 2);
     let named: Vec<&Action> = c.left_out.iter().map(|l| &l.action).collect();
-    assert_eq!(named, [&to, &subject, &tick]);
+    assert_eq!(named, [&to, &subject, &act("type", "edit:Search"), &tick]);
 
     // Text that was typed less often than asked for is no proof either.
     a.record(&ids[1], &act("type", "edit:Bcc"), &ids[1], true)
@@ -475,6 +492,83 @@ fn a_demo_asks_about_text_that_it_does_not_hold_and_counts_once() {
     assert_eq!(tried(), (1, 0));
 }
 
+/// The skill of a demonstration is what the person showed, not a shorter way that the map knows: that way could go on
+/// without the text.
+#[test]
+fn a_demo_skill_holds_the_steps_that_were_shown() {
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    let list = a
+        .observe_tree("mail", &screen("People", &["Ann"]))
+        .unwrap()
+        .id;
+    // The map knows the direct way from "New" to "Sent" well.
+    for _ in 0..5 {
+        a.record(&ids[1], &act("click", "button:Send"), &ids[2], true)
+            .unwrap();
+    }
+    let step = |from: &String, action: Action, to: &String| DemoStepInput {
+        from_state: from.clone(),
+        typed_input: (action.kind == "type").then(|| "ann".to_string()),
+        action,
+        to_state: to.clone(),
+    };
+    let shown = [
+        step(&ids[1], act("type", "edit:To"), &list),
+        step(&list, act("click", "row:Ann"), &ids[1]),
+        step(&ids[1], act("click", "button:Send"), &ids[2]),
+    ];
+    let demo = DemoCapture::memory().unwrap();
+    demo.record_demo("d1", "mail", true, &shown, None).unwrap();
+    let lib = SkillLibrary::memory().unwrap();
+    let c = demo
+        .compile_to_skill_with("d1", "send", &a, &lib, Typing::Ask)
+        .unwrap();
+    let got: Vec<&str> = c
+        .skill
+        .steps
+        .iter()
+        .map(|s| s.action.target.as_str())
+        .collect();
+    assert_eq!(got, ["edit:To", "row:Ann", "button:Send"]);
+    assert_eq!((c.skill.params.len(), c.left_out.len()), (1, 0));
+
+    // Text beside the way that was not shown: the refusal counts nothing.
+    a.record(&ids[1], &act("type", "edit:Bcc"), &ids[1], true)
+        .unwrap();
+    demo.record_demo("d2", "mail", true, &shown, None).unwrap();
+    let e = demo.compile_to_skill_with("d2", "again", &a, &lib, Typing::Ask);
+    assert_eq!(e.unwrap_err().0, "typing_left_out");
+    let n = a.edge_counts(&ids[1], &act("type", "edit:To"), &list);
+    assert_eq!(n.unwrap(), (1, 0));
+}
+
+/// The list of what a skill leaves out has an end; typed text comes first and the rest is counted.
+#[test]
+fn a_long_list_of_what_is_left_out_names_text_first() {
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    for i in 0..70 {
+        a.record(
+            &ids[0],
+            &act("click", &format!("checkbox:c{i}")),
+            &ids[0],
+            true,
+        )
+        .unwrap();
+    }
+    a.record(&ids[0], &act("type", "edit:Zip"), &ids[0], true)
+        .unwrap();
+    a.record(&ids[0], &act("click", "button:New"), &ids[1], true)
+        .unwrap();
+    let c = SkillLibrary::memory()
+        .unwrap()
+        .compile_with(&a, "new", &ids[0], &ids[1], 1, None, Typing::Skip)
+        .unwrap();
+    assert_eq!(c.left_out[0].action.target, "edit:Zip");
+    assert_eq!((c.left_out.len(), c.left_out_more), (64, 7));
+}
+
 /// The same questions and answers through the tools a model calls.
 #[test]
 fn the_tools_ask_and_name_what_is_left_out() {
@@ -499,7 +593,7 @@ fn the_tools_ask_and_name_what_is_left_out() {
     }
     let made = call("skill_compile", args(Some("skip"))).unwrap();
     assert_eq!(made["steps"], 2);
-    assert_eq!(made["left_out"].as_array().unwrap().len(), 3);
+    assert_eq!(made["left_out"].as_array().unwrap().len(), 4);
     let next = call(
         "skill_begin",
         serde_json::json!({"name": "mail", "current": ids[0]}),
@@ -641,4 +735,53 @@ fn a_name_that_a_peer_gave_is_not_shared() {
     assert!(share(&here).contains("my-sent"));
     drop(here);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An import could leave no trace but the names themselves (every step was known here already), so in a file of an older
+/// version every name counts as of unknown origin until it is given again.
+#[test]
+fn names_of_an_older_file_are_not_shared_even_without_a_trace_of_an_import() {
+    let path = scratch("older").join("atlas.db");
+    let a = Atlas::open(&path).unwrap();
+    let ids = mail(&a);
+    a.label(&ids[0], "anns-inbox").unwrap();
+    drop(a);
+    let con = rusqlite::Connection::open(&path).unwrap();
+    con.execute_batch("DROP TABLE peer_labels;").unwrap();
+    drop(con);
+    let a = Atlas::open(&path).unwrap();
+    let share = || {
+        let apps = ["mail".to_string()];
+        let p = pack::export(Some(&a), None, &apps, true, &key(), None).unwrap();
+        p.segments["atlas"].contains("anns-inbox")
+    };
+    assert!(!share());
+    a.label(&ids[0], "anns-inbox").unwrap();
+    assert!(share());
+}
+
+/// A peer's skill that could not be marked as one is not kept: it would later be shared as this person's own.
+#[test]
+fn a_peers_skill_is_stored_with_its_mark_or_not_at_all() {
+    let k = key();
+    let trusted = [pack::public_key_hex(&k)];
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    a.record(&ids[0], &act("click", "button:New"), &ids[1], true)
+        .unwrap();
+    let own = SkillLibrary::memory().unwrap();
+    own.compile(&a, "open", &ids[0], &ids[1], 1).unwrap();
+    let p = pack::export(Some(&a), Some(&own), &["mail".into()], false, &k, None).unwrap();
+
+    let path = scratch("unmarked").join("skills.db");
+    drop(SkillLibrary::open(&path).unwrap());
+    let con = rusqlite::Connection::open(&path).unwrap();
+    con.execute_batch(
+        "CREATE TRIGGER no_mark BEFORE INSERT ON peer_skills BEGIN SELECT RAISE(ABORT, 'x'); END;",
+    )
+    .unwrap();
+    drop(con);
+    let (b, lib) = (Atlas::memory().unwrap(), SkillLibrary::open(&path).unwrap());
+    let _ = pack::import(&p, &trusted, None, Some(&b), Some(&lib), None);
+    assert!(lib.get("open").unwrap().is_none());
 }

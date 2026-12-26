@@ -151,3 +151,86 @@ fn a_taught_text_stays_when_a_vote_for_it_is_undone() {
     assert!(db.feedback_undo(v.id).unwrap());
     assert!(db.passage_text(t.passage_id).is_ok());
 }
+
+/// One lesson with the fix "install gcc", learned but not verified.
+fn lesson(db: &mut CatDb) -> String {
+    let lim = LessonLimits::default();
+    let f = db
+        .lesson_record_failure("cargo:test", "linker not found", "", T0, &lim)
+        .unwrap();
+    db.lesson_record_fix(&f.signature, "install gcc", "person", T0 + 1)
+        .unwrap();
+    f.signature
+}
+
+#[test]
+fn the_taught_text_follows_a_fix_that_fails_again() {
+    let mut db = CatDb::open(tmp("stale")).unwrap();
+    let sig = lesson(&mut db);
+    db.lesson_verify(&sig, T0 + 2).unwrap();
+    db.lesson_record_fix(&sig, "set CC to clang", "person", T0 + 2)
+        .unwrap();
+    for i in 0..6 {
+        db.lesson_record_failure(
+            "cargo:test",
+            "linker not found",
+            "",
+            T0 + DAY + i,
+            &LessonLimits::default(),
+        )
+        .unwrap();
+        let l = db.lesson_get(&sig).unwrap().unwrap();
+        let (t, fix) = (taught(&db), l.fix.unwrap());
+        assert!(t.contains(&fix), "shown: {fix}, taught: {t}");
+    }
+}
+
+#[test]
+fn a_lesson_with_a_nul_keeps_its_passage() {
+    let mut db = CatDb::open(tmp("nul")).unwrap();
+    let sig = lesson(&mut db);
+    db.lesson_record_fix(&sig, "install\0clang", "person", T0 + 2)
+        .unwrap();
+    db.lesson_verify(&sig, T0 + 3).unwrap();
+    assert!(taught(&db).contains("clang"), "{}", taught(&db));
+}
+
+/// A merge must not delete the samples that show how a fix failed before the next one is proven.
+#[test]
+fn a_merge_keeps_the_evidence_of_a_lesson_that_is_not_verified() {
+    let mut db = CatDb::open(tmp("merge")).unwrap();
+    let lim = LessonLimits::default();
+    let mut sigs = Vec::new();
+    for err in ["linker not found", "could not build wheels"] {
+        let f = db
+            .lesson_record_failure("pip:install", err, "", T0, &lim)
+            .unwrap();
+        db.lesson_record_fix(&f.signature, "use python 3.12", "person", T0 + 1)
+            .unwrap();
+        db.lesson_verify(&f.signature, T0 + 2).unwrap();
+        sigs.push(f.signature);
+    }
+    for err in ["linker not found", "could not build wheels"] {
+        let f = db
+            .lesson_record_failure("pip:install", err, "", T0 + DAY, &lim)
+            .unwrap();
+        db.lesson_record_fix(&f.signature, "use python 3.12", "person", T0 + DAY)
+            .unwrap();
+    }
+    assert_eq!(db.lessons_merge_families(T0 + DAY + 1).unwrap().families, 1);
+    let l = &db.lessons_list(Some("pip:install"), None, 10).unwrap()[0];
+    assert_eq!((l.status.as_str(), l.samples), ("learned", 2));
+    let t = taught(&db);
+    assert!(t.contains("(learned)") && t.contains("Also covers"), "{t}");
+}
+
+#[test]
+fn a_peers_long_fix_is_cut_at_a_marked_place() {
+    let mut db = CatDb::open(tmp("peer")).unwrap();
+    let sig = lesson(&mut db);
+    let long = "step ".repeat(MAX_FIX_BYTES / 5 + 1);
+    db.lesson_record_fix(&sig, &long, "peer", T0 + 2).unwrap();
+    let kept = db.lesson_fixes(&sig).unwrap();
+    assert!(kept.iter().any(|f| f.fix.ends_with('…')), "{kept:?}");
+    assert!(kept.iter().all(|f| f.fix.len() <= MAX_FIX_BYTES + 4));
+}

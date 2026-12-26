@@ -25,7 +25,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::atlas::{Action, Atlas};
-use crate::skills::{check_name, text_beside, Compiled, Skill, SkillLibrary, Typing};
+use crate::skills::{Compiled, Skill, SkillLibrary, Typing, WayStep};
 use crate::store::{now_ms, open_db, open_memory, printable, sq, EmbError};
 use crate::vault::Vault;
 
@@ -249,8 +249,10 @@ impl DemoCapture {
     /// [`DemoCapture::compile_to_skill`] with the person's choice for typed text that the demo does not hold
     /// ([`Typing`]); the answer names what the skill leaves out.
     ///
-    /// Errors: as `compile_to_skill`. `bad_name`, `skill_exists` and `typing_left_out` come before anything is recorded,
-    /// so a compile that is tried again does not count the demonstration twice.
+    /// The skill holds exactly the shown steps, also when the map knows a shorter way.
+    ///
+    /// Errors: as `compile_to_skill`. All but `store` and those for an unknown screen come before anything is recorded, so a
+    /// compile that is tried again does not count the demonstration twice.
     pub fn compile_to_skill_with(
         &self,
         demo_id: &str,
@@ -272,24 +274,18 @@ impl DemoCapture {
         if steps.is_empty() {
             return Err(EmbError("bad_demo"));
         }
-        check_name(skill_name)?;
-        if skills.get(skill_name)?.is_some() {
-            return Err(EmbError("skill_exists"));
+        skills.check_new(skill_name)?;
+        // SECURITY: the skill is exactly what the person showed. A shorter way that the map happens to know could go
+        // without a text that was typed here (OWASP LLM06).
+        let way: Vec<WayStep> = steps
+            .into_iter()
+            .map(|s| (s.from_state, s.action, s.to_state))
+            .collect();
+        let laid = SkillLibrary::lay_out(atlas, &way, 1, typing, true)?;
+        for (from, action, to) in &way {
+            atlas.record(from, action, to, true)?;
         }
-        // SECURITY: a skill that would go on without a text is never made without a word (OWASP LLM06).
-        if typing == Typing::Ask {
-            for s in &steps {
-                if text_beside(atlas, &s.from_state, &s.action)? {
-                    return Err(EmbError("typing_left_out"));
-                }
-            }
-        }
-        for s in &steps {
-            atlas.record(&s.from_state, &s.action, &s.to_state, true)?;
-        }
-        let start = &steps[0].from_state;
-        let goal = &steps[steps.len() - 1].to_state;
-        let made = skills.compile_with(atlas, skill_name, start, goal, 1, None, typing)?;
+        let made = skills.store_way(atlas, skill_name, &way, laid, None)?;
         self.con
             .execute(
                 "UPDATE demos SET compiled_skill=?2 WHERE id=?1",

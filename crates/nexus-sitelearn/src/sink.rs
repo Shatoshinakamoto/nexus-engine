@@ -89,6 +89,8 @@ fn catdb_code(e: nexus_catdb::CatDbError) -> SiteLearnError {
     match e.0 {
         "no_tokens" | "empty_text" | "not_found" => SiteLearnError(e.0),
         "url_credentials" => SiteLearnError("link_secret"),
+        // The store will never take this page as it is, so asking for it again does not help (CWE-835).
+        "bad_label" | "bad_text" | "text_too_large" => SiteLearnError("not_storable"),
         _ => e.into(),
     }
 }
@@ -138,6 +140,9 @@ fn nxdb_code(e: &str) -> SiteLearnError {
         SiteLearnError("empty_text")
     } else if e.contains("no document with id") {
         SiteLearnError("not_found")
+    } else if e.contains("without NUL") || e.contains("without control characters") {
+        // As in `catdb_code`: too long, or with characters the store never takes.
+        SiteLearnError("not_storable")
     } else {
         SiteLearnError("nxdb")
     }
@@ -268,6 +273,8 @@ mod tests {
             nxdb_code("link carries a secret (empty_token): nothing was stored").0,
             "link_secret"
         );
+        let bad = "title must be at most 1,200 bytes without control characters";
+        assert_eq!(nxdb_code(bad).0, "not_storable");
         // Any other text (it may hold a path) becomes the fixed code (CWE-209).
         assert_eq!(
             nxdb_code("cannot open /home/someone/store/router.nxdbr").0,

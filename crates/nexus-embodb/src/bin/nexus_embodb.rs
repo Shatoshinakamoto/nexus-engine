@@ -820,9 +820,9 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             };
             if !stay.is_empty() {
                 eprintln!(
-                    "nexus-embodb: {} skill(s) stay here, because they touch a screen of an app that this pack is not \
-                     for, or open an app while --atlas is missing: {}. Name that app with --app too, if you want to \
-                     share both",
+                    "nexus-embodb: {} skill(s) stay here: {}. Each has a step that sends, pays or deletes, touches a \
+                     screen of an app that this pack is not for (name that app with --app too, if you want to share \
+                     both), or opens an app while --atlas is missing",
                     stay.len(),
                     stay.join(", ")
                 );

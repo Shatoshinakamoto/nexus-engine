@@ -34,7 +34,9 @@
 //! - CWE-312 / CWE-522: `scrub` removes credential-looking strings before storing.
 //! - CWE-522 / CWE-598 / CWE-532: a link that lets its holder in (token, key, session, signature) is not opened, not
 //!   learned and not written down: the queue, the audit row and the page's final address hold it without its
-//!   parameters (`scope::without_secret`), marked `link_secret`, and the crawl goes on with the other pages.
+//!   parameters (`scope::without_secret`), marked `link_secret`, and the crawl goes on with the other pages. This holds
+//!   for links found on a page, in a sitemap or in a request. A site's own redirect to such an address is followed.
+//! - CWE-835: a page that the store can never take is skipped as `not_storable`; other store errors count as a try.
 //! - CWE-639 / CWE-672: passages are forgotten by number and link, never by a noted number alone.
 //! - OWASP LLM01: page text is stored as reference data; catdb's context block labels it so and
 //!   keeps it out of the instruction channel. Nothing a page says changes what this engine does.
@@ -1147,7 +1149,8 @@ impl SiteLearner {
                 let r = Robots::parse(&f.body, USER_AGENT_TOKEN);
                 h.robots_state = Some("ok".into());
                 h.crawl_delay_ms = r.crawl_delay_ms.map(|d| d as i64);
-                h.robots = Some(f.body);
+                // SECURITY: the file may name a sitemap by a link that lets its holder in (CWE-532).
+                h.robots = Some(robots_without_secrets(&f.body));
                 f.bytes
             }
             // RFC 9309: 4xx = no restrictions.
@@ -1451,9 +1454,10 @@ impl SiteLearner {
             rep.skipped += 1;
             return Ok(());
         }
-        // SECURITY: secrets out before anything is stored (CWE-312).
-        let (text, red1) = scrub(&ex.text);
-        let (title, red2) = scrub(&ex.title);
+        // SECURITY: secrets out before anything is stored (CWE-312), and no control characters, which a store refuses
+        // (CWE-150).
+        let (text, red1) = scrub(&without_controls(&ex.text));
+        let (title, red2) = scrub(&without_controls(&ex.title).replace(['\n', '\t'], " "));
         let title = if title.is_empty() {
             link.url.clone()
         } else {
@@ -1478,7 +1482,13 @@ impl SiteLearner {
                 .into_iter()
                 .map(|c| truncate_bytes(&c, nexus_catdb::db::MAX_TEXT_BYTES))
                 .collect();
-        let category = page_category(&site.category, scope, &f.final_url);
+        // SECURITY: a redirect may have added a session or a token to the address; neither the category nor the noted
+        // address holds it (CWE-598, CWE-532).
+        let shown = without_secret(f.final_url.as_str());
+        let category = Url::parse(&shown).map_or_else(
+            |_| site.category.clone(),
+            |u| page_category(&site.category, scope, &u),
+        );
         // NXDB-53: the configured sink (catdb, or an NXDB store).
         let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, &site.catdb)?;
         let mut ids: Vec<i64> = Vec::new();
@@ -1498,7 +1508,33 @@ impl SiteLearner {
                 Err(e) if e.0 == "link_secret" => {
                     return self.skip_secret_link(site, link, rep);
                 }
-                Err(e) => return Err(e),
+                Err(e) if e.0 == "not_storable" => {
+                    // A page is held whole or not at all: its new parts go, and so does its older copy.
+                    let old = prev.as_ref().map(|p| (&p.passage_ids, p.passage_id));
+                    let old = old
+                        .into_iter()
+                        .flat_map(|(all, first)| all.iter().copied().chain(first));
+                    for id in ids.iter().copied().chain(old) {
+                        match db.forget(id, &link.url) {
+                            Ok(()) => {}
+                            Err(e) if e.0 == "not_found" => {}
+                            Err(e) => return Err(e),
+                        }
+                    }
+                    if prev.is_some() {
+                        self.ledger.remove_page(site.id, &link.url_key)?;
+                    }
+                    self.ledger
+                        .mark(site.id, &link.url_key, "skipped", Some(e.0), false)?;
+                    rep.skipped += 1;
+                    return Ok(());
+                }
+                Err(e) => {
+                    // The store may take it later, but not without end (CWE-835): each try counts.
+                    self.ledger
+                        .mark(site.id, &link.url_key, "queued", Some(e.0), true)?;
+                    return Err(e);
+                }
             }
         }
         // Old chunks that are not part of the new copy are forgotten (exact, secure delete).
@@ -1534,8 +1570,7 @@ impl SiteLearner {
             &link.url_key,
             &PageRow {
                 url: link.url.clone(),
-                // SECURITY: a redirect may have added a session or a token to the address (CWE-598, CWE-532).
-                final_url: without_secret(f.final_url.as_str()),
+                final_url: shown,
                 title: title.clone(),
                 fetched_at: now,
                 http_status: f.status as i64,
@@ -1616,6 +1651,31 @@ pub fn page_category(base: &str, scope: &SiteScope, u: &Url) -> String {
         Some(s) if base_depth < nexus_catdb::db::MAX_DEPTH => format!("{base}/{s}"),
         _ => base.to_string(),
     }
+}
+
+/// Control characters other than line break and tab become spaces.
+fn without_controls(s: &str) -> String {
+    s.chars()
+        .map(|c| match c {
+            '\n' | '\t' => c,
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect()
+}
+
+/// A robots.txt as it is written down: `Sitemap:` lines whose link lets its holder in hold it without its parameters
+/// ([`without_secret`]). Every other line stays as it is.
+fn robots_without_secrets(body: &str) -> String {
+    let line = |l: &str| match l.split_once(':') {
+        Some((key, link))
+            if key.trim().eq_ignore_ascii_case("sitemap") && link_is_secret(link.trim()) =>
+        {
+            format!("{key}: {}", without_secret(link.trim()))
+        }
+        _ => l.to_string(),
+    };
+    body.lines().map(line).collect::<Vec<_>>().join("\n")
 }
 
 fn truncate_bytes(s: &str, max: usize) -> String {

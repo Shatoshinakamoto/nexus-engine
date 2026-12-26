@@ -684,6 +684,9 @@ impl Server {
                     answer["left_out"] =
                         serde_json::to_value(made.left_out).map_err(|_| EmbError("encode"))?;
                 }
+                if made.left_out_more > 0 {
+                    answer["left_out_more"] = made.left_out_more.into();
+                }
                 Ok(answer)
             }
             "skill_begin" => {
