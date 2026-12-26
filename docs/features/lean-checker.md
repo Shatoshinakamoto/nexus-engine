@@ -147,7 +147,7 @@ No new Rust crates.
 
 ## 8. Test evidence
 
-- `HistoryTest/runs/EVIDENCE_DESKTOP`: real Lean 4.22.0: changed meanings, forged compiled files, imports by path and
+- `HistoryTest/runs/2026-12-26_203320Z_claude-desktop_6808b3c`: real Lean 4.22.0: changed meanings, forged compiled files, imports by path and
   open statements under any name are refused; unchanged tasks with own types pass.
 - `HistoryTest/runs/2026-12-12_220051Z_claude-rust_8967f79`: real Lean gate (good proof passes; sorry, extra axiom,
   weaker statement, evil instance, `native_decide`, `.olean` overwrite refused).

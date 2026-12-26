@@ -6,7 +6,7 @@
 - **What changed:** (1) The checker compared theorems and definitions and passed over inductive types, structures, constructors and recursors. A solution could keep the words of the task, give a type of the task another meaning, prove the easier theorem and pass. The checker now follows every name that a statement speaks of, through definitions, types, constructors, private names and helper names, and compares each one. A name that belongs to a library must come from that library. (2) The checker opened the compiled file that the solution's own program run had written, and Lean's kernel believes some notes inside such a file. The compiled file is now turned into plain text in a run of its own, and the kernel run builds every term from the text. (3) An import by path could load a compiled file of the solution; only plain module names are accepted. (4) A statement whose name begins with an underscore was not asked for, and an `example` cannot be; the first is now a task like any other, the second is refused with its line. (5) A solution without the base library is refused, and a line of the script that the program does not know counts as a refusal.
 - **Why it is secure now:** a pass needs the same statement and the same meaning of every word in it, compared on terms that the checker made itself (SI-7). The kernel checks everything that the solution adds.
 - **Residual risk:** `lean`, its libraries and the folders that the person adds are trusted as found. The run that turns the solution's compiled file into text loads that file, and only the sandbox holds a file that attacks Lean's loader; with `--sandbox off` nothing does. The verdict says nothing about whether the task states what a person meant. Receipts of older versions (`nexus-lean-check/1`) should be checked again.
-- **Verification:** [`EVIDENCE_DESKTOP`](../HistoryTest/runs/EVIDENCE_DESKTOP/RUN.md) with Lean 4.22.0: changed meanings, forged compiled files, imports by path and hidden open statements refused, unchanged tasks with own types passed.
+- **Verification:** [`2026-12-26_203320Z_claude-desktop_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) with Lean 4.22.0: changed meanings, forged compiled files, imports by path and hidden open statements refused, unchanged tasks with own types passed.
 
 ## 2026-12-26 — Commands and some routes went around the content check
 - **Type:** patch
@@ -16,7 +16,7 @@
 - **What changed:** `nexus-runtime run`, `sweep`, `bench`, `stage` (head), `distil` and `distil-auto`, and in the server the token debugger, the wire stream, the replay capsule, the GPU benchmark, text recognition and the harvest and lesson routes gave out text of a model without the check that every chat passes. They now use the same gate, the same locked child-safety rule and the same start-up switch. The question is checked before a model answers it, the answer before it is printed, returned, stored or learned from.
 - **Why it is secure now:** one gate object (`LocalTextGate`) carries the rules of the server into the commands, so they cannot differ.
 - **Residual risk:** the check is a word screen with optional classifier models. A command takes the classifier models from the folder beside the model file or from `./models/safety`, and does not know a switch that was changed while a server runs. The [page](features/child-safety-broad-screen.md) lists what the check cannot see and which routes and commands give no text and are not checked.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+- **Verification:** [`2026-12-26_203320Z_engine_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_engine_6808b3c/RUN.md)
 
 ## 2026-12-26 — Two signatures are asked for everywhere once a person asks for them
 - **Type:** patch
@@ -26,7 +26,7 @@
 - **What changed:** `NEXUS_REQUIRE_PQ=1` was read for every signed format except `.nxu` updates. The rule is now read in the one constructor that every check of an update goes through, and the option of `update verify` can add to it and not take it away. Any value that is not a clear "off" counts as on.
 - **Why it is secure now:** no command, route or inbox can forget the switch, because none of them reads it. A sender is not punished for an update that only your own switch refuses, so the switch cannot be used to push honest senders out.
 - **Residual risk:** older updates with one signature are refused while the switch is on. That is the purpose of the switch, and the [page](features/hybrid-signatures.md) says how to sign again.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+- **Verification:** [`2026-12-26_203320Z_engine_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_engine_6808b3c/RUN.md)
 
 ## 2026-12-26 — Key files that others can read are refused, and logs and workspaces are private
 - **Type:** hardening
@@ -36,7 +36,7 @@
 - **What changed:** (1) An existing swarm identity, tenancy key, Content Credentials key, agent key safe key or signing key of catdb, sitelearn or embodb is used only when no other account can read or change it; the refusal has a name of its own. Before, Windows locked such a file again without a word, and catdb and sitelearn did not look at all on Unix. The tenancy key is checked before its folder is made private, so the repair cannot hide that the key was open. (2) `diagnostics.jsonl` and the workspaces folder are made for their owner only. What an older version left open is tightened when it is used next: the log at the start of the server, the folder at the next `workspaces/create`. (3) For writing, the log is opened without following a link, and on Unix owner and rights are checked on the open file. Windows and the read at the start of the server check by path. On Windows a file or folder that belongs to another account is not used, and rights that a folder only passes on to new files count too.
 - **Why it is secure now:** a key that was open may have been copied, so the person learns of it (SC-12). A log holds no key, so its rights are repaired (AC-6). Both rules live in `key_file.rs`, on Unix with mode bits and on Windows with the access list.
 - **Residual risk:** the keys of a knowledge mesh node (`nexus-mesh`) are not checked when they are loaded; the [page](features/knowledge-mesh.md) shows how to close those of an older version. A workspaces folder of an older version stays open until the next workspace is made. An administrator can read every file. On a file system without rights the check sees what the system reports.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md). Windows: compiled, not run yet.
+- **Verification:** [`2026-12-26_203320Z_engine_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_engine_6808b3c/RUN.md). Windows: compiled, not run yet.
 
 ## 2026-12-26 — The proxy's model servers on another computer: HTTPS, unless the person asks for plain HTTP by name
 - **Type:** patch
@@ -46,7 +46,7 @@
 - **What changed:** the switch spoke of HTTPS hosts and accepted plain HTTP. It now means HTTPS, and plain HTTP to another computer needs the value `plain-http`. An unknown value allows nothing. A redirect of a model server is not followed; the chat ends with an error (502). Ollama, the runtime and every registered engine go through one rule.
 - **Why it is secure now:** questions, answers and an engine's token do not cross a network in the clear without a word that says so (SC-8), and a server at an allowed address cannot send a chat on to a third computer (CWE-601).
 - **Residual risk:** with `plain-http` everyone on the way can read and change the chats. The compose file sets it only for its own `ollama` container; with an address of your own the proxy does not start until you choose. Two places have rules of their own: a provider address in the 9router settings may be plain HTTP, because you enter it yourself, and `scripts/media-mcp-server.mjs` accepts a runtime on another computer with `NEXUS_MEDIA_ALLOW_REMOTE=true`, also over plain HTTP.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+- **Verification:** [`2026-12-26_203320Z_engine_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_engine_6808b3c/RUN.md)
 
 ## 2026-12-26 — Agent key safe: the rules of a key are sealed with the key
 - **Type:** patch
@@ -56,7 +56,7 @@
 - **What changed:** the secret was encrypted, and its rules (allowed targets, ask first, uses per day) stood beside it without protection. A program that could write the file, but not read the key, could widen what an agent may use. The rules and the name are now part of what the encryption authenticates, so a changed rule makes the secret unreadable (`crypto`).
 - **Why it is secure now:** AES-256-GCM checks the rules on every use, before the secret leaves the store (SI-7). Rows of older versions carry no such seal and are refused until the person states their rules once with `vault-rules`, which shows the old rules. Neither `vault-rules` nor a new value with `vault-put` drops "ask first" or raises the daily limit without `--loosen`. A row that somebody changed no longer hides the others in `vault-list`, and `vault-scan` ends with an error when it found a value or could not look for one (CWE-636).
 - **Residual risk:** the log of uses is not sealed, so a program that can write the file can set the count of uses per day back. An older state can be put back, the whole file or a single row with the value and the rules it had then. Who can read the key file can do everything.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md): each rule, the name, a swapped row and an unreadable row are tried.
+- **Verification:** [`2026-12-26_203320Z_engine_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_engine_6808b3c/RUN.md): each rule, the name, a swapped row and an unreadable row are tried.
 
 ## 2026-12-26 — The free-space floor also holds for a bare file name, and a full drive keeps the training inbox
 - **Type:** patch
@@ -66,7 +66,7 @@
 - **What changed:** (1) Before a large file is written, the program checks that enough space stays free on the drive. An output without a folder (`--out model.nxu`) has the empty path as its folder, the system gave no figure for it, and the check was passed over. The empty path now means the current folder, in the one function that every check asks. (2) Updates that the training network brings were written without this check. They now ask it one at a time, before a file is made. When the space is short, no further update is taken in (`drive_full`), the one that was just received waits in memory, and the waiting updates, the list and the files stay as they were.
 - **Why it is secure now:** a job cannot fill the drive because of the way its output is named, nor because others send many updates (SC-5).
 - **Residual risk:** the figure is taken before and between writes, so another program can still use the space in the meantime. On a system that reports no free space the check of a job is skipped, as before.
-- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+- **Verification:** [`2026-12-26_203320Z_engine_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_engine_6808b3c/RUN.md)
 
 ## 2026-12-26 — The search names every site it asks, and the diagnostic report leaves values out
 - **Type:** hardening
@@ -76,7 +76,7 @@
 - **What changed:** (1) The text beside "Search model catalogs" named two sites, and Discover sends the words to more. The text now names all of them. (2) In the report that a person can send for help, the start arguments of tool servers were masked by patterns, which cannot know every form of a password. Of a tool server the report now keeps the file name of its program, the names of its options, and scheme, host and port of its address. The list of registered engines is left out, too. The log line that the app writes when it starts a service masks that list as well, and older lines are cut where it begins.
 - **Why it is secure now:** the person decides with the full list in front of them. The report keeps only what has a known harmless form.
 - **Residual risk:** other settings stay in the report as they are, among them folders and the address of a mirror. Service log lines and the last error of a service are masked by patterns, apart from the list of engines. The report is a file on your computer that nothing sends, so read it before you pass it on.
-- **Verification:** [`EVIDENCE_DESKTOP`](../HistoryTest/runs/EVIDENCE_DESKTOP/RUN.md)
+- **Verification:** [`2026-12-26_203320Z_claude-desktop_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md)
 
 ## 2026-12-26 — hono 4.13.28 in the web library list
 - **Type:** CVE remediation
@@ -85,7 +85,7 @@
 - **Affected:** `package-lock.json`; `hono` 4.13.23, used by the MCP gateway. The fault is in the adapters for AWS Lambda, which NEXUS does not use.
 - **What changed:** `hono` 4.13.23 to 4.13.28 (fixed since 4.13.26)
 - **Why it is secure now:** the version holds the fix, and OSV lists nothing for 4.13.28 (looked up on 2026-12-26).
-- **Verification:** `npm audit --package-lock-only`: 0 vulnerabilities on 2026-12-26; the gateway's tests in [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+- **Verification:** `npm audit --package-lock-only`: 0 vulnerabilities on 2026-12-26; the gateway's tests in [`2026-12-26_203320Z_engine_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_engine_6808b3c/RUN.md)
 
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
