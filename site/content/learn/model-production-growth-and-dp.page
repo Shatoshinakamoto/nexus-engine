@@ -42,7 +42,7 @@ Nothing here runs by itself. You start each job.
 | Noise for privacy | Off | Switch **Differential privacy** in that step, or `--dp-noise` |
 | Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate` (the command wants the model as `.safetensors`) |
 | Limits for size and disk | Keep 10 GiB free. No other cap until you set one | Step **Growth limits**, or `nexus-runtime growth-limits` |
-| Remove a learned behaviour | Plan only: it shows a job description and starts nothing | Step **Variant (Abliterate)**, newer than the download |
+| Remove a learned behaviour | A new copy of a model that refuses less, with refusals and quality measured before and after | Step **Variant (Abliterate)** or `nexus-runtime uncensor`, newer than the download |
 
 ## How it works, step by step
 

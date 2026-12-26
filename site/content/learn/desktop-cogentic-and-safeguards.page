@@ -76,7 +76,7 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 |---|---|
 | **Home** | Start and stop services, first steps, recent activity |
 | **Chat** | Talk to a model |
-| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. The tab "Variant (Abliterate)" only shows a plan and changes no model |
+| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. The tab "Variant (Abliterate)" writes a new copy of a model that refuses less and measures it before and after; your original file is only read. Newer than the download |
 | **Develop** | Projects, plans, checks and agents that work on code. Experimental |
 | **Studio** | Make music, speech and pictures with the runtime. Experimental |
 | **Tools**, **Workflows** | See and run tools, and [chain several of them](workflows.html) |
