@@ -1,0 +1,11 @@
+id: 2026-12-26_141326Z_e2e-tiers_e41fda3
+verdict: pass
+verdict_reason: All checks pass.
+passed: 234
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e41fda3cc91946b64c2482c3564e01783ec48663
+machine: cloud

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-3 study: does LLMLingua-2 prompt compression of retrieved context help NEXUS's local models?
+"""Study: does LLMLingua-2 prompt compression of retrieved context help NEXUS's local models?
 
 File: scripts/research/nti3_compression_study.py
 

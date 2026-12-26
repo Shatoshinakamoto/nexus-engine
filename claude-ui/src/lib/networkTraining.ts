@@ -202,6 +202,8 @@ export function liveErrorText(code: string): string {
       return "The peer swarm is off.";
     case "swarm_share_nxu_off":
       return "The peer swarm does not share model updates.";
+    case "drive_full":
+      return "The drive with the models folder has too little free space for another update. Free space; the waiting updates are kept.";
     case "not_a_nexus_model":
       return "This model is not a .nexus file; network training works on .nexus models only.";
     case "too_few_updates":

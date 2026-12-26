@@ -90,7 +90,8 @@ payload (rest of the binary WebSocket message, at most 1 MiB).
 | 7 latent | both | latent-bus packets (`latent_bus::LatentPacket`), answered `{"delivered","sender_backlog","reply_hex"}` |
 
 ### CAP-560 polyglot gateway
-- Enable with `POST /v1/nexus/dialects {"adapter":"openai-assistants","enable":true}` or `"mcp-server"`.
+- Enable with `POST /v1/nexus/dialects {"adapter":"openai-assistants","enable":true}` or `"mcp-server"`. The request
+  needs the management token when the runtime has one.
 - Assistants: `POST /v1/assistants`, `GET /v1/assistants/{id}`, `POST /v1/threads`, `POST|GET
   /v1/threads/{id}/messages`, `POST /v1/threads/{id}/runs` (synchronous; the run returns `completed` and the
   answer is appended), `GET /v1/threads/{id}/runs/{run_id}`. In-memory stores, 1024 threads x 256 messages.
@@ -118,28 +119,30 @@ payload (rest of the binary WebSocket message, at most 1 MiB).
 
 ## 4. How to use it
 
+Only the runtime serves these routes. Its default port is 11436; the proxy on port 11435 does not have them.
+
 ```bash
 export T="$NEXUS_MANAGEMENT_TOKEN"   # placeholder: your own management token
 # CAP-544: new stream, then continue it with a whole next state
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   -d '{"stream_id":"agent-1","schema":{"type":"object","required":["step"]},"base":{"step":0},
        "batches":[{"ops":[{"op":"replace","path":"/step","value":1}],"citations":["doc:README.md"]}]}' \
-  http://127.0.0.1:11435/v1/nexus/stream/state-patch
+  http://127.0.0.1:11436/v1/nexus/stream/state-patch
 # CAP-550: pause every 8 tokens, then step and edit memory
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   -d '{"action":"start","model":"qwen2.5-0.5b","prompt":"Plan a refactor","watch":{"every_n_tokens":8}}' \
-  http://127.0.0.1:11435/v1/nexus/debug/breakpoint
+  http://127.0.0.1:11436/v1/nexus/debug/breakpoint
 # -> {"session":"dbg_...","state":"paused",...}; then {"action":"edit","session":"dbg_...","slot":"goal","value":"keep the API"}
 # CAP-552
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   -d '{"model":"qwen2.5-0.5b","target_tok_per_sec":20,"max_ram_gb":4,"min_quality_floor":0.95}' \
-  http://127.0.0.1:11435/v1/nexus/tuner/profile
+  http://127.0.0.1:11436/v1/nexus/tuner/profile
 # CAP-554
-curl -s -H "Authorization: Bearer $T" 'http://127.0.0.1:11435/v1/nexus/atlas/map?model=qwen2.5-0.5b'
+curl -s -H "Authorization: Bearer $T" 'http://127.0.0.1:11436/v1/nexus/atlas/map?model=qwen2.5-0.5b'
 # CAP-560
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
-  -d '{"adapter":"mcp-server","enable":true}' http://127.0.0.1:11435/v1/nexus/dialects
-curl -s -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://127.0.0.1:11435/mcp
+  -d '{"adapter":"mcp-server","enable":true}' http://127.0.0.1:11436/v1/nexus/dialects
+curl -s -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://127.0.0.1:11436/mcp
 ```
 
 NEXUS-Wire (CAP-559) needs a WebSocket client that sends binary frames with the `Authorization` header; the

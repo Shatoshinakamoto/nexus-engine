@@ -6,7 +6,8 @@
 //!          (crate::hub_downloads: exact sizes, SHA-256 before a file is kept, resumable partial files).
 //! Inputs: command-line words from the person (untrusted text): free words, `owner/model[@quant]`, a source prefix
 //!         (`hf:`, `modelscope:`, `ollama:`, `docker:`, `civitai:`) or an https address of a supported source;
-//!         flags `--source`, `--quant`, `--revision`, `--list`, `--yes`; source answers (untrusted JSON).
+//!         flags `--source`, `--quant`, `--revision`, `--list`, `--mature`, `--yes`, `--library`; source answers
+//!         (untrusted JSON).
 //! Outputs: text on stdout/stderr; downloaded files in the NEXUS library. Exit codes: 0 done (or listed),
 //!          1 refused or failed, 2 usage error.
 //! Security controls:
@@ -16,7 +17,8 @@
 //!    caps) and every file through crate::hub_downloads (host allow-list per hop, SHA-256, exact size).
 //!  - Nothing is downloaded before the person answers `y` to a summary naming the source, repository, option,
 //!    every file, its size and the folder; without a terminal, `--yes` is required (fail closed, NIST AC-3).
-//!  - Pickle options are refused; Civitai keeps its locked safe-content filter; Ollama is pulled by name only and
+//!  - Pickle options are refused; mature (18+) Civitai models are hidden unless `--mature` is given, and what
+//!    crate::source_civitai locks for child safety and real people is never shown; Ollama is pulled by name only and
 //!    ollama.com is never searched (its terms); gated repositories are refused (no credentials are handled).
 //!  - Output shows names and sizes; source text is cut and stripped of control characters (CWE-117, CWE-150).
 //!

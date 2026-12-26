@@ -7,12 +7,14 @@
 //          turns it into a width factor (how much of a slice / batch / branch set to run) and a
 //          concurrency cap, so work shrinks before the machine swaps, throttles or drains.
 //
-// Readings (Linux; read-only sysfs/procfs, nothing is written):
+// Readings on Linux (read-only sysfs/procfs, nothing is written):
 //   - RAM: /proc/meminfo MemAvailable and MemTotal.
 //   - Thermal: /sys/class/thermal/thermal_zone*/temp (millidegrees C) and the zone's lowest
 //     "passive" or "hot" trip point, falling back to "critical" minus 15 C, else DEFAULT_LIMIT_C.
 //   - Battery: /sys/class/power_supply/*/type == Battery, status, capacity.
-//   Other platforms read nothing and say so (`measured: false`, factor 1.0): never an estimate.
+// Readings on Windows (two read-only kernel32 calls, nothing is written):
+//   - RAM: GlobalMemoryStatusEx. Battery: GetSystemPowerStatus. No temperature is read there.
+// Other platforms read nothing and say so (`measured: false`, factor 1.0): never an estimate.
 //
 // Policy (documented constants, not measured optima; change them here):
 //   - RAM free fraction  < 0.10 -> 0.25, < 0.20 -> 0.50, < 0.35 -> 0.75, else 1.0
@@ -20,8 +22,8 @@
 //   - on battery and     <= 10 % -> 0.25, <= 20 % -> 0.50, else 1.0 (charging/AC: 1.0)
 //   - width factor = min of the three; concurrency = max(1, floor(cores * factor)).
 //
-// Inputs:  sysfs/procfs text (trusted OS, still size-capped and strictly parsed), or a root
-//          directory for tests (`read_headroom_from`).
+// Inputs:  sysfs/procfs text (trusted OS, still size-capped and strictly parsed) or the two
+//          Windows structures, or a root directory for tests (`read_headroom_from`).
 // Outputs: `Headroom`, `PowerScale`.
 // Security controls:
 //   - CWE-400: each file read capped at 4 KiB; at most 64 thermal zones and 16 supplies.
@@ -29,7 +31,8 @@
 //   - CWE-22: paths are fixed names under the given root; no input-derived path components
 //     other than directory entries the OS lists.
 //   - Read-only: never writes cooling or power limits (that would change machine behaviour).
-// Dependencies: std only.
+// Dependencies: std and `serde`; on Windows also the system library kernel32, declared here with
+//          `extern "system"`, so no crate is added.
 // =============================================================================
 
 use std::path::Path;

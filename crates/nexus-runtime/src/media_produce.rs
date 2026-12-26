@@ -594,8 +594,9 @@ pub async fn handle_verify_output(
     }
 }
 
-/// `POST /v1/nexus/production/verify-file`: the raw bytes of an exported WAV, PNG or text file
-/// (at most 4 MiB, crate::api_surface) are checked for an embedded mark and its signature.
+/// `POST /v1/nexus/production/verify-file`: the raw bytes of an exported WAV, PNG or GIF file (a text file holds no
+/// mark of its own, so the answer for one is `no-mark`), at most 4 MiB (crate::api_surface), are checked for an
+/// embedded mark and its signature.
 pub async fn handle_verify_file(
     State(state): State<Arc<RuntimeAppState>>,
     body: axum::body::Bytes,

@@ -24,10 +24,7 @@ use nexus_mesh::store::Tombstone;
 use nexus_mesh::{brain, bundle, preview, skill, MeshError};
 
 #[derive(Parser)]
-#[command(
-    name = "nexus-mesh",
-    about = "NEXUS private knowledge mesh (fourth mode, Domain VI)"
-)]
+#[command(name = "nexus-mesh", about = "NEXUS private knowledge mesh")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

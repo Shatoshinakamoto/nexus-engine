@@ -129,7 +129,8 @@ fingerprint for all 29 slices. If other programs need memory in the meantime, th
 <p>Many model files are packed in a way that NEXUS unpacks when it loads them. The copy then fills your memory. This makes a file that
 can be used as it is:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-ollama compile ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --policy q8_0 --output ~/models/small-q8.nexus</code></pre></div>
-<p>It is larger, 674 MB in place of 491. Always write <code>--policy q8_0</code>. Without it the numbers are packed much tighter, and the answers suffer.
+<p>It is larger, 674 MB in place of 491. With the public download, always write <code>--policy q8_0</code>: without it the numbers are packed
+much tighter, and the answers suffer. On the main branch since 26 December 2026 you get Q8_0 also without it.
 If you can choose at the download, take a file with <code>Q8_0</code> or <code>Q4_0</code> in its name.</p>
 </div></section>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Compare the memory<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">

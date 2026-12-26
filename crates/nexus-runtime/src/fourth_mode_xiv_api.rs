@@ -786,6 +786,16 @@ struct DebugView {
     error: Option<String>,
 }
 
+impl DebugView {
+    /// Adds checked tokens (the newest 4,096 stay) and shows the checked text.
+    fn show(&mut self, tokens: &mut Vec<DebugToken>, text: &str) {
+        self.tokens.append(tokens);
+        let cut = self.tokens.len().saturating_sub(4096);
+        self.tokens.drain(..cut);
+        self.text = text.to_string();
+    }
+}
+
 enum Cmd {
     Continue,
     Step(usize),
@@ -796,6 +806,9 @@ enum Cmd {
 
 struct DebugSession {
     view: Mutex<DebugView>,
+    /// The prompt and every accepted working-memory edit, in order. SECURITY: the content check looks at all of it at
+    /// once, so a request cannot be cut into harmless pieces (CWE-693). The lock is held during the check.
+    asked: tokio::sync::Mutex<String>,
     changed: Condvar,
     tx: Mutex<std::sync::mpsc::Sender<Cmd>>,
     created: Instant,
@@ -816,21 +829,30 @@ fn top_k(l: &[f32], k: usize) -> Vec<(u32, f32)> {
     v
 }
 
+/// Runs one debugged generation on its own thread and keeps the view of the session up to date.
+///
+/// SECURITY (CWE-693): `gate` is the same content check as for a streamed chat answer. A token (its text, its number and
+/// the numbers of the likeliest next tokens, which can be turned back into text) enters the view only when the text
+/// around it has been checked: in windows while the model runs, and the whole text at every pause and at the end. A
+/// refused text ends the session as `failed` with the name of the rule.
+#[allow(clippy::too_many_arguments)] // one internal caller; each argument is a separate owned part of the session
 fn debug_worker(
     engine: Arc<crate::NexusEngine>,
     prompt: String,
     params: crate::GenParams,
     watch: Watch,
+    mut gate: crate::media_stream_gate::StreamGate,
     sess: Arc<DebugSession>,
     rx: std::sync::mpsc::Receiver<Cmd>,
 ) {
+    use crate::media_stream_gate::Step;
     let publish = |f: &mut dyn FnMut(&mut DebugView)| {
         let mut v = sess.view.lock().unwrap_or_else(|p| p.into_inner());
         f(&mut v);
         v.version += 1;
         sess.changed.notify_all();
     };
-    let run = || -> Result<()> {
+    let mut run = || -> Result<()> {
         let ids = engine.prompt_token_ids(&prompt)?;
         let mut s = engine.begin_session(ids, &params, crate::engine::SpecOptions::off())?;
         s.prefill(usize::MAX)?;
@@ -841,9 +863,20 @@ fn debug_worker(
         let mut text_seen: Vec<usize> = vec![0; watch.text_contains.len()];
         let mut index = 0usize;
         let mut text = String::new();
+        // Tokens that wait for the content check, each with the length of the text up to its end.
+        let mut held: VecDeque<(usize, DebugToken)> = VecDeque::new();
+        // How much of the text the check has let through while the model runs, and how much of it the view shows.
+        let (mut cleared, mut shown) = (0usize, 0usize);
         loop {
             if s.is_done() {
-                publish(&mut |v| v.state = "finished".into());
+                if let Step::Block(refusal) = gate.finish() {
+                    return Err(RuntimeError::Security(refusal));
+                }
+                let mut rest: Vec<DebugToken> = held.drain(..).map(|(_, t)| t).collect();
+                publish(&mut |v| {
+                    v.show(&mut rest, &text);
+                    v.state = "finished".into();
+                });
                 return Ok(());
             }
             if paused {
@@ -894,9 +927,12 @@ fn debug_worker(
             });
             prev = Some(logits.clone());
             let mut hit: Option<Hit> = None;
-            let mut toks = Vec::new();
             for (id, piece) in new {
                 text.push_str(&piece);
+                match gate.push(&piece) {
+                    Step::Release(t) => cleared += t.len(),
+                    Step::Block(refusal) => return Err(RuntimeError::Security(refusal)),
+                }
                 let mk = |kind: &str, detail: String| Hit {
                     token_index: index,
                     kind: kind.into(),
@@ -925,13 +961,16 @@ fn debug_worker(
                     }
                 }
                 trap_seen = text.matches("<COMPUTE_TRAP").count();
-                toks.push(DebugToken {
-                    index,
-                    id,
-                    piece,
-                    entropy: h,
-                    top_prob: top,
-                });
+                held.push_back((
+                    text.len(),
+                    DebugToken {
+                        index,
+                        id,
+                        piece,
+                        entropy: h,
+                        top_prob: top,
+                    },
+                ));
                 index += 1;
             }
             if hit.is_none() {
@@ -977,15 +1016,24 @@ fn debug_worker(
             }
             let inj = s.injected_tokens();
             let ctx = s.prompt_len() + inj + s.generated();
-            let tl = top_k(&logits, 5);
-            let txt = text.clone();
+            // SECURITY: at a pause the person sees everything, so everything is checked first.
+            if hit.is_some() {
+                gate.check_full(&text).map_err(RuntimeError::Security)?;
+                shown = text.len();
+            } else {
+                shown = shown.max(cleared);
+            }
+            let mut ready = Vec::new();
+            while held.front().is_some_and(|(end, _)| *end <= shown) {
+                ready.extend(held.pop_front().map(|(_, t)| t));
+            }
+            let tl = if hit.is_some() {
+                top_k(&logits, 5)
+            } else {
+                Vec::new()
+            };
             publish(&mut |v| {
-                v.tokens.append(&mut toks);
-                if v.tokens.len() > 4096 {
-                    let cut = v.tokens.len() - 4096;
-                    v.tokens.drain(..cut);
-                }
-                v.text = txt.clone();
+                v.show(&mut ready, &text[..shown]);
                 v.context_tokens = ctx;
                 v.injected_tokens = inj;
                 v.top_logits = tl.clone();
@@ -1084,6 +1132,10 @@ pub async fn debug_action(
         }
         let watch = req.watch.clone().unwrap_or_default();
         watch.validate().map_err(runtime_err)?;
+        // SECURITY: the same check as a chat prompt, before the model is loaded (CWE-693).
+        crate::server::gate_chat_text(&state, &prompt, crate::media_content_gate::Stage::Prompt)
+            .await
+            .map_err(IntoResponse::into_response)?;
         let engine = state
             .get_or_load_engine(&model)
             .await
@@ -1106,6 +1158,7 @@ pub async fn debug_action(
                 version: 0,
                 error: None,
             }),
+            asked: tokio::sync::Mutex::new(prompt.clone()),
             changed: Condvar::new(),
             tx: Mutex::new(tx),
             created: Instant::now(),
@@ -1145,9 +1198,10 @@ pub async fn debug_action(
             req.seed.unwrap_or(0),
         );
         let s2 = Arc::clone(&sess);
+        let gate = crate::media_stream_gate::StreamGate::new(&state, "debugger").await;
         std::thread::Builder::new()
             .name("nexus-debug".into())
-            .spawn(move || debug_worker(engine, prompt, params, watch, s2, rx))
+            .spawn(move || debug_worker(engine, prompt, params, watch, gate, s2, rx))
             .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, "failed", e.to_string()))?;
         let s3 = Arc::clone(&sess);
         return tokio::task::spawn_blocking(move || wait_settled(&s3, 0, wait))
@@ -1191,6 +1245,14 @@ pub async fn debug_action(
                     "edit: slot [A-Za-z0-9_-]{1,64}, value <= 4096 bytes",
                 ));
             }
+            // SECURITY: an edit goes into the model like a prompt, so it is checked like one, together with the prompt
+            // and the edits before it.
+            let mut asked = sess.asked.lock().await;
+            let all = format!("{asked}\n[{slot}] {value}\n");
+            crate::server::gate_chat_text(&state, &all, crate::media_content_gate::Stage::Prompt)
+                .await
+                .map_err(IntoResponse::into_response)?;
+            *asked = all;
             Some(Cmd::Edit(slot, value))
         }
         "set_params" => Some(Cmd::Params(req.params.clone().ok_or_else(|| {
@@ -1864,14 +1926,20 @@ fn json_frame(channel: WireChannel, flags: u8, stream: u32, seq: u32, v: &Value)
 }
 
 /// Streams one generation's six typed heads as frames on `tx` (blocking, in a worker thread).
+///
+/// SECURITY (CWE-693): `gate` is the same content check as for a streamed chat answer. All frames of a token, also the
+/// one with its number, wait until the text around the token has been checked. A refused text ends the stream with an
+/// error frame that names the rule, and the waiting frames are never sent.
 fn wire_generate(
     engine: Arc<crate::NexusEngine>,
     stream: u32,
     prompt: String,
     params: crate::GenParams,
+    mut gate: crate::media_stream_gate::StreamGate,
     tx: tokio::sync::mpsc::Sender<WireFrame>,
     cancel: Arc<std::sync::atomic::AtomicBool>,
 ) {
+    use crate::media_stream_gate::Step;
     let mut seq = 0u32;
     let mut send = |ch: WireChannel, flags: u8, payload: Vec<u8>| -> bool {
         seq += 1;
@@ -1890,6 +1958,10 @@ fn wire_generate(
         s.prefill(usize::MAX)?;
         let mut text = String::new();
         let mut index = 0usize;
+        // The frames of each token that waits, with the length of the text up to its end, and how much of the text the
+        // check has let through.
+        let mut held: VecDeque<(usize, Vec<(WireChannel, Vec<u8>)>)> = VecDeque::new();
+        let mut cleared = 0usize;
         while !s.is_done() {
             // `{"op":"cancel"}` on the control channel stops the stream between tokens.
             if cancel.load(std::sync::atomic::Ordering::Relaxed) {
@@ -1906,33 +1978,44 @@ fn wire_generate(
                 let before_traps = text.matches("<COMPUTE_TRAP").count();
                 let before_ptrs = text.matches("<COPY_SPAN").count();
                 text.push_str(&p);
-                if !p.is_empty() && !send(WireChannel::Text, 0, p.into_bytes()) {
-                    return Err(bad("client gone"));
+                match gate.push(&p) {
+                    Step::Release(t) => cleared += t.len(),
+                    Step::Block(refusal) => return Err(RuntimeError::Security(refusal)),
                 }
-                if !send(
+                let at = || json!({"token_index": index}).to_string().into_bytes();
+                let mut frames = Vec::with_capacity(2);
+                if !p.is_empty() {
+                    frames.push((WireChannel::Text, p.into_bytes()));
+                }
+                frames.push((
                     WireChannel::Epistemic,
-                    0,
                     json!({"token_index": index, "token_id": id, "entropy": h, "top_prob": top})
                         .to_string()
                         .into_bytes(),
-                ) {
-                    return Err(bad("client gone"));
-                }
+                ));
                 if text.matches("<COMPUTE_TRAP").count() > before_traps {
-                    send(
-                        WireChannel::ComputeTrap,
-                        0,
-                        json!({"token_index": index}).to_string().into_bytes(),
-                    );
+                    frames.push((WireChannel::ComputeTrap, at()));
                 }
                 if text.matches("<COPY_SPAN").count() > before_ptrs {
-                    send(
-                        WireChannel::Pointer,
-                        0,
-                        json!({"token_index": index}).to_string().into_bytes(),
-                    );
+                    frames.push((WireChannel::Pointer, at()));
                 }
+                held.push_back((text.len(), frames));
                 index += 1;
+            }
+            while held.front().is_some_and(|(end, _)| *end <= cleared) {
+                for (channel, payload) in held.pop_front().into_iter().flat_map(|(_, f)| f) {
+                    if !send(channel, 0, payload) {
+                        return Err(bad("client gone"));
+                    }
+                }
+            }
+        }
+        if let Step::Block(refusal) = gate.finish() {
+            return Err(RuntimeError::Security(refusal));
+        }
+        for (channel, payload) in held.into_iter().flat_map(|(_, f)| f) {
+            if !send(channel, 0, payload) {
+                return Err(bad("client gone"));
             }
         }
         let r = s.finish(&mut |_, _| true);
@@ -2034,7 +2117,18 @@ async fn wire_session(state: Arc<RuntimeAppState>, sock: WebSocket) {
                             v.get("temperature").and_then(Value::as_f64).unwrap_or(0.0) as f32,
                             v.get("seed").and_then(Value::as_u64).unwrap_or(0),
                         );
-                        let engine = match state.get_or_load_engine(&model).await {
+                        // SECURITY: the same check as a chat prompt, before the model is loaded (CWE-693).
+                        let loaded = match crate::server::gate_chat_text(
+                            &state,
+                            &prompt,
+                            crate::media_content_gate::Stage::Prompt,
+                        )
+                        .await
+                        {
+                            Ok(()) => state.get_or_load_engine(&model).await,
+                            Err(refusal) => Err(refusal.0),
+                        };
+                        let engine = match loaded {
                             Ok(e) => e,
                             Err(e) => {
                                 live.lock()
@@ -2044,9 +2138,11 @@ async fn wire_session(state: Arc<RuntimeAppState>, sock: WebSocket) {
                                 continue;
                             }
                         };
+                        let gate =
+                            crate::media_stream_gate::StreamGate::new(&state, "wire-stream").await;
                         let (tx2, live2, stream) = (tx.clone(), Arc::clone(&live), f.stream);
                         tokio::task::spawn_blocking(move || {
-                            wire_generate(engine, stream, prompt, params, tx2, cancel);
+                            wire_generate(engine, stream, prompt, params, gate, tx2, cancel);
                             live2
                                 .lock()
                                 .unwrap_or_else(|p| p.into_inner())

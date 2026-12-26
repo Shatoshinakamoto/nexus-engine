@@ -34,6 +34,8 @@ publish = false
 # Code scanners of the EMB-3 code graph, shared from the root workspace (no I/O, no SQLite): `nexus pack`
 # signatures (NTI-74). Path dependency, so it is built from this repository's reviewed source.
 nexus-codescan = { path = "../crates/nexus-codescan" }
+# OMS-E6 / OMS-E8: `.nxs` sheets for the checker registry and the Sheets panel (parser and calculator, no I/O).
+nexus-sheet = { path = "../crates/nexus-sheet" }
 # NTI-84: the redaction rules, shared with the nexus-catdb transcript importer (moved from core redact.rs/pack.rs).
 nexus-redact = { path = "../crates/nexus-redact" }
 # Serialisation of bridge payloads, settings and log files. `preserve_order` keeps object keys in the order they

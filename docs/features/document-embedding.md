@@ -51,13 +51,13 @@ flowchart LR
 
 ```bash
 # Ingest and embed at once
-curl -s -H 'content-type: application/json' localhost:11434/v1/nexus/documents/ingest \
+curl -s -H 'content-type: application/json' localhost:11436/v1/nexus/documents/ingest \
   -d '{"name":"notes.txt","text":"Volcanoes erupt when magma rises...","embed_model":"minilm"}'
 # Ask in plain text (citations in the answer)
-curl -s -H 'content-type: application/json' localhost:11434/v1/nexus/documents/vector-search \
+curl -s -H 'content-type: application/json' localhost:11436/v1/nexus/documents/vector-search \
   -d '{"query":"why does lava come out","model":"minilm","k":3}'
 # Switch embedder: the answer says reindex true and the job rebuilds every vector
-curl -s -H 'content-type: application/json' localhost:11434/v1/nexus/documents/embed \
+curl -s -H 'content-type: application/json' localhost:11436/v1/nexus/documents/embed \
   -d '{"model":"nomic-embed-text","scope":"all"}'
 ```
 

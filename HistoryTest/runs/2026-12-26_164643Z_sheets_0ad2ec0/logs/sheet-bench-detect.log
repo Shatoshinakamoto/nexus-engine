@@ -1,0 +1,663 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling syn v3.0.10
+   Compiling libm v0.2.16
+   Compiling foldhash v0.2.0
+   Compiling bitflags v2.13.2
+   Compiling hashbrown v0.17.1
+   Compiling typenum v1.20.1
+   Compiling smallvec v1.16.6
+   Compiling cpufeatures v0.2.17
+   Compiling utf8parse v0.2.2
+   Compiling generic-array v0.14.7
+   Compiling anstyle-parse v1.0.0
+   Compiling num-traits v0.2.19
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling aho-corasick v1.1.5
+   Compiling digest v0.10.7
+   Compiling anstyle v1.0.14
+   Compiling sha2 v0.10.9
+   Compiling anstyle-query v1.1.5
+   Compiling regex-syntax v0.8.12
+   Compiling colorchoice v1.0.5
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstream v1.0.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling hashlink v0.12.2
+   Compiling syn v2.0.119
+   Compiling fallible-iterator v0.3.0
+   Compiling regex-automata v0.4.19
+   Compiling serde_derive v1.0.230
+   Compiling clap_lex v1.1.2
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling clap_builder v4.6.7
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling rusqlite v0.43.0
+   Compiling clap_derive v4.6.8
+   Compiling thiserror v2.0.21
+   Compiling hex v0.4.3
+   Compiling equivalent v1.0.3
+   Compiling thiserror-impl v2.0.21
+   Compiling memmap2 v0.9.12
+   Compiling indexmap v2.14.2
+   Compiling zerocopy-derive v0.8.66
+   Compiling rustc-hash v1.1.0
+   Compiling bytemuck_derive v1.12.1
+   Compiling clap v4.6.8
+   Compiling unicode-width v0.2.3
+   Compiling bit-vec v0.9.1
+   Compiling naga-types v30.0.2
+   Compiling codespan-reporting v0.13.1
+   Compiling bit-set v0.10.0
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling libloading v0.8.9
+   Compiling arrayvec v0.7.8
+   Compiling raw-window-handle v0.6.2
+   Compiling bytemuck v1.25.2
+   Compiling allocator-api2 v0.2.22
+   Compiling scopeguard v1.2.0
+   Compiling zerocopy v0.8.66
+   Compiling static_assertions v1.1.0
+   Compiling wgpu-types v30.0.2
+   Compiling hashbrown v0.16.1
+   Compiling lock_api v0.4.14
+   Compiling ash v0.38.0+1.3.281
+   Compiling parking_lot_core v0.9.12
+   Compiling num-integer v0.1.47
+   Compiling presser v0.3.1
+   Compiling num-bigint v0.4.8
+   Compiling parking_lot v0.12.5
+   Compiling ordered-float v5.5.1
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling profiling v1.0.18
+   Compiling renderdoc-sys v1.1.0
+   Compiling num-rational v0.4.2
+   Compiling thiserror-impl v1.0.69
+   Compiling half v2.7.1
+   Compiling naga v30.0.2
+   Compiling thiserror v1.0.69
+   Compiling aws-lc-sys v0.48.0
+   Compiling aws-lc-rs v1.20.0
+   Compiling nexus-sheet v0.1.0 (/home/user/nexus-engine/crates/nexus-sheet)
+   Compiling rustls v0.23.46
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling zstd-safe v8.4.0
+   Compiling pollster v0.3.0
+   Compiling gpu-allocator v0.28.0
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling wgpu-hal v30.0.2
+   Compiling zstd v0.14.5
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+   Compiling nexus-codescan v0.1.0 (/home/user/nexus-engine/crates/nexus-codescan)
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling wgpu-core v30.0.2
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-redact v0.1.0 (/home/user/nexus-engine/crates/nexus-redact)
+   Compiling wgpu v30.0.2
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+    Finished `test` profile [unoptimized] target(s) in 1m 49s
+     Running unittests src/lib.rs (target/debug/build/nexus-bench/f195329d1440cfa6/out/nexus_bench-f195329d1440cfa6)
+
+running 143 tests
+test aliases::tests::bad_tables_are_refused ... ok
+test aliases::tests::builtin_table_is_valid_and_joins_real_names ... ok
+test cli::tests::a_refusal_shows_the_help_of_that_command ... ok
+test connectome_jepa::tests::u23_connectome_subgraph_simulates_and_enforces_caps ... ok
+test cli::tests::options_that_may_repeat ... ok
+test connectome_jepa::tests::u23_u24_malecns_import_sparse_bench_and_safety_envelope ... ok
+test connectome_jepa::tests::u23_u24_world_model_license_gate_and_untrusted_boundary ... ok
+test cli::tests::help_text_and_table_agree ... ok
+test csv::tests::quoted_multiline_and_escapes ... ok
+test csv::tests::hostile_input_is_refused ... ok
+test decentral::tests::agreement_rule ... ok
+test decentral::tests::claims_are_shape_checked ... ok
+test decentral::tests::claim_winner_is_lowest_rank_live_admitted_and_self_signed ... ok
+test decentral::tests::job_round_trip_cid_and_tamper ... ok
+test decentral::tests::unix_secs_matches_known_times ... ok
+test decentral::tests::order_needs_k_witnesses_and_ignores_the_submitter ... ok
+test cli::tests::every_command_takes_its_own_options_and_no_other ... ok
+test evidence::tests::a_verified_result_gives_its_line ... ok
+test decentral::tests::utc_text_is_the_inverse_of_unix_secs ... ok
+test evidence::tests::the_longest_line_this_writer_can_make_fits ... ok
+test evidence::tests::an_error_metric_is_marked_lower ... ok
+test evidence::tests::the_reader_refuses_what_is_not_a_good_line ... ok
+test evidence::tests::the_model_hash_is_printed_only_for_the_records_own_model ... ok
+test evidence::tests::unknown_fields_are_ignored_and_long_lines_refused ... ok
+test evidence::tests::a_large_model_is_read_once_for_both_ids ... ok
+test export::tests::export_round_trips_and_separates_views ... ok
+test evidence::tests::what_does_not_verify_gets_no_line ... ok
+test evidence::tests::the_settings_hash_follows_the_confirmation_rule ... ok
+test hardware::tests::bad_rules_are_refused ... ok
+test hardware::tests::admitted_keys_and_cards ... ok
+test hardware::tests::one_voice_per_key_and_the_newest_decides ... ok
+test hardware::tests::classes_speed_and_memory ... ok
+test hardware::tests::stale_future_other_version_and_unknown_results_do_not_count ... ok
+test hardware::tests::small_runs_count_for_nobody ... ok
+test hardware::tests::the_reader_refuses_what_it_can_not_trust ... ok
+test hardware::tests::the_same_records_in_any_order_give_the_same_file ... ok
+test hardware::tests::the_middle_host_decides_and_of_two_the_worse ... ok
+test host::tests::a_stated_value_above_its_items_does_not_pass_the_interval ... ok
+test hfexport::tests::exports_newest_mapped_network_results_only ... ok
+test host::tests::a_worse_newer_run_cannot_be_hidden ... ok
+test host::tests::error_metrics_are_lower_is_better ... ok
+test host::tests::confirmation_needs_admitted_peers_with_the_same_test ... ok
+test host::tests::hostile_cards_are_refused ... ok
+test host::tests::minimum_is_inclusive_and_the_interval_is_stricter ... ok
+test host::tests::old_future_and_expired_evidence_is_refused ... ok
+test hardware::tests::only_the_classes_with_the_most_hosts_are_kept ... ok
+test host::tests::own_score_needs_no_card_and_ignores_other_signers ... ok
+test host::tests::scores_belong_to_one_node_model_and_hardware ... ok
+test hyperbolic_3d::tests::mandelbulb_interior_exterior_and_morton_round_trip ... ok
+test hyperbolic_3d::tests::riemann_stereographic_round_trip ... ok
+test hyperbolic_3d::tests::poincare_metric_and_guards ... ok
+test hyperbolic_recall::tests::hyperbolic_recall_harness_is_deterministic_and_bounded ... ok
+test host::tests::the_smallest_model_that_meets_the_floor_is_picked ... ok
+test hyperbolic_recall::tests::rejects_invalid_tree_parameters ... ok
+test importers::tests::clean_text ... ok
+test importers::tests::epoch_refuses_paths_from_metadata ... ok
+test importers::tests::huggingface_card_model_index ... ok
+test importers::tests::huggingface_eval_results ... ok
+test importers::tests::epoch_internal_and_external_rows ... ok
+test importers::tests::lmarena_pages ... ok
+test importers::tests::source_map_points_at_registry_entries ... ok
+test irt::tests::degenerate_data_stays_finite_and_bounded ... ok
+test irt::tests::hostile_files_are_refused ... ok
+test irt::tests::anchors_map_low_to_zero_and_high_to_one ... ok
+test judge::tests::calibration_and_agreement ... ok
+test judge::tests::commit_reveal_checks ... ok
+test judge::tests::rubrics_prompt_and_score_parsing ... ok
+test markdown::tests::as_of_is_a_date_or_nothing ... ok
+test markdown::tests::escaping ... ok
+test markdown::tests::hostile_names_and_citations_are_inert ... ok
+test markdown::tests::markers_are_filled_and_nothing_else_changes ... ok
+test markdown::tests::nearest_shares_the_strongest_type ... ok
+test markdown::tests::usage_is_shown_beside_scores_and_never_changes_them ... ok
+test markdown::tests::versus_base_compares_only_shared_benchmarks ... ok
+test normalize::tests::accuracy_uses_the_chance_floor ... ok
+test normalize::tests::elo_and_winrate ... ok
+test normalize::tests::error_metrics_are_log_scaled ... ok
+test pack::tests::builtin_licences_load ... ok
+test pack::tests::hostile_items_are_refused ... ok
+test pack::tests::licence_gate ... ok
+test pack::tests::registry_binding ... ok
+test pack::tests::sign_verify_and_tamper ... ok
+test pack::tests::split_normalises_and_seals_deterministically_per_salt ... ok
+test profile::tests::bad_profiles_are_refused ... ok
+test profile::tests::builtin_profiles_cover_every_signature ... ok
+test quality::tests::dated_window_splits_items_by_the_models_date ... ok
+test quality::tests::hostile_inputs ... ok
+test quality::tests::run_order_matches_the_python_adapter ... ok
+test quality::tests::saturation_lowers_q_and_marks_legacy ... ok
+test quality::tests::sealed_gap_is_flagged_only_when_large_and_clear ... ok
+test record::tests::import_round_trip_and_citation ... ok
+test record::tests::result_checks ... ok
+test record::tests::result_round_trip_and_tamper ... ok
+test record::tests::usage_facts_are_signed_and_checked ... ok
+test registry::tests::bad_entries_are_refused ... ok
+test registry::tests::builtin_loads_and_covers_every_signature ... ok
+test review::tests::master_vector_verifies ... ok
+test review::tests::verifies_and_decides ... ok
+test review_trust::tests::hostile_trust_files_are_refused ... ok
+test review_trust::tests::one_reviewer_counts_once_and_the_newest_list_wins ... ok
+test review_trust::tests::one_trusted_key_with_quorum_one_equals_the_single_key_reader ... ok
+test review_trust::tests::quorum_edges_and_conflicts ... ok
+test review_trust::tests::summary_counts_the_quorum_result_and_shows_missing_reviewers ... ok
+test review_trust::tests::two_lists_for_one_instant_merge_fail_closed_in_any_order ... ok
+test review_trust::tests::unknown_tampered_and_malformed_lists_are_never_counted ... ok
+test router_comparison::tests::u22_30rep_randomized_schedule_and_statistical_report ... ok
+test router_comparison::tests::u22_latency_decomposition_and_omniroute_ssrf_guard ... ok
+test router_comparison::tests::u22_weighted_scorecard_and_security_threshold_gate ... ok
+test score::tests::full_report_for_a_text_model ... ok
+test score::tests::imports_count_in_default_view_only_and_i3_never ... ok
+test score::tests::items_drive_the_interval ... ok
+test score::tests::name_keys_join_spelling_not_versions ... ok
+test score::tests::network_wins_and_disagreement_is_flagged ... ok
+test score::tests::non_finite_and_unknown_values_are_ignored ... ok
+test score::tests::provenance_order_and_trust ... ok
+test score::tests::same_family_counts_once_in_breadth ... ok
+test score::tests::thin_evidence_is_provisional_and_gives_no_universal ... ok
+test score::tests::worked_examples_from_the_plan ... ok
+test sheet::tests::bad_targets_and_empty_input_are_refused ... ok
+test sheet::tests::repeats_become_a_mean_with_its_error_and_targets_are_checked ... ok
+test swarm::tests::a_changed_file_is_not_served_and_not_kept ... ok
+test swarm::tests::a_linked_folder_is_refused ... ok
+test swarm::tests::a_restarted_peer_is_read_from_the_start_again ... ok
+test swarm::tests::bad_peers_are_named_and_store_nothing_wrong ... ok
+test irt::tests::quick_selection_estimates_full_score_better_than_random_items ... ok
+test swarm::tests::odd_requests_get_a_short_answer ... ok
+test swarm::tests::old_and_future_records_do_not_stay ... ok
+test swarm::tests::records_travel_and_a_third_node_gets_them_without_the_first ... ok
+test irt::tests::recovers_abilities_and_difficulties ... ok
+test swarm::tests::unknown_signers_cannot_fill_the_store ... ok
+test tally::tests::a_producer_the_peer_does_not_admit_is_no_voice_for_itself ... ok
+test tally::tests::a_rejection_needs_reruns_that_agree_with_each_other ... ok
+test tally::tests::same_records_in_any_order_give_the_same_tally ... ok
+test tally::tests::tiebreak_decides_and_strikes_the_losing_side ... ok
+test tally::tests::unchecked_confirmed_and_tolerance ... ok
+test tally::tests::votes_that_must_not_count ... ok
+test vendor::tests::cells_parse_strictly ... ok
+test vendor::tests::changed_page_and_bad_maps_are_refused ... ok
+test vendor::tests::imports_mapped_cells_and_queues_the_rest ... ok
+test vendor::tests::tables_are_bounded_and_html_is_read ... ok
+test tally::tests::claims_that_cannot_be_paired_or_come_too_many ... ok
+test decentral::tests::draws_are_unforgeable_checkable_and_near_the_rate ... ok
+test swarm::tests::long_lists_come_in_pages ... ok
+
+test result: ok. 143 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
+
+     Running unittests src/bin/nexus-bench.rs (target/debug/build/nexus-bench/6d4b75679bd8890b/out/nexus_bench-6d4b75679bd8890b)
+
+running 1 test
+test tests::nxdb75_installed_models_reads_nxdb_folder_catalog_without_hashing_weights ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/cli_options.rs (target/debug/build/nexus-bench/882ec53160c85e64/out/cli_options-882ec53160c85e64)
+
+running 3 tests
+test docs_page_shows_the_help_text ... ok
+test nothing_is_signed_or_written ... ok
+test every_command_stops_at_a_mistyped_option ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/evidence_vectors.rs (target/debug/build/nexus-bench/fc816ce5f130de42/out/evidence_vectors-fc816ce5f130de42)
+
+running 2 tests
+test the_writer_refuses_what_the_vectors_must_never_contain ... ok
+test evidence_vectors_match_the_committed_file ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/hardware_export.rs (target/debug/build/nexus-bench/1142ed46e7610aaa/out/hardware_export-1142ed46e7610aaa)
+
+running 2 tests
+test the_committed_example_passes_the_reader_and_comes_back_byte_for_byte ... ok
+test a_reader_must_refuse_an_example_with_one_more_field ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/host_vectors.rs (target/debug/build/nexus-bench/c84615ec489cfb20/out/host_vectors-c84615ec489cfb20)
+
+running 1 test
+test vectors_are_current ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/lib.rs (target/debug/build/nexus-detect/9c831850f274d081/out/nexus_detect-9c831850f274d081)
+
+running 178 tests
+test acquire::tests::opens_files_inside_and_refuses_traversal ... ok
+test capability_status::tests::a_backend_version_change_revokes_probed_capabilities ... ok
+test capability_status::tests::a_later_probe_succeeds_after_a_failure ... ok
+test capability_status::tests::an_untracked_capability_is_not_available ... ok
+test capability_status::tests::declare_moves_untracked_to_declared_and_is_available ... ok
+test capability_status::tests::malformed_input_is_refused ... ok
+test capability_status::tests::probe_failure_moves_a_capability_out_of_available_and_keeps_the_declared_trust ... ok
+test acquire::tests::link_rule_follows_inside_links_only_and_survives_loops ... ok
+test capability_status::tests::probe_success_moves_declared_to_probed_and_stores_the_verification ... ok
+test catalog::tests::clean_removes_bidi_and_controls ... ok
+test catalog::tests::heading_html_anchor_is_dropped ... ok
+test capability_status::tests::revoke_all_covers_declared_and_probed_but_not_failed ... ok
+test catalog::tests::list_ids_become_spdx_shaped ... ok
+test catalog::tests::list_licence_gate ... ok
+test catalog::tests::licence_texts ... ok
+test catalog::tests::markdown_entries_carry_licence_and_source ... ok
+test catalog::tests::yaml_subset_reads_project_file ... ok
+test catalog::tests::search_ranks_and_filters ... ok
+test acquire::tests::fifos_are_skipped_and_refused_without_blocking ... ok
+test acquire::tests::caps_stop_the_scan ... ok
+test compat::tests::builtin_pack_loads ... ok
+test compat::tests::annotate_writes_completeness_and_validates ... ok
+test compat::tests::hostile_parts_and_packs_are_refused ... ok
+test compat::tests::image_kit_is_complete_and_breaks_readably ... ok
+test compat::tests::sdxl_concatenated_encoders_sum ... ok
+test compat::tests::projector_needs_lineage_not_just_width ... ok
+test compat::tests::unknown_values_fail_closed ... ok
+test dated::tests::days_are_real_days ... ok
+test dated::tests::update_refuses_old_damaged_and_unknown_lists ... ok
+test compat::tests::remote_parts_are_named_by_the_det16_gate ... ok
+test dduf::tests::a_conforming_dduf_names_its_components_and_has_no_violations ... ok
+test dduf::tests::every_rule_violation_is_named ... ok
+test dduf::tests::the_real_zip_reader_feeds_the_rule_check ... ok
+test fingerprint::tests::conflicting_props_are_dropped_from_parts ... ok
+test fingerprint::tests::disagreeing_layers_give_no_measurement ... ok
+test fingerprint::tests::digest_is_stable_hex ... ok
+test dated::tests::the_newest_sound_copy_wins_and_says_its_date ... ok
+test fingerprint::tests::tied_embedding_decoder_is_found_without_a_head ... ok
+test fingerprint::tests::wrong_rank_does_not_fire ... ok
+test folders::tests::auto_map_in_config_json_raises_custom_code ... ok
+test folders::tests::config_json_repeated_string_values_are_not_duplicate_keys ... ok
+test folders::tests::config_json_with_empty_and_escaped_keys_never_panics ... ok
+test folders::tests::diffusers_folder_is_recognised ... ok
+test folders::tests::empty_folder_is_no_layout ... ok
+test folders::tests::peft_adapter_is_recognised ... ok
+test folders::tests::make_helper_is_used_by_at_least_one_test ... ok
+test folders::tests::read_config_json_duplicate_key_is_refused ... ok
+test folders::tests::read_config_json_reads_architectures_and_flags_auto_map ... ok
+test folders::tests::read_front_matter_reads_allow_listed_keys ... ok
+test folders::tests::read_front_matter_strips_untrusted_direction_chars ... ok
+test folders::tests::role_assignment_marks_python_and_weights ... ok
+test folders::tests::sentence_transformers_is_recognised ... ok
+test folders::tests::read_tokenizer_counts_lines_in_vocab_txt ... ok
+test folders::tests::read_front_matter_without_block_is_empty ... ok
+test folders::tests::transformers_repo_without_custom_code_is_s0 ... ok
+test folders::tests::transformers_repo_with_py_is_custom_code_s2 ... ok
+test folders::tests::unknown_folder_is_no_layout ... ok
+test gguf::tests::display_text_is_cleaned_and_bad_alignment_reported ... ok
+test gguf::tests::hostile_headers_are_refused ... ok
+test gguf::tests::hostile_tensor_descriptors_are_refused ... ok
+test gguf::tests::tensor_descriptors_are_read_outermost_first ... ok
+test gguf::tests::ternary_and_lowbit_type_names_match_the_canonical_table ... ok
+test grouping::tests::hf_snapshot_link_stays_confined_to_model_repo_folder ... ok
+test grouping::tests::skips_partial_downloads_and_groups_split_gguf_shards ... ok
+test hub_tags::tests::all_nine_hub_types_have_explicit_decisions ... ok
+test hub_tags::tests::derived_tag_ids_are_prefixed_and_reduced ... ok
+test hub_tags::tests::hostile_values_are_capped_and_reduced ... ok
+test hub_tags::tests::other_values_follow_the_page_03_split ... ok
+test hub_tags::tests::pipeline_tags_outside_the_registry_stay_source_tags ... ok
+test gguf::tests::descriptive_keys_reach_the_declared_fields ... ok
+test image_ecosystem::tests::every_verified_site_type_is_in_the_table ... ok
+test image_ecosystem::tests::mappings_follow_the_page ... ok
+test image_ecosystem::tests::hints_are_path_free_and_bounded ... ok
+test image_ecosystem::tests::trigger_words_from_site_and_from_the_embedding_filename ... ok
+test image_stores::tests::builtin_tables_validate_against_the_role_registry ... ok
+test image_stores::tests::detect_matches_when_the_root_is_the_models_folder ... ok
+test image_stores::tests::detect_reports_the_matching_tool_with_guessed_roles ... ok
+test image_stores::tests::detect_uses_marker_files_for_tools_without_folder_tables ... ok
+test image_ecosystem::tests::unknown_roles_and_bases_refuse_the_table ... ok
+test image_ecosystem::tests::usage_block_names_its_sources ... ok
+test image_stores::tests::empty_and_foreign_scans_match_nothing ... ok
+test image_stores::tests::from_json_refuses_unknown_roles_and_duplicates ... ok
+test image_stores::tests::roles_match_the_comfyui_table_family ... ok
+test licence_detect::tests::declared_strings_go_through_the_registry ... ok
+test licence_detect::tests::every_registry_licence_has_a_text_fingerprint_or_is_unknown ... ok
+test licence_detect::tests::evidence_list_is_capped ... ok
+test licence_detect::tests::empty_folder_is_unknown_not_permissive ... ok
+test licence_detect::tests::folder_with_disagreeing_sources_is_a_conflict ... ok
+test licence_detect::tests::front_matter_license_name_for_other ... ok
+test licence_detect::tests::front_matter_scalar_flow_and_block_lists ... ok
+test licence_detect::tests::folder_with_card_and_licence_file_agreeing ... ok
+test licence_detect::tests::lic11_new_licence_headers ... ok
+test licence_detect::tests::ollama_layer_text ... ok
+test licence_detect::tests::nxm_record_decides_over_weaker_sources ... ok
+test licence_detect::tests::oversized_licence_file_is_skipped ... ok
+test licence_detect::tests::registry_spdx_table_matches_json ... ok
+test licence_detect::tests::symlinked_licence_file_is_not_followed ... ok
+test licence_detect::tests::project_manifests_and_licence_files ... ok
+test licence_detect::tests::text_identification_is_specific_and_fails_closed ... ok
+test license_aggregate::tests::component_aggregation_is_the_union_of_restrictions ... ok
+test license_aggregate::tests::hostile_expressions_are_capped_not_parsed_forever ... ok
+test licence_detect::tests::safetensors_header_licence_and_folder_agreement ... ok
+test license_aggregate::tests::license_ref_and_version_suffix_ids_parse ... ok
+test license_aggregate::tests::malformed_expressions_fail_closed ... ok
+test license_aggregate::tests::or_and_take_the_most_restrictive_reading ... ok
+test license_aggregate::tests::parentheses_and_nested_expressions_parse ... ok
+test license_aggregate::tests::registry_flags_map_onto_the_page_03_vocabulary_in_order ... ok
+test license_aggregate::tests::with_exceptions_are_recorded_not_lost ... ok
+test lineage_and_fit::tests::derived_capabilities_are_truthful_and_match_ollama_spec ... ok
+test license_aggregate::tests::single_ids_map_through_the_table ... ok
+test lineage_and_fit::tests::fit_estimator_distinguishes_fits_offload_and_too_large ... ok
+test ollama_store::tests::digest_validator_rejects_traversal_and_uppercase ... ok
+test ollama_store::tests::inert_template_inspector_detects_tools_thinking_and_fim ... ok
+test lineage_and_fit::tests::lineage_extractor_scrubs_local_paths ... ok
+test ollama_store::tests::known_template_injection_patterns_are_harmless ... ok
+test license_aggregate::tests::unknown_parts_are_listed_never_dropped ... ok
+test onnx::tests::parses_whisper_and_piper_onnx_headers_without_reading_weights ... ok
+test onnx::tests::refuses_external_data_path_traversal ... ok
+test optuna_store::tests::refuses_a_plain_sqlite_file_and_a_non_sqlite_file ... ok
+test optuna_store::tests::store_candidates_are_the_sqlite_extensions ... ok
+test ollama_store::tests::template_scan_is_bounded_and_terminates ... ok
+test production_artifacts::tests::checkpoint_members_are_never_paired_as_rvc ... ok
+test optuna_store::tests::reads_a_synthetic_optuna_store ... ok
+test production_artifacts::tests::rvc_pairs_are_recognized_and_lone_pth_files_are_not ... ok
+test production_artifacts::tests::trainer_checkpoints_are_recognized_by_two_or_more_markers ... ok
+test record::tests::builtin_vocabulary_loads ... ok
+test record::tests::content_digest_is_sha256 ... ok
+test record::tests::det16_location_is_validated_and_remote_is_provider_declared ... ok
+test record::tests::record_from_rules_validates_and_has_no_local_details ... ok
+test record::tests::timestamps_are_utc_rfc3339 ... ok
+test record::tests::user_pack_tags_are_guessed_and_lose_to_declared ... ok
+test record::tests::validation_refuses_local_details_and_bad_values ... ok
+test record::tests::without_rules_unknowns_are_listed_and_unknown_files_are_s2 ... ok
+test registry::tests::builtin_registry_loads_and_has_the_container_magics ... ok
+test registry::tests::malformed_registries_are_refused ... ok
+test production_artifacts::tests::empty_and_hostile_scans_are_bounded_and_harmless ... ok
+test rules::tests::malformed_packs_are_refused ... ok
+test rules::tests::rules_emit_tags_with_evidence_and_pack_digest ... ok
+test rules::tests::user_packs_and_unrelated_families_only_guess ... ok
+test safetensors::tests::good_header_is_read_and_sensitive_keys_withheld ... ok
+test safetensors::tests::padding_and_unknown_dtypes ... ok
+test safetensors::tests::strictness_rules_reject_hostile_headers ... ok
+test sniff::tests::a_format_is_added_by_data_not_code ... ok
+test sniff::tests::dduf_rules_are_reported_by_the_sniffer ... ok
+test sniff::tests::dual_format_files_are_polyglots ... ok
+test sniff::tests::huge_declared_header_is_not_allocated ... ok
+test sniff::tests::inconsistent_archives_get_no_format ... ok
+test sniff::tests::litertlm_and_mediapipe_bundles_are_named_not_unknown ... ok
+test rules::tests::hostile_names_cannot_stall_matching ... ok
+test sniff::tests::numpy_object_arrays_are_told_apart ... ok
+test sniff::tests::plain_files_are_identified_with_derived_trust ... ok
+test sniff::tests::pytorch_zip_and_nemo_tar_are_recognised_by_members ... ok
+test sniff::tests::renamed_pickle_is_flagged_and_classed_s2 ... ok
+test sniff::tests::umf_composite_is_detected_from_registry_data ... ok
+test sniff::tests::umf_zero_version_and_header_contradiction_are_refused ... ok
+test sniff::tests::unknown_and_extension_only_files ... ok
+test sniff::tests::nxm_v21_composite_sectors_are_accounted_without_false_polyglot ... ok
+test tagger::tests::empty_facts_give_no_tags ... ok
+test tagger::tests::builtin_pack_emits_only_registered_values ... ok
+test tagger::tests::medusa_head_tensors_emit_the_draft_head_feature ... ok
+test tar::tests::lists_members_and_flags_traversal_and_truncation ... ok
+test tagger::tests::task_modality_table_uses_registered_ids ... ok
+test task_roles::tests::every_section_9_2_capability_is_in_the_table ... ok
+test task_roles::tests::incomplete_names_the_missing_part ... ok
+test task_roles::tests::unknown_capability_is_an_error_not_a_silent_complete ... ok
+test text::tests::strips_hidden_characters_and_caps_length ... ok
+test task_roles::tests::tables_with_unknown_roles_or_bad_cross_refs_are_refused ... ok
+test wave2::tests::every_reader_is_display_safe_and_bounded ... ok
+test wave2::tests::legacy_ggml_headers_parse_bounded ... ok
+test wave2::tests::npy_headers_parse_bounded_and_flag_object_arrays ... ok
+test wave2::tests::npz_lists_members_without_extracting_anything ... ok
+test wave2::tests::ctranslate2_mlx_coreml_folders_read_bounded ... ok
+test wave2::tests::the_external_reference_check_is_two_steps ... ok
+test zip::tests::consistent_archive_lists_names ... ok
+test zip::tests::hostile_archives_are_inconsistent ... ok
+test wave2::tests::voice_pairs_openvino_and_tflite_parse_bounded ... ok
+test fingerprint::tests::huge_hostile_tables_finish ... ok
+test optuna_store::tests::truncates_and_notes_when_caps_are_reached ... ok
+
+test result: ok. 178 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running unittests src/bin/nexus-catalog.rs (target/debug/build/nexus-detect/c218265333decc15/out/nexus_catalog-c218265333decc15)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differential.rs (target/debug/build/nexus-detect/35113a0df8cf0005/out/differential-35113a0df8cf0005)
+
+running 3 tests
+test gguf_reader_agrees_with_nexus_ollama ... ok
+test safetensors_reader_agrees_with_nexus_ollama ... ok
+test compiled_nexus_files_sniff_cleanly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/fingerprints.rs (target/debug/build/nexus-detect/0b32c9a57e96de8a/out/fingerprints-0b32c9a57e96de8a)
+
+running 11 tests
+test audio_codec_encoder_quantiser_decoder ... ok
+test det03_real_file_fixtures_fire_their_fingerprints ... ok
+test nexus_container_decoder ... ok
+test hits_become_a_valid_tag_record_outcome ... ok
+test real_parts_make_a_complete_kit_and_mismatches_are_caught ... ok
+test textual_inversion_one_or_two_tiny_embeddings ... ok
+test upscaler_residual_dense_layouts ... ok
+test vocoder_hifi_gan_layouts ... ok
+test measured_properties_match_the_published_architectures ... ok
+test removing_a_required_name_stops_each_fingerprint ... ok
+test every_fixture_gets_exactly_its_fingerprints ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/perf_budgets.rs (target/debug/build/nexus-detect/a6d3dcce2d675d5f/out/perf_budgets-a6d3dcce2d675d5f)
+
+running 10 tests
+test build_record_1k_tensors_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test capability_ledger_1k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test classify_names_10k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test gguf_header_1k_kv_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test licence_aggregate_1k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test overlay_roundtrip_1k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test rule_pack_over_1k_tensors_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test safetensors_header_1k_tensors_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test sniff_16mb_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test budget_file_and_harness_stay_in_sync ... ok
+
+test result: ok. 1 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_artifacts.rs (target/debug/build/nexus-detect/769004b255eea8ed/out/production_artifacts-769004b255eea8ed)
+
+running 2 tests
+test every_kind_is_recognized_from_the_fixture_tree ... ok
+test no_fixture_byte_is_ever_read_by_the_recogniser ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_models.rs (target/debug/build/nexus-detect/77cf0b7d8aca2c15/out/real_models-77cf0b7d8aca2c15)
+
+running 4 tests
+test truncated_and_renamed_real_files_are_refused_not_misread ... ok
+test real_files_are_detected_and_tagged ... ok
+test unknown_architecture_is_never_reported_as_llama ... ok
+test real_folder_scan_confines_and_sniffs_every_file ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/rule_pack_v1.rs (target/debug/build/nexus-detect/c8a9810374dcfec7/out/rule_pack_v1-c8a9810374dcfec7)
+
+running 5 tests
+test every_phased_task_has_an_emergence_rule ... ok
+test wan_rule_needs_a_video_patch_embedding ... ok
+test declared_architecture_is_metadata_only ... ok
+test rules_stop_when_a_required_tensor_is_removed ... ok
+test rule_pack_v1_meets_the_phase_p1_targets_on_real_headers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/scan_and_sniff.rs (target/debug/build/nexus-detect/3efe7ff4e484e9fb/out/scan_and_sniff-3efe7ff4e484e9fb)
+
+running 1 test
+test scan_then_sniff_a_models_folder ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tag_records.rs (target/debug/build/nexus-detect/933018ffb32e66ae/out/tag_records-933018ffb32e66ae)
+
+running 3 tests
+test overlay_keeps_status_apart_and_expires_verified_probes ... ok
+test cache_and_overlay_refuse_links ... ok
+test records_from_real_headers_match_the_schema_and_round_trip_the_cache ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/debug/build/nexus-sheet/02bc1abba4eccede/out/nexus_sheet-02bc1abba4eccede)
+
+running 15 tests
+test edit::tests::windows_line_ends_are_kept ... ok
+test edit::tests::calculated_cells_and_hostile_text_are_refused ... ok
+test edit::tests::rows_come_and_go ... ok
+test edit::tests::one_cell_changes_and_nothing_else ... ok
+test quantity::tests::bare_numbers_keep_their_old_unit ... ok
+test quantity::tests::units_are_converted_exactly ... ok
+test units::tests::rates_and_sizes ... ok
+test units::tests::refuses_unknown_and_huge ... ok
+test quantity::tests::wrong_dimension_and_bad_text_are_refused ... ok
+test expr::tests::errors_have_positions_and_help ... ok
+test value::tests::caps_growth ... ok
+test value::tests::exact_and_units ... ok
+test value::tests::concise_uncertainty_reads_back ... ok
+test value::tests::rate_hint_and_uncertainty ... ok
+test expr::tests::parses_units_and_precedence ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-sheet.rs (target/debug/build/nexus-sheet/747a25783bfe3271/out/nexus_sheet-747a25783bfe3271)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reports.rs (target/debug/build/nexus-sheet/4ab3997923562696/out/reports-4ab3997923562696)
+
+running 6 tests
+test only_plain_files_beside_the_template ... ok
+test places_are_filled_and_code_is_left_alone ... ok
+test the_date_comes_from_the_caller_only ... ok
+test json_view_names_inputs_formulas_and_precedents ... ok
+test every_mistake_is_reported_with_its_own_file_and_line ... ok
+test committed_reports_match_their_templates ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sheets.rs (target/debug/build/nexus-sheet/8098e8bb12fbdf28/out/sheets-8098e8bb12fbdf28)
+
+running 6 tests
+test exact_arithmetic_and_money_like_sums ... ok
+test all_errors_at_once_with_help ... ok
+test cycle_reports_path_and_prev_is_allowed ... ok
+test unit_mismatch_names_both_dimensions ... ok
+test golden_example ... ok
+test hostile_input_is_bounded_or_escaped ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests nexus_bench
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_detect
+
+running 1 test
+test crates/nexus-detect/src/lib.rs - (line 37) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+   Doc-tests nexus_sheet
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+rc 0

@@ -5178,6 +5178,7 @@ dependencies = [
  "nexus-nxdb",
  "nexus-pq-sign",
  "nexus-share",
+ "nexus-sheet",
  "ring",
  "serde",
  "serde_json",
@@ -5459,6 +5460,7 @@ dependencies = [
  "nexus-packer",
  "nexus-router9",
  "nexus-runtime",
+ "nexus-sheet",
  "nexus-sitelearn",
  "nexus-store",
  "nexus-tls",
@@ -5551,6 +5553,7 @@ dependencies = [
  "nexus-pq-sign",
  "nexus-router9",
  "nexus-share",
+ "nexus-sheet",
  "nexus-sitelearn",
  "nexus-store",
  "nexus-swarm",
@@ -5611,6 +5614,7 @@ dependencies = [
  "num-integer",
  "num-rational",
  "num-traits",
+ "serde_json",
 ]
 
 [[package]]

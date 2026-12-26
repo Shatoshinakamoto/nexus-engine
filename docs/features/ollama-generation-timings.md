@@ -49,7 +49,8 @@ This is accuracy work, not a vulnerability fix; no CVE is claimed.
 ## 4. How to use it
 
 ```sh
-curl -s localhost:11434/api/chat -d '{"model":"tiny","messages":[{"role":"user","content":"hi"}],"stream":false}' \
+curl -s localhost:11436/api/chat -H 'Content-Type: application/json' \
+  -d '{"model":"tiny","messages":[{"role":"user","content":"hi"}],"stream":false}' \
   | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d["eval_count"]/ (d["eval_duration"]/1e9), "tok/s decode")'
 ```
 

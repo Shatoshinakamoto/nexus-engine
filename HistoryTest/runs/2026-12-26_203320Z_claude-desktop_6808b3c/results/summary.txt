@@ -1,0 +1,11 @@
+id: 2026-12-26_203320Z_claude-desktop_6808b3c
+verdict: pass
+verdict_reason: Everything passed at the end.
+passed: 2060
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6808b3c1b
+machine: cloud

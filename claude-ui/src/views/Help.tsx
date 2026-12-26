@@ -400,7 +400,7 @@ function About() {
         }
       >
         <ul className="small checklist-plain">
-          <li>Includes: app and service versions, service states and recent errors, settings without keys, the last 500 log lines.</li>
+          <li>Includes: app and service versions, service states and recent errors, settings without keys (values of tool server arguments and variables are left out), the last 500 log lines.</li>
           <li>Leaves out: prompts, chats, memories, keys and tool output.</li>
           <li>Masks: tokens, passwords, e-mail addresses, user names in paths and private IP addresses.</li>
         </ul>

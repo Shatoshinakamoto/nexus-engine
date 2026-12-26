@@ -53,6 +53,10 @@ The marks in the app are weaker than this sum. They go by the file size and leav
 639 MiB for it in memory. **Check exact fit** counts the rewritten tables and the notes. On a Mac, the app takes half of the
 installed memory as free, whatever other programs use.
 
+The details of a model that you already have ask a [different question](doc:docs/features/fit-predictor.md): could this computer run
+it at all, if need be with numbers read from the disk? So they say **Fits in memory**, **Needs offload** or **Too large**, and can
+differ from the list. Since 26 December 2026 they say **Fit unknown** when NEXUS does not know the file, its size or your memory.
+
 "Likely too large" does not always mean "impossible": some formats can be [read from the disk](big-models.html), very slowly.
 
 ## How fast will it be?
@@ -85,7 +89,7 @@ two small model families. Without eta the program can call a model
 - **Rewritten copies:** `NEXUS_DIRECT_MAX_RAM_MB`, in the app **Memory limit for re-encoded tensors (MiB)**.
 - **Paging guard:** on, but it works only on Windows and Linux. NEXUS leaves out optional extra copies unless 2 GiB of memory
   stay free. The answers do not change. `NEXUS_PAGING_GUARD=0` turns it off.
-- **Not a limit:** `--ram-budget-mb` only helps with planning. In our try a model of about 640 MiB loaded and answered with a
+- **Not a limit:** `--ram-budget-mb`, in the app **Memory to plan model layers with (MiB)**, only helps with planning. In our try a model of about 640 MiB loaded and answered with a
   "budget" of 300.
 
 ## How your disk is protected

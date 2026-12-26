@@ -1,7 +1,8 @@
 /**
  * File: claude-ui/src/components/develop/DevelopQuality.tsx
  * Purpose: Develop › Quality (plan QAH-5..QAH-7, owner request 2026-12-07): one hub for everything that checks a
- *          project, with sub-panels Overview, Security, Optimization, Latency, Docs & summaries, Checks and Credits.
+ *          project, with sub-panels Overview, Security, Optimization, Latency, Docs & summaries, Sheets, Checks
+ *          and Credits.
  *          The three audit panels show the plan from the native auditor (claude-rust core/src/audit_kit.rs): the
  *          stacks found, the tools that fit them, the references, and a live pipeline that says what is done, what
  *          is happening now and what comes next. Tools become Develop checks; the AI review starts a Develop chat
@@ -30,12 +31,13 @@ import { FolderInput } from "../pickers";
 import type { DevPanelProps } from "../../views/Develop";
 
 const DevelopDocs = lazy(() => import("./DevelopDocs"));
+const DevelopSheets = lazy(() => import("./DevelopSheets"));
 const DevelopChecks = lazy(() => import("./DevelopChecks"));
 const DevelopCredits = lazy(() => import("./DevelopCredits"));
 // NTI-41: the "Speed up this project" card (fast-anything + the local NEXUS model).
 const DevelopFast = lazy(() => import("./DevelopFast"));
 
-export type QualityPanel = "overview" | AuditKind | "fast" | "docs" | "checks" | "credits";
+export type QualityPanel = "overview" | AuditKind | "fast" | "docs" | "sheets" | "checks" | "credits";
 const KIND_LABEL: Record<AuditKind, string> = { security: "Security", optimize: "Optimization", latency: "Latency" };
 
 /** One pipeline step and its state. */
@@ -353,6 +355,8 @@ export default function DevelopQuality(props: DevPanelProps & { initial?: Qualit
     { id: "latency", label: "Latency", render: kindPanel("latency") },
     { id: "fast", label: "Speed up", render: embedded(<DevelopFast {...props} workspaceId={wsId} />) },
     { id: "docs", label: "Docs & summaries", render: embedded(<DevelopDocs {...props} />) },
+    // Plan OMS-E8: the folder's .nxs sheets as a grid.
+    { id: "sheets", label: "Sheets", render: embedded(<DevelopSheets {...props} workspaceId={wsId} />) },
     { id: "checks", label: "Checks", count: checks.length, render: embedded(<DevelopChecks {...props} />) },
     { id: "credits", label: "Credits", render: embedded(<DevelopCredits {...props} />) },
   ];

@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { getState, navigate, setState, useApp, type ViewId } from "./store";
+import { getState, navigate, setState, useApp, type ModelsTab, type ViewId } from "./store";
 
 /** A group of tabs. `inside` is the tab of the parent group that shows it (the Model Workshop is a tab of Models). */
 export interface TabGroup {
@@ -25,7 +25,7 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
   models: {
     view: "models",
     title: "Models",
-    tabs: { mine: "My Models", discover: "Discover", installed: "Installed", disk: "On this computer", get: "Get models", verify: "Verify NEXUS files", workshop: "Model Workshop", backends: "Backends & Stores" },
+    tabs: { mine: "My Models", loaded: "Loaded", discover: "Discover", installed: "Installed", disk: "On this computer", get: "Get models", verify: "Verify NEXUS files", workshop: "Model Workshop", backends: "Backends & Stores" },
   },
   workshop: {
     view: "models",
@@ -111,6 +111,9 @@ export function goTo(area: Area, tab: string): void {
     if (place.inside) wanted[place.inside.area] = place.inside.tab;
     setState({ wantedTabs: wanted });
   }
+  // The Models screen keeps its tab in the store (it stays where it was left), so the tab goes there.
+  const { models, ...others } = getState().wantedTabs;
+  if (models !== undefined && isTab("models", models)) setState({ modelsTab: models as ModelsTab, wantedTabs: others });
   navigate(place.view);
 }
 

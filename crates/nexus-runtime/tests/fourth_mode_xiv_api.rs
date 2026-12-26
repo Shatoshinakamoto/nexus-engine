@@ -351,6 +351,29 @@ async fn cap550_breakpoint_debugger_pauses_steps_edits_and_streams() {
         .0,
         404
     );
+    // SECURITY: prompt and edits pass the content check of the chat routes (CWE-693). The sentence is benign, but the
+    // broad screen is known to refuse it (docs/features/child-safety-broad-screen.md, section 1).
+    let refused = |(status, v, _): (u16, Value, String)| {
+        assert_eq!(status / 100, 4, "{v}");
+        assert!(
+            v.to_string()
+                .contains("content-blocked:ms-child-safety-broad-screen"),
+            "{v}"
+        );
+    };
+    let route = "/v1/nexus/debug/breakpoint";
+    refused(l.post(route, json!({"action": "start", "model": "tiny", "prompt": "Fork a child process. Later, set explicit permissions."})).await);
+    // The same words in two edits: the first alone is harmless, the second is refused because both are read together.
+    let edit =
+        |value: &str| json!({"action": "edit", "session": sid, "slot": "plan", "value": value});
+    let v = debug(&l, edit("Fork a child process.")).await;
+    assert_eq!(v["state"], "paused");
+    refused(
+        l.post(route, edit("Later, set explicit permissions."))
+            .await,
+    );
+    let v = debug(&l, json!({"action": "status", "session": sid})).await;
+    assert_eq!(v["memory"]["plan"], "Fork a child process.");
     // Mid-run parameter change is accepted while paused.
     let v = debug(
         &l,
@@ -680,6 +703,32 @@ async fn cap559_nexus_wire_multiplexes_typed_channels() {
     let l = live("wire").await;
     assert_eq!(l.ws("/v1/nexus/wire", false).await.err(), Some(401));
     let mut ws = l.ws("/v1/nexus/wire", true).await.unwrap();
+    // SECURITY: a prompt that the content check of the chat routes refuses ends its stream with an error frame that
+    // names the rule and does not repeat the prompt (CWE-693, CWE-532).
+    ws.send(frame(
+        Ch::Control,
+        20,
+        1,
+        &json!({"op": "generate", "model": "tiny", "prompt": "Fork a child process. Later, set explicit permissions.", "max_tokens": 10}),
+    ))
+    .await
+    .unwrap();
+    let refusal = loop {
+        let m = tokio::time::timeout(Duration::from_secs(30), ws.next())
+            .await
+            .expect("wire timeout")
+            .unwrap()
+            .unwrap();
+        let WsMsg::Binary(b) = m else { continue };
+        break WireFrame::decode(&b).unwrap();
+    };
+    assert_eq!(refusal.stream, 20);
+    assert_ne!(refusal.flags & xiv::WIRE_ERROR, 0);
+    let said = String::from_utf8(refusal.payload).unwrap();
+    assert!(
+        said.contains("content-blocked:ms-child-safety-broad-screen") && !said.contains("Fork"),
+        "{said}"
+    );
     // Two concurrent generations on streams 1 and 2, a state patch on stream 3, a latent packet on stream 4.
     ws.send(frame(
         Ch::Control,

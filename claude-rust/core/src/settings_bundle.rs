@@ -1591,8 +1591,10 @@ mod tests {
     #[test]
     fn hidden_values_never_replace_yours() {
         let mut from = sources();
+        // Absolute on the system the test runs on: a connector with another folder is not put into the file at all.
+        let theirs = crate::fsutil::test_os::abs("/home/alice/notes");
         from.local_connectors = Some(json!({ "v": 1, "items": [
-            { "id": "stdio-mem", "name": "Memory", "argv": ["/home/alice/bin/mem"], "folders": ["/home/alice/notes"] }
+            { "id": "stdio-mem", "name": "Memory", "argv": ["/home/alice/bin/mem"], "folders": [theirs] }
         ] }));
         let b = check(&build(&from, &opts(Profile::Redacted)).unwrap()).unwrap();
         let mut mine = board_with_project();

@@ -2,8 +2,9 @@
  * File: site/assets/lab/specs/private-updates.js
  * Purpose: Visual Lab spec for private training of an update (differential privacy, DP). It follows `step_dp` in
  *          crates/nexus-runtime/src/lora_train.rs (cut every row's update, add noise to the sum), `rdp_step` and
- *          `epsilon` in crates/nexus-runtime/src/dp.rs (the count called epsilon), and `check` in
- *          crates/nexus-runtime/src/dp_ledger.rs (one budget for all runs on the same data).
+ *          `epsilon` in crates/nexus-runtime/src/dp.rs (the count called epsilon), and `check` and `Booking` in
+ *          crates/nexus-runtime/src/dp_ledger.rs (one budget for all runs on the same data, written down before the
+ *          first step).
  * Inputs:  slider values (noise setting, number of runs, size of one row's update) cleaned by ../studio-model.js.
  * Outputs: plain numbers and text for the two lab views. No page access, no network, no imports.
  * Security: arithmetic on bounded numbers (CWE-20 handled by the caller); text only (CWE-79); fixed loops: 255 orders
@@ -13,7 +14,8 @@
  *          dp_ledger.rs; the defaults of `nexus-runtime train-lora` in crates/nexus-runtime/src/main.rs: `dp_clip`
  *          1.0, `dp_delta` 1e-5, `steps` 100 and `batch` 4. `DpParams` allows a noise setting from 0.3 to 20.
  * Made up for this lab: the three data sizes (100, 400 and 4,000 rows), the size of one row's update, and that every
- *          run on the data uses the same settings.
+ *          run on the data uses the same settings and was finished (a run that stops
+ *          early counts with the steps it started; a run that is killed counts with all its steps).
  * What is left out: how the noise is drawn, how much worse the model learns with noise, and budgets of other data.
  */
 
@@ -89,7 +91,7 @@ export default {
   statusNote: 'Off by default. nexus-runtime train-lora uses it when --dp-noise is given. Defaults then: --dp-clip 1.0, --dp-delta 1e-5, --dp-max-epsilon 8.0.',
   sources: [
     { path: 'crates/nexus-runtime/src/dp.rs', symbols: ['clip_factor', 'rdp_step', 'epsilon', 'epsilon_composed', 'ORDERS', 'DpParams', 'noise_multiplier'] },
-    { path: 'crates/nexus-runtime/src/dp_ledger.rs', symbols: ['check', 'record', 'DEFAULT_MAX_EPSILON', 'MAX_LEDGER_RUNS'] },
+    { path: 'crates/nexus-runtime/src/dp_ledger.rs', symbols: ['check', 'Booking', 'DEFAULT_MAX_EPSILON', 'MAX_LEDGER_RUNS'] },
     { path: 'crates/nexus-runtime/src/lora_train.rs', symbols: ['step_dp', 'add_clipped', 'LoraDp', 'sample', 'expected'] },
     { path: 'crates/nexus-runtime/src/main.rs', symbols: ['dp_noise', 'dp_clip', 'dp_delta', 'dp_max_epsilon', 'dp_ledger'] },
   ],
@@ -142,8 +144,8 @@ export default {
 
     let endText;
     if (!allowed) endText = `The total is over the budget, so the run is refused before any training. ${fit === 0 ? 'Not even one run with these settings fits.' : `Only the first ${count(fit, 'run', 'runs')} would have been allowed.`} New data, more noise or fewer steps would help.`;
-    else if (isLast) endText = 'The run may start, but it uses up the budget: one more run like it would be refused. The number is about one row. A person with many rows in the data is protected less.';
-    else endText = 'The run may start. The number is about one row, so a person with many rows is protected less. It is also not proof: others see the number you signed, but cannot check how you trained.';
+    else if (isLast) endText = 'The run may start, but it uses up the budget: one more run like it would be refused. It is written to the ledger before its first step, so it also counts when it fails. The number is about one row. A person with many rows is protected less.';
+    else endText = 'The run may start. It is written to the ledger before its first step, so it also counts when it fails. The number is about one row. It is not proof: others see the number you signed, but cannot check how you trained.';
 
     return {
       metric: { label: 'Budget used (epsilon)', value: total, unit: '', limit: BUDGET },

@@ -40,16 +40,19 @@ test("the list of tabs matches every screen, ids and labels", () => {
 });
 
 test("each group is wired to its screen with useTab", () => {
-  for (const [area, [file]] of [...Object.entries(SOURCE), ["develop", ["Develop"]] as [string, string[]]]) {
+  for (const [area, [file]] of [...Object.entries(SOURCE), ["develop", ["Develop"]] as [string, string[]]].filter(([a]) => a !== "models")) {
     assert.match(readFileSync(new URL(`../src/views/${file}.tsx`, import.meta.url), "utf8"), new RegExp(`useTab(<[^(]*>)?\\("${area}", `), area);
   }
+  // Models keeps its tab in the store, which `goTo` sets.
+  assert.match(readFileSync(new URL("../src/views/Models.tsx", import.meta.url), "utf8"), /s\.modelsTab/);
 });
 
 test("goTo opens the screen, its tab and the tab around it", () => {
   setState({ view: "home", wantedTabs: {} });
   goTo("workshop", "catdb");
   assert.equal(getState().view, "models");
-  assert.deepEqual({ ...getState().wantedTabs }, { workshop: "catdb", models: "workshop" });
+  assert.equal(getState().modelsTab, "workshop");
+  assert.deepEqual({ ...getState().wantedTabs }, { workshop: "catdb" });
 });
 
 test("a tab that is not listed only opens the screen", () => {

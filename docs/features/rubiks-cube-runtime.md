@@ -106,12 +106,12 @@ for a stepwise session. The serial `generate_chat_injectable` path does not take
 **Over HTTP (RCR-4 part 3).** A streamed chat opts in with `"nexus_inject": true`:
 
 ```sh
-curl -N http://127.0.0.1:11434/v1/chat/completions -H 'Content-Type: application/json' -d '{
+curl -N http://127.0.0.1:11436/v1/chat/completions -H 'Content-Type: application/json' -d '{
   "model": "qwen2.5-0.5b", "stream": true, "nexus_inject": true,
   "messages": [{"role": "user", "content": "Count from 1 to 40."}]}'
 # first frame: {..., "nexus_session": "<32 hex>", "nexus_inject_url": "/v1/nexus/sessions/<id>/inject"}
 
-curl http://127.0.0.1:11434/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
   -d '{"content": "Stop counting. Reply with DONE."}'
 # 202 {"queued_tokens": 21}
 ```
@@ -169,7 +169,7 @@ injection and continues exactly as if it had never been sent.
   shows **Undo added message** (see `mid-prompt-injection.md`, 2026-12-01).
 
 ```bash
-curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/$SID/undo
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/sessions/$SID/undo
 # {"undo":"scheduled"}
 ```
 
@@ -245,10 +245,12 @@ state.set_adapter(Some(other));                                            // ra
 adapters, 2 GiB of factors), keyed by the update digest (SHA-256 of the `.nxu`). A chat request names one:
 
 ```sh
-curl -H "x-nexus-management-token: $TOKEN" http://127.0.0.1:11434/v1/nexus/adapters/library \
+curl -H "x-nexus-management-token: $TOKEN" http://127.0.0.1:11436/v1/nexus/adapters/library \
+  -H 'Content-Type: application/json' \
   -d '{"model": "qwen2.5-0.5b", "path": "/abs/path/update.nxu"}'      # or "job_id" of a finished lora-train job
 # {"ok": true, "update_id": "<64 hex>", "projections": 72, "bytes": 1769472}
-curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>",
+curl http://127.0.0.1:11436/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>",
   "messages": [{"role": "user", "content": "hi"}]}'
 ```
 

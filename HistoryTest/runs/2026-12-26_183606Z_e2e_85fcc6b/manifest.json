@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "219dc14377276d2f4656e5c95ea4e498244b9e1e17250f1f30570cfa58e84cb8",
+   "size": 1797
+  },
+  "command.txt": {
+   "sha256": "94007cd3b614f02900f595c2fbf7064fa4264448d8424bbecc2f85cb53a28a42",
+   "size": 755
+  },
+  "environment.md": {
+   "sha256": "1e790eb158bda2d730ceaf765ec093af87801e9243b7ac064fa590828d752c3a",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "e44389b56b5cd05d0a707c0382ebc6ba838b2658120fbe501a91e52f0fa8a6fb",
+   "size": 67638
+  },
+  "results/summary.txt": {
+   "sha256": "c179edca663ae1d78166315778e37727916d719ce6b0139c6dc8926915916b8d",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "09b7d1bb94d4a79be6d8ea624dd2a81d7c2908217790832cffd6538c2837438c",
+  "run_id": "2026-12-26_183121Z_site_85fcc6b"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "85fcc6bb89b6d1d6eb28cd95812c955812e34f3c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:36:06Z",
+  "dirty": false,
+  "duration_s": 46.6,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_183606Z_e2e_85fcc6b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

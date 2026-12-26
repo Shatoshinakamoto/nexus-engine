@@ -1,14 +1,16 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/encoder_bert.rs
 // Purpose: The native BERT-family text encoder (plan stage NRT-2b): runs a
-//          `bert`, `nomic-bert`, `jina-bert-v2` (ALiBi, GeGLU) or `modern-bert`
-//          (pre-LayerNorm, alternating sliding/global RoPE attention, GLU)
-//          model in-process on the CPU with candle. Token embeddings (looked
-//          up by the engine) go through the embedding LayerNorm and N blocks
-//          with bidirectional attention; the engine then pools and
-//          L2-normalises the hidden states (`NexusEngine::embed_text`), or a
-//          cross-encoder head scores a query/document pair (`score`, PRC-14,
-//          2026-12-12, used by `/v1/rerank`).
+//          `bert`, `nomic-bert`, `nomic-bert-moe` (a mixture of experts in
+//          place of the MLP on some layers), `jina-bert-v2` (ALiBi, GeGLU) or
+//          `modern-bert` (pre-LayerNorm, alternating sliding/global RoPE
+//          attention, GLU) model in-process on the CPU with candle. Token
+//          embeddings (looked up by the engine) go through the embedding
+//          LayerNorm and N blocks with bidirectional attention; the engine
+//          then pools and L2-normalises the hidden states
+//          (`NexusEngine::embed_text`), or a cross-encoder head scores a
+//          query/document pair (`score`, PRC-14, 2026-12-12, used by
+//          `/v1/rerank`).
 // Inputs:  The model's own file (tensors matched by name and shape at
 //          conversion and again here) and token embeddings of an input text
 //          (untrusted text, bounded in length by the engine).

@@ -33,7 +33,8 @@ use windows_sys::Win32::Security::Authorization::{
 use windows_sys::Win32::Security::{
     EqualSid, GetAce, GetTokenInformation, IsWellKnownSid, TokenUser, WinBuiltinAdministratorsSid, WinLocalSystemSid,
     ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, OWNER_SECURITY_INFORMATION,
-    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, TOKEN_QUERY, TOKEN_USER,
+    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
+    SUB_CONTAINERS_AND_OBJECTS_INHERIT, TOKEN_QUERY, TOKEN_USER,
 };
 use windows_sys::Win32::System::SystemInformation::GetSystemWindowsDirectoryW;
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
@@ -82,6 +83,14 @@ fn token_user() -> io::Result<Vec<u64>> {
 /// Security: closes CWE-732 for private CLI state files on Windows (see module docs).
 pub fn restrict_to_owner(path: &Path) -> io::Result<()> {
     restrict(path, NO_INHERITANCE)
+}
+
+/// Same as [`restrict_to_owner`] for a folder this process just made: the one entry also goes to the files and folders
+/// that are made inside, whatever the folder above would pass on.
+///
+/// Security: CWE-732. On a drive that all signed-in accounts may change, a new folder is open to them too.
+pub fn restrict_dir_to_owner(dir: &Path) -> io::Result<()> {
+    restrict(dir, SUB_CONTAINERS_AND_OBJECTS_INHERIT)
 }
 
 /// True when the owner of `path` is the current user, BUILTIN\Administrators (files made by an elevated
