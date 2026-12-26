@@ -1,100 +1,181 @@
 ---
 title: Start the NEXUS runtime
-description: Build or install the runtime, point it at a folder with a GGUF model, start it, and check it answers.
+description: Get the program and one small model, start the runtime on your own computer, ask it a question and stop it again. With commands for Linux, Windows and Mac.
 group: First steps
 order: 10
+status: partial
+status_note: The steps ran on a Linux cloud computer with a copy of the public download and with a program built from the source. Windows and Mac were not tried in this form.
+ref: docs/user-guide/getting-started.md, docs/features/direct-model-loading.md
+lab: direct-loading
 ---
 # Start the NEXUS runtime
 
-By the end you will have the NEXUS runtime listening on `http://127.0.0.1:11436` and serving a model you downloaded,
-with no conversion step.
-
 :::plain In plain English
-The runtime is the program that actually runs AI models. It reads model files from one folder, and answers questions
-over HTTP, the same way websites talk to servers. It only listens on your own computer unless you change that.
+At the end a small AI model runs on your own computer and answers a question. You need two things: a program, called
+the **runtime**, and a **model file**. It is like a record player and a record: the runtime plays, the model file holds
+what it can say. You type a few commands into a terminal (the window for typed commands) and stop everything again with two keys.
 :::
 
-::::step Get the runtime
-Build it from the source code. Install [rustup](https://rustup.rs) first: it fetches the right version of the Rust
-compiler by itself (the project needs 1.95 or newer). The build also needs the folder `nexus-database` beside
-`nexus-engine`, so fetch both:
+## What you need
+
+- Linux or Windows on a 64-bit Intel or AMD processor, or a Mac with an Apple chip. A graphics card is not needed.
+- About 1 GB of free disk space. 2 GB of free memory are enough for the model of this page.
+- `curl`, a small program that fetches files and sends requests. macOS and Windows 10 and 11 bring it along. On some
+  Linux systems you install it first.
+
+| Part | State | How to switch it |
+|---|---|---|
+| Opening GGUF model files as they are | On | Off: `NEXUS_DIRECT_LOAD=0` |
+| Answering other computers | Off | The runtime listens on `127.0.0.1`, which means "this computer only". It refuses a `--host` that others could reach, except with the profile `p2p-ai` |
+| Asking for a secret before something is changed | Off | Set `NEXUS_MANAGEMENT_TOKEN` before you start it |
+
+::::step Get the program
+Download the test version `v0.1.0-alpha.4` and unpack it:
+
+:::tabs
+```sh title="Linux or macOS"
+# On a Mac write macos-aarch64 in place of linux-x86_64, in all four lines
+curl -LO https://github.com/Shatoshinakamoto/nexus-engine/releases/download/v0.1.0-alpha.4/nexus-engine-linux-x86_64.tar.gz
+shasum -a 256 nexus-engine-linux-x86_64.tar.gz
+tar -xzf nexus-engine-linux-x86_64.tar.gz
+cd nexus-engine-linux-x86_64
+```
+```powershell title="Windows (PowerShell)"
+curl.exe -LO https://github.com/Shatoshinakamoto/nexus-engine/releases/download/v0.1.0-alpha.4/nexus-engine-windows-x86_64.zip
+(Get-FileHash nexus-engine-windows-x86_64.zip).Hash
+Expand-Archive nexus-engine-windows-x86_64.zip nexus-engine
+cd nexus-engine
+```
+:::
+
+The second line prints a long number, the **SHA-256** of the file. Compare it with the one on the
+[download page](https://github.com/Shatoshinakamoto/nexus-engine/releases). Capital or small
+letters do not matter. If the numbers differ, the file is damaged or not ours: delete it. The files are not signed, so
+Windows or macOS may warn you.
+
+The Linux runtime needs the system library **glibc 2.43**, as in Ubuntu 26.04. `ldd --version` shows yours. On an older system, build the
+program yourself.
+::::
+
+::::step Or build it from the source code
+Skip this step if the download works. You need [Git](https://git-scm.com), a C compiler and
+[rustup](https://rustup.rs), which fetches the right Rust compiler by itself. Both folders must lie side by side. The
+commands are the same on every system:
 
 ```sh
 git clone https://github.com/Shatoshinakamoto/nexus-database.git
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 cargo build --release -p nexus-runtime --bin nexus-runtime
-./target/release/nexus-runtime --help
 ```
 
-The first build takes a while, on a small computer half an hour, and one step needs about 7 GB of memory. If it stops
-with `signal: 9, SIGKILL`, the memory was not enough: add `-j 1` and try again. The result is one program,
-`target/release/nexus-runtime`.
+The first build takes long and needs much memory. If it stops with `signal: 9, SIGKILL`, the memory was not enough: add
+`-j 1` and try again. The program is then `./target/release/nexus-runtime`, on Windows
+`.\target\release\nexus-runtime.exe`. Write that in place of the name with `bin` below.
 ::::
 
-::::step Put a model in a folder
-Any GGUF chat model works. This tutorial uses Qwen2.5 0.5B Instruct (about 400 MB at q4_k_m), small enough for any
-laptop:
+::::step Get a model
+**Qwen2.5 0.5B Instruct** is small (491 MB) and quick. It also makes mistakes, but it is good for a first try. This puts
+it into a folder `models` in your home folder:
+
+:::tabs
+```sh title="Linux or macOS"
+mkdir -p ~/models
+curl -L -o ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+```
+```powershell title="Windows (PowerShell)"
+mkdir $HOME\models
+curl.exe -L -o $HOME\models\qwen2.5-0.5b-instruct-q4_k_m.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+```
+:::
+
+**GGUF** is a common file type for models. Many other GGUF chat models work too, see
+[which ones](../learn/direct-loading.html).
+::::
+
+::::step Start the runtime
+:::tabs
+```sh title="Linux or macOS"
+./bin/nexus-runtime serve --models-dir ~/models
+```
+```powershell title="Windows (PowerShell)"
+.\bin\nexus-runtime.exe serve --models-dir $HOME\models
+```
+:::
+
+You see one line, and then the program waits:
 
 ```text
-~/models/qwen2.5-0.5b-instruct-gguf/
-├── qwen2.5-0.5b-instruct-q4_k_m.gguf
-└── qwen2.5-0.5b-instruct-q8_0.gguf
+[nexus-runtime] listening on http://127.0.0.1:11436 (models_dir=...)
 ```
 
-The runtime's own formats (`.nexus`, `.nxm`) are faster to load and carry signatures; GGUF and Hugging Face
-safetensors folders load directly when **direct loading** is on (next step). See
-[Visual Lab: direct loading](../lab/direct-loading.html) for what happens to each tensor.
+Leave this window open, because closing it stops the runtime. The runtime also puts a few small files of its own into
+the models folder. The same command with `--help` in place of `--models-dir` and the folder lists all options.
 ::::
 
-::::step Start it
+::::step See that it answers
+Open a **second** terminal window. First ask for the list of models. On Windows write `curl.exe` in place of `curl`:
+
 ```sh
-NEXUS_DIRECT_LOAD=1 ./target/release/nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+curl http://127.0.0.1:11436/v1/models
 ```
-
-You should see:
 
 ```text
-[nexus-runtime] listening on http://127.0.0.1:11436 (models_dir=<models>)
+{"data":[{"created":1798293856,"id":"qwen2.5-0.5b-instruct-q4_k_m","nexus_direct":{...},"object":"model","owned_by":"nexus-runtime"}], ...}
 ```
 
-| Flag | Default | What it does |
-|---|---|---|
-| `--models-dir` | `./models` | Folder the runtime reads models from. Nothing outside it is opened; links that point outside are refused. |
-| `--host` | `127.0.0.1` | Address to listen on. Keep loopback; other addresses are refused unless a profile allows them (NIST SC-7). |
-| `--port` | `11436` | TCP port. |
-| `--ram-budget-mb` | none | RAM budget for layer tiering on big models. |
-| `NEXUS_DIRECT_LOAD=1` | on | Lets the runtime serve GGUF / safetensors files in the folder without converting them. |
+The name after `id` is the file name without `.gguf`. If you also use Ollama or LM Studio, their models can stand in the
+list too. Now ask a question:
 
-Every subcommand is listed by `nexus-runtime --help`; the [command reference](../reference/index.html) has a page per command.
+:::tabs
+```sh title="Linux or macOS"
+curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "messages": [{"role": "user", "content": "What is the capital of France?"}],
+  "temperature": 0
+}'
+```
+```powershell title="Windows (PowerShell)"
+$body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "temperature": 0, "messages": [{"role": "user", "content": "What is the capital of France?"}]}'
+$answer = Invoke-RestMethod http://127.0.0.1:11436/v1/chat/completions -Method Post -ContentType "application/json" -Body $body
+$answer.choices[0].message.content
+```
+:::
+
+On Windows you see only the sentence. With `curl` it stands in the middle of the answer:
+
+```text
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"The capital of France is Paris.","role":"assistant"}}], ...}
+```
+
+The first question takes longer, because the runtime loads the model then. After that the first window shows a second
+line: `[nexus-runtime] loaded` and the name of the file.
 ::::
 
-::::step Check that it answers
-```live GET runtime /health id=runtime-health
-```
-
-```live GET runtime /v1/models id=runtime-models
-```
-
-Each GGUF file is listed as its own model, named after the file. `nexus_direct.source: "gguf"` says it is served
-through direct loading.
+::::step Stop it
+Go to the first window and press **Ctrl+C**, also on a Mac. The runtime finishes answers that are still running and ends. If you
+ask for the list again, `curl` can no longer connect.
 ::::
 
-::::step See the direct-loading settings
-```live GET runtime /v1/nexus/direct-load id=direct-load-settings
-```
+## If something goes wrong
 
-`transcode: "q8_0"` means tensor types the native kernels do not run directly (such as q4_k) are converted to q8_0
-in RAM when the model loads; the file on disk is never changed. Changing these settings is a management route
-(`POST`; refused from other origins, and it needs the token when `NEXUS_MANAGEMENT_TOKEN` is set).
-::::
-
-## Troubleshooting
-
-| You see | Do this |
+| You see | What it means |
 |---|---|
-| `Address already in use` | Another runtime is running; stop it or use `--port 11446`. |
-| `/v1/models` lists nothing | The folder has no model files the runtime recognises, or direct loading is off for GGUF files. |
-| The first request is slow | The model loads on first use. Later requests reuse it. |
+| ``version `GLIBC_2.43' not found`` | Your Linux is too old for the download. Build the program yourself |
+| Windows misses `VCRUNTIME140.dll` | The program needs this part of Windows. Install the free [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) from Microsoft |
+| `Address already in use` after the "listening" line (on Windows: `os error 10048`) | A runtime is already running. Stop it, or add `--port 11446` and use that number in every address |
+| An empty list: `{"data":[], ...` | The folder is wrong or empty. The runtime creates a missing folder without a warning. Look at `models_dir=` in its first line |
+| `Model not found` | The name in `"model"` is not in the list |
 
-Next: [Your first chat request](first-chat.html).
+:::honest What was tried where
+- **Linux:** every step but the build, on a cloud computer with four processor cores. The download was a copy that we had
+  fetched on 22 December 2026, and its runtime ran with a newer glibc beside the system's own. For the build we used a
+  program made from the source before.
+- **Windows:** we ran the PowerShell lines for unpacking and asking on Linux, with PowerShell 7. The Windows program of the
+  download was not started by us. A build of ours did answer on
+  [one Windows PC](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md), started by the desktop app.
+- **Mac:** nothing was tried. An automatic job builds the Mac files.
+- The download is a test version. Newer features are only in the source code.
+:::
+
+Next: [your first chat request](first-chat.html), or read [how the programs of NEXUS fit together](../learn/engine.html).

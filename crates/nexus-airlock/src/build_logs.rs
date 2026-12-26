@@ -117,7 +117,7 @@ fn compile_bounded_regex(pattern: &str) -> Regex {
         .size_limit(256 * 1024)
         .dfa_size_limit(256 * 1024)
         .build()
-        .expect("static NX-P5 toolchain regex must compile within bounds")
+        .expect("static toolchain regex must compile within bounds")
 }
 
 fn matchers() -> &'static ToolchainMatchers {

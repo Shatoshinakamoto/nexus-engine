@@ -305,7 +305,8 @@ enum RunOutcome {
 fn run_tests(folder: &Path, opts: &ProveOptions, limit: Duration) -> RunOutcome {
     let mut cmd = Command::new(&opts.argv[0]);
     cmd.args(&opts.argv[1..])
-        .current_dir(folder)
+        // The plain `C:\...` form on Windows; a batch file refuses the `\\?\` form that `canonicalize` gives.
+        .current_dir(crate::fsutil::plain_path(folder))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -446,10 +447,10 @@ mod tests {
 
     /// git on a scratch folder only, with an empty HOME and no system config.
     fn sh_git(dir: &Path, args: &[&str]) -> bool {
-        Command::new("git")
+        // On Windows git also needs the system folder and a temporary folder.
+        crate::fsutil::test_os::windows_basics(Command::new("git").env_clear())
             .args(args)
             .current_dir(dir)
-            .env_clear()
             .env("PATH", std::env::var_os("PATH").unwrap_or_default())
             .env("HOME", dir)
             .env("GIT_CONFIG_NOSYSTEM", "1")

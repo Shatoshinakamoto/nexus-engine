@@ -33,7 +33,7 @@ sequenceDiagram
     R->>R: data-seal --release-yes: check job + statement,<br/>fresh key, encrypt in 64 KiB chunks, sign header
     R-->>P: job record + package (any channel)
     P->>P: data-open: check signatures, job rule, sizes,<br/>decrypt, compare SHA-256 with the job
-    P->>P: train (LTS-3)
+    P->>P: train (lora-provider)
     P->>P: data-wipe: overwrite and remove the plain copy
 ```
 
@@ -125,7 +125,7 @@ Send `ledger/<job_cid>.json` and `train.nxl` to the provider by any channel. Pro
 
 ```bash
 nexus-distil data-open <job_cid>.json --package train.nxl --out work/train.jsonl --key-dir keys
-# ... training (LTS-3) ...
+# ... training ...
 nexus-distil data-wipe <job_cid>.json --file work/train.jsonl
 ```
 
@@ -156,7 +156,7 @@ No new crate enters the build. Only OSV.dev was asked; no scanner was run over t
 | No forward secrecy beyond replacing the data key: whoever later steals the private data key can open recorded packages sealed to it | Replace the key often (`--new`); keep `--days` short |
 | A provider that replaced its key cannot open packages sealed to the old one | Seal again to the new statement |
 | The finished adapter can leak what it learned | Differential privacy (NT-06); a warning before sharing such an adapter is row LTS-5 |
-| Claiming a job, training under caps, the signed receipt and a signed deletion statement are not part of this row | LTS-3 |
+| Claiming a job, training under caps, the signed result and the choice of a provider are on their own page | [lora-training-service](lora-training-service.md), which runs these steps for you |
 | The Go node cannot open packages | Providers train with nexus-engine; nothing to do |
 
 ## 7. Troubleshooting
@@ -202,4 +202,4 @@ a missing yes, private data and the old package after a key change were refused.
 | [2026-12-22_184755Z_distil_117a282](../../HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md) | The gate above | pass |
 | [2026-12-22_184809Z_distil_117a282](../../HistoryTest/runs/2026-12-22_184809Z_distil_117a282/RUN.md) | Lock, format, lint, 67 unit tests (13 of them for the hand-over) and 7 tests of the real program, roadmap checks | pass |
 
-Not checked yet: Windows (plan check LTS-PC-1).
+Windows: 74 of 74 tests passed on the owner's PC on 2026-12-26 (plan check LTS-PC-1, `HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447`).

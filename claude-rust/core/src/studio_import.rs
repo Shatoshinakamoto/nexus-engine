@@ -628,7 +628,7 @@ mod tests {
         assert_eq!(lines[6].2, "Density: compact");
         assert_eq!(
             lines[7].2,
-            "Semantic cache similarity: 0.4 is outside the proxy's range 0.5-1."
+            "Similarity for reused answers: 0.4 is outside the proxy's range 0.5-1."
         );
         assert_eq!(lines[8].2, "1 key this app does not know was left out.");
         assert_eq!(r.config.tuning.get("token_budget"), Some(&json!(4096)));

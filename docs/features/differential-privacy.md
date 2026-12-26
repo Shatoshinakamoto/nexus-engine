@@ -34,6 +34,8 @@ means more privacy. δ is the small chance the bound does not hold.
   recorded under the SHA-256 of its data file; before a run starts, the ε of all earlier runs plus this one is
   composed with the RDP accountant and the run is refused when it would pass `--dp-max-epsilon` / `dp_max_epsilon`
   (default 8). The desktop card has a "privacy budget" field and shows the data's spend after a run.
+  Since 2026-12-26 the whole planned run is written to the ledger **before its first step**. Until then a run was written
+  only after its update file existed, so a run that the 5 % norm limit refused was missing.
 
 **Not yet:** passive LLM runs (NT-05).
 
@@ -74,6 +76,10 @@ flowchart LR
    (resident or slice-swept), the clip is the L2 norm over every LoRA `A` and `B` matrix together, the noise is added
    to each matrix, and the AdamW optimiser then steps on the privatised gradient. AdamW only post-processes the noisy
    gradient, so the guarantee is unchanged. Every step counts toward ε, including steps whose sample was empty.
+   **What counts in the ledger.** The planned steps are booked before the first step. A run that the norm limit refuses,
+   or whose training loss does not improve, counts in full. A run that is cancelled or fails counts with the steps it
+   started, and a run that stops before its first step does not count. A run whose program is killed counts in full,
+   because nothing can correct the entry then. When the ledger cannot be written, the run does not start.
 9. **Signing.** A kept generation records `dp_epsilon_milli = ceil(ε × 1000)` (rounded up, so the claim is never lower
    than the true value) and `clip_norm_milli`.
 
@@ -143,6 +149,14 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
   limit the damage from a lying peer.
 - `update sign --dp-epsilon` lets a user write any claim for an adapter trained elsewhere. Use it only for adapters you
   trained with DP.
+- **The loss values are not covered by ε.** The training loss of each step, `first_loss`, `last_loss` and, for passive
+  training, `val_loss_before`, `val_loss_after` and the accuracies are computed from your rows without noise. They are
+  shown to you and kept in local state only; they are never written into a `.nxu` file. Do not publish them together with
+  an adapter you want to call private. The command line, the job report (`dp_loss_note`) and the desktop card say so.
+- Passive training keeps its own list of DP runs per model. A run that is stopped by a request, by the daily minutes or
+  by the free-space floor is not in that list: its adapter is deleted and no loss value is reported.
+- Two DP runs on the same data that start in the same moment (for example a job and the command line) can overwrite each
+  other's ledger entry, because there is no lock between programs. Start them one after the other.
 - The LLM privacy ledger is matched by the data file's exact bytes. Training on an edited copy of the same rows starts
   a new ledger; keep one data file per data set. Like the passive budget, the ledger is local and unsigned: deleting
   it resets the spend.
@@ -162,10 +176,17 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
 | `the DP delta must be above 0 and at most 0.001` | δ too large | Use about `1 / rows` or smaller |
 | `the privacy budget (max_epsilon) for this model's data is spent` | All runs together reached the budget | Add new approved data under a new model id, or stop training on this data |
 | decision `dp_budget_spent` | This run would pass the budget, so it was not kept | Same as above |
+| `this run would bring the privacy spend on this data to epsilon ...` | The ledger of this data file has no room for the run. Refused and cancelled runs count too | Use new data, more noise or fewer steps |
+| `the privacy ledger ... could not be written` | The folder of `--dp-ledger` is not writable. The run did not start | Fix the folder's rights or name another folder |
 | `dp_required` (verify) | Update has no DP claim, a claim above `max_dp_epsilon`, or clip norm 0 | Train with `--dp-noise`, or lower the ε per run |
 
 ## 8. Test evidence
 
+- [`2026-12-26_125713Z_lora-dp_d22ddcc`](../../HistoryTest/runs/2026-12-26_125713Z_lora-dp_d22ddcc/RUN.md): 300 private
+  training runs and 300 runs with noise alone, to choose a limit for the learning test that random noise does not cross.
+  Loss after 30 steps as a share of the start: mean 0.065, standard deviation 0.013, largest 0.115 with the rows; mean 1.35,
+  smallest 1.10 with noise alone. The test's limit is 0.5. Before 2026-12-26 it used a batch of 4 and the limit 0.8, and
+  about 1 run in 16 failed by chance.
 - [`2026-12-02_013352Z_lora-dp_c08c447`](../../HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md): LLM LoRA DP, 20 passed
   (`tests/lora_dp.rs` 5, clipping and job settings 6, `desktop_routes` 3 including the DP refusals, `lora_native` 6).
 - [`2026-12-02_013610Z_lora-dp-real_c08c447`](../../HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) and

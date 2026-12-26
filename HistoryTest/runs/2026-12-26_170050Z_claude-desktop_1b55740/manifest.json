@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e5c7a89e031e42e85670dc20b17aed0760022e97b80e33419252aad3cebd5f9",
+   "size": 2376
+  },
+  "command.txt": {
+   "sha256": "b8cdd91749c028f35fe4e39008984c01215de5acd834a1bd9fbe9c5ccffed947",
+   "size": 275
+  },
+  "environment.md": {
+   "sha256": "51806a400f7f50a5714a2008346fa8428caf86d283dba708527fffc96569b3e7",
+   "size": 133
+  },
+  "logs/logs/browser-smoke.log": {
+   "sha256": "abf99cd5cf8f98f8942b8ed39324d05ab1e289a5d0e788385f88adeb09032913",
+   "size": 17845
+  },
+  "logs/logs/desktop-and-page-tests.log": {
+   "sha256": "ebad13a1414a5a30f0a084296d4d4a33d52ada65697c8768b13af2c56c4fe894",
+   "size": 257383
+  },
+  "logs/logs/work-loop-end-to-end.log": {
+   "sha256": "c9de3e5cc166dc44f9daf1a00b8548444f6d562ae7a48078d7be56ffbd089e81",
+   "size": 13205
+  },
+  "results/results/browser-smoke-report.json": {
+   "sha256": "c4eabd442a248f9997794433424821fa08cb6444d3d97eaf0d936b5a4a8095c1",
+   "size": 39422
+  },
+  "results/summary.txt": {
+   "sha256": "d60344c922207995b346a67698cc41152b6ad50a4dd602553f7834f47a1239ce",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d09dd4cad5d4b21e1308e18b29ffe32240a9ec113b9ab33d7cd024cb265ec12",
+  "run_id": "2026-12-26_170049Z_engine_1b55740"
+ },
+ "run": {
+  "area": "claude-desktop",
+  "branch_or_pr": "claude/safety-claims-2-179828845032059",
+  "collected_utc": "2026-12-26T17:00:50Z",
+  "commit": "1b55740f772af716b67136613d8125a07d9fcc9c",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:00:50Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_170050Z_claude-desktop_1b55740",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2085,
+  "record": "imported",
+  "redactions": {
+   "logs/logs/desktop-and-page-tests.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 23,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core, page, packaging and browser checks of the large safety-claims branch",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

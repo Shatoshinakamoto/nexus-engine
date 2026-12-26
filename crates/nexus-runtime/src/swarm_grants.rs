@@ -17,8 +17,11 @@
 //! - NIST AC-3 / CM-7: deny by default. Every route answers 404 while the p2p-ai profile is off; grants are refused
 //!   while `grants.accept` is off or no issuer is pinned; the swarm, consent and kill switch still decide everything
 //!   else.
-//! - CWE-347 / CWE-294 / CWE-613: `nexus_swarm::grant::verify` (pinned issuer, Ed25519, canonical form, window) and
-//!   the store's replay list; this node must be a member, and must hold the granted model (CWE-863).
+//! - CWE-347 / CWE-294 / CWE-613: `nexus_swarm::grant::verify_with_policy` (pinned issuer, Ed25519, canonical form,
+//!   window) and the store's replay list; this node must be a member, and must hold the granted model (CWE-863).
+//! - CWE-295: with the post-quantum requirement on, the ML-DSA-65 key of a grant must be pinned too; while none is
+//!   pinned, every grant is refused. `GET /nexus/p2p/swarm` shows both facts (`grants_require_pq`,
+//!   `grants_pq_pinned`), so the reason can be found.
 //! - CWE-400: 24 KiB body cap for grants (`grant::MAX_ENVELOPE_BYTES`); the profile gate caps every body and concurrent request.
 //! - CWE-200 / CWE-209: status shows member counts, never other members' keys; errors are fixed codes.
 //! - NIST AU-2 / CWE-117: accepted, refused and revoked grants are fixed-text security events.
@@ -351,5 +354,34 @@ mod tests {
             Err(GrantError::Replayed)
         );
         assert_eq!(grant_status(GrantError::Replayed), StatusCode::CONFLICT);
+
+        // The post-quantum requirement without a pinned ML-DSA key refuses a hybrid grant whose two signatures are
+        // both good: the envelope brings its ML-DSA key itself, so an unpinned key proves nothing (CWE-295).
+        let pq = nexus_pq_sign::PqSigningKey::generate().unwrap();
+        let v2 = grant::sign_envelope_v2(&iss, &pq, &grant::canonical(&g)).unwrap();
+        let require = nexus_pq_sign::Policy { require_pq: true };
+        let store = GrantStore::new();
+        let try_with = |pins: &[String]| {
+            accept_grant_with_pq(
+                &v2,
+                &[pk(&iss)],
+                pins,
+                require,
+                &pk(&me),
+                &models,
+                &store,
+                1_100,
+            )
+        };
+        assert_eq!(try_with(&[]), Err(GrantError::PqIssuerNotPinned));
+        assert!(
+            store.summary(1_100).is_empty(),
+            "a refused grant is not held"
+        );
+        assert!(try_with(&[pq.key_id()]).is_ok());
+        assert_eq!(
+            grant_status(GrantError::PqIssuerNotPinned),
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
     }
 }

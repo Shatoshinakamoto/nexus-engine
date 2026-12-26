@@ -57,13 +57,15 @@ pub fn key(domain: &str, parts: &[&[u8]]) -> Key {
     h.finalize().into()
 }
 
-/// Whether reuse caches are enabled for this process: off unless `NEXUS_NNS_REUSE` is `on` or `1`.
+/// Whether reuse caches are enabled for this process: off unless `NEXUS_NNS_REUSE` is `on` or `1`, and always off in
+/// ephemeral mode, where nothing of a request may outlive its answer (CWE-524).
 ///
 /// # Security
 /// NNS-SR-1: every NNSR cache is off by default. NNS-SR-2: an unknown value leaves the caches off and prints one
 /// warning, so a typo never turns on a feature with a timing side channel (CWE-208).
 pub fn enabled_from_env() -> bool {
-    parse_enabled(std::env::var("NEXUS_NNS_REUSE").ok().as_deref())
+    !crate::fourth_mode_assurance::ephemeral_mode_enabled()
+        && parse_enabled(std::env::var("NEXUS_NNS_REUSE").ok().as_deref())
 }
 
 /// The rule behind [`enabled_from_env`]: `Some("on" | "1")` is on; unset, `off`, `0` or empty is off; anything

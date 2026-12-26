@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Running models bigger than your RAM · NEXUS Engine</title>
-<meta name="description" content="How NEXUS loads and runs models of hundreds of billions of parameters on a desktop - memory maps, slice plans, the RAM budget, dynamic re-slicing, sliced fusing - and what is measured versus still missing.">
+<title>Models bigger than your memory · NEXUS Engine</title>
+<meta name="description" content="How NEXUS runs a language model that does not fit in memory, straight from the disk, how slow that is, and how it checks, converts or merges such files piece by piece. With measured runs.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Running models bigger than your RAM">
-<meta property="og:description" content="How NEXUS loads and runs models of hundreds of billions of parameters on a desktop - memory maps, slice plans, the RAM budget, dynamic re-slicing, sliced fusing - and what is measured versus still missing.">
+<meta property="og:title" content="Models bigger than your memory">
+<meta property="og:description" content="How NEXUS runs a language model that does not fit in memory, straight from the disk, how slow that is, and how it checks, converts or merges such files piece by piece. With measured runs.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,163 +32,198 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group" open><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html" aria-current="page">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
-<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group" open><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html" aria-current="page">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Running models bigger than your RAM</span></p>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Models bigger than your memory</span></p>
 <article class="content prose">
-<h1 id="running-models-bigger-than-your-ram">Running models bigger than your RAM</h1>
+<h1 id="models-bigger-than-your-memory">Models bigger than your memory</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">A model of 671 billion parameters was run, checked and merged on a Windows desktop PC with 96 GB of memory. It works, but one word takes ten seconds or more. Some checks failed there because single disk reads came back wrong.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/dynamic-slicing.html">See it move: Cutting a big model into slices that fit the memory</a><a class="pill pill-lab" href="../lab/sliced-execution.html">See it move: Running a model that is larger than the memory</a><a class="pill" href="../reference/features/native-deepseek.html">Full reference: Native DeepSeek</a><a class="pill" href="../reference/features/big-model-slicing.html">Full reference: Big-model slicing, dynamic slicing and sliced fusing</a><a class="pill" href="../reference/commands/nexus-ollama-big-model.html">Full reference: nexus-ollama slice-plan, slice-run, slice-fuse and --root</a><a class="pill" href="../reference/commands/nexus-ollama-compile.html">Full reference: nexus-ollama compile</a><a class="pill" href="../reference/features/native-lowbit-kernels.html">Full reference: Native low-bit GGUF kernels (BML-1) and short verify windows</a><a class="pill" href="../reference/features/drive-safeguards.html">Full reference: Drive safeguards for sliced and larger-than-RAM models</a><a class="pill" href="../reference/qa/real-run/w8-600b.html">Full reference: Real run W8</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>A very large AI model can be bigger than your computer's memory: DeepSeek-V3 at 4 bits is about 378 GB, and a good
-desktop has 64 to 128 GB of RAM. NEXUS handles this in two ways. To <strong>run</strong> such a model, it leaves the file on disk
-and lets the operating system bring in only the pieces each step needs, which works but is slow (seconds per word). To
-<strong>check, convert or merge</strong> such a model, it reads the file in slices, a few at a time, under a memory budget it keeps
-re-measuring, and fingerprints every slice so you know every byte was read correctly.</p>
+<p>A program normally reads a whole model into memory (RAM) before it answers. Very large models do not fit there: one with
+671 billion numbers takes about 378 GB, and a good desktop PC has 64 to 128 GB. NEXUS can leave the file on the disk and
+fetch only the pages it needs, like a reader with one small desk and a huge library. That works, but walking to the shelves
+takes time. For checking or merging such files it carries only a few pieces at a time.</p>
 </div></aside>
-<h2 id="what-has-been-measured">What has been measured</h2>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li><strong>Run</strong> a model that is larger than your memory. Expect seconds per word, not words per second.</li>
+<li><strong>Check</strong> a huge file: read every byte, compare repeated reads, and test a sample of the numbers for damage
+(<code>--spot-elements 0</code> tests all of them).</li>
+<li><strong>Merge</strong> two huge models with a few gigabytes of memory. That makes sense only if both come from the same base model.</li>
+<li><strong>Convert</strong> a model file with <code>nexus-ollama compile</code>, which works on one table of numbers after another. Name the format,
+for example <code>--policy q8_0</code>. Without it the command packs most numbers very tightly (1.58 bits), and that changes the answers.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Running from the disk</td>
+<td>On, for formats the engine reads in place</td>
+<td>Just load the file. A split file is opened by its first part, <code>...-00001-of-0000N.gguf</code></td>
+</tr>
+<tr>
+<td>Checking and merging</td>
+<td>Ready to use, starts only when you ask</td>
+<td>Desktop: <strong>Models › Model Workshop</strong>, step <strong>Big models</strong>. By hand: <code>nexus-ollama</code> with <code>slice-plan</code>, <code>slice-run</code> or <code>slice-fuse</code></td>
+</tr>
+<tr>
+<td>Using a packed file in place when its rewritten copy would not fit in memory</td>
+<td>On since 22 December, newer than the public download</td>
+<td>Nothing to do. <code>NEXUS_KQUANT_NATIVE=0</code> and <code>NEXUS_LOWBIT_NATIVE=0</code> make the copy anyway</td>
+</tr>
+<tr>
+<td>Keeping smaller Q4_K to Q6_K and BF16 files in place</td>
+<td>Off, because this has not been shown to be faster on a desktop PC. It saves memory</td>
+<td><code>NEXUS_KQUANT_NATIVE=1</code></td>
+</tr>
+<tr>
+<td>Keeping smaller Q3_K and IQ files in place</td>
+<td>Off, for the same reason</td>
+<td><code>NEXUS_LOWBIT_NATIVE=1</code></td>
+</tr>
+<tr>
+<td>Smaller 2-bit copies of rarely used parts, only for mixture-of-experts models (see below)</td>
+<td>Off, experimental. The copies are rougher, so answers can change</td>
+<td><code>nexus-runtime elastic sidecar</code> writes them to a file. <code>NEXUS_NNS_ELASTIC=budget=8</code> (GiB of memory) and <code>NEXUS_NNS_ELASTIC_SIDECAR</code> (that file) use them</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-was-measured">What was measured</h2>
+<p>All rows are from one Windows desktop PC: Ryzen 9 5900X, 96 GB of memory, model files on a fast internal disk (NVMe), no
+graphics card used. A <strong>token</strong> is a word or a piece of a word.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Model</th>
-<th>Machine</th>
-<th>What NEXUS did</th>
+<th>What was done</th>
 <th>Result</th>
-<th>Evidence</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>DeepSeek-V3-0324 671B, fused Q4_0, 9 GGUF shards (377.8 GB)</td>
-<td>Owner's PC, Ryzen 9 5900X, 96 GB RAM</td>
-<td><strong>Generated text natively</strong> in <code>nexus-runtime</code>, every tensor used in place from the memory-mapped shards</td>
-<td>About 11 s per prompt token of prefill and 9 to 12 s per generated token; 2 GB private memory</td>
-<td><code>HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639</code>, <a href="../reference/features/native-deepseek.html">native DeepSeek</a></td>
+<td>Merged DeepSeek model, 671 billion parameters, 377.8 GB (Q4_0)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md" rel="noopener noreferrer" class="src-link">Answered two questions</a></td>
+<td>Both right. 141 and 172 seconds to the first token, then 9 to 12 seconds per token. 2 GB of own memory</td>
 </tr>
 <tr>
-<td>612B local composite, 671B DeepSeek <code>.nxm</code></td>
-<td>Owner's PC</td>
-<td>Sliced loads and verification, a sliced fuse of two models</td>
-<td>Loads and fuses within a fixed RAM budget</td>
-<td><a href="../reference/qa/real-run/w8-600b.html">W8 real-run record</a></td>
+<td>A 671B DeepSeek model as a <code>.nexus</code> file</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_105201Z_runtime-nns-elastic-671b_8883a36/RUN.md" rel="noopener noreferrer" class="src-link">Answered one question three ways</a></td>
+<td>Same right answer each time. First token after 473 seconds, or after 237 with the 2-bit copies. An <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md" rel="noopener noreferrer" class="src-link">earlier run</a> showed the opposite: 165 without, 241 with them, but then about twice as many tokens per second</td>
 </tr>
 <tr>
-<td>DeepSeek-Coder-V2-Lite 16B (2.4B active), q4_0</td>
-<td>4 cloud vCPUs</td>
-<td>Native generation</td>
-<td>About 0.8 tokens/s</td>
-<td><a href="../reference/features/native-deepseek.html">native DeepSeek</a></td>
+<td>DeepSeek, 404 GB (Q4_K_M)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_200000Z_ollama_df7b3cf/RUN.md" rel="noopener noreferrer" class="src-link">Read completely, twice</a></td>
+<td>All 206 pieces the same both times, with 19.8 GB in memory at the peak</td>
+</tr>
+<tr>
+<td>Two DeepSeek models</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_033000Z_ollama_df7b3cf/RUN.md" rel="noopener noreferrer" class="src-link">Merged into one</a></td>
+<td>2.5 GB of memory at the peak. Two attempts failed first: different file layouts, then a full disk. The result is the model in the first row</td>
+</tr>
+<tr>
+<td>21 smaller models, 612 billion parameters together</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_050000Z_ollama_df7b3cf/RUN.md" rel="noopener noreferrer" class="src-link">Listed in one linking file and read</a></td>
+<td>Every byte checked, 8.7 GB of memory at the peak. It is a collection, not one model that answers</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout honest"><p class="callout-title">What these numbers do and do not say</p><div class="callout-body">
-<p>Generating from the 671B model works, and it is slow: about ten seconds per token, because almost every token has to
-read expert weights from disk. It proves the engine can run the model natively; it is not a fast way to chat. A
-Q4_K_M file of this size used to need a copy in RAM (about 710 GB as Q8_0) and could not load. Since December 2026 such a
-file runs in place too, when its copy would not fit. That was tested with a 16B model on a 16 GB machine, not with one of
-this size.</p>
+<p><strong>Disk reads can be wrong.</strong> In a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md" rel="noopener noreferrer" class="src-link">later test</a>
+the 404 GB file was read three times with four readers. In 10 of 242 comparisons a piece came back different, and a second read was
+right each time. The file was fine. The likely cause is the memory of that PC, but this is not proven. With
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_114800Z_drive-safeguards_acfd9f9/RUN.md" rel="noopener noreferrer" class="src-link">one reader</a> an earlier test had no wrong piece, but <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083000Z_drive-safeguards_62eb706/RUN.md" rel="noopener noreferrer" class="src-link">another one</a>
+found one wrong read there too.</p>
+<h2 id="how-running-from-the-disk-works">How running from the disk works</h2>
+<ol>
+<li><strong>Map the file.</strong> The program tells Windows or Linux: treat this file as if it were memory. Nothing is read yet.</li>
+<li><strong>Touch what is needed.</strong> When the engine needs a number, the system loads that page from the disk. When memory gets
+short, the system may drop pages again.</li>
+<li><strong>Use the numbers as they are.</strong> Q4_0, Q8_0, F16 and F32 files are used in place. So is a file that is mostly Q2_K, on a
+processor with AVX2. That last rule is newer than the public download v0.1.0-alpha.4. Other formats are rewritten in memory when the
+model loads.</li>
+<li><strong>Check that the copy fits.</strong> Since 22 December the program first works out how large the rewritten copy would be. If it
+is more than your memory less one eighth less 2 GiB, the file is used in place instead. It still copies the parts whose
+format it cannot compute with, such as Q5_0.</li>
+</ol>
+<aside class="callout formula"><p class="callout-title">Why the big model still reads from the disk for each word</p><div class="callout-body">
+<p>DeepSeek is a <strong>mixture of experts</strong>: it uses about 37 of its 671 billion numbers for one token. Q4_0 stores 32 numbers in
+18 bytes, so one token needs about</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>37</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>×</mo><mfrac><mn>18</mn><mn>32</mn></mfrac><mtext> bytes</mtext><mo>≈</mo><mn>20.8</mn><mtext> GB</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">37 \times 10^9 \times \frac{18}{32}\ \text{bytes} \approx 20.8\ \text{GB}.</annotation></semantics></math></span></div>
+<p>The chosen experts change with every token, and 96 GB of memory cannot hold all 378 GB. So part of these 20.8 GB comes from
+the disk each time.</p>
 </div></aside>
-<h2 id="two-different-jobs">Two different jobs</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/596202141b067f92-dark.svg" title="Open the diagram at full size"><img src="../diagrams/596202141b067f92-dark.svg" alt="Run versus load-and-verify paths for big models" loading="lazy"></a><a class="only-light" href="../diagrams/596202141b067f92-light.svg" title="Open the diagram at full size"><img src="../diagrams/596202141b067f92-light.svg" alt="Run versus load-and-verify paths for big models" loading="lazy"></a></figure>
-<h3 id="running-memory-maps-and-in-place-tensors">Running: memory maps and in-place tensors</h3>
-<p>The runtime maps each GGUF shard into its address space. A memory map does not read the file; the operating system
-loads a 4 KiB page the first time the program touches it and may drop it again when memory is short. Tensor types the
-native kernels run directly (q4_0, q8_0, f16) are used <strong>in place</strong>: the kernel reads the mapped bytes, so the
-private memory of the process stays small (2 GB for the 671B run). A file made mostly of q2_k weights is used in place too
-on a processor with AVX2, because on the owner's PC it
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-lowbit-kernels.md" rel="noopener noreferrer" class="src-link">wrote twice as fast that way</a> with a third of the memory. Other types are
-<strong>transcoded</strong> to q8_0 in RAM when the model loads, which costs memory the size of the converted tensors. If that copy would
-not fit in the computer's memory, NEXUS does not make it and uses the file in place, whatever its type. For smaller files two
-switches keep them in place as well: <code>NEXUS_KQUANT_NATIVE=1</code> for q4_k, q5_k, q6_k and bf16, and <code>NEXUS_LOWBIT_NATIVE=1</code> for q3_k and most
-IQ types. They save memory but are off by default, because in most tests the text came out slower or not clearly faster. See
-<a href="direct-loading.html">direct loading</a>.</p>
-<aside class="callout formula"><p class="callout-title">Why the 671B model reads from disk on almost every token</p><div class="callout-body">
-<p>DeepSeek-V3 has 671B parameters but activates about 37B per token: the shared layers plus 8 routed experts out of 256
-in each MoE layer. At 4.5 bits per weight (q4_0 stores 32 weights in 18 bytes), 37B active parameters are about</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>37</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>×</mo><mfrac><mn>18</mn><mn>32</mn></mfrac><mtext> bytes</mtext><mo>≈</mo><mn>20.8</mn><mtext> GB per token</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">37 \times 10^9 \times \frac{18}{32}\ \text{bytes} \approx 20.8\ \text{GB per token}.</annotation></semantics></math></span></div>
-<p>Which experts are chosen changes from token to token, so the page cache (at most the 96 GB of RAM, minus everything
-else) cannot hold all 378 GB. Each token reads the experts it did not already have. At an NVMe read rate of a few GB/s
-that is several seconds per token, matching the 9 to 12 s measured.</p>
-</div></aside>
-<h3 id="loading-verifying-and-fusing-the-slice-loader">Loading, verifying and fusing: the slice loader</h3>
-<p><code>crates/nexus-ollama/src/big_model.rs</code> reads a model in <strong>slices</strong> in forward order: <code>head</code>, then for every layer a
-<code>core</code> slice (attention and shared weights) and expert groups <code>experts[a..b)</code> (the gate, up and down weights of the
-same experts), then <code>tail</code>. Oversized tensors are cut on row or expert boundaries.</p>
-<figure class="diagram"><a class="only-dark" href="../diagrams/8e380d3523a88336-dark.svg" title="Open the diagram at full size"><img src="../diagrams/8e380d3523a88336-dark.svg" alt="Slice loader byte gate" loading="lazy"></a><a class="only-light" href="../diagrams/8e380d3523a88336-light.svg" title="Open the diagram at full size"><img src="../diagrams/8e380d3523a88336-light.svg" alt="Slice loader byte gate" loading="lazy"></a></figure>
-<aside class="callout formula"><p class="callout-title">The byte gate</p><div class="callout-body">
-<p>With budget <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span>, minimum free memory <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>min</mi><mo>⁡</mo></msub></mrow><annotation encoding="application/x-tex">F_{\min}</annotation></semantics></math></span>, measured free RAM <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi></mrow><annotation encoding="application/x-tex">F</annotation></semantics></math></span> and bytes in flight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math></span>, a slice of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> bytes
-is admitted when</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>I</mi><mo>+</mo><mi>s</mi><mo>≤</mo><mi>min</mi><mo>⁡</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>B</mi><mo separator="true">,</mo><mtext>  </mtext><mi>I</mi><mo>+</mo><mi>F</mi><mo>−</mo><msub><mi>F</mi><mi>min</mi><mo>⁡</mo></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">I + s \le \min\big(B,\; I + F - F_{\min}\big).</annotation></semantics></math></span></div>
-<p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi></mrow><annotation encoding="application/x-tex">F</annotation></semantics></math></span> is measured again before every admission, so when another program takes memory the effective budget drops at
-once. A slice that can never fit is split in half until it does or reaches 1 MiB.</p>
-</div></aside>
-<p>The loader reads with positional reads (<code>read_at</code> / <code>seek_read</code>) into owned buffers, not through the memory map, so
-the private-memory figure it reports is exactly what it holds.</p>
-<p><strong>Sliced fusing</strong> merges two models of the same architecture (linear or SLERP) chunk by chunk and re-quantizes the
-result, so fusing two 400 GB models needs a few GB of RAM. SLERP between weight vectors <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">a</mi></mrow><annotation encoding="application/x-tex">\mathbf a</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">b</mi></mrow><annotation encoding="application/x-tex">\mathbf b</annotation></semantics></math></span> at
-weight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>:</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>slerp</mtext><mo stretchy="false">(</mo><mi mathvariant="bold">a</mi><mo separator="true">,</mo><mi mathvariant="bold">b</mi><mo separator="true">;</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi>θ</mi><mo stretchy="false">)</mo></mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>θ</mi></mrow></mfrac><mtext> </mtext><mi mathvariant="bold">a</mi><mo>+</mo><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>t</mi><mi>θ</mi><mo stretchy="false">)</mo></mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>θ</mi></mrow></mfrac><mtext> </mtext><mi mathvariant="bold">b</mi><mo separator="true">,</mo><mspace width="2em"/><mi>cos</mi><mo>⁡</mo><mi>θ</mi><mo>=</mo><mfrac><mrow><mi mathvariant="bold">a</mi><mo>⋅</mo><mi mathvariant="bold">b</mi></mrow><mrow><mo stretchy="false">∥</mo><mi mathvariant="bold">a</mi><mo stretchy="false">∥</mo><mo stretchy="false">∥</mo><mi mathvariant="bold">b</mi><mo stretchy="false">∥</mo></mrow></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{slerp}(\mathbf a, \mathbf b; t) = \frac{\sin((1-t)\theta)}{\sin\theta}\,\mathbf a + \frac{\sin(t\theta)}{\sin\theta}\,\mathbf b, \qquad \cos\theta = \frac{\mathbf a\cdot\mathbf b}{\lVert\mathbf a\rVert\lVert\mathbf b\rVert}.</annotation></semantics></math></span></div>
-<h2 id="see-it">See it</h2>
+<h2 id="how-checking-and-merging-works">How checking and merging works</h2>
+<p>The file is cut into <strong>slices</strong>: first the word table, then each layer, with the experts in groups, then the end. Before a
+slice is read, the program looks how much memory is free right now.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/88eb4699736d9189-dark.svg" title="Open the diagram at full size"><img src="../diagrams/88eb4699736d9189-dark.svg" alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading" loading="lazy"></a><a class="only-light" href="../diagrams/88eb4699736d9189-light.svg" title="Open the diagram at full size"><img src="../diagrams/88eb4699736d9189-light.svg" alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading" loading="lazy"></a></figure>
+<p>Merging reads two models in small blocks, mixes them, and writes the result as Q8_0, Q4_0 or 16-bit numbers. Both models
+need the same tables of the same size.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
-<li><a href="../lab/dynamic-slicing.html">Visual Lab: dynamic slicing under a RAM budget</a>: the byte gate, re-slicing and
-verification, step by step.</li>
-<li><a href="../lab/sliced-execution.html">Visual Lab: sliced execution</a>: which slice is executing, what is transferred, and
-how the RAM object changes with each slice.</li>
+<li>Every size in the file is checked before anything is read, so a broken file cannot make the program read elsewhere.</li>
+<li>Checking only reads. Merging writes into a new folder and refuses one that exists, unless you ask it to go on with a
+stopped merge (<code>--resume</code>).</li>
+<li>Every slice gets a SHA-256 fingerprint. A failed check ends the command with an error.</li>
+<li>From the desktop a merge stops before the disk has less than 16 GB free. By hand, add <code>--min-free-gib</code>.</li>
 </ul>
-<h2 id="how-it-is-secure">How it is secure</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Threat</th>
-<th>Control</th>
-<th>Standard</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>A hostile header makes the loader read out of range</td>
-<td>Bounds-checked GGUF reader; checked arithmetic on every split and chunk</td>
-<td>CWE-125, CWE-190</td>
-</tr>
-<tr>
-<td>A file makes the loader allocate without limit</td>
-<td>RAM budget gates every buffer; <code>try_reserve_exact</code> fails closed</td>
-<td>CWE-400, CWE-770</td>
-</tr>
-<tr>
-<td>A composite points outside its folder</td>
-<td>Members resolve only through approved roots; symlink escapes refused</td>
-<td>CWE-22</td>
-</tr>
-<tr>
-<td>Silent corruption</td>
-<td>SHA-256 of every slice and every written shard</td>
-<td>FIPS 180-4, CWE-345</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="limits">Limits</h2>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work well</p><div class="callout-body">
 <ul>
-<li>Generation from a model larger than RAM is bounded by disk speed: seconds per token, not tokens per second.</li>
-<li>Batched prefill does not cover MLA attention yet; prefill runs token by token for DeepSeek models.</li>
-<li>Fusing re-quantizes to Q8_0, Q4_0 or F16 only, and only makes sense for models that share a base.</li>
-<li>Native <code>.nxm</code> v2 conversion holds the model several times in RAM and does not scale to these sizes; use a linked
-<code>.nxm</code> v2.1 composite instead (<a href="file-formats.html">file formats</a>).</li>
+<li><strong>It is slow.</strong> About ten seconds per token was the best run. In the earlier run named above it was about 34 without the
+copies. A short answer takes many minutes. This is no way to chat.</li>
+<li><strong>One computer only.</strong> Models of this size were run on that one Windows PC. There is no recorded run on Linux or macOS.</li>
+<li><strong>A Q4_K_M file of this size has not been tried.</strong> Newer builds use such a file in place when its copy would not fit. That
+was <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md" rel="noopener noreferrer" class="src-link">tested with a model of 15.7 billion numbers</a> on a machine with
+15.7 GiB of memory. It wrote 5.6 tokens per second. Making the copy ended in a crash there.</li>
+<li><strong>Tricks to read ahead did not help.</strong> Reading ahead with many threads
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md" rel="noopener noreferrer" class="src-link">made the first token later</a>, and a single
+ordered reader <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md" rel="noopener noreferrer" class="src-link">did so too</a>, in one run on a
+day when the disk was slow anyway. Both are off.</li>
+<li><strong>Long reading can slow a disk down.</strong> The three full reads above took 646, 6,041 and 1,660 seconds. The desktop pauses
+a check for a moment when the disk gets slow. By hand, add <code>--slowdown-cooldown</code>. <code>--drive-health</code> also pauses while the
+disk is hot.</li>
+<li><strong>A clean check does not mean a good model.</strong> It shows that the bytes are readable and stable.</li>
+<li><code>nexus-ollama compile-nxm</code> holds the model several times in memory. Do not use it for big files.</li>
 </ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>These commands are in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">download</a>. They work the same with a
+small file. The second one uses at most 4 GB for slices and reads the file twice:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-ollama slice-plan --model /models/big-00001-of-00009.gguf
+nexus-ollama slice-run --model /models/big-00001-of-00009.gguf --budget 4096 --sweeps 2
+nexus-runtime run /models/big-00001-of-00009.gguf --chat --prompt <span class="hljs-string">&quot;What is the capital of France?&quot;</span> --max-tokens 8</code></pre></div>
+<p>See both ideas move: <a href="../lab/dynamic-slicing.html">slicing under a memory limit</a> and
+<a href="../lab/sliced-execution.html">running slice by slice</a>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives</p><div class="callout-body">
+<ul>
+<li>Slices, check and merge: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/big_model.rs" rel="noopener noreferrer" class="src-link">big_model.rs</a></li>
+<li>Which formats stay in place: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/native_weights.rs" rel="noopener noreferrer" class="src-link">native_weights.rs</a></li>
+<li>Loading and running: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/direct_load.rs" rel="noopener noreferrer" class="src-link">direct_load.rs</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/engine.rs" rel="noopener noreferrer" class="src-link">engine.rs</a></li>
+</ul>
+</div></aside>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/serving-engine-kv-batching-speculative.html"><span>Previous</span>The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a><a class="pager-next" href="../learn/low-bit-and-experts.html"><span>Next</span>Running big models with less memory</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/better-answers.html"><span>Previous</span>Trading time for better answers</a><a class="pager-next" href="../learn/low-bit-and-experts.html"><span>Next</span>Running big models with less memory</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-has-been-measured">What has been measured</a></li><li class="toc-l2"><a href="#two-different-jobs">Two different jobs</a></li><li class="toc-l3"><a href="#running-memory-maps-and-in-place-tensors">Running: memory maps and in-place tensors</a></li><li class="toc-l3"><a href="#loading-verifying-and-fusing-the-slice-loader">Loading, verifying and fusing: the slice loader</a></li><li class="toc-l2"><a href="#see-it">See it</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#limits">Limits</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#how-running-from-the-disk-works">How running from the disk works</a></li><li class="toc-l2"><a href="#how-checking-and-merging-works">How checking and merging works</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

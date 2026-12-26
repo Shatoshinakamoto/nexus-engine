@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -m compileall -q tests/e2e research/weight-compiler scripts && python3 tests/e2e/run_e2e.py --validate-suite && python3 research/converter/test_gguf_reader.py && python3 research/weight-compiler/test_compile_weights.py && python3 -m unittest discover -s tests -p 'test_*.py' && python3 -I scripts/mend_conflicts.py --check && for t in 1 2 3 4; do python3 tests/e2e/run_e2e.py --tier $t || exit 1; done

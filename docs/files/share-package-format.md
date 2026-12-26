@@ -30,7 +30,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 | `files` | array | yes | 1-1,000 `{path, bytes, sha256, cid}`, sorted by path bytes, unique; path = `/`-joined segments `[A-Za-z0-9._-]`, no leading `.`, at most 8 deep |
 | `root_cid` | string | yes | CIDv1 of the content folder |
 | `compat` | object | `lora`, `model`, `embodied-pack`, `nxdb-pack` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}`; pack kinds: [pack block](#4a-pack-compat-block-embodied-pack-nxdb-pack) |
-| `redaction` | object | set by publish | `{rules: ["nxred2"], removed, report_sha256}` (`nxred1` = packages made before 2026-12-22) |
+| `redaction` | object | set by publish | `{rules: ["nxred3"], removed, report_sha256}` (`nxred1` = packages made before 2026-12-22, `nxred2` = before 2026-12-26) |
 | `labels` | object | no | `{contains_scripts, mature}` booleans |
 | `parent` | string | no | manifest CID this version updates or forks |
 | `pointer_only` | bool | no | listed only; then `source_urls` is required |
@@ -121,7 +121,7 @@ without guessing a cap while a package still cannot unpack to more than it signe
 ## 4c. Dataset compat block (`dataset`, CSH-26)
 
 The kind is **off by default**: packing, verifying and installing a dataset fail with `kind_not_enabled` unless
-`NEXUS_SHARE_DATASETS=on` (`1`, `true`) is set on that machine. Content: a `README.md` datasheet (required), data
+`NEXUS_SHARE_DATASETS=on` (`1`, `true`) is set on that machine or its runtime runs with `--share-datasets`. Content: a `README.md` datasheet (required), data
 files `*.jsonl` (one JSON object per non-empty line), `*.csv` or `*.tsv` (strict UTF-8, lines at most 1 MiB), and
 docs. Parquet and other binary formats are refused for now. Every line is screened for personal data the shared
 redaction does not remove: phone numbers (10 to 15 digits with `+` or North American layout), US social security

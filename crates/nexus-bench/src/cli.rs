@@ -70,9 +70,9 @@ pub const USAGE: &str = "usage:
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
 Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
-take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
+take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
-[--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+[--reviews FILE]... --reviews-trust TRUST [--reviewed-only]: several reviewers' lists, your own trusted
 reviewer keys and quorums (docs/files/bench-review-trust.md).
 An option that a command does not take, an option without its value or given twice, and a wrong number of arguments
 stop the tool with exit code 2 before any file is read. Write ./-name for a file whose name starts with a dash.";

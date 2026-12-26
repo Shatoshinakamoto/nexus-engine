@@ -114,6 +114,9 @@ pub enum FitVerdict {
     NeedsOffload,
     /// Exceeds combined host RAM + VRAM budget.
     TooLarge,
+    /// Nothing to compare: the file is not a model format this program knows, its size is not known, or the memory of
+    /// this computer is not known.
+    Unknown,
 }
 
 impl FitVerdict {
@@ -123,6 +126,7 @@ impl FitVerdict {
             Self::FitsInMemory => "Fits in memory",
             Self::NeedsOffload => "Needs offload",
             Self::TooLarge => "Too large",
+            Self::Unknown => "Fit unknown",
         }
     }
 }
@@ -135,7 +139,7 @@ pub struct FitEstimate {
     pub is_estimate: bool,
     /// Verdict against the supplied host memory profile.
     pub verdict: FitVerdict,
-    /// Plain-language badge label (`"Fits in memory"`, `"Needs offload"`, `"Too large"`).
+    /// Plain-language badge label (`"Fits in memory"`, `"Needs offload"`, `"Too large"`, `"Fit unknown"`).
     pub badge_label: String,
     /// Estimated weight residency in bytes.
     pub weights_bytes: u64,
@@ -153,6 +157,22 @@ pub struct FitEstimate {
     pub assumptions: Vec<String>,
 }
 
+/// The estimate for a file nobody can judge: verdict [`FitVerdict::Unknown`], every size 0, and the reason in words.
+fn unknown_fit(reason: &str) -> FitEstimate {
+    FitEstimate {
+        is_estimate: true,
+        verdict: FitVerdict::Unknown,
+        badge_label: FitVerdict::Unknown.label().to_string(),
+        weights_bytes: 0,
+        kv_cache_bytes: 0,
+        runtime_overhead_bytes: 0,
+        total_estimated_bytes: 0,
+        assumed_context_tokens: 0,
+        reason: reason.to_string(),
+        assumptions: Vec::new(),
+    }
+}
+
 /// Computes a header-derived [`FitEstimate`] for `record` against `host_ram_bytes`
 /// and optional `host_vram_bytes` (`UNX-DET-13`).
 pub fn estimate_model_fit(
@@ -167,6 +187,15 @@ pub fn estimate_model_fit(
         .and_then(|r| r.total_bytes.or(r.estimated_ram_bytes))
         .or_else(|| estimate_weights_from_params(record))
         .unwrap_or(0);
+    // A small file of an unknown kind is not a model that fits, and a missing size is not a size of 0.
+    if record.format.container == "unknown" {
+        return unknown_fit(
+            "No estimate: this file is not a model format that NEXUS knows, so its memory use is not known.",
+        );
+    }
+    if weights_bytes == 0 {
+        return unknown_fit("No estimate: the size of the weights is not known.");
+    }
 
     let is_ssm_only = matches!(
         record.architecture.arch.as_str(),
@@ -213,7 +242,7 @@ pub fn estimate_model_fit(
 
     let (verdict, reason) = if host_ram_bytes == 0 {
         (
-            FitVerdict::NeedsOffload,
+            FitVerdict::Unknown,
             format!(
                 "Estimate: requires ~{} MiB ({} MiB weights + {} MiB state/KV); host RAM budget unknown.",
                 total_estimated_bytes / (1024 * 1024),
@@ -462,7 +491,7 @@ pub fn build_refusal_guidance(sniff: &SniffReport) -> Option<RefusalGuidance> {
         .clone()
         .unwrap_or_else(|| "unknown-unsafe".into());
     let explanation = sniff.guidance.clone().unwrap_or_else(|| {
-        "This container embeds executable code or Python pickle instructions (UNX-SR-01) and is never unpickled on the host.".into()
+        "This container embeds executable code or Python pickle instructions and is never unpickled on the host.".into()
     });
     let safe_next_step = if sniff.polyglot {
         "Inspect the conflicting format findings in the Evidence drawer and re-export a clean single-format safetensors or GGUF checkpoint.".into()
@@ -1068,6 +1097,26 @@ mod tests {
 
         let too_big = estimate_model_fit(&rec, 2 * 1024 * 1024 * 1024, None, Some(4096));
         assert_eq!(too_big.verdict, FitVerdict::TooLarge);
+    }
+
+    /// A file of an unknown kind, a missing size and an unknown memory size must not read "Fits in memory".
+    #[test]
+    fn fit_estimator_says_unknown_instead_of_fits() {
+        const GIB: u64 = 1024 * 1024 * 1024;
+        let mut odd = sample_record("arch:unknown", "text-generation", 12_000);
+        odd.format.container = "unknown".into();
+        let no_size = sample_record("arch:qwen2", "text-generation", 0);
+        for rec in [&odd, &no_size] {
+            let e = estimate_model_fit(rec, 32 * GIB, None, None);
+            assert_eq!(e.verdict, FitVerdict::Unknown);
+            assert_eq!(e.badge_label, "Fit unknown");
+            assert_eq!(e.total_estimated_bytes, 0);
+            assert!(e.reason.starts_with("No estimate: "), "{}", e.reason);
+        }
+        let known = sample_record("arch:qwen2", "text-generation", 4 * GIB);
+        let no_ram = estimate_model_fit(&known, 0, None, None);
+        assert_eq!(no_ram.verdict, FitVerdict::Unknown);
+        assert!(no_ram.total_estimated_bytes > 4 * GIB);
     }
 
     #[test]

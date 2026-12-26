@@ -79,7 +79,8 @@ Why this is safe against the obvious attacks:
 | Forge Ed25519 (future quantum computer) and add an own ML-DSA key | Passes Ed25519-only trust lists; refused `peer_not_trusted` when the node pins ML-DSA keys (`trusted_pq_keys`). |
 
 Key id = first 16 hex characters of SHA-256 of the public key (Ed25519 `key_id`; v2 also reports `pq_key_id` the same
-way for the ML-DSA-65 key). Pins in `trusted_pq_keys` use the **full** SHA-256 (64 hex) of the ML-DSA-65 public key.
+way for the ML-DSA-65 key). Pins in `trusted_pq_keys` (network training) and `--trusted-pq-key` (`update verify`) use the
+**full** SHA-256 (64 hex) of the ML-DSA-65 public key, printed as `pq_key_sha256`.
 
 Size: v2 adds about 10.5 KB of header (hex of a 1,952-byte key and a 3,309-byte signature); the 512 KiB header cap still
 fits 1024 targets.

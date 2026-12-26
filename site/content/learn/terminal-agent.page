@@ -37,8 +37,8 @@ check passes.
 | Saved sessions | On | `--no-save` turns saving off, `--resume ID` continues one |
 | MCP tools | Off | `--tools URL` of a NEXUS proxy. Every call asks you |
 | `nexus explain` | On, uses no model | `--summarize --model NAME` adds sentences from a model |
-| `nexus run-code` | On where a sandbox is found. Refused on Windows unless you turn the sandbox off | Runs one code block from a chat after your yes |
-| Windows | Barely tested: no archived run of asking and editing in a terminal | Works without a switch, but commands get no file or network isolation |
+| `nexus run-code` | On where a sandbox is found. On Windows it uses a sandbox of its own, which has no archived run yet | Runs one code block from a chat after your yes |
+| Windows | Barely tested: no archived run of asking and editing in a terminal | Works without a switch, but the agent's commands get no file or network isolation |
 
 ## How a run goes
 
@@ -118,11 +118,16 @@ All but the last line ran on Linux cloud computers.
 - **Small models fail.** The 1.5B model never fixed the bug. Use 7B or larger, and expect minutes per task on a
   processor without a GPU. Even 7B failed most rewrites, and large projects have no archived score.
 - **Do not trust the closing words.** On Windows the model claimed a check that had not happened. Only your own check counts.
-- **Windows does not isolate files or network.** The first [Windows test of `run-code`](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md)
-  failed 4 of 9 checks: a code block could read and write outside its folder and open a connection. Since then
-  [`run-code` refuses there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). Agent commands
-  still run after your yes, and the question says that nothing limits them. `--sandbox on` refuses them instead.
-  Both rest on automated tests; nobody has tried them on a real Windows PC yet.
+- **On Windows nothing limits the agent's commands.** They can reach your files and the network after your yes, and the
+  question says so. `--sandbox on` refuses them instead. This rests on automated tests; nobody has tried it on a real
+  Windows PC yet.
+- **The Windows sandbox for code blocks is new.** The first [Windows test of `run-code`](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md)
+  failed 4 of 9 checks: a code block could read and write outside its folder and open a connection. For a while
+  [`run-code` refused there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). The newest source runs
+  Python and JavaScript blocks in an **AppContainer**, a closed box that Windows builds around one program. By its
+  design a block has no network there without `--allow-net`, cannot open your own files, gets an empty folder to write
+  in, cannot start other programs and gets at most 1 GiB of memory. Python packages you installed are missing, and
+  shell blocks are refused. No archived Windows run covers this box yet.
 - **The Mac sandbox** has not been tried on a real Mac. It does not make `.git` read-only.
 - **Without bubblewrap** on Linux, `--sandbox auto` runs commands with no isolation. The question and each result say so.
 - **Saved sessions** hold file contents. Remove one with `nexus sessions rm ID`.
@@ -157,6 +162,7 @@ nexus explain
 :::code Where it lives in the code
 - The agent: [`agent_cli.rs`](repo:claude-rust/core/src/agent_cli.rs), its options: [`nexus.rs`](repo:claude-rust/core/src/bin/nexus.rs)
 - Danger levels: [`command_risk.rs`](repo:claude-rust/core/src/command_risk.rs)
+- Code blocks: [`code_runner.rs`](repo:claude-rust/core/src/code_runner.rs), the Windows box: [`win_sandbox.rs`](repo:claude-rust/core/src/win_sandbox.rs)
 - MCP tools: [`agent_tools.rs`](repo:claude-rust/core/src/agent_tools.rs)
 - Reading a change: [`explain_diff.rs`](repo:claude-rust/core/src/explain_diff.rs)
 - The other tool: [`packages/nexus-cli`](repo:packages/nexus-cli/src/index.ts)

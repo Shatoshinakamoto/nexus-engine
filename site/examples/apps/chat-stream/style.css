@@ -13,7 +13,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 syste
 main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-size: 1.6rem; margin: 0 0 4px; }
 p.lead { color: var(--muted); margin: 0 0 20px; }
-fieldset { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 16px; }
+fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 16px; }
 legend { font-weight: 600; padding: 0 6px; }
 label { display: block; font-size: .9rem; color: var(--muted); margin: 8px 0 4px; }
 input, select, textarea, button { font: inherit; color: inherit; }
@@ -36,3 +36,5 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bar { height: 8px; background: var(--accent); border-radius: 4px; }
 small, .muted { color: var(--muted); }
 code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: .9em; }
+/* On a phone a wide table scrolls inside its own box, so that the page keeps the width of the screen. */
+@media (max-width: 640px) { table { display: block; overflow-x: auto; } code { overflow-wrap: anywhere; } }
