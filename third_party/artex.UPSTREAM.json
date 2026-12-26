@@ -10,6 +10,9 @@
   "https://github.com/baarai/artex",
   "https://artex.lol/"
  ],
+ "mirror_notes": {
+  "baarai_artex": "BaaRai/ARTEX (52.8k stars, AGPL-3.0, LICENSE SHA be3f7b28... checked 2026-12-25) includes separate jepa/, jepa_service/, landlock/, egress-guard/, and web/src/components/ trees. Strictly isolated external process only; zero source copied, linked, or compiled into NEXUS."
+ },
  "branch": "main",
  "licence": "AGPL-3.0-only",
  "copyright": "Copyright (c) Autumn-27 and the ARTEX contributors; Global Edition (c) jiwoochris and contributors",

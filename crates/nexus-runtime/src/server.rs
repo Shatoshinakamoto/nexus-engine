@@ -1582,6 +1582,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/bench/record",
     // SECURITY: NBS-47 the pick shows which models are installed and what they scored here (CWE-200).
     "/v1/nexus/bench/pick",
+    // KNOW-04 (Section A-8): read-only bundled open-knowledge catalog metadata.
+    "/v1/nexus/open-knowledge/sources",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -1707,6 +1709,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/safeguards/",
     // SECURITY: exporting or deleting the local diagnostics log (DIAG-4, CWE-306).
     "/v1/nexus/diagnostics/",
+    // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
+    "/v1/nexus/open-knowledge/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
@@ -2898,6 +2902,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/jobs/grow",
             post(desktop_routes::handle_jobs_grow_post),
+        )
+        // KNOW-04 (Section A-8): bundled 35-source OpenKnowledge catalog, licence-gated search, and SQL check.
+        .route(
+            "/v1/nexus/open-knowledge/sources",
+            get(crate::open_knowledge_routes::handle_sources),
+        )
+        .route(
+            "/v1/nexus/open-knowledge/search",
+            post(crate::open_knowledge_routes::handle_search),
+        )
+        .route(
+            "/v1/nexus/open-knowledge/sql-check",
+            post(crate::open_knowledge_routes::handle_sql_check),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
