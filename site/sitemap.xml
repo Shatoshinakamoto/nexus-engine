@@ -111,6 +111,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/terminal-agent.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/terminal-extras.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/tool-calls.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/training-on-other-computers.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/when-something-goes-wrong.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/will-it-run.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/workflows.html</loc></url>
@@ -188,6 +189,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-native-runtime.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/develop-converge.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/develop-tab.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/develop-teams.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/differential-privacy.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/direct-model-loading.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/divergence-scoring.html</loc></url>
@@ -395,6 +397,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/nexus-mesh-toml.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/nxdb-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/passive-training.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/release-workflow.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/retrieval-settings.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/router9-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/rust-pin-age-workflow.html</loc></url>
@@ -403,6 +406,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-vercel.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/sitelearn-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/swarm-json.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/workflow-v1-smoke-workflow.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/advisory-scan.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/agency-agents-sync.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/artex-upstream.html</loc></url>
@@ -415,6 +419,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/bsl19-serve-identity.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/build-all.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/build-gateway-bundle.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/check-glibc.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/check-local-http.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/claude-rust-package.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/claude-rust.html</loc></url>
@@ -434,6 +439,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/distil-auto.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/distil.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/docs-tests.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dst-effect-real.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dst-long-lesson.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dst-rows-gsm8k.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/elastic.html</loc></url>
@@ -452,10 +458,12 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-detect.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-pool.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lora-accept.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lora-compare.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lora-provider.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lts-handover-real.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lts-service-real.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/ltx-e31-sana-step0.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/master-roadmap-inventory.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/media-plan-cells.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/mend-conflicts.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-adapters.html</loc></url>
@@ -801,6 +809,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/real-run/w7-windows.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/real-run/w8-600b.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/single-pc-pass-2026-12.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/unused-modules-2026-12-26.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/unx-det03-table-confirmations.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/unx-sec03-escape-review.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/unx-tagger-accuracy.html</loc></url>

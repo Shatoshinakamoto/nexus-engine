@@ -27,7 +27,9 @@ this takes patience. A picture takes from under a minute to several minutes, a s
 ## What works, and what it needs
 
 Nothing here is installed by default. A kind switches on when its folder lies in your models folder. The desktop page
-**Studio** has buttons for music, speech and quick pictures. Everything else is reached through the runtime's web addresses.
+**Studio** has buttons for music, speech and quick pictures. The terminal program `nexus` makes one file with `nexus image`,
+`nexus music`, `nexus voice` or `nexus video`. Both are in the source, not in the public download. Everything else is reached
+through the runtime's web addresses.
 
 | Kind | Folder | Extra switch | One archived run |
 |---|---|---|---|
@@ -51,6 +53,11 @@ also without its graphics card:
 - [Four frames of a clip](repo:HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md) were made.
 
 We have no archived Windows run for music, SDXL or the voice conversation.
+
+**An outside voice.** You can also install the speech program Piper yourself and name it in `NEXUS_PIPER_BIN`. It runs only
+where NEXUS can close it off from the rest of the computer: on Linux with an x86-64 processor. On other systems the main branch
+since 26 December 2026 speaks with the built-in voice instead and says so in the answer's header `x-nexus-speech-note`. That works for the voice name
+`default`. A request that names another voice gets the answer 400 there. Without a built-in voice the answer is 503. Before, the request ended with an error.
 
 **Pictures need one more model.** Without the folder `safety/vit-nsfw-image`, which checks finished pictures, every
 picture and clip is refused.
@@ -104,6 +111,8 @@ more than 1 of 255. There is no archived Windows run of it.
   default). Anyone can cut such a note out of a file, so a missing note proves nothing.
 - **Other people.** A picture from outside needs a stored consent before it is changed, and so does copying a voice
   (both rules are on by default). Withdrawing the consent locks the results away on this computer, not copies elsewhere.
+- **Limits for outside voice programs.** They run without network access. Since 26 December 2026 (main branch) Piper may use at
+  most 8 GiB of address space and the program that copies a voice 16 GiB (CWE-770).
 - **Model files are data only.** The built-in picture, speech and music models are read from safetensors files, never
   from pickle files that can run code (CWE-502).
 :::
@@ -113,7 +122,10 @@ more than 1 of 255. There is no archived Windows run of it.
 - **Clips are not films.** Mostly the camera seems to move. In the test that failed, a clip made from a given picture
   drifted too far away from that picture.
 - **Streamed sound has no mark while it plays.** Only the stored file has it.
-- **Copying a voice** needs two extra programs that you install yourself, and works only on Linux (x86-64).
+- **Copying a voice** needs two extra programs that you install yourself, and works only on Linux (x86-64). Elsewhere the
+  main branch since 26 December 2026 answers 503 before any work starts.
+- **`nexus video`** saves the clip as an animated GIF since 26 December 2026. Before, it ended with an error. You cannot choose
+  the length: it is always 8 frames of 256 × 256. No archived run of this command with a real model exists yet.
 - **Only parts in the laboratory.** Repainting a video picture by picture, and skipping finished parts of a picture, exist as
   test programs. The server does not use them.
 - **The checks make mistakes.** They can refuse harmless words and miss harmful ones.
@@ -137,6 +149,19 @@ curl -s http://127.0.0.1:11436/v1/audio/transcriptions -F file=@hello.wav -F mod
 
 When we tried this on a Linux computer, the second answer contained: "Hello, this voice was made on my own computer."
 Pictures use `POST /v1/images/generations`. All fields are in the [media reference](../reference/features/real-media-production.html).
+
+With the terminal program, the same sentence is one command. It checks the ending of the file name first (`.wav` for sound,
+`.png` for pictures, `.gif` for clips) and never overwrites a file:
+
+```bash
+nexus voice "Hello. This voice was made on my own computer." --out hello2.wav
+```
+
+```text
+{"file":"hello2.wav","bytes":143110,"signature":"valid","madeByThisInstallation":true,"outputId":"out_3f4a3b3bc42c1dc2","seconds":2.0}
+```
+
+`seconds` is the time it took. Beside the file lies `hello2.wav.provenance.json`, the record of the check.
 
 :::code Where it lives in the code
 - Pictures: [image_produce.rs](repo:crates/nexus-runtime/src/image_produce.rs), clips: [video_produce.rs](repo:crates/nexus-runtime/src/video_produce.rs)

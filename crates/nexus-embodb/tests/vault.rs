@@ -308,6 +308,7 @@ fn rules_changed_in_the_file_make_the_field_unusable() {
             "needs_approval"
         );
         assert_eq!(
+            // SECURITY: `change` comes only from the fixed list above, never from input; columns cannot be bound (CWE-89).
             con.execute(
                 &format!("UPDATE fields SET {change} WHERE name='card.number'"),
                 []

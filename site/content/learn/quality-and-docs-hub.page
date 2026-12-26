@@ -109,6 +109,8 @@ security-related names changed, it also drafts a security entry marked `DRAFT`. 
 - **Tools leave files behind**, such as `nexus-audit-*.sarif` in your project.
 - **Checks have no sandbox.** Build, test and benchmark checks run your project's own code with your rights. Some tools
   use the internet, for example to fetch lists of known holes.
+- **On Windows, `npm` and `git` could fail or start in the wrong folder.** The main branch repairs this since 26 December 2026.
+  The repair has no archived run on Windows yet.
 - **Re-audits stop when you leave the page.** The timer starts anew when you return.
 - **Speed up often fails with small models**, and a match on recorded calls is not proof for every input. Recorded calls
   can hold real data and stay in the `.fast` folder. On Windows, Node.js functions need Rust's `msvc` toolchain. The

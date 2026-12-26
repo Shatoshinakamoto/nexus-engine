@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html" aria-current="page">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -98,7 +98,7 @@ without ever making one of them.</p>
 <tr>
 <td><code>.nxm</code> version 2</td>
 <td>The same model inside eight sections</td>
-<td><code>nexus-ollama compile</code>, the desktop (its choice <strong>.nxm v2.1 bundle</strong> writes this file: one model, no signature)</td>
+<td><code>nexus-ollama compile</code>, the desktop (its choice <strong>.nxm v2 (one model)</strong>; builds before 26 December 2026 call it <strong>.nxm v2.1 bundle</strong> and write the same file). It is not signed</td>
 <td>The runtime</td>
 <td>Tested. Brings nothing extra for a plain text model</td>
 </tr>
@@ -107,7 +107,7 @@ without ever making one of them.</p>
 <td>A <strong>bundle</strong> of several parts, packed inside or linked</td>
 <td><code>nexus-ollama composite-create</code></td>
 <td><code>nexus-ollama composite-verify</code>, <code>composite-unpack</code></td>
-<td>Tested as a bundle. The chat engine does not run it: unpack the part first</td>
+<td>Tested as a bundle. The model lists show it as <code>nxm-v2.1</code>. The chat engine does not run it: unpack the part first</td>
 </tr>
 <tr>
 <td><code>.dbrt</code></td>
@@ -243,11 +243,17 @@ An 8 billion parameter model converted to <code>.dbrt</code> gave
 <p>A <strong>SHA-256</strong> is a fingerprint: change one byte and it is different. For this page we flipped one bit in a
 small <code>.nexus</code>, <code>.nxm</code> and <code>.dbrt</code> file. Each time the runtime said <code>digest mismatch</code> and did not start the model. The
 same flip in a GGUF file was not noticed, because a GGUF carries no fingerprint.</p>
+<p>So that a new version still writes the same files, a test builds small <code>.nexus</code> and <code>.nxm</code> files and compares them with
+stored fingerprints. It failed on 8 December 2026, because it counted filler tables as real ones. On 19 December the
+test was corrected. Since then it <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md" rel="noopener noreferrer" class="src-link">passes</a>, and its
+<a href="../reference/files/unx-registries-and-corpora.html">history</a> is written down.</p>
 <aside class="callout secure"><p class="callout-title">What this protects, and what not</p><div class="callout-body">
 <ul>
 <li>A fingerprint inside a file finds damage. It does not prove who made the file: somebody who changes the numbers can
 also write a new fingerprint. Only a <strong>signature</strong> from a key you trust does that.</li>
 <li>Sizes and positions in a file are checked before anything is read there (CWE-125), and unknown versions are refused.</li>
+<li>Over HTTP a bundle packs only files from the models folder, on the main branch since 26 December 2026 (CWE-22). The
+command <code>composite-create</code> packs the files that you name.</li>
 <li><code>NEXUS_VERIFY_WEIGHTS=0</code> turns the check of the numbers off. Use it only for files you made yourself.</li>
 </ul>
 </div></aside>
@@ -278,8 +284,10 @@ nexus-runtime run ./models/model.nexus --prompt <span class="hljs-string">&quot;
 nexus-ollama dbrt-pack ./models/model.gguf --output ./models/model.dbrt
 nexus-ollama dbrt-verify ./models/model.dbrt
 nexus-ollama dbrt-unpack ./models/model.dbrt --output ./models/back.nexus</code></pre></div>
-<p><code>--policy</code> picks the number format of the result. Without it, <code>compile</code> uses <code>ternary-hybrid</code>, which changes the
-model much more than <code>q8_0</code> does.</p>
+<p><code>--policy</code> picks the number format of the result: <code>q8_0</code>, <code>q4_0</code>, <code>f16</code>, <code>ternary-hybrid</code> or <code>ternary-all</code>. The two ternary
+policies suit only models that were trained for such numbers. An ordinary model
+<a href="../reference/research/nxllm-n1-fidelity-report.html">became unusable</a> with them. The main branch uses <code>q8_0</code> when you name
+none, since 26 December 2026. The download uses <code>ternary-hybrid</code> then, so always name one there.</p>
 <p>In the desktop: <strong>Models › Model Workshop › Convert</strong>, then <strong>Output</strong>. See also the
 <a href="../lab/file-formats.html">animated file headers</a>.</p>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
