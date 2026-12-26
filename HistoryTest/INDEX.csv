@@ -2845,3 +2845,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_184658Z_ci-replay_0da81ec,2026-12-26T18:46:58Z,ci-replay,0da81ec,,cloud container,pass,4489,0,139,Local replay of the Actions jobs on the merged branch (with #602)
+2026-12-26_185317Z_runtime_d49b80f,2026-12-26T18:53:17Z,runtime,d49b80f,,cloud container,pass,1799,0,10,nexus-runtime unit tests on the merged branch

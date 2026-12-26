@@ -1,0 +1,11 @@
+id: 2026-12-26_185317Z_runtime_d49b80f
+verdict: pass
+verdict_reason: not recorded
+passed: 1799
+failed: 0
+skipped: 10
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d49b80f51afc14914ba5180b3cd73063e9653c45
+machine: cloud

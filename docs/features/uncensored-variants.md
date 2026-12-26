@@ -152,3 +152,4 @@ None added. It uses the runtime's own engine, readers and writers.
 - [`2026-12-26_153514Z_uncensor_58dd145`](../../HistoryTest/runs/2026-12-26_153514Z_uncensor_58dd145/RUN.md): the three conversions of section 5 and LiveCodeBench before and after.
 - [`2026-12-26_163407Z_ci-replay_c1e8523`](../../HistoryTest/runs/2026-12-26_163407Z_ci-replay_c1e8523/RUN.md): local replay of the CI jobs, with the unit tests of every format and the route test.
 - [`2026-12-26_184658Z_ci-replay_0da81ec`](../../HistoryTest/runs/2026-12-26_184658Z_ci-replay_0da81ec/RUN.md): the same checks again after the merge of main with #602.
+- [`2026-12-26_185317Z_runtime_d49b80f`](../../HistoryTest/runs/2026-12-26_185317Z_runtime_d49b80f/RUN.md): the runtime unit tests on the same code (1,799 passed).
