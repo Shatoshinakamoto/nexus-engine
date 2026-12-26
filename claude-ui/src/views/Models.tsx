@@ -37,6 +37,7 @@ import {
   type TaskGroupFilter,
 } from "../lib/unxModels";
 import type { CatalogItem, ModelFormat, ScanResult } from "../bridge/types";
+import { useTab } from "../lib/places";
 
 interface Tag {
   name: string;
@@ -755,7 +756,7 @@ export function taxonomyLabels(t: TaxonomyBody | null | undefined): { formats: s
 }
 
 export function ModelsView() {
-  const [tab, setTab] = useState<"mine" | "discover" | "installed" | "disk" | "get" | "verify" | "workshop" | "backends">("mine");
+  const [tab, setTab] = useTab<"mine" | "discover" | "installed" | "disk" | "get" | "verify" | "workshop" | "backends">("models", "mine");
   const allowSearch = useApp((s) => s.config?.privacy.allowCatalogSearch ?? true);
   return (
     <Page title="Models" description="What is installed, whether it fits on your hardware, and how to bundle or verify models." actions={<OfflineModeBar />}>

@@ -174,6 +174,24 @@ export interface ShelfEntry {
   fit: HubFit | null;
 }
 
+/** One model that the Studio page needs (UIX-25). */
+export interface StudioModel {
+  id: string;
+  group: "pictures" | "music" | "speech" | string;
+  title: string;
+  why: string;
+  license: string;
+  /** What the licence asks, in plain words; null when it asks nothing of the person who runs the model. */
+  terms: string | null;
+  sizeBytes: number;
+  /** Folder below the runtime's models folder. */
+  folder: string;
+  repos: string[];
+  /** Web page of the model, with its licence. */
+  page: string;
+  installed: boolean;
+}
+
 /** Per-model load settings (NTI-34). */
 export interface ModelLoadSettings {
   contextLength?: number;
@@ -252,8 +270,8 @@ export interface HubBridgeParts {
     search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; lockedHidden?: number; connection?: CloudConnectionPreset; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
     repo(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
     card(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; text: string } | HubFail>;
-    /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */
-    download(req: { repo: string; revision: string; variant: string; source?: HubSource } | { shelf: string }): Promise<{ ok: true; id: string } | HubFail>;
+    /** Asks natively, then queues. Pass a variant id of `repo`, a shelf id, or a Studio model id (UIX-25). */
+    download(req: { repo: string; revision: string; variant: string; source?: HubSource } | { shelf: string } | { studio: string; acceptLicence: boolean }): Promise<{ ok: true; id: string } | HubFail>;
     downloads(): Promise<{ ok: true; jobs: HubJob[] } | HubFail>;
     control(id: string, action: "pause" | "resume" | "retry" | "cancel" | "remove"): Promise<{ ok: true } | HubFail>;
     /** NTI-97: exact fit from the variant's GGUF header at `contextLength` (header bytes only are read). */
@@ -264,7 +282,7 @@ export interface HubBridgeParts {
     publishers(): Promise<{ ok: true; publishers: { name: string; about: string }[] } | HubFail>;
     /** NTI-117: reads a model.yaml text (nothing fetched or saved). */
     modelYaml(text: string): Promise<ModelYamlSummary | HubFail>;
-    shelf(): Promise<{ ok: true; entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[]; memory: { total: number | null; available: number | null } } | HubFail>;
+    shelf(): Promise<{ ok: true; studio?: StudioModel[]; entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[]; memory: { total: number | null; available: number | null } } | HubFail>;
   };
   modelPrefs: {
     get(): Promise<{ ok: true; models: Record<string, ModelLoadSettings> } | HubFail>;

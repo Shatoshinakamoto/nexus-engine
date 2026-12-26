@@ -42,7 +42,7 @@ impl Approver for AlreadyAsked {
 
 impl Bridge {
     /// `<data dir>/cli` (the develop folder's parent is the data folder).
-    fn cli_dir(&self) -> std::path::PathBuf {
+    pub(super) fn cli_dir(&self) -> std::path::PathBuf {
         let data = self
             .deps
             .develop_dir

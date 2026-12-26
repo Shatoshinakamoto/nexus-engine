@@ -15,9 +15,11 @@
  *  - New toolkit tools default to the registry's stated risk level, and unknown levels fail closed to destructive.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import registry from "../../../registry/mcp-toolkits.json";
-import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtNumber, TableWrap } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Input, Page, Select, Skeleton, Switch, Tabs, fmtNumber, TableWrap } from "../components/ui";
+import { SchemaForm } from "../components/SchemaForm";
+import { argsProblem, parseArgs } from "../lib/schemaForm";
 import { McpStudioCard } from "../components/McpStudioCard";
 import { EmbodiedMemory } from "../components/EmbodiedMemory";
 import { RemoteHands } from "../components/RemoteHands";
@@ -33,6 +35,7 @@ import { fuzzyFilter } from "../lib/fuzzy";
 import { setState, toast, useApp, useAsync } from "../lib/store";
 import { SECRET_ENV_NAME, validateConfig } from "../shared/config";
 import type { Bridge, DesktopConfig, McpServerConfig, ToolRisk } from "../bridge/types";
+import { useTab } from "../lib/places";
 
 interface ToolCard {
   id: string;
@@ -182,62 +185,24 @@ function Route() {
   );
 }
 
-/** Field descriptors read from a ToolCard's JSON Schema (top-level scalar properties only). */
-function schemaFields(card: ToolCard | null): { name: string; type: string; required: boolean; description: string }[] | null {
-  if (!card) return null;
-  try {
-    const schema = JSON.parse(card.full_schema_json) as { properties?: Record<string, { type?: string; description?: string }>; required?: string[] };
-    const props = schema.properties ?? {};
-    const fields = Object.entries(props).map(([name, p]) => ({ name, type: String(p.type ?? "string"), required: (schema.required ?? []).includes(name), description: String(p.description ?? "") }));
-    return fields.every((f) => ["string", "integer", "number", "boolean"].includes(f.type)) ? fields : null;
-  } catch {
-    return null;
-  }
-}
-
 function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void }) {
   const bridge = useBridge();
-  const fields = useMemo(() => schemaFields(card), [card]);
-  const [values, setValues] = useState<Record<string, string>>({});
   const [raw, setRaw] = useState("{}");
+  const [problem, setProblem] = useState<string | null>(null);
   const [result, setResult] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(desktopRecording.on);
   useEffect(() => {
-    setValues({});
     setRaw("{}");
+    setProblem(null);
     setResult(null);
   }, [card?.id]);
-  const buildArgs = (): Record<string, unknown> | string => {
-    if (!fields) {
-      if (raw.length > 256 * 1024) return "Arguments are larger than 256 KiB";
-      try {
-        const v: unknown = JSON.parse(raw);
-        return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : "Arguments must be a JSON object";
-      } catch {
-        return "Arguments are not valid JSON";
-      }
-    }
-    const args: Record<string, unknown> = {};
-    for (const f of fields) {
-      const v = values[f.name] ?? "";
-      if (v === "") {
-        if (f.required) return `${f.name} is required`;
-        continue;
-      }
-      if (f.type === "integer" || f.type === "number") {
-        const n = Number(v);
-        if (!Number.isFinite(n) || (f.type === "integer" && !Number.isInteger(n))) return `${f.name} must be a ${f.type}`;
-        args[f.name] = n;
-      } else if (f.type === "boolean") args[f.name] = v === "true";
-      else args[f.name] = v;
-    }
-    return args;
-  };
   const run = async () => {
     if (!card) return;
-    const args = buildArgs();
-    if (typeof args === "string") return toast("danger", "Check the arguments", args);
+    // The boxes can still hold a half-typed value that is not in the JSON, so the form's own word comes first.
+    const args = parseArgs(raw);
+    const wrong = problem ?? argsProblem(card.full_schema_json, raw);
+    if (typeof args === "string" || wrong) return toast("danger", "Check the arguments", wrong ?? String(args));
     setBusy(true);
     const r = await bridge.proxy.call("toolsExecute", { tool_name: card.id, args });
     setBusy(false);
@@ -286,21 +251,16 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
             }}
           />
           {card.side_effect_level !== "readonly" ? <Callout tone="warn">This tool can change things. NEXUS Desktop will ask you to confirm in a system dialog, and the MCP gateway checks its own policy too.</Callout> : null}
-          {fields ? (
-            fields.map((f) => (
-              <Field key={f.name} label={`${f.name}${f.required ? " *" : ""}`} hint={f.description || f.type}>
-                {f.type === "boolean" ? (
-                  <Select aria-label={f.name} value={values[f.name] ?? ""} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} options={[{ value: "", label: "(not set)" }, { value: "true", label: "true" }, { value: "false", label: "false" }]} />
-                ) : (
-                  <Input aria-label={f.name} value={values[f.name] ?? ""} inputMode={f.type === "string" ? "text" : "decimal"} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
-                )}
-              </Field>
-            ))
-          ) : (
-            <Field label="Arguments (JSON object)" hint="This tool's schema has nested fields, so arguments are entered as JSON.">
-              <TextArea aria-label="Arguments JSON" className="mono" rows={8} value={raw} onChange={(e) => setRaw(e.target.value)} />
-            </Field>
-          )}
+          <SchemaForm
+            key={card.id}
+            label="Arguments"
+            schema={card.full_schema_json}
+            value={raw}
+            onChange={(json, wrong) => {
+              setRaw(json);
+              setProblem(wrong);
+            }}
+          />
           {result !== null ? <ToolResultCard card={cardFor(card.id, unwrapExecuteResult(result))} onAction={(a) => (a.type === "copy" ? void navigator.clipboard?.writeText(JSON.stringify(result, null, 2)) : toast("info", "Card action", a.type))} /> : null}
         </div>
       ) : null}
@@ -595,7 +555,7 @@ function Gateway() {
 
 export function ToolsView() {
   const initialRoute = useApp((s) => s.routeQuery);
-  const [tab, setTab] = useState<"registered" | "route" | "toolkits" | "gateway" | "share" | "browser" | "decepticon" | "rustyfiles">(initialRoute ? "route" : "registered");
+  const [tab, setTab] = useTab<"registered" | "route" | "toolkits" | "gateway" | "share" | "browser" | "decepticon" | "rustyfiles">("tools", initialRoute ? "route" : "registered");
   const [running, setRunning] = useState<ToolCard | null>(null);
   const tools = useTools();
   return (

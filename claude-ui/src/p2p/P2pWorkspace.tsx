@@ -22,6 +22,7 @@ import { GatewayAdmin, certWarning, nodeRows, parseCap } from "../components/Gat
 import { ShareCompute, isolationText, liveLines } from "../components/ShareCompute";
 import { ToolShare } from "../components/ToolShare";
 import { Badge, Button, Callout, Card, Dot, Field, KeyValues, Segmented, Select, TableWrap, Input } from "../components/ui";
+import { NumberInput } from "../components/pickers";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { openP2pPage, setP2pRole, setWorkspace, useApp, useAsync } from "../lib/store";
 import { P2P_PAGES, P2P_ROLES, p2pPage, pagesForRole, roleLabel, statusPillText, type P2pPageId, type P2pRole } from "./model";
@@ -450,7 +451,7 @@ function KeysPage() {
           <KeyValues key={k.id} items={[["Key", `${k.name} (${k.id})`], ["Monthly cap", k.monthly_cap === null ? "none" : String(k.monthly_cap)], ["Use this month", `${k.total_tokens} tokens, ${k.requests} requests`], ["", <Button key="d" onClick={() => del(k.id)}>Delete key</Button>]]} />
         ))}
         <Field label="New key for" htmlFor="p2p-key-name"><Input id="p2p-key-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="name or email" /></Field>
-        <Field label="Monthly token cap" htmlFor="p2p-key-cap" hint="Empty for the gateway's default."><Input id="p2p-key-cap" value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" /></Field>
+        <Field label="Monthly token cap" htmlFor="p2p-key-cap" hint="Empty for the gateway's default."><NumberInput id="p2p-key-cap" value={cap} onChange={(e) => setCap(e.target.value)} min={1} step={1} /></Field>
         <Field label="Lowest node trust for this key's prompts" htmlFor="p2p-key-trust">
           <Select id="p2p-key-trust" value={trust} onChange={(e) => setTrust(e.target.value)} options={[{ value: "private", label: "Private (my own nodes)" }, { value: "trusted", label: "Trusted" }, { value: "public", label: "Public" }]} />
         </Field>

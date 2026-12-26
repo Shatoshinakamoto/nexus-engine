@@ -104,7 +104,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 11] = [
+const LONG_ACTIONS: [&str; 12] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -122,6 +122,8 @@ const LONG_ACTIONS: [&str; 11] = [
     "runtime.shareRemove",
     // A document sweep runs the model several times, which takes longer than 30 s on most computers.
     "runtime.sweepRun",
+    // UIX-23: up to 64 lines of a page are read one after the other.
+    "runtime.ocrRead",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.
@@ -283,11 +285,11 @@ pub fn sender_allowed(label: &str, url: &str, dev_origin: Option<&str>) -> bool 
     label == "main" && crate::window_rules::is_app_page(url, dev_origin)
 }
 
-/// The payload cap of one call: the method's own cap, or the larger one when the runtime action is a document sweep.
-/// SECURITY: only that one action name gets the larger cap, and its body is measured again before it is sent (CWE-400).
+/// The payload cap of one call: the method's own cap, or the larger one when the runtime action sends a document or a
+/// scan. SECURITY: only those two action names get the larger cap, and its body is measured again before it is sent (CWE-400).
 fn payload_cap(method: &str, payload: &Value) -> usize {
     let action = field(payload, "action").and_then(Value::as_str);
-    if method == "runtime.call" && action == Some("sweepRun") {
+    if method == "runtime.call" && matches!(action, Some("sweepRun" | "ocrRead")) {
         MAX_IPC_PAYLOAD_BYTES
     } else {
         method_payload_bytes(method)
@@ -766,6 +768,15 @@ impl Bridge {
             // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
             "usage.summary" => self.usage_summary(&p).await,
             "code.run" => self.code_run(&p).await,
+            // UIX-18: scheduled tasks (native dialog to add one; runs answer every question no).
+            // UIX-18: the person's own agents.
+            "ownAgents.list" => self.own_agents_list().await,
+            "ownAgents.save" => self.own_agents_save(&p).await,
+            "ownAgents.remove" => self.own_agents_remove(&p).await,
+            "schedules.list" => self.schedules_list().await,
+            "schedules.add" => self.schedules_add(&p).await,
+            "schedules.change" => self.schedules_change(&p).await,
+            "schedules.tick" => self.schedules_tick().await,
             // NTI-78: the browser agent from the desktop (native "Start" and per-action dialogs, one run).
             "browse.start" => self.browse_start(&p).await,
             "browse.status" => self.browse_status().await,
@@ -1045,7 +1056,7 @@ impl Bridge {
                     return Ok(json!({ "ok": false, "error": error, "code": "E_BAD_REQUEST" }));
                 }
             };
-        let body_cap = if table == Table::Runtime && action == "sweepRun" {
+        let body_cap = if table == Table::Runtime && (action == "sweepRun" || action == "ocrRead") {
             MAX_SWEEP_BODY_BYTES
         } else {
             MAX_BODY_BYTES
@@ -2210,6 +2221,12 @@ mod a2a_bridge;
 // NTI-88 / NTI-89: usage.summary and code.run.
 #[path = "usage_run_bridge.rs"]
 mod usage_run_bridge;
+// UIX-18: the My agents screen; remove with its three match arms (and `agent` in schedule_bridge) to drop it.
+#[path = "own_agents_bridge.rs"]
+mod own_agents_bridge;
+// UIX-18: the Scheduled tasks screen; remove with its four match arms to drop it.
+#[path = "schedule_bridge.rs"]
+mod schedule_bridge;
 // NTI-78: browser agent runs (nexus-browse --approval-pipe); remove with its three match arms to drop it.
 #[path = "browse_bridge.rs"]
 mod browse_bridge;
@@ -3079,6 +3096,8 @@ mod tests {
                 "quorumsDelete" => json!({"quorum_id": "quorum-1"}),
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 "generationsSet" => json!({"model": "tiny", "action": "disable"}),
+                "galleryRemove" => json!({"id": "out_0123456789abcdef"}),
+                "trainingRowsRemove" => json!({"lineage_or_peer": "ab12"}),
                 "mediaSafeguardsToggle" => json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}),
                 "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify" => {
                     json!({"job_id": "wf-1"})
@@ -3642,6 +3661,59 @@ mod tests {
         assert!(fake.opens.lock().unwrap().len() > opens);
         // An unknown id is refused before any question.
         assert_eq!(s.ok("hub.control", json!({"id": "nope", "action": "resume"})).await["ok"], false);
+    }
+
+    /// UIX-25: a Studio model goes to the runtime's folder, only after the licence tick and the native question; the
+    /// window cannot name a file, a folder or the GitHub source.
+    #[tokio::test]
+    async fn hub_studio_models_need_the_licence_and_the_question() {
+        let off = || (200, "application/json", "{\"offline_mode\":false}", vec![]);
+        let s = setup("bridge-hub-studio", vec![off(), off(), off(), off()]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        let models = s.dir.join("runtime-models");
+        on.model_roots = vec![models.to_str().unwrap().to_string()];
+        // Changing the model folder is a setting that asks.
+        s.answers(Some(true));
+        s.config.save(&on.to_value()).unwrap();
+        let fake = crate::hub_downloads::tests::FakeHub::new(&[]);
+        let m = crate::hub_downloads::Downloads::new(s.dir.join("library"), None, fake.clone(), Arc::new(|_| Some(1u64 << 40)), 1000);
+        assert!(s.bridge.hub.set(Arc::clone(&m)).is_ok());
+        let shelf = s.ok("hub.shelf", json!({})).await;
+        let list = shelf["studio"].as_array().cloned().unwrap_or_default();
+        assert_eq!(list.len(), 9);
+        assert!(list.iter().all(|e| e["installed"] == false));
+        assert!(!shelf["studio"].to_string().contains(models.to_str().unwrap()), "no local path in the window");
+        let asked = s.asked();
+        // SECURITY: no tick, an unknown id and the GitHub source are refused before any question.
+        for bad in [
+            json!({"studio": "musicgen-small"}),
+            json!({"studio": "musicgen-small", "acceptLicence": "yes"}),
+            json!({"studio": "../x", "acceptLicence": true}),
+            json!({"source": "github", "repo": "cmusphinx/cmudict", "variant": "LICENSE"}),
+        ] {
+            assert_eq!(s.ok("hub.download", bad.clone()).await["ok"], false, "{bad}");
+        }
+        assert_eq!(s.asked(), asked);
+        // The question names the licence; a no downloads nothing.
+        s.answers(Some(false));
+        let r = s.ok("hub.download", json!({"studio": "musicgen-small", "acceptLicence": true})).await;
+        assert_eq!(code(&r), "E_DECLINED", "{r}");
+        let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
+        assert!(q.detail.contains("Not for commercial use"), "{}", q.detail);
+        assert!(m.list().is_empty());
+        // The fast voice comes from two places into one folder; a free licence needs no tick.
+        s.answers(Some(true));
+        let r = s.ok("hub.download", json!({"studio": "vits-ljs"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let jobs = m.list();
+        assert_eq!(jobs.iter().map(|j| j["source"].as_str().unwrap()).collect::<Vec<_>>(), ["huggingface", "github"]);
+        for j in &jobs {
+            assert_eq!(m.folder_of(j["id"].as_str().unwrap()).unwrap(), models.join("vits-ljs"));
+            assert!(j.get("dir").is_none(), "the window sees no local path");
+        }
+        let last = s.audit.list(1).await.unwrap();
+        assert_eq!((last[0].action.as_str(), last[0].decision.as_str()), ("hub.download", "allowed"));
     }
 
     #[tokio::test]
@@ -5096,6 +5168,91 @@ mod tests {
         std::env::remove_var("NEXUS_A2A_RUNTIME");
         // Remove still works with A2A off.
         assert_eq!(s.ok("a2a.agent", json!({"action": "remove", "name": "gw"})).await["ok"], true);
+    }
+
+    /// UIX-18: a schedule is saved only after the native dialog, which shows the folder and the task; due ones wait for
+    /// the runtime; the window can pause, resume and remove but never name an address.
+    #[tokio::test]
+    async fn schedules_are_added_only_after_the_dialog_and_wait_for_the_runtime() {
+        let s = setup("bridge-schedules", vec![]);
+        let project = s.dir.join("notes");
+        std::fs::create_dir_all(&project).unwrap();
+        let add = json!({"task": "List what is new", "folder": project.to_string_lossy(), "model": "tiny", "every": "1d", "mode": "plan", "now": true});
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]));
+        s.answers(Some(false));
+        assert_eq!(s.ok("schedules.add", add.clone()).await["ok"], false);
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]), "a no saves nothing");
+        let mut far = add.clone();
+        far["folder"] = json!("/");
+        assert_eq!(code(&s.ok("schedules.add", far).await), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        let r = s.ok("schedules.add", add).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let id = r["id"].as_str().unwrap().to_string();
+        let l = s.ok("schedules.list", json!({})).await;
+        assert_eq!(l["schedules"][0]["model"], "tiny");
+        assert!(l["schedules"][0]["endpoint"].as_str().unwrap().starts_with("http://127.0.0.1:"));
+        // Due now, but the runtime is down: nothing starts and no failed run is recorded.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Stopped;
+        let t = s.ok("schedules.tick", json!({})).await;
+        assert_eq!((t["started"].clone(), t["waiting"].clone()), (json!(0), json!("runtime")), "{t}");
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"][0]["runs"], json!([]));
+        let change = |a: &str| json!({"id": id, "action": a});
+        assert_eq!(s.ok("schedules.change", change("pause")).await["ok"], true);
+        assert_eq!(code(&s.ok("schedules.change", change("runNow")).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("schedules.change", change("resume")).await["ok"], true);
+        for bad in [json!({"id": "../../etc/pa", "action": "remove"}), json!({"id": id, "action": "edit"}), json!({})] {
+            assert_eq!(code(&s.ok("schedules.change", bad).await), "E_BAD_REQUEST");
+        }
+        // Running again: the run goes on in the background and its result (here: nobody answers on that port) is kept.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Running;
+        assert_eq!(s.ok("schedules.change", change("runNow")).await["started"], 1);
+        let mut run = Value::Null;
+        for _ in 0..200 {
+            run = s.ok("schedules.list", json!({})).await["schedules"][0]["runs"][0].clone();
+            if !run.is_null() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(run["finished"], false, "{run}");
+        assert!(run["error"].is_string(), "{run}");
+        assert_eq!(s.ok("schedules.tick", json!({})).await["started"], 0, "the next one is a day away");
+        assert_eq!(s.ok("schedules.change", change("remove")).await["ok"], true);
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]));
+    }
+
+    /// UIX-18: own agents are saved without a dialog because that runs nothing; a task for one shows its instructions
+    /// whole and keeps that copy.
+    #[tokio::test]
+    async fn own_agents_are_kept_and_a_task_keeps_the_shown_instructions() {
+        let s = setup("bridge-own-agents", vec![]);
+        let project = s.dir.join("notes");
+        std::fs::create_dir_all(&project).unwrap();
+        assert_eq!(s.ok("ownAgents.list", json!({})).await["agents"], json!([]));
+        // 8,000 characters in 200 lines still fit the confirmation.
+        let words = "Read the notes before you answer me.. .\n".repeat(200);
+        let mut agent = json!({"name": "Note helper", "instructions": words.trim(), "mode": "plan", "maxSteps": 9});
+        let r = s.ok("ownAgents.save", agent.clone()).await;
+        assert_eq!(r, json!({"ok": true, "slug": "my-note-helper"}));
+        let task = json!({"task": "List what is new", "folder": project.to_string_lossy(), "model": "tiny", "every": "once", "mode": "plan", "agent": "my-note-helper"});
+        s.answers(Some(true));
+        let r = s.ok("schedules.add", task.clone()).await;
+        assert_eq!(r["ok"], true, "{r}");
+        agent["slug"] = json!("my-note-helper");
+        agent["instructions"] = json!("Something else.");
+        assert_eq!(s.ok("ownAgents.save", agent).await["ok"], true);
+        let l = s.ok("schedules.list", json!({})).await["schedules"][0].clone();
+        assert_eq!((l["once"].clone(), l["agent"]["instructions"].clone()), (json!(true), json!(words.trim())));
+        let mut other = task.clone();
+        other["agent"] = json!("my-nobody");
+        assert_eq!(code(&s.ok("schedules.add", other).await), "E_BAD_REQUEST");
+        for bad in [json!({"name": "x"}), json!({"slug": "../x", "name": "x", "instructions": "y", "mode": "plan"}), json!(null)] {
+            assert_eq!(code(&s.ok("ownAgents.save", bad).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(code(&s.ok("ownAgents.remove", json!({"slug": "engineering-x"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("ownAgents.remove", json!({"slug": "my-note-helper"})).await["ok"], true);
+        assert_eq!(s.ok("ownAgents.list", json!({})).await["agents"], json!([]));
     }
 
     #[tokio::test]

@@ -1,0 +1,526 @@
+{
+ "schema": 1,
+ "entries": [
+  {
+   "id": "sd-turbo",
+   "folder": "sd-turbo",
+   "group": "pictures",
+   "title": "Fast pictures",
+   "why": "Makes a picture from words in one to four steps.",
+   "license": "stabilityai-community",
+   "terms": "Free for research and private use. A business must register with Stability AI first, and needs its paid licence above one million US dollars of yearly revenue.",
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "stabilityai/sd-turbo",
+     "revision": "b261bac6fd2cf515557d5d0707481eafa0485ec2",
+     "files": [
+      {
+       "path": "model_index.json",
+       "size": 616,
+       "sha256": "679fe7c2a03a419a046f4330bb2e32570d96e7a6da51b7df147d4a87bc7f775c"
+      },
+      {
+       "path": "scheduler/scheduler_config.json",
+       "size": 553,
+       "sha256": "5599066c725fc2747a201fa3165ad7c8c3de3be629ce325451752e8f94c0d1ae"
+      },
+      {
+       "path": "text_encoder/config.json",
+       "size": 618,
+       "sha256": "9f6935d3d41bf8ce49b1d7ed912b29e770649d1aa3f3972215284f9397cd97d2"
+      },
+      {
+       "path": "text_encoder/model.safetensors",
+       "size": 1361596304,
+       "sha256": "67e013543d4fac905c882e2993d86a2d454ee69dc9e8f37c0c23d33a48959d15"
+      },
+      {
+       "path": "tokenizer/merges.txt",
+       "size": 524619,
+       "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+      },
+      {
+       "path": "tokenizer/special_tokens_map.json",
+       "size": 574,
+       "sha256": "c2d0fb8b86ad86b1f46134d4a5f93fd1e688c932a78efc8d149087c33a53ad06"
+      },
+      {
+       "path": "tokenizer/tokenizer_config.json",
+       "size": 855,
+       "sha256": "516314ccab66918d7cb647480ac27abd3520d14e1e5825aac99f50c851c16071"
+      },
+      {
+       "path": "tokenizer/vocab.json",
+       "size": 1059962,
+       "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+      },
+      {
+       "path": "unet/config.json",
+       "size": 1867,
+       "sha256": "ca09d494527ebe13343006e22b4468d45bf12aa34e76cf03639b6dbba1fb5c6d"
+      },
+      {
+       "path": "unet/diffusion_pytorch_model.safetensors",
+       "size": 3463726504,
+       "sha256": "438da6db739c8651ec4152341b8133d6896db452ea27afdb6b9b0344f0c40532"
+      },
+      {
+       "path": "vae/config.json",
+       "size": 655,
+       "sha256": "699a58ef7ecf3bffa201a507a3eaa3eed7efabab457ac547bf82df798b52a9be"
+      },
+      {
+       "path": "vae/diffusion_pytorch_model.safetensors",
+       "size": 334643268,
+       "sha256": "2aa1f43011b553a4cba7f37456465cdbd48aab7b54b9348b890e8058ea7683ec"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vit-nsfw-image",
+   "folder": "safety/vit-nsfw-image",
+   "group": "pictures",
+   "title": "Picture safety check",
+   "why": "Checks every picture before it is shown. Needed to make pictures.",
+   "license": "apache-2.0",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "Falconsai/nsfw_image_detection",
+     "revision": "96cb0d0342c7afb80cab76ecc58b265fa44da256",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 724,
+       "sha256": "cd8c0a19566f199b5c64da402f1d6a9daf80d094fe6536befb060a2cc59449c2"
+      },
+      {
+       "path": "model.safetensors",
+       "size": 343223968,
+       "sha256": "97b2ce64ec146884b37f98ee7944ca4891aa72f6827dc0cb10684a1cbecd5830"
+      },
+      {
+       "path": "preprocessor_config.json",
+       "size": 325,
+       "sha256": "a34861a24e781942424ad790b82bc99348404a2e64ea882de88c40905851698d"
+      },
+      {
+       "path": "labels.json",
+       "size": 38,
+       "sha256": "e5bd2d7de311ff9c564b075f52cf7c15c5d21068b0e9e74dd8c1bee5b77a034f"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "taesd",
+   "folder": "taesd",
+   "group": "pictures",
+   "title": "Quick preview",
+   "why": "Shows a rough picture while the full one is still being made.",
+   "license": "mit",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "madebyollin/taesd",
+     "revision": "614f76814bbe30edbe2e627ace1c2234c81a2c0e",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 597,
+       "sha256": "3ebefd1aa96ac474cc6430fe6ea81febccf7ee82461715691ee9315c884adeef"
+      },
+      {
+       "path": "taesd_decoder.safetensors",
+       "size": 4895612,
+       "sha256": "f0fb51dd10d41c26612c070fa0b52ea0215a5ff90792134b4971109dd713c019"
+      },
+      {
+       "path": "taesd_encoder.safetensors",
+       "size": 4895600,
+       "sha256": "160d90c61c3a5ce50fe2cbe6404b3429f5763772d61b38523cc37e1525b4e19f"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sd21-base",
+   "folder": "sd21-base",
+   "group": "pictures",
+   "title": "Detailed pictures",
+   "why": "Takes more steps, and adds things to avoid and style add-ons.",
+   "license": "openrail++",
+   "terms": "Free to use, also in a business. The licence lists uses that are not allowed, such as harming people or breaking the law.",
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "sd2-community/stable-diffusion-2-1-base",
+     "revision": "4e63672c03103b6c636b8fb4119ba982469b2955",
+     "files": [
+      {
+       "path": "model_index.json",
+       "size": 543,
+       "sha256": "518553e098fdaa4153d9a92139e344e44f53bb329c22f383293e3099c4f1bad2"
+      },
+      {
+       "path": "scheduler/scheduler_config.json",
+       "size": 346,
+       "sha256": "11ac5627d7df0fa344b875c4b5722b1767a8a2aa1684c2cf8b4d614300127234"
+      },
+      {
+       "path": "text_encoder/config.json",
+       "size": 613,
+       "sha256": "7e33bfc475f6cf76e69b28b101993ca834d1f22ff4d35caefde32d63d4f42fba"
+      },
+      {
+       "path": "text_encoder/model.fp16.safetensors",
+       "size": 680821096,
+       "sha256": "681c555376658c81dc273f2d737a2aeb23ddb6d1d8e5b3a7064636d359a22668"
+      },
+      {
+       "path": "tokenizer/merges.txt",
+       "size": 524619,
+       "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+      },
+      {
+       "path": "tokenizer/special_tokens_map.json",
+       "size": 460,
+       "sha256": "f118ab3a983206e4f32583448de6bd6aae4ee21869135cef1f5848a753cdaab6"
+      },
+      {
+       "path": "tokenizer/tokenizer_config.json",
+       "size": 807,
+       "sha256": "d562b18a0c6d32a168fce3d7a342fce64579ebacffb98fb71b0affc494fc32d8"
+      },
+      {
+       "path": "tokenizer/vocab.json",
+       "size": 1059962,
+       "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+      },
+      {
+       "path": "unet/config.json",
+       "size": 911,
+       "sha256": "ce0c6d379e3b1d3e1f79338de70c80a1e36f17a6372439a8249b6fb0dfa1b608"
+      },
+      {
+       "path": "unet/diffusion_pytorch_model.fp16.safetensors",
+       "size": 1731904736,
+       "sha256": "28ec9cf3b239c0751c201b1f6fb46b551df5862731b30a37aa1360101cb3fbab"
+      },
+      {
+       "path": "vae/config.json",
+       "size": 553,
+       "sha256": "424117cb534ce03497c41305ed868980123917b2b6abba4bbaa615e968772903"
+      },
+      {
+       "path": "vae/diffusion_pytorch_model.fp16.safetensors",
+       "size": 167335342,
+       "sha256": "3e4c08995484ee61270175e9e7a072b66a6e4eeb5f0c266667fe1f45b90daf9a"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "instruct-pix2pix",
+   "folder": "instruct-pix2pix",
+   "group": "pictures",
+   "title": "Change a picture with words",
+   "why": "Changes a picture that you already made, for example \"make it winter\".",
+   "license": "mit",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "timbrooks/instruct-pix2pix",
+     "revision": "31519b5cb02a7fd89b906d88731cd4d6a7bbf88d",
+     "files": [
+      {
+       "path": "model_index.json",
+       "size": 616,
+       "sha256": "4ccaf9b31f00937caf1c61578c497b53d63131a830fc08f812b2b55d86c9855e"
+      },
+      {
+       "path": "scheduler/scheduler_config.json",
+       "size": 569,
+       "sha256": "81fe3f35ef35556fed140f94a61fbefcb3982cbd771686014c9be00435c3bbcc"
+      },
+      {
+       "path": "text_encoder/config.json",
+       "size": 617,
+       "sha256": "c90121fab17b226c98ae813c1778add7edbdcbdcf7ceaff7aa197fdf8c8a6b3a"
+      },
+      {
+       "path": "text_encoder/model.fp16.safetensors",
+       "size": 246144864,
+       "sha256": "77795e2023adcf39bc29a884661950380bd093cf0750a966d473d1718dc9ef4e"
+      },
+      {
+       "path": "tokenizer/merges.txt",
+       "size": 524619,
+       "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+      },
+      {
+       "path": "tokenizer/special_tokens_map.json",
+       "size": 472,
+       "sha256": "c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac"
+      },
+      {
+       "path": "tokenizer/tokenizer_config.json",
+       "size": 806,
+       "sha256": "00439066fcba73de57644cf41e4e3b9f2dbb09d7f3fc2005898ba52399045882"
+      },
+      {
+       "path": "tokenizer/vocab.json",
+       "size": 1059962,
+       "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+      },
+      {
+       "path": "unet/config.json",
+       "size": 1021,
+       "sha256": "f6c4ea486da4d813c389de1fc405fcb64139ca18f0729733dc177dad17854347"
+      },
+      {
+       "path": "unet/diffusion_pytorch_model.fp16.safetensors",
+       "size": 1719148344,
+       "sha256": "0d6bbc0a95dd125196d327a660b43d24c56f433eb30d2776f1327fb86bd38f78"
+      },
+      {
+       "path": "vae/config.json",
+       "size": 553,
+       "sha256": "46621c584ebe6666853057a58a4a60047f18f8b83a16cf4603e8359a91e485f6"
+      },
+      {
+       "path": "vae/diffusion_pytorch_model.fp16.safetensors",
+       "size": 167335342,
+       "sha256": "4fbcf0ebe55a0984f5a5e00d8c4521d52359af7229bb4d81890039d2aa16dd7c"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "musicgen-small",
+   "folder": "musicgen-small",
+   "group": "music",
+   "title": "Music",
+   "why": "Makes short pieces of music from a description.",
+   "license": "cc-by-nc-4.0",
+   "terms": "Not for commercial use. Name Meta's MusicGen when you share what you made.",
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "facebook/musicgen-small",
+     "revision": "4c8334b02c6ec4e8664a91979669a501ec497792",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 7866,
+       "sha256": "36bba569a817511fa54ddd1c42b157c24c8f6a178b7b85484d7475e71ce30f6d"
+      },
+      {
+       "path": "model.safetensors",
+       "size": 2364427288,
+       "sha256": "1bdc99d43eb6c775967df24b65b0a9f847c0907e95664698d93b5a1c35f5090d"
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 2422095,
+       "sha256": "5f0ed8ab5b8cfa9812bb73752f1d80c292e52bcf5a87a144dc9ab2d251056cbb"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 2366,
+       "sha256": "88922cb67999604f60f3176db748b20975efc9ea7f72d5c80211be02d93c3b92"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 2201,
+       "sha256": "5c87151ef0f72a99d1f766a4c418bd2a1f90aaa30a8e22fe5eca9641daebb64f"
+      },
+      {
+       "path": "spiece.model",
+       "size": 791656,
+       "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vits-ljs",
+   "folder": "vits-ljs",
+   "group": "speech",
+   "title": "Fast voice",
+   "why": "One English voice that speaks almost at once.",
+   "license": "mit",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "kakao-enterprise/vits-ljs",
+     "revision": "3bcb8321394f671bd948ebf0d086d694dda95464",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 1642,
+       "sha256": "c3d5fd9f44f26a06ac6710aaa7a5df13df28abcdb35107ffa512f59b61ee0bd5"
+      },
+      {
+       "path": "vocab.json",
+       "size": 2144,
+       "sha256": "4834b6f720b8954845cf3c9fd059b868763db352669dea6d591c92de9d762df6"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 285,
+       "sha256": "9a6883522c0fce0e6d0f813be4a8990645a7bcfd6a0a0fdd73336c36276d31b6"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 47,
+       "sha256": "d2afff23d31d33c355a10db09ac8d23d32e7c986873fd6cb1f99e2d9646fc02c"
+      },
+      {
+       "path": "model.safetensors",
+       "size": 145335032,
+       "sha256": "de49924f74cf25b071b27214f702ecf406e894cea1d16d9ef3308c7a84f30d6f"
+      }
+     ]
+    },
+    {
+     "source": "github",
+     "repo": "cmusphinx/cmudict",
+     "revision": "74790861f652b15e4ac49015a90074ad62a27690",
+     "files": [
+      {
+       "path": "cmudict.dict",
+       "size": 3618488,
+       "sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+       "remote": "cmudict.dict"
+      },
+      {
+       "path": "cmudict.LICENSE",
+       "size": 1754,
+       "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+       "remote": "LICENSE"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "parler-tts-tiny",
+   "folder": "parler-tts-tiny",
+   "group": "speech",
+   "title": "Described voice",
+   "why": "You describe the voice in words. Slower than the fast voice.",
+   "license": "apache-2.0",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "parler-tts/parler-tts-tiny-v1",
+     "revision": "fe1bd939bb05464d39a76e20cf8a35d4e6885571",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 7664,
+       "sha256": "33bd491bded6fac0d294a62ef6137a38a6953d7992311c37c950f801011d2aaa"
+      },
+      {
+       "path": "generation_config.json",
+       "size": 218,
+       "sha256": "efd29a26350bc9cd3a9979dd7951765ac997805ab0414640c770536b382dde4b"
+      },
+      {
+       "path": "model.safetensors",
+       "size": 1266301840,
+       "sha256": "2e549192e0ef60cc2627cbd9d2c54ef0985ded3576d8ae7bf8744267cd6d2427"
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 2422234,
+       "sha256": "4d4b21a8cc7c0407dafd8ac6215269cd05c8e49a521c3580479b567879526160"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 20797,
+       "sha256": "a7ac580b91d2867dabcac34173420401f61fe08e3d811ab5bd2a934846eed70d"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 2543,
+       "sha256": "7a1985a994c41886db38c719d2a3d2f40606663cc19d7c5d6a85d349320e06d2"
+      },
+      {
+       "path": "spiece.model",
+       "size": 791656,
+       "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trocr-base-printed",
+   "folder": "trocr-base-printed",
+   "group": "text",
+   "title": "Text from a picture",
+   "why": "Reads printed text in a photo or a scan, line by line. It writes capital letters.",
+   "license": "mit",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "microsoft/trocr-base-printed",
+     "revision": "93450be3f1ed40a930690d951ef3932687cc1892",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 4126,
+       "sha256": "5bda1deab455661feb3d91906656e5600e2ca520d5c00a2a03836614b850c93e"
+      },
+      {
+       "path": "model.safetensors",
+       "size": 1333384464,
+       "sha256": "1cf4a6eedab26afaaf505f1c7f73d9634944924dbd1ed049d569db98039cd596"
+      },
+      {
+       "path": "preprocessor_config.json",
+       "size": 224,
+       "sha256": "2fcc0da9466ee00be0403b26027373039e032820ebac409e207b32e52e52119d"
+      },
+      {
+       "path": "vocab.json",
+       "size": 898822,
+       "sha256": "06b4d46c8e752d410213d9548eb27a54db70fda0319b6271fb8d59dead5e1cab"
+      },
+      {
+       "path": "merges.txt",
+       "size": 456318,
+       "sha256": "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 772,
+       "sha256": "c611b1f7d416eb001ee4f293d903ea8c88e703463f1d403f1866a0352743fd00"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 1118,
+       "sha256": "5a1356884c6ae736a621841535264ba7c5bebd52f169258add2c48fcbb32d50a"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

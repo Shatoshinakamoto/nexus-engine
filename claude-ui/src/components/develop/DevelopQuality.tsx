@@ -25,7 +25,8 @@ import { useBridge } from "../../lib/bridge-context";
 import { toast } from "../../lib/store";
 import { isAllowedExternal } from "../../shared/links";
 import { SubPanelHub, type SubPanel } from "../SubPanelHub";
-import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Input, Skeleton, TableWrap } from "../ui";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Skeleton, TableWrap } from "../ui";
+import { FolderInput } from "../pickers";
 import type { DevPanelProps } from "../../views/Develop";
 
 const DevelopDocs = lazy(() => import("./DevelopDocs"));
@@ -303,7 +304,7 @@ export default function DevelopQuality(props: DevPanelProps & { initial?: Qualit
         title="Attach the project's folder"
         action={
           <div className="row">
-            <Input aria-label="Folder path" value={attachPath} maxLength={4096} onChange={(e) => setAttachPath(e.target.value)} placeholder="Full path of the project folder" />
+            <FolderInput aria-label="Folder path" value={attachPath} maxLength={4096} onChange={setAttachPath} placeholder="Full path of the project folder" />
             <Button
               size="sm"
               disabled={!attachPath.trim()}

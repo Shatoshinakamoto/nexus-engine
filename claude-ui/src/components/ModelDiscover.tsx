@@ -24,6 +24,8 @@
 
 import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
+import { ComboInput, NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 import { useBridge } from "../lib/bridge-context";
 import { navigate, setState, toast } from "../lib/store";
 import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, FIT_FILTER_OPTIONS, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, mergeSourceResults, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, type SavedSearch, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts, ngcSearchUrl, priceText, sourceLabel } from "../lib/hubModels";
@@ -379,12 +381,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <Input aria-label="Search models" placeholder={srcInfo.placeholder} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1, minWidth: 240 }} />
           <Select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value)} options={FORMAT_OPTIONS} />
-          <Input aria-label="Publisher" placeholder="Any publisher" list="discover-publishers" value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ width: 170 }} />
-          <datalist id="discover-publishers">
-            {publishers.map((p) => (
-              <option key={p.name} value={p.name}>{p.about}</option>
-            ))}
-          </datalist>
+          <ComboInput aria-label="Publisher" placeholder="Any publisher" value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ width: 170 }} choices={[{ value: "", label: "Any publisher" }, ...publishers.map((p) => ({ value: p.name, detail: p.about }))]} />
           <Select aria-label="Capability" value={capability} onChange={(e) => setCapability(e.target.value as typeof capability)} options={CAPABILITY_OPTIONS} />
           <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} options={SORT_OPTIONS} />
           <Button icon="search" busy={busy} onClick={() => void search()}>
@@ -405,8 +402,8 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
           <label className="row" style={{ gap: 4 }}>
             <input type="checkbox" checked={ungated} onChange={(e) => setUngated(e.target.checked)} aria-label="No login needed" /> No login needed
           </label>
-          <Input aria-label="Smallest size in billions of parameters" placeholder="min B" inputMode="decimal" value={pMin} onChange={(e) => setPMin(e.target.value)} style={{ width: 80 }} />
-          <Input aria-label="Largest size in billions of parameters" placeholder="max B" inputMode="decimal" value={pMax} onChange={(e) => setPMax(e.target.value)} style={{ width: 80 }} />
+          <NumberInput aria-label="Smallest size in billions of parameters" placeholder="min B" value={pMin} onChange={(e) => setPMin(e.target.value)} style={{ width: 80 }} min={0} step={1} choices={numberChoices([1,3,7,14,30], "B", "Any")} />
+          <NumberInput aria-label="Largest size in billions of parameters" placeholder="max B" value={pMax} onChange={(e) => setPMax(e.target.value)} style={{ width: 80 }} min={0} step={1} choices={numberChoices([1,3,7,14,30,70], "B", "Any")} />
           <Select aria-label="Fits this PC" value={fits} onChange={(e) => setFits(e.target.value as typeof fits)} options={FIT_FILTER_OPTIONS} />
           {source === "cloud" ? (
             <>

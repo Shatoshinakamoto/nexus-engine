@@ -16,6 +16,7 @@
  */
 
 import type { DesktopConfig, McpServerConfig, ProxyTuning, ThemePref, ToolRisk } from "../bridge/types";
+import { checkExtras } from "./extras";
 import { isHiddenOrControl } from "./setup";
 
 export const CONFIG_VERSION = 1 as const;
@@ -475,6 +476,8 @@ export function validateConfig(input: unknown): ValidateResult {
     const mirror = hfMirror(input.hfMirror);
     if (mirror !== null) config.hfMirror = mirror;
     if (bool(input.hfMirrorTrustHashes, "hfMirrorTrustHashes", false)) config.hfMirrorTrustHashes = true;
+    const extras = checkExtras(input.extras, fail);
+    if (Object.keys(extras).length > 0) config.extras = extras;
     return { ok: true, config };
   } catch (error) {
     if (error instanceof ConfigError) return { ok: false, error: error.message };

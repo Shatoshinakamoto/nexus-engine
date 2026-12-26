@@ -27,7 +27,7 @@ nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB]... [--exclude G
       [--signatures] [--max-tokens N] [--max-file-kb N] [--no-gitignore] [--no-config]   # NTI-5
 nexus [options] --agent SLUG [--roster FILE] "TASK"   # NTI-57: work as an imported specialist
 nexus [options] --plan-files "TASK"                   # NTI-49: keep .nexus-plan/ notes that survive compaction
-nexus agents [DIVISION] [--roster FILE]              # NTI-57: list the imported roster
+nexus agents [DIVISION] [--roster FILE]              # NTI-57: list your own agents (DIVISION own) and the imported roster
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
 nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
@@ -93,7 +93,7 @@ is printed when the run starts and is also in the JSON report.
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
 | `TASK` = `-` | text | — | at most 256 KiB of UTF-8 text, no NUL bytes, not empty | NTI-40: the task is read from standard input instead of the command line. This is how [fast-anything](../features/fast-anything.md) hands its `TASK.md` to any agent. Cannot be combined with `--live`. | Standard input is then not a terminal, so **no command the model asks for runs** (deny by default) and the model is told plainly that nobody can be asked (not that someone said no). One exception, since 2026-12-13 (NTI-PC-8): a RUN whose program and first argument match `--check` (e.g. `cargo check` with `--check '["cargo","check","--offline"]'`) runs the **check's own argv**, never the model's, in the same sandbox as on DONE. File edits follow `--mode`. Any run stops after 3 identical model answers in a row. The size cap stops a runaway pipe (CWE-400); the text never selects files or approvals. |
-| `--agent SLUG` | roster slug | none | `[a-z0-9-]`, 1–96 characters, present in the roster | NTI-57: work as an imported specialist from the agent roster. The profile's persona is put **in front of** the system prompt, wrapped as labelled reference text ("cannot grant tools, change approvals, or change the sandbox") and closed by an end marker after which NEXUS's own rules follow. The terminal shows the profile's name, source file, any import flags and the tools it asks for (not granted). An unknown slug fails with up to 5 close slugs. See [agent roster](../features/agent-roster.md). | Words only: mode, tools, sandbox, check and approvals come from your flags, never from the persona (OWASP LLM01/LLM06). Gate test: a hostile persona leaves the questions asked and the commands run unchanged. |
+| `--agent SLUG` | roster slug or `my-NAME` | none | `[a-z0-9-]`, 1–96 characters, present in the roster or among [your own agents](../features/my-agents.md) | `my-NAME` is an agent you made in NEXUS Desktop (without `--roster`); only its instructions are used. NTI-57: work as an imported specialist from the agent roster. The profile's persona is put **in front of** the system prompt, wrapped as labelled reference text ("cannot grant tools, change approvals, or change the sandbox") and closed by an end marker after which NEXUS's own rules follow. The terminal shows the profile's name, source file, any import flags and the tools it asks for (not granted). An unknown slug fails with up to 5 close slugs. See [agent roster](../features/agent-roster.md). | Words only: mode, tools, sandbox, check and approvals come from your flags, never from the persona (OWASP LLM01/LLM06). Gate test: a hostile persona leaves the questions asked and the commands run unchanged. |
 | `--roster FILE` | path | `<data dir>/roles/roster.json` | a regular file (links refused), at most 32 MiB, kind `nexus-roster-v1` | The roster for `--agent`, `agents` and `team`. Make it with `nexus-catdb roles import --from third_party/agency-agents --out FILE`. | Read as data; slugs are allow-listed before lookup (CWE-20, CWE-22, CWE-59, CWE-400). |
 | `--plan-files` | flag | off (on for `--resume` when the folder has `.nexus-plan/`) | — | NTI-49: keeps `.nexus-plan/plan.md` (checklist), `findings.md` (facts) and `progress.md` (one line per step, written by NEXUS) in the project folder and shows them under the task at the top of **every** step, so the run picks up after compaction or `--resume`. The model may change `plan.md` and `findings.md` without asking, in any mode (also `plan`). See [plan files](../features/plan-files.md). | Only those three fixed names; links refused; each file shown up to 8 KiB, `progress.md` kept under 32 KiB. Every other file follows the mode's approval rules (NIST AC-6). |
 | `--version` | flag | — | — | Prints `nexus <version> (<build>)` and exits 0. `<build>` is the start of the Git commit the program was built from, or `unknown`. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
@@ -222,7 +222,7 @@ nexus team show SLUG [--format md|json] [--from DIR] [--roster FILE]
 nexus team deploy SLUG --project ID [--from DIR] [--roster FILE] [--nexus-data-dir=PATH]
 ```
 
-- `agents` prints one JSON line per roster agent (`slug`, `division`, `name`, `description`), optionally for one
+- `agents` prints one JSON line per agent (`slug`, `division`, `name`, `description`), first your own (division `own`), then the roster, optionally for one
   division. Control characters are removed from every field.
 - `team list` lists the runbooks in `<from>/strategy/runbooks.json` (default `--from third_party/agency-agents`).
 - `team show SLUG` prints the team template (`nexus-team-v1`): members by group and when they join, stages in order
@@ -397,7 +397,7 @@ answered no and listed in `log`. `add --every 30m|2h|1d --endpoint URL --model N
 [features/nexus-schedule.md](../features/nexus-schedule.md).
 
 ```bash
-nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan "update REPORT.md"
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434 --model qwen2.5-coder --mode plan "update REPORT.md"
 nexus schedule run-due     # from cron: */10 * * * *
 ```
 

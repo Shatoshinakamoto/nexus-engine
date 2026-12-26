@@ -20,6 +20,7 @@ import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 import { adviceLabel, competenceRows, configBody, summary, type EmbodbStatus } from "../lib/embodb";
 import { Badge, Callout, Card, Switch } from "./ui";
+import { NeedsService } from "./NeedsService";
 
 interface ToolRow {
   name: string;
@@ -58,7 +59,7 @@ export function EmbodiedMemory() {
   if (!st) {
     return (
       <Card title="Embodied memory" subtitle="Screens, tasks and skills agents remember">
-        <span className="small muted">Start the NEXUS runtime to see embodied memory.</span>
+        <NeedsService to="see embodied memory" />
       </Card>
     );
   }

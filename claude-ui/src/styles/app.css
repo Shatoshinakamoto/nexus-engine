@@ -230,6 +230,23 @@ kbd,
   letter-spacing: -0.01em;
 }
 
+/* UIX-10: nothing in the top bar wraps; the title and the search text give way first. */
+.topbar > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.topbar .status-pills:empty {
+  display: none;
+}
+
+.topbar h1 {
+  flex-shrink: 1;
+  min-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .topbar .spacer {
   flex: 1;
 }
@@ -238,7 +255,7 @@ kbd,
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  min-width: 240px;
+  min-width: 180px;
   padding: 6px var(--s-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -549,6 +566,163 @@ kbd {
 
 .input[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+/* A nested part of a tool's arguments (components/SchemaForm.tsx). */
+.form-group {
+  margin: 0;
+  min-width: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.form-group legend {
+  padding: 0 6px;
+  font-size: var(--text-sm);
+  font-weight: 560;
+  color: var(--text-2);
+}
+
+.self-start {
+  align-self: flex-start;
+}
+
+/* Two forms parts that follow each other in a plain container keep the distance they have in a .stack. */
+.field + .field,
+.field + .row,
+.row + .field {
+  margin-top: var(--s-3);
+}
+
+.stack > .field,
+.stack > .row,
+.grid > .field,
+.grid > .row,
+.row > .field,
+.row > .row {
+  margin-top: 0;
+}
+
+/* A box with choices or minus/plus buttons (components/pickers.tsx). The wrapper draws the frame, the input none. */
+.combo {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 96px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  transition:
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+
+.combo.stepper {
+  min-width: 128px;
+}
+
+.combo:hover {
+  border-color: var(--border-strong);
+}
+
+.combo:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+.combo:has(.input[aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+
+.combo .input,
+.combo .input:focus {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.combo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.combo-btn:last-of-type {
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+
+.combo-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.combo-list {
+  position: fixed;
+  inset: auto;
+  z-index: 90;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+}
+
+.combo-option {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 28px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.combo-option.active {
+  background: var(--surface-2);
+  /* Also visible in forced-colours mode, where backgrounds are dropped. */
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.combo-check {
+  flex: none;
+  width: 12px;
+  color: var(--accent);
+}
+
+.combo-label {
+  overflow-wrap: anywhere;
+}
+
+.combo-detail {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.row.nowrap {
+  flex-wrap: nowrap;
 }
 
 .switch {
@@ -1589,18 +1763,6 @@ table.table {
     justify-content: center;
     padding: 9px 0;
   }
-  .search-trigger {
-    min-width: 0;
-  }
-  /* Visually hidden but still the button's accessible name (WCAG 2.5.3 label in name). */
-  .search-trigger .search-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
   .chat-layout {
     grid-template-columns: 1fr;
   }
@@ -1766,6 +1928,58 @@ button.unstyled {
 
 .select-card:hover {
   background: var(--surface-hover);
+}
+
+.section-title + .goal-grid {
+  margin-top: var(--s-3);
+}
+
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s-3);
+}
+
+/* Small windows: the search button gives up its minimum width and its key hint, and the bar its wide gaps. */
+@media (max-width: 1180px) {
+  .topbar {
+    gap: var(--s-2);
+    padding: 0 var(--s-3);
+  }
+  .search-trigger {
+    min-width: 0;
+  }
+  .search-trigger kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .topbar h1 {
+    min-width: 0;
+  }
+  /* Visually hidden but still the button's accessible name (WCAG 2.5.3 label in name). */
+  .search-trigger .search-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.goal-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.goal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 /* ---------- Workflow steps ---------- */
@@ -3605,6 +3819,30 @@ button.unstyled {
 .split-pane-body { padding: 8px 10px; overflow: auto; flex: 1; }
 .msg-actions { opacity: 0.75; }
 @media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
+
+/* UIX-15: the gallery's cards. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-open {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: inherit;
+  cursor: pointer;
+}
 
 /* ---------- Choose your IDE (views/IdeChooser.tsx) ---------- */
 .ide-page p,

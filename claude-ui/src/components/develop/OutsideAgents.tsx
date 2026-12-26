@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { A2AList, A2AMember, A2ATaskView } from "../../bridge/a2a-types";
 import { useBridge } from "../../lib/bridge-context";
 import { toast } from "../../lib/store";
+import { TurnOn } from "../TurnOn";
 import { Badge, Button, Callout, Card, Input, Select, TextArea } from "../ui";
 
 export default function OutsideAgents() {
@@ -66,8 +67,8 @@ export default function OutsideAgents() {
     <Card title="Outside agents (A2A)" subtitle="Hand a task to an allow-listed A2A 1.0 agent; its writes come back as questions for you.">
       <div className="stack">
         {list && !on ? (
-          <Callout tone="info" title="A2A is off.">
-            Start NEXUS with {list.switch}=1 and turn Offline Mode off to add agents or send tasks. You can still review and remove agents here.
+          <Callout tone="info" title="Outside agents are off.">
+            Turn outside agents on, and Offline Mode off, to add agents or send tasks. You can still review and remove agents here. <TurnOn />
           </Callout>
         ) : null}
         <p className="muted small">

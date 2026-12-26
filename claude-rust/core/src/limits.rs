@@ -55,11 +55,15 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "catdb.teachFile" => 3 * MIB + 512 * KIB,
         // Read aloud: at most 1000 characters (up to 4 bytes each) plus JSON.
         "voice.speak" => 16 * KIB,
+        // UIX-18: a task of at most 2,000 characters and a folder; an agent with 8,000 characters of instructions
+        // (four bytes each at most) and a folder.
+        "schedules.add" => 24 * KIB,
+        "ownAgents.save" => 64 * KIB,
         _ => DEFAULT_PAYLOAD_BYTES,
     }
 }
 
-/// Request body of the one runtime action that sends a whole document (`sweepRun`). Every other proxy.call and
+/// Request body of the runtime actions that send a whole document or scan (`sweepRun`, `ocrRead`). Every other proxy.call and
 /// runtime.call action keeps [`MAX_BODY_BYTES`].
 /// SECURITY: one fixed bound, together with its envelope no larger than any bridge call may be (CWE-400, CWE-770).
 pub const MAX_SWEEP_BODY_BYTES: usize = MAX_IPC_PAYLOAD_BYTES - KIB;

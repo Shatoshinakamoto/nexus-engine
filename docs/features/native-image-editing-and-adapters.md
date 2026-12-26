@@ -13,6 +13,9 @@ two page-07 tasks it was missing:
 Both are served on the existing `POST /v1/nexus/image/generate` route and go through the same consent, prompt gate,
 pixel classifier, provenance mark (and optional C2PA manifest) as every other generated picture.
 
+In NEXUS Desktop both are in Studio, for pictures that NEXUS made
+([page](studio-gallery-and-schedules.md), 2026-12-26).
+
 ## 2. How it works
 
 ```mermaid

@@ -1,0 +1,11 @@
+id: 2026-12-26_155232Z_e2e_a53affe
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 40.3
+commit: a53affedafdb60e3ec8ede02aa5d23890c5e5e2f
+machine: cloud

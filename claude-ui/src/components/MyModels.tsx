@@ -19,6 +19,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Dialog, EmptyState, Field, Input, Select, fmtBytes } from "./ui";
+import { ComboInput, NumberInput } from "./pickers";
+import { CONTEXT_SIZES, PUBLISHERS, TEMPERATURES, TOP_PS, numberChoices } from "../lib/pickers";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useAsync } from "../lib/store";
 import { fitEstimateText, formFromSettings, settingsChips, settingsFromForm, type SettingsForm } from "../lib/hubModels";
@@ -59,7 +61,7 @@ function ImportDialog({ onClose, onDone }: { onClose: () => void; onDone: () => 
           ]} />
         </Field>
         <Field label="Publisher (optional, default local)">
-          <Input aria-label="Publisher" value={publisher} placeholder="local" onChange={(e) => setPublisher(e.target.value)} />
+          <ComboInput aria-label="Publisher" choices={PUBLISHERS} value={publisher} placeholder="local" onChange={(e) => setPublisher(e.target.value)} />
         </Field>
         <Field label="Model name (optional, default the file name)">
           <Input aria-label="Model name" value={model} onChange={(e) => setModel(e.target.value)} />
@@ -128,19 +130,19 @@ function SettingsDialog({ model, initial, onClose, onSaved }: { model: string; i
     >
       <div className="stack">
         <Field label="Unload after (minutes idle)" hint="0 or empty keeps it loaded until you eject it. Applied when the app loads the model.">
-          <Input inputMode="numeric" value={f.ttlMinutes} onChange={set("ttlMinutes")} aria-label="Unload after minutes" />
+          <NumberInput value={f.ttlMinutes} onChange={set("ttlMinutes")} aria-label="Unload after minutes" min={0} step={5} choices={numberChoices([5,30,60,240], "minutes", "App default")} />
         </Field>
         {adv ? (
           <>
             <Field label="Context length (tokens)" hint="Used for the memory estimate before loading; 256 to 1,048,576.">
-              <Input inputMode="numeric" value={f.contextLength} onChange={set("contextLength")} aria-label="Context length" />
+              <NumberInput value={f.contextLength} onChange={set("contextLength")} aria-label="Context length" min={256} step={1024} choices={[{ value: "", label: "Model default" }, ...CONTEXT_SIZES]} />
             </Field>
             <div className="row" style={{ gap: 8 }}>
               <Field label="Temperature" hint="0 to 2; used by Chat">
-                <Input inputMode="decimal" value={f.temperature} onChange={set("temperature")} aria-label="Temperature" />
+                <NumberInput value={f.temperature} onChange={set("temperature")} aria-label="Temperature" min={0} max={2} step={0.1} choices={[{ value: "", label: "Model default" }, ...TEMPERATURES]} />
               </Field>
               <Field label="Top-p" hint="0 to 1; used by Chat">
-                <Input inputMode="decimal" value={f.topP} onChange={set("topP")} aria-label="Top-p" />
+                <NumberInput value={f.topP} onChange={set("topP")} aria-label="Top-p" min={0} max={1} step={0.05} choices={[{ value: "", label: "Model default" }, ...TOP_PS]} />
               </Field>
             </div>
           </>

@@ -35,6 +35,8 @@ import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
+import { ComboInput, NumberInput } from "./pickers";
+import { LICENCES, numberChoices } from "../lib/pickers";
 
 export function CommunityShare() {
   const bridge = useBridge();
@@ -236,10 +238,10 @@ export function CommunityShare() {
                 />
               </Field>
               <Field label="Licence" hint="An SPDX name such as MIT or Apache-2.0. Empty means any.">
-                <Input aria-label="Licence" value={filters.licence} maxLength={64} onChange={(e) => setFilter("licence", e.target.value)} />
+                <ComboInput aria-label="Licence" value={filters.licence} maxLength={64} onChange={(e) => setFilter("licence", e.target.value)} choices={[{ value: "", label: "Any licence" }, ...LICENCES]} />
               </Field>
               <Field label="Smallest score" hint="NEXUS Universal Score, 1 to 1000. Only listings with a loaded benchmark score match.">
-                <Input aria-label="Smallest score" value={filters.minScore} maxLength={4} inputMode="numeric" onChange={(e) => setFilter("minScore", e.target.value)} />
+                <NumberInput aria-label="Smallest score" value={filters.minScore} maxLength={4} onChange={(e) => setFilter("minScore", e.target.value)} min={0} max={100} step={5} choices={numberChoices([50,70,80,90], "", "Any score")} />
               </Field>
               <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 12px 6px 0" }}>
                 <Switch label="Post-quantum signed only" checked={filters.pqOnly} onChange={(v) => setFilter("pqOnly", v)} />

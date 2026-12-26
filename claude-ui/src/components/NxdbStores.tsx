@@ -38,6 +38,8 @@ import {
 } from "../lib/nxdb";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch, TextArea } from "./ui";
+import { NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 import { PathPicker } from "./PathPicker";
 
 interface StoreRow extends StoreEntry {
@@ -292,7 +294,7 @@ export function NxdbStores({ models }: { models: LocalModel[] }) {
       <h4>Context budget</h4>
       <div className="row" style={{ gap: 8, alignItems: "end" }}>
         <Field label="Tokens per chat turn" htmlFor="nxdb-budget" hint="64-8,192; more context costs more prompt time">
-          <Input id="nxdb-budget" style={{ width: 120 }} value={budget} onChange={(e) => setBudget(e.target.value)} />
+          <NumberInput id="nxdb-budget" style={{ width: 120 }} value={budget} onChange={(e) => setBudget(e.target.value)} min={64} step={128} choices={numberChoices([256,512,1024,2048,4096], "tokens")} />
         </Field>
         <Button size="sm" disabled={busy} onClick={() => void saveBudget()}>Save budget</Button>
       </div>

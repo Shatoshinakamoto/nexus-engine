@@ -8,6 +8,8 @@
  * Inputs: proxy `/nexus/tools` (step picker), `POST /nexus/workflows/execute`; the encrypted vault slot "workflows".
  *          Macros (fourth mode CAP-320, shared/macros.ts): tool calls recorded in Tools become a sealed,
  *          parameterized nxmacro/1 DAG shown as a graph with a parameter form and a one-click Run.
+ *          A saved workflow or template also runs as a small form that asks only for the marked arguments (UIX-24,
+ *          lib/workflowForm.ts).
  *          Job records (workflow-v1, lib/workflowV1.ts): jobs that the proxy stores and that the person's own worker
  *          programs carry out; read, approve a task, record a verdict, cancel.
  * Security:
@@ -26,6 +28,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
+import { MyAgents } from "../components/MyAgents";
+import { ScheduledTasks } from "../components/ScheduledTasks";
+import { SchemaForm } from "../components/SchemaForm";
+import { WorkflowRunForm } from "../components/WorkflowRunForm";
+import { MAX_INPUTS, answerKey, askable, cleanInputs, moveInputs, type WorkflowInput } from "../lib/workflowForm";
+import { parseArgs } from "../lib/schemaForm";
+import { ComboInput, NumberInput } from "../components/pickers";
+import { useSessions } from "../lib/suggestions";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { newId, toast, useAsync } from "../lib/store";
 import { formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
@@ -37,13 +47,19 @@ import { cardFor, executeOutcome, unwrapExecuteResult } from "../shared/tool-car
 import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
 import { approvalBody, canApprove, cancelBody, readTasks, verdictBody, type WorkflowTask } from "../lib/workflowV1";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
+import { useTab } from "../lib/places";
 
-/** Tools built into the proxy's packer; they work without any MCP server (crates/nexus-packer). */
+const words = (description: string) => ({ type: "string", description });
+
+/**
+ * Tools built into the proxy's packer; they work without any MCP server (crates/nexus-packer). `schema` describes the
+ * arguments for the step's form and follows `builtin_virtual_tools_schema` in that crate.
+ */
 export const VIRTUAL_TOOLS = [
-  { id: "virtual:capability.find", level: "readonly", purpose: "Find registered tools that match a description", example: { description: "read and summarise a config file" } },
-  { id: "virtual:memory.recall", level: "readonly", purpose: "Recall this session's memories within a token budget", example: { query: "project decisions", budget_tokens: 256 } },
-  { id: "virtual:artifact.query", level: "readonly", purpose: "Read part of an Airlock artifact (lines:1-40, jsonpath:$.key, section:Title, regex:pattern)", example: { artifact_id: "", query: "lines:1-40" } },
-  { id: "virtual:task.update", level: "write", purpose: "Set the status of a task-graph subgoal", example: { subgoal_id: "", status: "completed" } },
+  { id: "virtual:capability.find", level: "readonly", purpose: "Find registered tools that match a description", example: { description: "read and summarise a config file" }, schema: { type: "object", required: ["description"], properties: { description: words("What the tool should be able to do"), top_k: { type: "integer", minimum: 1, description: "How many tools to offer (5 when empty)" } } } },
+  { id: "virtual:memory.recall", level: "readonly", purpose: "Recall this session's memories within a token budget", example: { query: "project decisions", budget_tokens: 256 }, schema: { type: "object", required: ["query"], properties: { query: words("What to look for"), budget_tokens: { type: "integer", minimum: 1, description: "How much of the prompt the memories may fill" } } } },
+  { id: "virtual:artifact.query", level: "readonly", purpose: "Read part of an Airlock artifact (lines:1-40, jsonpath:$.key, section:Title, regex:pattern)", example: { artifact_id: "", query: "lines:1-40" }, schema: { type: "object", required: ["artifact_id", "query"], properties: { artifact_id: words("The id shown in Memory › Airlock"), query: words("lines:1-40, jsonpath:$.key, section:Title or regex:pattern") } } },
+  { id: "virtual:task.update", level: "write", purpose: "Set the status of a task-graph subgoal", example: { subgoal_id: "", status: "completed", distilled_summary: "", provenance_id: "" }, schema: { type: "object", required: ["subgoal_id", "status", "distilled_summary"], properties: { subgoal_id: words("The id shown in Memory › Task graph"), status: { type: "string", enum: ["active", "completed", "pruned", "failed"] }, distilled_summary: words("What came out of it, in a sentence or two"), provenance_id: words("The memory or artifact that proves it; needed when the status is completed") } } },
 ] as const;
 
 const MAX_STEPS = 32;
@@ -71,6 +87,8 @@ export interface SavedWorkflow {
   name: string;
   sessionId: string;
   steps: { tool_name: string; args: Record<string, unknown> }[];
+  /** Arguments asked for on every run (UIX-24); older saves have none. */
+  inputs?: WorkflowInput[];
   updatedAt: number;
 }
 
@@ -117,12 +135,16 @@ interface WorkflowsVault {
   sandboxedRuns?: boolean;
 }
 
-const TEMPLATES: { name: string; description: string; needs?: string; steps: { tool_name: string; args: Record<string, unknown> }[] }[] = [
-  { name: "Find the right tools", description: "Ask the router which registered tools fit a task. Read only.", steps: [{ tool_name: "virtual:capability.find", args: { description: "read and summarise a config file" } }] },
-  { name: "Recall what we decided", description: "Pull decisions and facts from this session's memory. Read only.", steps: [{ tool_name: "virtual:memory.recall", args: { query: "decision", budget_tokens: 512 } }] },
+const TEMPLATES: { name: string; description: string; needs?: string; inputs: WorkflowInput[]; steps: { tool_name: string; args: Record<string, unknown> }[] }[] = [
+  { name: "Find the right tools", description: "Ask the router which registered tools fit a task. Read only.", inputs: [{ step: 0, arg: "description", label: "What do you want to do?" }], steps: [{ tool_name: "virtual:capability.find", args: { description: "read and summarise a config file" } }] },
+  { name: "Recall what we decided", description: "Pull decisions and facts from this session's memory. Read only.", inputs: [{ step: 0, arg: "query", label: "What are you looking for?" }], steps: [{ tool_name: "virtual:memory.recall", args: { query: "decision", budget_tokens: 512 } }] },
   {
     name: "Tools, then context",
     description: "Find tools for a task, then recall related memories, in one run.",
+    inputs: [
+      { step: 0, arg: "description", label: "What do you want to do?" },
+      { step: 1, arg: "query", label: "Which memories would help?" },
+    ],
     steps: [
       { tool_name: "virtual:capability.find", args: { description: "check repository status" } },
       { tool_name: "virtual:memory.recall", args: { query: "repository", budget_tokens: 256 } },
@@ -132,6 +154,10 @@ const TEMPLATES: { name: string; description: string; needs?: string; steps: { t
     name: "Read a file, then check git",
     description: "Reads README.md and shows the working tree status.",
     needs: "Needs the filesystem and git toolkits",
+    inputs: [
+      { step: 0, arg: "path", label: "File to read" },
+      { step: 1, arg: "repo_path", label: "Project folder" },
+    ],
     steps: [
       { tool_name: "filesystem:read_file", args: { path: "README.md" } },
       { tool_name: "git:git_status", args: { repo_path: "." } },
@@ -153,6 +179,10 @@ export function toolLevel(tool: string, cards: readonly { id: string; side_effec
   const level = cards.find((c) => c.id === tool)?.side_effect_level;
   return level === "readonly" || level === "write" ? level : "destructive";
 }
+
+/** The arguments a tool describes: from the built-in list, from a registered tool, or `null` when nobody describes them. */
+const schemaFor = (tool: string, cards: readonly ToolCardLite[]): unknown =>
+  VIRTUAL_TOOLS.find((t) => t.id === tool)?.schema ?? cards.find((c) => c.id === tool)?.full_schema_json ?? null;
 
 /** Parses the draft into proxy steps, or returns the first problem in plain words. */
 export function buildSteps(draft: readonly { tool: string; args: string }[]): { ok: true; steps: { tool_name: string; args: Record<string, unknown> }[] } | { ok: false; error: string } {
@@ -246,6 +276,8 @@ function StepEditor({
   index,
   count,
   cards,
+  inputs,
+  onInputs,
   onChange,
   onMove,
   onRemove,
@@ -254,6 +286,9 @@ function StepEditor({
   index: number;
   count: number;
   cards: ToolCardLite[];
+  /** Every "ask each time" mark of the workflow; this editor changes those of its own step. */
+  inputs: readonly WorkflowInput[];
+  onInputs: (next: WorkflowInput[]) => void;
   onChange: (s: DraftStep) => void;
   onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
@@ -266,6 +301,7 @@ function StepEditor({
     ...cards.map((c) => ({ value: c.id, label: c.id })),
     ...(step.tool && !known ? [{ value: step.tool, label: `${step.tool} (not registered)` }] : []),
   ];
+  const schema = schemaFor(step.tool, cards);
   const purpose = VIRTUAL_TOOLS.find((t) => t.id === step.tool)?.purpose ?? cards.find((c) => c.id === step.tool)?.one_line_purpose;
   return (
     <div className="card flat step-card">
@@ -291,8 +327,51 @@ function StepEditor({
         <Button size="sm" variant="ghost" icon="trash" label={`Remove step ${index + 1}`} onClick={onRemove} />
       </div>
       {purpose ? <div className="small muted">{purpose}</div> : null}
-      <TextArea aria-label={`Arguments for step ${index + 1} (JSON)`} className="mono" rows={4} value={step.args} spellCheck={false} onChange={(e) => onChange({ ...step, args: e.target.value })} />
+      {step.tool ? <SchemaForm key={step.tool} label={`Arguments for step ${index + 1}`} schema={schema} value={step.args} onChange={(args) => onChange({ ...step, args })} /> : null}
+      {step.tool ? <AskEachTime step={step} index={index} schema={schema} inputs={inputs} onInputs={onInputs} /> : null}
     </div>
+  );
+}
+
+/** Which arguments of a step the small run form asks for, and in what words. Folded, because most people leave it. */
+function AskEachTime({ step, index, schema, inputs, onInputs }: { step: DraftStep; index: number; schema: unknown; inputs: readonly WorkflowInput[]; onInputs: (next: WorkflowInput[]) => void }) {
+  const args = parseArgs(step.args);
+  const names = typeof args === "string" ? [] : askable(schema, args);
+  const mine = inputs.filter((i) => i.step === index);
+  if (names.length === 0) return null;
+  return (
+    <details open={mine.length > 0 || undefined}>
+      <summary className="small">{mine.length > 0 ? `Ask each time (${mine.length})` : "Ask each time"}</summary>
+      <div className="stack" style={{ gap: 6, marginTop: 8 }}>
+        <span className="small muted">Ticked boxes are asked for when the saved workflow runs as a form. The rest keeps the values above.</span>
+        {names.map(({ arg, label }) => {
+          const mark = mine.find((i) => i.arg === arg);
+          return (
+            <div key={arg} className="row">
+              <label className="row" style={{ gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={mark !== undefined}
+                  disabled={!mark && inputs.length >= MAX_INPUTS}
+                  onChange={(e) => onInputs(e.target.checked ? [...inputs, { step: index, arg }] : inputs.filter((i) => answerKey(i) !== answerKey({ step: index, arg })))}
+                />
+                {label}
+              </label>
+              {mark ? (
+                <Input
+                  aria-label={`Question for ${label} in step ${index + 1}`}
+                  placeholder={label}
+                  maxLength={80}
+                  value={mark.label ?? ""}
+                  onChange={(e) => onInputs(inputs.map((i) => (i === mark ? { ...i, label: e.target.value || undefined } : i)))}
+                  style={{ flex: 1, minWidth: 160 }}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
@@ -382,20 +461,32 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
   const tools = useAsync(() => asLoad(bridge.proxy.call<{ count: number; tools: ToolCardLite[] }>("toolsList")), []);
   const cards = tools.data?.tools ?? [];
   const [name, setName] = useState(initial?.name ?? "Untitled workflow");
+  const sessions = useSessions();
   const [sessionId, setSessionId] = useState(initial?.sessionId ?? "desktop");
   const [steps, setSteps] = useState<DraftStep[]>(() =>
     initial ? initial.steps.map((s) => ({ key: newId("st"), tool: s.tool_name, args: JSON.stringify(s.args, null, 2) })) : [{ key: newId("st"), tool: "virtual:capability.find", args: JSON.stringify(VIRTUAL_TOOLS[0].example, null, 2) }],
   );
+  const [inputs, setInputs] = useState<WorkflowInput[]>(() => cleanInputs(initial?.inputs, initial?.steps.length ?? 0));
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<RunRecord | null>(null);
   const check = useMemo(() => buildSteps(steps), [steps]);
   const risky = check.ok ? check.steps.filter((s) => toolLevel(s.tool_name, cards) !== "readonly").length : 0;
 
-  const update = (i: number, s: DraftStep) => setSteps(steps.map((x, j) => (j === i ? s : x)));
+  const update = (i: number, s: DraftStep) => {
+    // Another tool has other arguments, so the marks of the old one go.
+    if (s.tool !== steps[i].tool) setInputs(inputs.filter((x) => x.step !== i));
+    setSteps(steps.map((x, j) => (j === i ? s : x)));
+  };
   const move = (i: number, dir: -1 | 1) => {
     const next = [...steps];
     const [s] = next.splice(i, 1);
     next.splice(i + dir, 0, s);
+    setInputs(moveInputs(inputs, steps.map((x) => next.indexOf(x))));
+    setSteps(next);
+  };
+  const remove = (i: number) => {
+    const next = steps.filter((_, j) => j !== i);
+    setInputs(moveInputs(inputs, steps.map((x) => next.indexOf(x))));
     setSteps(next);
   };
 
@@ -418,7 +509,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
     if (!check.ok) return toast("danger", "Check the workflow", check.error);
     const trimmed = name.trim().slice(0, 80) || "Untitled workflow";
     const existing = store.items.find((w) => w.name === trimmed);
-    const item: SavedWorkflow = { id: existing?.id ?? newId("wf"), name: trimmed, sessionId, steps: check.steps, updatedAt: Date.now() };
+    const item: SavedWorkflow = { id: existing?.id ?? newId("wf"), name: trimmed, sessionId, steps: check.steps, inputs: cleanInputs(inputs, check.steps.length), updatedAt: Date.now() };
     save({ ...store, items: [item, ...store.items.filter((w) => w.id !== item.id)].slice(0, MAX_SAVED) });
     toast("ok", `Saved “${trimmed}”`);
   };
@@ -427,7 +518,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
     <div className="grid cols-2" style={{ alignItems: "start" }}>
       <Card
         title="Steps"
-        subtitle="Each step runs one tool with JSON arguments, in order. A step that fails or needs a grant stops the run."
+        subtitle="Each step runs one tool, in order. A step that fails or needs a grant stops the run."
         actions={
           <Button size="sm" icon="plus" disabled={steps.length >= MAX_STEPS} onClick={() => setSteps([...steps, { key: newId("st"), tool: "", args: "{}" }])}>
             Add step
@@ -440,13 +531,13 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
               <Input aria-label="Workflow name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="Session" help="Memories, failures and the task graph are kept per session id. Letters, digits, . : _ -">
-              <Input aria-label="Session id" value={sessionId} maxLength={128} onChange={(e) => setSessionId(e.target.value)} />
+              <ComboInput aria-label="Session id" value={sessionId} maxLength={128} onChange={(e) => setSessionId(e.target.value)} choices={sessions} />
             </Field>
           </div>
           {tools.loading && !tools.data ? <Skeleton lines={2} /> : null}
           {tools.error && !tools.data ? <Callout tone="info">Registered tools could not be loaded ({tools.error}). Built-in tools still work.</Callout> : null}
           {steps.map((s, i) => (
-            <StepEditor key={s.key} step={s} index={i} count={steps.length} cards={cards} onChange={(n) => update(i, n)} onMove={(d) => move(i, d)} onRemove={() => setSteps(steps.filter((_, j) => j !== i))} />
+            <StepEditor key={s.key} step={s} index={i} count={steps.length} cards={cards} inputs={inputs} onInputs={setInputs} onChange={(n) => update(i, n)} onMove={(d) => move(i, d)} onRemove={() => remove(i)} />
           ))}
           {steps.length === 0 ? <EmptyState icon="flow" title="No steps yet">Add a step, or start from a template.</EmptyState> : null}
           {!check.ok && steps.length > 0 ? <div className="small" style={{ color: "var(--danger)" }}>{check.error}</div> : null}
@@ -468,7 +559,43 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
   );
 }
 
-function SavedList({ onLoad, store, save }: { onLoad: (w: SavedWorkflow) => void } & WorkflowStore) {
+/** A saved workflow or template as a small form, with its result (UIX-24). */
+function RunForm({ workflow, onRun, onEdit, onClose }: { workflow: SavedWorkflow; onRun: (r: RunRecord) => void; onEdit: () => void; onClose: () => void }) {
+  const bridge = useBridge();
+  const tools = useAsync(() => asLoad(bridge.proxy.call<{ count: number; tools: ToolCardLite[] }>("toolsList")), []);
+  const cards = tools.data?.tools;
+  const schemaOf = useMemo(() => (tool: string) => schemaFor(tool, cards ?? []), [cards]);
+  const inputs = useMemo(() => cleanInputs(workflow.inputs, workflow.steps.length), [workflow]);
+  const [last, setLast] = useState<RunRecord | null>(null);
+  const run = async (filled: SavedWorkflow["steps"]) => {
+    // SECURITY: the same limits as a run from the builder (count, sizes, tool names), because answers can be long (CWE-400).
+    const check = buildSteps(filled.map((s) => ({ tool: s.tool_name, args: JSON.stringify(s.args) })));
+    if (!check.ok) return toast("danger", "Check your answers", check.error);
+    const r = await executeWorkflow(bridge, workflow.name, SESSION_PATTERN.test(workflow.sessionId) ? workflow.sessionId : "desktop", check.steps);
+    if (!r.ok) return r.declined ? toast("info", "Cancelled", "You declined the confirmation.") : toast("danger", "The workflow did not run", r.error);
+    setLast(r.record);
+    onRun(r.record);
+  };
+  // Boxes depend on the tools' descriptions; waiting keeps them from changing kind under the person's hands.
+  if (tools.loading && !tools.data) return <Card title={`Run “${workflow.name}”`}><Skeleton lines={3} /></Card>;
+  return (
+    <div className="stack">
+      <WorkflowRunForm
+        name={workflow.name}
+        steps={workflow.steps}
+        inputs={inputs}
+        schemaOf={schemaOf}
+        changes={workflow.steps.filter((s) => toolLevel(s.tool_name, cards ?? []) !== "readonly").length}
+        run={run}
+        onEdit={onEdit}
+        onClose={onClose}
+      />
+      {last ? <Card title="Result"><RunResult run={last} /></Card> : null}
+    </div>
+  );
+}
+
+function SavedList({ onLoad, onForm, store, save }: { onLoad: (w: SavedWorkflow) => void; onForm: (w: SavedWorkflow) => void } & WorkflowStore) {
   if (store.items.length === 0) return <Card><EmptyState icon="flow" title="No saved workflows">Build one and press Save. Saved workflows are stored encrypted on this computer.</EmptyState></Card>;
   return (
     <Card title="Saved workflows" subtitle={`${store.items.length} saved on this computer`}>
@@ -478,8 +605,11 @@ function SavedList({ onLoad, store, save }: { onLoad: (w: SavedWorkflow) => void
             <span style={{ flex: 1, minWidth: 0 }}>
               <strong>{w.name}</strong> <span className="small muted">· {w.steps.length} steps · session {w.sessionId} · {fmtRelative(w.updatedAt)}</span>
             </span>
-            <Button size="sm" onClick={() => onLoad(w)}>
-              Open
+            <Button size="sm" variant="primary" icon="play" aria-label={`Run ${w.name}`} onClick={() => onForm(w)}>
+              Run…
+            </Button>
+            <Button size="sm" aria-label={`Edit ${w.name}`} onClick={() => onLoad(w)}>
+              Edit
             </Button>
             <Button size="sm" variant="ghost" icon="trash" label={`Delete ${w.name}`} onClick={() => save({ ...store, items: store.items.filter((x) => x.id !== w.id) })} />
           </li>
@@ -588,7 +718,7 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
                 <div className="row" key={i} role="group" aria-label={`Check ${i + 1}`}>
                   <Select aria-label={`Check ${i + 1} kind`} value={c.kind} onChange={(e) => setCheck(i, { kind: e.target.value as CheckKind, step: e.target.value === "stepSucceeded" ? Math.max(1, c.step) : c.step })} options={CHECK_KINDS} />
                   {c.kind === "stepSucceeded" || c.kind === "contains" || c.kind === "notContains" ? (
-                    <Input aria-label={`Check ${i + 1} step (0 for any)`} type="number" min={c.kind === "stepSucceeded" ? 1 : 0} max={32} style={{ width: 80 }} value={c.step} onChange={(e) => setCheck(i, { step: Number(e.target.value) })} />
+                    <NumberInput aria-label={`Check ${i + 1} step (0 for any)`} type="number" min={c.kind === "stepSucceeded" ? 1 : 0} max={32} style={{ width: 80 }} value={c.step} onChange={(e) => setCheck(i, { step: Number(e.target.value) })} />
                   ) : null}
                   {c.kind === "contains" || c.kind === "notContains" ? (
                     <Input aria-label={`Check ${i + 1} text`} placeholder="plain text" maxLength={200} value={c.text} onChange={(e) => setCheck(i, { text: e.target.value })} />
@@ -991,7 +1121,7 @@ function WorkflowJobRecords() {
       <Card title="Verdict" subtitle="Somebody who did not work on the job says whether the result is right. A verdict on the whole job ends it.">
         <div className="grid cols-3">
           <Field label="Task ID (empty: the whole job)" htmlFor="wfr-verdict-task">
-            <Input id="wfr-verdict-task" value={verdictTask} maxLength={128} onChange={(e) => setVerdictTask(e.target.value)} />
+            <ComboInput id="wfr-verdict-task" choices={tasks.map((t) => ({ value: t.task_id, detail: `${t.kind}, ${t.status}` }))} value={verdictTask} maxLength={128} onChange={(e) => setVerdictTask(e.target.value)} />
           </Field>
           <Field label="SHA-256 of a file stored in the job" htmlFor="wfr-digest">
             <Input id="wfr-digest" value={evidence} maxLength={64} onChange={(e) => setEvidence(e.target.value)} />
@@ -1012,10 +1142,15 @@ function WorkflowJobRecords() {
 }
 
 export function WorkflowsView() {
-  const [tab, setTab] = useState<"build" | "v1" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("build");
+  const [tab, setTab] = useTab<"build" | "v1" | "saved" | "templates" | "scheduled" | "agents" | "missions" | "macros" | "loop" | "history">("workflows", "build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
+  // The own agent that the task form starts with (My agents › Give it a task).
+  const [doer, setDoer] = useState("");
   const { store, save } = useWorkflowStore();
+  // The small form of one saved workflow or template, shown above the list it was opened from.
+  const [form, setForm] = useState<SavedWorkflow | null>(null);
   const open = (wf: SavedWorkflow) => {
+    setForm(null);
     setLoaded({ key: newId("load"), wf });
     setTab("build");
   };
@@ -1039,15 +1174,27 @@ export function WorkflowsView() {
           { value: "v1", label: "Job records" },
           { value: "saved", label: "Saved", count: store.items.length },
           { value: "templates", label: "Templates", count: TEMPLATES.length },
+          { value: "scheduled", label: "Scheduled" },
+          { value: "agents", label: "My agents" },
           { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
           { value: "macros", label: "Macros", count: store.macros?.length ?? 0 },
           { value: "loop", label: "Loop Engineering" },
           { value: "history", label: "History", count: store.runs.length },
         ]}
       />
+      {form && (tab === "saved" || tab === "templates") ? <RunForm key={form.id} workflow={form} onRun={recordRun} onEdit={() => open(form)} onClose={() => setForm(null)} /> : null}
       {tab === "build" ? <Builder key={loaded.key} initial={loaded.wf} onRun={recordRun} store={store} save={save} /> : null}
+      {tab === "scheduled" ? <ScheduledTasks agent={doer} /> : null}
+      {tab === "agents" ? (
+        <MyAgents
+          onTask={(slug) => {
+            setDoer(slug);
+            setTab("scheduled");
+          }}
+        />
+      ) : null}
       {tab === "v1" ? <WorkflowJobRecords /> : null}
-      {tab === "saved" ? <SavedList onLoad={open} store={store} save={save} /> : null}
+      {tab === "saved" ? <SavedList onLoad={open} onForm={setForm} store={store} save={save} /> : null}
       {tab === "templates" ? (
         <div className="grid cols-3">
           {TEMPLATES.map((t) => (
@@ -1064,8 +1211,11 @@ export function WorkflowsView() {
                   ))}
                 </ul>
                 {t.needs ? <Badge tone="info">{t.needs}</Badge> : <Badge tone="ok">Works without MCP servers</Badge>}
-                <div>
-                  <Button size="sm" variant="primary" onClick={() => open({ id: newId("wf"), name: t.name, sessionId: "desktop", steps: t.steps, updatedAt: Date.now() })}>
+                <div className="row">
+                  <Button size="sm" variant="primary" icon="play" aria-label={`Run ${t.name}`} onClick={() => setForm({ id: newId("wf"), name: t.name, sessionId: "desktop", steps: t.steps, inputs: t.inputs, updatedAt: Date.now() })}>
+                    Run…
+                  </Button>
+                  <Button size="sm" onClick={() => open({ id: newId("wf"), name: t.name, sessionId: "desktop", steps: t.steps, inputs: t.inputs, updatedAt: Date.now() })}>
                     Use template
                   </Button>
                 </div>

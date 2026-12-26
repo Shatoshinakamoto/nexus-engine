@@ -33,6 +33,7 @@ import { navigate, toast, useApp } from "../lib/store";
 import DevelopRail from "../components/develop/DevelopRail";
 import { SubPanelHub } from "../components/SubPanelHub";
 import { ensureConversation } from "./developConversation";
+import { useTab } from "../lib/places";
 import { onBoardChanged } from "./developReplies";
 
 const DevelopThreads = lazy(() => import("../components/develop/DevelopThreads"));
@@ -93,7 +94,7 @@ export function DevelopView() {
   const [board, setBoard] = useState<DevBoard | null>(null);
   const [error, setError] = useState("");
   const [projectId, setProjectId] = useState<string>("");
-  const [section, setSection] = useState<DevSection>("chats");
+  const [section, setSection] = useTab<DevSection>("develop", "chats");
   const [selectedThread, setSelectedThread] = useState<string | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [gateway, setGateway] = useState(false);

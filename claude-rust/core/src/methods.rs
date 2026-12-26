@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 127] = [
+pub const BRIDGE_METHODS: [&str; 134] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -115,6 +115,15 @@ pub const BRIDGE_METHODS: [&str; 127] = [
     // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog, sandbox only), 2026-12-12.
     "usage.summary",
     "code.run",
+    // UIX-18: scheduled tasks (adding one asks in the native dialog).
+    "schedules.list",
+    "schedules.add",
+    "schedules.change",
+    "schedules.tick",
+    // UIX-18: the person's own agents (saving runs nothing).
+    "ownAgents.list",
+    "ownAgents.save",
+    "ownAgents.remove",
     // NTI-78: browser agent runs from the desktop (native dialogs for the start and every risky action).
     "browse.start",
     "browse.status",
@@ -241,7 +250,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 195] = [
+pub const RUNTIME_ACTIONS: [&str; 212] = [
     "health",
     "models",
     "safeguardsGet",
@@ -428,6 +437,25 @@ pub const RUNTIME_ACTIONS: [&str; 195] = [
     "tasksList",
     "taskGet",
     "taskCancel",
+    // UIX-13..15: what pictures can be made here, the gallery of finished work, and the background jobs.
+    "imageOptions",
+    "galleryList",
+    "galleryItem",
+    "galleryVerify",
+    "trainingRows",
+    "trainingRowsRemove",
+    "trainingFileCheck",
+    "galleryRemove",
+    // UIX-14, UIX-23, UIX-17: consent records, text from a picture, memory for models.
+    "mediaConsents",
+    "mediaConsentAdd",
+    "mediaConsentRevoke",
+    "ocrRead",
+    "memoryState",
+    "memoryLimitSet",
+    "jobsList",
+    "jobCancel",
+    "jobResume",
     // Network training and adapter generations (NT-09): inbox status, per-model switch, generations list and changes.
     "networkTrainingGet",
     "networkTrainingSet",
@@ -492,7 +520,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 79] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -592,10 +620,23 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
     "uaclPolicySet",
     "privacyBrokerDraft",
     "staffBotAction",
+    // UIX-15: deleting a picture, sound or text cannot be undone.
+    "galleryRemove",
+    // UIX-16: removed training rows cannot be brought back.
+    "trainingRowsRemove",
+    // UIX-14: a consent record opens work with a picture of a person; revoking one locks away what was made with it.
+    "mediaConsentAdd",
+    "mediaConsentRevoke",
 ];
 
 /// Named slots of the encrypted vault.
-pub const VAULT_NAMES: [&str; 4] = ["conversations", "ledger", "workflows", "prompts"];
+pub const VAULT_NAMES: [&str; 5] = [
+    "conversations",
+    "ledger",
+    "workflows",
+    "prompts",
+    "projects",
+];
 
 /// Largest value one vault slot holds (bytes of JSON text).
 pub const MAX_VAULT_BYTES: usize = 8 * 1024 * 1024;

@@ -15,6 +15,7 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, TextArea } from "./ui";
+import { ComboInput } from "./pickers";
 import { validateConfig, SECRET_ENV_NAME } from "../shared/config";
 import { redact } from "../shared/redact";
 import { useBridge } from "../lib/bridge-context";
@@ -196,7 +197,7 @@ export function McpStudioCard() {
           </div>
           <div className="grid cols-2">
             <Field label="Command" htmlFor="mcp-build-cmd">
-              <Input id="mcp-build-cmd" value={command} spellCheck={false} onChange={(e) => setCommand(e.target.value)} />
+              <ComboInput id="mcp-build-cmd" value={command} spellCheck={false} onChange={(e) => setCommand(e.target.value)} choices={["npx", "uvx", "node", "python", "docker", "podman"]} />
             </Field>
             <Field label="Default tool risk" htmlFor="mcp-build-risk">
               <Select

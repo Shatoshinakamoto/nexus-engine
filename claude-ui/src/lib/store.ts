@@ -9,6 +9,7 @@
  *          (sidebar collapsed) and every access is wrapped in try/catch.
  */
 
+import type { ChatProject } from "./chatProjects";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
 import type { Receipt } from "../shared/stream";
@@ -57,6 +58,8 @@ export interface ChatTurn extends ChatMessage {
   headers?: Record<string, string>;
   stats?: { promptTokens: number | null; completionTokens: number | null; totalMs: number | null } | null;
   error?: string | null;
+  /** UIX-22: when the person changed this answer by hand; the text is then theirs as well as the model's. */
+  editedAt?: number;
   streaming?: boolean;
   /** MPI-12: set while a streaming reply accepts added messages, and how it applies them. */
   injectMode?: "native" | "restart" | null;
@@ -84,6 +87,8 @@ export interface Conversation {
   updatedAt: number;
   pinned: boolean;
   turns: ChatTurn[];
+  /** UIX-19: the chat project it belongs to (lib/chatProjects.ts). */
+  projectId?: string;
 }
 
 export interface LedgerDay {
@@ -111,6 +116,9 @@ export interface AppState {
   pulls: Record<string, PullProgress>;
   conversations: Conversation[];
   activeConversation: string | null;
+  /** UIX-19: chat projects, and the one whose chats the list shows (null: all chats). */
+  projects: ChatProject[];
+  activeProject: string | null;
   ledger: LedgerDay[];
   paletteOpen: boolean;
   shortcutsOpen: boolean;
@@ -120,6 +128,8 @@ export interface AppState {
   pendingLink: string | null;
   /** NTI-125: a Connection a Discover Cloud row asked to prefill; the Connections page reads it once. */
   pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
+  /** UIX-10: tabs `goTo` asked for, by group; the screen that shows a group takes its entry once (lib/places.ts). */
+  wantedTabs: Readonly<Record<string, string>>;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
   routeQuery: string | null;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
@@ -156,6 +166,8 @@ let state: AppState = {
   pulls: {},
   conversations: [],
   activeConversation: null,
+  projects: [],
+  activeProject: null,
   ledger: [],
   paletteOpen: false,
   shortcutsOpen: false,
@@ -164,6 +176,7 @@ let state: AppState = {
   pendingLink: null,
   pendingConnection: null,
   routeQuery: null,
+  wantedTabs: {},
   setupOpen: false,
   offlineRev: 0,
 };

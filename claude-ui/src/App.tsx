@@ -9,8 +9,10 @@
  */
 
 import { Suspense, lazy, useCallback, useEffect, useState, type ComponentType } from "react";
+import { useScheduleClock } from "./lib/scheduleClock";
 import { useBridge } from "./lib/bridge-context";
 import { handleChatEvent, newConversation } from "./lib/chat";
+import { readProjects } from "./lib/chatProjects";
 import { getState, navigate, pushAudit, pushLog, setApprovals, setState, toast, upsertService, useApp, type Conversation, type LedgerDay, type ViewId } from "./lib/store";
 import { CommandPalette } from "./layout/CommandPalette";
 import { NAV } from "./layout/nav";
@@ -104,6 +106,7 @@ export function App() {
   const setupDone = useApp((s) => s.config?.setupDone);
   const setupOpen = useApp((s) => s.setupOpen);
   useTheme();
+  useScheduleClock();
 
   useEffect(() => {
     const off = bridge.events.on((e) => {
@@ -146,13 +149,14 @@ export function App() {
       }
     });
     void (async () => {
-      const [config, services, audit, conversations, ledger, approvals] = await Promise.all([
+      const [config, services, audit, conversations, ledger, approvals, projects] = await Promise.all([
         bridge.config.get(),
         bridge.services.list(),
         bridge.audit.list(200),
         bridge.vault.read<Conversation[]>("conversations"),
         bridge.vault.read<LedgerDay[]>("ledger"),
         bridge.approvals.pending(),
+        bridge.vault.read("projects"),
       ]);
       // A confirmation that started before the window loaded is still listed; later changes arrive as events.
       setApprovals(approvals);
@@ -162,6 +166,7 @@ export function App() {
         services,
         audit,
         conversations: convs,
+        projects: readProjects(projects.ok ? projects.value : null),
         activeConversation: convs[0]?.id ?? null,
         ledger: ledger.ok && Array.isArray(ledger.value) ? ledger.value : [],
         vaultAvailable: conversations.ok,

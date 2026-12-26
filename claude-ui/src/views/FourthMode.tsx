@@ -6,7 +6,9 @@
  */
 import { useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
-import { Badge, Button, Callout, Card, Field, Input, Page, Select, Skeleton, Stat, Switch, fmtNumber } from "../components/ui";
+import { Badge, Button, Callout, Card, Field, Page, Select, Skeleton, Stat, Switch, fmtNumber } from "../components/ui";
+import { NumberInput } from "../components/pickers";
+import { memoryMib, numberChoices } from "../lib/pickers";
 import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import type { GovernorConfig } from "./Runtime";
 
@@ -127,19 +129,19 @@ export function FourthModeView() {
         </Field>
         <div className="grid cols-3">
           <Field label="Total model size (B)" htmlFor="fm-total">
-            <Input id="fm-total" type="number" min={0.1} value={cfg.total_model_b} onChange={(e) => patch({ total_model_b: num(e.target.value, 0.1) })} />
+            <NumberInput id="fm-total" type="number" min={0.1} value={cfg.total_model_b} onChange={(e) => patch({ total_model_b: num(e.target.value, 0.1) })} choices={numberChoices([7,14,30,70,120,405], "B")} />
           </Field>
           <Field label="Slice size (B)" htmlFor="fm-slice">
-            <Input id="fm-slice" type="number" min={0.1} step={0.1} value={cfg.base_slice_size_b} onChange={(e) => patch({ base_slice_size_b: num(e.target.value, 0.1) })} />
+            <NumberInput id="fm-slice" type="number" min={0.1} step={0.1} value={cfg.base_slice_size_b} onChange={(e) => patch({ base_slice_size_b: num(e.target.value, 0.1) })} choices={numberChoices([0.5,1,2,4], "B")} />
           </Field>
           <Field label="Slices at once (M)" htmlFor="fm-m">
-            <Input id="fm-m" type="number" min={1} max={64} value={cfg.base_concurrency_m} onChange={(e) => patch({ base_concurrency_m: Math.min(64, num(e.target.value, 1)) })} />
+            <NumberInput id="fm-m" type="number" min={1} max={64} value={cfg.base_concurrency_m} onChange={(e) => patch({ base_concurrency_m: Math.min(64, num(e.target.value, 1)) })} choices={numberChoices([1,2,4,8,16])} />
           </Field>
           <Field label="Core trunk (B)" htmlFor="fm-trunk">
-            <Input id="fm-trunk" type="number" min={0} value={cfg.core_trunk_b} onChange={(e) => patch({ core_trunk_b: num(e.target.value, 0) })} />
+            <NumberInput id="fm-trunk" type="number" min={0} value={cfg.core_trunk_b} onChange={(e) => patch({ core_trunk_b: num(e.target.value, 0) })} />
           </Field>
           <Field label="RAM budget (MB)" htmlFor="fm-ram">
-            <Input id="fm-ram" type="number" min={1} value={cfg.target_ram_mb} onChange={(e) => patch({ target_ram_mb: num(e.target.value, 1) })} />
+            <NumberInput id="fm-ram" type="number" min={1} value={cfg.target_ram_mb} onChange={(e) => patch({ target_ram_mb: num(e.target.value, 1) })} step={1024} choices={memoryMib()} />
           </Field>
           <Field label="Slice policy" htmlFor="fm-policy">
             <Select id="fm-policy" value={cfg.preferred_policy} onChange={(e) => patch({ preferred_policy: e.target.value })} options={policies.map((p) => ({ value: p.id, label: p.label }))} />

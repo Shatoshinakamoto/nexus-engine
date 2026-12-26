@@ -318,6 +318,31 @@ pub fn quarantine_for_consent(
     Ok(moved)
 }
 
+/// Deletes one live output (its file, sidecar and record) for good. Returns the record of what was deleted.
+///
+/// Used by the desktop Gallery (`UIX-15`) after the person confirmed in the shell's native dialog.
+///
+/// SECURITY: the id is checked before it becomes a path (CWE-22); a folder that is a link is refused, so the delete
+/// cannot leave the outputs folder (CWE-59); a quarantined output is never deleted here, because it is the evidence of a
+/// revoked consent (`UNX-SEC-18`, NIST AU-9).
+pub fn remove_output(models_dir: &Path, id: &str) -> Result<OutputRecord, String> {
+    if !is_valid_output_id(id) {
+        return Err("output-id-invalid".into());
+    }
+    let dir = root(models_dir).join(id);
+    match fs::symlink_metadata(&dir) {
+        Ok(m) if m.is_dir() => {}
+        Ok(_) => return Err("output-folder-not-plain".into()),
+        Err(_) if root(models_dir).join(".quarantine").join(id).exists() => {
+            return Err("output-quarantined".into())
+        }
+        Err(_) => return Err("output-not-found".into()),
+    }
+    let record = read_record(&dir).ok_or_else(|| "output-not-found".to_string())?;
+    fs::remove_dir_all(&dir).map_err(|_| "output-delete-failed".to_string())?;
+    Ok(record)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -444,6 +469,55 @@ mod tests {
             read_output(&d, &r.id).unwrap_err(),
             "output-digest-mismatch"
         );
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn remove_deletes_one_live_output_and_refuses_everything_else() {
+        let d = dir("remove");
+        let put = |text: &str, consent: Option<&str>| {
+            store_output(
+                &d,
+                StoreArgs {
+                    media: "text",
+                    ext: "txt",
+                    payload: text.as_bytes().to_vec(),
+                    model: "m",
+                    model_sha256: "",
+                    backend: "test",
+                    consent_id: consent,
+                    provenance_on: false,
+                },
+            )
+            .unwrap()
+        };
+        let (a, b, q) = (put("a", None), put("b", None), put("q", Some("consent-x")));
+        quarantine_for_consent(&d, "consent-x", "2026-12-26").unwrap();
+        assert_eq!(remove_output(&d, &a.id).unwrap().id, a.id);
+        assert_eq!(remove_output(&d, &a.id).unwrap_err(), "output-not-found");
+        // SECURITY: the evidence of a revoked consent stays; path-like ids never reach the file system.
+        assert_eq!(remove_output(&d, &q.id).unwrap_err(), "output-quarantined");
+        for bad in [
+            "",
+            "..",
+            "out_../../etc",
+            ".quarantine",
+            "out_ABCDEF0123456789",
+        ] {
+            assert_eq!(remove_output(&d, bad).unwrap_err(), "output-id-invalid");
+        }
+        #[cfg(unix)]
+        {
+            let link = d.join(OUTPUT_DIR).join("out_0123456789abcdef");
+            std::os::unix::fs::symlink(d.join(OUTPUT_DIR).join(&b.id), &link).unwrap();
+            assert_eq!(
+                remove_output(&d, "out_0123456789abcdef").unwrap_err(),
+                "output-folder-not-plain"
+            );
+            // The refused link is still there and would be listed as a second copy of `b`.
+            fs::remove_file(&link).unwrap();
+        }
+        assert_eq!(list_outputs(&d).iter().filter(|r| r.id == b.id).count(), 1);
         let _ = fs::remove_dir_all(&d);
     }
 }

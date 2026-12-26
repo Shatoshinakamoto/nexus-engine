@@ -98,6 +98,13 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 | **bubblewrap** (containers project) | LGPL-2.0-or-later | Sandbox for local connectors on Linux, used from the system when installed; not bundled | <https://github.com/containers/bubblewrap> |
 | **9router** (decolua) | MIT | Which providers Browse providers features first (its API-key provider list) | <https://github.com/decolua/9router> |
 
+### Easy-to-use interfaces (ideas for the NEXUS Desktop screens, 2026-12-26)
+
+The plan (`docs/roadmap/EASY-USE-INTERFACE-PLAN.md`, section 2) names what was studied: Justin Hartman's
+[ui-ux-design-library](https://github.com/justinhartman/ui-ux-design-library), the W3C ARIA Authoring Practices, Nielsen Norman
+Group, ComfyUI App Mode, goose recipes, LM Studio, AnythingLLM, OpenCode, Antigravity and Canva. Ideas only: no code, text or
+pictures from them are included.
+
 ### Omasheet (ideas for `.nxs` sheets, 2026-12-21)
 
 [librasteve/omasheet](https://github.com/librasteve/omasheet) by Stephen Roe (MIT), a plain-text spreadsheet

@@ -15,7 +15,7 @@ npm run build                            # type check, then build into dist/
 npm run typecheck
 npm test
 npm run preview                          # serve dist/ on http://127.0.0.1:4173
-npm run ui-smoke [-- --out <folder>] [-- --shots]
+npm run ui-smoke [-- --out <folder>] [-- --shots] [-- --only <part>]
 npm run contrast
 ```
 
@@ -39,12 +39,13 @@ from other machines and never move to a surprise port. Node.js 22.5 or newer.
 
 ## UI smoke test
 
-`npm run build && node tests/ui-smoke.mjs [--out <folder>] [--shots]`
+`npm run build && node tests/ui-smoke.mjs [--out <folder>] [--shots] [--only <part>]`
 
 | Option | Type, default | What it does |
 |---|---|---|
 | `--out <folder>` | path; default a new temporary folder | Where `report.json` (and screenshots) go. |
 | `--shots` | flag, off | Also saves one screenshot per view and theme. |
+| `--only <part>` | `views-light`, `views-dark`, `flows-light` or `flows-dark`; default all four in turn | Runs one part on its own loopback port (4174 to 4177), so the four can run side by side in under a minute. Any other name stops with exit code 2. |
 
 The test starts `vite preview` on 127.0.0.1:4173 itself and stops it at the end. It opens every view (Home, Chat,
 Models, Tools, Workflows, Memory, Runtime, Activity, Help, Settings) in the light and dark themes, drives the main

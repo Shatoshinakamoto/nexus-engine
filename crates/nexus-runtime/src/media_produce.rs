@@ -875,6 +875,56 @@ mod tests {
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 
+    /// UIX-14 / UIX-15: the gallery lists the newest output first, shows one as base64, deletes it for good, keeps
+    /// quarantined ones, and the picture options answer on a computer without any picture model.
+    #[tokio::test]
+    async fn the_gallery_lists_shows_and_deletes_outputs_and_options_are_honest() {
+        let r = rig("gallery", false).await;
+        let mut ids = Vec::new();
+        for t in ["one", "two"] {
+            let b = t.as_bytes().to_vec();
+            let rec = finish_output(&r.state, "text", "txt", b, "m", "", "test", None)
+                .await
+                .unwrap();
+            ids.push(rec.id);
+        }
+        let (_, b) = r.get_json("/v1/nexus/gallery").await;
+        assert_eq!(b["total"], json!(2), "{b}");
+        assert_eq!(b["outputs"].as_array().unwrap().len(), 2);
+        let (code, b) = r.get_json(&format!("/v1/nexus/gallery/{}", ids[0])).await;
+        assert_eq!((code, &b["mime"]), (200, &json!("text/plain")), "{b}");
+        assert!(!b["base64"].as_str().unwrap().is_empty());
+        let (_, b) = r
+            .post("/v1/nexus/gallery/remove", json!({ "id": ids[0] }))
+            .await;
+        assert_eq!(b["removed"], json!(ids[0]), "{b}");
+        assert_eq!(r.get(&format!("/v1/nexus/gallery/{}", ids[0])).await, 404);
+        assert_eq!(r.get(&format!("/v1/nexus/gallery/{}", ids[1])).await, 200);
+        assert_eq!(r.get("/v1/nexus/gallery/..%2F..%2Fetc").await, 400);
+        let (code, _) = r
+            .post("/v1/nexus/gallery/remove", json!({ "id": "../x" }))
+            .await;
+        assert_eq!(code, 400);
+        // No model folder: every kind of picture is off and nothing is offered.
+        let (_, b) = r.get_json("/v1/nexus/image/options").await;
+        for m in ["turbo", "preview", "multistep", "instruct", "sdxl"] {
+            assert_eq!(b["models"][m], json!(false), "{b}");
+        }
+        assert_eq!(b["adapters"], json!([]));
+        let (code, b) = r
+            .post("/v1/nexus/tasks/image", json!({ "prompt": "a lighthouse" }))
+            .await;
+        assert_eq!(code, 503, "{b}");
+        let (code, _) = r
+            .post(
+                "/v1/nexus/tasks/image",
+                json!({ "prompt": "a", "task": "change" }),
+            )
+            .await;
+        assert_eq!(code, 400);
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
     #[tokio::test]
     async fn the_provenance_rule_off_stores_an_unmarked_output_and_says_so() {
         let r = rig("prov", false).await;

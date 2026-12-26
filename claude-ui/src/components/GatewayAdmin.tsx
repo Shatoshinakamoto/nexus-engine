@@ -19,7 +19,9 @@
 import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
+import { TurnOn } from "./TurnOn";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TableWrap } from "./ui";
+import { NumberInput } from "./pickers";
 
 interface AttachedNode {
   peer_id: string;
@@ -137,9 +139,8 @@ export function GatewayAdmin() {
   if (status.data?.configured !== true) {
     return (
       <Callout tone="info">
-        To run your gateway from here, start nexus-runtime by hand with --enable-p2p-control and NEXUS_P2P_GATEWAY_SETUP_DIR set to
-        the gateway's setup folder (deploy/volunteer after setup.sh --role gateway). The runtime that this app starts never gets
-        that variable.
+        To run your gateway from here, choose its setup folder (deploy/volunteer after setup.sh --role gateway) and turn on the
+        P2P-AI control routes in Services. <TurnOn />
       </Callout>
     );
   }
@@ -223,7 +224,7 @@ export function GatewayAdmin() {
               <Input id="gw-key-name" value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder="name or email" />
             </Field>
             <Field label="Monthly token cap" htmlFor="gw-key-cap" hint="Empty for the gateway's default.">
-              <Input id="gw-key-cap" value={keyCap} onChange={(e) => setKeyCap(e.target.value)} inputMode="numeric" />
+              <NumberInput id="gw-key-cap" value={keyCap} onChange={(e) => setKeyCap(e.target.value)} min={1} step={1} />
             </Field>
             <Field label="Lowest node trust for this key's prompts" htmlFor="gw-key-trust">
               <Select

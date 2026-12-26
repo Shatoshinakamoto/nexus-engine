@@ -156,10 +156,11 @@ export function persist(bridge: Bridge): void {
   }, 600);
 }
 
-export function newConversation(model: string): string {
+/** Opens an empty chat. @param projectId the chat project it belongs to (UIX-19). */
+export function newConversation(model: string, projectId?: string): string {
   const id = newId("conv");
   const now = Date.now();
-  const conv: Conversation = { id, title: "New chat", model, createdAt: now, updatedAt: now, pinned: false, turns: [] };
+  const conv: Conversation = { id, title: "New chat", model, createdAt: now, updatedAt: now, pinned: false, turns: [], ...(projectId ? { projectId } : {}) };
   setState((s) => ({ conversations: [conv, ...s.conversations], activeConversation: id, view: "chat" }));
   return id;
 }
@@ -226,12 +227,24 @@ export function appendDocumentAnswer(bridge: Bridge, convId: string, question: s
   persist(bridge);
 }
 
+/** What a message is sent with. `projectText` is the material of the chat's project (UIX-19, lib/chatProjects.ts). */
+export interface SendOptions {
+  temperature?: number;
+  top_p?: number;
+  systemPrompt?: string;
+  projectText?: string;
+  images?: string[];
+  thinkTokens?: number;
+  confidence?: boolean;
+  nxdbStore?: string;
+}
+
 /** Sends `text` in conversation `convId`; returns the stream id or null when the shell refused. */
 export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string } = {},
+  options: SendOptions = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -244,9 +257,11 @@ export async function sendMessage(
     updatedAt: Date.now(),
     turns: [...c.turns, userTurn, assistantTurn],
   }));
-  const sys = options.systemPrompt?.trim();
+  // One system message, because only the first one is kept when a long chat is shortened (lib/chat-history.ts). The
+  // project's caps (8,000 characters and 64 KiB) keep both parts below the shell's limit for one message (CWE-400).
+  const sys = [options.projectText?.trim(), options.systemPrompt?.trim().slice(0, 8000)].filter(Boolean).join("\n\n");
   const full: ChatMessage[] = [
-    ...(sys ? [{ role: "system" as const, content: sys.slice(0, 8000) }] : []),
+    ...(sys ? [{ role: "system" as const, content: sys }] : []),
     ...[...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content })),
   ];
   // SECURITY: the shell's message-count and size caps stay (CWE-400); a long chat sends its newest messages instead of
@@ -336,15 +351,18 @@ export async function sendRemote(
   return true;
 }
 
-/** Retries the last user message of a conversation (drops the failed assistant turn). */
-export async function retryLast(bridge: Bridge, convId: string): Promise<void> {
+/**
+ * Asks the last message of a conversation again (drops the answer).
+ * @param options the same as for a new message; without them the answer would ignore the system prompt and the project.
+ */
+export async function retryLast(bridge: Bridge, convId: string, options: SendOptions = {}): Promise<void> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return;
   const lastUser = [...conv.turns].reverse().find((t) => t.role === "user");
   if (!lastUser) return;
   const idx = conv.turns.lastIndexOf(lastUser);
   update(convId, (c) => ({ ...c, turns: c.turns.slice(0, idx) }));
-  await sendMessage(bridge, convId, lastUser.content);
+  await sendMessage(bridge, convId, lastUser.content, options);
 }
 
 export function activeStream(convId: string): string | null {
@@ -700,7 +718,7 @@ export function nxdbPickerOptions(c: NxdbChoices, model: string): { value: strin
 export function conversationMarkdown(c: Conversation): string {
   const lines = [`# ${c.title}`, "", `Model: ${c.model} · ${new Date(c.createdAt).toLocaleString()}`, ""];
   for (const t of c.turns) {
-    lines.push(`## ${t.role === "user" ? "You" : "Assistant"}`, "", t.content || (t.error ? `_Error: ${t.error}_` : ""), "");
+    lines.push(`## ${t.role === "user" ? "You" : t.editedAt ? "Assistant, changed by you" : "Assistant"}`, "", t.content || (t.error ? `_Error: ${t.error}_` : ""), "");
     if (t.receipt && t.receipt.originalTokens !== null) {
       lines.push(`> Context: ${t.receipt.originalTokens} → ${t.receipt.packedTokens} tokens`, "");
     }

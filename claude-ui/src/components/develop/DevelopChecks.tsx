@@ -13,6 +13,8 @@
 import { useState } from "react";
 import { useBridge } from "../../lib/bridge-context";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Select, fmtDuration, fmtRelative } from "../ui";
+import { ComboInput, FolderInput } from "../pickers";
+import { CHECK_COMMANDS } from "../../lib/pickers";
 import type { DevPanelProps } from "../../views/Develop";
 
 /** Splits a typed command into words with simple quotes (the shell side re-validates every word). */
@@ -41,7 +43,7 @@ export function WorkspacePicker({ props, value, onChange }: { props: DevPanelPro
         <Select aria-label="Project folder" value={value} onChange={(e) => onChange(e.target.value)} options={props.workspaces.map((w) => ({ value: w.id, label: w.name }))} />
       ) : (
         <>
-          <Input aria-label="Folder to attach" value={path} onChange={(e) => setPath(e.target.value)} placeholder="Full path of the project folder" style={{ minWidth: 260 }} />
+          <FolderInput aria-label="Folder to attach" value={path} onChange={setPath} placeholder="Full path of the project folder" style={{ minWidth: 260 }} />
           <Button size="sm" icon="folder" disabled={!path.trim()} onClick={() => void attach()}>
             Attach folder
           </Button>
@@ -143,7 +145,7 @@ export default function DevelopChecks(props: DevPanelProps) {
             <Input id="dev-check-name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="Unit tests" />
           </Field>
           <Field label="Command" htmlFor="dev-check-cmd" hint="Program and arguments; no shell is used unless you name one (bash, pwsh).">
-            <Input id="dev-check-cmd" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="cargo test --workspace" />
+            <ComboInput id="dev-check-cmd" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="cargo test --workspace" choices={CHECK_COMMANDS} />
           </Field>
           <Field label="Folder inside the project (optional)" htmlFor="dev-check-dir">
             <Input id="dev-check-dir" value={workdir} onChange={(e) => setWorkdir(e.target.value)} placeholder="claude-ui" />

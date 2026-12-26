@@ -362,11 +362,11 @@ pub async fn produce_image(
     Some(run(state, backend, req).await)
 }
 
-async fn run(
-    state: &Arc<RuntimeAppState>,
-    backend: Backend,
-    req: ImageRequest,
-) -> Result<ImageOut, (StatusCode, String)> {
+/// Everything that can be checked about a request before a model is loaded: whether the chosen backend can do what was
+/// asked and its limits. The routes and the desktop task call it, so both refuse the same way.
+///
+/// Security: refusals are fixed, named codes (CWE-209); nothing is dropped in silence (CWE-20, CWE-400).
+pub fn check_request(backend: &Backend, req: &ImageRequest) -> Result<(), (StatusCode, String)> {
     // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
     // SECURITY: a preview the backend cannot make is refused, never silently
     // turned into a full decode (CWE-20, honest refusal).
@@ -384,21 +384,13 @@ async fn run(
     if req.adapters.len() > crate::image_lora::MAX_ADAPTERS {
         return Err((StatusCode::BAD_REQUEST, "adapters-cap-hit".into()));
     }
-    // SECURITY: names are allow-listed and resolved inside <models>/image-adapters only; symlinks, missing files,
-    // oversize files and out-of-range weights are refused by name before any model work (CWE-22, CWE-59, CWE-20).
-    let adapters: Vec<crate::image_lora::Adapter> = req
-        .adapters
-        .iter()
-        .map(|(n, w)| crate::image_lora::resolve(&state.models_dir, n, *w))
-        .collect::<Result<_, _>>()
-        .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
-    let limits = match &backend {
+    let limits = match backend {
         Backend::Turbo(_) => {
             check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1))
         }
-        Backend::MultiStep(_) => check_limits_multistep(&req),
-        Backend::Sdxl(_) => check_limits_sdxl(&req),
-        Backend::Instruct(_) => check_limits_multistep(&req).or_else(|| {
+        Backend::MultiStep(_) => check_limits_multistep(req),
+        Backend::Sdxl(_) => check_limits_sdxl(req),
+        Backend::Instruct(_) => check_limits_multistep(req).or_else(|| {
             if req.init.is_none() {
                 Some("instruction-editing-needs-a-picture".into())
             } else if req
@@ -426,6 +418,23 @@ async fn run(
     if let Some(r) = limits {
         return Err((StatusCode::BAD_REQUEST, r));
     }
+    Ok(())
+}
+
+async fn run(
+    state: &Arc<RuntimeAppState>,
+    backend: Backend,
+    req: ImageRequest,
+) -> Result<ImageOut, (StatusCode, String)> {
+    check_request(&backend, &req)?;
+    // SECURITY: names are allow-listed and resolved inside <models>/image-adapters only; symlinks, missing files,
+    // oversize files and out-of-range weights are refused by name before any model work (CWE-22, CWE-59, CWE-20).
+    let adapters: Vec<crate::image_lora::Adapter> = req
+        .adapters
+        .iter()
+        .map(|(n, w)| crate::image_lora::resolve(&state.models_dir, n, *w))
+        .collect::<Result<_, _>>()
+        .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
     // Consent: an image from text needs none, but an offered id must be valid.
     if let Some(c) = req.consent_id.as_deref() {
         if state

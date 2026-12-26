@@ -38,6 +38,7 @@ pub mod describe_direct_load;
 pub mod describe_share;
 pub mod endpoints;
 pub mod errors;
+pub mod extras;
 pub mod foreground_yield;
 pub mod js;
 pub mod launch;
@@ -112,6 +113,8 @@ pub mod lean_check;
 pub mod challenge;
 // NTI-64: run one chat code block in the `nexus` sandbox after a yes (`nexus run-code`).
 pub mod code_runner;
+// UIX-18: the person's own agents (name, instructions, usual choices).
+pub mod own_agents;
 // NTI-63: scheduled agent tasks (`nexus schedule`), same approvals and budgets as a manual run.
 pub mod schedule;
 // NTI-20: token/cost ledger view over saved CLI sessions (`nexus usage`).
@@ -135,6 +138,7 @@ pub mod hub_shelf;
 pub mod external_ide;
 pub mod ide_choice;
 pub mod ide_program;
+pub mod hub_studio;
 pub mod keystore;
 pub mod mcp_client;
 pub mod mcp_link;

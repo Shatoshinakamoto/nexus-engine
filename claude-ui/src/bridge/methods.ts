@@ -115,6 +115,15 @@ export const BRIDGE_METHODS = [
   // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog first, sandbox only).
   "usage.summary",
   "code.run",
+  // UIX-18: scheduled tasks (adding one asks in the native dialog).
+  "schedules.list",
+  "schedules.add",
+  "schedules.change",
+  "schedules.tick",
+  // UIX-18: the person's own agents (saving runs nothing).
+  "ownAgents.list",
+  "ownAgents.save",
+  "ownAgents.remove",
   // NTI-78: browser agent runs (native dialogs for the start and every risky action).
   "browse.start",
   "browse.status",

@@ -20,7 +20,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DocsAction, DocsRoadmapRow, DocsView } from "../../bridge/docs-types";
 import { useBridge } from "../../lib/bridge-context";
 import { toast } from "../../lib/store";
-import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Input, Skeleton, Switch } from "../ui";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Skeleton, Switch } from "../ui";
+import { ComboInput, FolderInput } from "../pickers";
+import { GIT_BASES } from "../../lib/pickers";
 import type { DevPanelProps } from "../../views/Develop";
 
 const STATE_TONE = { done: "ok", partial: "warn", open: "info", deferred: "neutral", unmarked: "neutral" } as const;
@@ -103,7 +105,7 @@ export default function DevelopDocs(props: DevPanelProps) {
         title="Attach the project's folder"
         action={
           <div className="row">
-            <Input aria-label="Folder path" value={attachPath} maxLength={4096} onChange={(e) => setAttachPath(e.target.value)} placeholder="Full path of the project folder" />
+            <FolderInput aria-label="Folder path" value={attachPath} maxLength={4096} onChange={setAttachPath} placeholder="Full path of the project folder" />
             <Button
               size="sm"
               disabled={!attachPath.trim()}
@@ -378,7 +380,7 @@ export default function DevelopDocs(props: DevPanelProps) {
                 </Button>
               </div>
               <div className="row">
-                <Input aria-label="Changes since (git revision)" value={base} maxLength={100} onChange={(e) => setBase(e.target.value)} placeholder="v1.2.0, origin/main or HEAD~10" />
+                <ComboInput aria-label="Changes since (git revision)" value={base} maxLength={100} onChange={(e) => setBase(e.target.value)} placeholder="v1.2.0, origin/main or HEAD~10" choices={GIT_BASES} />
                 <Button
                   size="sm"
                   disabled={busy || !base.trim()}

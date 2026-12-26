@@ -11,6 +11,7 @@
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
 import { mockRosterGet } from "./mockRoster";
+import { createStudioDemo } from "./mockStudio";
 import { createMediaRulesDemo } from "./mockMediaRules";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
@@ -340,6 +341,7 @@ export function createMockBridge(): Bridge {
       "GET /nexus/tools 200",
     ].map((line, i) => ({ ts: NOW - (5 - i) * 60_000, service: id, stream: "stdout" as const, line }));
 
+  const studio = createStudioDemo();
   const ok = <T>(data: T, headers: Record<string, string> = {}): CallResult<T> => ({ ok: true, data, headers });
 
   // Per-session folders of the demo (sessionRootSet); kept in memory like the real proxy.
@@ -546,7 +548,7 @@ export function createMockBridge(): Bridge {
       case "artexStatus":
         return ok({ enabled: false, configured: false, endpoint_set: false, authorized: false });
       case "artexHealth":
-        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Set NEXUS_ARTEX=1 and the endpoint/token on the proxy." });
+        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Turn it on in Settings › Extra features." });
       case "artexCreateEngagement":
         return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
       case "artexFindings":
@@ -1140,6 +1142,44 @@ export function createMockBridge(): Bridge {
             max_upload_kbps: 0,
           },
         });
+      // UIX-13..15 demo: made-up entries; delete, stop and try again really change what the next answer shows.
+      case "imageOptions":
+        return ok(studio.options());
+      case "trainingRows":
+        return ok(studio.training(b));
+      case "trainingRowsRemove":
+        return ok(studio.removeTraining(b.lineage_or_peer));
+      case "trainingFileCheck":
+        // Honest preview: no runtime, so no file is read.
+        return { ok: false, error: "Files are read by the NEXUS runtime; start the desktop app with the runtime to check one.", status: 503, code: "E_UPSTREAM" };
+      case "mediaConsents":
+        return ok(studio.consents.list());
+      case "mediaConsentAdd":
+        return ok(studio.consents.add(b));
+      case "mediaConsentRevoke":
+        return ok(studio.consents.revoke(b.id));
+      case "memoryState":
+        return ok(studio.memory());
+      case "memoryLimitSet":
+        return ok(studio.setMemory(b.gib));
+      case "ocrRead":
+        // Honest preview: no model runs here, so no text is made up.
+        return { ok: false, error: "Pictures are read by the NEXUS runtime; start the desktop app with the runtime to read one.", status: 503, code: "E_UPSTREAM" };
+      case "galleryList":
+        return ok(studio.gallery());
+      case "galleryItem":
+      case "galleryVerify":
+      case "galleryRemove": {
+        const r = action === "galleryItem" ? studio.item(b.id) : action === "galleryVerify" ? studio.verify(b.id) : studio.remove(b.id);
+        return r ? ok(r) : studio.lost;
+      }
+      case "jobsList":
+        return ok(studio.jobs());
+      case "jobCancel":
+      case "jobResume": {
+        const r = studio.setJob(b.job_id, action === "jobCancel" ? "cancelled" : "running");
+        return r ? ok(r) : { ok: false, error: "no such job", status: 404, code: "E_UPSTREAM" };
+      }
       case "tasksList":
         return ok({ tasks: [] });
       case "swarmSettingsSet":
@@ -2255,12 +2295,26 @@ export function createMockBridge(): Bridge {
         delay(
           a.action === "remove"
             ? { ok: false as const, error: "That agent is not on the A2A allow-list.", code: "E_BAD_REQUEST" }
-            : { ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" },
+            : { ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" },
         ),
-      directory: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
-      task: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
+      directory: () => delay({ ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" }),
+      task: () => delay({ ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" }),
     },
     // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
+    schedules: {
+      list: () => delay(studio.schedules.list()),
+      add: (r) => {
+        addAudit("schedules.add", r.folder, "allowed", "Approved in dialog (demo)");
+        return delay(studio.schedules.add(r));
+      },
+      change: (id, action) => delay(studio.schedules.change(id, action)),
+      tick: () => delay(studio.schedules.tick()),
+    },
+    ownAgents: {
+      list: () => delay(studio.ownAgents.list()),
+      save: (a) => delay(studio.ownAgents.save(a)),
+      remove: (slug) => delay(studio.ownAgents.remove(slug)),
+    },
     usage: {
       summary: (days) =>
         delay({

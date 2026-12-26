@@ -598,6 +598,10 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/tasks/music` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/tasks/speech` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/tasks/image` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/image/options` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/gallery` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/gallery/:id` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/gallery/remove` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/tasks/:task_id` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/tasks/:task_id/cancel` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/composites/licence-pool` | Mounted in `crates/nexus-runtime/src/server.rs` |

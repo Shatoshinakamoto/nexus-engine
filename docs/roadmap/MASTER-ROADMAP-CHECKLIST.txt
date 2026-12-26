@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-777 reachable local Markdown documents traced recursively from
+788 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140794. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140824. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140095.
+      field: only 3 item(s) are marked independently verified, not 140113.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -221,6 +221,7 @@ docs/commands/sync-project-memory.md | checkbox-only | total=0 | source-claimed 
 docs/commands/telemetry-tail.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/tensor-dedup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/train-lora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/uix25-studio-models-build.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-fetch-headers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-plan-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-qa02-evaluate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -241,6 +242,7 @@ docs/configuration/claude-rust-tauri-conf.md | checkbox-only | total=0 | source-
 docs/configuration/direct-load-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/embodb-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/environment-variables.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/configuration/extra-features.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/ide-choice-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/lora-provider-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -280,6 +282,7 @@ docs/features/browser-agent.md | checkbox-only | total=0 | source-claimed comple
 docs/features/building-from-existing-models.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/c2pa-content-credentials.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/catdb-context.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/chat-projects-photos-and-memory-limit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/chat-template-fidelity.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/child-safety-broad-screen.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -309,6 +312,7 @@ docs/features/document-embedding.md | checkbox-only | total=0 | source-claimed c
 docs/features/documenter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/draft-model-speculation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/easy-use-interface.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/embodied-databases.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/epoch-claim-pool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/evidence-gate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -318,6 +322,7 @@ docs/features/explain-outline.md | checkbox-only | total=0 | source-claimed comp
 docs/features/fast-anything.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/federation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/forms-models-switches-and-training-data.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-backbones-growth-assimilation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-deep-grid-harness.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-deep-i-ii.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -377,6 +382,7 @@ docs/features/model-growth.md | checkbox-only | total=0 | source-claimed complet
 docs/features/model-load-singleflight.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-residency-budget.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mtp-drafter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/my-agents.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-audio-input.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-clip-vision.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -476,6 +482,7 @@ docs/features/sqlite-nx.md | checkbox-only | total=0 | source-claimed complete=0
 docs/features/stagnation-escape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/step-clock.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/structured-output.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/studio-gallery-and-schedules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/suffix-drafter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/swarm-grants.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sweep-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -523,6 +530,7 @@ docs/files/nxu-format.md | checkbox-only | total=0 | source-claimed complete=0 |
 docs/files/nxz-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/registry-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/replay-receipt.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/route-screens.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/router9-providers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/settings-bundle-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/settings-dictionary.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -535,6 +543,7 @@ docs/files/site-ecosystem.md | checkbox-only | total=0 | source-claimed complete
 docs/files/site-lab-specs.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/site-publication-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/sqlite-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/studio-models.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/tool-card-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/tool-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-header-fixtures.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -709,6 +718,7 @@ docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claime
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=47 | needs review=0 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=16 | needs review=0 | independently verified=0 | not independently verified=16
+docs/roadmap/EASY-USE-INTERFACE-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=15 | needs review=15 | independently verified=0 | not independently verified=30
 docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=40 | needs review=7 | independently verified=0 | not independently verified=47
 docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/KALI-PENTEST-BUNDLE-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -738,6 +748,7 @@ docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=1
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
 docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=17 | needs review=3 | independently verified=0 | not independently verified=20
 docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/SHARED-COMPUTER-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/SHEPRD-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=29 | needs review=1 | independently verified=0 | not independently verified=30
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=46 | source-claimed complete=32 | needs review=14 | independently verified=0 | not independently verified=46
@@ -768,7 +779,7 @@ docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md | checkbox-only | t
 docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/05-composite-nxm-container.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=168 | needs review=13 | independently verified=0 | not independently verified=181
+docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=171 | needs review=10 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=188 | needs review=3 | independently verified=3 | not independently verified=188
@@ -1205,7 +1216,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=641 | source-claimed complete=515 | needs review=126 | independently verified=0 | not independently verified=641 =====
+===== Feature-plan task rows | total=671 | source-claimed complete=530 | needs review=141 | independently verified=0 | not independently verified=671 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1476,6 +1487,66 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:101 | source-claims-done | independently-verified=no | status=done 2026-12-07: 108 -> 13 reports on nexus-engine; `script_families_and_change_areas` test ([run](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d
 [x] DOC-15 | Optional extra: changelog drafts from `docs changes` gain an "Areas" list (files per code area: added/changed/removed), so the draft says where the work happened, not only git status.
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:102 | source-claims-done | independently-verified=no | status=done 2026-12-07: `change_areas`, draft test ([run](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md))
+[x] UIX-07 | Picker kit (text box with choices, list picker, number stepper, folder picker, shortcut button) and its use on about 150 boxes
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:70 | source-claims-done | independently-verified=no | status=done 2026-12-26: `claude-ui/src/components/pickers.tsx`, `tests/pickers.test.ts`, `tests/ui-smoke.mjs`
+[x] UIX-08 | Forms made from a tool's own schema, in Tools and Workflows, with "Edit as JSON"
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:71 | source-claims-done | independently-verified=no | status=done 2026-12-26: `lib/schemaForm.ts`, `tests/schema-form.test.ts`
+[x] UIX-09 | A start button on every screen that needs a service
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:72 | source-claims-done | independently-verified=no | status=done 2026-12-26: `components/NeedsService.tsx`
+[x] UIX-10 | Goals on Home, search that opens every tab, one pill for services, level chosen at first start (Simple is preselected)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:73 | source-claims-done | independently-verified=no | status=done 2026-12-26: `lib/goals.ts`, `lib/places.ts`, `tests/places.test.ts`
+[x] UIX-11 | Switches in Settings for features that need an environment variable today (ARTEX, Decepticon, 9router, A2A client, SQLite-NX, gateway setup folder, benchmark picks)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:74 | source-claims-done | independently-verified=no | status=done 2026-12-26: Settings › Extra features, [settings](../configuration/extra-features.md); 9router and the benchmark picks are in Settings › Services
+[x] UIX-12 | A test that keeps rule 1: a new bare text box fails until it gets choices or a reason
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:75 | source-claims-done | independently-verified=no | status=done 2026-12-26: `tests/text-box-gate.test.ts`
+[x] UIX-13 | Jobs screen: everything that runs in the background, with progress, cancel, retry and the result
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:76 | source-claims-done | independently-verified=no | status=done 2026-12-26: Activity › Running, [page](../features/studio-gallery-and-schedules.md)
+[x] UIX-14 | Pictures: change a picture, instructions in words, what to avoid, adapters (`PAR-G1`, `PAR-G4`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:77 | source-claims-done | independently-verified=no | status=done 2026-12-26: NEXUS pictures and, with a consent record, photos from this computer, [page](../features/chat-projects-photos-and-memory-limit.md). The owner's
+[x] UIX-15 | Gallery: results with the settings that made them, "use these settings again", compare, check a file's origin (`PAR-G6`, `BR-25`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:78 | source-claims-done | independently-verified=no | status=done 2026-12-26: Studio › Gallery, [page](../features/studio-gallery-and-schedules.md)
+[ ] UIX-16 | Documents and training data: add, search, see where an answer came from, remove; import and append data sets with their ledger
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:79 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: documents in Model Workshop › Category database; training data in Memory › Training data, [page](../features/forms-models-switches-and-t
+[ ] UIX-17 | Memory use and growth: reservations, policy, schedules, consolidation
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:80 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: a limit for loaded models in Runtime › Overview, [page](../features/chat-projects-photos-and-memory-limit.md); growth limits are in Mode
+[x] UIX-18 | Scheduled tasks and an agent builder (`PAR-D4`). Scheduling exists in the terminal (`nexus schedule`, `NTI-63`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:81 | source-claims-done | independently-verified=no | status=done 2026-12-26: Workflows › Scheduled, [page](../features/studio-gallery-and-schedules.md), and Workflows › My agents, [page](../features/my-agents.md)
+[x] UIX-19 | Workspaces: a named set of documents, model, tools and instructions (`PAR-C5`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:82 | source-claims-done | independently-verified=no | status=done 2026-12-26: projects in Chat, [page](../features/chat-projects-photos-and-memory-limit.md). The chat uses no tools, so a project has no choice of tools
+[ ] UIX-20 | Conversion with your own calibration data and the quality limit shown, with "keep it anyway" recorded (`PAR-L6`, `BR-50`, `UNX-QA-12`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:83 | source-unchecked | independently-verified=no | status=[ ] the gate is built, its numbers are provisional
+[ ] UIX-21 | Accounts and roles for a shared computer (`PAR-K5`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:84 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: the [design](SHARED-COMPUTER-DESIGN.md) is written and waits for the owner; no code yet
+[x] UIX-22 | Session tools: branch, go back, undo, who wrote what
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:85 | source-claims-done | independently-verified=no | status=done 2026-12-26 for chats: go back, put it back, who wrote what, [page](../features/forms-models-switches-and-training-data.md); sessions inside the runtime are
+[ ] UIX-23 | Skills (import, export, combine), adapters library, devices to notify, voice detection and text from pictures
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:86 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: text from pictures in Studio and Chat, [page](../features/chat-projects-photos-and-memory-limit.md). Open: skills, adapter library, devi
+[x] UIX-24 | Run a saved workflow as a small form that asks only for its inputs
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:87 | source-claims-done | independently-verified=no | status=done 2026-12-26: Workflows › Saved, [page](../features/forms-models-switches-and-training-data.md)
+[x] UIX-25 | Get the models that Studio needs from inside Studio, with size and licence
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:88 | source-claims-done | independently-verified=no | status=done 2026-12-26: Studio, [list](../files/studio-models.md)
+[x] UIX-26 | A list of routes and where a person reaches each, checked by a test
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:89 | source-claims-done | independently-verified=no | status=done 2026-12-26: [list](../files/route-screens.md), `claude-ui/tests/route-screens.test.ts`
+[ ] UIX-27 | Walk through every screen with keyboard only and a screen reader (goes on from `UIX-06`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:90 | source-unchecked | independently-verified=no | status=[ ]
+[ ] UIX-30 | The rules of section 1 in the P2P-AI desktop app and the gateway's admin page
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:91 | source-unchecked | independently-verified=no | status=[ ] desktop app, web page and the admin page of both gateways built 2026-12-26, draft PR 818
+[ ] UIX-31 | The same in the IDE: missions, agent workspace, orchestrator, repository memory
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:92 | source-unchecked | independently-verified=no | status=[ ] built 2026-12-26, draft PR 68
+[ ] UIX-32 | The same in 9router: profile, keys, connections, proxy pools
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:93 | source-unchecked | independently-verified=no | status=[ ] built 2026-12-26, draft PR 11
+[ ] UIX-33 | The same in OmniRoute: keys, connections, combos, limits, first setup
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:94 | source-unchecked | independently-verified=no | status=[ ] built 2026-12-26, draft PR 2
+[ ] UIX-34 | The same in the private master's web app: chat, routing studio, boards, schedules
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:95 | source-unchecked | independently-verified=no | status=[ ] built 2026-12-26, draft PR 43
+[ ] UIX-35 | The same in ARTEX: tools, models, agent editor, tasks
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:96 | source-unchecked | independently-verified=no | status=[ ] built 2026-12-26, draft PR 2: settings, models, tools, agents, tasks
+[ ] UIX-36 | The same in the arena engine's page
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:97 | source-unchecked | independently-verified=no | status=[ ] built 2026-12-26, draft PR 12
+[ ] UIX-37 | The same in TandemForge: rooms, P2P node, workspaces, gateways, missions
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:98 | source-unchecked | independently-verified=no | status=[ ]
+[ ] UIX-38 | Routes that a person may miss and that no other row covers: runtime sessions, consent and provenance of media, parts of a combined model, voice turns, questions about pictures, run backends
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:99 | source-unchecked | independently-verified=no | status=[ ] found by `UIX-26`
 [x] EMB-0 | This brainstorm and plan
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:235 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-1 | Screen atlas: structure/dHash states, privacy-safe names, action edges with reliability, Dijkstra routes, labels
@@ -2721,7 +2792,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] docs/track2/universal-model-design.md:578 | Add evidence-based configuration search and actual cross-backend execution,
     source=docs/track2/universal-model-design.md:578 | source-unmarked | independently-verified=no | section=8. Suggested incremental milestones
 
-===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=168 | needs review=13 | independently verified=0 | not independently verified=181 =====
+===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=171 | needs review=10 | independently verified=0 | not independently verified=181 =====
 [x] PAR-A1 | Recognise models by content, not extension
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:53 | source-claims-done | independently-verified=no
 [x] PAR-A2 | Capability labels per model
@@ -2746,8 +2817,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:63 | source-claims-done | independently-verified=no
 [x] PAR-A12 | Convert or quantise locally
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:64 | source-claims-done | independently-verified=no
-[ ] PAR-B1 | OpenAI-dialect chat
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:70 | source-unmarked | independently-verified=no
+[x] PAR-B1 | OpenAI-dialect chat
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:70 | source-claims-done | independently-verified=no
 [x] PAR-B2 | Ollama-dialect API
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:71 | source-claims-done | independently-verified=no
 [x] PAR-B3 | Anthropic-dialect messages
@@ -2778,16 +2849,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:89 | source-claims-done | independently-verified=no
 [ ] PAR-C5 | Workspaces
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:90 | source-unmarked | independently-verified=no
-[ ] PAR-D1 | Model Context Protocol servers
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:96 | source-unmarked | independently-verified=no
+[x] PAR-D1 | Model Context Protocol servers
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:96 | source-claims-done | independently-verified=no
 [x] PAR-D2 | Tool calling
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:97 | source-claims-done | independently-verified=no
 [x] PAR-D3 | Media tools for agents
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:98 | source-claims-done | independently-verified=no
 [ ] PAR-D4 | Agent builder, scheduled tasks
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:99 | source-unmarked | independently-verified=no
-[ ] PAR-D5 | Web search
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:100 | source-unmarked | independently-verified=no
+[x] PAR-D5 | Web search
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:100 | source-claims-done | independently-verified=no
 [x] PAR-E1 | Images in chat, run locally
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:106 | source-claims-done | independently-verified=no
 [x] PAR-E2 | Image description, visual questions

@@ -18,7 +18,10 @@ import { useBridge } from "../lib/bridge-context";
 import { ggufPath, sliceFuseBody, sliceFuseProblem, sliceRunBody, sliceRunProblem, type SliceFuseForm, type SliceRunForm } from "../lib/desktopTasks";
 import { toast, useApp } from "../lib/store";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
-import { Badge, Button, Callout, Card, CodeBlock, Field, Input, KeyValues, Segmented, Select, fmtBytes, fmtCompact } from "./ui";
+import { Badge, Button, Card, CodeBlock, Field, Input, KeyValues, Segmented, Select, fmtBytes, fmtCompact } from "./ui";
+import { NeedsService } from "./NeedsService";
+import { NumberInput } from "./pickers";
+import { BLENDS, memoryMib, numberChoices } from "../lib/pickers";
 
 /** What the drive safeguards measured and did in one slice run (runtime `storage_guard::StorageReport`). */
 export interface StorageReport {
@@ -182,27 +185,27 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
 
   return (
     <Card title="Big models" subtitle="Slice, load and merge GGUF models of any size (up to 600B+) without holding them in memory">
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to use the big-model tools.</Callout> : null}
+      <NeedsService to="use the big-model tools" />
       <div className="stack" aria-label="Slice plan and run">
         <strong className="small">Plan and load slices</strong>
         <GgufField id="big-model" label="Model" value={model} onChange={setModel} models={ggufs} />
         <div className="grid cols-2">
           <Field label="Largest slice (MiB)" htmlFor="big-slice" hint="16 to 65536; used by the plan">
-            <Input id="big-slice" value={sliceMib} onChange={(e) => setSliceMib(e.target.value)} />
+            <NumberInput id="big-slice" value={sliceMib} onChange={(e) => setSliceMib(e.target.value)} min={1} step={64} choices={numberChoices([64,128,256,512,1024], "MiB")} />
           </Field>
           <Field label="RAM budget (MiB)" htmlFor="big-budget" hint="Empty: half of the free RAM when the run starts">
-            <Input id="big-budget" placeholder="automatic" value={run.budgetMib} onChange={(e) => setRun({ ...run, budgetMib: e.target.value })} />
+            <NumberInput id="big-budget" placeholder="automatic" value={run.budgetMib} onChange={(e) => setRun({ ...run, budgetMib: e.target.value })} min={0} step={1024} choices={memoryMib("Automatic")} />
           </Field>
           <Field label="Workers and sweeps" hint="Workers 1-16; sweeps 1-4 (two or more check that every read is identical)">
             <div className="row" style={{ gap: 8 }}>
-              <Input aria-label="Slice workers" value={run.workers} onChange={(e) => setRun({ ...run, workers: e.target.value })} />
-              <Input aria-label="Slice sweeps" value={run.sweeps} onChange={(e) => setRun({ ...run, sweeps: e.target.value })} />
+              <NumberInput aria-label="Slice workers" value={run.workers} onChange={(e) => setRun({ ...run, workers: e.target.value })} min={1} step={1} />
+              <NumberInput aria-label="Slice sweeps" value={run.sweeps} onChange={(e) => setRun({ ...run, sweeps: e.target.value })} min={1} step={1} />
             </div>
           </Field>
           <Field label="RAM kept free (MiB) and slice limit" hint="Slices shrink when free RAM drops below the first; the limit stops each sweep early (quick checks)">
             <div className="row" style={{ gap: 8 }}>
-              <Input aria-label="RAM kept free" value={run.minFreeMib} onChange={(e) => setRun({ ...run, minFreeMib: e.target.value })} />
-              <Input aria-label="Slice limit" placeholder="all" value={run.limitSlices} onChange={(e) => setRun({ ...run, limitSlices: e.target.value })} />
+              <NumberInput aria-label="RAM kept free" value={run.minFreeMib} onChange={(e) => setRun({ ...run, minFreeMib: e.target.value })} min={0} step={512} choices={memoryMib()} />
+              <NumberInput aria-label="Slice limit" placeholder="all" value={run.limitSlices} onChange={(e) => setRun({ ...run, limitSlices: e.target.value })} min={1} step={1} choices={numberChoices([1,4,16], "", "All slices")} />
             </div>
           </Field>
         </div>
@@ -257,13 +260,13 @@ export function BigModelTools({ models }: { models: PathModel[] }) {
         <Segmented label="Merge method" value={fuse.method} onChange={(v) => setFuse({ ...fuse, method: v })} options={[{ value: "linear", label: "Linear" }, { value: "slerp", label: "SLERP" }]} />
         <div className="grid cols-2">
           <Field label="Weight toward B" htmlFor="big-t" hint="0 keeps A, 1 is B">
-            <Input id="big-t" value={fuse.t} onChange={(e) => setFuse({ ...fuse, t: e.target.value })} />
+            <NumberInput id="big-t" value={fuse.t} onChange={(e) => setFuse({ ...fuse, t: e.target.value })} min={0} max={1} step={0.05} choices={BLENDS} />
           </Field>
           <Field label="Output type" htmlFor="big-type">
             <Select id="big-type" value={fuse.outType} onChange={(e) => setFuse({ ...fuse, outType: e.target.value as SliceFuseForm["outType"] })} options={[{ value: "q8_0", label: "Q8_0" }, { value: "q4_0", label: "Q4_0" }, { value: "f16", label: "F16" }]} />
           </Field>
           <Field label="Workers" htmlFor="big-fw" hint="1 to 16">
-            <Input id="big-fw" value={fuse.workers} onChange={(e) => setFuse({ ...fuse, workers: e.target.value })} />
+            <NumberInput id="big-fw" value={fuse.workers} onChange={(e) => setFuse({ ...fuse, workers: e.target.value })} min={1} step={1} />
           </Field>
           <Field label="Output folder name" htmlFor="big-out" hint="A new folder in the runtime's models folder">
             <Input id="big-out" value={fuse.output} onChange={(e) => setFuse({ ...fuse, output: e.target.value })} />

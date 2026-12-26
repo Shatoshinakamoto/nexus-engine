@@ -9,7 +9,9 @@
  */
 
 import { useState } from "react";
-import { Badge, Button, Card, CodeBlock, Field, Input, Select, TableWrap } from "./ui";
+import { Badge, Button, Card, CodeBlock, Field, Select, TableWrap } from "./ui";
+import { NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 import { act, useBridge } from "../lib/bridge-context";
 
 const MODES = [
@@ -177,7 +179,7 @@ export function AutoMatrixPanel({ onApplied }: { onApplied: () => void }) {
         <div className="stack">
           <div className="row" style={{ gap: 10 }}>
             <Field label="Target model size (B)" htmlFor="auto-size-b">
-              <Input id="auto-size-b" type="number" min={0.5} step={0.5} value={sizeB} onChange={(e) => setSizeB(e.target.value)} style={{ width: 120 }} />
+              <NumberInput id="auto-size-b" type="number" min={0.5} step={0.5} value={sizeB} onChange={(e) => setSizeB(e.target.value)} style={{ width: 120 }} choices={numberChoices([3,7,14,30,70], "B")} />
             </Field>
             <Field label="Active selection" htmlFor="auto-tier-sel">
               <Select id="auto-tier-sel" value={tier} onChange={(e) => void runPreview(mode, e.target.value)} options={TIERS.map((x) => ({ value: x, label: x.toUpperCase() }))} />

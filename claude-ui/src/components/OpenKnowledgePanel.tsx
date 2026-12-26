@@ -23,6 +23,7 @@ import {
   type OpenKnowledgeCatalog,
 } from "../lib/openKnowledge";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Switch } from "./ui";
+import { NumberInput } from "./pickers";
 
 const DEST_LABELS: Record<IngestDestination, string> = {
   download_only: "Download only",
@@ -217,12 +218,12 @@ export function OpenKnowledgePanel() {
             {autoQueue ? "Auto-Queue on: runs paced background queue up to daily source cap" : "Search & Confirm (default): review and confirm hand-picked sources"}
           </span>
           {autoQueue ? (
-            <Input
+            <NumberInput
               aria-label="Auto-queue source cap"
               style={{ width: 90 }}
-              inputMode="numeric"
               value={autoCap}
               onChange={(e) => setAutoCap(e.target.value)}
+              min={1} step={1}
             />
           ) : null}
         </div>

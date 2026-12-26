@@ -1,3 +1,86 @@
+## 2026-12-26 - NEXUS Desktop: your own agents, and tasks that run once
+
+### Added
+- Workflows › My agents: make an agent from a starting point, give it a task, or chat with it ([page](features/my-agents.md), `UIX-18`).
+- A task can run only once. `nexus --agent my-NAME` works as one of your agents, and `nexus agents` lists them.
+- [Design for several people on one computer](roadmap/SHARED-COMPUTER-DESIGN.md) (`UIX-21`; nothing built yet).
+
+### Fixed
+- Workflows › Scheduled showed no interval and no next time in the packaged app, because the page read other names than the app sent. One example file now holds both to the same names.
+- A long task in a script such as Cyrillic or Chinese was refused as too large.
+
+## 2026-12-26 - NEXUS Desktop: chat projects, your own photos, text from pictures, memory for models
+
+### Added
+- Chat projects: instructions, reference texts, model, document store and temperature for all chats of a project ([page](features/chat-projects-photos-and-memory-limit.md), `UIX-19`).
+- Studio changes a photo from this computer after you recorded a consent, which can be taken back (`UIX-14`).
+- Studio reads the printed text of a photo or scan, and Chat › Answer from a document takes such a picture (`UIX-23`, in part). Studio's list has the model for it.
+- Runtime › Overview: a memory limit for all loaded models together (`UIX-17`, in part).
+
+### Changed
+- The 9router gateway and the picks for benchmarks are options in Settings › Services, no longer extra features.
+
+### Fixed
+- Asking for an answer again left out the instructions and settings of the chat.
+- Search and Home open the tabs of the OmniRoute screen under their present names.
+
+## 2026-12-26 - NEXUS Desktop: workflows as forms, Studio's own models, going back in a chat, switches, training data
+
+### Added
+- Workflows › Saved: a saved workflow runs as a small form that asks only for what changes (`UIX-24`).
+- Studio downloads the eight models it needs, with size and licence ([list](files/studio-models.md), `UIX-25`).
+- Chat: go back to a message with a preview, put it back, and see who wrote what (`UIX-22`).
+- Settings › Extra features: switches for features that needed an environment variable ([settings](configuration/extra-features.md), `UIX-11`).
+- Memory › Training data: see rows with licence and origin, filter, remove a source, check a data file (`UIX-16`, in part).
+- [List of every route and the screen that reaches it](files/route-screens.md), kept by a test (`UIX-26`).
+- [Page for all of these](features/forms-models-switches-and-training-data.md).
+
+### Changed
+- An exported chat says when an answer was changed by the person.
+
+## 2026-12-26 - NEXUS Desktop: gallery, picture changes, running work and scheduled tasks
+
+### Added
+- Studio › Gallery: finished pictures, sounds, clips and texts. Open, compare two, use the settings again, save, check the
+  origin, delete ([page](features/studio-gallery-and-schedules.md), `UIX-15`).
+- Studio › Create: change a picture that NEXUS made, by strength or in words, with what to avoid, sampler and style add-ons
+  (`UIX-14`, in part).
+- Activity › Running: one list of everything the runtime does in the background, with Stop and Try again (`UIX-13`).
+- Workflows › Scheduled: add, pause, run now, remove and read the log of tasks the agent does alone (`UIX-18`, in part).
+- Runtime routes `GET /v1/nexus/image/options`, `GET /v1/nexus/gallery`, `GET /v1/nexus/gallery/:id` and
+  `POST /v1/nexus/gallery/remove`.
+
+### Changed
+- A scheduled run keeps the agent's closing sentence, and moves the next time on before it starts.
+
+### Fixed
+- The examples of `nexus schedule` used an address ending in `/v1`, and the agent adds `/v1` itself, so those runs could not reach the model.
+
+## 2026-12-26 - NEXUS Desktop: pick instead of type, and start from what you want to do
+
+### Added
+- Boxes that offer choices and still accept typing, number boxes with minus and plus buttons, and folder boxes with Browse, on
+  about 150 fields ([page](features/easy-use-interface.md), `UIX-07`).
+- Forms for tool arguments in Tools and Workflows, made from the tool's own schema, with "Edit as JSON" (`UIX-08`).
+- A start button on every screen that needs a service (`UIX-09`).
+- Home starts with "What do you want to do?". Search (Ctrl K) lists these goals and every tab inside a screen (`UIX-10`).
+- First start asks how much you want to see; Simple is preselected.
+- A button that reads the global shortcut from the keys you press.
+- [Plan for easy-to-use interfaces](roadmap/EASY-USE-INTERFACE-PLAN.md) in every project (`UIX-07` to `UIX-37`).
+- `ui-smoke --only <part>`: the four parts of the browser test can run side by side.
+
+### Changed
+- The top bar has one pill for all services instead of four, and nothing in it wraps or is cut off down to 880 px.
+- "Getting started" on Home shows only the steps that are left.
+- `scripts/unx-parity-status.py`: a row that the parity map marks done, and that no other row names, counts as done when a
+  test is named for it and exists (`PAR-B1`, `PAR-D1`, `PAR-D5`).
+
+### Fixed
+- Fields that stood without space between them in several forms.
+- A dialog no longer moves the focus back to its first field when its content changes.
+- `task.update` in a workflow offered a form without its required summary, so the proxy refused the step.
+- The browser test looked for a tab name and a switch state that had changed, and stopped before its last parts.
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

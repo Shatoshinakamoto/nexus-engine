@@ -29,6 +29,8 @@ import {
 import { formatBytes, SHARE_KINDS } from "../lib/sharePreview";
 import { toast } from "../lib/store";
 import { Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
+import { LICENCES } from "../lib/pickers";
+import { ComboInput, FolderInput } from "./pickers";
 
 /** The Publish card. `seedReady` is true while community sharing runs, so the new package can be offered at once. */
 export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; onDone?: () => void }) {
@@ -93,7 +95,7 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
     onDone?.();
   };
 
-  const text = (key: "source" | "name" | "version" | "title" | "summary" | "licence" | "tags", label: string, max: number, hint?: string) => (
+  const text = (key: "name" | "version" | "title" | "summary" | "tags", label: string, max: number, hint?: string) => (
     <Field label={label} hint={hint} htmlFor={`publish-${key}`}>
       <Input id={`publish-${key}`} value={form[key]} maxLength={max} onChange={(e) => set(key, e.target.value)} />
     </Field>
@@ -108,7 +110,9 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
   return (
     <Card title="Publish to the community" subtitle="Make a signed package from a folder. Nothing leaves this computer until you choose Seed.">
       <div className="stack">
-        {text("source", "Folder", 4096, "The full path of the folder that holds only what you want to share.")}
+        <Field label="Folder" hint="The folder that holds only what you want to share." htmlFor="publish-source">
+          <FolderInput id="publish-source" value={form.source} maxLength={4096} onChange={(v) => set("source", v)} />
+        </Field>
         <Field label="Kind" htmlFor="publish-kind">
           <Select
             id="publish-kind"
@@ -121,7 +125,9 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
         {text("version", "Version", 20)}
         {text("title", "Title", 120)}
         {text("summary", "Summary", 500, "What it does and who it is for. Shown in every search result.")}
-        {text("licence", "Licence", 128, "An SPDX id, such as MIT, Apache-2.0 or CC-BY-4.0.")}
+        <Field label="Licence" hint="Pick one, or type another SPDX id." htmlFor="publish-licence">
+          <ComboInput id="publish-licence" value={form.licence} maxLength={128} onChange={(e) => set("licence", e.target.value)} choices={LICENCES} />
+        </Field>
         {text("tags", "Tags", 500, "Optional, separated by commas.")}
         {flag("pointerOnly", "Share as a link only (without the files)")}
         {form.pointerOnly ? (

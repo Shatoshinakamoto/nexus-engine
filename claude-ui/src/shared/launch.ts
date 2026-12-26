@@ -22,6 +22,7 @@
 
 import type { DesktopConfig, ServiceId } from "../bridge/types";
 import { RESERVED_FLAGS, SECRET_REF } from "./config";
+import { extraEnvironment } from "./extras";
 
 export { RESERVED_FLAGS };
 
@@ -198,6 +199,11 @@ function tokenEnv(name: string, secrets: LaunchSecrets, preview: boolean): Launc
   return { name, value: token, secret: true };
 }
 
+/** The variables of the optional features that are on (UIX-11). SECURITY: tokens come from the key store and are masked in a preview. */
+function extraEnv(config: DesktopConfig, service: string, secrets: LaunchSecrets, preview: boolean): LaunchEnv[] {
+  return extraEnvironment(config.extras, service, (name) => (preview ? `${MASK} (keychain: ${name})` : (secrets.resolveSecret?.(name) ?? null)));
+}
+
 /**
  * Builds the launch plan for one service.
  * @param config validated desktop config.
@@ -243,6 +249,10 @@ export function buildLaunchPlan(
       const held = destructiveGrants(config.mcp);
       if (held.length > 0) env.push({ name: "NEXUS_ALLOW_DESTRUCTIVE_TOOLS", value: held.join(","), secret: false });
     }
+    const extras = extraEnv(config, service, secrets, preview);
+    // SECURITY: written to a file only with a seal key; without one its rows could not be proven after a restart.
+    if (extras.some((e) => e.name === "NEXUS_SQLITE_NX_SEAL_KEY")) env.push({ name: "NEXUS_SQLITE_NX_PATH", value: join(paths, "services", "sqlite_nx.db"), secret: false });
+    env.push(...extras);
     return { ok: true, plan: { service, program: svc.binary, args, env, cwd: paths.dataDir, port, healthUrl } };
   }
 
@@ -251,7 +261,7 @@ export function buildLaunchPlan(
     const args = ["serve", "--models-dir", modelsDir, "--host", "127.0.0.1", "--port", String(port), ...runtimeArgs(svc.args)];
     // PC finding 2026-12-13: the runtime lists the model library from the folder chosen in Settings (validated
     // absolute path, CWE-22); set only when chosen.
-    const env = config.modelLibraryDir ? [{ name: "NEXUS_LIBRARY_DIR", value: config.modelLibraryDir, secret: false }] : [];
+    const env: LaunchEnv[] = config.modelLibraryDir ? [{ name: "NEXUS_LIBRARY_DIR", value: config.modelLibraryDir, secret: false }] : [];
     // PC finding 2026-12-22 (PRC-27): ask the runtime to load a model's signed speed profile from the file next to
     // the model. SECURITY: a fixed value; the runtime verifies the signature against this installation's own key
     // and leaves the gate off until the person sets it (CWE-345, CWE-347). Same as claude-rust/core/src/launch.rs.
@@ -265,6 +275,7 @@ export function buildLaunchPlan(
       // (off until someone accepts it there). The usual folder is not moved, copied or deleted.
       env.push({ name: "NEXUS_SWARM_SETTINGS", value: join(paths, PEER_SWARM_DIR, "swarm.json"), secret: false });
     }
+    env.push(...extraEnv(config, service, secrets, preview));
     return { ok: true, plan: { service, program: svc.binary, args, env, cwd: paths.dataDir, port, healthUrl } };
   }
 

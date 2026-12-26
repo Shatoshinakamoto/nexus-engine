@@ -20,7 +20,8 @@ import { useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { parsePick, pickRefusal, pickRequest, PICK_BENCHMARKS, type PickAnswer } from "../lib/benchPick";
 import { formatBytes } from "../lib/sharePreview";
-import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch } from "./ui";
+import { Badge, Button, Callout, Card, Field, KeyValues, Select, Switch } from "./ui";
+import { NumberInput } from "./pickers";
 
 export function BenchPick() {
   const bridge = useBridge();
@@ -58,10 +59,10 @@ export function BenchPick() {
           <Select id="bench-pick-benchmark" value={benchmark} onChange={(e) => setBenchmark(e.target.value)} options={PICK_BENCHMARKS} />
         </Field>
         <Field label="Minimum score (%)" htmlFor="bench-pick-min">
-          <Input id="bench-pick-min" inputMode="decimal" value={percent} maxLength={8} onChange={(e) => setPercent(e.target.value)} style={{ width: 110 }} />
+          <NumberInput id="bench-pick-min" value={percent} maxLength={8} onChange={(e) => setPercent(e.target.value)} style={{ width: 110 }} min={0} max={100} step={1} />
         </Field>
         <Field label="Fewest questions" htmlFor="bench-pick-items" help="Results from shorter runs are not accepted.">
-          <Input id="bench-pick-items" inputMode="numeric" value={minItems} maxLength={8} onChange={(e) => setMinItems(e.target.value)} style={{ width: 110 }} />
+          <NumberInput id="bench-pick-items" value={minItems} maxLength={8} onChange={(e) => setMinItems(e.target.value)} style={{ width: 110 }} min={1} step={10} />
         </Field>
         <Field label="Sure to reach it" help="On: the lower end of the 95 % range of the result must reach the minimum, not only the score itself.">
           <Switch checked={confident} onChange={setConfident} label="The lower end of the 95 % range must reach the minimum" />

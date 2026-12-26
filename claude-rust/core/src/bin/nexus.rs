@@ -19,6 +19,7 @@ use std::process::ExitCode;
 
 use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
 use claude_rust_core::develop::{self, DevelopStore};
+use claude_rust_core::own_agents;
 use claude_rust_core::roster;
 use claude_rust_core::work_loop::HttpModel;
 
@@ -46,7 +47,7 @@ fn usage() -> &'static str {
      \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
-     \x20 nexus agents [DIVISION] [--roster FILE]   list the imported agent roster (one JSON line per agent)\n\
+     \x20 nexus agents [DIVISION] [--roster FILE]   list your own agents and the imported roster (one JSON line per agent)\n\
      \x20 nexus a2a list|add|card|send|get|tasks|cancel|approve|reject ...   hand tasks to allow-listed A2A 1.0 agents (opt-in; nexus a2a --help)\n\
      \x20 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]\n\
      \x20                         runbook team templates from The Agency's playbook (third_party/agency-agents)\n\
@@ -99,7 +100,8 @@ fn usage() -> &'static str {
      \x20 --plan-files            keep .nexus-plan/plan.md, progress.md and findings.md in the folder and show them every\n\
      \x20                         step, so the run picks up after compaction or --resume (the model may edit plan.md\n\
      \x20                         and findings.md without asking; NEXUS writes progress.md)\n\
-     \x20 --agent SLUG            work as an imported specialist (persona text in front of the system prompt only; it\n\
+     \x20 --agent SLUG            work as an imported specialist, or as an agent of your own (my-NAME, made in\n\
+     \x20                         NEXUS Desktop on Workflows, My agents) (persona text in front of the system prompt only; it\n\
      \x20                         cannot change tools, approvals or the sandbox); list them with: nexus agents [DIVISION]\n\
      \x20 --roster FILE           roster JSON for --agent / agents (default <data dir>/roles/roster.json, made by\n\
      \x20                         nexus-catdb roles import --out)\n\
@@ -946,8 +948,23 @@ fn agents_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
         }
         i += 1;
     }
+    // UIX-18: the person's own agents first (division "own"), unless one roster file was named.
+    let mut own = 0;
+    if let Some(d) = data_dir.filter(|_| roster_path.is_none() && division.as_deref().is_none_or(|d| d == "own")) {
+        match own_agents::OwnAgents::new(d).load() {
+            Ok(all) => {
+                own = all.len();
+                for a in all {
+                    println!("{}", serde_json::json!({"slug": a.slug, "division": "own", "name": a.name, "description": a.description}));
+                }
+            }
+            Err(e) => eprintln!("nexus agents: {e}"),
+        }
+    }
     let r = match load_roster(roster_path.as_ref(), data_dir) {
         Ok(r) => r,
+        // Without an imported roster the own agents are the whole list.
+        Err(_) if own > 0 => return ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("nexus agents: {e}");
             return ExitCode::from(2);
@@ -1050,10 +1067,10 @@ fn team_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
 /// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
 ///
 /// Security: nobody is at the terminal during a scheduled run, so every question is answered no and recorded
-/// (claude_rust_core::schedule::Unattended; NIST AC-3); the endpoint key only from NEXUS_API_KEY (never stored,
+/// (claude_rust_core::schedule::run_one; NIST AC-3); the endpoint key only from NEXUS_API_KEY (never stored,
 /// CWE-256); schedules live in the owner-only data folder; ids are checked before use (CWE-22).
 fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
-    use claude_rust_core::schedule::{self, RunRecord, Schedule, ScheduleStore, Unattended};
+    use claude_rust_core::schedule::{self, Schedule, ScheduleStore};
     let fail = |m: &str| {
         eprintln!("nexus schedule: {m}");
         ExitCode::from(2)
@@ -1080,43 +1097,7 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => fail(&e),
     };
-    let sessions = SessionStore::new(cli_dir.join("sessions"));
-    let mut runner = |s: &Schedule| -> RunRecord {
-        let at = now();
-        let rec = |session, finished, steps, unanswered, error| RunRecord { at, session, finished, steps, unanswered, error };
-        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
-        let mut m = match HttpModel::new(&s.endpoint, &s.model, key, 2048) {
-            Ok(m) => m,
-            Err(e) => return rec(None, false, 0, vec![], Some(e)),
-        };
-        let Some(mode) = Mode::parse(&s.mode) else { return rec(None, false, 0, vec![], Some("bad mode".into())) };
-        let spec = AgentSpec {
-            task: s.task.clone(),
-            root: PathBuf::from(&s.root),
-            mode,
-            max_steps: s.max_steps as usize,
-            project_id: None,
-            command_timeout_secs: 300,
-            check: s.check.clone(),
-            show_answers: false,
-            sandbox: Sandbox::Auto,
-            allow_net: false,
-            persona: None,
-            plan_files: false,
-            challenge: None,
-        };
-        let id = SessionStore::new_id().ok();
-        let meta = id.as_ref().map(|id| SessionMeta { id: id.clone(), task: s.task.clone(), root: s.root.clone(), mode: s.mode.clone(), endpoint: s.endpoint.clone(), model: s.model.clone(), check: s.check.clone(), created: at, updated: at });
-        let mut state = AgentState::default();
-        let mut ap = Unattended::default();
-        let mut save = |st: &AgentState| {
-            if let Some(m) = &meta {
-                let _ = sessions.save(m, st);
-            }
-        };
-        let out = agent_cli::run_state_tools(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None);
-        rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
-    };
+    let mut runner = |s: &Schedule| schedule::run_one(&cli_dir, s, now(), &mut io::stderr());
     match sub {
         "-h" | "--help" => {
             print!("{usage}");
@@ -1523,6 +1504,17 @@ fn main() -> ExitCode {
     // the mode, tools, sandbox, check or approvals set above (OWASP LLM01/LLM06, NIST AC-6).
     let persona = match opts.get("--agent") {
         None => None,
+        // UIX-18: `my-…` is an agent the person made on Workflows › My agents; again only words.
+        Some(slug) if own_agents::is_own_slug(slug) && !opts.contains_key("--roster") => {
+            let Some(d) = data_dir.as_deref() else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+            match own_agents::OwnAgents::new(d).get(slug) {
+                Ok(a) => {
+                    eprintln!("agent: {} (your own)", roster::clean(&a.name, 200));
+                    Some(a.prefix())
+                }
+                Err(e) => return fail(&e),
+            }
+        }
         Some(slug) => match load_roster(opts.get("--roster"), data_dir.as_deref()) {
             Err(e) => return fail(&e),
             Ok(r) => match r.get(slug) {

@@ -37,15 +37,26 @@ pub enum SourceId {
     Ollama,
     /// civitai.com image models (NTI-122).
     Civitai,
+    /// One dictionary on GitHub that a Studio voice needs (UIX-25). Not a catalog: only the pinned files of
+    /// [`GITHUB_REPO`] have an address, and the window cannot ask for it.
+    GitHub,
 }
 
+/// The only GitHub repository, commit and files a download may name (CMU Pronouncing Dictionary, BSD-2-Clause; its owners
+/// do not publish it on the Hub).
+/// SECURITY: a fixed list, because raw.githubusercontent.com serves anybody's files (CWE-829, CWE-918).
+pub const GITHUB_REPO: (&str, &str) = ("cmusphinx", "cmudict");
+const GITHUB_COMMIT: &str = "74790861f652b15e4ac49015a90074ad62a27690";
+const GITHUB_FILES: [&str; 2] = ["cmudict.dict", "LICENSE"];
+
 /// Every source, in the order the window shows them.
-pub const ALL_SOURCES: [SourceId; 5] = [
+pub const ALL_SOURCES: [SourceId; 6] = [
     SourceId::HuggingFace,
     SourceId::ModelScope,
     SourceId::DockerHub,
     SourceId::Ollama,
     SourceId::Civitai,
+    SourceId::GitHub,
 ];
 
 /// Ollama's blob bucket (registry.ollama.ai redirects blob reads there; seen 2026-12-13).
@@ -65,6 +76,7 @@ impl SourceId {
             SourceId::DockerHub => "dockerhub",
             SourceId::Ollama => "ollama",
             SourceId::Civitai => "civitai",
+            SourceId::GitHub => "github",
         }
     }
 
@@ -76,6 +88,7 @@ impl SourceId {
             SourceId::DockerHub => "Docker Hub",
             SourceId::Ollama => "Ollama",
             SourceId::Civitai => "Civitai",
+            SourceId::GitHub => "GitHub",
         }
     }
 
@@ -87,6 +100,7 @@ impl SourceId {
             "dockerhub" => Some(SourceId::DockerHub),
             "ollama" => Some(SourceId::Ollama),
             "civitai" => Some(SourceId::Civitai),
+            "github" => Some(SourceId::GitHub),
             _ => None,
         }
     }
@@ -113,6 +127,7 @@ impl SourceId {
             }
             SourceId::Ollama => h == "registry.ollama.ai" || h == OLLAMA_BUCKET,
             SourceId::Civitai => h == "civitai.com" || h == CIVITAI_B2 || h == CIVITAI_BUCKET,
+            SourceId::GitHub => h == "raw.githubusercontent.com",
         }
     }
 
@@ -311,6 +326,8 @@ pub fn check_remote(source: SourceId, remote: Option<&str>) -> Option<Option<Str
         (SourceId::Civitai, Some(r)) => {
             (!r.is_empty() && r.len() <= 12 && r.bytes().all(|b| b.is_ascii_digit())).then(|| Some(r.to_string()))
         }
+        // SECURITY: one of the two pinned files, never another path (CWE-22, CWE-829).
+        (SourceId::GitHub, Some(r)) => GITHUB_FILES.contains(&r).then(|| Some(r.to_string())),
         _ => None,
     }
 }
@@ -367,12 +384,31 @@ pub fn file_url(source: SourceId, repo: &RepoId, revision: &str, path: &str, rem
             let id = check_remote(source, remote)??;
             Some(format!("https://civitai.com/api/download/models/{id}"))
         }
+        SourceId::GitHub => {
+            let file = check_remote(source, remote)??;
+            // SECURITY: repository and commit must be the pinned ones as well (CWE-829).
+            ((repo.owner.as_str(), repo.name.as_str()) == GITHUB_REPO && rev == GITHUB_COMMIT)
+                .then(|| format!("https://raw.githubusercontent.com/{}/{}/{rev}/{file}", GITHUB_REPO.0, GITHUB_REPO.1))
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uix25_github_serves_two_pinned_files_only() {
+        let repo = RepoId::parse("cmusphinx/cmudict").unwrap();
+        let url = |repo: &RepoId, rev: &str, remote: Option<&str>| file_url(SourceId::GitHub, repo, rev, "x", remote);
+        let ok = url(&repo, GITHUB_COMMIT, Some("cmudict.dict")).expect("the pinned file");
+        assert!(SourceId::GitHub.allows_url(&ok));
+        // SECURITY: another file, commit or repository has no address (CWE-829).
+        assert!(url(&repo, GITHUB_COMMIT, Some("../../evil/x")).is_none());
+        assert!(url(&repo, GITHUB_COMMIT, None).is_none());
+        assert!(url(&repo, "main", Some("LICENSE")).is_none());
+        assert!(url(&RepoId::parse("evil/cmudict").unwrap(), GITHUB_COMMIT, Some("LICENSE")).is_none());
+    }
 
     #[test]
     fn nti118_hosts_are_exact_per_source() {
@@ -435,7 +471,9 @@ mod tests {
         assert_eq!(check_remote(SourceId::Civitai, None), None);
         assert_eq!(check_remote(SourceId::HuggingFace, Some("x")), None);
         assert!(file_url(SourceId::ModelScope, &r, "main", "../etc", None).is_none());
-        for s in ALL_SOURCES {
+        // UIX-25: GitHub serves two pinned files only, never a model file (its own test covers what it does serve).
+        assert!(file_url(SourceId::GitHub, &r, "main", "a.gguf", None).is_none());
+        for s in ALL_SOURCES.into_iter().filter(|s| *s != SourceId::GitHub) {
             let rem = match s {
                 SourceId::DockerHub | SourceId::Ollama => Some(d.as_str()),
                 SourceId::Civitai => Some("1"),

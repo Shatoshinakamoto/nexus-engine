@@ -19,7 +19,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Field, Input, Select, SettingRow, Switch, TableWrap, fmtBytes } from "./ui";
+import { Badge, Button, Card, Field, Select, SettingRow, Switch, TableWrap, fmtBytes } from "./ui";
+import { FolderInput, NumberInput } from "./pickers";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
 
@@ -218,7 +219,7 @@ export function DirectLoadPanel() {
           <Select id="direct-transcode" value={form.transcode} onChange={(e) => setForm({ ...form, transcode: e.target.value as DirectLoadSettings["transcode"] })} options={TRANSCODE.map((t) => ({ value: t.value, label: t.label }))} />
         </Field>
         <Field label="Memory limit for re-encoded tensors (MiB)" htmlFor="direct-cap" hint="Empty: the size of this computer's memory decides. A model that needs more runs straight from its file, or is refused if its format has to be re-encoded.">
-          <Input id="direct-cap" inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value)} placeholder="automatic" />
+          <NumberInput id="direct-cap" value={cap} onChange={(e) => setCap(e.target.value)} placeholder="automatic" min={1} step={1024} />
         </Field>
         <SettingRow title="List Ollama models" description="Models installed with Ollama, read from its models folder.">
           <Switch label="List Ollama models" checked={form.ollama} onChange={(v) => setForm({ ...form, ollama: v })} />
@@ -235,11 +236,11 @@ export function DirectLoadPanel() {
         <Field label="Extra model folders" htmlFor="direct-extra-dir" hint="Up to 8 more folders on this computer, as full paths. The runtime lists the GGUF and safetensors models in them.">
           <div className="stack" style={{ gap: 6 }}>
             <div className="row" style={{ gap: 6 }}>
-              <Input
+              <FolderInput
                 id="direct-extra-dir"
                 placeholder="e.g. D:\Models"
                 value={newDir}
-                onChange={(e) => setNewDir(e.target.value)}
+                onChange={setNewDir}
               />
               <Button
                 size="sm"

@@ -18,7 +18,7 @@
 //! Dependencies: serde_json, regex, crate::js.
 
 use regex::Regex;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 
 use crate::js::{
@@ -114,6 +114,14 @@ fn telemetry_recent_path(base: &str, o: &Map<String, Value>) -> Result<String, S
 
 static TASK_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^task_[0-9a-f]{24}$").expect("static pattern"));
+
+/// Ids of stored outputs: `out_` + 16 lowercase hex characters (runtime `media_output_registry::is_valid_output_id`).
+static OUTPUT_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^out_[0-9a-f]{16}$").expect("static pattern"));
+
+/// The key of a training row's source: a lineage hash or a peer's public key (`SOURCE_KEY` in endpoints.ts).
+static SOURCE_KEY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._:+/=-]{1,256}\z").expect("static pattern"));
 
 static PEER_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
@@ -938,8 +946,78 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // OGEC-14: one SD-Turbo picture as a task; `decode` (preview | full) is checked again by the runtime.
         "imageStart" => EndpointCall::post(
             "/v1/nexus/tasks/image",
-            Value::Object(pick_keys(&o, &["prompt", "width", "height", "steps", "seed", "decode"])),
+            // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
+            // SECURITY: a picture from outside (`init_image_base64`) can show a real person. The runtime refuses it
+            // without a valid consent record of the face-identity kind (`consent_id`, CWE-862, UNX-SR-22).
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "init_image_base64",
+                    "consent_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters",
+                ],
+            )),
         ),
+        // UIX-14 / UIX-15: what pictures can be made here, and the gallery. Deleting is a sensitive action.
+        "imageOptions" => EndpointCall::get("/v1/nexus/image/options"),
+        "galleryList" => EndpointCall::get("/v1/nexus/gallery"),
+        // UIX-16: training rows and data files; the same rules as `trainingRows` in endpoints.ts. SECURITY: fixed keys,
+        // capped and encoded values (CWE-74, CWE-915); a removal needs one exact, non-empty source key.
+        "trainingRows" => {
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            for k in ["license", "domain"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), units_lossy(&param(o.get(k), ""))));
+                }
+            }
+            pairs.push(("offset".into(), (int_param(o.get("page"), 1, 10_000) * 50 - 50).to_string()));
+            pairs.push(("limit".into(), "50".into()));
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            EndpointCall::get(format!("/v1/nexus/datasets/ledger?{}", url_search_params(&refs)))
+        }
+        "trainingRowsRemove" => match o.get("lineage_or_peer").and_then(Value::as_str) {
+            Some(key) if SOURCE_KEY.is_match(key) => {
+                EndpointCall::post("/v1/nexus/datasets/unlearn", json!({ "lineage_or_peer": key }))
+            }
+            _ => return Err("Invalid source key".to_string()),
+        },
+        "trainingFileCheck" => EndpointCall::post(
+            "/v1/nexus/datasets/import",
+            Value::Object(pick_keys(&o, &["format", "member"])),
+        ),
+        // UIX-14: consent records; the same rules as in endpoints.ts. SECURITY: adding and revoking are sensitive actions;
+        // only an unrevoked record of the picture kind can be added from the window (CWE-915); the runtime refuses an unwritten one.
+        "mediaConsents" => EndpointCall::get("/v1/nexus/media/consent"),
+        "mediaConsentAdd" => {
+            let mut body = pick_keys(&o, &["id", "subject", "purpose", "granted_date"]);
+            body.insert("scope".into(), json!("face-identity"));
+            body.insert("written".into(), json!(o.get("written") == Some(&Value::Bool(true))));
+            EndpointCall::post("/v1/nexus/media/consent", Value::Object(body))
+        }
+        "mediaConsentRevoke" => EndpointCall::post("/v1/nexus/media/consent/revoke", Value::Object(pick_keys(&o, &["id", "date"]))),
+        // UIX-23: the printed text of one picture.
+        "ocrRead" => EndpointCall::post("/v1/nexus/ocr", Value::Object(pick_keys(&o, &["image", "model"]))),
+        // UIX-17: memory for loaded models. SECURITY: main memory only, 1 to 4096 GiB (CWE-20, CWE-400).
+        "memoryState" => EndpointCall::get("/v1/nexus/memory/state"),
+        "memoryLimitSet" => match o.get("gib").and_then(Value::as_f64) {
+            Some(g) if g.fract() == 0.0 && (1.0..=4096.0).contains(&g) => {
+                EndpointCall::post("/v1/nexus/memory/policy", json!({ "device": "cpu", "ceiling_bytes": (g as i64) << 30 }))
+            }
+            _ => return Err("Invalid memory limit".to_string()),
+        },
+        "galleryItem" | "galleryVerify" | "galleryRemove" => {
+            let id = units_lossy(&param(o.get("id"), ""));
+            // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+            if !OUTPUT_ID.is_match(&id) {
+                return Err("Invalid output id".to_string());
+            }
+            match action {
+                "galleryItem" => EndpointCall::get(format!("/v1/nexus/gallery/{id}")),
+                "galleryVerify" => EndpointCall::post("/v1/nexus/production/verify-output", json!({ "id": id })),
+                _ => EndpointCall::post("/v1/nexus/gallery/remove", json!({ "id": id })),
+            }
+        }
+        // UIX-13: the background jobs the window can list, stop and continue.
+        "jobsList" => EndpointCall::get("/v1/nexus/jobs"),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
         // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,
@@ -1125,14 +1203,19 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 EndpointCall::get(format!("/v1/nexus/tasks/{id}?from={from}"))
             }
         }
-        "jobGet" | "jobResult" => {
+        "jobGet" | "jobResult" | "jobCancel" | "jobResume" => {
             let id = units_lossy(&param(o.get("job_id"), ""));
             // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
             if !JOB_ID.is_match(&id) {
                 return Err("Invalid job_id".to_string());
             }
-            let suffix = if action == "jobResult" { "/result" } else { "" };
-            EndpointCall::get(format!("/v1/nexus/jobs/{}{suffix}", enc(&utf16_units(&id))?))
+            let path = format!("/v1/nexus/jobs/{}", enc(&utf16_units(&id))?);
+            match action {
+                "jobResult" => EndpointCall::get(format!("{path}/result")),
+                "jobCancel" => EndpointCall::post(format!("{path}/cancel"), json!({})),
+                "jobResume" => EndpointCall::post(format!("{path}/resume"), json!({})),
+                _ => EndpointCall::get(path),
+            }
         }
         "sweepsStart" => EndpointCall::post("/v1/nexus/sweeps/start", Value::Object(o)),
         "sweepsStep" => EndpointCall::post("/v1/nexus/sweeps/step", Value::Object(o)),

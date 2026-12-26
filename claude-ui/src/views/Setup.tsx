@@ -30,7 +30,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Bridge, DesktopConfig, ImportItem, ImportPreview, ImportSource, OllamaInfo, ServiceStatus, SetupFindResult } from "../bridge/types";
 import { Icon } from "../components/Icon";
-import { Badge, Button, Callout, Card, Dialog, Input, Meter, SettingRow, Skeleton, Switch } from "../components/ui";
+import { Badge, Button, Callout, Card, Dialog, Meter, SettingRow, Skeleton, Switch } from "../components/ui";
+import { FolderInput } from "../components/pickers";
 import { Toasts } from "../layout/Shell";
 import { useBridge } from "../lib/bridge-context";
 import { newConversation } from "../lib/chat";
@@ -38,7 +39,9 @@ import { getState, navigate, setState, toast, useApp } from "../lib/store";
 import { canonicalJson } from "../shared/canonical";
 import { validateConfig, type ValidateResult } from "../shared/config";
 import { configChanges, type ConfigChange } from "../shared/config-diff";
+import { usedExtras } from "../shared/extras";
 import { PROGRAM_NAMES, SETUP_SERVICES, SUGGESTED_MODEL, approxSize, downloadBytes, type SetupService } from "../shared/setup";
+import { currentDisplayMode, hasSavedLayout, setDisplayMode, type DisplayMode } from "../lib/layoutPrefs";
 
 /* ------------------------------------------------------------------ pure helpers (unit-tested) */
 
@@ -76,8 +79,8 @@ export const SERVICE_NAME: Readonly<Record<ManagedId, string>> = { proxy: "NEXUS
 
 /** The settings a service's launch plan reads (shared/launch.ts), so a running copy restarts only when one changed. */
 function launchInputs(c: DesktopConfig, id: ManagedId): unknown {
-  if (id === "proxy") return { svc: c.services.proxy, engine: c.engineStatePath, ollama: c.services.ollama.port, mock: c.mockUpstream, gateway: [c.services.gateway.enabled, c.services.gateway.port], policies: c.mcp.toolPolicies, approvals: c.mcp.approvalTools };
-  if (id === "runtime") return { svc: c.services.runtime, models: c.modelRoots[0] ?? null };
+  if (id === "proxy") return { svc: c.services.proxy, engine: c.engineStatePath, ollama: c.services.ollama.port, mock: c.mockUpstream, gateway: [c.services.gateway.enabled, c.services.gateway.port], policies: c.mcp.toolPolicies, approvals: c.mcp.approvalTools, extras: usedExtras(c.extras, id) };
+  if (id === "runtime") return { svc: c.services.runtime, models: c.modelRoots[0] ?? null, extras: usedExtras(c.extras, id) };
   return { svc: c.services.gateway, mcp: c.mcp };
 }
 
@@ -189,7 +192,14 @@ function ItemList({ items }: { items: ImportItem[] }) {
 
 /* ------------------------------------------------------------------ steps */
 
-function WelcomeStep({ rerun, find }: { rerun: boolean; find: FindState }) {
+/** The three experience levels as the wizard offers them; the choice is applied when setup finishes. */
+const LEVELS: { value: DisplayMode; title: string; text: string }[] = [
+  { value: "simple", title: "Simple", text: "The everyday screens: chat, models, tools and help. Best to start with." },
+  { value: "power", title: "Power", text: "Adds workflows, memory, making media and runtime controls." },
+  { value: "advanced", title: "Developer", text: "Every screen, including the API, routers, swarm and research." },
+];
+
+function WelcomeStep({ rerun, find, level, setLevel }: { rerun: boolean; find: FindState; level: DisplayMode; setLevel: (v: DisplayMode) => void }) {
   const points: { icon: "zap" | "shield" | "lock"; title: string; text: string }[] = [
     { icon: "zap", title: "Runs NEXUS for you", text: "Starts, watches and stops the proxy and runtime, and shows what they save." },
     { icon: "shield", title: "Stays on this computer", text: "Nothing leaves this computer unless you turn it on. Services only listen on 127.0.0.1." },
@@ -209,6 +219,18 @@ function WelcomeStep({ rerun, find }: { rerun: boolean; find: FindState }) {
             </div>
           </Card>
         ))}
+      </div>
+      <div className="stack" style={{ gap: 8 }}>
+        <strong id="setup-level">How much do you want to see?</strong>
+        <div className="grid cols-3" role="group" aria-labelledby="setup-level">
+          {LEVELS.map((l) => (
+            <button key={l.value} type="button" className={`card flat select-card${level === l.value ? " selected" : ""}`} aria-pressed={level === l.value} onClick={() => setLevel(l.value)}>
+              <strong>{l.title}</strong>
+              <div className="small muted">{l.text}</div>
+            </button>
+          ))}
+        </div>
+        <span className="small muted">Nothing is taken away: search finds every screen, and the switch in the top bar changes this at any time.</span>
       </div>
       {rerun ? <Callout tone="info">You are running setup again. Your settings change only if you finish it.</Callout> : null}
       {find.busy && !find.result ? (
@@ -396,7 +418,7 @@ function ProgramsStep(props: {
       <Card title="Built NEXUS yourself?" subtitle="Name the folder of your NEXUS checkout to look in its target/release folder.">
         <div className="stack">
           <div className="row">
-            <Input aria-label="NEXUS checkout folder" placeholder="~/src/nexus-engine" value={checkout} maxLength={1024} spellCheck={false} onChange={(e) => setCheckout(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLook(checkout.trim() || null)} style={{ flex: 1 }} />
+            <FolderInput aria-label="NEXUS checkout folder" placeholder="~/src/nexus-engine" value={checkout} maxLength={1024} onChange={setCheckout} onKeyDown={(e) => e.key === "Enter" && onLook(checkout.trim() || null)} style={{ flex: 1 }} />
             <Button icon="search" busy={find.busy} onClick={() => onLook(checkout.trim() || null)}>
               Look again
             </Button>
@@ -645,6 +667,8 @@ export default function SetupWizard() {
   const rerun = saved.setupDone;
   const [draft, setDraft] = useState<DesktopConfig>(() => structuredClone(saved));
   const update = (fn: (c: DesktopConfig) => DesktopConfig) => setDraft((d) => fn(d));
+  // First run starts on Simple (roadmap UIX-10); someone who already chose, or runs setup again, keeps their level.
+  const [level, setLevel] = useState<DisplayMode>(() => (rerun || hasSavedLayout() ? currentDisplayMode() : "simple"));
   const [step, setStep] = useState<StepId>("welcome");
   const [visited, setVisited] = useState<Set<StepId>>(() => new Set(["welcome"]));
   const [find, setFind] = useState<FindState>({ result: null, error: null, busy: true });
@@ -810,6 +834,7 @@ export default function SetupWizard() {
     }
     const prev = saved;
     const next = r.config;
+    setDisplayMode(level);
     setState({ config: next, setupOpen: false });
     toast("ok", rerun ? "Setup saved" : "Setup finished", "Change anything later in Settings.");
     await startServices(bridge, prev, next);
@@ -843,7 +868,7 @@ export default function SetupWizard() {
   let body: ReactNode = null;
   switch (step) {
     case "welcome":
-      body = <WelcomeStep rerun={rerun} find={find} />;
+      body = <WelcomeStep rerun={rerun} find={find} level={level} setLevel={setLevel} />;
       break;
     case "import":
       body = find.result ? (

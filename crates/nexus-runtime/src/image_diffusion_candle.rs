@@ -1241,7 +1241,7 @@ pub struct JobChoice {
 /// folder next to the SD-Turbo folder, file `taesd_decoder.safetensors`.
 /// Refused (`tiny-decoder-missing`) when neither exists, so the engine never
 /// silently falls back to another decoder.
-fn find_tiny_decoder(sd_dir: &Path) -> Result<PathBuf, String> {
+pub fn find_tiny_decoder(sd_dir: &Path) -> Result<PathBuf, String> {
     const FILE: &str = "taesd_decoder.safetensors";
     let mut places = vec![sd_dir.join("taesd").join(FILE)];
     if let Some(parent) = sd_dir.parent() {

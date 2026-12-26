@@ -45,6 +45,9 @@ function obj(body: unknown): Record<string, unknown> {
 
 const enc = encodeURIComponent;
 
+/** The key of a training row's source: a lineage hash or a peer's public key, as the runtime stores them. */
+const SOURCE_KEY = /^[A-Za-z0-9._:+/=-]{1,256}$/;
+
 /** Media safety rule ids (`ms-` and lower-case words), as the runtime declares them. */
 const MEDIA_RULE_ID = /^ms-[a-z0-9-]{1,60}$/;
 
@@ -96,6 +99,13 @@ function taskId(b: unknown): string {
   const id = param(obj(b).task_id, "");
   // SECURITY: a task id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
   if (!/^task_[0-9a-f]{24}$/.test(id)) throw new Error("Invalid task_id");
+  return id;
+}
+
+function outputId(b: unknown): string {
+  const id = param(obj(b).id, "");
+  // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+  if (!/^out_[0-9a-f]{16}$/.test(id)) throw new Error("Invalid output id");
   return id;
 }
 
@@ -726,7 +736,10 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   imageStart: (b) => ({
     method: "POST",
     path: "/v1/nexus/tasks/image",
-    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
+    // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
+    // SECURITY: a picture from outside (`init_image_base64`) can show a real person. The runtime refuses it without a
+    // valid consent record of the face-identity kind (`consent_id`, CWE-862, UNX-SR-22).
+    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "init_image_base64", "consent_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters"]),
   }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
@@ -737,6 +750,47 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     return { method: "GET", path: `/v1/nexus/tasks/${id}?from=${from}` };
   },
   taskCancel: (b) => ({ method: "POST", path: `/v1/nexus/tasks/${taskId(b)}/cancel`, body: {} }),
+  // UIX-14 / UIX-15: what pictures can be made here, and the gallery. Deleting is a SENSITIVE_RUNTIME_ACTION.
+  imageOptions: () => ({ method: "GET", path: "/v1/nexus/image/options" }),
+  galleryList: () => ({ method: "GET", path: "/v1/nexus/gallery" }),
+  galleryItem: (b) => ({ method: "GET", path: `/v1/nexus/gallery/${outputId(b)}` }),
+  galleryVerify: (b) => ({ method: "POST", path: "/v1/nexus/production/verify-output", body: { id: outputId(b) } }),
+  // UIX-16: training rows and data files. SECURITY: only the listed keys pass, each capped and encoded (CWE-74, CWE-915);
+  // a removal needs one exact source key, so an empty text can never match rows without one; the file name is checked
+  // again by the runtime, which keeps it inside the models folder (CWE-22). trainingRowsRemove is a sensitive action.
+  trainingRows: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    for (const k of ["license", "domain"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
+    q.set("offset", String(intParam(o.page, 1, 10_000) * 50 - 50));
+    q.set("limit", "50");
+    return { method: "GET", path: `/v1/nexus/datasets/ledger?${q.toString()}` };
+  },
+  trainingRowsRemove: (b) => {
+    const key = obj(b).lineage_or_peer;
+    if (typeof key !== "string" || !SOURCE_KEY.test(key)) throw new Error("Invalid source key");
+    return { method: "POST", path: "/v1/nexus/datasets/unlearn", body: { lineage_or_peer: key } };
+  },
+  trainingFileCheck: (b) => ({ method: "POST", path: "/v1/nexus/datasets/import", body: pick(obj(b), ["format", "member"]) }),
+  galleryRemove: (b) => ({ method: "POST", path: "/v1/nexus/gallery/remove", body: { id: outputId(b) } }),
+  // UIX-14: consent records. SECURITY: adding and revoking are SENSITIVE_RUNTIME_ACTIONS (native question + audit); the
+  // window can only add an unrevoked record of the picture kind (CWE-915), and the runtime refuses an unwritten one.
+  mediaConsents: () => ({ method: "GET", path: "/v1/nexus/media/consent" }),
+  mediaConsentAdd: (b) => ({ method: "POST", path: "/v1/nexus/media/consent", body: { ...pick(obj(b), ["id", "subject", "purpose", "granted_date"]), scope: "face-identity", written: obj(b).written === true } }),
+  mediaConsentRevoke: (b) => ({ method: "POST", path: "/v1/nexus/media/consent/revoke", body: pick(obj(b), ["id", "date"]) }),
+  // UIX-23: the printed text of one picture; the runtime checks the picture and the model name.
+  ocrRead: (b) => ({ method: "POST", path: "/v1/nexus/ocr", body: pick(obj(b), ["image", "model"]) }),
+  // UIX-17: how much memory loaded models may take together. SECURITY: main memory only, 1 to 4096 GiB (CWE-20, CWE-400).
+  memoryState: () => ({ method: "GET", path: "/v1/nexus/memory/state" }),
+  memoryLimitSet: (b) => {
+    const { gib } = obj(b);
+    if (typeof gib !== "number" || !Number.isInteger(gib) || gib < 1 || gib > 4096) throw new Error("Invalid memory limit");
+    return { method: "POST", path: "/v1/nexus/memory/policy", body: { device: "cpu", ceiling_bytes: gib * 1024 ** 3 } };
+  },
+  // UIX-13: the background jobs the window can list, stop and continue.
+  jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),
+  jobCancel: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/cancel`, body: {} }),
+  jobResume: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/resume`, body: {} }),
   // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
   // changes are SENSITIVE_RUNTIME_ACTIONS (native confirmation + audit). A generation change is limited to the four
   // actions the window offers; adding a generation from a file stays in Updates / the command line, so no path

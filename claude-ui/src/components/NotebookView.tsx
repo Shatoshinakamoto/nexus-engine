@@ -24,6 +24,7 @@ import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, CodeBlock, Field, Input, Select } from "./ui";
+import { ComboInput } from "./pickers";
 
 /** Most picks one question may use (the runtime's MAX_PICKS). */
 const MAX_PICKS = 32;
@@ -66,8 +67,8 @@ export function parseDocumentPicks(raw: string): string[] {
     .slice(0, MAX_PICKS);
 }
 
-/** The notebook section of one category database. */
-export function NotebookView({ db, categories, models }: { db: string; categories: string[]; models: LocalModel[] }) {
+/** The notebook section of one category database. `sources`: document names to offer; others can be typed. */
+export function NotebookView({ db, categories, sources, models }: { db: string; categories: string[]; sources: string[]; models: LocalModel[] }) {
   const bridge = useBridge();
   const [docs, setDocs] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -115,8 +116,8 @@ export function NotebookView({ db, categories, models }: { db: string; categorie
         Answers come only from the sources you pick. The citations are checked by NEXUS: a sentence is cited only when a shown passage holds its facts.
       </span>
       <div className="grid cols-2">
-        <Field label="Documents (names as taught, one per line)" htmlFor="nb-docs" hint="e.g. report.pdf">
-          <Input id="nb-docs" placeholder="report.pdf, minutes.docx" value={docs} onChange={(e) => setDocs(e.target.value)} />
+        <Field label="Documents" htmlFor="nb-docs" hint="Pick from the newest taught documents, or type names separated by commas.">
+          <ComboInput id="nb-docs" list="comma" placeholder="report.pdf, minutes.docx" value={docs} onChange={(e) => setDocs(e.target.value)} choices={sources} />
         </Field>
         <Field label="Model that answers" htmlFor="nb-model">
           <Select id="nb-model" value={model} onChange={(e) => setModel(e.target.value)} options={[{ value: "", label: "Choose a local model" }, ...models.map((m) => ({ value: m.name, label: m.name }))]} />

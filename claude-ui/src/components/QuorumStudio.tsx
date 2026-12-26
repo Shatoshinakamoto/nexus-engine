@@ -12,6 +12,7 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Segmented, Switch, TextArea, fmtNumber, TableWrap } from "./ui";
+import { ComboInput, NumberInput } from "./pickers";
 import { act, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { toast } from "../lib/store";
@@ -235,7 +236,7 @@ export function QuorumStudio({
                   <Input id="qd-name" value={customName} maxLength={80} onChange={(e) => setCustomName(e.target.value)} />
                 </Field>
                 <Field label="Pass threshold" htmlFor="qd-thresh">
-                  <Input id="qd-thresh" type="number" min={0.1} max={1} step={0.05} value={customThresh} onChange={(e) => setCustomThresh(e.target.value)} />
+                  <NumberInput id="qd-thresh" type="number" min={0.1} max={1} step={0.05} value={customThresh} onChange={(e) => setCustomThresh(e.target.value)} choices={[{ value: "0.5", detail: "Half agree" }, { value: "0.67", detail: "Two thirds agree" }, { value: "1", detail: "All agree" }]} />
                 </Field>
                 <Field label="Voting rule" htmlFor="qd-rule">
                   <Select
@@ -255,10 +256,10 @@ export function QuorumStudio({
               </div>
               <div className="grid cols-3">
                 <Field label="Lead seat role" htmlFor="qd-seat">
-                  <Input id="qd-seat" value={seatRole} onChange={(e) => setSeatRole(e.target.value)} />
+                  <ComboInput id="qd-seat" value={seatRole} onChange={(e) => setSeatRole(e.target.value)} choices={["Reviewer", "Security reviewer", "Tester", "Architect", "Fact checker", "Planner"]} />
                 </Field>
                 <Field label="Seat weight" htmlFor="qd-weight">
-                  <Input id="qd-weight" type="number" min={0.1} max={10} step={0.1} value={seatWeight} onChange={(e) => setSeatWeight(e.target.value)} />
+                  <NumberInput id="qd-weight" type="number" min={0.1} max={10} step={0.1} value={seatWeight} onChange={(e) => setSeatWeight(e.target.value)} />
                 </Field>
                 <Field label="Lead has VETO">
                   <Switch label="Lead seat has veto" checked={seatVeto} onChange={setSeatVeto} />

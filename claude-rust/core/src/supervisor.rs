@@ -1000,8 +1000,10 @@ impl Supervisor {
 
         // Key-store references are resolved just before the start; values stay in memory only.
         let mut secrets: BTreeMap<String, Option<String>> = BTreeMap::new();
-        if kind == ServiceKind::Gateway {
-            match self.host.resolve_secrets(secret_refs(&cfg)).await {
+        // SECURITY: only the keys this one service needs (NIST AC-6); UIX-11 features can need one too.
+        let wanted = if kind == ServiceKind::Gateway { secret_refs(&cfg) } else { crate::extras::key_names(&cfg.extras, kind) };
+        if kind == ServiceKind::Gateway || !wanted.is_empty() {
+            match self.host.resolve_secrets(wanted).await {
                 Ok(found) => secrets = found,
                 Err(e) => return self.give_up(id, ServiceState::Stopped, e.message, None),
             }

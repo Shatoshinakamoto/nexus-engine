@@ -28,6 +28,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Select, SettingRow, Skeleton, Stat, Switch, Tabs, TextArea, fmtBytes, fmtNumber, type Tone, TableWrap } from "../components/ui";
+import { NumberInput } from "../components/pickers";
 import { AutoMatrixPanel, AutoPlanPanel, RooflineBarSvg } from "../components/RuntimeStudioPanels";
 import { QuorumStudio, type QuorumDef } from "../components/QuorumStudio";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
@@ -45,8 +46,10 @@ import { Gpu } from "./RuntimeGpu";
 import { Diagnostics } from "./RuntimeDiagnostics";
 import { DriveHealthCard } from "./RuntimeDriveHealth";
 import { MediaRulesCard } from "./RuntimeMediaRules";
+import { MemoryLimit } from "../components/MemoryLimit";
 import { DirectLoadPanel } from "../components/DirectLoad";
 import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
+import { useTab } from "../lib/places";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
 
@@ -329,7 +332,7 @@ function ReportLink() {
 function NumberField({ id, label: text, value, onChange, hint, min, max, step }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string; min?: number; max?: number; step?: number | "any" }) {
   return (
     <Field label={text} hint={hint} htmlFor={id}>
-      <Input id={id} type="number" inputMode="decimal" value={value} min={min} max={max} step={step ?? "any"} onChange={(e) => onChange(e.target.value)} />
+      <NumberInput id={id} type="number" value={value} min={min} max={max} step={step ?? "any"} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }
@@ -393,6 +396,8 @@ function Overview() {
             </div>
           ) : null}
         </Card>
+
+        <MemoryLimit total={hw?.total_ram_bytes} />
 
         <Card
           title="Format self-test"
@@ -1371,7 +1376,7 @@ export function RuntimeView() {
   const bridge = useBridge();
   const up = useRuntimeUp();
   const status = useApp((s) => s.services.find((x) => x.id === "runtime")?.state ?? "stopped");
-  const [tab, setTab] = useState<RuntimeTab>("overview");
+  const [tab, setTab] = useTab<RuntimeTab>("runtime", "overview");
   const [starting, setStarting] = useState(false);
   const tabs = useMemo(
     () => [

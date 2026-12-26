@@ -10,10 +10,12 @@
  *          errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
- * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
+ * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots] [--only <part>]
  *          --out <dir>  where to write report.json (and screenshots with --shots); default: a new temp folder.
  *          --shots      also save one screenshot per view and theme.
- * Inputs:  dist/ (served by `vite preview` on 127.0.0.1:4173, started and stopped by this script).
+ *          --only       one part: views-light, views-dark, flows-light or flows-dark. Each has its own port, so the four
+ *                       can run at the same time.
+ * Inputs:  dist/ (served by `vite preview` on 127.0.0.1:4173 (4174 to 4177 with --only), started and stopped by this script).
  * Outputs: report.json; exit code 0 when every check passed, 1 otherwise.
  * Security: the preview server binds to 127.0.0.1 only; the page runs with its real strict CSP (no bypass), so
  *           a CSP regression fails this test. axe-core is evaluated through the DevTools protocol, which the page
@@ -39,13 +41,22 @@ const out = outArg >= 0 ? resolve(args[outArg + 1]) : mkdtempSync(join(tmpdir(),
 const shots = args.includes("--shots");
 mkdirSync(out, { recursive: true });
 
-const URL_BASE = "http://127.0.0.1:4173/";
+// SECURITY: allow-listed part name; the port is fixed per part, so parts run side by side on loopback only (CWE-20).
+const PARTS = ["views-light", "views-dark", "flows-light", "flows-dark"];
+const onlyArg = args.indexOf("--only");
+const only = onlyArg >= 0 ? args[onlyArg + 1] : null;
+if (only !== null && !PARTS.includes(only)) {
+  console.error(`--only takes one of: ${PARTS.join(", ")}`);
+  process.exit(2);
+}
+const PORT = 4173 + (only === null ? 0 : 1 + PARTS.indexOf(only));
+const URL_BASE = `http://127.0.0.1:${PORT}/`;
 const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
 const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings", "Router", "Swarm & Graph", "Fourth mode", "IDE / ADE"];
 
 /** Starts `vite preview` and resolves once it answers. */
 async function startPreview() {
-  const child = spawn(process.execPath, [join(root, "node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [join(root, "node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   child.stdout.on("data", (d) => (log += d));
   child.stderr.on("data", (d) => (log += d));
@@ -152,6 +163,35 @@ async function run(theme) {
   const editBtn = page.getByRole("button", { name: "Edit and resend" });
   check(`[${theme}] a just-sent message offers Edit and resend`, await editBtn.first().waitFor({ timeout: 8000 }).then(() => true, () => false));
 
+  // UIX-22: going back shows what would go, removes it, and gives it back.
+  await page.getByRole("button", { name: "Go back to here" }).first().click();
+  const goes = await page.getByRole("list", { name: "Messages that go" }).locator("li").count();
+  await axe(page, `[${theme}] Chat › Go back to here`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-chat-go-back.png`) });
+  await page.getByRole("dialog").getByRole("button", { name: "Go back", exact: true }).click();
+  const replies = page.getByText("Here is what NEXUS did");
+  const gone = await replies.first().waitFor({ state: "detached", timeout: 4000 }).then(() => true, () => false);
+  await page.getByRole("button", { name: "Put it back" }).click();
+  check(`[${theme}] Chat › go back removes ${goes} and Put it back returns it`, goes >= 1 && gone && (await replies.first().waitFor({ timeout: 4000 }).then(() => true, () => false)));
+  await page.getByRole("button", { name: "Who wrote what" }).click();
+  await axe(page, `[${theme}] Chat › Who wrote what`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-chat-writers.png`) });
+  check(`[${theme}] Chat › Who wrote what lists you`, await page.getByRole("dialog").getByText("You", { exact: true }).first().isVisible());
+  await page.keyboard.press("Escape");
+
+  // UIX-19: make a project and see that new chats belong to it.
+  await page.getByRole("button", { name: "New project" }).click();
+  const project = page.getByRole("dialog");
+  await project.locator("#proj-name").fill("Holiday plans");
+  await project.locator("#proj-starter").selectOption({ index: 1 });
+  await project.locator('input[type="file"]').setInputFiles({ name: "wishes.txt", mimeType: "text/plain", buffer: Buffer.from("Near the sea.") });
+  check(`[${theme}] Chat project takes a file`, await shows(project.getByText("wishes.txt")));
+  await axe(page, `[${theme}] Chat › Project`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-chat-project.png`) });
+  await project.getByRole("button", { name: "Save project" }).click();
+  check(`[${theme}] Chat project is saved and chosen`, await shows(page.locator("select").filter({ hasText: "Holiday plans" }).first()));
+  await page.locator("select").filter({ hasText: "Holiday plans" }).first().selectOption({ index: 0 });
+
   // Narrator needs to hear which Mode and Tier are chosen (F10): each is a group of toggle buttons with aria-pressed.
   for (const group of ["Chat mode", "Quality tier"]) {
     const g = page.getByRole("group", { name: group });
@@ -214,6 +254,19 @@ async function run(theme) {
   check(`[${theme}] sandboxed runs are off by default`, !(await page.getByRole("switch", { name: "Run missions in a sandbox" }).isChecked()));
   await axe(page, `[${theme}] Workflows › Missions`);
 
+  // UIX-11: a feature that is off leads to its switch; its values show only while it is on, and a stored key is named.
+  await openView(page, "Settings");
+  await page.getByRole("radio", { name: "All", exact: true }).or(page.getByRole("button", { name: "All", exact: true })).first().click();
+  await page.getByRole("button", { name: "Extra features", exact: true }).click();
+  const artex = page.getByRole("switch", { name: "ARTEX", exact: true });
+  const startsOff = !(await artex.isChecked()) && (await page.getByLabel("ARTEX address").count()) === 0;
+  await artex.click();
+  await page.getByLabel("ARTEX address").fill("http://example.com");
+  check(`[${theme}] Settings › Extra features: off at first, then refuses an open address`, startsOff && (await shows(page.getByText("This value must use https:// unless it is on this computer."))));
+  await axe(page, `[${theme}] Settings › Extra features`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-extras.png`), fullPage: true });
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
   await openView(page, "Connections");
   await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -261,6 +314,141 @@ async function run(theme) {
   await openView(page, "Activity");
   await page.getByRole("button", { name: "Check the log" }).click();
   check(`[${theme}] audit chain verifies`, await page.getByText("The log is intact.").waitFor({ timeout: 4000 }).then(() => true, () => false));
+
+  // UIX-13: background work in one list; stopping it and trying a failed one again.
+  await page.getByRole("tab", { name: "Running" }).click();
+  await page.getByRole("button", { name: "Stop: Convert a model" }).click();
+  check(`[${theme}] Running: a stopped job can be tried again`, await shows(page.getByRole("button", { name: "Try again: Convert a model" })));
+  await axe(page, `[${theme}] Activity › Running`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-activity-running.png`) });
+
+  // UIX-16: the training data, its filter, one row, and taking a source out.
+  await openView(page, "Memory");
+  await page.getByRole("tab", { name: "Training data" }).click();
+  check(`[${theme}] Training data: markup in a row stays text`, await shows(page.getByText("<b>17 is prime.</b>")));
+  await axe(page, `[${theme}] Memory › Training data`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-training-data.png`) });
+  await page.getByRole("button", { name: "Show the whole row" }).first().click();
+  check(`[${theme}] Training data: a row shows the answer that failed`, await shows(page.getByText("a - b", { exact: false })));
+  await axe(page, `[${theme}] Memory › Training row`);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Remove this source" }).nth(1).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  check(`[${theme}] Training data: a source is gone with all its rows`, (await hides(page.getByText("5050", { exact: false }))) && (await page.getByText("17 is prime").count()) === 0);
+  await page.getByLabel("File", { exact: true }).fill("../x.csv");
+  check(`[${theme}] Training data: a file outside the models folder is refused`, (await shows(page.getByText("must be inside the models folder", { exact: false }))) && (await page.getByRole("button", { name: "Check the file" }).isDisabled()));
+
+  // UIX-14, UIX-15: the gallery, and a start from one of its pictures.
+  await openView(page, "Studio");
+  await page.getByRole("tab", { name: "Gallery" }).click();
+  check(`[${theme}] Gallery shows a picture`, await shows(page.locator(".gallery img").first()));
+  await axe(page, `[${theme}] Studio › Gallery`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-gallery.png`) });
+  for (const n of [0, 1]) await page.getByRole("checkbox", { name: /^Compare / }).nth(n).check();
+  await page.getByRole("button", { name: "Compare (2 of 2)" }).click();
+  check(`[${theme}] Gallery compares two pictures`, await shows(page.getByRole("dialog", { name: "Compare" }).locator("img").nth(1)));
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Open Picture/ }).first().click();
+  await page.getByRole("button", { name: "Check where it came from" }).click();
+  check(`[${theme}] Gallery checks the origin`, await shows(page.getByText("Made by NEXUS on this computer.", { exact: false })));
+  await axe(page, `[${theme}] Studio › Picture`);
+  await page.getByRole("button", { name: "Change this picture" }).click();
+  check(`[${theme}] Studio starts from the chosen picture`, await shows(page.getByAltText("The picture to start from")));
+  await page.locator("#studio-image-prompt").fill("the same place in winter");
+  await page.locator("summary", { hasText: "More settings" }).first().click();
+  check(`[${theme}] Studio is ready to change it`, await page.getByRole("button", { name: "Change picture", exact: true }).isEnabled());
+  await axe(page, `[${theme}] Studio › Image`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-studio-image.png`) });
+
+  // UIX-14: a photo from this computer is changed only with a consent record. UIX-23: text from a picture.
+  const photo = { name: "me.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") };
+  await page.getByRole("button", { name: "A photo from this computer" }).click();
+  await page.getByLabel("Photo file").setInputFiles(photo);
+  check(`[${theme}] Studio shows the photo`, await shows(page.getByAltText("The photo to start from")));
+  check(`[${theme}] Studio waits for a consent`, await page.getByRole("button", { name: "Change picture", exact: true }).isDisabled());
+  await page.getByRole("button", { name: "Record a consent…" }).click();
+  const consent = page.getByRole("dialog", { name: "Record a consent" });
+  await consent.locator("#consent-who").fill("Me");
+  await consent.locator("#consent-what").fill("Change this picture for private use");
+  check(`[${theme}] an unwritten consent is not recorded`, await consent.getByRole("button", { name: "Record", exact: true }).isDisabled());
+  await consent.getByRole("checkbox").check();
+  await axe(page, `[${theme}] Studio › Consent`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-studio-consent.png`) });
+  await consent.getByRole("button", { name: "Record", exact: true }).click();
+  check(`[${theme}] Studio offers to take the consent back`, await shows(page.getByRole("button", { name: "Take it back…" })));
+  check(`[${theme}] Studio changes a photo with a consent`, await page.getByRole("button", { name: "Change picture", exact: true }).isEnabled());
+  if (shots) await page.screenshot({ path: join(out, `${theme}-studio-photo.png`) });
+  await page.getByRole("button", { name: "Take it back…" }).click();
+  check(`[${theme}] a consent that was taken back no longer counts`, await shows(page.locator("#studio-consent").filter({ hasText: "None recorded yet" })));
+  await page.getByLabel("Picture with text").setInputFiles(photo);
+  check(`[${theme}] the preview makes up no text`, await shows(page.getByText("No text was read.")));
+
+  // UIX-25: the models Studio needs, a licence that must be accepted first, and a download in sight.
+  await page.locator("summary", { hasText: "Music" }).first().scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Get Music" }).click();
+  const licence = page.getByRole("dialog", { name: /Licence of/ });
+  check(`[${theme}] Studio says what the licence asks`, await shows(licence.getByText("Not for commercial use", { exact: false })));
+  check(`[${theme}] Studio waits for the licence tick`, await licence.getByRole("button", { name: /^Get / }).isDisabled());
+  await axe(page, `[${theme}] Studio › Licence`);
+  await licence.getByRole("checkbox").check();
+  await licence.getByRole("button", { name: /^Get / }).click();
+  check(`[${theme}] Studio shows the download`, await shows(page.getByRole("button", { name: "Pause Music" })));
+  await axe(page, `[${theme}] Studio › Models`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-studio-models.png`) });
+
+  // UIX-17: a memory limit for models.
+  await openView(page, "Runtime");
+  await page.locator("#rt-memory-limit").fill("8");
+  await page.getByRole("button", { name: "Set limit" }).click();
+  check(`[${theme}] the memory limit is set`, await shows(page.getByRole("button", { name: "Remove limit" }).and(page.locator(":enabled"))));
+
+  // UIX-24: a template runs as a small form, without the builder.
+  await openView(page, "Workflows");
+  await page.getByRole("tab", { name: /Templates/ }).click();
+  await page.getByRole("button", { name: "Run Tools, then context" }).click();
+  await page.getByLabel("What do you want to do? *").fill("read a spreadsheet");
+  await axe(page, `[${theme}] Workflows › Run form`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-workflow-form.png`) });
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  check(`[${theme}] a workflow runs from its form`, await shows(page.getByRole("heading", { name: "Result" })));
+
+  // UIX-18: schedule a task, pause it and remove it.
+  await openView(page, "Workflows");
+  await page.getByRole("tab", { name: "Scheduled" }).click();
+  await page.getByRole("button", { name: "Summarise notes" }).click();
+  await page.locator("#schedule-folder").fill("/home/demo/notes");
+  await page.locator("#schedule-every").selectOption("6h");
+  await page.getByRole("button", { name: "Schedule it…" }).click();
+  check(`[${theme}] a scheduled task is listed`, await shows(page.getByText("Next due now")));
+  await axe(page, `[${theme}] Workflows › Scheduled`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-scheduled.png`) });
+  await page.getByRole("button", { name: /^Pause: / }).click();
+  check(`[${theme}] a scheduled task pauses`, await shows(page.getByText("Paused", { exact: true })));
+  await page.getByRole("button", { name: /^Remove: / }).click();
+  check(`[${theme}] a scheduled task is removed`, await shows(page.getByText("Nothing is scheduled")));
+
+  // An option is never "visible" to the browser test, so this waits until it is the chosen one.
+  const chosen = (text) => page.locator("select option:checked", { hasText: text }).first().waitFor({ state: "attached", timeout: 5_000 }).then(() => true, () => false);
+  // UIX-18: make an agent, give it a one-time task, and chat with it.
+  await page.getByRole("tab", { name: "My agents" }).click();
+  await page.getByRole("button", { name: /^Folder guide/ }).click();
+  await page.locator("#agent-name").fill("Notes guide");
+  await axe(page, `[${theme}] Workflows › My agents`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-agent-form.png`), fullPage: true });
+  await page.getByRole("button", { name: "Save agent" }).click();
+  await page.getByRole("button", { name: "Give a task to Notes guide" }).click();
+  check(`[${theme}] the task form starts with the agent`, await chosen("Only once") && (await page.locator("#schedule-agent").inputValue()) === "my-notes-guide");
+  await page.getByRole("button", { name: "Summarise notes" }).click();
+  await page.locator("#schedule-folder").fill("/home/demo/notes");
+  if (shots) await page.screenshot({ path: join(out, `${theme}-agent-task.png`), fullPage: true });
+  await page.getByRole("button", { name: "Start it…" }).click();
+  check(`[${theme}] a task for an agent is listed`, await shows(page.getByText(/Notes guide · one time/)));
+  await page.getByRole("button", { name: /^Remove: / }).click();
+  await page.getByRole("tab", { name: "My agents" }).click();
+  await page.getByRole("button", { name: "Chat with Notes guide" }).waitFor();
+  if (shots) await page.screenshot({ path: join(out, `${theme}-agents.png`) });
+  await page.getByRole("button", { name: "Chat with Notes guide" }).click();
+  check(`[${theme}] an agent opens as a chat project`, await chosen("Notes guide"));
 
   // Swarm: the community publish wizard (CSH-10): check a folder, see what is removed, consent, sign.
   await openView(page, "Swarm & Graph");
@@ -465,7 +653,7 @@ async function setupFinish(browser, theme) {
   check(`[${theme}] Setup › Finish opens a chat`, await shows(page.getByRole("heading", { level: 1, name: "Chat", exact: true }), 6000));
   check(`[${theme}] Setup › Finish confirms`, await shows(page.getByText("Setup finished")));
   check(`[${theme}] Setup › Finish without a download leaves the model to choose in Chat`, (await page.getByLabel("Model", { exact: true }).inputValue().catch(() => "")) !== "llama3.2:1b");
-  check(`[${theme}] Setup › Finish starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  check(`[${theme}] Setup › Finish starts the proxy`, await shows(page.getByRole("button", { name: /NEXUS proxy: Running/i }), 6000));
   await axe(page, `[${theme}] Chat after setup`);
   await collectCsp(page, theme);
   await page.context().close();
@@ -495,7 +683,7 @@ async function setupSkip(browser, theme) {
   await page.setViewportSize({ width: 1280, height: 860 });
   check(`[${theme}] Setup › Skip lands on Home`, await shows(page.getByRole("heading", { level: 1, name: "Home", exact: true }), 6000));
   check(`[${theme}] Setup › Skip keeps the default density (nothing imported)`, (await page.evaluate(() => document.documentElement.dataset.density)) === "comfortable");
-  check(`[${theme}] Setup › Skip then starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  check(`[${theme}] Setup › Skip then starts the proxy`, await shows(page.getByRole("button", { name: /NEXUS proxy: Running/i }), 6000));
   await collectCsp(page, theme);
   await page.context().close();
 }
@@ -746,9 +934,56 @@ async function communityItems(browser, theme) {
   await page.context().close();
 }
 
+/**
+ * UIX-07 to UIX-10: Home's goals and search open the exact tab, the pickers work from the keyboard and keep free
+ * typing, a screen that needs a service starts it, and the top bar fits a small window.
+ */
+async function easyUse(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(URL_BASE);
+  await page.getByText("Demo data").first().waitFor();
+  const selected = (name) => shows(page.getByRole("tab", { name, exact: true, selected: true }));
+  await page.getByRole("button", { name: /^Have an agent use a website/ }).click();
+  check(`[${theme}] a goal on Home opens the tab that does it`, await selected("Browser agent"));
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /Type a command/ }).fill("memory storage");
+  await page.keyboard.press("Enter");
+  check(`[${theme}] search opens a tab inside a screen`, await selected("Storage"));
+
+  await openView(page, "Settings");
+  const max = page.getByLabel("Port", { exact: true }).first();
+  await max.focus();
+  const before = Number(await max.inputValue());
+  await page.getByRole("button", { name: /^(Increase|More|Add one)/ }).first().click();
+  check(`[${theme}] a stepper adds one`, Number(await max.inputValue()) === before + 1);
+  await page.getByRole("button", { name: "All", exact: true }).or(page.getByRole("radio", { name: "All", exact: true })).first().click();
+  await page.getByRole("button", { name: "Keys", exact: true }).click();
+  await page.getByRole("button", { name: /Add/ }).first().click();
+  const key = page.getByRole("combobox", { name: "Name" });
+  await key.click();
+  await page.keyboard.type("hugging");
+  check(`[${theme}] typing narrows a picker`, await shows(page.getByRole("option", { name: /HF_TOKEN/ }).first()));
+  await axe(page, `[${theme}] a picker's open list`);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  check(`[${theme}] Down and Enter pick the choice`, (await key.inputValue()) === "HF_TOKEN");
+  await key.fill("MY_OWN_KEY");
+  check(`[${theme}] any other text can still be typed`, (await key.inputValue()) === "MY_OWN_KEY");
+  await page.keyboard.press("Escape");
+
+  for (const width of [1024, 901, 880]) {
+    await page.setViewportSize({ width, height: 800 });
+    const over = await page.locator(".topbar").evaluate((el) => el.scrollWidth - el.clientWidth);
+    check(`[${theme}] the top bar fits a ${width}px window`, over <= 0, `${over}px wider`);
+  }
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
 async function setupFlows(theme) {
   const browser = await chromium.launch();
   try {
+    await easyUse(browser, theme);
     await setupFinish(browser, theme);
     await setupSkip(browser, theme);
     await setupAgain(browser, theme);
@@ -763,10 +998,10 @@ async function setupFlows(theme) {
 
 const preview = await startPreview();
 try {
-  await run("light");
-  await run("dark");
-  await setupFlows("light");
-  await setupFlows("dark");
+  if (only === null || only === "views-light") await run("light");
+  if (only === null || only === "views-dark") await run("dark");
+  if (only === null || only === "flows-light") await setupFlows("light");
+  if (only === null || only === "flows-dark") await setupFlows("dark");
 } catch (e) {
   check("smoke run completed", false, e instanceof Error ? e.message.split("\n")[0] : String(e));
 } finally {

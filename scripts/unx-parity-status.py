@@ -15,7 +15,9 @@ Rules (mechanical and stated on the generated page):
   (claude-ui/src, claude-ui/tests, claude-rust) that cite the id; handed over without
   code that cites it -> partial; no handover task -> unmarked.
 - PAR-Xn: the BR and DR rows whose "From rows" cell names Xn. All of them claim done ->
-  claims-done; any partial -> partial; none -> unmarked.
+  claims-done; any partial -> partial; none -> unmarked. A row that no BR or DR row names, because
+  the map says in its Phase cell that it is done, is claims-done when BUILT names a test file for
+  it and that file exists.
 "claims-done" is the source's own claim, never independent verification (only reviewed rows
 in scripts/master-roadmap-inventory.py are that).
 
@@ -44,6 +46,14 @@ TEST_DIRS = ["claude-ui/tests", "claude-rust/core/tests", "claude-rust/parity"]
 MAX_FILE = 4 * 1024 * 1024
 TASK = re.compile(r"`(UNX-[A-Z]+-\d+)`(?:\s+to\s+`(UNX-[A-Z]+-\d+)`)?")
 DR_REF = re.compile(r"`?DR-(\d+)`?(?:\s*(?:to|\.\.|-|–)\s*`?DR-(\d+)`?)?")
+
+
+# Rows the map marks done and no BR or DR row names, with the test that proves each (checked 2026-12-26).
+BUILT = {
+    "PAR-B1": "crates/nexus-runtime/tests/fourth_mode_xiv_api.rs",
+    "PAR-D1": "packages/mcp-gateway/tests/schema-pins.test.ts",
+    "PAR-D5": "claude-rust/core/src/web.rs",
+}
 
 
 def load_inventory():
@@ -162,7 +172,12 @@ def derive() -> dict[str, tuple[str, str]]:
         open_ids = [d for d, s in zip(deps, st) if s != "source-claims-done"]
         basis = (f"from {', '.join(deps)}" + (f"; open: {', '.join(open_ids)}" if open_ids else "")) if deps \
             else "no BR or DR row cites it"
-        result[rid] = (combine(st), basis)
+        state = combine(st)
+        test = BUILT.get(rid)
+        # The map's own "done" is not enough: a test must be named here and still be in the tree.
+        if not deps and cells[6] == "done" and test and (ROOT / test).is_file():
+            state, basis = "source-claims-done", f"the map marks it done; test: `{test}`"
+        result[rid] = (state, basis)
     return result
 
 
