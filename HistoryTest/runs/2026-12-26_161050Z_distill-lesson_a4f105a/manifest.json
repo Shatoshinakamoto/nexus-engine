@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "00a67fb0de5d310e81bcdff06bfe1b42b1207097e9bcb8ef404997bf558e4b32",
+   "size": 1918
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "7a3b801d01a36dcd6bf3a5b7ed2e8e725e62efd4898969c0f6c55a150c807bae",
+   "size": 135
+  },
+  "results/summary.txt": {
+   "sha256": "d5cb66560c4bd71fc78266ca83b208a983dc22bd347aa24271839520253803ad",
+   "size": 307
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f501970ecc6c44a6f3b5b677bccaeff46d9aefb16b30620f8f3358b9688e3b2",
+  "run_id": "2026-12-26_161049Z_contained-tools_f15c6ef"
+ },
+ "run": {
+  "area": "distill-lesson",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:26:54Z",
+  "commit": "a4f105ab725fa5dac1eb064e325ea6463cc5fbf3",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:10:50Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161050Z_distill-lesson_a4f105a",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "PC test pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DST-PC-1: long lesson, cut off by a Windows Update restart",
+  "verdict": "invalid",
+  "verdict_reason": "Cut off from outside; to be run again with the same settings."
+ },
+ "schema": 1
+}

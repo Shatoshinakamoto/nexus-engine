@@ -1,0 +1,11 @@
+id: 2026-12-26_161049Z_contained-tools_f15c6ef
+verdict: pass
+verdict_reason: The walls hold. The instructions needed another folder.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f15c6efbd58e1e6762f826fe005e48c7754b1033
+machine: pc

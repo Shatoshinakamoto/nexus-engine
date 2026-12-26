@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6797e79685470c807b931d6a8721c4614e44ec431d6cf838be500259c55e056",
+   "size": 1867
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "cae7b506d65a2b1d84777072a57e3e292080964ca4c1b0c6fe1a47008142fd7b",
+   "size": 136
+  },
+  "logs/check4-diag1.txt": {
+   "sha256": "3eabfbe318ce39d77a5b7f2c5b474699d98a5b9f9b9d8f42534e406253b4601e",
+   "size": 28912
+  },
+  "logs/check4-srv.txt": {
+   "sha256": "8dc85726516474fd6e4bedf577b243e167826f5f9a676c9eed991ff6d3ab279d",
+   "size": 21611
+  },
+  "logs/check4.txt": {
+   "sha256": "92073f93ceda359540d8df248515cd270b2155bc22b1c8191c8af36bda023965",
+   "size": 21027
+  },
+  "results/summary.txt": {
+   "sha256": "eb64007960b9310712945aabdcb634d8b9d6454070aba1143b697bc3ffd03ed2",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8c6a1796f12d39b0c583c153a0c660ecce820db87050c863a2030dfdbd6cb9a",
+  "run_id": "2026-12-26_161044Z_safety-sandbox_fcc3447"
+ },
+ "run": {
+  "area": "contained-tools",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:26:54Z",
+  "commit": "f15c6efbd58e1e6762f826fe005e48c7754b1033",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:10:49Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161049Z_contained-tools_f15c6ef",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 16,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Peer spaces part B: tool server under gVisor",
+  "verdict": "pass",
+  "verdict_reason": "The walls hold. The instructions needed another folder."
+ },
+ "schema": 1
+}

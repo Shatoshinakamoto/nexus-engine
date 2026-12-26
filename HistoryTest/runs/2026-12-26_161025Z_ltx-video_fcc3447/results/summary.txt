@@ -1,0 +1,11 @@
+id: 2026-12-26_161025Z_ltx-video_fcc3447
+verdict: pass
+verdict_reason: More than twice as fast at both sizes with the same picture.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fcc344719a384633c68b3558120b80908aaf37a6
+machine: pc

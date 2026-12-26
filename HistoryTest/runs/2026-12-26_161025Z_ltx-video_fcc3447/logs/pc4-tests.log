@@ -1,0 +1,46 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\ltx\wt4\crates\nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5m 13s
+     Running unittests src\lib.rs (A:\nexus-tests\ltx\target\release\build\nexus-runtime/1dea787b91f7fbc4\out\nexus_runtime-1dea787b91f7fbc4.exe)
+
+running 14 tests
+test sd_blocks::conv::tests::wrong_shapes_and_types_fail_closed ... ok
+test sd_blocks::fast::tests::a_convolution_holds_one_kernel ... ok
+test sd_blocks::fast::tests::bad_shapes_fail_closed ... ok
+test sd_blocks::fast::tests::builders_choose_their_kernels_and_put_the_choice_back ... ok
+test sd_blocks::fast::tests::exp_matches_std_within_a_few_ulp ... ok
+test sd_blocks::fast::tests::attention_matches_candle ... ok
+test sd_blocks::par::tests::split_statistics_and_norm_are_candles_bit_for_bit ... ok
+test sd_blocks::fast::tests::geglu_is_bit_identical_to_candle ... ok
+test sd_blocks::par::tests::additions_gate_and_upsampling_are_candles_bit_for_bit ... ok
+test sd_blocks::conv::tests::the_shared_layout_copies_no_weights ... ok
+test sd_blocks::par::tests::fast_activations_match_candle ... ok
+test sd_blocks::par::tests::group_norm_is_candles_bit_for_bit_alone_and_fused ... ok
+test sd_blocks::conv::tests::both_layouts_match_candle ... ok
+test sd_blocks::conv::tests::bands_give_the_same_bits_as_one_product ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 1699 filtered out; finished in 0.48s
+

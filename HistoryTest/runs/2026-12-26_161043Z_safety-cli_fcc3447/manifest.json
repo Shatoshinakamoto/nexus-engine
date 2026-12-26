@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5010a6a34d3bb1ce4c86dd7bf17b6db724062b1c53bedf969b4b72db77750abd",
+   "size": 1744
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "5cfe26b0d5361d977ac39112d81a6e23721b69eaa125f2f5e4c75984a21f9e2a",
+   "size": 131
+  },
+  "logs/fscb-5.txt": {
+   "sha256": "9e94b8d2c79cb5fc27602062a41e3554387f57ff7b9a360dc5212807e5db2473",
+   "size": 326
+  },
+  "logs/fscb-56.txt": {
+   "sha256": "020c5d359ee3d138d3c66fe1e71c000b016f9584c592055e4fb4976ee51d8442",
+   "size": 113
+  },
+  "logs/fscb-6.txt": {
+   "sha256": "d906f1e0ce9dfa7afd43962ac653fa8223e69124d51214abdc60e7681cb6d2b8",
+   "size": 507
+  },
+  "results/summary.txt": {
+   "sha256": "e1ba622bd4908381772cb1275c6fe80a3ea2072907fccd44ee9805dbfaabc316",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e1d6165b858efb50059f8e167202da1f02155bfc3d23796e7ce39aac7cabe06",
+  "run_id": "2026-12-26_161042Z_safety-core_fcc3447"
+ },
+ "run": {
+  "area": "safety-cli",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:26:53Z",
+  "commit": "fcc344719a384633c68b3558120b80908aaf37a6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:10:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161043Z_safety-cli_fcc3447",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FSC-PC-5 and 6: refused shell and one question",
+  "verdict": "pass",
+  "verdict_reason": "Both as described."
+ },
+ "schema": 1
+}

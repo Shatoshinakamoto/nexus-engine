@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "712ee3e1d6fc75738e37f7c9f37f433083b00b7322efbcd4f537a0eb4df266d8",
+   "size": 1940
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "5b7c57ce49cb488a645030ecc0fbe94c829f0224ebbad4a40d2abb1287d68011",
+   "size": 130
+  },
+  "logs/pc4-cells.jsonl": {
+   "sha256": "e8ef2a54b25b320ec825c966260b71a4c2e3d6546d7bf4a00a1cc39e6969cf04",
+   "size": 11947
+  },
+  "logs/pc4-paths.jsonl": {
+   "sha256": "ab739c930d317186ce8d021b39013b8e790142fb36bb1d047c34e84a6239667f",
+   "size": 3520
+  },
+  "logs/pc4-tests.log": {
+   "sha256": "ed57fab069cc66667f0d3caf64722b4c5e1ba0e346042831bf100aeea138ac5f",
+   "size": 2302
+  },
+  "results/summary.txt": {
+   "sha256": "f24adbc51031fc26943bcb0b97fe2c487988ee5c7c4bd2dd59a14d2988aa11a8",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "985dd929573cdbc57d0d45b6505c4935216dc59f147d47fe72c0f739ffbd3ce5",
+  "run_id": "2026-12-26_151006Z_roadmap_e23da89"
+ },
+ "run": {
+  "area": "ltx-video",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:26:52Z",
+  "commit": "fcc344719a384633c68b3558120b80908aaf37a6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:10:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161025Z_ltx-video_fcc3447",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTX-PC-4: fast picture engine on the RX 7900 XT",
+  "verdict": "pass",
+  "verdict_reason": "More than twice as fast at both sizes with the same picture."
+ },
+ "schema": 1
+}

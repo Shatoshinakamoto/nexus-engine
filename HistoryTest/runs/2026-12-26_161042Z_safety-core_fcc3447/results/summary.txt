@@ -1,0 +1,11 @@
+id: 2026-12-26_161042Z_safety-core_fcc3447
+verdict: fail
+verdict_reason: Eight failures need Unix programs; the 7 in nti82_converge are likely a test path that is not in its final form.
+passed: 640
+failed: 32
+skipped: 4
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fcc344719a384633c68b3558120b80908aaf37a6
+machine: pc

@@ -1,0 +1,254 @@
+warning: constant `MAX_DEPTH` is never used
+  --> core\src\git_index.rs:45:7
+   |
+45 | const MAX_DEPTH: usize = 64;
+   |       ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_SMALL_FILE` is never used
+  --> core\src\git_index.rs:46:7
+   |
+46 | const MAX_SMALL_FILE: u64 = 64 << 10;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACKED_REFS` is never used
+  --> core\src\git_index.rs:47:7
+   |
+47 | const MAX_PACKED_REFS: u64 = 32 << 20;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `MAX_LOOSE_OBJECT` is never used
+  --> core\src\git_index.rs:48:7
+   |
+48 | const MAX_LOOSE_OBJECT: u64 = 16 << 20;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACK_INDEXES` is never used
+  --> core\src\git_index.rs:49:7
+   |
+49 | const MAX_PACK_INDEXES: usize = 256;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `EMPTY_BLOB` is never used
+  --> core\src\git_index.rs:59:7
+   |
+59 | const EMPTY_BLOB: [u8; OID_LEN] = [
+   |       ^^^^^^^^^^
+
+warning: constant `BUSY_MARKERS` is never used
+   --> core\src\git_index.rs:491:7
+    |
+491 | const BUSY_MARKERS: [&str; 10] = [
+    |       ^^^^^^^^^^^^
+
+warning: function `config_unusual` is never used
+   --> core\src\git_index.rs:534:4
+    |
+534 | fn config_unusual(text: &[u8]) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `hex_oid` is never used
+   --> core\src\git_index.rs:749:4
+    |
+749 | fn hex_oid(s: &[u8]) -> Option<[u8; OID_LEN]> {
+    |    ^^^^^^^
+
+warning: function `safe_branch_ref` is never used
+   --> core\src\git_index.rs:768:4
+    |
+768 | fn safe_branch_ref(r: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `inflate_prefix` is never used
+   --> core\src\git_index.rs:827:4
+    |
+827 | fn inflate_prefix(z: &[u8], limit: usize) -> Option<Vec<u8>> {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `pack_object_header` is never used
+   --> core\src\git_index.rs:920:4
+    |
+920 | fn pack_object_header(b: &[u8]) -> Option<(u8, usize)> {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `idx_lookup` is never used
+   --> core\src\git_index.rs:938:4
+    |
+938 | fn idx_lookup<R: std::io::Read + std::io::Seek>(
+    |    ^^^^^^^^^^
+
+warning: static `DEVELOP_RUNS` is never used
+    --> core\src\bridge.rs:5095:12
+     |
+5095 |     static DEVELOP_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: static `BROWSE_LOCK` is never used
+    --> core\src\bridge.rs:6520:12
+     |
+6520 |     static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^
+
+warning: constant `MAX_DEPTH` is never used
+  --> core\src\git_index.rs:45:7
+   |
+45 | const MAX_DEPTH: usize = 64;
+   |       ^^^^^^^^^
+
+warning: `claude-rust-core` (lib) generated 13 warnings
+warning: `claude-rust-core` (lib test) generated 9 warnings (6 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.87s
+     Running unittests src\lib.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/eb80cb9769b38b80\out\claude_rust_core-eb80cb9769b38b80.exe)
+
+running 1 test
+test code_runner::tests::windows_appcontainer_runs_and_blocks_escapes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 666 filtered out; finished in 7.70s
+
+     Running unittests src\bin\nexus.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/644c824cc0d8128e\out\nexus-644c824cc0d8128e.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\nexus-develop.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/7b53f1f36aba6d04\out\nexus_develop-7b53f1f36aba6d04.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\nexus-settings.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/967e7f45d73e26aa\out\nexus_settings-967e7f45d73e26aa.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\a2a_client_e2e.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/84b18bd2645858d2\out\a2a_client_e2e-84b18bd2645858d2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\develop_channel_cli.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/a57750630ccb1463\out\develop_channel_cli-a57750630ccb1463.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\local_only.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/1230bfe84a852ffa\out\local_only-1230bfe84a852ffa.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\nti116_real_filters.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/1adb3df253515980\out\nti116_real_filters-1adb3df253515980.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti119_real_modelscope.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/b6172a3be16fdd25\out\nti119_real_modelscope-b6172a3be16fdd25.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti120_real_ollama.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/05b5eb0281682a82\out\nti120_real_ollama-05b5eb0281682a82.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti121_real_dockerhub.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/eab6cd021aeb3f41\out\nti121_real_dockerhub-eab6cd021aeb3f41.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti122_real_civitai.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/c66bd3875c371ffb\out\nti122_real_civitai-c66bd3875c371ffb.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti124_real_collection.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/546e384bebd50e0d\out\nti124_real_collection-546e384bebd50e0d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti125_real_openrouter.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/67dae7ac323bf1ea\out\nti125_real_openrouter-67dae7ac323bf1ea.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti127_real_filters.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/84fad055878d4825\out\nti127_real_filters-84fad055878d4825.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti128_real_import.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/8f64ca85cd13954f\out\nti128_real_import-8f64ca85cd13954f.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti32_real_hub.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/fbb49c6d20f5f787\out\nti32_real_hub-fbb49c6d20f5f787.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\nti55_runbook.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/cd92f2129ce12532\out\nti55_runbook-cd92f2129ce12532.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\nti74_pack_window.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/df5f2bee3df6810a\out\nti74_pack_window-df5f2bee3df6810a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\nti81_command_risk_gate.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/69e2c8a5370f7c96\out\nti81_command_risk_gate-69e2c8a5370f7c96.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\nti82_converge.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/f581f6b3162371f8\out\nti82_converge-f581f6b3162371f8.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests\nti90_post_quantum_tls.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/104a063ea984bcb1\out\nti90_post_quantum_tls-104a063ea984bcb1.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\nti95_clean_tree.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/09281f2e64aa4372\out\nti95_clean_tree-09281f2e64aa4372.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\nti97_header_fit.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/948624d638d2432d\out\nti97_header_fit-948624d638d2432d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\parity.rs (A:\nexus-tests\pc2\target-desk\debug\build\claude-rust-core/da263001d504a7e9\out\parity-da263001d504a7e9.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+

@@ -1,0 +1,50 @@
+listener works: 404
+== sandboxed run 1
+[31;1mIsolation: windows-appcontainer[0m
+[31;1m        print(name, "ALLOWED", str(action())[:60])[0m
+[31;1m        print(name, "refused", type(error).__name__)[0m
+[31;1mattempt("own folder", lambda: pathlib.Path("own.txt").write_text("x"))   # the only line that may say ALLOWED[0m
+own folder ALLOWED 1
+read a user file refused PermissionError
+write a user file refused PermissionError
+list the user folder refused PermissionError
+this computer's port refused TimeoutError
+the internet refused PermissionError
+a file of the run before refused FileNotFoundError
+extra: read a file on drive A refused PermissionError
+extra: write a file on drive A refused PermissionError
+[31;1mnexus run-code: exit 0 (passed; sandbox: windows-appcontainer)[0m
+exit 0
+== sandboxed run 2
+[31;1mIsolation: windows-appcontainer[0m
+[31;1m        print(name, "ALLOWED", str(action())[:60])[0m
+[31;1m        print(name, "refused", type(error).__name__)[0m
+[31;1mattempt("own folder", lambda: pathlib.Path("own.txt").write_text("x"))   # the only line that may say ALLOWED[0m
+own folder ALLOWED 1
+read a user file refused PermissionError
+write a user file refused PermissionError
+list the user folder refused PermissionError
+this computer's port refused TimeoutError
+the internet refused PermissionError
+a file of the run before refused FileNotFoundError
+extra: read a file on drive A refused PermissionError
+extra: write a file on drive A refused PermissionError
+[31;1mnexus run-code: exit 0 (passed; sandbox: windows-appcontainer)[0m
+exit 0
+written files: profile False, A: False
+listener lines: 2 (1 is the control request)
+== sh
+[31;1mnexus run-code: shell blocks need a POSIX `sh`, which Windows does not have[0m
+exit 2
+== control without a sandbox
+own folder ALLOWED 1
+read a user file ALLOWED ['FSC-SECRET\n']
+write a user file ALLOWED C:\Users\<user>\nexus-fsc\written-by-sandbox.txt
+list the user folder refused NotADirectoryError
+this computer's port ALLOWED <socket.socket fd=348, family=2, type=1, proto=0, laddr=('12
+the internet ALLOWED <socket.socket fd=348, family=2, type=1, proto=0, laddr=('19
+a file of the run before refused FileNotFoundError
+extra: read a file on drive A ALLOWED FSC-SECRET-A
+
+extra: write a file on drive A ALLOWED 1
+folder removed: True
