@@ -77,7 +77,8 @@ Strike rules (`network_training::strikes`):
 
 | Refusal | Strike |
 |---|---|
-| bad signature, altered body, malformed or non-canonical, wrong base or family, tensors outside the allow-list or wrong shapes, non-finite or too-large values, norm over the cap, oversize, corrupt `.nxz` | yes |
+| bad signature, altered body, malformed or non-canonical, wrong base or family, tensors outside the allow-list or wrong shapes, non-finite or too-large values, norm over 50 % (the largest cap that can be set), oversize, corrupt `.nxz` | yes |
+| norm over your own cap (`max_rel_norm_milli`), but not over 50 % | no |
 | expired, not yet valid, `dp_required`, untrusted signer, banned signer, newer format version, unreadable local base, round delta against an update we do not hold, inbox limits, `new_signer_limit` | no |
 
 ## 3. How it is secure
@@ -184,7 +185,7 @@ status: no new dependency to check.
 | `live.last_error: swarm_not_running` | The swarm is off | Turn it on with consent (`nexus-runtime swarm`) |
 | `swarm_share_nxu_off` | The swarm runs, but sharing training updates is off | Turn on `share_nxu` in the swarm settings |
 | `not_a_nexus_model` | The model is not a `.nexus` file | Convert it to `.nexus` |
-| `drive_full` | The drive with the models folder is below the free-space floor of the Safeguards page | Free space or lower the floor. Updates that already wait are kept; no new one is taken until then |
+| `drive_full` | The drive with the models folder has too little free space for another update: less than the free-space floor of the Safeguards page plus one update of the largest size (`max_update_mib`, 256 MiB unless you changed it) | Free space or lower the floor. The updates that already wait are kept and still used for rounds; no further one is taken in until then |
 | many `pq_required` refusals | This computer asks for the second (post-quantum) signature (`NEXUS_REQUIRE_PQ=1`, or `require_pq` in the settings file), and these peers send files with one signature | Ask the peers to update NEXUS; they get no penalty for it |
 | many `dp_required` refusals | Peers send updates without DP | Expected with `require_dp`; turn it off only if you accept non-private updates |
 | `last_round_error: too_few_updates` | Not enough updates counted after re-checking | Wait for more peers |

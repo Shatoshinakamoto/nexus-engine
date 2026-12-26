@@ -54,7 +54,9 @@ The model download can be several gigabytes. Check available disk space first.
 
 The proxy sends chats beyond its own container only when `NEXUS_ALLOW_REMOTE_OLLAMA` allows it. As long as you do not set
 `NEXUS_OLLAMA_URL`, the Compose file sets it to `plain-http`, because the traffic to the `ollama` container stays inside
-the private container network of this computer. With an address of your own the proxy does not start until you choose:
+the private container network of this computer. If you set `NEXUS_OLLAMA_URL` yourself, the proxy with
+`NEXUS_MOCK_OLLAMA=0` does not start until you choose. That also counts for `http://ollama:11434`, so leave the variable
+unset for that container:
 
 - another computer: use an https address and `NEXUS_ALLOW_REMOTE_OLLAMA=1`
 - an Ollama on this computer outside the containers, or another network that nobody else can read:

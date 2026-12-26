@@ -266,8 +266,8 @@ advisories for getrandom 0.2.17.
 - `code_replace` keeps an all-CRLF file CRLF and an all-LF file LF; a file that already mixes endings gets the
   text as sent. Undo always restores the exact bytes (checked on Windows, EMB-PC-3).
 - Vault (EMB-17): the key file sits next to the person's other keys; anyone who can read both the key and the vault
-  file reads every value (no OS keychain yet). `vault-scan` finds values of 4+ characters as plain substrings only,
-  not reformatted ones (a card number without spaces). The executor must pass the real target; a lying executor
+  file reads every value (no OS keychain yet). `vault-scan` finds values of 4+ bytes as plain substrings only,
+  not reformatted ones (a card number without spaces); it names the fields with shorter values under `too_short_fields`. The executor must pass the real target; a lying executor
   defeats the allow-list. The use log is not sealed: a program that can write the vault file can delete uses, so that
   the daily cap starts again, or delete fields. It can also put an older state back, the whole file or a single field:
   a value and its rules that were valid once are valid again. If you tightened the rules of a field because you no
@@ -292,7 +292,8 @@ advisories for getrandom 0.2.17.
 | `not_allowed` / `needs_approval` / `rate_limited` | a vault field may not go to this target, needs `--approved`, or hit its daily cap; nothing was filled |
 | `rules_not_sealed` | the field was stored by a version before 2026-12-26, which did not protect its rules; state them again with `vault-rules` |
 | `crypto` (vault) | the value or the rules of the field were changed in the file, or the key is another one; nothing was filled. Store the field again with `vault-put` |
-| `rules_would_loosen` | the new rules of `vault-rules` drop `--ask-first` or raise the daily limit; nothing was changed. Add the missing option, or `--loosen` if you want it |
+| `rules_would_loosen` | the new rules of `vault-rules` or `vault-put` drop `--ask-first` or raise the daily limit, or the old rules cannot be read; nothing was changed. Add the missing option, or `--loosen` if you want it |
+| `fields_leaked` | `vault-scan` found the values of the fields it names under `leaked_fields` in the file; do not pass the file on |
 | `fields_not_checked` | `vault-scan` could not open the fields it names under `unchecked_fields`, so the file may still hold their values; see `rules_not_sealed` and `crypto` |
 | `key_not_private` | another account can read or change the key file, or owns it, so it may have been copied. Delete it and store the facts again (packs: publish the new key). Only if you are sure that nobody used the access, lock it: Unix `chmod 600 KEY`, Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"` |
 | `unknown_field` / `malformed_handle` | a handle names no stored field, or the template has a bare `vault:` without braces |

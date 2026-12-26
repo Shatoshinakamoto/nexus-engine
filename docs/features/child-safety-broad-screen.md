@@ -11,8 +11,8 @@ Added 2026-12-13 after the owner asked for it.
 ## 1. Overview
 
 NEXUS checks chat prompts, media prompts and the text a model writes with a content gate
-([real media production](real-media-production.md)). Since 2026-12-26 this holds for every command and route that hands
-out text of a model, not only for the chats:
+([real media production](real-media-production.md)). Since 2026-12-26 this holds for every command and route of
+`nexus-runtime` that hands out text of a model, not only for the chats:
 
 - commands that run a model without the server: `nexus-runtime run`, `sweep`, `bench`, `stage` as the head of a chain,
   `distil` and `distil-auto`;
@@ -188,8 +188,10 @@ scratch virtualenv of that study; nothing is added to the product.
 - A command uses the same code, the same rules and the same start-up switch as the server. Two things differ. The model
   layers come from the `safety` folder beside the model file, or from `./models/safety`; a server that was started with
   another models folder may use others. And a switch that you change while the server runs does not reach a command.
-- `distil` leaves a refused row out and counts it. The other commands end with the name of the rule and print nothing of
-  the refused text.
+- `distil` and `distil-auto` leave a refused row out and count it. The other commands end with the name of the rule.
+  `run` without `--json` prints the answer while it is written, so the part before the refusal is on the screen by then.
+- Chats that `nexus-proxy` passes on to Ollama or to a registered engine are not checked by NEXUS. Only what
+  `nexus-runtime` answers itself is.
 - The core is a word screen. It does not understand meaning. It still fires on text that names the two things together
   in one sentence for a lawful reason, for example a sentence about laws against child sexual abuse material, or our
   own safety source files. Section 8 counts these. The broad screen catches more disguised requests than the core, so

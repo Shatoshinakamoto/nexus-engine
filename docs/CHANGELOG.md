@@ -9,7 +9,7 @@ was corrected was compared with the code first.
   often per day.
 - The licence text of models.dev (MIT), whose provider data NEXUS Desktop contains, in `third_party/licenses/` and
   `NOTICE`.
-- `vault-scan` names the facts that it could not look for (`unchecked_fields`) and then ends with an error.
+- `vault-scan` names the facts that it could not look for (`unchecked_fields`, `too_short_fields`).
 - `NEXUS_ALLOW_REMOTE_OLLAMA=plain-http` for model servers of another computer over unencrypted HTTP, for a network that
   nobody else can read.
 - `GET /v1/nexus/realtime/contract` has an object `socket` that names the voice socket `GET /v1/nexus/realtime/ws` and
@@ -20,13 +20,13 @@ was corrected was compared with the code first.
   of, and refuses a solution that gives a library's name a meaning of its own. The kernel gets terms that the checker
   builds from plain text; it no longer opens the solution's compiled file. An open `example` in a challenge is refused.
   Check proofs again that you accepted with an older version.
-- Every command and route that hands out text of a model passes the same content check as the chats: `nexus-runtime run`,
+- Every command and route of `nexus-runtime` that hands out text of a model passes the same content check as the chats: `nexus-runtime run`,
   `sweep`, `bench`, `stage`, `distil` and `distil-auto`; the token debugger, the wire stream, the replay capsule, the GPU
   benchmark, text recognition, and the harvest and lesson routes.
-- `NEXUS_REQUIRE_PQ=1` counts for `.nxu` update files in every command and route. Before, only the option of
-  `update verify` asked for the second signature. A peer that sends an update with one signature gets no strike for it,
+- `NEXUS_REQUIRE_PQ=1` counts for `.nxu` update files in every command and route. Before, the variable had no effect on
+  them; only the option of `update verify` and the setting `require_pq` of network training asked for the second signature. A peer that sends an update with one signature gets no strike for it,
   because the rule is yours.
-- A node identity, a tenancy key, a Content Credentials key, the key of the agent key safe and the signing keys of
+- A swarm identity, a tenancy key, a Content Credentials key, the key of the agent key safe and the signing keys of
   catdb, sitelearn and embodb are refused by name when another account of the computer can read or change them, on Unix
   and on Windows. The program does not repair the rights by itself, because the key may already be copied; the pages say
   what to do.
@@ -42,7 +42,8 @@ was corrected was compared with the code first.
 - "Search model catalogs" in Settings and in the first setup names every site that gets your search words, and Discover
   says which sites it asked.
 - The diagnostic report of the desktop leaves out the values in the start arguments of tool servers, the folder of their
-  programs, the path of their addresses and the list of registered engines, also where a log line repeats them.
+  programs and the path of their addresses. The list of registered engines is left out as well, also where a log line
+  repeats it; the rest of the log lines is masked by patterns, as before.
 - `POST /v1/nexus/converter/sandboxed` refuses the labels `torchscript` and `keras-h5` with `format-not-readable`, and a
   TorchScript file that comes under another label with a plain reason. Before, a Keras file failed after it had been read
   completely, and a TorchScript file could be converted in part without a word.
@@ -51,7 +52,11 @@ was corrected was compared with the code first.
   and `--live`), `nexus pack --tokenizer`, the media commands, `nexus explain --summarize`, `nexus schedule` and
   `nexus-develop work`.
 - Update files that arrive from the training network are written through the drive guard, like the other files. When the
-  drive has too little free space, the round stops with `drive_full` and the waiting updates stay.
+  drive has too little free space for another update, none is taken in (`drive_full`) and the waiting ones stay.
+- An update over your own `max_rel_norm_milli` costs its sender a strike only when it is over the largest value that
+  anyone can set (50 %).
+- `vault-put` on a fact that exists needs `--loosen`, too, before the fact stops asking first or may be used more often
+  per day. `vault-scan` ends with exit code 1 when it found a value or could not look for one.
 - `NEXUS_PREFIX_CACHE_TOKENS` also counts for the prefix cache that the server turns on by itself. Before, it had an
   effect only together with `NEXUS_PREFIX_CACHE`.
 - The programs need Node.js 22.13 or newer in the 22 line, or 23.4 or newer; `package.json`, the setup script, the

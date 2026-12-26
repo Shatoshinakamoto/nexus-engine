@@ -112,6 +112,8 @@ No new Rust crates.
 - For the same reason a solution can be refused although its proof is right: Lean reuses helper names of `match` between
   neighbouring definitions. If you see `missing NAME.match_1` or `statement-differs` after you added a lemma of your own,
   move the lemma behind the definitions of the challenge.
+- A definition that the challenge leaves open with `sorry` cannot be filled in: the solution is refused as
+  `definition-differs`. Only theorems can be open.
 - An open `example` in the challenge is refused, because Lean checks it and then forgets it. Give it a name.
 - Receipts of the first version of the rules (`"checker": "nexus-lean-check/1"`, before 2026-12-26) did not compare
   everything a statement speaks of. Check such a proof again before you rely on it.
@@ -119,7 +121,7 @@ No new Rust crates.
 - Trusted as found: the `lean` program, its libraries and the folders of `--lean-path` and `--lake-project`. A changed
   library file on your disk is not noticed.
 - The `export` run loads the solution's compiled file. A file that is made to attack Lean's own loader is held there by
-  the sandbox. With `--sandbox off` nothing holds it, and the solution can already run any code while it compiles.
+  the sandbox. Without one (`--sandbox off`, or `--sandbox auto` on a computer that has none) nothing holds it, and the solution can already run any code while it compiles.
 - On Windows there is no isolating sandbox for Lean, so `--sandbox on` (the default) refuses; `--sandbox off` checks
   proofs you trust only. The AppContainer that `NTI-109` added holds Python and JavaScript code blocks
   ([nexus-run-code.md](nexus-run-code.md)), not the Lean compiler. macOS Seatbelt is untested here.
@@ -131,13 +133,13 @@ No new Rust crates.
 | `the challenge has no sorry` | a challenge states theorems with `:= sorry` |
 | `solution-does-not-compile` | run `lean solution.lean` yourself; in the sandbox only the solution folder is writable |
 | `kernel-rejected` | the solution uses something the kernel refuses (often `native_decide`) |
-| `nonstandard-axiom sorryAx` | the solution still has `sorry` |
+| `nonstandard-axiom NAME sorryAx` | the solution still has `sorry` |
 | `definition-differs NAME`, `statement-differs NAME`, `missing NAME` | the solution must repeat the types, definitions and statements of the challenge unchanged |
 | `solution-not-readable`, `challenge-not-readable` | the compiled file could not be written as text, for example because it holds an unfinished term; compile the file yourself and look at the message |
 | `challenge-not-accepted` | the kernel refuses a definition of the challenge itself: correct the challenge |
 | `challenge-has-example line N` | make the `example` in line N a theorem with a name |
 | `import-not-a-library NAME`, `import-not-found` | import modules by their plain names and give their folder with `--lean-path` or `--lake-project` |
-| `challenge-changed-during-solution-compile` | the solution wrote to the files of the challenge (possible only with `--sandbox off`): do not trust it |
+| `challenge-changed-during-solution-compile` | the solution wrote to the files of the challenge (possible only without a sandbox: `--sandbox off`, or `--sandbox auto` on a computer that has none): do not trust it |
 | `library-name-differs NAME` | the solution defines a library name itself or does not import it: use the same `import` lines as the challenge |
 | `base-library-missing Init` | the solution starts with `prelude`: remove it |
 | `no sandbox` with `--sandbox on` | install bubblewrap, or `--sandbox auto` for proofs you trust |
