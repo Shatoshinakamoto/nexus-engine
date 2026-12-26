@@ -1250,7 +1250,7 @@ export interface Bridge extends HubBridgeParts {
     /** CWF-9 export button: writes docs/project-memory/ in the project's first folder after a native dialog. */
     exportMemory(projectId: string, privacy: "private" | "public"): Promise<{ ok: true; folder: string; files: string[] } | CoordFail>;
   };
-  /** Guard rails of a project (plan SHP-1): who holds which path. An unlock asks in the app's own dialog first. */
+  /** Guard rails of a project (plan SHP-1, SHP-14): who holds which path, and what agents spent. Unlock, resume and extend ask in the app's own dialog first. */
   guards: {
     get(projectId: string): Promise<GuardsView | GuardsFail>;
     act(action: GuardsAction, payload: Record<string, unknown>): Promise<GuardsActResult>;

@@ -150,9 +150,7 @@ pub struct Waiter {
 pub struct Table {
     pub version: u32,
     pub rev: u64,
-    #[serde(default)]
     pub leases: Vec<Lease>,
-    #[serde(default)]
     pub waiters: Vec<Waiter>,
 }
 

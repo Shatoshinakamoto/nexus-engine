@@ -85,6 +85,8 @@ pub mod develop_channel;
 pub mod develop_converge;
 pub mod develop_import;
 pub mod work_loop;
+/// SHP-14: one budget (turns, tokens, model time) for a run and everything it starts.
+pub mod task_budget;
 // SHP-1: path locks between cooperating agents, and their terminal and MCP face.
 pub mod guards_cli;
 pub mod path_locks;

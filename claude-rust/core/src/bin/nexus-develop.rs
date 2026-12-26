@@ -66,6 +66,7 @@ use claude_rust_core::develop::{self, Actor, DevelopStore};
 use claude_rust_core::develop_channel::{self as channel, Channels, RateLimit};
 use claude_rust_core::guards_cli;
 use claude_rust_core::paths::data_dir_from_args;
+use claude_rust_core::task_budget::with_budget;
 use serde_json::{json, Value};
 
 /// The Tauri bundle id, which names the per-user data folder.
@@ -98,11 +99,12 @@ fn usage() -> &'static str {
      \n\
      usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop locks show|claim|release|unlock|reset [--folder DIR] ...   (nexus-develop locks --help)\n\
+       \x20\x20nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
-       \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer]\n\
-       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T]\n\
+       \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer] [--budget ID]\n\
+       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T] [--budget ID]\n\
      \n\
      options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
 }
@@ -116,6 +118,10 @@ fn main() -> ExitCode {
     }
     if args.first().map(String::as_str) == Some("locks") && args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", guards_cli::LOCKS_USAGE);
+        return ExitCode::SUCCESS;
+    }
+    if args.first().map(String::as_str) == Some("budget") && args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{}", guards_cli::BUDGET_USAGE);
         return ExitCode::SUCCESS;
     }
     if args.iter().any(|a| a == "-h" || a == "--help") || args.is_empty() {
@@ -224,6 +230,7 @@ fn main() -> ExitCode {
         ["channel", more @ ..] => channel_cmd(&chans, more),
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
         ["locks", more @ ..] => ExitCode::from(guards_cli::locks_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
+        ["budget", more @ ..] => ExitCode::from(guards_cli::budget_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["work", more @ ..] => work_cmd(&store, &cstore, more),
         ["runner", more @ ..] => runner_cmd(&cstore, &root, more),
         _ => {
@@ -880,8 +887,18 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
         candidates,
         candidate_temperature,
     };
-    match claude_rust_core::work_loop::run(&spec, &mut m, store, cstore, &mut io::stderr()) {
+    // SHP-14: every model call of the coordinator and the workers is paid from `--budget ID`, or from the budget of the
+    // run that started this one.
+    let paid = guards_cli::budget_for_develop(opt("--budget").as_deref(), store.dir()).and_then(|purse| {
+        with_budget(&mut m, purse.as_ref(), "work", max_tokens as u64, |m| {
+            claude_rust_core::work_loop::run(&spec, m, store, cstore, &mut io::stderr())
+        })
+    });
+    match paid.and_then(|(r, _)| r) {
         Ok(rep) => {
+            if let Some(why) = &rep.stopped {
+                eprintln!("nexus-develop: stopped: {why}\nThen run the same command again.");
+            }
             if m.warm {
                 eprintln!("warm: {} prompt tokens resumed instead of prefilled", m.resumed_tokens);
             }
@@ -1119,10 +1136,24 @@ fn runner_cmd(cstore: &CoordStore, root: &std::path::Path, more: &[&str]) -> Exi
     }
     let mut r = Runner::new(list);
     r.show_answer = more.contains(&"--show-answer");
-    let res = if more.contains(&"--once") {
-        r.run_once(cstore, &mut m, &mut io::stderr()).map(|_| ())
-    } else {
-        r.watch(cstore, &root.join("develop").join("coord.json"), &mut m, max_turns, &mut io::stderr())
+    let paid = guards_cli::budget_for_develop(opt("--budget").as_deref(), &root.join("develop")).and_then(|purse| {
+        with_budget(&mut m, purse.as_ref(), "runner", max_tokens as u64, |m| {
+            if more.contains(&"--once") {
+                r.run_once(cstore, m, &mut io::stderr()).map(|_| ())
+            } else {
+                r.watch(cstore, &root.join("develop").join("coord.json"), m, max_turns, &mut io::stderr())
+            }
+        })
+    });
+    let res = match paid {
+        // SHP-14: a clean end; the messages that nobody answered are still unread.
+        Ok((Err(_), Some(why))) => {
+            eprintln!("nexus-develop: stopped: {why}\nThen start the runner again.");
+            println!("{}", json!({"turns": r.turns, "modelCalls": r.model_calls, "stopped": why}));
+            return ExitCode::from(1);
+        }
+        Ok((res, _)) => res,
+        Err(e) => Err(e),
     };
     match res {
         Ok(()) => {

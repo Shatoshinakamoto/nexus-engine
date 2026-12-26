@@ -1,17 +1,18 @@
 /**
  * File: claude-ui/tests/guards.test.ts
- * Purpose: Checks for the guard rails cards of Develop › Coordinator (plan SHP-1): holders, waiters and expiry
- *          are shown, a damaged table says so, the unlock names the right folder and lock, and model text stays text.
+ * Purpose: Checks for the guard rails cards of Develop › Coordinator (plan SHP-1, SHP-14): holders, waiters and
+ *          expiry are shown, a damaged table says so, budgets show what was used and what is left, only whole numbers
+ *          extend them, and model text stays text.
  * Security: hostile notes and paths must not become markup (CWE-79).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { FolderLocks } from "../src/bridge/guards-types";
+import type { FolderLocks, TaskBudget } from "../src/bridge/guards-types";
 import { BRIDGE_METHODS } from "../src/bridge/methods";
 import { mockGuardsAct, mockGuardsGet } from "../src/bridge/mockGuards";
-import { PathLocksCard, minutesLeft } from "../src/components/develop/DevelopGuards";
+import { BudgetRow, BudgetsCard, PathLocksCard, minutesLeft, parseMore } from "../src/components/develop/DevelopGuards";
 
 const NOW = 1_800_000_000_000;
 const card = (locks: FolderLocks[]) =>
@@ -55,4 +56,63 @@ test("the preview unlocks a path once", () => {
   assert.equal(mockGuardsAct("unlock", p).ok, true);
   assert.equal(mockGuardsAct("unlock", p).ok, false);
   assert.equal(mockGuardsGet().locks[0]!.leases.length, 0);
+});
+
+const budget = (more: Partial<TaskBudget> = {}): TaskBudget => ({
+  id: "bg_1",
+  label: "week 1",
+  projectId: null,
+  state: "active",
+  limits: { turns: 1200, tokens: 5000 },
+  used: { turns: 1200, tokens: 900, estimated: 40, seconds: 12 },
+  inFlight: 0,
+  spenders: [
+    { by: "nexus", turns: 2, tokens: 0 },
+    { by: "th_a", turns: 3, tokens: 0 },
+  ],
+  stopped: "Budget bg_1 is used up: 1200 of 1200 turns.",
+  created: NOW,
+  updated: NOW,
+  ...more,
+});
+const name = (id: string) => (id === "th_a" ? "Login form" : id);
+const budgets = (list: TaskBudget[], error?: string) => renderToStaticMarkup(createElement(BudgetsCard, { budgets: list, error, name, onAct: () => undefined }));
+
+test("a budget shows used and limit, who spent it, and the fitting buttons", () => {
+  const html = budgets([budget()]);
+  for (const s of ["1,200 of 1,200 turns", "900 of 5,000 tokens", "(40 estimated)", "used up", "Login form: 3", ">Pause<", ">Extend<"]) assert.ok(html.includes(s), s);
+  assert.ok(!html.includes("seconds of model time") && !html.includes(">Resume<"));
+  const paused = budgets([budget({ state: "paused", label: "<b>x</b>" })]);
+  assert.ok(paused.includes(">Resume<") && !paused.includes(">Pause<") && !paused.includes("<b>x"));
+  const closed = budgets([budget({ state: "closed" })]);
+  assert.ok(!closed.includes(">Resume<") && !closed.includes(">Extend<"));
+  assert.ok(budgets([]).includes("No budgets yet."));
+  const bad = budgets([], "The budget ledger is damaged.");
+  assert.ok(bad.includes("damaged") && !bad.includes("No budgets yet."));
+});
+
+test("extend offers only the limits the budget has", () => {
+  const html = renderToStaticMarkup(createElement(BudgetRow, { budget: budget(), name, onAct: () => undefined, startOpen: true }));
+  assert.ok(html.includes("Add turns") && html.includes("Add tokens") && !html.includes("Add seconds"));
+});
+
+test("only whole numbers from 1 extend a budget", () => {
+  assert.deepEqual(parseMore({ turns: " 5 ", tokens: "" }), { turns: 5 });
+  for (const bad of ["0", "-1", "1.5", "1e9", "0x10", "abc", "123456789012"]) assert.equal(parseMore({ turns: bad }), null, bad);
+  assert.equal(parseMore({ turns: "5", tokens: "x" }), null, "one wrong field stops all");
+  assert.equal(parseMore({}), null);
+});
+
+test("the preview pauses, resumes and extends", () => {
+  const id = mockGuardsGet().budgets[0]!.id;
+  const now = () => mockGuardsGet().budgets[0]!;
+  assert.equal(mockGuardsAct("budgetPause", { id }).ok, true);
+  assert.equal(now().state, "paused");
+  assert.equal(mockGuardsAct("budgetResume", { id }).ok, true);
+  assert.equal(now().state, "active");
+  const before = now().limits.turns!;
+  assert.equal(mockGuardsAct("budgetExtend", { id, more: { turns: 5 } }).ok, true);
+  assert.equal(now().limits.turns, before + 5);
+  assert.equal(mockGuardsAct("budgetExtend", { id, more: { seconds: 5 } }).ok, false);
+  assert.equal(mockGuardsAct("budgetPause", { id: "bg_x" }).ok, false);
 });

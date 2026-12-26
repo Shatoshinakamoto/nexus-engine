@@ -6060,6 +6060,48 @@ mod tests {
         assert!(locks.load().unwrap().leases.is_empty(), "the save gave its own lock back");
     }
 
+    /// SHP-14: the window shows and pauses budgets; more spending needs a yes in the native dialog.
+    #[tokio::test]
+    async fn budgets_get_more_only_with_a_yes_in_the_dialog() {
+        use crate::task_budget::{Budgets, Limits, State};
+        let s = setup("bridge-budgets", vec![]);
+        let mk = json!({"action": "projectCreate", "payload": {"name": "P"}});
+        let pj = s.ok("develop.act", mk).await["value"]["id"].as_str().unwrap().to_string();
+        let book = Budgets::open(&s.dir.join("develop"));
+        let id = book.create("week 1", Some(&pj), Limits { turns: Some(5), ..Default::default() }).unwrap().id;
+        let v = s.ok("guards.get", json!({"projectId": pj})).await;
+        assert_eq!((&v["budgets"][0]["limits"]["turns"], &v["budgets"][0]["used"]["turns"]), (&json!(5), &json!(0)), "{v}");
+        let act = |a: &str, p: Value| json!({"action": a, "payload": p});
+
+        let asked = s.asked();
+        assert_eq!(s.ok("guards.act", act("budgetPause", json!({"id": id}))).await["ok"], true);
+        assert_eq!(s.asked(), asked, "a pause only takes away");
+        for bad in [
+            act("budgetExtend", json!({"id": id})),
+            act("budgetExtend", json!({"id": id, "more": {"turns": -1}})),
+            act("budgetExtend", json!({"id": id, "more": {"turns": 1, "state": "active"}})),
+            act("budgetResume", json!({"id": "bg_00000000000000ff"})),
+            act("budgetResume", json!({"id": "../../x"})),
+            act("budgetResume", json!({})),
+            act("budgetClose", json!({"id": id})),
+        ] {
+            assert_eq!(code(&s.ok("guards.act", bad.clone()).await), "E_BAD_REQUEST", "{bad}");
+        }
+        assert_eq!(s.asked(), asked, "a wrong request asks nothing");
+        let more = act("budgetExtend", json!({"id": id, "more": {"turns": 3}}));
+        s.answers(Some(false));
+        assert_eq!(s.ok("guards.act", more.clone()).await["declined"], true);
+        assert_eq!(s.ok("guards.act", act("budgetResume", json!({"id": id}))).await["declined"], true);
+        assert_eq!((book.get(&id).unwrap().limits.turns, book.get(&id).unwrap().state), (Some(5), State::Paused));
+        s.answers(Some(true));
+        assert_eq!(s.ok("guards.act", more).await["ok"], true);
+        assert_eq!(s.ok("guards.act", act("budgetResume", json!({"id": id}))).await["ok"], true);
+        assert_eq!((book.get(&id).unwrap().limits.turns, book.get(&id).unwrap().state), (Some(8), State::Active));
+        std::fs::write(s.dir.join("develop/budgets.json"), "{").unwrap();
+        let v = s.ok("guards.get", json!({"projectId": pj})).await;
+        assert!(v["ok"] == true && v["budgetsError"].as_str().unwrap().contains("damaged"), "{v}");
+    }
+
     /// CWF-9 export button: needs an attached folder, asks first, writes only docs/project-memory/, refuses links.
     #[tokio::test]
     async fn coord_export_asks_and_writes_into_the_projects_folder() {

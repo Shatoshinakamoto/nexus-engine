@@ -171,6 +171,8 @@ impl Runner {
         let me = Who::Model {
             thread: t.to_string(),
         };
+        // SHP-14: the turn is paid before the messages are taken, so none is lost when a budget says no.
+        model.ready()?;
         let (inbox, _) = cstore.act(&me, "inbox", &json!({}))?;
         let n = inbox
             .get("messages")

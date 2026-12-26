@@ -1507,6 +1507,8 @@ pub fn compact(model: &mut dyn Model, state: &mut AgentState, keep: usize) -> bo
     let text: String = text.chars().take(MAX_TRANSCRIPT_CHARS).collect();
     let summary = match model.chat_slot("compact", COMPACT_SYSTEM, &text) {
         Ok(s) if !s.trim().is_empty() => s,
+        // SHP-14: a budget ended the calls: the steps stay whole for the run that goes on later.
+        Err(_) if model.stopped().is_some() => return false,
         _ => state.steps[..cut]
             .iter()
             .map(|(a, _)| parse_action(a).map_or("(no action)".to_string(), |x| format!("{x:?}").chars().take(120).collect()))
@@ -1656,7 +1658,20 @@ pub fn run_state_guarded(
         rep.model_calls += 1;
         rep.prompt_chars += conv.iter().map(|(_, t)| t.len() as u64).sum::<u64>() + system.len() as u64;
         // The same slot each step: a runtime that keeps the KV (warm) reuses the shared conversation prefix.
-        let answer = model.chat_turns("agent", &system, &conv)?;
+        let answer = match model.chat_turns("agent", &system, &conv) {
+            Ok(a) => a,
+            Err(e) => {
+                rep.seconds = base_secs + t0.elapsed().as_secs_f64();
+                // SHP-14: a used-up or paused budget is a clean end: this step did not happen, the rest is saved.
+                let Some(why) = model.stopped() else { return Err(e) };
+                rep.steps -= 1;
+                rep.model_calls -= 1;
+                let _ = writeln!(log, "stopped: {why}");
+                rep.summary = format!("stopped: {why}");
+                save(state);
+                break;
+            }
+        };
         rep.answer_chars += answer.len() as u64;
         let (pt, ct) = model.usage();
         rep.prompt_tokens = base_pt + pt;
@@ -1801,6 +1816,8 @@ pub struct SessionMeta {
     pub endpoint: String,
     pub model: String,
     pub check: Vec<String>,
+    /// SHP-14: the budget this run spends from; empty = none. `--resume` goes on with it.
+    pub budget: String,
     pub created: u64,
     pub updated: u64,
 }
@@ -1838,7 +1855,7 @@ impl SessionStore {
         let skip = state.steps.len().saturating_sub(MAX_SESSION_STEPS);
         let v = json!({
             "v": 1, "id": meta.id, "task": meta.task, "root": meta.root, "mode": meta.mode,
-            "endpoint": meta.endpoint, "model": meta.model, "check": meta.check,
+            "endpoint": meta.endpoint, "model": meta.model, "check": meta.check, "budget": meta.budget,
             "created": meta.created, "updated": now_secs(),
             "summary": state.summary,
             "steps": state.steps.iter().skip(skip).map(|(a, r)| json!({"answer": a, "result": r})).collect::<Vec<_>>(),
@@ -1872,6 +1889,7 @@ impl SessionStore {
             endpoint: st("endpoint", 2048),
             model: st("model", 200),
             check: v.get("check").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).take(64).map(str::to_string).collect()).unwrap_or_default(),
+            budget: st("budget", 19),
             created: v.get("created").and_then(Value::as_u64).unwrap_or(0),
             updated: v.get("updated").and_then(Value::as_u64).unwrap_or(0),
         };
@@ -1958,6 +1976,43 @@ mod tests {
     }
     fn spec(root: &Path, mode: Mode) -> AgentSpec {
         AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false, persona: None, plan_files: false, challenge: None }
+    }
+
+    /// SHP-14: a budget that ends a run keeps every step; the run goes on after an extension, compaction included.
+    #[test]
+    fn a_used_up_budget_ends_the_run_well_and_loses_no_steps() {
+        use crate::task_budget::{with_budget, Budgets, Limits};
+        let (r, data) = (tmp(), tmp());
+        std::fs::write(r.join("a.txt"), "one\n").unwrap();
+        let book = Budgets::open(&data);
+        let id = book.create("t", None, Limits { turns: Some(4), ..Default::default() }).unwrap().id;
+        let purse = (book.clone(), id.clone());
+        let big = "x".repeat(MAX_TRANSCRIPT_CHARS / 4);
+        // Four different large steps fill the window, so the fifth round starts with a compaction that is not paid.
+        let mut answers: Vec<String> = (0..4).map(|i| format!("{i}{big}\nREAD: a.txt")).collect();
+        answers.push("DONE: never asked".into());
+        let mut m = Script(answers, vec![]);
+        let mut st = AgentState::default();
+        let mut saves = 0;
+        let mut go = |m: &mut Script, st: &mut AgentState, saves: &mut usize| {
+            with_budget(m, Some(&purse), "nexus", 100, |m| {
+                run_state(&spec(&r, Mode::Ask), m, &mut Yes(0, true), None, &mut std::io::sink(), st, &mut |_| *saves += 1)
+            })
+        };
+        let (out, why) = go(&mut m, &mut st, &mut saves).unwrap();
+        assert!(out.is_ok(), "not an error: {out:?}");
+        assert!(why.unwrap().contains("4 of 4 turns"));
+        assert_eq!((m.0.len(), m.1.len()), (1, 4), "the fifth call was not sent");
+        assert_eq!((st.steps.len(), st.report.steps, st.report.model_calls, st.report.compactions), (4, 4, 4, 0));
+        assert!(!st.report.finished && st.report.summary.contains("budget extend") && saves == 5);
+        assert!(go(&mut m, &mut st, &mut saves).is_err(), "nothing left: the run does not even start");
+        book.extend(&id, Limits { turns: Some(2), ..Default::default() }).unwrap();
+        m.0 = vec!["summary".into(), "DONE: finished".into()];
+        let (out, why) = go(&mut m, &mut st, &mut saves).unwrap();
+        assert!(out.is_ok() && why.is_none() && st.report.finished && st.report.compactions == 1);
+        assert_eq!(book.get(&id).unwrap().used.turns, 6, "the compaction was paid too");
+        std::fs::remove_dir_all(&r).unwrap();
+        std::fs::remove_dir_all(&data).unwrap();
     }
 
     /// SHP-1: the locks of a run in `root`, with the table in a folder of its own.
@@ -2198,7 +2253,7 @@ mod tests {
         std::fs::write(r.join("a.txt"), "hello\n").unwrap();
         let store = SessionStore::new(r.join("sessions"));
         let id = SessionStore::new_id().unwrap();
-        let meta = SessionMeta { id: id.clone(), task: "t".into(), root: r.to_string_lossy().into(), mode: "ask".into(), endpoint: "http://127.0.0.1:1".into(), model: "m".into(), check: vec![], created: 1, updated: 1 };
+        let meta = SessionMeta { id: id.clone(), task: "t".into(), root: r.to_string_lossy().into(), mode: "ask".into(), endpoint: "http://127.0.0.1:1".into(), model: "m".into(), check: vec![], budget: String::new(), created: 1, updated: 1 };
         let mut state = AgentState::default();
         let sp = AgentSpec { max_steps: 2, ..spec(&r, Mode::AutoEdit) };
         let mut a = Yes(0, true);

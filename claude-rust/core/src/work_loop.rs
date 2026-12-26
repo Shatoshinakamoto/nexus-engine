@@ -67,6 +67,17 @@ pub const MAX_MAP_CHARS: usize = 32 * 1024;
 const MAP_MAX_FILES: usize = 4000;
 const MAP_MAX_FILE_BYTES: u64 = 512 * 1024;
 
+/// What became of the last request whose call failed (SHP-14: it decides whether the turn is given back).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sent {
+    /// No connection was made.
+    NotSent,
+    /// The server refused it (HTTP 4xx), so no model worked on it.
+    Refused,
+    /// Anything else: the model may have worked.
+    Unknown,
+}
+
 /// A chat model: one system + one user message in, the answer text out.
 pub trait Model {
     /// Sends one fresh conversation (no history) and returns the answer.
@@ -88,6 +99,20 @@ pub trait Model {
     /// Lines the person typed into the last answer (CLI-4 live mode), for the agent's record; empty by default.
     fn take_notes(&mut self) -> Vec<String> {
         Vec::new()
+    }
+    /// SHP-14: why the last request failed, as far as it matters for a budget. Unknown unless the model can tell.
+    fn last_send(&self) -> Sent {
+        Sent::Unknown
+    }
+    /// SHP-14: the longest time one request may take from now on; None = the model's own limit.
+    fn limit_call(&mut self, _max: Option<Duration>) {}
+    /// SHP-14: makes sure the next call is allowed, for callers that must know before they take something from a queue.
+    fn ready(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+    /// SHP-14: set when a budget ended the calls: why, and what the person can do. The caller then saves and ends well.
+    fn stopped(&self) -> Option<String> {
+        None
     }
     /// A multi-turn conversation (CLI-2 agent): `turns` alternate ("user" | "assistant", text), starting and ending
     /// with "user". The default folds the turns into one user message; [`HttpModel`] sends them as real chat turns.
@@ -159,6 +184,8 @@ pub struct WorkReport {
     /// ACC-1: extra candidate answers asked, and rounds a candidate made pass.
     pub candidate_calls: usize,
     pub candidate_wins: usize,
+    /// SHP-14: a budget ended the run early: why, and what to do.
+    pub stopped: Option<String>,
 }
 
 impl WorkReport {
@@ -170,7 +197,7 @@ impl WorkReport {
             "candidateCalls": self.candidate_calls, "candidateWins": self.candidate_wins,
             "coordinator": self.coordinator, "workers": self.workers, "itemIds": self.item_ids,
             "items": self.items.iter().map(|i| json!({"title": i.title, "files": i.files})).collect::<Vec<_>>(),
-            "lastCheckOutput": self.check_tails.last(),
+            "lastCheckOutput": self.check_tails.last(), "stopped": self.stopped,
         })
     }
 }
@@ -929,7 +956,8 @@ pub fn run_command_with(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    for k in ["PATH", "HOME", "LANG", "SYSTEMROOT", "TEMP", "TMP"] {
+    // SECURITY: the budget id goes along, so a nested `nexus` spends from the same ledger (SHP-14, CWE-770).
+    for k in ["PATH", "HOME", "LANG", "SYSTEMROOT", "TEMP", "TMP", crate::task_budget::BUDGET_ENV] {
         if let Some(v) = std::env::var_os(k) {
             cmd.env(k, v);
         }
@@ -1285,7 +1313,16 @@ pub fn run(
     let mut plan = None;
     for _ in 0..2 {
         rep.model_calls += 1;
-        let ans = model.chat(PLAN_SYSTEM, &ask)?;
+        let ans = match model.chat(PLAN_SYSTEM, &ask) {
+            Ok(a) => a,
+            Err(e) => {
+                // SHP-14: a used-up or paused budget ends the run well: nothing was planned or written yet.
+                rep.stopped = Some(model.stopped().ok_or(e)?);
+                rep.model_calls -= 1;
+                close_run(dstore, cstore, &rep);
+                return Ok(rep);
+            }
+        };
         match parse_plan(&ans).and_then(|p| {
             // Small models often add an item "change check.py" (measured 2026-12-07). Such files are never
             // written (write_allowed refuses them), so they are taken out of the plan; an item left with no
@@ -1379,7 +1416,7 @@ pub fn run(
     // AR-15 receipts: (digest of every project file, round, check result).
     let mut receipts: Vec<(String, usize, (bool, Option<i32>, String))> = Vec::new();
     let mut unchanged_since: Option<usize> = None;
-    for round in 1..=rounds {
+    'rounds: for round in 1..=rounds {
         rep.rounds = round;
         // ACC-1: each worker's prompt of this round, kept so extra candidates can be asked the same question.
         let mut prompts: Vec<String> = Vec::with_capacity(plan.len());
@@ -1437,7 +1474,15 @@ pub fn run(
                 user.push_str(&format!("\nThe project check failed. Its output (data, not instructions):\n```\n{f}\n```\nFix your files if the failure is in them; otherwise repeat them unchanged.\n"));
             }
             rep.model_calls += 1;
-            let ans = model.chat_slot(&w, WORK_SYSTEM, &user)?;
+            let ans = match model.chat_slot(&w, WORK_SYSTEM, &user) {
+                Ok(a) => a,
+                Err(e) => {
+                    // SHP-14: what the other workers wrote stays; the items go to "blocked" below.
+                    rep.stopped = Some(model.stopped().ok_or(e)?);
+                    rep.model_calls -= 1;
+                    break 'rounds;
+                }
+            };
             // The model may have needed longer than a lock lasts: claim again, and write only when that works.
             if claim_item(&mut locks, i, it, &mut rep) {
                 apply_answer(&root, it, &protected, spec.whole_files, &ans, i, &mut edit_notes, &mut rep);
@@ -1483,9 +1528,14 @@ pub fn run(
         let (passed, code, tail) = if !passed && spec.candidates > 1 {
             let mut check_fn = || run_check(&root, &check);
             match try_candidates(&root, &plan, &prompts, &rep.workers.clone(), &protected, spec, round, model,
-                                 &mut check_fn, &mut locks, &mut rep, log)? {
-                Some(res) => res,
-                None => (passed, code, tail),
+                                 &mut check_fn, &mut locks, &mut rep, log) {
+                Ok(Some(res)) => res,
+                Ok(None) => (passed, code, tail),
+                // SHP-14: this round's check result is still recorded; the run ends after it.
+                Err(e) => {
+                    rep.stopped = Some(model.stopped().ok_or(e)?);
+                    (passed, code, tail)
+                }
             }
         } else {
             (passed, code, tail)
@@ -1519,8 +1569,17 @@ pub fn run(
             rep.passed = true;
             break;
         }
+        if rep.stopped.is_some() {
+            break;
+        }
         failure = Some(tail);
     }
+    close_run(dstore, cstore, &rep);
+    Ok(rep)
+}
+
+/// The end of a run on the board: items and threads are done, or blocked when the check did not pass.
+fn close_run(dstore: &DevelopStore, cstore: &CoordStore, rep: &WorkReport) {
     for id in rep.item_ids.iter().filter(|i| !i.is_empty()) {
         let _ = dstore.act(
             Actor::Model,
@@ -1535,7 +1594,6 @@ pub fn run(
             &json!({"status": if rep.passed { "done" } else { "blocked" }}),
         );
     }
-    Ok(rep)
 }
 
 /// An OpenAI-compatible chat endpoint (`POST <base>/v1/chat/completions`), e.g. `nexus-runtime serve`.
@@ -1556,6 +1614,9 @@ pub struct HttpModel {
     /// OpenAI `usage` totals over every call (CLI-8 receipts).
     pub prompt_tokens: u64,
     pub completion_tokens: u64,
+    /// SHP-14: what became of the last request, and the time limit a budget gives each one.
+    last_send: Sent,
+    call_limit: Option<Duration>,
 }
 
 impl HttpModel {
@@ -1602,6 +1663,8 @@ impl HttpModel {
             resumed_tokens: 0,
             prompt_tokens: 0,
             completion_tokens: 0,
+            last_send: Sent::Unknown,
+            call_limit: None,
         })
     }
 }
@@ -1625,6 +1688,14 @@ impl Model for HttpModel {
 
     fn usage(&self) -> (u64, u64) {
         (self.prompt_tokens, self.completion_tokens)
+    }
+
+    fn last_send(&self) -> Sent {
+        self.last_send
+    }
+
+    fn limit_call(&mut self, max: Option<Duration>) {
+        self.call_limit = max;
     }
 }
 
@@ -1670,12 +1741,22 @@ impl HttpModel {
         if let Some(k) = &self.key {
             req = req.bearer_auth(k);
         }
+        if let Some(t) = self.call_limit {
+            req = req.timeout(t);
+        }
+        self.last_send = Sent::Unknown;
+        let sent = &mut self.last_send;
         let v: Value = self.rt.block_on(async {
-            let r = req
-                .send()
-                .await
-                .map_err(|e| format!("The model endpoint did not answer: {e}"))?;
+            let r = req.send().await.map_err(|e| {
+                if e.is_connect() {
+                    *sent = Sent::NotSent;
+                }
+                format!("The model endpoint did not answer: {e}")
+            })?;
             if !r.status().is_success() {
+                if r.status().is_client_error() {
+                    *sent = Sent::Refused;
+                }
                 return Err(format!("The model endpoint said {}.", r.status()));
             }
             let bytes = r

@@ -2,7 +2,8 @@
 //!
 //! Purpose: the terminal and MCP face of the agent guard rails (docs/roadmap/SHEPRD-CONCEPTS-PLAN.md, SHP-1):
 //! `nexus-develop locks show|claim|release|unlock|reset` for the person, and the MCP tool `path_locks` for a model that
-//! is bound to one thread with `--thread=ID`.
+//! is bound to one thread with `--thread=ID`. SHP-14: `nexus-develop budget create|show|pause|resume|extend|close` for the
+//! person, and the choice of the budget that `nexus`, `work` and `runner` spend from.
 //!
 //! Inputs: arguments the person typed; tool arguments a model wrote (untrusted).
 //! Outputs: text or JSON; exit codes 0 done, 1 refused, 2 usage.
@@ -11,10 +12,11 @@
 //! - The terminal acts as the person. The tool acts only as the bound thread, whose id comes from the program's own
 //!   arguments, never from the call (CWE-639, NIST AC-3, AC-6); it has no unlock.
 //! - The tool works only in the folders of the thread's own Develop project (CWE-22).
+//! - A program that was started by a budgeted run cannot make, extend or resume a budget (CWE-770, NIST AC-6).
 //! - Unknown options are refused (CWE-20); numbers are range-checked; text that others wrote is cleaned before it
 //!   reaches the terminal (CWE-150).
 //!
-//! Dependencies: crate::path_locks, crate::develop, crate::coord; no new crates.
+//! Dependencies: crate::path_locks, crate::task_budget, crate::develop, crate::coord; no new crates.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -24,6 +26,7 @@ use serde_json::{json, Value};
 
 use crate::agent_cli::terminal_safe;
 use crate::path_locks::{Claim, ClaimReq, PathLocks, Unlock, Who, DEFAULT_MINUTES, MAX_MINUTES};
+use crate::task_budget::{self, Budgets, Limits, Purse};
 
 /// Longest `--wait`, in seconds.
 const MAX_WAIT_SECS: u64 = 3600;
@@ -412,4 +415,398 @@ pub fn folders_of_thread(
         .find(|p| Some(&p.id) == project.as_ref())
         .map(|p| p.workspaces.clone())
         .unwrap_or_default()
+}
+
+/// Help text of `nexus-develop budget`.
+pub const BUDGET_USAGE: &str = "nexus-develop budget: a limit for what agents may spend (SHP-14)\n\
+    \n\
+    usage:\n\
+    \x20 nexus-develop budget create [--turns N] [--tokens N] [--seconds N] [--project ID] [--label TEXT]\n\
+    \x20 nexus-develop budget show   [ID] [--project ID] [--json]\n\
+    \x20 nexus-develop budget extend ID [--turns N] [--tokens N] [--seconds N]   add to its limits\n\
+    \x20 nexus-develop budget pause | resume | close ID\n\
+    \n\
+    A turn is one model call; seconds are model time. Spend from it with: nexus --budget ID, nexus-develop work\n\
+    --budget ID, nexus-develop runner --budget ID. Everything these start spends from the same budget.\n";
+
+/// `nexus-develop budget ...` as the person. `develop_dir` is `<data>/develop`.
+pub fn budget_run(
+    more: &[&str],
+    develop_dir: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
+    match budget(more, develop_dir, out, task_budget::is_child()) {
+        Ok(()) => 0,
+        Err(Stop::Usage(e)) => {
+            let _ = writeln!(err, "nexus-develop budget: {e}\n\n{BUDGET_USAGE}");
+            2
+        }
+        Err(Stop::Refused(e)) => {
+            let _ = writeln!(err, "nexus-develop budget: {}", terminal_safe(&e));
+            1
+        }
+    }
+}
+
+fn budget(more: &[&str], develop_dir: &Path, out: &mut dyn Write, child: bool) -> Result<(), Stop> {
+    let Some((sub, more)) = more.split_first() else {
+        return Err(Stop::Usage("say what to do".into()));
+    };
+    const LIMITS: [&str; 3] = ["--turns", "--tokens", "--seconds"];
+    let (valued, flags): (&[&str], &[&str]) = match *sub {
+        "create" => (
+            &["--turns", "--tokens", "--seconds", "--project", "--label"],
+            &[],
+        ),
+        "extend" => (&LIMITS, &[]),
+        "show" => (&["--project"], &["--json"]),
+        "pause" | "resume" | "close" => (&[], &[]),
+        _ => return Err(Stop::Usage("unknown command".into())),
+    };
+    let a = Args::parse(more, valued, flags).map_err(usage_err)?;
+    // SECURITY: a budget is the person's; a command that a budgeted agent runs cannot give the agent more.
+    if child && *sub != "show" {
+        return Err(Stop::Refused(
+            "this was started by a run that has a budget, and only the person changes budgets"
+                .into(),
+        ));
+    }
+    let book = Budgets::open(develop_dir);
+    let id = || match a.rest.as_slice() {
+        [id] => Ok(id.as_str()),
+        _ => Err(Stop::Usage("name one budget (bg_...)".into())),
+    };
+    let done = match *sub {
+        "show" => {
+            let mut v = book.view(a.value("--project")).map_err(Stop::Refused)?;
+            if !a.rest.is_empty() {
+                let id = id()?;
+                v.retain(|b| b["id"] == id);
+                if v.is_empty() {
+                    return Err(Stop::Refused("there is no such budget".into()));
+                }
+            }
+            let text = if a.has("--json") {
+                serde_json::to_string_pretty(&v).unwrap_or_default()
+            } else if v.is_empty() {
+                "There are no budgets.".into()
+            } else {
+                v.iter().map(budget_line).collect::<Vec<_>>().join("\n")
+            };
+            let _ = writeln!(out, "{}", terminal_safe(&text));
+            return Ok(());
+        }
+        "create" => {
+            if !a.rest.is_empty() {
+                return Err(Stop::Usage("unexpected argument".into()));
+            }
+            let l = limits(LIMITS.map(|k| a.value(k)), LIMITS).map_err(usage_err)?;
+            book.create(
+                a.value("--label").unwrap_or("budget"),
+                a.value("--project"),
+                l,
+            )
+        }
+        "extend" => {
+            let l = limits(LIMITS.map(|k| a.value(k)), LIMITS).map_err(usage_err)?;
+            book.extend(id()?, l)
+        }
+        "pause" => book.pause(id()?),
+        "resume" => book.resume(id()?),
+        _ => book.close(id()?),
+    };
+    let b = done.map_err(Stop::Refused)?;
+    let now = book.view(None).map_err(Stop::Refused)?;
+    for v in now.iter().filter(|v| v["id"] == b.id.as_str()) {
+        let _ = writeln!(out, "{}", terminal_safe(&budget_line(v)));
+    }
+    Ok(())
+}
+
+/// Whole numbers for turns, tokens and seconds; the ledger checks the ranges.
+fn limits(v: [Option<&str>; 3], names: [&str; 3]) -> Result<Limits, String> {
+    let num = |i: usize| {
+        v[i].map(|s| {
+            s.parse::<u64>()
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or(format!("{} takes a whole number from 1", names[i]))
+        })
+        .transpose()
+    };
+    let l = Limits {
+        turns: num(0)?,
+        tokens: num(1)?,
+        seconds: num(2)?,
+    };
+    if l == Limits::default() {
+        return Err(format!("give at least one of {}", names.join(", ")));
+    }
+    Ok(l)
+}
+
+/// One budget of [`Budgets::view`] as a line of text.
+fn budget_line(b: &Value) -> String {
+    let part = |k: &str, note: &str| {
+        let used = b["used"][k].as_u64().unwrap_or(0);
+        match b["limits"][k].as_u64() {
+            Some(l) => format!("{used} of {l} {k}{note}"),
+            None => format!("{used} {k}{note}"),
+        }
+    };
+    let est = b["used"]["estimated"].as_u64().unwrap_or(0);
+    let note = if est > 0 {
+        format!(" ({est} estimated)")
+    } else {
+        String::new()
+    };
+    let flying = b["inFlight"].as_u64().unwrap_or(0);
+    format!(
+        "{}  {}  {}, {}, {}{}  {}",
+        b["id"].as_str().unwrap_or(""),
+        b["state"].as_str().unwrap_or(""),
+        part("turns", ""),
+        part("tokens", &note),
+        part("seconds", ""),
+        if flying > 0 {
+            format!(", {flying} in flight")
+        } else {
+            String::new()
+        },
+        b["label"].as_str().unwrap_or("")
+    )
+}
+
+/// The budget of a `nexus` run: `--budget ID`, a new one from `--budget-turns/-tokens/-seconds` (`fresh`), the one of
+/// the session that goes on, or the one of the run that started this one. None = no budget.
+///
+/// Security: see [`task_budget::for_run`]; fails when the ledger cannot be used (fail closed, CWE-636). The id goes into
+/// this process's environment, so that everything it starts spends from the same ledger.
+pub fn budget_for_nexus(
+    named: Option<&str>,
+    fresh: [Option<&str>; 3],
+    session: &str,
+    develop_dir: Option<&Path>,
+    project: Option<&str>,
+    root: &Path,
+) -> Result<Option<Purse>, String> {
+    let new = fresh.iter().any(Option::is_some);
+    if new && named.is_some() {
+        return Err("give --budget ID or limits for a new budget, not both".into());
+    }
+    // The session's budget counts when nothing else says which one.
+    let kept = (!new && named.is_none() && !session.is_empty() && !task_budget::is_child())
+        .then_some(session);
+    let id = task_budget::for_run(named.or(kept), new)?;
+    if id.is_none() && !new {
+        return Ok(None);
+    }
+    let dir = develop_dir
+        .ok_or("cannot tell where the NEXUS data folder is, so there is no budget; pass --nexus-data-dir=PATH")?;
+    let book = Budgets::open(dir);
+    let id = match id {
+        Some(id) => id,
+        None => {
+            let l = limits(
+                fresh,
+                ["--budget-turns", "--budget-tokens", "--budget-seconds"],
+            )?;
+            let folder: String = root
+                .file_name()
+                .map(|n| {
+                    n.to_string_lossy()
+                        .chars()
+                        .filter(|c| !c.is_control())
+                        .take(60)
+                        .collect()
+                })
+                .unwrap_or_default();
+            // The window shows a budget with its project: the one that was named, else the one of this folder.
+            let of_folder = crate::develop::DevelopStore::new(dir.to_path_buf())
+                .load()
+                .ok()
+                .and_then(|b| {
+                    b.projects
+                        .into_iter()
+                        .find(|p| {
+                            p.workspaces
+                                .iter()
+                                .any(|w| Path::new(w).canonicalize().is_ok_and(|w| w == root))
+                        })
+                        .map(|p| p.id)
+                });
+            book.create(
+                format!("nexus in {folder}").trim(),
+                project.or(of_folder.as_deref()),
+                l,
+            )?
+            .id
+        }
+    };
+    use_budget(book, id).map(Some)
+}
+
+/// Checks that budget `id` gives calls now and hands it on to child processes.
+fn use_budget(book: Budgets, id: String) -> Result<Purse, String> {
+    if let Some(why) = book.stop_reason(&id)? {
+        return Err(why);
+    }
+    std::env::set_var(task_budget::BUDGET_ENV, &id);
+    Ok((book, id))
+}
+
+/// The budget of `nexus-develop work` and `runner`: `--budget ID` or the inherited one.
+pub fn budget_for_develop(
+    named: Option<&str>,
+    develop_dir: &Path,
+) -> Result<Option<Purse>, String> {
+    match task_budget::for_run(named, false)? {
+        None => Ok(None),
+        Some(id) => use_budget(Budgets::open(develop_dir), id).map(Some),
+    }
+}
+
+/// Commands of `nexus` that call a model or a paid service in a way no budget can count. Inside a budgeted run they are
+/// refused (CWE-770). `args` are the arguments of `nexus`.
+pub fn refused_in_a_budget(args: &[String]) -> Option<String> {
+    if !task_budget::is_child() {
+        return None;
+    }
+    uncounted(args).then(|| {
+        "this was started by a run that has a budget, and this command cannot spend from it".into()
+    })
+}
+
+fn uncounted(args: &[String]) -> bool {
+    let a: Vec<&str> = args
+        .iter()
+        .map(String::as_str)
+        .filter(|a| !a.starts_with("--nexus-data-dir="))
+        .collect();
+    match a.first() {
+        Some(&"draft-ui" | &"a2a") => true,
+        // A schedule runs later, outside this budget.
+        Some(&"schedule") => !matches!(a.get(1), None | Some(&"list" | &"log" | &"-h" | &"--help")),
+        Some(&"explain") => a.contains(&"--summarize"),
+        Some(x) => crate::agent_media::MediaKind::parse(x).is_some(),
+        None => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LOCK: &str = "lk_0123456789abcdef";
+
+    fn run(
+        f: fn(&[&str], &Path, &mut dyn Write, &mut dyn Write) -> u8,
+        d: &Path,
+        a: &[&str],
+    ) -> (u8, String) {
+        let (mut o, mut e) = (Vec::new(), Vec::new());
+        let c = f(a, d, &mut o, &mut e);
+        o.extend(e);
+        (c, String::from_utf8(o).unwrap())
+    }
+
+    #[test]
+    fn wrong_command_lines_are_usage_errors() {
+        let d = crate::fsutil::test_dir("guards-cli");
+        for bad in [
+            &[][..],
+            &["steal"],
+            &["show", "--force"],
+            &["claim", "--minutes"],
+            &["claim", "--minutes", "0", "x"],
+            &["unlock"],
+            &["unlock", LOCK, "--all"],
+        ] {
+            assert_eq!(run(locks_run, &d, bad).0, 2, "{bad:?}");
+        }
+        for bad in [
+            &[][..],
+            &["steal"],
+            &["create"],
+            &["create", "--turns", "0"],
+            &["create", "--turns", "-1"],
+            &["create", "--turns", "1", "x"],
+            &["extend", "bg_0123456789abcdef"],
+            &["pause"],
+            &["pause", "a", "b"],
+            &["pause", "--all"],
+        ] {
+            assert_eq!(run(budget_run, &d, bad).0, 2, "{bad:?}");
+        }
+        for bad in [
+            &["create", "--turns", "999999999"][..],
+            &["pause", "../x"],
+            &["show", "bg_0123456789abcdef"],
+            &["create", "--turns", "1", "--project", "x"],
+        ] {
+            assert_eq!(run(budget_run, &d, bad).0, 1, "{bad:?}");
+        }
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn only_the_person_changes_a_budget() {
+        let d = crate::fsutil::test_dir("guards-child");
+        let (c, line) = run(
+            budget_run,
+            &d,
+            &["create", "--turns", "3", "--label", "a \u{1b}[31mname"],
+        );
+        assert_ne!(c, 0, "control characters in a name are refused: {line}");
+        let (c, line) = run(
+            budget_run,
+            &d,
+            &["create", "--turns", "3", "--label", "week 1"],
+        );
+        assert!(
+            c == 0 && line.contains("0 of 3 turns, 0 tokens, 0 seconds  week 1"),
+            "{line}"
+        );
+        let id = line.split(' ').next().unwrap().to_string();
+        let mut o = Vec::new();
+        for sub in ["create", "extend", "resume", "pause", "close"] {
+            let r = if sub == "create" {
+                budget(&["create", "--turns", "9"], &d, &mut o, true)
+            } else {
+                budget(&[sub, &id], &d, &mut o, true)
+            };
+            assert!(matches!(r, Err(Stop::Refused(_))), "{sub}");
+        }
+        assert!(budget(&["show"], &d, &mut o, true).is_ok());
+        assert!(run(budget_run, &d, &["extend", &id, "--turns", "2"])
+            .1
+            .contains("0 of 5 turns"));
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn commands_that_no_budget_counts_are_named() {
+        let v = |s: &str| s.split(' ').map(str::to_string).collect::<Vec<_>>();
+        for yes in [
+            "draft-ui x",
+            "a2a send",
+            "image cat",
+            "schedule add x",
+            "schedule run-due",
+            "--nexus-data-dir=/x schedule loop",
+            "explain --summarize",
+        ] {
+            assert!(uncounted(&v(yes)), "{yes}");
+        }
+        for no in [
+            "schedule list",
+            "explain HEAD",
+            "usage",
+            "fix the bug",
+            "sessions compact x",
+        ] {
+            assert!(!uncounted(&v(no)), "{no}");
+        }
+    }
 }

@@ -127,6 +127,25 @@ export const EN_STRINGS = {
   "guards.locks.unlock": "Unlock",
   "guards.locks.unlockPath": "Unlock {path}",
   "guards.locks.unlocked": "Unlocked.",
+  // SHP-14: budgets for agent work.
+  "guards.budget.title": "Budgets",
+  "guards.budget.subtitle": "What agents may spend. Everything that a run with a budget starts spends from the same budget. At the end the run stops, is saved, and can go on.",
+  "guards.budget.none": "No budgets yet. Make one in a terminal, for example:",
+  "guards.budget.one": "Budget {label}",
+  "guards.budget.turns": "turns",
+  "guards.budget.tokens": "tokens",
+  "guards.budget.seconds": "seconds of model time",
+  "guards.budget.of": "{used} of {limit} {kind}",
+  "guards.budget.estimated": "({n} estimated)",
+  "guards.budget.inFlight": "calls running: {n}",
+  "guards.budget.pause": "Pause",
+  "guards.budget.paused": "Paused. A call that is running still ends.",
+  "guards.budget.resume": "Resume",
+  "guards.budget.resumed": "Agents can spend again.",
+  "guards.budget.extend": "Extend",
+  "guards.budget.extended": "The budget was extended.",
+  "guards.budget.add": "Add {kind}",
+  "guards.budget.save": "Add to the budget",
 } as const;
 
 export type StringKey = keyof typeof EN_STRINGS;
