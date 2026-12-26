@@ -1,3 +1,16 @@
+## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)
+- **Severity:** Vite: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N, rated critical, KEV listed yes, EPSS not
+  looked up. p521: the advisory has no score; KEV no.
+- **Affected:** `scripts/real/c2pa_verify` (p521 0.14.0), `deprecated/desktop-rust/frontend` (Vite 5.4). Neither is shipped.
+- **What changed:** p521 0.14.1 with ecdsa 0.17.1; Vite `^6.4.6`, because no 5.x version has the repair.
+- **Why it is secure now:** the repaired versions have no advisory on OSV.dev on 2026-12-26. The exposure was small: the
+  checker only verifies and holds no private key, and the Vite fault needs a development server that is open to a network.
+- **Verification:** `cargo build --locked` of the checker; `vite build` of the frontend with 6.4.6 and `npm audit`: 0
+  vulnerabilities. `npm run build` there stops at a type error in `src/App.tsx` that has nothing to do with Vite
+  and is left, because that app is retired. Still open without a repaired version: rsa 0.9.10 (RUSTSEC-2023-0071).
+
 ## 2026-12-26 — The release workflow builds with a read-only token, pinned actions and no cache
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-829, CWE-494, CWE-522, CWE-636; NIST SP 800-53 AC-6; NIST SP 800-161 SR-3; SLSA

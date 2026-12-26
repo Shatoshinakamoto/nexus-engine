@@ -12,11 +12,16 @@
 ### Changed
 - `release.yml`: Linux programs are built on Ubuntu 24.04. Only the publishing job may write, actions are pinned to commits,
   crates come from the lock file, nothing comes from a cache, and a release gets a `SHA256SUMS.txt`.
+- p521 0.14.1 in the C2PA checker and Vite 6.4.6 in the retired desktop frontend, both because of published faults
+  ([SECURITY-LOG.md](SECURITY-LOG.md)).
 - `workflow-v1-smoke-once.yml` is started by hand only. `ci.yml` tests the same crates on every pull request.
 
 ### Fixed
 - The Linux programs of `v0.1.0-alpha.4` need glibc 2.43 and start only on the newest systems, because GitHub moved
   `ubuntu-latest` to Ubuntu 26.04. The next release has the repaired files; published ones are unchanged.
+- NEXUS Desktop: the sidebar was cut off below "Fourth mode" in the default window size, so Activity, Help and Settings
+  could not be reached with the mouse. Its entries scroll now. The page test checks that the mouse wheel reaches
+  every entry; it had missed the fault, because a scripted click also scrolls what a person cannot scroll.
 - `claude-desktop.yml` could not build: its three jobs did not fetch nexus-database, which the engine needs.
 - The scheduled smoke check failed every time, because it also checked the format of nexus-database.
 - The federation tests gave MariaDB 20 seconds and Postgres 10 seconds to start, too little on a busy CI machine. They wait
