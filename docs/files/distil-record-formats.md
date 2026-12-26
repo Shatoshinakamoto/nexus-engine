@@ -2,7 +2,8 @@
 
 > Written and read by [`nexus-distil`](../commands/nexus-distil.md). Feature:
 > [autonomous-distillation](../features/autonomous-distillation.md); data hand-over:
-> [lora-data-handover](../features/lora-data-handover.md). Security: CWE-347 (signatures), CWE-345 (chains, fork
+> [lora-data-handover](../features/lora-data-handover.md); training for others:
+> [lora-training-service](../features/lora-training-service.md). Security: CWE-347 (signatures), CWE-345 (chains, fork
 > proof), CWE-20 / CWE-400 (exact fields, 64 KiB cap before parsing), CWE-311 (sealed data), NIST AU-10, SC-8, SC-13.
 
 A record is canonical JSON (sorted keys, no spaces, whole numbers only) with four fields. A file whose bytes are not exactly
@@ -12,7 +13,7 @@ with it in a community package
 
 | Field | Content |
 |---|---|
-| `format` | One of the four record names below; also the signature's domain, so a signature never fits another kind |
+| `format` | One of the seven record names below; also the signature's domain, so a signature never fits another kind |
 | `chain` | `seq` (0, 1, 2, ...), `prev` (content id of the signer's record before it, absent at 0), `created_at` (UTC) |
 | `body` | See below |
 | `sig` | Ed25519, optionally with ML-DSA-65 (FIPS 204) |
@@ -86,14 +87,54 @@ confirmed when another admitted key signed an agreeing check.
 |---|---|
 | `base_cid` | The model to train on |
 | `distil` | Only for distillation: `plan_cid`, `mode` |
-| `data` | `sha256`, `bytes`, `rows`, `class` (`private`, `trusted`, `public`). The data itself is never in the record |
+| `data` | `sha256`, `bytes`, `rows`, `class` (`private`, `trusted`, `public`), and optionally `heldout_rows`. The data itself is never in the record |
 | `placement` | `local`, `trusted`, `open` |
-| `providers` | Keys that may train a `trusted` job |
+| `providers` | Keys that may train a `trusted` job, sorted, none twice (`bad_providers`) |
 | `settings`, `needs` | Training settings; memory, disk, hours and an optional minimum benchmark score on the provider's hardware |
 | `price_cap`, `expires_at` | Most credits paid, last moment to start |
 
 **The provider can read the training data.** The record therefore refuses `private` data anywhere but `local`, and anything but
 `public` data for `open`. An `open` job's minimum score must be confirmed by an admitted peer.
+
+`heldout_rows` (since 2026-12-26) says that the last so many rows of the data are not trained on: the provider measures the
+loss on them before and after. At least 1, and fewer than `rows`. Providers of the training service refuse a job without it
+(`no_heldout_rows`). A job without the field keeps its bytes and its content id.
+
+## `nexus-lora-claim-v1`: a provider takes a job
+
+| Field | Meaning |
+|---|---|
+| `job_cid` | The job |
+| `data_key` | Content id of the provider's [data key statement](#nexus-lora-datakey-v1-a-providers-data-key), signed by the same key as the claim. The data is sealed to it |
+| `valid_until` | The provider starts only when the data is there before this moment; at most seven days after `created_at` |
+| `host_card` | Only when the job asks for a benchmark score: content id of the signed `nexus-bench-host-v1` card of the provider's machine |
+
+A claim is a promise, not a right to the data: the requester decides which claim gets it.
+
+## `nexus-lora-result-v1`: what the provider's training did
+
+| Field | Meaning |
+|---|---|
+| `job_cid`, `claim_cid` | What it answers. The signer must be the signer of the claim |
+| `loss` | `before_micro`, `after_micro` on the job's held-out rows; absent when training did not finish |
+| `kept`, `reason` | `kept` is refused when the loss does not pass the gate (at least 1 % lower). Otherwise a [fixed code](../commands/lora-provider.md#reasons), at most 64 characters `a-z_` |
+| `adapter_cid`, `receipt_cid` | Raw content ids (`bafk...`) of the `.nxu` and the `.nxr` file; present exactly when `kept` |
+| `data_wiped` | The provider's word that it removed the data. Nobody else can check it |
+| `hardware`, `wall_ms` | Shown, never compared |
+
+Every claimed job whose data arrived gets a result, failures included.
+
+## `nexus-lora-verdict-v1`: the requester's own measurement
+
+| Field | Meaning |
+|---|---|
+| `result_cid` | The result it judges. Counts only when signed by the key that signed the job |
+| `heldout_rows` | Rows the requester measured on, which the provider never saw; 0 when the adapter was refused before measuring |
+| `loss`, `answers` | As in a distillation result, measured by the requester; `loss` is absent exactly when `heldout_rows` is 0 |
+| `accepted`, `reason` | `accepted` is refused when the numbers do not pass the gate. Otherwise a [fixed code](../commands/lora-accept.md#output) |
+
+A provider's standing is the count of accepted and rejected results, one verdict per result, signed by requesters the reader
+believes.
 
 ## `nexus-lora-datakey-v1`: a provider's data key
 
@@ -118,6 +159,29 @@ The private half is `distil-data-key.bin` in the same folder: 7 bytes `NXLDK1\n`
 ML-KEM-768 decapsulation key (2,400 bytes) and its encapsulation key (1,184 bytes); 3,623 bytes, owner-only, refused when
 other accounts can read it or when its two halves do not belong together. Never copy it to another machine and never put it
 in a repository or a backup that others can read.
+
+## `nexus-lora-offer-v1`: a provider offers its machine on a training board
+
+The file `outbox/offer.json` of `nexus-runtime lora-provider` (plan row LTS-6). Same outer form as the data key statement: no
+`chain`, at most 32 KiB; the board keeps the newest offer of each signer. Rust: `crates/nexus-distil/src/advert.rs`; Go:
+`P2P-AI-Nodes/Go/sharepkg/loraservice.go` in nexus-p2p-network.
+
+| Field of `body` | Meaning |
+|---|---|
+| `board` | Id of the one board it is meant for, 32 lowercase hex characters |
+| `account` | Id of the API key at that board that posts for the provider and receives its credits, 1 to 64 of `A-Z a-z 0-9 _ -` |
+| `data_key` | Content id of the provider's data key statement |
+| `host_card` | Optional: content id of a benchmark card of this machine |
+| `bases` | Content ids of the models it trains on, sorted, at most 64; empty means not said |
+| `open` | Whether it takes public jobs of requesters it does not know |
+| `price` | Credits it asks for an accepted adapter, 0 to 2^53 - 1 |
+| `max_hours` | 1 to 24 |
+| `ram_mb`, `vram_mb`, `disk_mb` | What it gives one job, 0 to 67,108,864 each |
+| `created_at`, `expires_at` | Validity, UTC; at most 30 days apart |
+
+The signer is the key that claims jobs and signs results. Because the signed text names board and account, nobody can post a
+copy under another account or on another board. It holds no address, no host name and no user name. Refusal codes: `bad_<field>`
+and `bad_validity`, the same in both languages.
 
 ## `nexus-lora-data-v1`: a sealed data package
 
@@ -150,6 +214,9 @@ The header is readable by anyone who holds the package: it shows the job and bot
 
 ## Changing a format
 
-A new field needs a new format name, because old readers refuse unknown fields. Keep the shared test vectors of the Go
+A new field needs a new format name, because old readers refuse unknown fields. `heldout_rows` is the one exception so far:
+it was added to `nexus-lora-job-v1` before the first program existed that trains a job of another machine. A program from before 2026-12-26
+refuses a job that carries it, and a ledger folder that holds a claim, a result or a verdict (`unknown_format`): update
+every program that shares a ledger. Keep the shared test vectors of the Go
 reader (plan row DST-10) in step. A new set of algorithms for the hand-over gets a new `suite` name next to the old one;
 readers refuse a suite they do not know and never fall back to a weaker one (CWE-757).

@@ -540,7 +540,9 @@ mod tests {
             f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs))
                 .unwrap();
         };
-        (old(&a, 10), old(&b, 20), old(&c, 30));
+        old(&a, 10);
+        old(&b, 20);
+        old(&c, 30);
         s.touch(&a);
         let whole = |x: &Cid| missing(&s, x, 100).unwrap().is_empty();
         s.set_max_bytes(s.used_bytes());
