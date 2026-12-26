@@ -167,12 +167,16 @@ runs.
 |---|---|---|---|---|
 | 2026-12-26 20:28:23 | body-and-catdb-runtime-disk | `388859d` | pass | [nexus-runtime programs that need free disk space](runs/2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d/RUN.md) |
 | 2026-12-26 20:20:48 | body-and-catdb-proxy | `388859d` | pass | [nexus-proxy with the changed category database](runs/2026-12-26_202048Z_body-and-catdb-proxy_388859d/RUN.md) |
+| 2026-12-26 20:11:25 | site | `5a5ac4f` | pass | [Whole engine site after the comparison with main of 26 December, 20:00 UTC](runs/2026-12-26_201125Z_site_5a5ac4f/RUN.md) |
 | 2026-12-26 19:58:14 | body-and-catdb-runtime | `388859d` | fail | [nexus-runtime with the changed database crates](runs/2026-12-26_195814Z_body-and-catdb-runtime_388859d/RUN.md) |
 | 2026-12-26 19:55:10 | body-and-catdb | `388859d` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md) |
 | 2026-12-26 19:38:20 | body-and-catdb | `a7fe5ac` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_193820Z_body-and-catdb_a7fe5ac/RUN.md) |
 | 2026-12-26 19:17:50 | body-and-catdb | `d98c5a7` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_191750Z_body-and-catdb_d98c5a7/RUN.md) |
+| 2026-12-26 18:38:03 | e2e | `fdb4fbf` | pass | [Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired](runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md) |
 | 2026-12-26 18:36:10 | scan | `c10647e` | pass | [Secret scan of the engine batch, public test key ignored](runs/2026-12-26_183610Z_scan_c10647e/RUN.md) |
+| 2026-12-26 18:36:06 | e2e | `85fcc6b` | fail | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md) |
 | 2026-12-26 18:35:09 | scan | `c10647e` | fail | [Secret scan of the engine batch](runs/2026-12-26_183509Z_scan_c10647e/RUN.md) |
+| 2026-12-26 18:31:21 | site | `85fcc6b` | pass | [Whole engine site at desktop and phone size, after the comparison with main of 26 December 17:00 UTC](runs/2026-12-26_183121Z_site_85fcc6b/RUN.md) |
 | 2026-12-26 18:29:39 | lint | `64beeaf` | pass | [Format and clippy for the whole workspace](runs/2026-12-26_182939Z_lint_64beeaf/RUN.md) |
 | 2026-12-26 18:27:52 | e2e | `64beeaf` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_182752Z_e2e_64beeaf/RUN.md) |
 | 2026-12-26 18:23:24 | desktop | `64beeaf` | pass | [NEXUS Desktop: where to train a LoRA adapter (LTS-8)](runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md) |

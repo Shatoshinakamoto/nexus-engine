@@ -26,6 +26,8 @@ which of these protections always work, which you must switch on, and which exis
 
 ## What is on and what is off
 
+Parts marked **new** are on the main branch since 26 December 2026 and not in the download.
+
 | Part | State | How to switch it on |
 |---|---|---|
 | Connections to the internet offer a key exchange for the time of quantum computers | Always on in the programs written in Rust, also in the public download. Tried with real servers on Windows, on Linux inside a test, not on a Mac | Nothing to do |
@@ -35,6 +37,7 @@ which of these protections always work, which you must switch on, and which exis
 | Finding them with mDNS (the way printers are found), and remembering their keys | **Library code only.** No program calls it | Not possible yet |
 | Two signatures on shared files | On when you make such a file with a command. Packs and lessons were tried on Linux and Windows | Nothing to do |
 | Refusing files with only the older signature | Off | `NEXUS_REQUIRE_PQ=1`. Training updates have their own switch, `require_pq` |
+| Accepting only signers whose newer key you know (new) | Off, for training updates and swarm grants only | `nexus-runtime update verify --trusted-pq-key`, the list `trusted_pq_keys` for [network training](network-training.html), `nexus-runtime swarm grants add-pq` |
 | Signed note "made by an AI" in pictures, clips and sound | On | Off with the media rule `ms-synthetic-provenance-mark`, then without Content Credentials too |
 | Content Credentials (C2PA) in the same files | Off, not in normal builds. Tried on Linux only | Build with `-F c2pa` |
 | Encrypted parts inside a model file | **Library code only.** No command and no model loader uses it | Not possible yet |
@@ -93,6 +96,10 @@ Both must be right, or the file is refused. Older files with one signature are s
 off. The second one is optional for [community packages](community-hub.html) and [benchmark records](benchmark-scores.html).
 The keys of single computers in the swarm are of the common kind only.
 
+**What the second signature is worth.** Each file brings its own newer key. Somebody who could forge the common signature could
+therefore add a newer key of their own. That is only stopped where you have named the newer key you expect. You can do that for
+training updates and for swarm grants, not yet for packs, lessons and sites.
+
 The second signature is long:
 
 ```gen consts names=SIGNATURE_BYTES,PUBLIC_KEY_BYTES file=crates/nexus-pq-sign/src/mldsa.rs
@@ -115,8 +122,8 @@ Both notes disappear when somebody takes a screenshot or saves the file in anoth
   connection fails (CWE-636).
 - **Removing one signature does not help.** A file made with two signatures is not accepted with one (CWE-757).
 - **Mistyped switch.** Any unknown value of `NEXUS_REQUIRE_PQ` counts as on.
-- **Keys that sign shared files** lie in files that only your account may read. A key that others can read is refused
-  (CWE-732).
+- **Known keys only.** With `--trusted-pq-key`, an update signed with any other newer key is refused with `peer_not_trusted`
+  (CWE-347, new).
 - **No own inventions.** Encryption and signatures come from known libraries. No formal assessment was made.
 :::
 
@@ -128,7 +135,7 @@ Both notes disappear when somebody takes a screenshot or saves the file in anoth
 | Runtime with huggingface.co | Windows PC | The server [chose the new pair](repo:HistoryTest/runs/2026-12-13_094857Z_pq-tls_a9075ed/RUN.md). Two NEXUS programs could not be tried in that run. A [report two hours later](repo:HistoryTest/runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) says that they chose it too, but holds no logs |
 | Two NEXUS ends, and one server without the new method | Cloud, inside a test | [New pair, and the common method](repo:HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c/RUN.md) |
 | Local chat with a proxy setting, or with a redirect | Linux | In the public download the text [went to the other address](repo:HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md) in both cases, in the repaired version not |
-| Packs and lessons signed, keys that others can read refused | Windows PC | [13 of 13 checks passed](repo:HistoryTest/runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md) |
+| Packs and lessons signed and checked | Windows PC | [13 of 13 checks passed](repo:HistoryTest/runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md) |
 | A pack from Windows on Linux | Cloud | Accepted. [Wrong key and one changed byte refused](repo:HistoryTest/runs/2026-12-13_102134Z_pq-crossverify_66b27bf/RUN.md) |
 | Content Credentials in a picture, a clip and speech | Linux | [7 of 7](repo:HistoryTest/runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md), also with an independent checking program |
 | Encrypted model parts | Cloud | [Unit test passed](repo:HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd/RUN.md) |
@@ -140,6 +147,8 @@ Both notes disappear when somebody takes a screenshot or saves the file in anoth
 - **Model files are not encrypted.** The finished code can lock single parts of an `.nxm` file, but only its tests call it.
 - **A local program can still pass your text on.** If the server on your computer sends chats to a cloud, NEXUS cannot see that.
 - **Trust lists for packs, lessons and sites name only the common key.** The second signature is checked, but against no list.
+  It helps against changed files and against a mistake in one signature library, not yet against a forged common signature.
+- **Swarm grants with two signatures** were not tried with a real sender yet: no gateway that makes them was tested.
 - **Sealed status messages for a companion device** (routes under `/v1/nexus/notify/`) use the common method only.
 - **The stores for several users are not a login.** A program names the user itself. What you store there cannot be read
   back after the runtime restarts.
@@ -164,6 +173,13 @@ nexus-runtime update verify u.nxu --base base.safetensors --require-pq
 
 The second command prints `"ok": true`. If one byte of `u.nxu` was changed, it ends with a refusal. The keys are made at
 the first use. An update is valid for 30 days.
+
+**Accept only a signer you know (new).** `nexus-runtime update inspect u.nxu` shows the line `pq_key_sha256`. Ask the other person
+for this number in another way, for example by telephone, and name it:
+
+```bash
+nexus-runtime update verify u.nxu --base base.safetensors --trusted-pq-key 64-CHARACTERS-OF-THE-KEY
+```
 
 :::code Where it lives in the code
 - Encryption: [`nexus-tls`](repo:crates/nexus-tls/src/lib.rs), local rule: [`local.rs`](repo:crates/nexus-tls/src/local.rs)

@@ -146,8 +146,10 @@ files either: the way of running that it recommends may not fit the model you ha
 <li>The page sends all five questions at the same time. If one fails, the others are still shown.</li>
 <li>The calculator always sends <code>&quot;apply&quot;: false</code>. Without that word nothing would change either. Only <code>&quot;apply&quot;: true</code> would
 store the recommendation in the runtime.</li>
-<li>If you started the runtime with a <code>NEXUS_MANAGEMENT_TOKEN</code>, only the calculator needs it. The page keeps it in memory and
-does not store it (CWE-312).</li>
+<li>If you started the runtime with a <code>NEXUS_MANAGEMENT_TOKEN</code>, type it into the token field first. The calculator needs it,
+and since 26 December 2026 the main branch also wants it for <strong>Direct load</strong>, because that answer names folders of your
+computer (CWE-200). Without it this one part shows an error and the other four still work. The page keeps the token in
+memory and does not store it (CWE-312).</li>
 <li>It talks only to your own computer (CWE-918) and shows all answers as plain text (CWE-79).</li>
 </ul>
 <h2 id="the-source">The source</h2>
@@ -184,7 +186,7 @@ does not store it (CWE-312).</li>
         <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;base&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;64&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
       <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
-        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;mgmtToken&quot;</span>&gt;</span>Management token (optional, memory-only; needed for tune-for-device only if NEXUS_MANAGEMENT_TOKEN is set)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;mgmtToken&quot;</span>&gt;</span>Management token (optional, memory-only; needed for Direct load and tune-for-device if NEXUS_MANAGEMENT_TOKEN is set)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
         <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;mgmtToken&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;password&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;256&quot;</span> <span class="hljs-attr">placeholder</span>=<span class="hljs-string">&quot;leave blank when unset&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span>&gt;</span>
       <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;inspectAll&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>Inspect all endpoints<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
@@ -493,6 +495,18 @@ does not store it (CWE-312).</li>
 
 <span class="hljs-comment">/* ---------------------------------------------------------------- 1-3. Five Runtime GET Probes */</span>
 
+<span class="hljs-comment">/**
+ * Request headers with the management token, when the reader typed one.
+ * SECURITY: the token is read into memory only for this one request, goes to the checked loopback address only, and is
+ * never stored, shown or put into a URL (CWE-312, CWE-598).
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">Record&lt;string,string&gt;</span>} base headers that are sent in any case
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Record&lt;string,string&gt;</span>}
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">withToken</span>(<span class="hljs-params">base = {}</span>) {
+  <span class="hljs-keyword">const</span> tok = $(<span class="hljs-string">&#x27;mgmtToken&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
+  <span class="hljs-keyword">return</span> tok ? { ...base, <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${tok}</span>`</span> } : base;
+}
+
 <span class="hljs-comment">/** Queries /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings, and /v1/nexus/swarm/status. */</span>
 <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">inspectAllRuntimeEndpoints</span>(<span class="hljs-params"></span>) {
   <span class="hljs-keyword">const</span> connEl = $(<span class="hljs-string">&#x27;connStatus&#x27;</span>);
@@ -510,7 +524,8 @@ does not store it (CWE-312).</li>
   <span class="hljs-keyword">const</span> [verRes, tagsRes, dlRes, retRes, swarmRes] = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">allSettled</span>([
     <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/api/version`</span>),
     <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/api/tags`</span>),
-    <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/direct-load`</span>),
+    <span class="hljs-comment">// This answer names folders of the computer, so a runtime with a management token asks for it (CWE-200).</span>
+    <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/direct-load`</span>, { <span class="hljs-attr">headers</span>: <span class="hljs-title function_">withToken</span>() }),
     <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/retrieval/settings`</span>),
     <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/swarm/status`</span>),
   ]);
@@ -727,10 +742,7 @@ $(<span class="hljs-string">&#x27;runTune&#x27;</span>).<span class="hljs-title 
     body.<span class="hljs-property">preferred_mode</span> = modeRaw;
   }
 
-  <span class="hljs-keyword">const</span> headers = { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> };
-  <span class="hljs-comment">// SECURITY: token is read into memory only for the request header and never stored or printed (CWE-312).</span>
-  <span class="hljs-keyword">const</span> tok = $(<span class="hljs-string">&#x27;mgmtToken&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
-  <span class="hljs-keyword">if</span> (tok) headers.<span class="hljs-property">Authorization</span> = <span class="hljs-string">`Bearer <span class="hljs-subst">${tok}</span>`</span>;
+  <span class="hljs-keyword">const</span> headers = <span class="hljs-title function_">withToken</span>({ <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> });
 
   $(<span class="hljs-string">&#x27;runTune&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
   <span class="hljs-title function_">say</span>(statusEl, <span class="hljs-string">`Posting roofline preflight (<span class="hljs-subst">${modelSizeB}</span>B @ <span class="hljs-subst">${targetTps}</span> tok/s, <span class="hljs-subst">${ramGb}</span> GB RAM budget)…`</span>);

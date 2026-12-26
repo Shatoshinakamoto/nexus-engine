@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.github/workflows/workflow-v1-smoke-once.yml: the tests of the workflow-v1 crates alone · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".github/workflows/workflow-v1-smoke-once.yml: the tests of the workflow-v1 crates alone">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<details class="side-group" open><summary>Configuration <span class="count">28</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/release-workflow.html">.github/workflows/release.yml</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/workflow-v1-smoke-workflow.html" aria-current="page">.github/workflows/workflow-v1-smoke-once.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>.github/workflows/workflow-v1-smoke-once.yml: the tests of the workflow-v1 crates alone</span></p>
+<article class="content prose">
+<h1 id="githubworkflowsworkflow-v1-smoke-onceyml-the-tests-of-the-workflow-v1-crates-alone"><code>.github/workflows/workflow-v1-smoke-once.yml</code>: the tests of the workflow-v1 crates alone</h1>
+<p><em>Added 2026-12-23, rewritten 2026-12-26. The file has a comment on every setting; this page is the reference.</em></p>
+<h2 id="overview">Overview</h2>
+<p>The workflow-v1 ledger, its API and the pack command line live in three crates: <code>nexus-store</code>, <code>nexus-proxy</code> and
+<code>nexus-embodb</code>. This workflow tests only those three, for a branch without a pull request or when nothing else changed.
+<a href="ci-workflow.html"><code>ci.yml</code></a> tests the same crates on every pull request and every push to <code>main</code>, so nothing depends on this
+workflow and it is not a required check.</p>
+<p><strong>It starts only by hand.</strong> Until 2026-12-26 it also had a five-minute schedule. GitHub started it every four to eight hours
+on <code>main</code>, often on the same commit as before, and all 12 runs failed after about two minutes: <code>cargo fmt --all</code> also
+checks path dependencies, and so the files of the sibling repository nexus-database, which has format rules of its own. The
+step checks this repository's files now, like the one in <code>ci.yml</code>.</p>
+<h2 id="how-it-works">How it works</h2>
+<p>One job: check out the branch and, beside it, nexus-database; install the Rust release of
+<a href="rust-toolchain.html"><code>rust-toolchain.toml</code></a>; check that <code>Cargo.lock</code> is up to date; check the format; test the three crates.</p>
+<h2 id="location-format-and-reload">Location, format and reload</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where</td>
+<td><code>.github/workflows/workflow-v1-smoke-once.yml</code></td>
+</tr>
+<tr>
+<td>Format</td>
+<td>YAML (GitHub Actions workflow), with comments</td>
+</tr>
+<tr>
+<td>Precedence</td>
+<td>A start uses the copy of the branch chosen under &quot;Use workflow from&quot;.</td>
+</tr>
+<tr>
+<td>Reload</td>
+<td>A change applies to the next start on that branch.</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>None.</td>
+</tr>
+<tr>
+<td>Privileges</td>
+<td>A GitHub-hosted runner, the runner's normal user. The token may read the repository and nothing else.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value here</th>
+<th>Required</th>
+<th>What it does</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on.workflow_dispatch</code></td>
+<td>object</td>
+<td>empty</td>
+<td>yes</td>
+<td>Start by hand (needs write access to the repository).</td>
+<td>No inputs, so nothing a person types reaches a shell (CWE-78). Do not add <code>schedule</code>: it only repeats what <code>ci.yml</code> has tested.</td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td>object</td>
+<td><code>contents: read</code></td>
+<td>yes</td>
+<td>What the token may do.</td>
+<td>Least privilege (NIST SP 800-53 AC-6).</td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td>object</td>
+<td>one group for each branch, <code>cancel-in-progress: true</code></td>
+<td>no</td>
+<td>A second start on the same branch replaces the first.</td>
+<td>Bounded use of runners (CWE-400).</td>
+</tr>
+<tr>
+<td><code>env.CARGO_INCREMENTAL</code></td>
+<td>string</td>
+<td><code>&quot;0&quot;</code></td>
+<td>no</td>
+<td>No files for incremental builds.</td>
+<td>None; saves disk space.</td>
+</tr>
+<tr>
+<td><code>jobs.rust.timeout-minutes</code></td>
+<td>number</td>
+<td><code>45</code></td>
+<td>no</td>
+<td>Ends a stuck run.</td>
+<td>CWE-400.</td>
+</tr>
+<tr>
+<td>checkout <code>persist-credentials</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>yes</td>
+<td>Leaves no token on the disk.</td>
+<td>Build scripts cannot read it (CWE-522).</td>
+</tr>
+<tr>
+<td>action pin</td>
+<td>commit id</td>
+<td><code>actions/checkout</code> v7.0.1</td>
+<td>yes</td>
+<td>Which code the action is.</td>
+<td>A commit id cannot be moved to other code (SLSA, CWE-829).</td>
+</tr>
+<tr>
+<td><code>cargo ... --locked</code></td>
+<td>flag</td>
+<td>set</td>
+<td>yes</td>
+<td>Exactly the crates of <code>Cargo.lock</code>.</td>
+<td>CWE-494.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No value in this file is a secret.</p>
+<h2 id="how-to-use-it">How to use it</h2>
+<p>Actions tab, &quot;Workflow-v1 focused validation&quot;, Run workflow, choose the branch. Or:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">gh workflow run workflow-v1-smoke-once.yml --ref &lt;branch&gt;</code></pre></div>
+<p>The same on your own machine, with nexus-database beside the checkout:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo <span class="hljs-built_in">fmt</span> -- --check
+cargo <span class="hljs-built_in">test</span> --locked -p nexus-store -p nexus-proxy -p nexus-embodb --no-fail-fast</code></pre></div>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>It tests on Linux only, and only three crates. A green run does not replace <code>ci.yml</code>.</li>
+<li>It takes nexus-database from its <code>main</code>, so a red run can come from a change there.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Red at &quot;Cargo.lock is up to date&quot;</td>
+<td>nexus-database or a manifest needs a crate that the lock file does not have. Run <code>cargo metadata --format-version 1 &gt; /dev/null</code> with the newest nexus-database beside the checkout and commit <code>Cargo.lock</code>.</td>
+</tr>
+<tr>
+<td>Red at &quot;Rust files are formatted&quot;</td>
+<td>Run <code>cargo fmt</code> (without <code>--all</code>) and commit.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/workflow-v1-smoke-workflow.md"><code>docs/configuration/workflow-v1-smoke-workflow.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/site-live-workflow.html"><span>Previous</span>.github/workflows/site-live.yml</a><a class="pager-next" href="../../reference/configuration/catdb-json.html"><span>Next</span>catdb.json (category database switch)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#location-format-and-reload">Location, format and reload</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l2"><a href="#limitations">Limitations</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
