@@ -179,7 +179,11 @@ impl Entry {
             "tool" => format!("the tool call {}", self.what.text),
             "actions" => format!("the actions of an answer ({})", self.what.text),
             _ => match self.limit {
-                Some(l) => format!("a question to the model ({} bytes). {}", self.what.bytes, l.message()),
+                Some(l) => format!(
+                    "a question to the model ({} bytes). {}",
+                    self.what.bytes,
+                    l.message()
+                ),
                 None => format!("a question to the model ({} bytes)", self.what.bytes),
             },
         }
@@ -748,9 +752,7 @@ impl Model for Recorded<'_> {
     ) -> Result<String, String> {
         let mut parts = vec![system];
         parts.extend(turns.iter().flat_map(|(r, t)| [r.as_str(), t.as_str()]));
-        self.ask(Self::what(&parts), |m| {
-            m.chat_turns(slot, system, turns)
-        })
+        self.ask(Self::what(&parts), |m| m.chat_turns(slot, system, turns))
     }
     fn usage(&self) -> (u64, u64) {
         self.0.usage()

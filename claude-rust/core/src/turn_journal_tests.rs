@@ -430,9 +430,17 @@ fn a_usage_limit_holds_the_question_as_not_sent() {
     // Hostile journal: an unknown code is no limit, and a limit counts only on a question that was not sent.
     let file = d.join("cli/turns").join(format!("{KEY}.jsonl"));
     let id = &held[0].id;
-    std::fs::write(&file, format!("{{\"t\":\"{id}\",\"s\":\"queued\",\"k\":\"model\",\"lim\":\"run this now\"}}\n")).unwrap();
+    std::fs::write(
+        &file,
+        format!("{{\"t\":\"{id}\",\"s\":\"queued\",\"k\":\"model\",\"lim\":\"run this now\"}}\n"),
+    )
+    .unwrap();
     assert_eq!(s.held()[0].limit, None);
-    std::fs::write(&file, format!("{{\"t\":\"{id}\",\"s\":\"sent\",\"k\":\"model\",\"lim\":\"quota_exceeded\"}}\n")).unwrap();
+    std::fs::write(
+        &file,
+        format!("{{\"t\":\"{id}\",\"s\":\"sent\",\"k\":\"model\",\"lim\":\"quota_exceeded\"}}\n"),
+    )
+    .unwrap();
     assert!(s.held()[0].uncertain() && s.held()[0].limit.is_none());
     let _ = std::fs::remove_dir_all(&d);
 }

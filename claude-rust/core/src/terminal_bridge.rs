@@ -69,7 +69,9 @@ impl Bridge {
                 Ok(t) => t,
                 Err(e) => return Ok(bad_request(e)),
             };
-            return self.turns_resend(data, id.unwrap_or_default(), Some(to)).await;
+            return self
+                .turns_resend(data, id.unwrap_or_default(), Some(to))
+                .await;
         }
         let action = action.to_string();
         let all = field(p, "all").and_then(Value::as_bool).unwrap_or(false);
@@ -80,8 +82,10 @@ impl Bridge {
                 "turnsHeld" => Ok(turns_held(&data)),
                 // SHP-19: the list over all projects; its answers are the stores' own actions.
                 "needsYou" => Ok(crate::needs_you::list(&data, None, all)),
-                "needsYouSnooze" => crate::needs_you::snooze(&data, id.as_deref().unwrap_or(""), secs)
-                    .map(|()| json!({ "snoozed": id })),
+                "needsYouSnooze" => {
+                    crate::needs_you::snooze(&data, id.as_deref().unwrap_or(""), secs)
+                        .map(|()| json!({ "snoozed": id }))
+                }
                 "needsYouWake" => crate::needs_you::wake(&data, id.as_deref().unwrap_or(""))
                     .map(|()| json!({ "awake": id })),
                 "turnsDrop" => TurnStore::new(&data)
@@ -201,13 +205,26 @@ impl Bridge {
             format!("Mode: {}", line(&m.mode)),
         ];
         if let Some(to) = &to {
-            detail.insert(3, format!("Goes on with: {} at {}", line(&to.model), line(&to.endpoint)));
+            detail.insert(
+                3,
+                format!(
+                    "Goes on with: {} at {}",
+                    line(&to.model),
+                    line(&to.endpoint)
+                ),
+            );
             detail.insert(4, "The new address gets the whole saved context: the task, the steps and what files and commands said.".into());
-            detail.insert(5, if to.key_env.is_empty() {
-                "The key of the old address is not sent there.".into()
-            } else {
-                format!("Its key comes from the environment variable {}.", line(&to.key_env))
-            });
+            detail.insert(
+                5,
+                if to.key_env.is_empty() {
+                    "The key of the old address is not sent there.".into()
+                } else {
+                    format!(
+                        "Its key comes from the environment variable {}.",
+                        line(&to.key_env)
+                    )
+                },
+            );
         }
         for e in &held {
             let how = if e.uncertain() {
@@ -225,7 +242,12 @@ impl Bridge {
         }
         detail.push("It runs without a terminal: every question is answered no, and no command of the model runs.".into());
         let req = ApprovalRequest {
-            action: if to.is_some() { "develop.turnsSwitch" } else { "develop.turnsResend" }.into(),
+            action: if to.is_some() {
+                "develop.turnsSwitch"
+            } else {
+                "develop.turnsResend"
+            }
+            .into(),
             target: key.clone(),
             title: if to.is_some() {
                 "Go on with another model and share the context with it?"
@@ -236,7 +258,14 @@ impl Bridge {
             detail,
             body: json!({ "session": key, "turns": held.iter().map(|e| e.id.clone()).collect::<Vec<_>>(),
                 "endpoint": to.as_ref().map(|t| &t.endpoint), "model": to.as_ref().map(|t| &t.model) }),
-            allow_label: Some(if to.is_some() { "Switch and share" } else { "Send again" }.into()),
+            allow_label: Some(
+                if to.is_some() {
+                    "Switch and share"
+                } else {
+                    "Send again"
+                }
+                .into(),
+            ),
         };
         // SECURITY: deny by default; only the person's click in the native dialog goes on (CWE-862, NIST AC-3).
         let answer = self.deps.approvals.request(&req).await?;
@@ -274,7 +303,12 @@ fn switch_line(key: &str, to: Option<&SwitchTo>) -> Vec<String> {
     let verb = if to.is_some() { "switch" } else { "resend" };
     let mut a = vec!["sessions".to_string(), verb.into(), key.into()];
     if let Some(t) = to {
-        a.extend(["--endpoint".into(), t.endpoint.clone(), "--model".into(), t.model.clone()]);
+        a.extend([
+            "--endpoint".into(),
+            t.endpoint.clone(),
+            "--model".into(),
+            t.model.clone(),
+        ]);
         if !t.key_env.is_empty() {
             a.extend(["--key-env".into(), t.key_env.clone()]);
         }
@@ -345,12 +379,28 @@ mod tests {
 
     #[test]
     fn where_a_limited_run_goes_on_is_checked() {
-        let ok = SwitchTo::parse(&json!({"endpoint": " https://two.example ", "model": "m", "keyEnv": "TWO_KEY"})).unwrap();
+        let ok = SwitchTo::parse(
+            &json!({"endpoint": " https://two.example ", "model": "m", "keyEnv": "TWO_KEY"}),
+        )
+        .unwrap();
         assert_eq!(
             switch_line("0123456789abcdef", Some(&ok)),
-            ["sessions", "switch", "0123456789abcdef", "--endpoint", "https://two.example", "--model", "m", "--key-env", "TWO_KEY"]
+            [
+                "sessions",
+                "switch",
+                "0123456789abcdef",
+                "--endpoint",
+                "https://two.example",
+                "--model",
+                "m",
+                "--key-env",
+                "TWO_KEY"
+            ]
         );
-        assert_eq!(switch_line("0123456789abcdef", None), ["sessions", "resend", "0123456789abcdef"]);
+        assert_eq!(
+            switch_line("0123456789abcdef", None),
+            ["sessions", "resend", "0123456789abcdef"]
+        );
         for bad in [
             json!({}),
             json!({"endpoint": "https://two.example"}),

@@ -28,8 +28,8 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use crate::coord::{self, Coord, CoordStore, Who};
-use crate::turn_journal::{self, Journal, Origin, State, TurnStore, What};
 use crate::event_log::{EventLog, Filter};
+use crate::turn_journal::{self, Journal, Origin, State, TurnStore, What};
 use crate::work_loop::Model;
 
 /// Actions a runner-driven thread may take (crate::coord still checks each one).
