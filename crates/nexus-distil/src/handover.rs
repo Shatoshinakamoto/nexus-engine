@@ -146,7 +146,7 @@ fn canonical_of(s: &Signed) -> Result<Vec<u8>, String> {
 }
 
 /// Signs `body` as a document of `format`. Returns the signed bytes and the bytes the signature covers.
-fn sign_doc<T: Serialize>(
+pub(crate) fn sign_doc<T: Serialize>(
     format: &str,
     body: &T,
     ed: &Ed25519KeyPair,
@@ -174,9 +174,9 @@ fn sign_doc<T: Serialize>(
 }
 
 /// A verified document: who signed it, its body, and the bytes the signature covers.
-struct Doc<T> {
-    signer: String,
-    body: T,
+pub(crate) struct Doc<T> {
+    pub(crate) signer: String,
+    pub(crate) body: T,
     payload: Vec<u8>,
 }
 
@@ -184,7 +184,7 @@ struct Doc<T> {
 ///
 /// # Errors
 /// `too_big`, `bad_json`, `not_canonical`, `unknown_format`, `unsigned`, signature refusal codes.
-fn open_doc<T: DeserializeOwned>(
+pub(crate) fn open_doc<T: DeserializeOwned>(
     format: &str,
     bytes: &[u8],
     policy: Policy,
@@ -869,6 +869,48 @@ fn write_new<T>(
     done
 }
 
+/// Writes `bytes` to a NEW owner-only file, whole or not at all: a part of a job's data that a provider's own trainer
+/// reads from disk. [`wipe_own`] removes it again.
+///
+/// # Errors
+/// `out_exists`, `part_exists`, `write_failed`, permission codes.
+///
+/// # Security
+/// Owner-only before the first byte (CWE-732); links and existing files are refused (CWE-59).
+pub fn write_private(out: &Path, bytes: &[u8]) -> Result<(), String> {
+    write_new(out, |f| {
+        f.write_all(bytes).map_err(|_| "write_failed".to_string())
+    })
+}
+
+/// Overwrites and removes a file that THIS program made in its own private folder. No file there is fine.
+///
+/// Unlike [`wipe_file`] it does not compare the content with a job, because it is also used for parts of the data and
+/// for what an interrupted run left behind. Never call it with a path that somebody else chose.
+///
+/// # Errors
+/// `wipe_failed`; the caller then must not say that the data is gone.
+///
+/// # Security
+/// A link is removed, never followed (CWE-59). Best effort like [`wipe_file`].
+pub fn wipe_own(path: &Path) -> Result<(), String> {
+    match fs::symlink_metadata(path) {
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(_) => Err("wipe_failed".into()),
+        Ok(m) if m.is_file() => {
+            let wiped = OpenOptions::new()
+                .write(true)
+                .open(path)
+                .and_then(|mut f| zero_fill(&mut f));
+            // Removed even when the overwrite failed part-way, as in `wipe_file`.
+            let removed = fs::remove_file(path);
+            ensure(wiped.is_ok() && removed.is_ok(), "wipe_failed")
+        }
+        Ok(m) if m.is_dir() => Err("wipe_failed".into()),
+        Ok(_) => fs::remove_file(path).map_err(|_| "wipe_failed".into()),
+    }
+}
+
 /// Requester side: seals the data file of a signed job to one provider's data key.
 ///
 /// * `job_record`: the requester's own signed `nexus-lora-job-v1` record.
@@ -1214,6 +1256,36 @@ mod tests {
             NOW,
             Policy::default(),
         )
+    }
+
+    /// The statements the Go reader in nexus-p2p-network is tested with (`sharepkg/testdata/lora-*`).
+    /// `NEXUS_DISTIL_VECTORS=<folder>` writes them there.
+    #[test]
+    fn statements_for_the_go_reader() {
+        // More than one chunk, so the reader's size formula is tested too.
+        let c = case("vectors", CHUNK + 100);
+        let mut a = crate::advert::tests::advert();
+        a.data_key = c.local.statement.cid.clone();
+        let pq = PqSigningKey::generate().unwrap();
+        let files = [
+            ("lora-offer.json", a.sign(&key(1), None).unwrap()),
+            (
+                "lora-offer-hybrid.json",
+                a.sign(&key(1), Some(&pq)).unwrap(),
+            ),
+            ("lora-datakey.json", c.local.statement_bytes.clone()),
+            ("lora-sealed-job.json", c.job.clone()),
+            ("lora-package.nxl", fs::read(&c.package).unwrap()),
+        ];
+        for (name, bytes) in &files[..2] {
+            let got = crate::advert::open_advert(bytes, Policy::default()).unwrap();
+            assert_eq!(got.body, a, "{name}");
+        }
+        if let Some(dir) = std::env::var_os("NEXUS_DISTIL_VECTORS") {
+            for (name, bytes) in files {
+                fs::write(Path::new(&dir).join(name), bytes).unwrap();
+            }
+        }
     }
 
     /// No plain data and no part file may be left after a refusal.
