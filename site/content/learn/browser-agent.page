@@ -39,7 +39,7 @@ counts, not the pages that were visited.
 
 ## How the browser agent works
 
-1. **You give a task and a list of sites.** Up to 8 sites in the desktop.
+1. **You give a task and a list of sites.** The task may have up to 4,000 characters. Up to 8 sites in the desktop.
 2. **An empty browser starts.** It is Chromium with a fresh profile: no cookies, no saved passwords, none of your tabs.
    Chromium is not part of NEXUS. Install it yourself.
 3. **It looks around first.** Before the first step it reads up to 60 pages of the start page's own site, for at most 30

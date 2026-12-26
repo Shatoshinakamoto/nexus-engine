@@ -134,6 +134,8 @@ You need memory for both models. A score from a few votes is a taste, not a meas
   and the fingerprint was right. [An older click-through](repo:HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md)
   of the real app on Windows passed all 15 steps, but Discover and My Models did not exist then. Comments in the code
   mention faults that were found on a PC on 13 December 2026 and repaired. No archived run shows these screens on Windows.
+- **An empty shelf on Windows.** An app built on Windows before 26 December 2026 can show an empty shelf, because Git may
+  change the line ends of its source files there. Get the current main branch and build the app again.
 - **Models from Docker Hub** are saved, but **My Models** and **Chat** do not show them yet. Add the file with
   **Import files…**. It lies in the folder `dockerhub` of your downloads folder.
 - **Giving back memory** was measured on Linux only.

@@ -162,7 +162,7 @@ It appears in the list, but a question to `cut` is refused. Delete it afterwards
 | The cut GGUF file | "unexpected EOF in GGUF at offset 4999996 (needed 8 bytes, len 5000000)" |
 | A text file with the ending `.gguf` | Not in the list: "model 'text' not found in models directory" |
 | A folder with an old PyTorch file, `pytorch_model.bin` | Not in the list. This kind of file can hold a program |
-| A name with `..` | "path traversal forbidden" |
+| A name with `..`, or the path of a file outside the models folder | "no listed model has this name; use a name from GET /v1/models". Builds before 26 December 2026 say "path traversal forbidden" to a name with `..` |
 
 PyTorch files need [the locked-down converter](sandboxed-conversion-and-desktop-parity.html).
 ::::

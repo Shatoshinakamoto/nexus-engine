@@ -131,6 +131,28 @@ class InventoryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'mirror'):
                 inventory.validate(items, root)
 
+    def test_long_documents_are_folded_without_hiding_open_rows(self):
+        kind = 'Other linked document checkboxes'
+        states = ['source-checked'] * (inventory.FOLD_OVER + 1)
+        states[5] = 'source-unchecked'
+        rows = [inventory.Item(kind, 'long.md', n, f'long.md:{n}', f'row {n}', state) for n, state in enumerate(states, 1)]
+        rows += [inventory.Item(kind, 'short.md', 1, 'short.md:1', 'short row', 'source-checked')]
+        short = ''.join(inventory.section_rows(rows, full=False))
+        self.assertIn(f'[folded] long.md | {inventory.FOLD_OVER} source-checked rows not listed here', short)
+        self.assertIn('[ ] long.md:6 | row 6', short)
+        self.assertIn('[x] short.md:1 | short row', short)
+        self.assertNotIn('long.md:7 |', short)
+        # The digest changes when a folded row changes, so --check still sees every edit.
+        changed = list(rows)
+        changed[6] = inventory.Item(kind, 'long.md', 7, 'long.md:7', 'another text', 'source-checked')
+        self.assertNotEqual(short, ''.join(inventory.section_rows(changed, full=False)))
+        # The full form lists every row.
+        self.assertEqual(len(rows), len(inventory.section_rows(rows, full=True)))
+
+    def test_committed_checklist_stays_small(self):
+        # GitHub warns at 50 MB and refuses a file of 100 MB; the short form needs far less than 5 MB.
+        self.assertLess((ROOT / inventory.CHECKLIST).stat().st_size, 5_000_000)
+
     def test_generated_files_match_sources(self):
         result = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts/master-roadmap-inventory.py'), '--check'], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
