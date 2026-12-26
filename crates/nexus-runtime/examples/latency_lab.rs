@@ -269,22 +269,34 @@ fn main() {
         return;
     }
 
-    // LAT_ONLY=decode: greedy decode after a short prompt only (64 tokens, median of REPS), for quick A/B runs.
+    // LAT_ONLY=decode: greedy decode after one prompt only (64 tokens, median of REPS), for quick A/B runs. LAT_TOKENS
+    // sets the length of the prompt (default 16), because attention costs more the longer the context is.
     if std::env::var("LAT_ONLY").as_deref() == Ok("decode") {
-        let short = prompt_of(&engine, 16);
+        // SECURITY: bounded prompt length (CWE-400).
+        let target = std::env::var("LAT_TOKENS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(16usize)
+            .clamp(16, 4096);
+        let prompt = prompt_of(&engine, target);
         let mut tps = Vec::new();
+        let mut ttft = Vec::new();
         let mut ids = Vec::new();
+        let mut prompt_tokens = 0;
         for _ in 0..reps {
-            let (_, r, i, _) = run(&engine, &short, &greedy(64));
+            let (first, r, i, n) = run(&engine, &prompt, &greedy(64));
+            ttft.push(first);
             tps.push(r);
             ids = i;
+            prompt_tokens = n;
         }
         let fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| {
             (h ^ id as u64).wrapping_mul(0x100_0000_01b3)
         });
         println!(
             "{}",
-            serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")})
+            serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "prompt_tokens": prompt_tokens,
+                "ttft_ms": median(&ttft), "ids_fnv1a": format!("{fnv:016x}")})
         );
         return;
     }
