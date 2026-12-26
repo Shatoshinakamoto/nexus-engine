@@ -101,7 +101,7 @@ function useTheme() {
 
 /**
  * Looks for an update once a day when the person turned that on (LTX-X6). It only tells them; the app checks its own
- * privacy switch and Offline Mode on every look, and installing stays behind their confirmation.
+ * privacy switch on every look, and installing stays behind their confirmation.
  */
 function useUpdateWatch(): void {
   const bridge = useBridge();

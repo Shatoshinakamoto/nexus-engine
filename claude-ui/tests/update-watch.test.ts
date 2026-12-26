@@ -45,7 +45,7 @@ test("the feed is asked once a day, also when it fails", async () => {
   assert.equal(await lookOnce(true, down.check, NOW, store), null);
   assert.equal(await lookOnce(true, down.check, NOW + LOOK_EVERY_MS - 1, store), null);
   assert.equal(down.asked, 1);
-  const refused = feed({ ok: false, error: "Offline Mode is on", code: "E_NOT_ALLOWED" });
+  const refused = feed({ ok: false, error: "Update checks are turned off", code: "E_PRIVACY_LOCK" });
   assert.equal(await lookOnce(true, refused.check, NOW + LOOK_EVERY_MS, store), null);
   assert.equal(refused.asked, 1);
 });

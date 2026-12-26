@@ -1,10 +1,11 @@
-## 2026-12-26 — NEXUS Desktop: Offline Mode also stops update checks, updates wait for work, stored files come through a fixed list of kinds (LTX-X6, LTX-D2)
+## 2026-12-26 — NEXUS Desktop: updates wait for work, a daily look that is off until turned on, stored files come through a fixed list of kinds (LTX-X6, LTX-D2)
 - **Type:** hardening
-- **CVE / CWE / advisory:** none; CWE-636, CWE-359, CWE-22, CWE-79
-- **Severity:** not scored. No released build has an update feed, so the missing Offline Mode check could not be used.
+- **CVE / CWE / advisory:** none; CWE-22, CWE-79, CWE-359, CWE-367
+- **Severity:** not scored
 - **Affected:** `claude-rust/core/src/bridge.rs`, `updates.rs`, `http.rs`, `claude-ui/src/lib/updateWatch.ts`, `mediaAssets.ts`
-- **What changed:** The window's demo refused an update check while Offline Mode was on, but the app itself looked only at its own update switch. Now the app asks the runtime first, for the check and for the install, and refuses when Offline Mode is on or a running runtime cannot be asked. An install waits for replies, downloads and runtime jobs. The daily look is off until the person turns it on. The new list of stored files hands the window PNG, GIF, WAV and plain text only, by record id.
-- **Why it is secure now:** nothing is contacted against the person's setting, and an unreadable setting counts as "on" (NIST SP 800-53 SC-7, AC-21). An id has one exact shape in the window, the shell and the runtime, and a reply that calls itself a web page never reaches the window.
+- **What changed:** An update is not installed while a chat reply, a download or a job of the runtime is going; this is checked before the question and again after the answer. The daily look for an update asks at most once in 24 hours and needs two switches that are off by default. The new list of stored files hands the window PNG, GIF, WAV and plain text only, by record id.
+- **Why it is secure now:** an update cannot cut off a job half-way, and a runtime that does not answer counts as busy (NIST SP 800-53 SC-24). Nothing is contacted without the person's setting (AC-21). A record id has one exact shape in the window, the shell and the runtime, and a reply that calls itself a web page never reaches the window.
+- **Residual risk:** work that starts during the package's download is not seen.
 - **Verification:** `an_update_waits_for_running_work`, `a_stored_file_comes_as_checked_kind_and_base64`, `claude-ui/tests/update-watch.test.ts`, `media-assets.test.ts`; @@RUN@@.
 
 ## 2026-12-26 — Media models follow the accepted-licence list, and licences with added limits are no longer read as MIT or Apache (LTX-E26, LTX-E34)

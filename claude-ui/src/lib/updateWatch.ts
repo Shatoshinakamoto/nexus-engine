@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/src/lib/updateWatch.ts
  * @security Privacy by default: the daily look for an update is off until the person turns it on, and the app checks its
- *           own update switch and Offline Mode again on every look (NIST SP 800-53 AC-21, CWE-359). Stored values are
+ *           own update switch again on every look (NIST SP 800-53 AC-21, CWE-359). Stored values are
  *           read with an allow-list and a range check (CWE-20).
  *
  * Purpose: decide when NEXUS Desktop looks for an update by itself (LTX-X6): at most once a day, only while the window is

@@ -718,9 +718,6 @@ impl Bridge {
 
             "updates.check" => {
                 let allowed = d.config.get().privacy.allow_update_checks;
-                if let Some(refused) = self.updates_offline(allowed, "updates.check").await {
-                    return Ok(refused);
-                }
                 let current = d.info["version"].as_str().unwrap_or("").to_string();
                 Ok(
                     crate::updates::check(allowed, d.updates.as_ref(), &self.offered, &current)
@@ -1284,31 +1281,6 @@ impl Bridge {
         }
     }
 
-    /// Offline Mode also stops the update feed (DR-28): refused when the runtime says it is on, or when a running
-    /// runtime cannot be asked (fail closed, CWE-636). A stopped runtime says nothing, so the person's own update
-    /// switch decides alone.
-    /// @returns the refusal, recorded in the activity log, or `None` to go on.
-    async fn updates_offline(&self, allowed: bool, action: &str) -> Option<Value> {
-        // With the switch off or without a feed nothing is contacted anyway, and the usual answer says why.
-        if !allowed || !self.deps.updates.configured() || !self.service(ServiceId::Runtime).state.is_up() {
-            return None;
-        }
-        let why = match self.offline_state().await {
-            OfflineState::Off => return None,
-            OfflineState::On => "Offline Mode is on in Settings › Privacy; updates are refused until it is turned off.",
-            OfflineState::Unreadable => "The runtime did not say whether Offline Mode is on, so the update feed was not asked. Try again.",
-        };
-        self.audit(NewAuditEntry {
-            action: action.into(),
-            target: "update feed".into(),
-            decision: "declined".into(),
-            detail: why.into(),
-            digest: NO_DIGEST.into(),
-        })
-        .await;
-        Some(json!({ "ok": false, "error": why, "code": "E_NOT_ALLOWED" }))
-    }
-
     /// What an install would cut off now: replies, downloads and the jobs of the runtime this app started. A runtime
     /// that was started elsewhere keeps running through an update, so its jobs do not count.
     async fn working(&self) -> crate::updates::Working {
@@ -1343,9 +1315,6 @@ impl Bridge {
             Ok(info) => info,
             Err(answer) => return Ok(answer),
         };
-        if let Some(refused) = self.updates_offline(allowed, "updates.install").await {
-            return Ok(refused);
-        }
         // An install closes the app and its services, so work in progress goes first (LTX-X6).
         if let Some(why) = self.working().await.reason() {
             return Ok(crate::updates::busy(&why));
@@ -6033,26 +6002,14 @@ mod tests {
 
     /// An update waits for work in progress (LTX-X6): with a runtime job going nothing is asked and nothing installed;
     /// with the runtime idle the person is asked, and a job that started while the question was open still stops it.
-    /// Offline Mode, or a runtime that cannot be asked about it, keeps the update feed from being contacted.
     #[tokio::test]
     async fn an_update_waits_for_running_work() {
         let jobs = |state: &str| -> Reply {
             (200, "application/json", Box::leak(json!({"jobs": [{"state": state}]}).to_string().into_boxed_str()), vec![])
         };
-        let offline = |on: bool| -> Reply {
-            (200, "application/json", if on { r#"{"offline_mode":true}"# } else { r#"{"offline_mode":false}"# }, vec![])
-        };
-        let broken = || -> Reply { (500, "application/json", "{}", vec![]) };
         let mut s = setup(
             "bridge-update-waits",
-            vec![
-                offline(true), broken(), offline(false),
-                offline(false), jobs("running"),
-                offline(false), jobs("completed"), jobs("queued"),
-                offline(false), jobs("completed"), jobs("completed"),
-                offline(false), broken(),
-                offline(true),
-            ],
+            vec![jobs("running"), jobs("completed"), jobs("queued"), jobs("completed"), jobs("completed"), (500, "application/json", "{}", vec![])],
         );
         let installs = Arc::new(AtomicUsize::new(0));
         Arc::get_mut(&mut s.bridge).expect("the only holder").deps.updates = Arc::new(FakeUpdates(Arc::clone(&installs)));
@@ -6060,9 +6017,6 @@ mod tests {
         let mut next = s.config.get().to_value();
         next["privacy"]["allowUpdateChecks"] = json!(true);
         assert_eq!(s.ok("config.set", json!({"config": next})).await["ok"], true);
-        let r = s.ok("updates.check", json!({})).await;
-        assert!(code(&r) == "E_NOT_ALLOWED" && r["error"].as_str().unwrap().contains("Offline Mode is on"), "{r}");
-        assert_eq!(code(&s.ok("updates.check", json!({})).await), "E_NOT_ALLOWED", "a runtime that cannot be asked");
         assert_eq!(s.ok("updates.check", json!({})).await["version"], "9.9.9");
         let install = || s.ok("updates.install", json!({"version": "9.9.9"}));
         let asked = s.asked();
@@ -6076,7 +6030,6 @@ mod tests {
         assert_eq!(installs.load(Ordering::SeqCst), 1);
         // A runtime that runs and cannot name its jobs counts as busy.
         assert_eq!(code(&install().await), "E_BUSY");
-        assert_eq!(code(&install().await), "E_NOT_ALLOWED", "Offline Mode was turned on after the check");
         assert_eq!(installs.load(Ordering::SeqCst), 1);
     }
 

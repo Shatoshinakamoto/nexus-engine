@@ -124,10 +124,10 @@ flowchart LR
    Linux .deb and .rpm copies are updated through the package manager (the in-app install is refused there).
    Since 2026-12-26 (LTX-X6): an install waits while a chat reply, a download or a job of the runtime this app started
    is going, and says which. It is checked before the question and again after the answer; work that starts during the
-   download itself is not seen. A runtime that does not name its jobs counts as busy. Offline Mode refuses the check and
-   the install (`E_NOT_ALLOWED`), also when a running runtime cannot be asked about it. **Look once a day** (Settings ›
-   Privacy, off until turned on, kept in the window's own storage) asks the feed at most every 24 hours while the window
-   is open and only tells the person that there is a new version (`claude-ui/src/lib/updateWatch.ts`).
+   download itself is not seen. A runtime that does not name its jobs counts as busy. **Look once a day** (Settings › Privacy,
+   off until turned on, kept in the window's own storage) asks the feed at most every 24 hours while the window is open and
+   only tells the person that there is a new version (`claude-ui/src/lib/updateWatch.ts`). Like "Check now" it follows the
+   update switch and not Offline Mode.
 8. Quitting (Cmd+Q on macOS, closing the window on Linux and Windows, SIGTERM, SIGINT) runs one sequence: cancel
    chats and downloads, stop the services the app started (at most 9 s), flush the logs, exit. On macOS closing the
    window only hides it.

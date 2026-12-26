@@ -380,7 +380,7 @@ until somebody needs its spelling. Step 2 (Z-Image, FLUX.1, SD3 for bigger machi
 | LTX-X3 | C | E, I, T | Write the service-boundary rule into the contributor guides: tests fake only at the side-effect boundary; one place logs tracebacks | [~] in this repository since 2026-12-26 (`CONTRIBUTING.md`, section 5); the IDE and TandemForge follow |
 | LTX-X4 | C | E | A "measuring cells" page for PC runs (mains power, sleep block, background users, cold and warm) used by every thread that measures on the owner's PC | [x] 2026-12-26: [measuring on a PC](../guides/measuring-on-a-pc.md) |
 | LTX-X5 | C | E | Listing pattern for the NEXUS MCP gateway in editor directories: install configuration only, sign-in discovered from the server, one-time upload tickets | [ ] |
-| LTX-X6 | C | D | Updates: a periodic check and "never restart while a job runs" | [x] 2026-12-26: "Look once a day" (off until turned on), an install waits for running replies, downloads and runtime jobs, and Offline Mode stops both ([page](../features/claude-desktop.md)). Tried with fakes for the feed and the runtime only: no build with an update feed exists yet |
+| LTX-X6 | C | D | Updates: a periodic check and "never restart while a job runs" | [x] 2026-12-26: "Look once a day" (off until turned on), and an install waits for running replies, downloads and runtime jobs ([page](../features/claude-desktop.md)). Tried with fakes for the feed and the runtime only: no build with an update feed exists yet |
 | LTX-X7 | C | D, I | Hardware floor notice: replace only the tools that cannot run; keep the rest of the app | [ ] |
 
 ### 4.7 nexus-p2p-ide

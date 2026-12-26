@@ -914,7 +914,7 @@ function Privacy({ config, update }: SectionProps) {
         <SettingRow title="Check for updates" description="Asks the update feed for the newest release when you press Check now, and once a day if you turn that on below. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
           <Switch label="Check for updates" checked={config.privacy.allowUpdateChecks} onChange={(v) => set({ allowUpdateChecks: v })} />
         </SettingRow>
-        <SettingRow title="Look once a day" description="While this window is open. Tells you when there is a new version and does nothing else. Needs Check for updates; Offline Mode stops it.">
+        <SettingRow title="Look once a day" description="While this window is open. Tells you when there is a new version and does nothing else. Needs Check for updates.">
           <Switch
             label="Look for updates once a day"
             checked={daily && config.privacy.allowUpdateChecks}
