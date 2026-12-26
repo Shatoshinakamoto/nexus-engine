@@ -157,6 +157,17 @@ added:
 - `sounds`: band masks, never audio (ENW-14).
 - `vocal`: gesture programs (ENW-14).
 
+**Pack texts are read from named fields only (NXDB-101, 2026-12-26).** A pack travels between this crate, the
+nexus-database `nxdb` crate and the Go reader in the P2P-AI commons. `serde`, which reads the JSON here, also accepts
+a struct written as a bare list in field order; the Go and JavaScript readers refuse that. One signed pack could
+therefore mean one thing here and another elsewhere, with the same head, the same Merkle root and a valid signature
+(CWE-436). Every pack text in `pack.rs` (canonical head, atlas and skills segments) and in `pack_v2.rs` (head,
+recipes, sounds, vocal) now goes through `nexus_nxdb::named_json::read`, the strict reader of the database crate,
+which asks for a JSON object wherever a struct is expected, at every depth. `tests/pack_v2.rs` rewrites a segment as
+lists, re-hashes and re-signs the head, and expects `bad_pack`; with the old parser that test fails, so the gap was
+real in this crate too. Keep new pack readers on the strict reader: a `#[serde(tag = ...)]` enum is buffered by
+serde before it reaches the reader, so the struct inside such an enum needs a second strict read.
+
 Anything made from a voice must carry the speaker's signed consent that lists the new `share` use (EMB-47). It is
 verified on export and on import. These segments are checked on import and counted, and the network commons serves
 them; they are not stored in the local atlas. The cross-language vector is `crates/nexus-embodb/testdata/pack-v2-vector.json`.
@@ -274,6 +285,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-26_153047Z_embodb-packs_fcc3447`](../../HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447/RUN.md) 87/87: pack texts read from named fields only (NXDB-101, incl. the list-form segment test) and the NXDB-96 merge probe behind its new command.
 - [`2026-12-13_001135Z_embodb_8188d3d`](../../HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d/RUN.md) 77/77: NTI-6 `code_callers` and compact `code_outline`; study [`2026-12-13_001007Z_codegraph-nti6_8188d3d`](../../HistoryTest/runs/2026-12-13_001007Z_codegraph-nti6_8188d3d/RUN.md) ([report](../research/nti6-codegraph-study.md)): EMB-3 3,429 tokens on 12 questions vs grep/read 14,695, Serena 3,046, TokenSave 5,491.
 - [`2026-12-12_190359Z_embodb_74354a9`](../../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md): pack v2 (vector, values guard, consent, format rules).
 - [`2026-12-12_121206Z_embodb_673435f`](../../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73 and bench [`2026-12-12_121247Z_embodb-study_673435f`](../../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md): EMB-18b file journal + `saga_record` approval fix.

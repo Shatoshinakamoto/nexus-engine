@@ -536,6 +536,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/passive.md`](./commands/passive.md) | `nexus-runtime passive status / enable / disable / run-once / tune`: passive training of chosen models. |
 | [`docs/commands/licence-detect.md`](./commands/licence-detect.md) | `nexus-runtime licence-detect`: one registry licence id (or unknown) for a model file, folder, `.nxm` or project, with evidence. |
 | [`docs/commands/licence-pool.md`](./commands/licence-pool.md) | `nexus-runtime licence-pool`: which `.nxm` components a licence set lets the runtime load. |
+| [`docs/commands/merge-probe.md`](./commands/merge-probe.md) | `nexus-runtime merge-probe`: measures a model built from other models against every source and checks that it stops (NXDB-96). |
 | [`docs/commands/nexus-weightpack.md`](./commands/nexus-weightpack.md) | `nexus-weightpack` (opt-in): pack / unpack / verify / range / bench for `.nxwp` exact weight files. |
 | [`docs/commands/nexus-fit.md`](./commands/nexus-fit.md) | `nexus-fit` (experimental): predict model fit and decode speed from a bandwidth probe and GGUF headers. |
 | [`docs/commands/latency-lab.md`](./commands/latency-lab.md) | `latency_lab` (test tooling): tokeniser, prefill, decode, sampler and pool-dispatch latency of one model, as JSON |

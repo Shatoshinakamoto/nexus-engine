@@ -284,6 +284,19 @@ What the 49-3 number means for use: growing a model costs little and one short r
 the grown model is not better than its source after the same training. Grow when the added layers are to be trained
 further, not to get a better model at once.
 
+#### NXDB-96 the merge check has a command (2026-12-26)
+
+A model built from other models can load and still be worse than the model it came from, or never stop generating.
+`merge_probe::probe_and_record_composed_merge` measured that from the day NXDB-96 was built, but nothing called it:
+only its own unit test did. `nexus-runtime merge-probe` now runs it from the command line, prints the report as JSON
+and exits with code 4 when the composed model scored below its best source or fell into a repeat loop, so a script
+can refuse a bad merge before an hour of benchmarking. Every flag, the held-out file format and the exit codes are
+on [`docs/commands/merge-probe.md`](../commands/merge-probe.md).
+
+The held-out file is operator input: it is read under a 16 MiB cap and parsed with unknown fields refused
+(CWE-400, CWE-20), `--max-stop-tokens` bounds the stop check (CWE-835), and the probe itself reads every partition
+with its SHA-256 checked, so a changed weight is refused rather than measured (NIST SI-7).
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see

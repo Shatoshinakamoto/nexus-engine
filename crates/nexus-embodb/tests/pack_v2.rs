@@ -297,3 +297,58 @@ fn v2_content_packs_can_be_hybrid_signed() {
         "bad_pack"
     );
 }
+
+/// NXDB-101 (found in nexus-database by NXDB-100, 2026-12-26): `serde` also reads a struct from a bare JSON list in
+/// field order, while the Go reader (`P2P-AI-Nodes/Go/embodiedpack`) and now `nxdb` refuse such a text. One signed
+/// pack would then mean one thing here and another there (CWE-436). Every pack text this crate parses must refuse it.
+///
+/// The segment is signed with this machine's own key, so the pack is sound in every other way: only the shape of the
+/// JSON decides.
+#[test]
+fn a_segment_written_as_a_bare_list_is_refused() {
+    let p = build(&content()).unwrap();
+    let k = key(7);
+    // A recipes segment whose recipe objects are written as lists, in the order the fields are declared in.
+    let seg: serde_json::Value = serde_json::from_str(&p.segments["recipes"]).unwrap();
+    let as_lists: Vec<serde_json::Value> = seg["recipes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            serde_json::Value::Array(r.as_object().unwrap().values().cloned().collect())
+        })
+        .collect();
+    assert!(!as_lists.is_empty(), "the test content holds recipes");
+    for text in [
+        serde_json::json!({ "recipes": as_lists }).to_string(),
+        // The segment itself as a list.
+        serde_json::json!([seg["recipes"].clone()]).to_string(),
+    ] {
+        let mut segments = p.segments.clone();
+        segments.insert("recipes".into(), text.clone());
+        // The head names the segment by its hash, so it is signed again over the new text.
+        let mut h: serde_json::Value = serde_json::from_str(&p.head).unwrap();
+        for s in h["segments"].as_array_mut().unwrap() {
+            if s["name"] == "recipes" {
+                s["bytes"] = serde_json::json!(text.len());
+                s["sha256"] = serde_json::json!(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(text.as_bytes())));
+            }
+        }
+        let head = h.to_string();
+        let signed = Pack {
+            head: head.clone(),
+            public_key: p.public_key.clone(),
+            signature: hex::encode(k.sign(head.as_bytes()).as_ref()),
+            segments,
+            pq_alg: None,
+            pq_public_key: None,
+            pq_signature: None,
+        };
+        // The head's canonical form changed with the new hash, so it is parsed again here, not forged.
+        assert_eq!(
+            pack_v2::check_segments(&signed).unwrap_err().0,
+            "bad_pack",
+            "a list in place of named fields must be refused: {text}"
+        );
+    }
+}

@@ -1,3 +1,24 @@
+## 2026-12-26 - Embodied pack texts are read from named fields only, and the merge check has a command
+
+### Added
+- `nexus-runtime merge-probe` ([page](commands/merge-probe.md)): runs the NXDB-96 merge check on a model the database
+  built from other models. It measures the held-out loss of the composed model and of every source, checks that the
+  model stops instead of repeating itself, writes the numbers into the model's lineage as NXDB-73 evidence and prints
+  the report as JSON. Exit code 4 when the composed model scored below its best source or fell into a repeat loop, so
+  a script can refuse a bad merge before an hour of benchmarking. `merge_probe::probe_and_record_composed_merge`
+  existed since NXDB-96 was built but nothing called it.
+- `crates/nexus-embodb/tests/pack_v2.rs`: `a_segment_written_as_a_bare_list_is_refused` rewrites a pack's recipes
+  segment as bare JSON lists, re-hashes and re-signs the head, and expects `bad_pack`.
+
+### Changed
+- `crates/nexus-embodb` reads every pack text with `nexus_nxdb::named_json::read` instead of `serde_json`
+  (NXDB-101): the canonical head, the atlas and skills segments of pack v1, and the head, recipes, sounds and vocal
+  segments of pack v2. `serde` also reads a struct written as a bare list in field order, which the Go and JavaScript
+  readers of the same format refuse, so one signed pack could mean one thing here and another elsewhere (CWE-436).
+  The crate now depends on `nexus-nxdb` (a re-export of the nexus-database crate) for the strict reader.
+- [`docs/features/embodied-databases.md`](features/embodied-databases.md) and
+  [`docs/features/direct-model-loading.md`](features/direct-model-loading.md) say how each is read and checked now.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

@@ -551,6 +551,25 @@ enum Commands {
         min_free_gib: Option<f64>,
     },
 
+    /// NXDB-96: check a model the database built from other models (`nxdb lineage merge` / `grow`) before it is
+    /// used: mean held-out loss of the composed model and of every source, and a "does it stop" check. The results
+    /// are written into the model's lineage as NXDB-73 evidence and printed as JSON. Exit code 4 when the composed
+    /// model is worse than its best source or falls into a repeat loop. See docs/commands/merge-probe.md.
+    MergeProbe {
+        /// The composed model folder (the one that holds `lineage.nxdbp`).
+        #[arg(long)]
+        composed: PathBuf,
+        /// A source model folder; give it once for every source of the merge, in the order the lineage names them.
+        #[arg(long = "source")]
+        sources: Vec<PathBuf>,
+        /// JSON file with the held-out text as token ids: `{"held_out": [[1,2,3], ...], "stop_prompt": [1,2]}`.
+        #[arg(long)]
+        held_out: PathBuf,
+        /// How many tokens the stop check may generate before the model counts as not stopping.
+        #[arg(long, default_value_t = 64)]
+        max_stop_tokens: usize,
+    },
+
     /// Detect the licence of a model file, a model folder, a `.nxm` composite
     /// or (with --project) a software project. Prints JSON: one registry
     /// licence id or `unknown`, the evidence and any conflict (D31).
@@ -4078,6 +4097,57 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 j["nxm_component_id"] = serde_json::json!(component_id);
             }
             println!("{}", serde_json::to_string_pretty(&j).unwrap_or_default());
+            Ok(())
+        }
+        Commands::MergeProbe {
+            composed,
+            sources,
+            held_out,
+            max_stop_tokens,
+        } => {
+            use nexus_runtime::RuntimeError;
+            // SECURITY: the held-out file is operator input; it is read under a size cap and parsed strictly, so a
+            // huge or unknown field is an error rather than memory (CWE-400, CWE-20).
+            const MAX_HELD_OUT_BYTES: u64 = 16 << 20;
+            let size = std::fs::metadata(&held_out)
+                .map_err(|e| RuntimeError::Format(format!("held-out file: {e}")))?
+                .len();
+            if size > MAX_HELD_OUT_BYTES {
+                return Err(RuntimeError::Format(format!(
+                    "held-out file is larger than {MAX_HELD_OUT_BYTES} bytes"
+                )));
+            }
+            let text = std::fs::read_to_string(&held_out)
+                .map_err(|e| RuntimeError::Format(format!("held-out file: {e}")))?;
+            #[derive(serde::Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct HeldOut {
+                held_out: Vec<Vec<u32>>,
+                stop_prompt: Vec<u32>,
+            }
+            let input: HeldOut = serde_json::from_str(&text)
+                .map_err(|e| RuntimeError::Format(format!("held-out file: {e}")))?;
+            if input.held_out.is_empty() || input.stop_prompt.is_empty() {
+                return Err(RuntimeError::Format(
+                    "held-out file needs at least one held_out sequence and a stop_prompt".into(),
+                ));
+            }
+            if sources.is_empty() {
+                return Err(RuntimeError::Format("give at least one --source".into()));
+            }
+            let src: Vec<&std::path::Path> = sources.iter().map(PathBuf::as_path).collect();
+            let report = nexus_runtime::merge_probe::probe_and_record_composed_merge(
+                &composed,
+                &src,
+                &input.held_out,
+                &input.stop_prompt,
+                max_stop_tokens,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            if !report.passed {
+                // A failed probe must be visible to a script that runs this before it uses the model.
+                std::process::exit(4);
+            }
             Ok(())
         }
         Commands::LicenceDetect { path, project } => {

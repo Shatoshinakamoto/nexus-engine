@@ -323,19 +323,20 @@ pub fn check_vocal(seg: &VocalSegment, now: i64) -> Result<usize, EmbError> {
 
 /// Checks every v2 segment present in a pack whose head was already verified. A v1 pack has none.
 pub fn check_segments(p: &Pack) -> Result<V2Counts, EmbError> {
-    let h: Head = serde_json::from_str(&p.head).map_err(|_| BAD)?;
+    // SECURITY: NXDB-101: named fields only, at every depth, as nxdb and the Go reader do (CWE-436).
+    let h: Head = nexus_nxdb::named_json::read(p.head.as_bytes()).map_err(|_| BAD)?;
     let now = now_ms();
     let mut c = V2Counts::default();
     if let Some(t) = p.segments.get("recipes") {
-        let seg: RecipesSegment = serde_json::from_str(t).map_err(|_| BAD)?;
+        let seg: RecipesSegment = nexus_nxdb::named_json::read(t.as_bytes()).map_err(|_| BAD)?;
         c.recipes = check_recipes(&seg, &h.apps)?;
     }
     if let Some(t) = p.segments.get("sounds") {
-        let seg: SoundsSegment = serde_json::from_str(t).map_err(|_| BAD)?;
+        let seg: SoundsSegment = nexus_nxdb::named_json::read(t.as_bytes()).map_err(|_| BAD)?;
         c.sounds = check_sounds(&seg, now)?;
     }
     if let Some(t) = p.segments.get("vocal") {
-        let seg: VocalSegment = serde_json::from_str(t).map_err(|_| BAD)?;
+        let seg: VocalSegment = nexus_nxdb::named_json::read(t.as_bytes()).map_err(|_| BAD)?;
         c.vocal = check_vocal(&seg, now)?;
     }
     Ok(c)

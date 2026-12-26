@@ -394,7 +394,10 @@ pub fn export(
 /// Errors: `bad_pack`, `untrusted_publisher`, `pq_required`.
 pub fn parse_canonical_head(text: &str) -> Result<Head, EmbError> {
     const BAD: EmbError = EmbError("bad_pack");
-    let head: Head = serde_json::from_str(text).map_err(|_| BAD)?;
+    // SECURITY: NXDB-101/NXDB-100: a struct written as a bare JSON list is refused, as nxdb and the Go reader
+    // refuse it, so one signed text means the same to every reader (CWE-436). The canonical check below would catch
+    // a list-form head as well; this makes the rule the same at every parse of a pack.
+    let head: Head = nexus_nxdb::named_json::read(text.as_bytes()).map_err(|_| BAD)?;
     let canonical = serde_json::to_string(&head).map_err(|_| BAD)?;
     if canonical != text || head.created_at <= 0 {
         return Err(BAD);
@@ -506,7 +509,8 @@ pub fn read_file(path: &Path) -> Result<Pack, EmbError> {
     if text.len() as u64 > MAX_PACK_BYTES {
         return Err(EmbError("too_large"));
     }
-    serde_json::from_str(&text).map_err(|_| EmbError("bad_pack"))
+    // SECURITY: NXDB-101: named fields only, at every depth (CWE-436).
+    nexus_nxdb::named_json::read(text.as_bytes()).map_err(|_| EmbError("bad_pack"))
 }
 
 /// Writes a pack to a new file (never overwrites; 0600 on Unix, owner-only ACL on Windows).
@@ -559,15 +563,18 @@ pub fn import(
     };
     if wanted("atlas") {
         let a = atlas.ok_or(EmbError("not_configured"))?;
+        // SECURITY: NXDB-101: named fields only, at every depth (CWE-436).
         let seg: AtlasSegment =
-            serde_json::from_str(&p.segments["atlas"]).map_err(|_| EmbError("bad_pack"))?;
+            nexus_nxdb::named_json::read(p.segments["atlas"].as_bytes()).map_err(|_| EmbError("bad_pack"))?;
         rep.atlas = Some(a.import_peer(&seg, &h.apps, PEER_COUNT_CAP)?);
     }
     if wanted("skills") {
         let lib = skills.ok_or(EmbError("not_configured"))?;
         let a = atlas.ok_or(EmbError("not_configured"))?;
+        // SECURITY: NXDB-101: named fields only, at every depth (CWE-436). The skills themselves are read as
+        // values below, so a skill written as a list was already skipped; this refuses the segment around them.
         let seg: SkillsSegment =
-            serde_json::from_str(&p.segments["skills"]).map_err(|_| EmbError("bad_pack"))?;
+            nexus_nxdb::named_json::read(p.segments["skills"].as_bytes()).map_err(|_| EmbError("bad_pack"))?;
         if seg.skills.len() > MAX_PACK_SKILLS {
             return Err(EmbError("too_large"));
         }

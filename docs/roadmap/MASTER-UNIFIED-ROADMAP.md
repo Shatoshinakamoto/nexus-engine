@@ -137,6 +137,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
 - [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
 - [Security and source audit 2026-12-05 (AUD-NEX ids, open findings checklist)](../security/audit-2026-12-05.md)
+- [Runtime flags and settings inventory](../security/runtime-flags-settings-inventory.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 
@@ -417,6 +418,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Native training: LoRA adapters trained inside NEXUS (`NRT-9`)](../features/native-training.md)
 - [Native DeepSeek: multi-head latent attention and DeepSeek MoE (`NRT-3`)](../features/native-deepseek.md)
 - [Direct model loading: GGUF, safetensors, Ollama and LM Studio models without converting (`NFL-1`)](../features/direct-model-loading.md)
+- [merge-probe command: checks a model built from other models against its sources (`NXDB-96`; 2026-12-26)](../commands/merge-probe.md)
 - [`nexus-runtime train-lora` and `run --adapter`](../commands/train-lora.md)
 - [Native production backends: merge, LoRA merge, quantise, CPU train](../features/native-production-backends.md)
 - [Serving runtime: paged KV cache, stepwise sessions, speculative decoding](../features/serving-runtime.md)

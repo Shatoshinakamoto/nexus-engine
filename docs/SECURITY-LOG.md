@@ -1,3 +1,13 @@
+## 2026-12-26 — A signed embodied pack written as bare lists meant one thing here and another in the Go reader
+- **Type:** hardening (parser agreement across languages)
+- **CVE / CWE / advisory:** none. CWE-436 (interpretation conflict between readers of the same format), CWE-693 (a check that the data can walk around).
+- **Severity:** not scored; no CVE. Reachable by anyone whose key a machine trusts for packs, so it needs a signature, which keeps it below the signature-free faults.
+- **Affected:** `crates/nexus-embodb/src/pack.rs` and `src/pack_v2.rs` (pack v1 and v2 readers), every NEXUS build that imports embodied packs.
+- **What changed:** every pack text is read with `nexus_nxdb::named_json::read`, the strict reader added in nexus-database for NXDB-100, which asks for a JSON object wherever a struct is expected, at every depth. Before, `serde_json` also accepted a struct written as a bare list in field order. The head, the atlas and skills segments (v1) and the head, recipes, sounds and vocal segments (v2) are covered.
+- **Why it is secure now:** the same bytes are now read the same way by this crate, the `nxdb` crate and the Go reader of the P2P-AI commons, so a pack cannot pass a check in one reader and carry something else into another (NIST SI-10, input validation; OWASP ASVS V5.1). The signature, the per-segment SHA-256 and the Merkle root are unchanged; this closes the gap behind them.
+- **Residual risk:** a `#[serde(tag = ...)]` enum is buffered by serde before the strict reader sees it, so a struct inside such an enum needs a second strict read. No pack text in this crate holds one today; a new one must follow the note in the feature page.
+- **Verification:** `cargo test --offline -p nexus-embodb` 86 passed, 0 failed, including the new `a_segment_written_as_a_bare_list_is_refused`; with the old parser restored in `pack_v2.rs` that test fails, so the gap was real here. Archived in [`HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447`](../HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447/RUN.md). `gitleaks detect --no-git --source HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447`: no leaks.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)
