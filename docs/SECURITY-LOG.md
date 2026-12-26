@@ -1,3 +1,18 @@
+## 2026-12-26 — The release workflow builds with a read-only token, pinned actions and no cache
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-829, CWE-494, CWE-522, CWE-636; NIST SP 800-53 AC-6; NIST SP 800-161 SR-3; SLSA
+- **Severity:** own assessment: medium for the supply chain, no known misuse. No CVE, so no EPSS; KEV no.
+- **Affected:** `.github/workflows/release.yml`, `workflow-v1-smoke-once.yml`, `claude-desktop.yml`
+- **What changed:** every build job of a release had a token that could change releases, while it ran build scripts of
+  third-party crates. Actions were named by movable tags, crates could be newer than the lock file, and a cache filled by
+  other runs was used. Now only the publishing job may write, and it runs no code of a crate. Actions are pinned to full
+  commit ids, `--locked` is set, the cache is gone, and no token stays on disk. `scripts/check_glibc.py` stops a release
+  whose Linux files need more than glibc 2.39, also when it cannot judge a file.
+- **Why it is secure now:** a bad build script can no longer change a release, and what is built is what was reviewed. Not
+  covered: the files are not signed, and nexus-database is taken from its `main`.
+- **Verification:** `tests/test_check_glibc.py`, and the runs named in
+  [the manual](configuration/release-workflow.md#tests). OSV.dev on 2026-12-26: no advisory for the pinned versions.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

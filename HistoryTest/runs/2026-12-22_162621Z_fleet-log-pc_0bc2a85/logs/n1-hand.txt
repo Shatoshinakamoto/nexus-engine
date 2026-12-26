@@ -1,0 +1,15 @@
+PASS serve listens on 127.0.0.1 {
+ "action": "serve",
+ "listening": "127.0.0.1:17946",
+ "ok": true
+}
+PASS serve on 0.0.0.0 is refused fleet: the fleet listener must be a loopback address such as 127.0.0.1:7946
+first sync says: f6d17b72d42de6a57",     "label": "home"    },    {     "device": "15312ded97949753427dabdd72e72fa3e690115af0744118293bd31204b988c3",     "id": "ecb86ccd0d7129e12650c552b96e052c056e088a",     "label": "lab"    }   ],   "removed": [],   "locked": false,   "ops": 4,   "branches": 2,   "voided": 0  } } 
+PASS two syncs at once: no op lost in 20 rounds full 20, not full 0, exit codes [0]
+PASS reading the file meanwhile never failed 0 failed []
+PASS no .fleet-log-* file left []
+PASS the lock file stays 
+PASS keep runs its rounds and Ctrl-C ends it with exit 0 rounds 2, signal 0, exit 0 after 0.0 s
+PASS keep without a pinned fleet is refused fleet: keep needs a pinned fleet: give --fleet-id, or run sync once by hand and compare the fleet id
+who can read the log file: Administrators:(I)(F); Authenticated Users:(I)(M); SYSTEM:(I)(F); Users:(I)(RX)
+passed 8 failed 0

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bdd9d9531315b73b15f17287fc76649a45ff22435072a28eba49fbacbac2952b",
+   "size": 2043
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "4ced2dc1f1b43f2789fa0fba7c0d46c76e55e43460ccd7b3e9907c5913d1efa0",
+   "size": 133
+  },
+  "logs/n1-go.txt": {
+   "sha256": "76bcfe76af0b1c0222b30a1b016d2425ce82a86ba646e1b59ba5df9fa5b4272d",
+   "size": 2255
+  },
+  "logs/n1-hand.txt": {
+   "sha256": "25551a9d64f40735dc3eb15b1ab5327feb57fb95ea81de703ecafc345098b3a1",
+   "size": 1110
+  },
+  "results/summary.txt": {
+   "sha256": "999d486d37c73d95f185c8e0afc5e922f6132a6bce88c3ae832d6d492c98bbdd",
+   "size": 310
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "fleet-log-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T13:47:22Z",
+  "commit": "0bc2a85177b13d6c36f821ea5cb041f0dd4f0722",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:26:21Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_162621Z_fleet-log-pc_0bc2a85",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 28,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass, row SHP-PC-N1",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SHP-PC-N1: fleet log and keeper",
+  "verdict": "pass",
+  "verdict_reason": "No operation lost. Not run: a network drive, p2preach as the reader."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51ff4b3521f319e586a185f66ac104bb6e4a445c493450ed8b184653e76ed112",
+   "size": 1670
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "23d583b56439f7469fae9504f77e300f03c07634da73178eb79c7a286aabf0c3",
+   "size": 137
+  },
+  "logs/items-lf-check.txt": {
+   "sha256": "fbc04ae7906cc1aeb907f2d899d1046a53c9f1d6809a25a8c81b180279d520c3",
+   "size": 216
+  },
+  "results/summary.txt": {
+   "sha256": "750ea31fcbf0d699b061899508adebbe59ca05f7a2fd0527108f4e08926cb08f",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "distill-items-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T13:47:21Z",
+  "commit": "87f27965e23042d68b8033306024a608f086f090",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:26:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_162619Z_distill-items-pc_87f2796",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass, question set of the distillation thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Question set line endings on Windows",
+  "verdict": "pass",
+  "verdict_reason": "The Windows line-ending fault is fixed."
+ },
+ "schema": 1
+}

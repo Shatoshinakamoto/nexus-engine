@@ -205,6 +205,10 @@ runs.
 | 2026-12-22 16:31:35 | bench | `1a699c7` | pass | [Escalation measured: Qwen2.5 0.5B alone, 1.5B alone, and 0.5B asking 1.5B when unsure (300 test questions)](runs/2026-12-22_163135Z_bench_1a699c7/RUN.md) |
 | 2026-12-22 16:27:22 | runtime | `dd65dea` | pass | [Library tests of every helper that runs in a sandbox, and of the list of system calls](runs/2026-12-22_162722Z_runtime_dd65dea/RUN.md) |
 | 2026-12-22 16:27:18 | runtime | `dd65dea` | pass | [The runtime's isolation, supervisor and converter tests after the sandbox fix](runs/2026-12-22_162718Z_runtime_dd65dea/RUN.md) |
+| 2026-12-22 16:26:21 | fleet-log-pc | `0bc2a85` | pass | [SHP-PC-N1: fleet log and keeper](runs/2026-12-22_162621Z_fleet-log-pc_0bc2a85/RUN.md) |
+| 2026-12-22 16:26:19 | distill-items-pc | `87f2796` | pass | [Question set line endings on Windows](runs/2026-12-22_162619Z_distill-items-pc_87f2796/RUN.md) |
+| 2026-12-22 16:26:18 | runtime-tools-pc | `5e7e037` | pass | [PRC-19b: native tool calls on three model families](runs/2026-12-22_162618Z_runtime-tools-pc_5e7e037/RUN.md) |
+| 2026-12-22 16:26:17 | runtime-lowbit-pc | `089cf17` | pass | [BML-PC-1 rerun: IQ3_XS and Q2_K, native against default](runs/2026-12-22_162617Z_runtime-lowbit-pc_089cf17/RUN.md) |
 | 2026-12-22 16:25:29 | runtime | `dd65dea` | pass | [Sandbox refusals after the fix: every sandbox refuses what it promises, the helpers still work](runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md) |
 | 2026-12-22 16:23:40 | bench | `1a699c7` | pass | [Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing](runs/2026-12-22_162340Z_bench_1a699c7/RUN.md) |
 | 2026-12-22 16:18:35 | front-matter-nti152 | `8f76568` | invalid | [INVALID (Incomplete: the recorder's default one-hour limit stopped it (exit 124) after 40 of 48 documents, so it has no score. Its saved answers were kept unread and completed by 2026-12-22_171915Z.):](runs/2026-12-22_161835Z_front-matter-nti152_8f76568/RUN.md) |
@@ -281,6 +285,7 @@ runs.
 | 2026-12-22 12:45:03 | bench | `d1ccc43` | pass | [Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)](runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md) |
 | 2026-12-22 12:44:33 | bench | `d1ccc43` | pass | [nexus-bench crate tests with the hardware export (NBS-55)](runs/2026-12-22_124433Z_bench_d1ccc43/RUN.md) |
 | 2026-12-22 12:42:42 | browser-agent-nti134 | `403a716` | fail | [NTI-134 third held-out browser task set with the 7B: 0 of 10 (gate needs 8)](runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md) |
+| 2026-12-22 12:41:11 | desktop-rechecks-pc | `5e7e037` | pass | [NXDB-51, PRC-27b and PRC-62b rechecks](runs/2026-12-22_124111Z_desktop-rechecks-pc_5e7e037/RUN.md) |
 | 2026-12-22 12:41:02 | distil | `2753f1d` | pass | [DST-14 after the fifth merge of main (sites change only), short list, stop on first error](runs/2026-12-22_124102Z_distil_2753f1d/RUN.md) |
 | 2026-12-22 12:36:08 | distil | `a1eccd0` | pass | [DST-14 after the fourth merge of main, short list, stop on first error: lock, format, crate tests, runtime distil tests,](runs/2026-12-22_123608Z_distil_a1eccd0/RUN.md) |
 | 2026-12-22 12:31:53 | site | `d3b16b6` | pass | [Public site: site-live publishing rule, workflow script tests and site checks](runs/2026-12-22_123153Z_site_d3b16b6/RUN.md) |

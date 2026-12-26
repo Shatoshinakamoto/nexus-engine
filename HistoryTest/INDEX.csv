@@ -2699,6 +2699,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_123153Z_site_d3b16b6,2026-12-22T12:31:53Z,site,d3b16b6,claude/project-thread-y2fgpw,cloud container,pass,8,0,0,"Public site: site-live publishing rule, workflow script tests and site checks"
 2026-12-22_123608Z_distil_a1eccd0,2026-12-22T12:36:08Z,distil,a1eccd0,,cloud container,pass,11,0,0,"DST-14 after the fourth merge of main, short list, stop on first error: lock, format, crate tests, runtime distil tests,"
 2026-12-22_124102Z_distil_2753f1d,2026-12-22T12:41:02Z,distil,2753f1d,,cloud container,pass,11,0,0,"DST-14 after the fifth merge of main (sites change only), short list, stop on first error"
+2026-12-22_124111Z_desktop-rechecks-pc_5e7e037,2026-12-22T12:41:11Z,desktop-rechecks-pc,5e7e037,,user PC (Windows),pass,3,0,0,"NXDB-51, PRC-27b and PRC-62b rechecks"
 2026-12-22_124242Z_browser-agent-nti134_403a716,2026-12-22T12:42:42Z,browser-agent-nti134,403a716,,cloud container,fail,0,10,,NTI-134 third held-out browser task set with the 7B: 0 of 10 (gate needs 8)
 2026-12-22_124433Z_bench_d1ccc43,2026-12-22T12:44:33Z,bench,d1ccc43,,cloud container,pass,119,0,0,nexus-bench crate tests with the hardware export (NBS-55)
 2026-12-22_124503Z_bench_d1ccc43,2026-12-22T12:45:03Z,bench,d1ccc43,,cloud container,pass,,,,Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)
@@ -2775,6 +2776,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_161835Z_front-matter-nti152_8f76568,2026-12-22T16:18:35Z,front-matter-nti152,8f76568,,cloud container,invalid,,,,"INVALID (Incomplete: the recorder's default one-hour limit stopped it (exit 124) after 40 of 48 documents, so it has no score. Its saved answers were kept unread and completed by 2026-12-22_171915Z.):"
 2026-12-22_162340Z_bench_1a699c7,2026-12-22T16:23:40Z,bench,1a699c7,,cloud container,pass,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
 2026-12-22_162529Z_runtime_dd65dea,2026-12-22T16:25:29Z,runtime,dd65dea,claude/engine-sandbox-refusals-179795117910327,cloud container,pass,19,0,0,"Sandbox refusals after the fix: every sandbox refuses what it promises, the helpers still work"
+2026-12-22_162617Z_runtime-lowbit-pc_089cf17,2026-12-22T16:26:17Z,runtime-lowbit-pc,089cf17,,user PC (Windows),pass,8,0,0,"BML-PC-1 rerun: IQ3_XS and Q2_K, native against default"
+2026-12-22_162618Z_runtime-tools-pc_5e7e037,2026-12-22T16:26:18Z,runtime-tools-pc,5e7e037,,user PC (Windows),pass,15,0,0,PRC-19b: native tool calls on three model families
+2026-12-22_162619Z_distill-items-pc_87f2796,2026-12-22T16:26:19Z,distill-items-pc,87f2796,,user PC (Windows),pass,1,0,0,Question set line endings on Windows
+2026-12-22_162621Z_fleet-log-pc_0bc2a85,2026-12-22T16:26:21Z,fleet-log-pc,0bc2a85,,user PC (Windows),pass,28,0,1,SHP-PC-N1: fleet log and keeper
 2026-12-22_162718Z_runtime_dd65dea,2026-12-22T16:27:18Z,runtime,dd65dea,claude/engine-sandbox-refusals-179795117910327,cloud container,pass,12,0,0,"The runtime's isolation, supervisor and converter tests after the sandbox fix"
 2026-12-22_162722Z_runtime_dd65dea,2026-12-22T16:27:22Z,runtime,dd65dea,claude/engine-sandbox-refusals-179795117910327,cloud container,pass,89,0,0,"Library tests of every helper that runs in a sandbox, and of the list of system calls"
 2026-12-22_163135Z_bench_1a699c7,2026-12-22T16:31:35Z,bench,1a699c7,,cloud container,pass,,,,"Escalation measured: Qwen2.5 0.5B alone, 1.5B alone, and 0.5B asking 1.5B when unsure (300 test questions)"

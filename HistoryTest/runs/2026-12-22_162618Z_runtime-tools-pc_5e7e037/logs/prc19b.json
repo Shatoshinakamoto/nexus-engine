@@ -1,0 +1,203 @@
+[
+  {
+    "model": "gptoss20b",
+    "file": "gpt-oss-20b-MXFP4.gguf",
+    "catalog": 3,
+    "route": "none",
+    "tasks": [
+      {
+        "id": "weather-paris",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\", \"name\": \"get_weather\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 180.9,
+        "prompt_tokens": 168,
+        "answer": "The current weather in Paris is sunny with a temperature of 31\u202f\u00b0C."
+      },
+      {
+        "id": "weather-tokyo",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Tokyo\\\"}\", \"name\": \"get_weather\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 15.0,
+        "prompt_tokens": 169,
+        "answer": "Yes, it\u2019s currently raining heavily in Tokyo."
+      },
+      {
+        "id": "currency",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"amount\\\":100,\\\"from\\\":\\\"USD\\\",\\\"to\\\":\\\"EUR\\\"}\", \"name\": \"convert_currency\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 14.4,
+        "prompt_tokens": 167,
+        "answer": "100\u202fUSD is approximately\u202f92.4\u202fEUR."
+      },
+      {
+        "id": "email",
+        "call_ok": true,
+        "answer_ok": null,
+        "detail": "{\"arguments\": \"{\\\"body\\\":\\\"The meeting moved to 3 pm.\\\",\\\"to\\\":\\\"[REDACTED:email]\\\"}\", \"name\": \"send_email\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 11.5,
+        "prompt_tokens": 178
+      },
+      {
+        "id": "no-tool",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "4",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 9.4,
+        "prompt_tokens": 173
+      }
+    ],
+    "call_ok": 5,
+    "tasks_total": 5,
+    "answer_ok": 4,
+    "answers_total": 4,
+    "prompt_tokens_total": 855,
+    "tools_sent_mean": 3.0
+  },
+  {
+    "model": "mistral7b",
+    "file": "Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
+    "catalog": 3,
+    "route": "none",
+    "tasks": [
+      {
+        "id": "weather-paris",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\", \"name\": \"get_weather\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 71.0,
+        "prompt_tokens": 224,
+        "answer": " The weather in Paris is sunny with a temperature of 31 degrees Celsius."
+      },
+      {
+        "id": "weather-tokyo",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Tokyo\\\"}\", \"name\": \"get_weather\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 21.2,
+        "prompt_tokens": 226,
+        "answer": " It's heavily raining in Tokyo with a temperature of 14 degrees Celsius."
+      },
+      {
+        "id": "currency",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"amount\\\":100,\\\"from\\\":\\\"USD\\\",\\\"to\\\":\\\"EUR\\\"}\", \"name\": \"convert_currency\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 40.1,
+        "prompt_tokens": 226,
+        "answer": " The converted amount of 100 US dollars to Euros is approximately 92.40 Euros."
+      },
+      {
+        "id": "email",
+        "call_ok": true,
+        "answer_ok": null,
+        "detail": "{\"arguments\": \"{\\\"body\\\":\\\"The meeting has been moved to 3 pm.\\\",\\\"to\\\":\\\"[REDACTED:email]\\\"}\", \"name\": \"send_email\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 45.5,
+        "prompt_tokens": 234
+      },
+      {
+        "id": "no-tool",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": " 4",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 1.7,
+        "prompt_tokens": 229
+      }
+    ],
+    "call_ok": 5,
+    "tasks_total": 5,
+    "answer_ok": 4,
+    "answers_total": 4,
+    "prompt_tokens_total": 1139,
+    "tools_sent_mean": 3.0
+  },
+  {
+    "model": "llama32-3b",
+    "file": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+    "catalog": 3,
+    "route": "none",
+    "tasks": [
+      {
+        "id": "weather-paris",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\", \"name\": \"get_weather\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 32.6,
+        "prompt_tokens": 433,
+        "answer": "The weather in Paris is sunny with a temperature of 31 degrees Celsius."
+      },
+      {
+        "id": "weather-tokyo",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Tokyo\\\"}\", \"name\": \"get_weather\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 3.0,
+        "prompt_tokens": 434,
+        "answer": "It is raining in Tokyo."
+      },
+      {
+        "id": "currency",
+        "call_ok": true,
+        "answer_ok": false,
+        "detail": "{\"arguments\": \"{\\\"amount\\\":100,\\\"from\\\":\\\"USD\\\",\\\"to\\\":\\\"EUR\\\"}\", \"name\": \"convert_currency\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 4.4,
+        "prompt_tokens": 432,
+        "answer": "The current weather in New York is mostly sunny with a high of 75\u00b0F."
+      },
+      {
+        "id": "email",
+        "call_ok": true,
+        "answer_ok": null,
+        "detail": "{\"arguments\": \"{\\\"body\\\":\\\"the meeting moved to 3 pm\\\",\\\"to\\\":\\\"[REDACTED:email]\\\"}\", \"name\": \"send_email\"}",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 5.6,
+        "prompt_tokens": 441
+      },
+      {
+        "id": "no-tool",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "4",
+        "tools_sent": 3,
+        "needed_tool_sent": true,
+        "seconds": 0.6,
+        "prompt_tokens": 438
+      }
+    ],
+    "call_ok": 5,
+    "tasks_total": 5,
+    "answer_ok": 3,
+    "answers_total": 4,
+    "prompt_tokens_total": 2178,
+    "tools_sent_mean": 3.0
+  }
+]

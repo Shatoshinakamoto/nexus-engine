@@ -163,7 +163,7 @@ Delivered: SmolVLM (`idefics3`) and Qwen2-VL (dynamic resolution, M-RoPE) are na
 Delivered: native call parsing for all four syntaxes, OpenAI tool-loop history and Hermes / Mistral rendering; task set run on four families. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:57`.
 
 - [x] PRC-19 (PC) Llama 3.x, Mistral 7B and gpt-oss tool scores (PC pass item 6) — **measured, three of four families needed a fix** (2026-12-22, engine `3a67b478b`, record `2026-12-22_061452Z_tool-calling_3a67b47`; calls / answers after a result): Gemma 4 26B 5/5, 4/4; Mistral 7B 4/5, 1/3; Llama 3.2 3B 3/5, 2/2; gpt-oss 20B 1/5, 1/1. Causes: Mistral's chat template was not recognised, gpt-oss and Llama got a generic tool text instead of their own. All three now use their native form; see [native tool calls](../features/native-tool-calls.md).
-- [ ] PRC-19b (PC) repeat the five-task loop with the native tool forms: gpt-oss 20B (never run with them), Mistral 7B v0.3 and Llama 3.2 3B
+- [x] PRC-19b (PC) repeat the five-task loop with the native tool forms: gpt-oss 20B (never run with them), Mistral 7B v0.3 and Llama 3.2 3B — **PASS** (2026-12-22, engine `5e7e037e5`, run [`162618Z`](../../HistoryTest/runs/2026-12-22_162618Z_runtime-tools-pc_5e7e037/RUN.md); calls / answers after a result): gpt-oss 20B 5/5, 4/4; Mistral 7B 5/5, 4/4; Llama 3.2 3B 5/5, 3/4 (it answered about the weather after a currency result). Ten plain questions with the tools on offer: no answer shaped like a call from Mistral or Llama; a call nobody needed in 3 of 10 for Llama and 1 of 10 for Mistral, which is the models' own choice. Ten questions are a small sample.
 
 ## NRT-7
 
@@ -233,8 +233,11 @@ Delivered: runtime routes and the Speed tab are built. Source: `docs/roadmap/NEU
   2026-12-22 (NEXUS Desktop 9cc0d4cb8, record `2026-12-22_094146Z_neuro-speed-tab_9cc0d4c`): the level applies and
   level 5 is refused. Three faults found and fixed the same day: the app's runtime never loaded a profile, `profile`
   was accepted with none installed, and an externally started runtime showed as not running.
-- [ ] PRC-27b (PC) repeat the click-through with the fixes: profile shown for the app's own runtime, `profile`
-  refused without one, Runtime and Model Workshop usable with an external runtime
+- [x] PRC-27b (PC) repeat the click-through with the fixes: profile shown for the app's own runtime, `profile`
+  refused without one, Runtime and Model Workshop usable with an external runtime. **PASS** (2026-12-22, engine
+  `5e7e037e5`, run [`124111Z`](../../HistoryTest/runs/2026-12-22_124111Z_desktop-rechecks-pc_5e7e037/RUN.md)): the
+  signed profile loads and shows 24 layers, mean keep 0.80 / 0.77; the gate stays off; without a profile the refusal
+  is clear.
 
 ## OGEC-5
 
@@ -469,7 +472,9 @@ Delivered: Diagnostics page built with claude-ui tests. Source: `docs/roadmap/ST
 - [x] PRC-62 (PC) real-window run in the full PC pass. Passed on the PC 2026-12-22 (record
   `2026-12-22_094147Z_diagnostics-page_9cc0d4c`): turn on, three chats recorded, preview, save, delete. Two small
   notes fixed the same day: the table now refreshes itself and the confirmation text describes a log.
-- [ ] PRC-62b (PC) look once at the self-refreshing table and the new confirmation text
+- [x] PRC-62b (PC) look once at the self-refreshing table and the new confirmation text. **PASS** (2026-12-22, engine
+  `5e7e037e5`, run [`124111Z`](../../HistoryTest/runs/2026-12-22_124111Z_desktop-rechecks-pc_5e7e037/RUN.md)): the
+  records went from 2 to 3 without a click in about 6 s, and the text says that prompts and answers are not recorded.
 
 ## SWP-R9
 
@@ -534,3 +539,19 @@ Delivered: gateway approvals, management token, AppContainer / S2 sandboxes and 
 
 - [ ] PRC-74 (OWNER) principal-scoped multi-user authorization (AUD-NEX-05): the design is single-user today; owner decides whether multi-user is wanted
 
+## Helper sandboxes and first-run setup (added 2026-12-26)
+
+Found while the sandboxes were made stricter and the release files were repaired on 2026-12-22. Source for the first two:
+[helper sandboxes](../files/helper-sandbox-calls.md), "Known limits".
+
+- [ ] PRC-75 (BUILD) keep signals inside the sandbox. A helper in `ReadOnly`, `StoreWriter`, `GpuHelper` or
+  `ConverterStart` that was taken over can still stop other programs of the same person. Landlock can refuse that: with
+  `LANDLOCK_SCOPE_SIGNAL` a process may signal only processes of its own or a nested domain (from Landlock ABI 6 on,
+  [kernel documentation](https://docs.kernel.org/userspace-api/landlock.html), read 2026-12-26). There are no exceptions by
+  rule, so check first which helpers signal anything outside themselves. Older kernels: say in the status that this
+  layer is missing. Done when `sandbox_refusals` shows a signal to an outside process refused and one to a child allowed.
+- [ ] PRC-76 (PC) run the speech and voice helpers in the `GpuHelper` sandbox with a real program. Only test programs have
+  run in it so far. Linux on x86-64, because the filter exists only there. Done when a real transcription and a real
+  spoken answer come out right, and no call that they need is refused.
+- [ ] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
+  the person confirms. Never start a program from that folder without the confirmation.

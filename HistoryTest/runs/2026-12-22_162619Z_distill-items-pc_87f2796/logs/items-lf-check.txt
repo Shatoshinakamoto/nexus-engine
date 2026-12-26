@@ -1,0 +1,5 @@
+Tue Dec 22 14:26:58 UTC 2026
+Python 3.14.10
+87f27965e23042d68b8033306024a608f086f090
+{"adapter": "gsm8k", "items": 1319}
+65ec5cf44b3b1752e385f1dcd2556a70bc8ed79a93e589393a65bb82cfd42802 *../items-fixed/items.jsonl

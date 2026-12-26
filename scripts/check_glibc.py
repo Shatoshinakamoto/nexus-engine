@@ -28,8 +28,8 @@ import re
 import subprocess
 import sys
 
-# The promise to the people who download a release. Ubuntu 24.04 has 2.39; so have Debian 13, Fedora 40, RHEL 10 and
-# everything newer. Raise it together with the runner image and docs/configuration/release-workflow.md.
+# The promise to the people who download a release. Ubuntu 24.04 and RHEL 10 have 2.39, Debian 13 has a newer one. Raise it
+# together with the runner image and docs/configuration/release-workflow.md, which has the list of systems.
 PROMISED = "2.39"
 
 VERSION = re.compile(r"[0-9]{1,3}\.[0-9]{1,3}")

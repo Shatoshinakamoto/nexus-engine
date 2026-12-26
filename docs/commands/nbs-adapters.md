@@ -89,7 +89,8 @@ it. All text files of this script (`items.jsonl`, `spec.json`, `samples.jsonl`, 
 
 - Before 2026-12-22 `items` wrote CRLF line ends on Windows. The GSM8K file then had the SHA-256 `eb03d298...`
   instead of `65ec5cf4...`. Run `items` again on that computer to get the right file; nothing has to be downloaded
-  again.
+  again. Checked on a Windows PC the same day: the rebuilt file has the right SHA-256
+  ([run](../../HistoryTest/runs/2026-12-22_162619Z_distill-items-pc_87f2796/RUN.md)).
 - Signed scores never had the fault. `nexus-bench pack build` puts every line into one normal form before it takes
   the digest a record names, so both files give the same pack.
 - `tests/test_bench_line_endings.py` keeps it that way. It runs the scripts with Python's Windows defaults switched

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2dad8ddbe7797c0e347a230889f44f907493fc82ad2fe588b9900ab23d78cd4",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "4414ce9555486705d09ac178ca405d9c7111c55c9e197bff95d8164261723000",
+   "size": 140
+  },
+  "logs/note-desktop-rechecks.txt": {
+   "sha256": "1a6b3e726c03e08273c767b64653484f0d14165313267bd7a9d82a0218a25e53",
+   "size": 642
+  },
+  "results/summary.txt": {
+   "sha256": "28aff1b16e60812a4b3995ca1c6c6b21bdc2b1c9c1c8b834369e625048e1a854",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "desktop-rechecks-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T13:47:21Z",
+  "commit": "5e7e037e5f1f3328d7a60baba9d6fd97bd75279a",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:41:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_124111Z_desktop-rechecks-pc_5e7e037",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass, rows NXDB-51, PRC-27b, PRC-62b",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-51, PRC-27b and PRC-62b rechecks",
+  "verdict": "pass",
+  "verdict_reason": "All three fixes confirmed."
+ },
+ "schema": 1
+}
