@@ -85,7 +85,7 @@ export function ReviewRow({ n, held, busy, onEdit, onRemove }: { n: ReviewNote; 
       <div className="row">
         <span>{`${n.n}.`}</span>
         <code>{n.line ? `${n.path}:${n.line}` : n.path}</code>
-        <Badge>{held ? t("review.held") : t(n.status === "new" ? "review.new" : n.status === "edited" ? "review.edited" : "review.sent")}</Badge>
+        <Badge>{held ? t("review.held") : n.status === "new" ? t("review.new") : n.status === "edited" ? t("review.edited") : t("review.sent")}</Badge>
         <span style={{ flex: 1 }} />
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDraft(draft === null ? n.text : null)} aria-label={t("review.editN", { n: n.n })}>
           {t("review.edit")}
@@ -158,7 +158,7 @@ export function ReviewTray({ workspaceId, threadId, streaming, asking, tick, onP
 
   if (!r?.notes.length) return null;
   return (
-    <Card title={t("review.title")} subtitle={t(state === "asking" ? "review.asking" : waits ? "review.waits" : "review.subtitle")}>
+    <Card title={t("review.title")} subtitle={state === "asking" ? t("review.asking") : waits ? t("review.waits") : t("review.subtitle")}>
       <ul className="plain-list stack">
         {r.notes.map((n) => (
           <ReviewRow key={n.n} n={n} held={r.held.includes(n.n)} busy={busy} onEdit={(text) => void call("reviewEdit", { n: n.n, text })} onRemove={() => void call("reviewRemove", { n: n.n })} />

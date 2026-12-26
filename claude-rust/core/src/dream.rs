@@ -453,12 +453,12 @@ fn by_rules(c: &Coord, project: &str, since: f64, date: &str) -> Vec<Note> {
     ];
     let (mut decided, mut lessons, mut handed) = (vec![], vec![], vec![]);
     for (kind, text) in entries(c, project, since) {
-        match kind.as_str() {
-            "answered" => decided.push(text),
-            "handoff" => handed.push(clean_max(&text, 400)),
-            _ => {}
-        }
-        if kind != "answered" {
+        if kind == "answered" {
+            decided.push(text);
+        } else {
+            if kind == "handoff" {
+                handed.push(clean_max(&text, 400));
+            }
             for l in text.lines() {
                 let l = l.trim().trim_start_matches(['-', '*', ' ']);
                 let low = l.to_lowercase();

@@ -24,7 +24,7 @@ const info = (name: string): RepoNoteInfo => {
   return { name, title: title.slice(0, 120), bytes: new TextEncoder().encode(n.text).length, version: n.version };
 };
 const names = () => [...store.notes.keys()].sort((a, b) => Number(b === "MEMORY.md") - Number(a === "MEMORY.md") || a.localeCompare(b));
-const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+const words = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
 const fits = (q: string) => names().filter((n) => words(q).some((w) => words(store.notes.get(n)!.text).includes(w)));
 
 /** Writes a note with the version rule of the shell. */

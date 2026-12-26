@@ -584,7 +584,6 @@ mod tests {
             "no path: {v}"
         );
         let one = quality(
-            &store,
             &mine,
             &json!({ "op": "plan", "kind": crate::audit_kit::KINDS[0] }),
         )

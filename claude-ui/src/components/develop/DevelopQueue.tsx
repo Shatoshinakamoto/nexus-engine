@@ -20,7 +20,7 @@
 
 import { useState } from "react";
 import type { DevItem, ItemKind, ItemState } from "../../bridge/develop-types";
-import { t as text } from "../../strings/en";
+import { t } from "../../strings/en";
 import { queueSections, reorderValue } from "../../lib/develop";
 import { Badge, Button, Card, Input, Select, TextArea } from "../ui";
 import DevelopConverge from "./DevelopConverge";
@@ -58,7 +58,7 @@ const REMOTE_AGENT = "remote agent";
 
 /** Says who an item came from, so that text from outside is not taken for the person's own (CWE-345). */
 export function originBadge(it: Pick<DevItem, "origin" | "author">) {
-  if (it.origin === REMOTE_AGENT) return <Badge tone="warn">{text("outside.reviewer")}</Badge>;
+  if (it.origin === REMOTE_AGENT) return <Badge tone="warn">{t("outside.reviewer")}</Badge>;
   if (it.origin || it.author === "imported") return <Badge tone="warn">From a file</Badge>;
   return it.author === "model" ? <Badge tone="info">Model</Badge> : null;
 }

@@ -255,14 +255,16 @@ impl<'a> Builder<'a> {
 
     /// SECURITY: the only way for text into a trace (CWE-312, CWE-200).
     fn clean(&self, s: &str) -> String {
-        let s = nexus_redact::redact_counted(s).0;
-        match self.home {
+        // The home folder goes first: the redactor turns `/home/<name>` into a placeholder, and after that the
+        // folder is no longer found, so a file of this machine would look like one from elsewhere.
+        let s = match self.home {
             Some(h) if h.len() > 3 && cfg!(windows) => {
                 s.replace(h, "~").replace(&h.replace('/', "\\"), "~")
             }
             Some(h) if h.len() > 3 => s.replace(h, "~"),
-            _ => s,
-        }
+            _ => s.to_string(),
+        };
+        nexus_redact::redact_counted(&s).0
     }
 
     fn message(&mut self, person: bool, text: &str, day: &str) {
