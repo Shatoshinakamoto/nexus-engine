@@ -564,7 +564,7 @@ mod tests {
         let plan = launch_preview(&c, ServiceKind::Runtime, &windows).unwrap();
         assert_eq!(env_of(&plan, "NEXUS_SHARE_KEY_DIR"), Some(("A:\\nexus-tests\\desk\\share-keys".to_string(), false)));
         assert_eq!(env_of(&plan, "NEXUS_SWARM_SETTINGS"), Some(("A:\\nexus-tests\\desk\\peer-swarm\\swarm.json".to_string(), false)));
-        assert_eq!(plan.env.len(), 4);
+        assert_eq!(plan.env.len(), 5);
         // Only the runtime signs packages and joins the swarm: the proxy never gets the variables.
         let proxy = launch_preview(&default_config(), ServiceKind::Proxy, &separate).unwrap();
         assert_eq!(env_of(&proxy, "NEXUS_SHARE_KEY_DIR"), None);
