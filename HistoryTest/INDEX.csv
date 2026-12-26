@@ -2827,3 +2827,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_143748Z_ci_5231bc4,2026-12-26T14:37:48Z,ci,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,335,0,6,"Quick checks of the Actions workflow, run locally (CSH-28, 47, 50, 54, 57)"
 2026-12-26_143913Z_runtime_5231bc4,2026-12-26T14:39:13Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,fail,253,5,5,Server and lab tests around the community routes
 2026-12-26_144942Z_runtime_5231bc4,2026-12-26T14:49:42Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,68,0,3,"The two test programs that failed for lack of disk space, with more free space"
+2026-12-26_145748Z_ci_0afaa7d,2026-12-26T14:57:48Z,ci,0afaa7d,claude/project-thread-1v2ag8,cloud container,pass,,,,"End-to-end tiers 1 and 2 of the Actions workflow, run locally"
