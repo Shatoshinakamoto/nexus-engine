@@ -7,7 +7,7 @@
 - **Why it is secure now:** (1) off by default; only records of signers in `believe` are taken, every signature and chain is checked by the ledger itself, and sizes and counts are capped ([limits](features/training-record-swarm.md)). (2) The folder names its job by a SHA-256 over settings, program version, models and rows, and another job is refused. Every part carries a SHA-256, a half-written one is made again, links are refused, a new folder is private to the user, and a lock keeps a second run out.
 - **Accepted risks:** the checkpoint folder holds training text in the clear until it is deleted; `dst_long_lesson.py` and `distil-auto` delete it when a lesson has its result, `distil` does not. Its hashes find damage and not a forger: whoever can write there can decide the result, like somebody who can change the row files. A shared record cannot be withdrawn.
 - **Dependencies:** none added or raised. The optimiser step is now in `adamw.rs`, because `candle` keeps its averages private; it computes the same numbers.
-- **Verification:** VERIFICATION
+- **Verification:** `cargo test` of `nexus-runtime` (1,909 passed, `HistoryTest/runs/2026-12-26_210544Z_distil_51eb04a`) and of `nexus-distil`, `nexus-swarm`, `nexus-bench` (427 passed, `2026-12-26_210844Z_distil_51eb04a`), with tests for damaged, foreign and linked checkpoint folders, a second run on the same folder, forged and foreign records, and rows that the content check refuses.
 
 
 ## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning

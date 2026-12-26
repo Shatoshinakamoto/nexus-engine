@@ -110,4 +110,8 @@ None added. The runtime uses the workspace crates `nexus-distil`, `nexus-bench` 
 
 ## 8. Test evidence
 
-EVIDENCE
+| Run | What | Result |
+|---|---|---|
+| [`2026-12-26_210544Z_distil_51eb04a`](../../HistoryTest/runs/2026-12-26_210544Z_distil_51eb04a/RUN.md) | `nexus-runtime`, with two servers that exchange records over a community session (`distil_swarm_lab`) | 1,909 passed, 0 failed, 13 need a real model or a PC |
+| [`2026-12-26_210844Z_distil_51eb04a`](../../HistoryTest/runs/2026-12-26_210844Z_distil_51eb04a/RUN.md) | `nexus-distil`, `nexus-swarm`, `nexus-bench`: the message, its limits, the ledger's checks | 427 passed, 0 failed |
+| [`2026-12-26_211022Z_desktop_51eb04a`](../../HistoryTest/runs/2026-12-26_211022Z_desktop_51eb04a/RUN.md) | NEXUS Desktop with the switch **Share training records** | pass |

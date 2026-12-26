@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7e88606c4dfb12dcd9f80493c306dbd063f7b1c0f87af9e44c16219c102af5f",
+   "size": 1621
+  },
+  "command.txt": {
+   "sha256": "6b19e0111ce7d5b3147ac7ec06101a71b8c8fd04807718063a338d58032d2caf",
+   "size": 353
+  },
+  "environment.md": {
+   "sha256": "1ceab21d3b48ed0d367c52d4eb4a786546ff39fbcb4a2de974d3d070911ecfa4",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a03d7e80c61dfd423bda8d5b5ea79592391920fc6f37d9232bacb3e2ebdd2d63",
+   "size": 261081
+  },
+  "results/summary.txt": {
+   "sha256": "1528f10ffca72fc055d58d45f64aa4ad15b76688f7004567b4f563590b8a61c4",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "517659bdba26b4bf2b3e9c715901d51ff6b0aa754f52732a3f68ed37ab36e4ac",
+  "run_id": "2026-12-26_210844Z_distil_51eb04a"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "51eb04a0a54317220805b241a53d4550036bfeb7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:10:22Z",
+  "dirty": false,
+  "duration_s": 238.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_211022Z_desktop_51eb04a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS Desktop: the share-records switch, lessons with 100 answers, orders of 2 hours",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
