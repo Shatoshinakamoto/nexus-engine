@@ -70,6 +70,20 @@ CAP-425, proxy in front of the runtime, same model, one run of `scripts/real/mea
 The sums are within what this small model gets wrong by chance. A short question about something
 further back than about 250 words may lose it: that was not measured here.
 
+## Domain XI rows not connected here, and why
+
+| Row | Why not |
+|---|---|
+| CAP-422 typing-time prefetch | Nothing in the product reads its cache, so connecting it would speed nothing up. |
+| CAP-428 scheduler plugins | No running path picks slices step by step, so there is nothing to schedule. |
+| CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
+| CAP-433 streaming with proof handles | It needs a chat client that shows the handles and opens them; none does yet. |
+| CAP-438 overnight goal runner | It needs an agent that proposes and runs tool actions under the envelope. The `nexus` terminal agent could, but is not wired to it. |
+| CAP-440 degradation ladder | A chat request has no lower sweep modes or evidence store to fall back to. |
+
+CAP-426, 427, 431 and 436 were already partly reached and are not changed here. CAP-407 to 411 and
+418 to 420 are handled with the engine rows.
+
 ## How it is secure
 
 - Off by default (NIST SP 800-53 CM-7, least functionality).

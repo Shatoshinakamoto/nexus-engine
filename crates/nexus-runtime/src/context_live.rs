@@ -12,7 +12,8 @@
 // Inputs/outputs: the request's chat messages (untrusted text), rewritten in place.
 // Security controls: every message has passed the content gate before this runs, and folding only
 //          removes or repeats its text. The archive is in memory and dropped with the request, so
-//          nothing a person typed is kept (CWE-359). Bounds of `context_fold` apply (CWE-400).
+//          nothing a person typed is kept (CWE-359). Bounds of `context_fold` apply (CWE-400,
+//          NIST SP 800-53 SC-5).
 // Dependencies: crate::context_fold, nexus-store (in-memory database).
 // =============================================================================
 
