@@ -327,8 +327,11 @@ pub fn read(
                     _ => refuse(&mut out, path, "proof_of_another_file"),
                 },
                 Body::Check(c) => checks.push((r, *e, c)),
-                // `proof::parse` lets no job record through.
-                Body::Job(_) => refuse(&mut out, path, "unknown_format"),
+                // SECURITY: `proof::parse` lets only plans, results and checks through. The records of a training
+                // board (jobs, claims, their results and verdicts) are named here so that a new kind is a decision.
+                Body::Job(_) | Body::Claim(_) | Body::Trained(_) | Body::Verdict(_) => {
+                    refuse(&mut out, path, "unknown_format")
+                }
             },
         }
     }

@@ -2847,3 +2847,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_152505Z_share_12526c4,2026-12-26T15:25:05Z,share,12526c4,claude/project-thread-1v2ag8,cloud container,pass,68,0,0,"Hub client against a real hub, after the merge with #594"
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
+2026-12-26_160119Z_desktop_a516882,2026-12-26T16:01:19Z,desktop,a516882,,cloud container,pass,743,0,20,"Desktop core with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_160304Z_desktop_a516882,2026-12-26T16:03:04Z,desktop,a516882,,cloud container,pass,797,0,2,"Desktop window with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_160340Z_desktop_a516882,2026-12-26T16:03:40Z,desktop,a516882,,cloud container,pass,401,0,0,"Browser check with keeping items (CSH-51, CSH-52)"
