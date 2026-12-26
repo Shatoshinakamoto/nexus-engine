@@ -1321,7 +1321,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:215 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [x] DBA-6 | Rust executor for `dbrt-cnb-tree-v1` + export catdb to that kind
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:216 | source-claims-done | independently-verified=no | status=done 2026-12-09
-[x] DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B)
+[x] DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B): container and one layer's executor (`dbrt_moe.rs`); `nexus-runtime` does not open such files yet
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:217 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [x] DBA-8 | Partitions and catalog as `.nxm` v2 segments
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:218 | source-claims-done | independently-verified=no | status=done 2026-12-09

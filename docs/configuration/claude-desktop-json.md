@@ -57,7 +57,7 @@
 | `autoStart` | boolean | `true` / `false` / `false` | | Started with the app. |
 | `binary` | string | `nexus-proxy` / `nexus-runtime` / `node` | a bare program name (letters, digits, `._-`, at most 64) or an absolute path without shell characters or `..` | Program to run. Bare names are looked up in the bundled `bin/` (packaged) or `target/release/` (development), then in absolute `PATH` entries. The Electron shell runs the gateway with its own Node.js and ignores `binary` for it. For the gateway the Tauri shell needs Node.js 22.13 or newer (23.4+ or 24+ also work): it asks `<binary> --version` at every start of the gateway and refuses an older or unreadable one (state Unavailable, with the next step), because the gateway keeps its state with `node:sqlite`. |
 | `port` | integer | `11435` / `11436` / `11437` | 1024–65535, different for every service | Loopback port. |
-| `args` | string[] | `[]` | at most 32, 512 characters each, no control characters; reserved flags refused | Extra arguments, passed as a list (never through a shell). For the runtime, Settings › Services › NEXUS runtime › "Memory budget for model layers" writes `--ram-budget-mb N` here (256 to 16,777,216 MiB; added 2026-11-30), and "Chats served at once" writes `--max-sessions N` (1 to 64; added 2026-12-02; security: bounded, the runtime's KV page budget still caps memory). "CPU threads" writes `--cpu-threads N` (1 to 64; added 2026-12-26; empty: the runtime decides). `--gpu-share-pct` and `--max-concurrent-models`, which builds of 24 to 26 December wrote here, do not exist in the runtime: they are left out at the start, and the field offers to remove them. |
+| `args` | string[] | `[]` | at most 32, 512 characters each, no control characters; reserved flags refused | Extra arguments, passed as a list (never through a shell). For the runtime, Settings › Services › NEXUS runtime › "Memory to plan model layers with" writes `--ram-budget-mb N` here (256 to 16,777,216 MiB; added 2026-11-30), and "Chats served at once" writes `--max-sessions N` (1 to 64; added 2026-12-02; security: bounded, the runtime's KV page budget still caps memory). "CPU threads" writes `--cpu-threads N` (1 to 64; added 2026-12-26; empty: the runtime decides). `--gpu-share-pct` and `--max-concurrent-models`, which builds of 24 to 26 December wrote here, do not exist in the runtime: they are left out at the start, and the field offers to remove them. |
 
 Reserved flags (the app sets them itself and refuses them in `args`): proxy `--host`, `--port`, `--db-path`,
 `--ollama-url`, `--runtime-url` (added 2026-11-30; set to the runtime's loopback port while `services.runtime.enabled`),
@@ -126,9 +126,9 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `top_k_tools` | integer | 1–50 | 5 | Routed tools offered per prompt. |
 | `working_memory_max_words` | integer | 100–4,096 | 650 | Recent conversation kept verbatim. |
 | `episodic_recall_budget_tokens` | integer | 32–8,192 | 256 | Space for recalled memories. |
-| `semantic_cache_enabled` | boolean | | | Reuse answers for near-identical read-only tool calls. |
-| `semantic_cache_threshold` | number | 0.5–1.0 | 0.85 | Similarity needed to share a cached answer. |
-| `readonly_cache_ttl_ms` | integer | 0–86,400,000 | 60,000 | Lifetime of cached read-only results. |
+| `semantic_cache_enabled` | boolean | | on | Reuse the answer of a read-only tool call that has the same session, tool, server version and arguments. A call that may change something removes all stored answers. |
+| `semantic_cache_threshold` | number | 0.5–1.0 | 0.85 | Has no effect: only exact repeats share an answer. The key is still accepted, so older settings files load; Settings does not show it. |
+| `readonly_cache_ttl_ms` | integer | 0–86,400,000 | 60,000 | Lifetime of such an answer; 0 switches the reuse off. Security: with a long lifetime an answer can be out of date when something outside NEXUS changed the file or record. (Until 26 December 2026 values above 60,000 were cut to 60,000.) |
 | `failure_loop_guard` | boolean | | on | Stops repeating a tool call that already failed. |
 | `strict_schema_validation` | boolean | | on | Rejects tool arguments that do not match the schema. |
 | `require_fact_provenance` | boolean | | on | Keeps only facts that point back to their source. |

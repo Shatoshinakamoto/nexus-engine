@@ -153,6 +153,9 @@ No new dependency. The desktop side uses the crates and npm packages already pin
   restarted, the proxy can still answer an exact repeat of a Read only call that ran before the tool was held, in the
   same session, from its cache: until the proxy restarts or the cache time ends (`readonly_cache_ttl_ms`, 60 seconds
   unless changed, at most 24 hours). It is the answer the session already had; nothing new is read.
+- At most 16 calls wait at the gateway. The next one is not run and gets an error that says to send it again later.
+  It does not count as a failed tool call, so the same call works as soon as there is room (since 2026-12-26; before,
+  failure memory refused it for the rest of the session).
 - A gateway that an earlier session of the app started and that was left running does not know the current approver
   token; the list answers 401 and the window says to restart the gateway.
 - A gateway or proxy that you started yourself outside the app shows as External. The app cannot show or answer the

@@ -1301,6 +1301,7 @@ impl CatDb {
 
     /// Settles old lessons: open ones with no failure for `settle_after_days` become `unresolved`, learned ones
     /// whose fix was never verified in that time are consolidated as they are. Both lose their raw samples.
+    /// Nothing calls this by itself: `nexus-catdb lessons compact` is the only caller.
     pub fn lessons_compact(
         &mut self,
         now: i64,

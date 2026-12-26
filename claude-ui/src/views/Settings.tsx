@@ -130,8 +130,9 @@ function LaunchPreview({ config, id }: { config: DesktopConfig; id: Exclude<Serv
 }
 
 /**
- * The runtime's memory budget (`--ram-budget-mb`): at most this much of a model's layers stays in memory, the rest
- * is read per request (owner request 2026-11-30: model loading options in the desktop). Stored as an extra argument.
+ * The runtime's memory budget (`--ram-budget-mb`; owner request 2026-11-30: model loading options in the desktop).
+ * The runtime plans with it and reports the plan; it does not limit memory (`LayerResidency` in hardware.rs), so the
+ * field must not promise that. Stored as an extra argument.
  * Security: the value is checked by `parseRamBudget` (plain digits, 256 MiB to 16 TiB; CWE-20); changing args asks
  * for confirmation in the shell.
  */
@@ -141,14 +142,14 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
   const parsed = parseRamBudget(text);
   return (
     <Field
-      label="Memory budget for model layers (MiB)"
+      label="Memory to plan model layers with (MiB)"
       htmlFor="runtime-ram-budget"
-      hint="Empty: load whole models. With a budget, the runtime keeps at most this much of a model in memory and reads the other layers as needed (slower, but large models fit). Applies at the next start."
+      hint="A planning value: the runtime plans with it which layers should stay in memory, and shows that plan with each model. It does not limit memory: weights are read from the file and the system keeps what fits. Empty: plan with the free memory. Applies at the next start."
     >
       <Input
         id="runtime-ram-budget"
         inputMode="numeric"
-        placeholder="no budget"
+        placeholder="free memory"
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -834,7 +835,7 @@ function Tuning({ config, update }: SectionProps) {
               </tr>
             </thead>
             <tbody>
-              {TUNING_FIELDS.map((f) => {
+              {TUNING_FIELDS.filter((f) => !("unused" in f)).map((f) => {
                 const custom = Object.hasOwn(tuning, f.key);
                 const liveValue = liveValues[f.key];
                 return (

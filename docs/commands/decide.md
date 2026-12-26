@@ -33,7 +33,7 @@ file, and the names and signed results of the installed models); writes only to 
 | `--items FILE` | path | none | <= 64 MiB, <= 100,000 lines | JSONL: one `{"id", "kind", "question", "options", "answer"?, "mode"?, "chat"?}` per line; `id` 1..128 of `[A-Za-z0-9._:-]`; `answer` is the correct option index, kept for scoring only |
 | `--limit N` | integer | all | >= 0 | Stop after N items |
 | `--compare-generate N` | integer | off | 1..64 | Also generate the answer greedily (at most N tokens, stops at a newline) before each decision, parse it back to an option and time it |
-| `--ram-budget-mb MB` | integer | none | | RAM budget for layer tiering (same as `run`) |
+| `--ram-budget-mb MB` | integer | none | | Memory the layer plan counts with (same as `run`); a planning value, no limit |
 
 Before the timed items, one untimed decision (and generation) runs on the first item so weight paging is not
 counted.

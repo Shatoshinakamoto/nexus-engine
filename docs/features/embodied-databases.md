@@ -37,9 +37,10 @@ flowchart LR
   names), or a 64-bit dHash of a grayscale frame matched within 6 bits. Edges carry ok/fail counts; reliability is
   (ok+1)/(ok+fail+2); `plan` runs Dijkstra on -ln(reliability) and skips edges below 0.2. Labels name states.
 - **Ledger.** Tree + dependency edges; children inherit their ancestors' dependencies; cycles (including ones that
-  only appear through inheritance) are refused. `start` gives a 128-bit lease token; `finish` needs it; `recover`
-  returns expired leases; failures retry up to `max_attempts`; parents finish when their children do. Every change
-  is an event with SHA-256(previous hash, length-prefixed row).
+  only appear through inheritance) are refused. `start` gives a 128-bit lease token; `finish` needs it (also after
+  the lease ended, as long as `recover` did not give the step back); `recover` returns expired leases; failures
+  retry up to `max_attempts`; parents finish when their children do. Every change is an event with
+  SHA-256(previous hash, length-prefixed row).
 - **Code graph.** Strings and comments are blanked (same offsets), declarations found per line, extents by brace
   matching (Rust, JS/TS, Go) or indentation (Python). Handles are `path:Parent::name` (`#n` for duplicates).
   `read` refreshes the file's index if it changed; `replace` checks the symbol's SHA-256, re-checks the whole file,
@@ -255,7 +256,8 @@ advisories for getrandom 0.2.17.
   defeats the allow-list.
 - Spans do not include doc comments or attributes above a symbol.
 - The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
-  (by design, for privacy). Apps with no tree use picture hashes, which can confuse visually similar screens.
+  (by design, for privacy). Picture hashes for apps with no tree exist in the library only (`Atlas::observe_pixels`):
+  no command or MCP tool takes a picture, so such apps have no atlas yet.
 - The atlas benchmark is a simulated app; real-app numbers need EMB-PC-1.
 - Reference rows hit the 200,000 cap on this whole repository; refs past the cap are not recorded.
 

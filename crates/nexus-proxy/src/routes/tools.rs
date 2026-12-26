@@ -191,6 +191,10 @@ pub async fn tools_execute_handler(
     Ok(Json(resp).into_response())
 }
 
+/// Answer for a call that the MCP gateway did not run because it is busy or not ready (HTTP 503). Fixed text: nothing
+/// of the gateway's own answer is passed on (CWE-209).
+const GATEWAY_BUSY: &str = "The MCP Gateway did not run the call: too many approvals or calls are waiting, or the server is not connected. Send the call again later";
+
 pub(crate) async fn execute_gateway_tool(
     req: ToolExecuteRequest,
     card: nexus_store::ToolCard,
@@ -313,6 +317,11 @@ pub(crate) async fn execute_gateway_tool(
         }
     }
 
+    // A call that may change something makes stored answers out of date, in every session.
+    if level != "readonly" {
+        state.cache.forget_all();
+    }
+
     // The approval id (format checked above) goes with the call, so the gateway can match it.
     let mut gateway_body = json!({
         "server": card.server_name,
@@ -370,6 +379,12 @@ pub(crate) async fn execute_gateway_tool(
         return Err(ProxyError::PermissionDenied(
             "The MCP Gateway refused the call: it is not approved, or the approval does not match it".to_string(),
         ));
+    }
+    // 503: the gateway did not run the call. Its list of waiting approvals is full, too many calls run at once, its
+    // tool list is not ready, or the server is not connected. That says nothing about the call itself, so failure
+    // memory must not learn it: the same call would be refused for the rest of the session.
+    if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE {
+        return Err(ProxyError::Upstream(GATEWAY_BUSY.to_string()));
     }
     if !response.status().is_success() {
         let message = format!("MCP Gateway returned HTTP {}", response.status());

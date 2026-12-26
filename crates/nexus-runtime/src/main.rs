@@ -261,7 +261,7 @@ enum Commands {
         /// Additional stop string; repeat for multiple strings (also works with older models).
         #[arg(long = "stop")]
         stops: Vec<String>,
-        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        /// Memory in MiB that the layer plan counts with. A planning value: it does not limit what the process uses.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
         #[command(flatten)]
@@ -468,7 +468,7 @@ enum Commands {
         /// TCP port to listen on.
         #[arg(long, default_value_t = DEFAULT_PORT)]
         port: u16,
-        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        /// Memory in MiB that the layer plan counts with. A planning value: it does not limit what the process uses.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
         /// Optional profile. `p2p-ai` makes the runtime a P2P-AI node backend: token required, only the node's
@@ -907,7 +907,7 @@ enum Commands {
         /// Prompt text for prefill + generation.
         #[arg(long, default_value = "NEXUS engine benchmark")]
         prompt: String,
-        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        /// Memory in MiB that the layer plan counts with. A planning value: it does not limit what the process uses.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
         #[command(flatten)]
@@ -949,7 +949,7 @@ enum Commands {
         /// Stop after this many items.
         #[arg(long)]
         limit: Option<usize>,
-        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        /// Memory in MiB that the layer plan counts with. A planning value: it does not limit what the process uses.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
         // Boxed: these options are only used together with --escalate-below and would make every command larger.
@@ -974,7 +974,7 @@ enum Commands {
         /// Stop after this many items.
         #[arg(long)]
         limit: Option<usize>,
-        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        /// Memory in MiB that the layer plan counts with. A planning value: it does not limit what the process uses.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
     },

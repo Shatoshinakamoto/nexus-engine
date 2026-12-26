@@ -126,7 +126,7 @@ function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => vo
 function PipelineFlowSvg({ turn }: { turn: ChatTurn }) {
   const stages = [
     { label: "1. Ingress", sub: turn.receipt?.originalTokens ? `${fmtNumber(turn.receipt.originalTokens)} tok` : "Prompt" },
-    { label: "2. Packer", sub: turn.receipt?.packedTokens ? `${fmtNumber(turn.receipt.packedTokens)} tok` : "RTK+Mem" },
+    { label: "2. Packer", sub: turn.receipt?.packedTokens ? `${fmtNumber(turn.receipt.packedTokens)} tok` : "Memory" },
     { label: "3. Router", sub: "ToolCards" },
     { label: "4. Airlock", sub: turn.receipt?.imagesDeduped ? `${turn.receipt.imagesDeduped} dedup` : "Scrub" },
     { label: "5. Model", sub: turn.receipt?.executionMode ?? "Local" },

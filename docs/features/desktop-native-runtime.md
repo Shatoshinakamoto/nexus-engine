@@ -43,9 +43,12 @@ Now:
   signed manifest, and combine updates received from others (an inbox folder and/or listed files, plus optionally
   your own update as the trusted direction) with a robust method (trimmed mean, median or Multi-Krum) into one new
   update signed with this computer's key. The combined update installs as a chat adapter like a trained one.
-- **Settings › Services › NEXUS runtime › Memory budget for model layers** sets `nexus-runtime serve
-  --ram-budget-mb`: at most that much of a model stays in memory and the other layers are read as needed, so models
-  larger than memory can still answer (slower). It is stored as one of the runtime's extra arguments.
+- **Settings › Services › NEXUS runtime › Memory to plan model layers with** sets `nexus-runtime serve
+  --ram-budget-mb`. It is a planning value: the runtime plans with it which layers should stay in memory and reports
+  the plan with each model. It does not limit memory. Weights are read from the model file, and the operating system
+  keeps in memory what fits, so a model larger than memory can still answer (slower). To limit what all loaded models
+  use together, see [one memory budget across loaded models](model-residency-budget.md). The value is stored as one of
+  the runtime's extra arguments.
 - **Settings › Services › NEXUS runtime › Chats served at once** sets `nexus-runtime serve --max-sessions N`
   (1 to 64). Empty: several chats run side by side, each with its own pass over the model. With a number, up to N
   chats share each pass through the batching scheduler, so several open chats run faster in total;
@@ -135,8 +138,8 @@ files, exhaust memory, or install an adapter that changes answers without the pe
    name an inbox folder and/or list `.nxu` files (one per line, at least 3 updates), optionally your own update as the
    reference, pick the method, rank and output name, **Combine updates**, confirm. The result lists how many counted
    and which files were refused and why; **Use in chat** installs it (confirm).
-8. **Memory budget:** Settings › Services › NEXUS runtime › **Memory budget for model layers (MiB)**, for example
-   `8192`; empty loads whole models. It applies at the next runtime start.
+8. **Memory plan:** Settings › Services › NEXUS runtime › **Memory to plan model layers with (MiB)**, for example
+   `8192`; empty plans with the free memory. It does not limit memory. It applies at the next runtime start.
 
 Command-line equivalent: `nexus-runtime train-lora --model m.nexus --data train.jsonl --out a.nxu`,
 `nexus-runtime run --model m.nexus --adapter a.nxu`, `nexus-runtime grow-scan`, `nexus-runtime grow --plan p.json

@@ -10038,7 +10038,7 @@ async fn handle_jobs_native_post(
         .into_response()
 }
 
-/// `POST /v1/nexus/jobs/fuse` body: the desktop's "Fuse & merge" step
+/// `POST /v1/nexus/jobs/fuse` body: the Merge step of the desktop's Model Workshop
 /// (mock audit MA-05). The runtime resolves the models, computes their
 /// digests and sizes the caps, then submits a native `fuse` job.
 #[derive(Debug, Deserialize)]
@@ -17796,7 +17796,7 @@ mod tests {
         assert!(refused_json["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("barge-in semantics"));
+            .contains("no audio was handled"));
 
         server_task.abort();
         let _ = server_task.await;

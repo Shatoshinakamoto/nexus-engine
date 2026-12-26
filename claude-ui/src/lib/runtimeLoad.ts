@@ -1,10 +1,10 @@
 /**
  * File: claude-ui/src/lib/runtimeLoad.ts
  * Purpose: The runtime service's load options in Settings (owner request 2026-11-30: "all the model loading
- *          methods ... possible in the desktop"). `nexus-runtime serve --ram-budget-mb N` keeps at most N MiB of
- *          model layers in memory and pages the rest per request (hardware-adaptive layer tiering). The desktop stores
- *          it as an ordinary extra argument of the runtime service, so the launch code and the settings file stay as
- *          they are; these helpers read and rewrite that one flag.
+ *          methods ... possible in the desktop"). `nexus-runtime serve --ram-budget-mb N` plans the layers of
+ *          a model with N MiB and reports the plan; it does not limit memory. The desktop stores it as an ordinary
+ *          extra argument of the runtime service, so the launch code and the settings file stay as they are; these
+ *          helpers read and rewrite that one flag.
  * Inputs: the runtime service's `args` (from the validated settings file) and a typed number (untrusted).
  * Outputs: a new args list. The same helpers exist for the other options of `nexus-runtime serve` that Settings offers.
  * Security: each helper touches only its own option and value; other arguments are kept in order. The value must be a

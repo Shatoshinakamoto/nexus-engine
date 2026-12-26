@@ -865,7 +865,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
         <span className="small">Train with differential privacy: each example is clipped and noise is added, so the adapter reveals little about any one row; the signed update states its ε</span>
       </div>
       {dpOn ? (
-        <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, δ (below 1 / number of rows), and the privacy budget: ε of every DP run on the same data file together (default 8); a run that would pass it is refused. Batches are sampled at random, so the batch size is an average">
+        <Field label="Privacy settings" hint="Noise multiplier (0.3-20; more noise, smaller ε), per-example clip norm, δ (below 1 / number of rows), and the privacy budget: ε of every DP run on the same data file together (default 8); a run that would pass it is refused. This protects single rows, not a person with many rows, and an edited copy of the file starts a new budget. Batches are sampled at random, so the batch size is an average">
           <div className="row" style={{ gap: 8 }}>
             <Input aria-label="DP noise multiplier" value={dpNoise} onChange={(e) => setDpNoise(e.target.value)} />
             <Input aria-label="DP clip norm" value={dpClip} onChange={(e) => setDpClip(e.target.value)} />

@@ -335,6 +335,10 @@ fn execute_tool_pipeline_core(
         && req.mock_output.is_none()
         && req.simulate_failure != Some(true)
         && cache_age_ms > 0;
+    // A call that may change something makes stored answers out of date, in every session.
+    if side_effect_level != "readonly" {
+        cache.forget_all();
+    }
     if cache_allowed {
         if let Some(cached) = cache.get_readonly(
             &session_id,
@@ -573,7 +577,8 @@ fn execute_tool_pipeline_core(
         raw_artifact_id: raw_artifact_id.clone(),
         next_capabilities: next_capabilities.clone(),
         created_at_ms: now_ms,
-        ttl_ms: req.ttl,
+        // The lifetime from the settings, or the shorter one of this request.
+        ttl_ms: Some(cache_age_ms),
     };
 
     // Cache only bounded local readonly results, never virtual or side-effecting calls.

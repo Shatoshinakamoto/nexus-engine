@@ -141,6 +141,16 @@ an effect was compared with the code. Either the code now does it, or the text n
   before, all blocks shared one that was never deleted.
 - The help of nexus-docconv says that the isolated conversion works on Linux x86_64 and on Windows.
 - The tests of the p2p profile and many tests of the desktop core now also run on Windows.
+- Settings no longer offers the similarity value of the tool answer cache, because only exact repeats share an answer.
+  The key `semantic_cache_threshold` is still accepted.
+- The memory field for model layers in Settings, the help of `--ram-budget-mb` and the pages about it say that it is a
+  planning value and does not limit memory.
+- The Router page names its preview "Prompt packing preview"; it named five stages that the proxy does not have.
+- The headers and pages of the output shortener, the packing budget, layer schedules, `.dbrt` expert files and screen
+  comparison by picture say that no program uses them yet.
+- A section in the fit predictor page explains why four places can judge differently whether a model fits.
+- The pages about lessons and the task ledger say that `lessons compact` runs only when you start it, and that a late
+  report is accepted while the step was not given back.
 
 ### Fixed
 - In workflow-v1 the job record itself checks leases, rights, approvals and verdicts. An end-to-end test covers the
@@ -252,6 +262,12 @@ an effect was compared with the code. Either the code now does it, or the text n
 - On Windows, git clone and the jailed programs of the site learner get SystemRoot and a private temporary folder.
 - On Windows the version check of a NEXUS program passes SystemRoot, without which many programs cannot start.
 - New nexus-mesh key files on Windows are readable by the current user only.
+- A tool call that the MCP gateway did not run, because too many approvals or calls were waiting or the server was not
+  connected, no longer counts as a failed call. Before, failure memory refused the same call for the rest of the
+  session.
+- `readonly_cache_ttl_ms` works up to its limit of 24 hours; every value above 60 seconds was cut to 60 seconds. A tool
+  call that may change something now removes all stored read-only answers.
+- The time shown for learning a site counts with the pause that the host asks for in robots.txt, when it is known.
 
 ### Removed
 - The Settings fields for a GPU share and for concurrent models, and the load meter. These runtime options never

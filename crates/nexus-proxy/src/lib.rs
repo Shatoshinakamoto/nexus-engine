@@ -106,8 +106,12 @@ pub struct ProxyRuntimeTuning {
     pub working_memory_max_words: usize,
     pub episodic_recall_budget_tokens: usize,
     pub system_instructions_override: Option<String>,
+    /// Reuse the answer of a readonly tool call that has the same session, tool, server version and arguments.
     pub semantic_cache_enabled: bool,
+    /// Has no effect: the cache finds exact repeats only (cache.rs). Kept, checked and reported, so stored settings
+    /// and programs that send it go on working.
     pub semantic_cache_threshold: f32,
+    /// Lifetime of such an answer in milliseconds; 0 switches the reuse off, at most 24 hours.
     pub readonly_cache_ttl_ms: u64,
     pub failure_loop_guard: bool,
     pub strict_schema_validation: bool,
@@ -245,6 +249,38 @@ mod tests {
         // Miss after TTL expiration
         let expired = cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1600, 500);
         assert!(expired.is_none());
+    }
+
+    /// A lifetime above 60 seconds has its full effect up to 24 hours, and a changing call removes stored answers.
+    #[test]
+    fn readonly_cache_keeps_a_long_lifetime_and_can_be_emptied() {
+        let day = crate::cache::MAX_CACHE_TTL_MS;
+        let entry = |ttl_ms| CachedToolResult {
+            tool_call_id: "c".into(),
+            success: true,
+            summary: "value".into(),
+            extracted_facts: vec![],
+            error: None,
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            created_at_ms: 0,
+            ttl_ms: Some(ttl_ms),
+        };
+        let cache = ToolCache::new();
+        cache.put_readonly("s", "t", "hour", "v", entry(3_600_000));
+        cache.put_readonly("s", "t", "longer", "v", entry(day * 2));
+        let get = |hash: &str, at| cache.get_readonly("s", "t", hash, "v", at, i64::MAX);
+        assert!(get("hour", 3_599_999).is_some());
+        assert!(get("longer", day - 1).is_some());
+        // No entry outlives 24 hours, whatever lifetime it asks for.
+        assert!(get("longer", day).is_none());
+        assert!(get("hour", 3_600_000).is_none());
+
+        cache.put_readonly("s", "t", "hour", "v", entry(3_600_000));
+        cache.forget_all();
+        assert!(cache
+            .get_readonly("s", "t", "hour", "v", 1, i64::MAX)
+            .is_none());
     }
 
     #[test]

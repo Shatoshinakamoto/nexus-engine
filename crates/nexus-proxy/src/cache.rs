@@ -1,12 +1,14 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/cache.rs
-// Purpose: Session-scoped local readonly tool cache and canonical argument hashing.
-// Inputs/Outputs: Caches local readonly outputs with bounded TTL and entry count;
-//                 does not implement write idempotency or live Gateway caching.
+// Purpose: Session-scoped readonly tool cache and canonical argument hashing. Used by the local tool pipeline
+//          (executor.rs) and for readonly calls through the MCP gateway (routes/tools.rs).
+// Inputs/Outputs: Keeps the answers of readonly calls with a bounded lifetime and entry count. An answer is found
+//                 only for the SAME session, tool, server version and arguments (SHA-256 of the sorted JSON); there
+//                 is no search for similar calls. Does not implement write idempotency.
 // Security Controls:
 //   - FIPS 180-4 / NIST SP 800-131A: SHA-256 cryptographic hashing for
 //     canonical argument digests (args_hash).
-//   - CWE-400: Bounded entry count and short TTL limit cache growth.
+//   - CWE-400: Bounded entry count and a longest lifetime limit cache growth.
 //   - OWASP ASVS L2 V5.1: Strict separation of readonly vs write/destructive tools.
 // =============================================================================
 
@@ -86,7 +88,7 @@ impl CachedToolResult {
         let ttl = self
             .ttl_ms
             .unwrap_or(DEFAULT_CACHE_TTL_MS)
-            .min(DEFAULT_CACHE_TTL_MS);
+            .min(MAX_CACHE_TTL_MS);
         ttl <= 0 || now_ms.saturating_sub(self.created_at_ms) >= ttl
     }
 }
@@ -100,12 +102,16 @@ struct ReadonlyCacheKey {
     server_version: String,
 }
 
-/// Maximum in-memory readonly entries and maximum lifetime. Not an authorization boundary.
+/// Maximum in-memory readonly entries. Not an authorization boundary.
 const MAX_READONLY_ENTRIES: usize = 1024;
+/// Lifetime of an entry stored without one; the default of the setting `readonly_cache_ttl_ms`.
 const DEFAULT_CACHE_TTL_MS: i64 = 60_000;
+/// Longest lifetime of an entry (24 hours), the largest value the setting `readonly_cache_ttl_ms` accepts. Before,
+/// every entry was cut to 60 seconds here, so a longer setting was stored and shown but had no effect.
+pub const MAX_CACHE_TTL_MS: i64 = 86_400_000;
 
-/// Session-scoped exact readonly cache for the local/mock pipeline.
-/// Live Gateway dispatch and stateful virtual tools do not use this cache.
+/// Session-scoped exact readonly cache for the local pipeline and for readonly calls through the MCP gateway.
+/// Stateful virtual tools do not use it, and an approved call always goes to the gateway.
 pub struct ToolCache {
     readonly_cache: RwLock<HashMap<ReadonlyCacheKey, CachedToolResult>>,
 }
@@ -150,7 +156,7 @@ impl ToolCache {
         Some(entry.clone())
     }
 
-    /// Insert a bounded, short-lived entry. Evicts the oldest entry at capacity.
+    /// Insert an entry whose lifetime is at most [`MAX_CACHE_TTL_MS`]. Evicts the oldest entry at capacity.
     pub fn put_readonly(
         &self,
         session_id: &str,
@@ -169,7 +175,7 @@ impl ToolCache {
             result
                 .ttl_ms
                 .unwrap_or(DEFAULT_CACHE_TTL_MS)
-                .min(DEFAULT_CACHE_TTL_MS),
+                .min(MAX_CACHE_TTL_MS),
         );
         if let Ok(mut map) = self.readonly_cache.write() {
             // An older in-flight request must not evict or replace newer entries.
@@ -192,6 +198,14 @@ impl ToolCache {
             if !result.is_expired(result.created_at_ms) {
                 map.insert(key, result);
             }
+        }
+    }
+
+    /// Removes every stored answer. Called before a tool that may change something runs: a file or record that was
+    /// read before can be different afterwards, and with a long lifetime the old answer would be given for hours.
+    pub fn forget_all(&self) {
+        if let Ok(mut map) = self.readonly_cache.write() {
+            map.clear();
         }
     }
 }
