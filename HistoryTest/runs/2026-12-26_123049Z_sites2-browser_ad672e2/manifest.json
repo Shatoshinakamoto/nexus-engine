@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d05740381c9ce9d8f92452be0637c211f74acc4070563302ef56d2011ce21855",
+   "size": 2264
+  },
+  "command.txt": {
+   "sha256": "67e1607febc9118f1b497c686479255c6e8749652ad27683a1acf2f2ec38554d",
+   "size": 67
+  },
+  "environment.md": {
+   "sha256": "4a6cc15d2f7eabd045afffedbc080b828ca10ff754b6b0001005c9ed5b880b61",
+   "size": 162
+  },
+  "logs/browser.log": {
+   "sha256": "81d4284b379e4dcffee8265d8f7d406f168d475cb3be7ba0fcd7b31fd4ad408f",
+   "size": 11440
+  },
+  "results/browser.json": {
+   "sha256": "46f896baff290b359ec82f33a1e6fe6d20a4be5f1dbcae999bb277bd06438fd6",
+   "size": 20262
+  },
+  "results/summary.txt": {
+   "sha256": "3c439638215073dbdfb64e3b2f5cbe339b45423ef3666981497b02681eef0c04",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd9937578fc140eb9062c1ac21476a3f5ff289b2f68c77d594a7e1fda643d4de",
+  "run_id": "2026-12-22_190757Z_sites2-browser_dc64a43"
+ },
+ "run": {
+  "area": "sites2-browser",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-26T12:33:32Z",
+  "commit": "ad672e23131f0a06f61145263c38bc7e4540c7f9",
+  "count_unit": "",
+  "date_utc": "2026-12-26T12:30:49Z",
+  "dirty": false,
+  "duration_s": 107.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_123049Z_sites2-browser_ad672e2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 148,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype in headless Chromium with the note about the alpha above the download button",
+  "verdict": "pass",
+  "verdict_reason": "All 148 checks passed."
+ },
+ "schema": 1
+}
