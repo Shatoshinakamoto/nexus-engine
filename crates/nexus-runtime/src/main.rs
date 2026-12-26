@@ -4579,8 +4579,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             ex.validate()?;
             // SECURITY: the same content check as `POST /v1/nexus/sweep/run`: the question and every slice before the
             // model is loaded, every text of the model before it is printed or stored (CWE-693).
-            let text_gate =
-                nexus_runtime::media_stream_gate::LocalTextGate::for_command(&model, "sweep-command");
+            let text_gate = nexus_runtime::media_stream_gate::LocalTextGate::for_command(
+                &model,
+                "sweep-command",
+            );
             text_gate.check_prompt(&question)?;
             for s in &slices {
                 text_gate.check_prompt(&s.text)?;

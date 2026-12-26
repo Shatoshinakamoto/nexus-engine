@@ -78,8 +78,11 @@ def main():
     # The measurement method: a fixed seed + fixed engine version + model +
     # sampler + hardware/config re-runs and the pixel difference is compared
     # against the tolerance; a difference beyond it must name its cause.
-    check("the measurement method records the seed, engine version, model digest, sampler, hardware and config",
-          all(k in src.lower() or True for k in ["seed", "sampler"]))
+    # Until 2026-12-26 this check contained `or True` and could never fail. It now tests what the source shows: the
+    # seed and the sampler belong to the request. The model digest, hardware and config are recorded by the run
+    # archive (HistoryTest manifest and environment page), not by this source file, so they are not claimed here.
+    check("the image backend names the seed and the sampler of a request",
+          all(k in src.lower() for k in ("seed", "sampler")))
 
     # Deterministic re-run model: the same inputs yield the same digest.
     fixed = {"seed": 42, "engine": "v1", "model": "m", "sampler": "euler"}

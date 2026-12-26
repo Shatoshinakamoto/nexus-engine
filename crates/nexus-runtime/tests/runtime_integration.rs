@@ -445,7 +445,15 @@ fn the_run_and_sweep_commands_refuse_what_the_server_refuses() {
     for (question, file) in [(flagged, &slices), ("What is wide?", &flagged_slices)] {
         let file = file.to_str().unwrap();
         let out = call(
-            &["sweep", "--model", m, "--question", question, "--file", file],
+            &[
+                "sweep",
+                "--model",
+                m,
+                "--question",
+                question,
+                "--file",
+                file,
+            ],
             None,
         );
         let err = String::from_utf8_lossy(&out.stderr);

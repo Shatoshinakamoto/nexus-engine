@@ -1,3 +1,61 @@
+## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
+
+Items 81 to 89, 105 to 109 and 121 to 125 of the review list. Every sentence that was corrected was compared with the
+code first.
+
+### Added
+- `nexus-embodb vault-rules`: state the rules of a stored key again after an update, without typing the secret a second
+  time.
+- `NEXUS_ALLOW_REMOTE_OLLAMA=plain-http` for model servers of another computer over unencrypted HTTP, for a network that
+  nobody else can read.
+- `GET /v1/nexus/realtime/contract` has an object `socket` that names the voice socket `GET /v1/nexus/realtime/ws` and
+  what it needs.
+
+### Changed
+- The Lean checker (`nexus-lean-check/2`) compares every definition, inductive type and structure that a statement speaks
+  of, and refuses a solution that gives a library's name a meaning of its own.
+- `nexus-runtime run` and `sweep` pass the question, every slice and the answer through the same content check as the
+  server. So do the capsule route (`/v1/nexus/repro/pack`) and the two harvest routes of the developer API.
+- `NEXUS_REQUIRE_PQ=1` counts for `.nxu` update files in every command and route. Before, only the option of
+  `update verify` asked for the second signature.
+- A node identity, a tenancy key, a Content Credentials key and the key of the agent key safe are refused by name when
+  another account of the computer can read them. The program does not repair the rights by itself, because the key may
+  already be copied; the pages say what to do.
+- `diagnostics.jsonl` and the workspaces folder can be read by their owner only, also when an older version left them
+  open.
+- `NEXUS_ALLOW_REMOTE_OLLAMA=1` allows other computers over HTTPS only. **If you use a model server of another computer
+  over plain HTTP, set the value to `plain-http`.** The compose file, whose containers share a private network, does so.
+- `nexus-proxy` does not follow a redirect of a model server; it hands it back as the answer.
+- The rules of a key in the agent key safe (allowed targets, ask first, uses per day) are sealed with the key. Keys that
+  were stored by an older version are refused (`rules_not_sealed`) until you state their rules once with `vault-rules`.
+- "Search model catalogs" in Settings and in the first setup names every site that gets your search words, and Discover
+  says which sites it asked.
+- The diagnostic report of the desktop leaves out the values in the start arguments of tool servers, the path of their
+  addresses and the list of registered engines.
+- `POST /v1/nexus/converter/sandboxed` refuses the labels `torchscript` and `keras-h5` with `format-not-readable`, and a
+  TorchScript file that comes under another label with a plain reason. Before, a Keras file failed after it had been read
+  completely, and a TorchScript file could be converted in part without a word.
+- `nexus share` looks for the runtime on port 11436 when no address is given, where the runtime listens.
+- `nexus run`, `nexus agent` and the other commands that ask a model server accept its address with or without `/v1`.
+- Update files that arrive from the training network are written through the drive guard, like the other files.
+- The programs need Node.js 22.13 or newer in the 22 line, or 23.4 or newer; `package.json`, the setup script, the
+  release check and the gateway build say the same.
+- `nexus_vision.encoder` in the answer to a chat with a picture names the encoder that was used. The note of
+  `/v1/rerank`, the help of `--image` and `--audio`, the text about remote pictures and the texts of two safeguards say
+  what the program does.
+- Plan numbers are gone from the help texts and messages of the programs and scripts.
+
+### Fixed
+- About 80 pages: example calls with the wrong port or without `Content-Type`, commands that do not exist, measurements that
+  were rounded in one's favour, and parts described as missing that exist by now. The page about clients says how to
+  start the runtime behind the proxy.
+- `scripts/qa05-image-reproducibility.py` had a check that could never fail.
+- `scripts/verify-run11-requirements.py` accepted one date only.
+- README and the install page name the Visual C++ runtime that the Windows programs need.
+
+### Security
+- `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

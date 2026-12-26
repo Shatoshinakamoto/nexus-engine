@@ -201,12 +201,9 @@ pub async fn handle_v1_nexus_repro_pack(
         Ok(Err(e)) => return crate::server::api_error_response(e),
         Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "repro step failed"),
     };
-    if let Err(e) = crate::server::gate_chat_text(
-        &state,
-        &res.text,
-        crate::media_content_gate::Stage::Output,
-    )
-    .await
+    if let Err(e) =
+        crate::server::gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output)
+            .await
     {
         return e.into_response();
     }

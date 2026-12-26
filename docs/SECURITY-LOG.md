@@ -1,3 +1,82 @@
+## 2026-12-26 — Lean checker: a solution can no longer change what a statement means
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345, CWE-697; NIST SP 800-53 SI-7
+- **Severity:** own estimate, not an official score: CVSS 3.1 5.5 (AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:N). No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `claude-rust/core/src/lean/NexusLeanCheck.lean`, `claude-rust/core/src/lean_check.rs` (`nexus-lean-check/1`)
+- **What changed:** the checker compared theorems and definitions and passed over inductive types, structures, constructors and recursors. A solution could keep the words of the task, give a type of the task another meaning, prove the easier theorem and pass. The checker now follows every name that a statement speaks of, through definitions, types, constructors, private names and helper names, and compares each one. A name that belongs to a library must come from that library. A solution without the base library is refused. A line of the script that the program does not know counts as a refusal.
+- **Why it is secure now:** a pass needs the same statement and the same meaning of every word in it, checked on the compiled terms and not on the text (SI-7). The kernel still re-checks everything that the solution adds.
+- **Residual risk:** the versions of the libraries are those of the installed Lean; a changed library on the disk is not noticed. The verdict says nothing about whether the task states what a person meant.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md) with Lean 4.22.0: seven attacks refused, unchanged tasks with own types passed.
+
+## 2026-12-26 — Commands and three routes went around the content check
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-693; NIST SP 800-53 AC-3, SI-10
+- **Severity:** not scored; it needs a person at the command line or a caller with the management token.
+- **Affected:** `crates/nexus-runtime/src/{main.rs,media_stream_gate.rs,repro_route.rs,xiv_growth.rs,xiv_routes4.rs}`
+- **What changed:** `nexus-runtime run` and `sweep`, the capsule route and two harvest routes ran a model without the check that every chat of the server passes. They now use the same gate, the same locked child-safety rule and the same start-up switch. The question is checked before the model is loaded, the answer before it is printed, returned or stored.
+- **Why it is secure now:** one gate object (`LocalTextGate`) carries the rules of the server into the commands, so they cannot differ.
+- **Residual risk:** the check is a word screen with optional classifier models; the [page](features/child-safety-broad-screen.md) lists what it cannot see and which measuring commands show no text and are not checked.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+
+## 2026-12-26 — Two signatures are asked for everywhere once a person asks for them
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-757, CWE-636; NIST SP 800-53 SC-13; FIPS 204
+- **Severity:** not scored; `NEXUS_REQUIRE_PQ` is off by default, and the Ed25519 signature was always checked.
+- **Affected:** `crates/nexus-runtime/src/{nxu.rs,main.rs}`
+- **What changed:** `NEXUS_REQUIRE_PQ=1` was read for every signed format except `.nxu` updates. The rule is now read in the one constructor that every check of an update goes through, and the option of `update verify` can add to it and not take it away. Any value that is not a clear "off" counts as on.
+- **Why it is secure now:** no command, route or inbox can forget the switch, because none of them reads it.
+- **Residual risk:** older updates with one signature are refused while the switch is on. That is the purpose of the switch, and the [page](features/hybrid-signatures.md) says how to sign again.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+
+## 2026-12-26 — Key files that others can read are refused, and logs and workspaces are private
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732, CWE-276, CWE-345; NIST SP 800-53 AC-6, SC-12
+- **Severity:** own estimate, not an official score: CVSS 3.1 3.3 (AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) for the event log that every account of the computer could read. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-pq-sign/src/key_file.rs`, `crates/nexus-swarm/src/identity.rs`, `crates/nexus-runtime/src/{tenancy.rs,c2pa_manifest.rs,diagnostics_store.rs,xiv_routes2.rs,swarm_node.rs}`, `crates/nexus-embodb/src/{vault.rs,pack.rs}`
+- **What changed:** (1) An existing node identity, tenancy key, Content Credentials key or agent key safe key is used only when no other account can read or change it; the refusal has a name of its own. (2) `diagnostics.jsonl` and the workspaces folder are made for their owner only, and files of older versions are tightened at the start.
+- **Why it is secure now:** a key that was open may have been copied, so the person learns of it (SC-12). A log holds no key, so its rights are repaired (AC-6). Both rules live in `key_file.rs`, on Unix with mode bits and on Windows with the access list.
+- **Residual risk:** an administrator can read every file. On a file system without rights the check sees what the system reports.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md). Windows: compiled, not run yet.
+
+## 2026-12-26 — Chats go to another computer over HTTPS, unless the person asks for plain HTTP by name
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-319, CWE-601, CWE-918; NIST SP 800-53 SC-8, SC-7
+- **Severity:** own estimate, not an official score: CVSS 3.1 7.4 (AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N), only with `NEXUS_ALLOW_REMOTE_OLLAMA=1` and an address that begins with `http:`. The default allows this computer only. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-proxy/src/{engine_registry.rs,server.rs,main.rs}`, `docker-compose.yml`
+- **What changed:** the switch spoke of HTTPS hosts and accepted plain HTTP. It now means HTTPS, and plain HTTP to another computer needs the value `plain-http`. An unknown value allows nothing. Redirects of a model server are not followed. Ollama, the runtime and every registered engine go through one rule.
+- **Why it is secure now:** questions, answers and an engine's token do not cross a network in the clear without a word that says so (SC-8), and a server at an allowed address cannot send a chat on to a third computer (CWE-601).
+- **Residual risk:** with `plain-http` everyone on the way can read and change the chats. The compose file sets it for its private network between two containers.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+
+## 2026-12-26 — Agent key safe: the rules of a key are sealed with the key
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345, CWE-353, CWE-732; NIST SP 800-53 SI-7, AC-3
+- **Severity:** own estimate, not an official score: CVSS 3.1 5.0 (AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N). No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-embodb/src/{vault.rs,bin/nexus_embodb.rs}`
+- **What changed:** the secret was encrypted, and its rules (allowed targets, ask first, uses per day) stood beside it without protection. A program that could write the file, but not read the key, could widen what an agent may use. The rules and the name are now part of what the encryption authenticates, so a changed rule makes the secret unreadable (`crypto`).
+- **Why it is secure now:** AES-256-GCM checks the rules on every use, before the secret leaves the store (SI-7). Rows of older versions carry no such seal and are refused until the person states their rules once with `vault-rules`.
+- **Residual risk:** the log of uses is not sealed, so a program that can write the file can set the count of uses per day back. A whole older copy of the file can be put back. Who can read the key file can do everything.
+- **Verification:** [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md): each rule, the name and a swapped row are tried.
+
+## 2026-12-26 — The search names every site it asks, and the diagnostic report leaves values out
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-359, CWE-200, CWE-532, CWE-598; NIST SP 800-53 SI-11
+- **Severity:** not scored; both need an action of the person.
+- **Affected:** `claude-ui/src/views/{Settings.tsx,Setup.tsx,Help.tsx}`, `claude-ui/src/components/ModelDiscover.tsx`, `claude-ui/src/lib/hubModels.ts`, `claude-rust/core/src/diagnostics.rs`
+- **What changed:** (1) The text beside "Search model catalogs" named two sites, and Discover sends the words to more. The text now names all of them. (2) In the report that a person can send for help, the start arguments of tool servers were masked by patterns, which cannot know every form of a password. Their values, the path and query of their addresses and the list of registered engines are now left out; the names of the options stay.
+- **Why it is secure now:** the person decides with the full list in front of them. The report keeps only what has a known harmless form.
+- **Residual risk:** service log lines in the report are still masked by patterns; the report is a file on your computer that nothing sends, so read it before you pass it on.
+- **Verification:** [`EVIDENCE_DESKTOP`](../HistoryTest/runs/EVIDENCE_DESKTOP/RUN.md)
+
+## 2026-12-26 — hono 4.13.28 in the web library list
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** CVE-2026-154431, GHSA-fchq-xxfc-3c5m
+- **Severity:** CVSS 3.1 3.7 (AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N), low; EPSS 0.7 % (2026-12-26); not in the CISA KEV catalogue (version 2026.12.23)
+- **Affected:** `package-lock.json`; `hono` 4.13.23, used by the MCP gateway. The fault is in the adapters for AWS Lambda, which NEXUS does not use.
+- **What changed:** `hono` 4.13.23 to 4.13.28 (fixed since 4.13.26)
+- **Why it is secure now:** the version holds the fix, and OSV lists nothing for 4.13.28 (looked up on 2026-12-26).
+- **Verification:** `npm audit --package-lock-only`: 0 vulnerabilities on 2026-12-26; the gateway's tests in [`EVIDENCE_ENGINE`](../HistoryTest/runs/EVIDENCE_ENGINE/RUN.md)
+
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-862, CWE-522, CWE-346, CWE-613, CWE-451; NIST SP 800-53 AC-5, AC-3
