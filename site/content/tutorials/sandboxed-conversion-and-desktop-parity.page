@@ -31,7 +31,8 @@ small real model, and then with a file that has a trap in it.
 It runs only when you ask for it. A PyTorch file that merely lies in your models folder is never opened.
 
 ::::step Get a small PyTorch model
-This model writes children's stories. It has three files, 10 MB together:
+This model writes children's stories. It has three files, 10 MB together. In PowerShell the first line is
+`$U = "https://..."`:
 
 ```sh
 U=https://huggingface.co/Maykeye/TinyLLama-v0/resolve/main
@@ -67,11 +68,13 @@ Invoke-RestMethod http://127.0.0.1:11436/v1/nexus/converter/sandboxed -Method Po
 ```
 
 A **tensor** is a table of numbers. All 83 are now in `workshop/toy/model.safetensors`, a format that holds only numbers.
-The original stays as it is. Look at the word `outcome`: a refused file is reported there. If you use a
+The original stays. Look at the word `outcome`: a refused file is reported there. If you use a
 `NEXUS_MANAGEMENT_TOKEN`, add `-H "Authorization: Bearer <your token>"`.
 ::::
 
 ::::step Ask the model
+On Windows use the lines of [Your first chat request](first-chat.html).
+
 ```sh
 curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
   "model": "toy", "temperature": 0, "max_tokens": 40,
@@ -82,12 +85,12 @@ curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/js
 "content":" \"I'm too dark!\"\nMom smiled and said, \"Yes, you can go to the park. ..."
 ```
 
-Not very sensible, but English. So small a model can do no more.
+English, but not very sensible: the model is tiny.
 ::::
 
 ::::step Try a file with a trap
-Save this in a file named `trap.py` and run it with Python. It makes a file that looks like a PyTorch model. Whoever opens it with Python's own reader starts the
-command inside. The command here is harmless: it writes a file named `it-ran.txt`.
+Save this as `trap.py` and run it with Python. It makes a file that looks like a PyTorch model. Whoever
+opens it with Python's own reader starts the command inside. This command is harmless: it writes a file `it-ran.txt`.
 
 ```python
 import os, pickle, zipfile
@@ -123,8 +126,8 @@ NEXUS Desktop is [built from the source code](../learn/desktop-cogentic-and-safe
 | Ask a long document | `nexus-runtime sweep` | **Chat**, button **Answer from a document** |
 | Run a big model in slices | `nexus-ollama slice-plan`, `slice-run` | **Model Workshop**, step **Big models** |
 | Share with other computers | `nexus-runtime swarm` | **Swarm & Graph** |
-| Convert a PyTorch file | The address of step 2 | No button |
-| Measure the speed of a model | `nexus-runtime bench` | No button |
+| Convert a PyTorch file | The address of step 2 | Not yet |
+| Measure the speed of a model | `nexus-runtime bench` | No button. **Chat** shows the speed of each answer |
 | Find out the licence of a model | `nexus-runtime licence-detect` | No button |
 | Teach a small model with a bigger one | `nexus-runtime distil` | No button |
 
@@ -146,8 +149,8 @@ had failed 16 of 22.
 :::honest What is not covered
 - On Linux the filter is no complete isolation: the helper could still read other files of your account.
 - It reads files made with `torch.save`. Keras, TensorFlow and ONNX files are not converted.
-- A safe format says nothing about the model itself. It can still give bad answers.
-- The PowerShell lines were not run.
+- A safe format does not make the answers right.
+- The PowerShell request ran in PowerShell 7 on Linux only.
 :::
 
 Next: [How NEXUS limits helper programs](../learn/sandbox-and-mcp-security.html), or [which format is good for what](../learn/file-formats.html).

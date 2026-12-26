@@ -79,7 +79,8 @@ small real model, and then with a file that has a trap in it.</p>
 </table></div>
 <p>It runs only when you ask for it. A PyTorch file that merely lies in your models folder is never opened.</p>
 <section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Get a small PyTorch model<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>This model writes children's stories. It has three files, 10 MB together:</p>
+<p>This model writes children's stories. It has three files, 10 MB together. In PowerShell the first line is
+<code>$U = &quot;https://...&quot;</code>:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">U=https://huggingface.co/Maykeye/TinyLLama-v0/resolve/main
 curl -L --create-dirs -o workshop/toy/config.json <span class="hljs-variable">$U</span>/config.json
 curl -L -o workshop/toy/tokenizer.model <span class="hljs-variable">$U</span>/tokenizer.model
@@ -101,19 +102,20 @@ PyTorch file.</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"converter":"bundled","outcome":"completed","result":{"exit_code":0,"input_len":9269994, ...
  "output_len":9251688, ... "stderr_tail":"converted 83 tensors to safetensors"}}</code></pre></div>
 <p>A <strong>tensor</strong> is a table of numbers. All 83 are now in <code>workshop/toy/model.safetensors</code>, a format that holds only numbers.
-The original stays as it is. Look at the word <code>outcome</code>: a refused file is reported there. If you use a
+The original stays. Look at the word <code>outcome</code>: a refused file is reported there. If you use a
 <code>NEXUS_MANAGEMENT_TOKEN</code>, add <code>-H &quot;Authorization: Bearer &lt;your token&gt;&quot;</code>.</p>
 </div></section>
 <section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Ask the model<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>On Windows use the lines of <a href="first-chat.html">Your first chat request</a>.</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;toy&quot;, &quot;temperature&quot;: 0, &quot;max_tokens&quot;: 40,
   &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Once upon a time&quot;}]}&#x27;</span></code></pre></div>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"content":" \"I'm too dark!\"\nMom smiled and said, \"Yes, you can go to the park. ..."</code></pre></div>
-<p>Not very sensible, but English. So small a model can do no more.</p>
+<p>English, but not very sensible: the model is tiny.</p>
 </div></section>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Try a file with a trap<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Save this in a file named <code>trap.py</code> and run it with Python. It makes a file that looks like a PyTorch model. Whoever opens it with Python's own reader starts the
-command inside. The command here is harmless: it writes a file named <code>it-ran.txt</code>.</p>
+<p>Save this as <code>trap.py</code> and run it with Python. It makes a file that looks like a PyTorch model. Whoever
+opens it with Python's own reader starts the command inside. This command is harmless: it writes a file <code>it-ran.txt</code>.</p>
 <div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> os, pickle, zipfile
 
 <span class="hljs-keyword">class</span> <span class="hljs-title class_">Trap</span>:
@@ -173,12 +175,12 @@ file with Python's <code>pickle.loads</code>, the command ran.</p>
 <tr>
 <td>Convert a PyTorch file</td>
 <td>The address of step 2</td>
-<td>No button</td>
+<td>Not yet</td>
 </tr>
 <tr>
 <td>Measure the speed of a model</td>
 <td><code>nexus-runtime bench</code></td>
-<td>No button</td>
+<td>No button. <strong>Chat</strong> shows the speed of each answer</td>
 </tr>
 <tr>
 <td>Find out the licence of a model</td>
@@ -209,8 +211,8 @@ had failed 16 of 22.</p>
 <ul>
 <li>On Linux the filter is no complete isolation: the helper could still read other files of your account.</li>
 <li>It reads files made with <code>torch.save</code>. Keras, TensorFlow and ONNX files are not converted.</li>
-<li>A safe format says nothing about the model itself. It can still give bad answers.</li>
-<li>The PowerShell lines were not run.</li>
+<li>A safe format does not make the answers right.</li>
+<li>The PowerShell request ran in PowerShell 7 on Linux only.</li>
 </ul>
 </div></aside>
 <p>Next: <a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits helper programs</a>, or <a href="../learn/file-formats.html">which format is good for what</a>.</p>

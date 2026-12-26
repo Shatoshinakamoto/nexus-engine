@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (230)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (24)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -420,12 +420,12 @@ reported everything it did.</p>
 <tr>
 <td><code>trusted</code></td>
 <td>machines whose keys you named</td>
-<td>Job record and <a href="../features/lora-data-handover.html">encrypted data hand-over</a> built (LTS-1, LTS-2); training there is LTS-3</td>
+<td>Job record and <a href="../features/lora-data-handover.html">encrypted data hand-over</a>, <a href="../features/lora-training-service.html">provider and requester programs</a> built (LTS-1..4). A training board of a P2P gateway can carry the files (LTS-6)</td>
 </tr>
 <tr>
 <td><code>open</code></td>
 <td>any admitted provider that opted in</td>
-<td>New: same record, public data only</td>
+<td>The same programs, public data only</td>
 </tr>
 </tbody>
 </table></div>
@@ -507,11 +507,13 @@ hide the data from the provider.</li>
 <h3 id="63-a-job-end-to-end">6.3 A job, end to end</h3>
 <ol>
 <li>The requester signs <code>nexus-lora-job-v1</code>: base CID, data digest, size and class, placement, settings, needs, price cap.</li>
-<li>A provider that meets the needs claims it. The requester releases the data to that key only.</li>
+<li>Providers that meet the needs claim it (<code>nexus-lora-claim-v1</code>). The requester picks one of them by the share of earlier jobs
+that ended accepted, then by a rank that every reader can recompute, and releases the data to that key only.</li>
 <li>The provider checks the data digest, trains under its caps, runs the held-out gate and returns a signed <code>.nxu</code> with a
-replay receipt.</li>
-<li>The requester verifies the update against its own base, runs its own held-out check and accepts or rejects. Credits are paid
-on acceptance or after a second provider's replay agrees.</li>
+replay receipt and a signed <code>nexus-lora-result-v1</code>. A job that ends without an adapter gets a signed result too.</li>
+<li>The requester verifies the update against its own base, runs its own held-out check on rows the provider never saw and
+signs <code>nexus-lora-verdict-v1</code>: accepted or rejected. Verdicts are what later choices count. Credits are paid on acceptance
+or after a second provider's replay agrees (LTS-6, LTS-7).</li>
 <li>Publishing is a separate yes. The hub stores the adapter as a <code>lora</code> package with its fit grades and lineage.</li>
 </ol>
 <p>Distillation is the same service with a teacher added, so both share records, claims, checks and credits.</p>
@@ -582,8 +584,9 @@ on acceptance or after a second provider's replay agrees.</li>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Found while checking:</strong> the shared licence table lacks <code>output-naming</code> for Llama 3.3 and Llama 4, although both licences
-have the same naming clause. The pair gate adds it now; DST-13 corrects the table in every repository that mirrors it.</p>
+<p><strong>Found while checking:</strong> the shared licence table lacked <code>output-naming</code> for Llama 3.3 and Llama 4, although both licences
+have the same naming clause (1.b.i). The engine's table has it since 2026-12-26; DST-13 also corrects the mirrors in the
+other repositories.</p>
 <h2 id="8-autonomy">8. Autonomy</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -824,7 +827,7 @@ the self-improving loop, and every step of it can be recomputed from public reco
 <td>P2P</td>
 <td>Go verifier with shared vectors; gateway as optional relay; demand per task class from <code>climb_best.go</code></td>
 <td>4</td>
-<td>partial: the Go verifier <code>VerifyDistilRecord</code> reads the records of this crate (shared vectors, on nexus-p2p-network main since 2026-12-22); relay and demand open</td>
+<td>done 2026-12-26: the Go verifier <code>VerifyDistilRecord</code> reads the records of this crate (shared vectors, 2026-12-22); the training board of the gateway, off by default, passes signed ledger records on, and <code>GET /v1/training/demand</code> says which task classes lack a good model (nexus-p2p-network, <code>docs/features/training-board.md</code>). <code>distil-auto</code> does not read the demand yet</td>
 </tr>
 <tr>
 <td>DST-11</td>
@@ -845,7 +848,7 @@ the self-improving loop, and every step of it can be recomputed from public reco
 <td>all</td>
 <td>Add <code>output-naming</code> to Llama 3.3 and 4 in every mirror of the licence table</td>
 <td>2</td>
-<td>open</td>
+<td>done 2026-12-26: engine table (both licence texts read again) and the mirrors in nexus-p2p-network and master-service</td>
 </tr>
 <tr>
 <td>DST-14</td>
@@ -873,21 +876,21 @@ the self-improving loop, and every step of it can be recomputed from public reco
 <td>engine</td>
 <td>Encrypted data hand-over to one provider key, deletion after the job</td>
 <td>1</td>
-<td>done 2026-12-22: <code>nexus-distil data-key</code>, <code>data-seal</code>, <code>data-open</code>, <code>data-wipe</code> (<a href="../features/lora-data-handover.html">feature page</a>). Follow-ups, not blocking LTS-3: an outside review of the package format before the open network carries data that matters; a P-256 suite with the FIPS build of the library; the file and permission rules checked once on Windows (LTS-PC-1)</td>
+<td>done 2026-12-22: <code>nexus-distil data-key</code>, <code>data-seal</code>, <code>data-open</code>, <code>data-wipe</code> (<a href="../features/lora-data-handover.html">feature page</a>). Follow-ups, not blocking LTS-3: an outside review of the package format before the open network carries data that matters; a P-256 suite with the FIPS build of the library; the file and permission rules on Windows were checked on 2026-12-26 (LTS-PC-1, passed)</td>
 </tr>
 <tr>
 <td>LTS-3</td>
 <td>engine</td>
 <td>Provider mode: switch, caps, claim, train, return <code>.nxu</code> and receipt</td>
-<td>1, 2, SWM</td>
-<td>open</td>
+<td>1, 2</td>
+<td>done 2026-12-26: <code>nexus-runtime lora-provider</code>, off by default (<a href="../features/lora-training-service.html">feature page</a>). It works on folders; the network transport is LTS-6. Not offered yet: graphics cards, jobs with a teacher</td>
 </tr>
 <tr>
 <td>LTS-4</td>
 <td>engine</td>
 <td>Requester side: verify, own held-out check, accept or reject</td>
 <td>3</td>
-<td>open</td>
+<td>done 2026-12-26: <code>nexus-distil claims</code> and <code>release</code> choose the provider by accepted earlier work and, when asked, by a proven benchmark score on its own hardware; <code>nexus-runtime lora-accept</code> measures and signs the verdict</td>
 </tr>
 <tr>
 <td>LTS-5</td>
@@ -898,10 +901,10 @@ the self-improving loop, and every step of it can be recomputed from public reco
 </tr>
 <tr>
 <td>LTS-6</td>
-<td>P2P</td>
+<td>both</td>
 <td>Provider advert, optional relay, credits on acceptance</td>
 <td>3</td>
-<td>open</td>
+<td>done 2026-12-26: the engine writes the signed offer <code>nexus-lora-offer-v1</code> (<a href="../files/distil-record-formats.html">format</a>); the board on the gateway (off by default), credits on acceptance and <code>p2pai train</code> are in nexus-p2p-network (<code>docs/features/training-board.md</code>)</td>
 </tr>
 <tr>
 <td>LTS-7</td>
@@ -989,7 +992,11 @@ weight matrix 1.3 %; 13 of 20 answers right after and 12 before (3 gained, 2 los
 the project file <code>pc-pass/distillation-long-lesson-pc-steps.md</code>; the coordinator schedules the run.</p>
 <p>PC check LTS-PC-1 (minutes, CPU only): <code>cargo test --locked -p nexus-distil</code> on the owner's Windows PC. The cloud cannot show
 that the owner-only key and data files, the rename of the part file and the refused links of the data hand-over (LTS-2) work
-the same way on Windows.</p>
+the same way on Windows. Done 2026-12-26: 74 passed, 0 failed (<code>HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447</code>).</p>
+<p>First real run of the LoRA service (2026-12-26, <a href="../features/lora-training-service.html#8-measured">results</a>): a small model, 160
+rows, 40 steps on 4 processor cores. The provider trained 5 minutes; the requester's own check on rows the provider never saw
+took 8 minutes and showed the loss 29 % lower and the answers unchanged within chance (15 of 24 before, 13 after). The
+refusals held. An accuracy gain is not shown by this run either.</p>
 <p>Other PC checks later: the benchmark before and after (DST-8); 1.5B to 7B teachers on the owner's Windows PC; a two-machine
 LoRA job; GPU runs under the display rule.</p>
 <h2 id="14-known-limits">14. Known limits</h2>

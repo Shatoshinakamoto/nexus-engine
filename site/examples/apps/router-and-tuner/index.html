@@ -59,15 +59,15 @@
           <input id="runtimeBase" type="url" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false">
         </label>
         <label class="field">
-          <span>Runtime management Bearer token (optional, memory-only)</span>
+          <span>Management token of proxy and runtime (optional, memory-only)</span>
           <input id="mgmtToken" type="password" placeholder="NEXUS_MANAGEMENT_TOKEN" autocomplete="off" spellcheck="false">
         </label>
       </div>
 
       <p class="hint">
-        Read-only routes (<code>GET /nexus/tools/route</code>, <code>GET /v1/nexus/runtime/config</code>) answer on loopback
-        without a token. Management POST routes (<code>/v1/nexus/speculative/preview</code>, <code>/v1/nexus/tune-for-device</code>)
-        send the Bearer header when filled. The token is kept strictly in page memory and is never saved to storage or printed.
+        Leave the token empty unless you started proxy or runtime with <code>NEXUS_MANAGEMENT_TOKEN</code>. Then the tool
+        search, the replay preview and the device advice need it, and the page sends it to these two addresses only. The token is
+        kept strictly in page memory and is never saved to storage or printed.
       </p>
 
       <div id="connStatus" class="status" role="status" aria-live="polite">Ready. Click "Check services &amp; load config" to probe both local services.</div>

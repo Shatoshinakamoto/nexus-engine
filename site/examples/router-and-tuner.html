@@ -82,15 +82,18 @@ own computer.</p>
 <h2 id="how-to-start-it">How to start it</h2>
 <ol>
 <li>Start the runtime: <a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a>.</li>
-<li>In a second terminal, start the proxy: <code>./bin/nexus-proxy</code>. It listens on port 11435.</li>
-<li>Without a tool gateway the list of tools stays empty. The gateway is off by default and only in the source code:
-<a href="../tutorials/mcp-airlock-and-sandbox.html">steps 1 and 2 here</a> start it together with a proxy.</li>
+<li>Start the tool gateway and the proxy: <a href="../tutorials/mcp-airlock-and-sandbox.html">steps 1 and 2 here</a>. The gateway is
+off by default and only in the source code. Without it the list of tools stays empty. Those steps allow two tools.
+For the four of our table, add <code>files:search_files</code> and <code>files:list_directory</code> to <code>NEXUS_MCP_ALLOWED_TOOLS</code> and, as
+<code>readonly</code>, to <code>NEXUS_MCP_TOOL_POLICIES</code>.</li>
 <li>Serve the page (on Windows, <code>py</code> in place of <code>python3</code>):</li>
 </ol>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/router-and-tuner
 python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
-<ol start="5">
+<ol start="4">
 <li>Open <code>http://127.0.0.1:8080/</code> and press <strong>Check services &amp; load config</strong>.</li>
+<li>A <strong>Preset</strong> button only fills in the fields. Then press <strong>Route query</strong>, <strong>Run replay preview</strong> or
+<strong>Run roofline preflight</strong>.</li>
 </ol>
 <h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
 <h3 id="tool-search">Tool search</h3>
@@ -129,7 +132,7 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1<
 </tr>
 </tbody>
 </table></div>
-<p>So <code>confident</code> means &quot;shares enough words&quot;, not &quot;is the right tool&quot;. The score is half word matches, about a third
+<p>So <code>confident</code> means &quot;shares words&quot;. One can be enough, so it is no proof. The score is half word matches, about a third
 similar letters and word pieces, and a small bonus for keywords. Below 0.15 the page says <code>low</code>.</p>
 <h3 id="guessed-words">Guessed words</h3>
 <p>A <strong>token</strong> is a piece of a word, here written as a number. The rule: if the last four tokens appeared before, guess that
@@ -157,15 +160,15 @@ the same tokens follow again.</p>
 </table></div>
 <p>It helps only when an answer repeats the question or a document. The same request without the page:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/speculative/preview -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
-  &quot;prompt_token_ids&quot;: [10, 20, 30, 40, 50, 60, 70, 80, 10, 20, 30, 40],
-  &quot;continuation_token_ids&quot;: [50, 60, 70, 80, 999], &quot;ngram_n&quot;: 4, &quot;draft_m&quot;: 4}&#x27;</span></code></pre></div>
+  &quot;prompt_token_ids&quot;: [10,20,30,40,50,60,70,80,10,20,30,40],
+  &quot;continuation_token_ids&quot;: [50,60,70,80,999], &quot;ngram_n&quot;: 4, &quot;draft_m&quot;: 4}&#x27;</span></code></pre></div>
 <div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/speculative/preview&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;prompt_token_ids\&quot;: [10, 20, 30, 40, 50, 60, 70, 80, 10, 20, 30, 40],\n  \&quot;continuation_token_ids\&quot;: [50, 60, 70, 80, 999],\n  \&quot;ngram_n\&quot;: 4,\n  \&quot;draft_m\&quot;: 4\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/speculative/preview" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">management token</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
   "prompt_token_ids": [10, 20, 30, 40, 50, 60, 70, 80, 10, 20, 30, 40],
   "continuation_token_ids": [50, 60, 70, 80, 999],
   "ngram_n": 4,
   "draft_m": 4
 }</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>It answered <code>&quot;proposed&quot;:4</code>, <code>&quot;matched&quot;:4</code>. <a href="../learn/serving-engine-kv-batching-speculative.html">What real guessing gained</a>.</p>
+<p>Answer: <code>&quot;proposed&quot;:4</code>, <code>&quot;matched&quot;:4</code>. <a href="../learn/serving-engine-kv-batching-speculative.html">What real guessing gained</a>.</p>
 <h3 id="device-advice">Device advice</h3>
 <p>On a cloud computer with 4 processor cores and 16 GB of memory:</p>
 <div class="table-wrap"><table>
@@ -193,9 +196,9 @@ the same tokens follow again.</p>
 still <code>mamba_hybrid</code>, which suits only models built that way.</p>
 <h2 id="how-it-works">How it works</h2>
 <ul>
-<li>The tool search asks the proxy: <code>GET /nexus/tools/route</code>. The other parts ask the runtime.</li>
+<li>The tool search asks the proxy: <code>GET /nexus/tools/route</code>.</li>
 <li>The device advice sends <code>&quot;apply&quot;: false</code>, so it changes nothing.</li>
-<li>If your runtime uses a <code>NEXUS_MANAGEMENT_TOKEN</code>, type it into the token field. It stays in the memory of the page (CWE-312).</li>
+<li>If proxy or runtime use a <code>NEXUS_MANAGEMENT_TOKEN</code>, type it into the token field. It stays in the memory of the page (CWE-312).</li>
 <li>Both addresses must be on your own computer (CWE-918). Answers are shown as plain text (CWE-79).</li>
 </ul>
 <h2 id="the-source">The source</h2>
@@ -260,15 +263,15 @@ still <code>mamba_hybrid</code>, which suits only models built that way.</p>
           <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;runtimeBase&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;url&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
         <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
         <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
-          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Runtime management Bearer token (optional, memory-only)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Management token of proxy and runtime (optional, memory-only)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
           <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;mgmtToken&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;password&quot;</span> <span class="hljs-attr">placeholder</span>=<span class="hljs-string">&quot;NEXUS_MANAGEMENT_TOKEN&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
         <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
       <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
 
       <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;hint&quot;</span>&gt;</span>
-        Read-only routes (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>GET /nexus/tools/route<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>, <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>GET /v1/nexus/runtime/config<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>) answer on loopback
-        without a token. Management POST routes (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>/v1/nexus/speculative/preview<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>, <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>/v1/nexus/tune-for-device<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>)
-        send the Bearer header when filled. The token is kept strictly in page memory and is never saved to storage or printed.
+        Leave the token empty unless you started proxy or runtime with <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>NEXUS_MANAGEMENT_TOKEN<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>. Then the tool
+        search, the replay preview and the device advice need it, and the page sends it to these two addresses only. The token is
+        kept strictly in page memory and is never saved to storage or printed.
       <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
 
       <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span>Ready. Click &quot;Check services <span class="hljs-symbol">&amp;amp;</span> load config&quot; to probe both local services.<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
@@ -741,16 +744,25 @@ still <code>mamba_hybrid</code>, which suits only models built that way.</p>
 }
 
 <span class="hljs-comment">/**
- * Builds JSON request headers for runtime management POST routes.
- * Security: reads the Bearer token transiently from page memory only; never stored (CWE-312).
+ * Builds the Authorization header from the token field, or no header when the field is empty.
+ * A proxy or runtime that was started with NEXUS_MANAGEMENT_TOKEN answers 401 without it: the proxy on every route
+ * but the model calls, so also on the two read-only tool routes of this page (docs/features/local-request-gate.md).
+ * SECURITY: the token is read from page memory for this one request and never stored or printed (CWE-312). Every caller
+ * sends it only to an address that checkedBase() accepted, so it cannot leave this computer (CWE-918, CWE-522).
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Record&lt;string, string&gt;</span>} the header, or an empty object
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">tokenHeaders</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> token = $(<span class="hljs-string">&#x27;mgmtToken&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
+  <span class="hljs-keyword">return</span> token ? { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${token}</span>`</span> } : {};
+}
+
+<span class="hljs-comment">/**
+ * Builds the request headers for the runtime&#x27;s POST routes: a JSON body, and the token when one was typed in.
+ * SECURITY: see tokenHeaders().
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Record&lt;string, string&gt;</span>} the headers
  */</span>
 <span class="hljs-keyword">function</span> <span class="hljs-title function_">runtimeMgmtHeaders</span>(<span class="hljs-params"></span>) {
-  <span class="hljs-keyword">const</span> headers = { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> };
-  <span class="hljs-keyword">const</span> token = $(<span class="hljs-string">&#x27;mgmtToken&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
-  <span class="hljs-keyword">if</span> (token) {
-    headers.<span class="hljs-property">Authorization</span> = <span class="hljs-string">`Bearer <span class="hljs-subst">${token}</span>`</span>;
-  }
-  <span class="hljs-keyword">return</span> headers;
+  <span class="hljs-keyword">return</span> { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span>, ...<span class="hljs-title function_">tokenHeaders</span>() };
 }
 
 <span class="hljs-comment">/* ---------------------------------------------------------- Panel 1 &amp; 5: Health &amp; Runtime Config */</span>
@@ -936,7 +948,7 @@ still <code>mamba_hybrid</code>, which suits only models built that way.</p>
   $(<span class="hljs-string">&#x27;runRouteBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
   <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Routing &quot;<span class="hljs-subst">${query}</span>&quot; (top_k=<span class="hljs-subst">${topK}</span>) via nexus-proxy…`</span>);
   <span class="hljs-keyword">try</span> {
-    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(url);
+    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(url, { <span class="hljs-attr">headers</span>: <span class="hljs-title function_">tokenHeaders</span>() });
     <span class="hljs-title function_">renderRouteResults</span>(data);
     <span class="hljs-keyword">const</span> count = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">results</span>) ? data.<span class="hljs-property">results</span>.<span class="hljs-property">length</span> : <span class="hljs-number">0</span>;
     <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Routed in <span class="hljs-subst">${ms}</span> ms · <span class="hljs-subst">${count}</span> ToolCard match(es) returned.`</span>, count ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;warn&#x27;</span>);
@@ -962,7 +974,7 @@ still <code>mamba_hybrid</code>, which suits only models built that way.</p>
   $(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
   <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">&#x27;Fetching GET /nexus/tools from nexus-proxy…&#x27;</span>);
   <span class="hljs-keyword">try</span> {
-    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/nexus/tools`</span>);
+    <span class="hljs-keyword">const</span> { data, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">requestJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/nexus/tools`</span>, { <span class="hljs-attr">headers</span>: <span class="hljs-title function_">tokenHeaders</span>() });
     <span class="hljs-title function_">renderToolCatalog</span>(data);
     <span class="hljs-keyword">const</span> count = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data) ? data.<span class="hljs-property">length</span> : (<span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(data?.<span class="hljs-property">tools</span>) ? data.<span class="hljs-property">tools</span>.<span class="hljs-property">length</span> : <span class="hljs-number">0</span>);
     <span class="hljs-title function_">setStatus</span>(statusEl, <span class="hljs-string">`Loaded <span class="hljs-subst">${count}</span> registered ToolCard(s) in <span class="hljs-subst">${ms}</span> ms.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
@@ -1217,12 +1229,13 @@ $(<span class="hljs-string">&#x27;presetTune70bBtn&#x27;</span>).<span class="hl
 
 $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, inspectRuntimeConfig);
 
-<span class="hljs-comment">// SECURITY: Both nexus-proxy and nexus-runtime only allow CORS from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
+<span class="hljs-comment">// The CORS headers of runtime and proxy allow only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any</span>
+<span class="hljs-comment">// other origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.</span>
 <span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
 <span class="hljs-keyword">if</span> (!servedLocally) {
   <span class="hljs-title function_">setStatus</span>(
     $(<span class="hljs-string">&#x27;connStatus&#x27;</span>),
-    <span class="hljs-string">&#x27;This copy is not served from localhost/127.0.0.1 over HTTP, so local NEXUS CORS checks will block requests. Serve this folder locally (e.g., python3 -m http.server 8080 --bind 127.0.0.1) and open http://127.0.0.1:8080/.&#x27;</span>,
+    <span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the browser will not show it the answers of runtime and proxy. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>,
     <span class="hljs-string">&#x27;bad&#x27;</span>,
   );
 } <span class="hljs-keyword">else</span> {
@@ -1230,9 +1243,8 @@ $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hl
 }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/router-and-tuner/app.js"><code>site/examples/apps/router-and-tuner/app.js</code></a>, read at build time.</p>
 <aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">
 <ul>
-<li>It does not make an answer faster.</li>
 <li>The tool search was tried with four tools only.</li>
-<li>The upper limits come from typical memory and disk speeds, not from a test.</li>
+<li>Some settings that it shows, such as <code>threads</code>, are stored but not used: <a href="../learn/configuration-master-guide.html">which ones count</a>.</li>
 </ul>
 </div></aside>
 <p>Next: <a href="../learn/tool-calls.html">How models call tools</a>, or <a href="runtime-inspector.html">Look at your running runtime</a>.</p>

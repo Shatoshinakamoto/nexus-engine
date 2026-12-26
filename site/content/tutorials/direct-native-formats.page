@@ -29,7 +29,7 @@ broken file. Your files are only read, never changed.
 |---|---|---|
 | Opening these files directly | On | Off: `NEXUS_DIRECT_LOAD=0` |
 | Listing models of Ollama and LM Studio | On | Off: `"ollama": false`, `"lmstudio": false` (step 6) |
-| Limit for the memory of rewritten numbers | None | `max_transcoded_mb` (step 6) |
+| Your own limit for the memory of rewritten numbers | None | `max_transcoded_mb` (step 6) |
 
 ::::step Start the runtime and look at the list
 :::tabs
@@ -43,7 +43,8 @@ broken file. Your files are only read, never changed.
 ```
 :::
 
-In a second terminal window, ask which files it can open directly. On Windows write `curl.exe`:
+In a second terminal window, ask which files it can open directly. On Windows write `curl.exe`. If you use a
+`NEXUS_MANAGEMENT_TOKEN`, add `-H "Authorization: Bearer <your token>"` here and in step 6:
 
 ```sh
 curl http://127.0.0.1:11436/v1/nexus/direct-load/models
@@ -122,8 +123,8 @@ Look at the first window. One line for each model:
 ```
 
 A **tensor** is one table of numbers. "In place" means that the program computes with it straight from the file.
-"Transcoded" means that it rewrote the table in memory into a form it can compute with. That costs memory and time at each
-start, but nothing on the disk. The Ollama file holds only numbers that the engine uses as they are.
+"Transcoded" means that it rewrote the table in memory into a form it can compute with. That costs memory and time
+whenever the model is loaded, but nothing on the disk. The Ollama file holds only numbers that the engine uses as they are.
 [More about that](../learn/direct-loading.html), with measured sizes and times.
 ::::
 
@@ -149,7 +150,8 @@ it again and ask the Qwen model. 100 MiB are not enough for it:
   cannot run in place (limit 100 MiB); convert it to .nxm or raise the limit","type":"model_format_error"}}
 ```
 
-To take the limit away, send `{}` instead.
+**Now take the limit away**, or Qwen will not start on the next pages either: send the request again with `{}` in place of
+`{"max_transcoded_mb": 100}`. This works at once.
 ::::
 
 ::::step See what is refused
@@ -173,6 +175,8 @@ PyTorch files need [the locked-down converter](sandboxed-conversion-and-desktop-
 
 ## One question without a server
 
+On Windows write `.\bin\nexus-runtime.exe` and `$HOME\models` at the start:
+
 ```sh
 ./bin/nexus-runtime run ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --chat --prompt "What is the capital of France?"
 ```
@@ -182,10 +186,11 @@ PyTorch files need [the locked-down converter](sandboxed-conversion-and-desktop-
 :::honest What does not work, and what was not tried
 - **Not every model runs.** [These lists](../learn/direct-loading.html) show which kinds are known. A safetensors folder
   must hold a plain Llama-style, expert or Mamba model.
-- **Damage can stay unnoticed.** A GGUF file has no fingerprint, so only a size that does not fit is seen.
+- **Damage can stay unnoticed.** Normally only a size that does not fit is seen. The program can also compare
+  fingerprints, but [that is off](../learn/direct-loading.html).
 - **Large files.** Rewriting is repeated at every load. A [converted copy](../learn/file-formats.html) starts faster.
 - Our Ollama and LM Studio folders held real files from the internet, but the two programs were not installed.
-- The PowerShell lines were not run.
+- The PowerShell requests ran in PowerShell 7 on Linux, not on Windows.
 :::
 
 Next: [ask about a long document](sweep-long-documents.html), or [convert and pack a model](dbrt-and-embodied-databases.html).

@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (230)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (24)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -214,10 +214,10 @@ its author's claim. The status words of <a href="../qa/real-run/readme.html">rea
 <tr>
 <td><a href="autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and LoRA service</a> (<code>DST-0</code>..<code>DST-15</code>, <code>LTS-1</code>..<code>LTS-9</code>)</td>
 <td>25</td>
-<td>10</td>
-<td>2</td>
-<td>13</td>
-<td>2026-12-22: <code>crates/nexus-distil</code> (proof per skill, licence gate, signed ledger, LoRA job record), <code>nexus-runtime distil</code> and <code>distil-auto</code>; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, <code>nexus-distil answer-rows</code>, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 steps at learning rate 0.00005 judged on 1,000 held-out questions, all fixed beforehand; a 300-step pilot was kept and used a quarter of the adapter size cap); Go record reader with the same rule on nexus-p2p-network main; LTS-2 done 2026-12-22: training data <a href="../features/lora-data-handover.html">sealed for one provider key</a> (gate <a href="../commands/lts-handover-real.html"><code>lts_handover_real.sh</code></a>)</td>
+<td>15</td>
+<td>1</td>
+<td>9</td>
+<td>2026-12-22: <code>crates/nexus-distil</code> (proof per skill, licence gate, signed ledger, LoRA job record), <code>nexus-runtime distil</code> and <code>distil-auto</code>; DST-7 partial (server idle gate, job route and desktop card open); records without a gateway (DST-9) open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, <code>nexus-distil answer-rows</code>, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 steps at learning rate 0.00005 judged on 1,000 held-out questions, all fixed beforehand; a 300-step pilot was kept and used a quarter of the adapter size cap); Go record reader with the same rule on nexus-p2p-network main; LTS-2 done 2026-12-22: training data <a href="../features/lora-data-handover.html">sealed for one provider key</a> (gate <a href="../commands/lts-handover-real.html"><code>lts_handover_real.sh</code></a>); LTS-3 and LTS-4 done 2026-12-26: <a href="../features/lora-training-service.html">LoRA training on another machine</a>, provider off by default, provider chosen by accepted earlier work and proven scores, requester measures on unseen rows (gate <a href="../commands/lts-service-real.html"><code>lts_service_real.sh</code></a>); DST-10, DST-13 and LTS-6 done 2026-12-26: training board on the P2P gateway (off by default; passes on signed records and sealed data, books credits when an adapter is accepted) with <code>p2pai train</code>, and the naming rule of the Llama 3.3 and 4 licences in every copy of the licence table</td>
 </tr>
 <tr>
 <td><a href="sheprd-concepts-plan.html">Sheprd concepts</a> (<code>SHP-1</code>..<code>SHP-25</code>, <code>SHP-N1</code>..<code>SHP-N15</code>)</td>
@@ -565,6 +565,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys (opt-in, <code>RTM-8</code> / <code>AR-21</code>)</a></li>
 <li><a href="../features/local-diagnostics.html">Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)</a></li>
 <li><a href="../features/local-only-http.html">Local-only HTTP: one shared client for servers on this computer, with no proxy and no redirect</a>; its check <a href="../commands/check-local-http.html"><code>check_local_http.py</code></a> and the <a href="../files/local-http-reviewed.html">reviewed list</a></li>
+<li><a href="../features/local-request-gate.html">Who may call the local services: one check in front of every route of proxy, runtime and router9</a></li>
 <li><a href="../features/model-load-singleflight.html">Model-load singleflight (<code>AR-01</code>)</a></li>
 <li><a href="../features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)</a></li>
 <li><a href="../features/native-lfm2.html">Native LFM2: gated short convolutions (NRT-3)</a></li>
@@ -692,6 +693,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../commands/nexus-gpu-bench.html"><code>nexus-gpu-bench</code>: list GPUs per backend and compare backends</a></li>
 <li><a href="../files/site-publication-rules.html">Site publication rules (<code>site/tools/lib/docs.mjs</code>, <code>site/.vercelignore</code>, <code>site/vercel.json</code>)</a></li>
 <li><a href="../security/gpu-safety-rules.html">GPU safety rules (standing, for all GPU code)</a></li>
+<li><a href="../security/runtime-flags-settings-inventory.html">Runtime flags and settings parity inventory (<code>CCR-2</code>)</a></li>
 <li><a href="../features/gpu-backends.html">Selectable GPU backends: wgpu default, CubeCL wgpu / CUDA / ROCm HIP (<code>MDC-19</code>)</a></li>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261201-rubiks-cube-benchmarks.md" rel="noopener noreferrer" class="src-link">Rubik's Cube runtime benchmarks (RCR-14), 2026-12-01</a></li>
 <li><a href="../commands/nexus-develop.html">Command reference: <code>nexus-develop</code> (Develop board and MCP server)</a></li>
@@ -776,6 +778,8 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../commands/distil-auto.html"><code>nexus-runtime distil-auto</code>: choose the pair by proof and run (DST)</a></li>
 <li><a href="../commands/dst-rows-gsm8k.html"><code>scripts/real/dst_rows_gsm8k.py</code>: rows for real distillation runs, the same bytes on every machine (DST)</a></li>
 <li><a href="../commands/dst-long-lesson.html"><code>scripts/real/dst_long_lesson.py</code>: one long lesson judged by a rule fixed beforehand (DST-14)</a></li>
+<li><a href="../commands/lora-provider.html"><code>nexus-runtime lora-provider</code>: train LoRA adapters for others (LTS-3)</a></li>
+<li><a href="../commands/lora-accept.html"><code>nexus-runtime lora-accept</code>: check a returned adapter and sign the verdict (LTS-4)</a></li>
 <li><a href="../commands/nexus-a2a.html"><code>nexus a2a</code>: A2A 1.0 client</a></li>
 <li><a href="../commands/decide.html"><code>nexus-runtime decide</code></a></li>
 <li><a href="../commands/stage.html"><code>nexus-runtime stage</code> (worker, head, print-public-key)</a></li>
@@ -797,6 +801,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../configuration/claude-desktop-json.html"><code>claude-desktop.json</code>: NEXUS Desktop (redesign) settings</a></li>
 <li><a href="../configuration/growth-limits.html"><code>growth-limits.json</code>: growth caps policy</a></li>
 <li><a href="../configuration/passive-training.html"><code>passive-training.json</code>: passive training policy</a></li>
+<li><a href="../configuration/lora-provider-json.html">LoRA provider file: for whom this machine trains, and its limits (LTS-3)</a></li>
 <li><a href="../configuration/claude-desktop-workflow.html"><code>.github/workflows/claude-desktop.yml</code> - installer builds of the redesigned NEXUS Desktop</a></li>
 <li><a href="../configuration/claude-rust-tauri-conf.html"><code>tauri.conf.json</code>: claude-rust window and security settings</a></li>
 <li><a href="../configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li>

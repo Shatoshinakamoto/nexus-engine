@@ -46,15 +46,14 @@
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>A small model cannot take in a whole book at once. So the program cuts the book into pieces, shows the model the most
-promising one and asks: &quot;Is the answer here? Then copy the sentence that shows it.&quot; This is called a <strong>sweep</strong>. It is like
-using the index of a book instead of reading from page one. At the end you have asked a book two questions, seen the proof
-and the cost, and caught the model in a mistake.</p>
+promising one and asks: &quot;Is the answer here? Then copy the sentence that shows it.&quot; This is a <strong>sweep</strong>. It is like using the
+index of a book. You will also catch the model in a mistake.</p>
 </div></aside>
 <h2 id="what-you-need">What you need</h2>
 <ul>
 <li>The runtime in a folder <code>bin</code>, from <a href="run-the-runtime.html">Start the NEXUS runtime</a>.</li>
-<li>1.2 GB of disk space and about 3 GB of free memory for a larger model. The one from that page is too weak.</li>
-<li>Patience: without a graphics card one answer can take minutes.</li>
+<li>1.2 GB of disk space and about 3 GB of free memory for a larger model than on that page.</li>
+<li>Patience: one answer can take minutes.</li>
 </ul>
 <div class="table-wrap"><table>
 <thead>
@@ -116,15 +115,15 @@ curl -L --create-dirs -o ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf https://hugg
 <tbody>
 <tr>
 <td><code>evidence</code></td>
-<td>The sentence that the model copied. The program found it in the piece named by <code>slice_id</code></td>
+<td>The copied sentence. The program found it in the piece <code>slice_id</code></td>
 </tr>
 <tr>
 <td><code>slices_visited</code>, <code>slices_total</code></td>
-<td>One of 115 pieces was read.</td>
+<td>One of 115 pieces was read</td>
 </tr>
 <tr>
 <td><code>prompt_tokens_total</code></td>
-<td>The cost: the model read 533 tokens, which are pieces of words</td>
+<td>The cost: 533 tokens (pieces of words) went into the model</td>
 </tr>
 <tr>
 <td><code>unverified_candidate</code></td>
@@ -136,14 +135,14 @@ curl -L --create-dirs -o ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf https://hugg
 </tr>
 </tbody>
 </table></div>
-<p>One piece was enough because those that share rare words with your question come first.</p>
+<p>One piece was enough: those that share rare words with your question come first.</p>
 </div></section>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Catch a wrong answer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Now ask with the same command: <code>--question &quot;What is the name of Alice's cat?&quot;</code>. We got this:</p>
+<p>Ask in the same way: <code>--question &quot;What is the name of Alice's cat?&quot;</code>. We got this:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"evidence": "The Cat only grinned when it saw Alice. It looked good-natured, she thought: ...",
 "text": "Cheshire Puss", ... "status": "answered"</code></pre></div>
 <p>The sentence is in the book, so the check passed. But it is the wrong cat. With <code>--confirm</code>, a second look at the same
-piece, the answer stayed wrong and the cost doubled. Two pieces at once helped:</p>
+piece, the answer stayed wrong and the cost doubled. Two pieces at once helped (on Windows, in one line as in step 2):</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime sweep --model ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --file alice.txt \
   --question <span class="hljs-string">&quot;What is the name of Alice&#x27;s cat?&quot;</span> --mode incremental --slices-per-cycle 2</code></pre></div>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"evidence": "... ‘Dinah’ll miss me very much to-night, I should think!’ (Dinah was the cat.) ...",
@@ -162,54 +161,55 @@ piece, the answer stayed wrong and the cost doubled. Two pieces at once helped:<
 <tbody>
 <tr>
 <td><code>until-answered</code> (default)</td>
-<td>Until an answer is accepted</td>
+<td>Until an answer is accepted, 32 steps at most</td>
 <td>One fact</td>
 </tr>
 <tr>
 <td><code>incremental</code></td>
-<td>One step, then it stops</td>
+<td>One step</td>
 <td>Deciding after each step</td>
 </tr>
 <tr>
 <td><code>cycles</code></td>
-<td>As many steps as you set with <code>--cycles</code></td>
+<td>The steps you set with <code>--cycles</code></td>
 <td>A fixed cost</td>
 </tr>
 <tr>
 <td><code>full</code></td>
-<td>Everything, then the most frequent answer</td>
-<td>When nothing may be skipped</td>
+<td>Everything, 256 steps at most. The most frequent accepted answer wins</td>
+<td>Skipping nothing</td>
 </tr>
 </tbody>
 </table></div>
-<p><code>incremental</code> can save where it stopped. Here it reads the book from the beginning, four pieces for each step:</p>
+<p><code>incremental</code> can save where it stopped. Here it reads from page one, four pieces for each step:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime sweep --model ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --file alice.txt \
-  --question <span class="hljs-string">&quot;Which words were printed on the paper label of the little bottle?&quot;</span> \
+  --question <span class="hljs-string">&quot;What lay on the little table made of solid glass?&quot;</span> \
   --mode incremental --order sequential --state-out one.json</code></pre></div>
-<p>The status is <code>in_progress</code>. Repeat the command with <code>--state one.json --state-out two.json</code> at the end, and it goes on with the
-next four pieces: XXRESULT. The question and the book must be the same as before, and <code>--state-out</code> needs a new file name.</p>
+<p>The status is <code>in_progress</code>. End the same command with <code>--state one.json --state-out two.json</code>, and it goes on with the next
+four pieces. Each <code>--state-out</code> needs a new file name.</p>
+<p>We got an <code>unverified_candidate</code> each time: &quot;The cat Dinah's saucer of milk.&quot;, then &quot;A tiny golden key lay on ...&quot;. The
+second is right, but the model copied no sentence. So nothing was accepted.</p>
 </div></section>
 <section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Ask through the server<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Start the runtime with <code>./bin/nexus-runtime serve --models-dir ~/models</code>. In a second terminal:</p>
+<p>Start the runtime with <code>./bin/nexus-runtime serve --models-dir ~/models</code>. In a second terminal (on Windows as in
+<a href="first-chat.html">Your first chat request</a>):</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sweep/run -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;qwen2.5-1.5b-instruct-q4_k_m&quot;,
-  &quot;question&quot;: &quot;When does Oslo close on Fridays?&quot;,
-  &quot;text&quot;: &quot;Oslo opens at 07:30. It closes at 18:00, and on Fridays it closes at 16:30.&quot;}&#x27;</span></code></pre></div>
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/sweep/run&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-1.5b-instruct-q4_k_m\&quot;,\n  \&quot;question\&quot;: \&quot;When does Oslo close on Fridays?\&quot;,\n  \&quot;text\&quot;: \&quot;Oslo opens at 07:30. It closes at 18:00, and on Fridays it closes at 16:30.\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/sweep/run" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="6">{
+  &quot;question&quot;: &quot;When does the shop close on Fridays?&quot;,
+  &quot;text&quot;: &quot;Our shop opens at eight in the morning. On Fridays we close at four in the afternoon, so that everybody gets home early.&quot;}&#x27;</span></code></pre></div>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/sweep/run&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-1.5b-instruct-q4_k_m\&quot;,\n  \&quot;question\&quot;: \&quot;When does the shop close on Fridays?\&quot;,\n  \&quot;text\&quot;: \&quot;Our shop opens at eight in the morning. On Fridays we close at four in the afternoon, so that everybody gets home early.\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/sweep/run" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="6">{
   "model": "qwen2.5-1.5b-instruct-q4_k_m",
-  "question": "When does Oslo close on Fridays?",
-  "text": "Oslo opens at 07:30. It closes at 18:00, and on Fridays it closes at 16:30."
+  "question": "When does the shop close on Fridays?",
+  "text": "Our shop opens at eight in the morning. On Fridays we close at four in the afternoon, so that everybody gets home early."
 }</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>We got <code>&quot;answer&quot;:null</code> and <code>&quot;unverified_candidate&quot;:&quot;Oslo closes at 16:30 on Fridays.&quot;</code> That is right. But the model changed the
-sentence while copying it, so the program did not find it in the text and accepted nothing.</p>
+<p>The answer came with its sentence: &quot;On Fridays we close at four in the afternoon, ...&quot;.</p>
 </div></section>
 <aside class="callout honest"><p class="callout-title">What does not work well</p><div class="callout-body">
 <ul>
 <li><strong>A real sentence is not a right answer</strong>, as step 4 shows.</li>
-<li><strong>Small models fail.</strong> Qwen2.5 0.5B got no answer accepted from this book. In an archived test it was
+<li><strong>Small models fail.</strong> Qwen2.5 0.5B got no answer accepted in twelve steps. In an archived test it was
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md" rel="noopener noreferrer" class="src-link">right once in 49 tries</a>.</li>
-<li>One book is no measurement. Tests with other models are in <a href="../learn/sweep-modes.html">the guide</a>.</li>
-<li>The PowerShell lines were not run.</li>
+<li>One book is no measurement. <a href="../learn/sweep-modes.html">The guide</a> has larger tests.</li>
 </ul>
 </div></aside>
 <p>Next: <a href="../learn/sweep-modes.html">how sweeps work</a>, or <a href="../examples/sweep.html">the same as a web page</a>.</p>

@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (230)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (24)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -735,8 +735,24 @@
 <td>Encrypted hand-over of LoRA training data to one provider key (LTS-2): how the package is sealed, who may open it, limits.</td>
 </tr>
 <tr>
+<td><a href="../features/lora-training-service.html"><code>docs/features/lora-training-service.md</code></a></td>
+<td>LoRA training on another machine (LTS-3, LTS-4, LTS-6): the provider's switch and limits, the choice of a provider, the requester's own check, threats and limits.</td>
+</tr>
+<tr>
+<td><a href="../commands/lora-provider.html"><code>docs/commands/lora-provider.md</code></a></td>
+<td><code>nexus-runtime lora-provider</code>: one step of a machine that trains LoRA adapters for others; folders, states, reasons.</td>
+</tr>
+<tr>
+<td><a href="../configuration/lora-provider-json.html"><code>docs/configuration/lora-provider-json.md</code></a></td>
+<td>The provider's configuration file: every key, default, limit and security effect.</td>
+</tr>
+<tr>
+<td><a href="../commands/lora-accept.html"><code>docs/commands/lora-accept.md</code></a></td>
+<td><code>nexus-runtime lora-accept</code>: measure a returned adapter on rows the provider never saw, sign the verdict, copy it only when it helps.</td>
+</tr>
+<tr>
 <td><a href="../commands/nexus-distil.html"><code>docs/commands/nexus-distil.md</code></a></td>
-<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe.</td>
+<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, claims, release, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe.</td>
 </tr>
 <tr>
 <td><a href="../commands/distil.html"><code>docs/commands/distil.md</code></a></td>
@@ -748,7 +764,7 @@
 </tr>
 <tr>
 <td><a href="../files/distil-record-formats.html"><code>docs/files/distil-record-formats.md</code></a></td>
-<td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code> record fields; <code>nexus-lora-datakey-v1</code> and the sealed package <code>nexus-lora-data-v1</code>.</td>
+<td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code>, <code>-claim-v1</code>, <code>-result-v1</code>, <code>-verdict-v1</code> record fields; <code>nexus-lora-datakey-v1</code> and the sealed package <code>nexus-lora-data-v1</code>.</td>
 </tr>
 <tr>
 <td><a href="../commands/dst-rows-gsm8k.html"><code>docs/commands/dst-rows-gsm8k.md</code></a></td>
@@ -761,6 +777,10 @@
 <tr>
 <td><a href="../commands/lts-handover-real.html"><code>docs/commands/lts-handover-real.md</code></a></td>
 <td><code>scripts/real/lts_handover_real.sh</code>: gate for the data hand-over with the real program and a real training file, including attacks on the package.</td>
+</tr>
+<tr>
+<td><a href="../commands/lts-service-real.html"><code>docs/commands/lts-service-real.md</code></a></td>
+<td><code>scripts/real/lts_service_real.sh</code>: gate for LoRA training on another machine with a real model: claim, choice, kill, training, own check, refusals.</td>
 </tr>
 <tr>
 <td><a href="../commands/nbs-bench-swarm-routes.html"><code>docs/commands/nbs-bench-swarm-routes.md</code></a></td>

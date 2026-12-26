@@ -51,8 +51,8 @@ library. Start NEXUS, open the page from your own computer, and it works.</p>
 <div class="cards"><a class="card" href="stream-chat-python.html"><span class="card-title">Stream a chat answer from Python</span><span class="card-text">One Python file without extra packages that asks the runtime a question and prints the answer while it arrives.</span><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span></a><a class="card" href="inject-shell.html"><span class="card-title">Change a running answer from a shell script</span><span class="card-text">A short script with curl that starts an answer, sends a second message into it after three seconds and prints what came back.</span><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span></a><a class="card" href="capture-tool.html"><span class="card-title">Record real answers for this site</span><span class="card-text">The Node.js script that sends a fixed list of requests to a running NEXUS and saves the replies that this site shows.</span><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span></a><a class="card" href="dbrt-and-composite-inspector.html"><span class="card-title">Show what is inside your model files</span><span class="card-text">A small script that lists the .nexus, .nxm and .dbrt files of a running runtime, what each one was made from, which parts a bundle has, and whether they are damaged.</span><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span></a></div><h2 id="how-to-run-any-of-the-web-pages">How to run any of the web pages</h2>
 <ol>
 <li>
-<p>Start the runtime with a model folder. A GGUF file works directly when direct loading is on:</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+<p>Start the runtime with a model folder. GGUF files are opened as they are:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
 <span class="hljs-comment"># [nexus-runtime] listening on http://127.0.0.1:11436</span></code></pre></div>
 </li>
 <li>
@@ -68,11 +68,11 @@ then open <code>http://127.0.0.1:8080/examples/apps/hello/</code>.</p>
 </li>
 </ol>
 <aside class="callout secure"><p class="callout-title">Why the page must be served from your computer</p><div class="callout-body">
-<p>The runtime answers browser pages only from <code>http://localhost:&lt;port&gt;</code> and <code>http://127.0.0.1:&lt;port&gt;</code> origins (its CORS
-allow-list, NIST SC-7). A page on the public internet, including the copy of these examples on this website, cannot
-read your engine's answers, so a website you visit cannot quietly use your models or read your files. A page opened
-straight from disk (<code>file://</code>) has the origin <code>null</code> and is refused too. Each example checks this when it opens and
-tells you what to do.</p>
+<p>The runtime works only with pages from your own computer, for example <code>http://localhost:8080</code> or <code>http://127.0.0.1:8080</code>
+(NIST SC-7). It refuses every other page that asks for more than a plain read, and the browser gets no permission to show
+the answer to a plain read (CWE-352). So a website you visit, also this one, cannot quietly use your models. A page
+opened straight from the disk (<code>file://</code>) has no such address and is refused too. Each example checks this when it opens
+and tells you what to do.</p>
 </div></aside>
 <h2 id="what-all-the-examples-have-in-common">What all the examples have in common</h2>
 <div class="table-wrap"><table>
@@ -86,7 +86,7 @@ tells you what to do.</p>
 <tbody>
 <tr>
 <td>Talk only to this computer</td>
-<td>The engine address must be <code>http://127.0.0.1:&lt;port&gt;</code> or <code>http://localhost:&lt;port&gt;</code>; anything else is refused before a request is made</td>
+<td>The address of NEXUS must begin with <code>http://127.0.0.1:</code> or <code>http://localhost:</code>. Anything else is refused before a request is made</td>
 <td>CWE-918, NIST SC-7</td>
 </tr>
 <tr>
@@ -111,7 +111,7 @@ tells you what to do.</p>
 </tr>
 <tr>
 <td>No stored secrets</td>
-<td>Open loopback routes (chat, embeddings, sweeps, runtime config, tool routing) need no token; examples that also call management routes (<code>runtime-inspector</code>, <code>router-and-tuner</code>) hold any optional Bearer token strictly in page memory and write nothing to storage</td>
+<td>Questions, search and sweeps need no token. <code>runtime-inspector</code> and <code>router-and-tuner</code> also use routes that can ask for <code>NEXUS_MANAGEMENT_TOKEN</code>. They keep it in the memory of the page only</td>
 <td>CWE-312, CWE-798</td>
 </tr>
 </tbody>

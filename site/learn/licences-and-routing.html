@@ -205,10 +205,11 @@ nothing there. The numbers in its <a href="benchmark-scores.html">table of three
 <ul>
 <li>Once you switch the licence check on, it refuses when in doubt: an unknown or conflicting licence does not load, and a
 typing mistake in the list stops every load instead of allowing more (CWE-863, CWE-20).</li>
-<li>The <code>nexus-router9</code> program listens on 127.0.0.1. Any other address needs <code>NEXUS_ROUTER9_KEY</code> with at least 16 characters.</li>
+<li>The <code>nexus-router9</code> program listens on 127.0.0.1. Any other address needs two secrets of at least 16 characters:
+<code>NEXUS_ROUTER9_KEY</code> for the model calls and <code>NEXUS_MANAGEMENT_TOKEN</code> for status and settings (CWE-306).</li>
 <li>API keys are never stored in the router's settings, only the name of the environment variable that holds one (CWE-798).</li>
 <li>Saving in the tab opens a confirmation that lists the servers that can receive your prompts, up to 40 of them (CWE-359).</li>
-<li>Web pages from other sites can't change the router's settings (CWE-352).</li>
+<li>Web pages from other sites can't use the router or change its settings (CWE-350, CWE-352).</li>
 </ul>
 </div></aside>
 <h2 id="what-was-measured">What was measured</h2>

@@ -13,7 +13,7 @@ lab: sweep-modes
 :::plain In plain English
 A small model cannot take in a whole book at once. So the program cuts the book into pieces, shows the model the most
 promising one and asks: "Is the answer here? Then copy the sentence that shows it." This is a **sweep**. It is like using the
-index of a book. At the end you have questioned a book, seen the proof and the cost, and caught the model in a mistake.
+index of a book. You will also catch the model in a mistake.
 :::
 
 ## What you need
@@ -86,7 +86,7 @@ Ask in the same way: `--question "What is the name of Alice's cat?"`. We got thi
 ```
 
 The sentence is in the book, so the check passed. But it is the wrong cat. With `--confirm`, a second look at the same
-piece, the answer stayed wrong and the cost doubled. Two pieces at once helped:
+piece, the answer stayed wrong and the cost doubled. Two pieces at once helped (on Windows, in one line as in step 2):
 
 ```sh
 ./bin/nexus-runtime sweep --model ~/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --file alice.txt \
@@ -118,14 +118,15 @@ So read the sentence, not only the answer.
 ```
 
 The status is `in_progress`. End the same command with `--state one.json --state-out two.json`, and it goes on with the next
-four pieces.
+four pieces. Each `--state-out` needs a new file name.
 
-We got an `unverified_candidate` each time: first "The cat Dinah's saucer of milk.", then "A tiny golden key lay on ...". The second
-is right, but the model copied no sentence. So nothing was accepted.
+We got an `unverified_candidate` each time: "The cat Dinah's saucer of milk.", then "A tiny golden key lay on ...". The
+second is right, but the model copied no sentence. So nothing was accepted.
 ::::
 
 ::::step Ask through the server
-Start the runtime with `./bin/nexus-runtime serve --models-dir ~/models`. In a second terminal:
+Start the runtime with `./bin/nexus-runtime serve --models-dir ~/models`. In a second terminal (on Windows as in
+[Your first chat request](first-chat.html)):
 
 ```sh
 curl http://127.0.0.1:11436/v1/nexus/sweep/run -H "Content-Type: application/json" -d '{
@@ -147,10 +148,9 @@ The answer came with its sentence: "On Fridays we close at four in the afternoon
 
 :::honest What does not work well
 - **A real sentence is not a right answer**, as step 4 shows.
-- **Small models fail.** Qwen2.5 0.5B got no answer accepted from this book. In an archived test it was
+- **Small models fail.** Qwen2.5 0.5B got no answer accepted in twelve steps. In an archived test it was
   [right once in 49 tries](repo:HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md).
 - One book is no measurement. [The guide](../learn/sweep-modes.html) has larger tests.
-- The PowerShell lines were not run.
 :::
 
 Next: [how sweeps work](../learn/sweep-modes.html), or [the same as a web page](../examples/sweep.html).

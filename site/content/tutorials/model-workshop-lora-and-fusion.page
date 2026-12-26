@@ -14,8 +14,7 @@ api: runtime /v1/nexus/growth
 :::plain In plain English
 A language model is a long list of numbers. You take a very small one that was made for tests and writes little children's
 stories. First you build three bigger models from it. Then you teach it one invented fact, in a small extra file. It is
-like practising on a toy house. Do not expect a clever model at the end: bigger does not mean
-smarter.
+like practising on a toy house. Do not expect a clever model at the end.
 :::
 
 ## What you need
@@ -31,7 +30,7 @@ smarter.
 | An add-on in the server | Off until you enable one | `nexus-runtime generations add` with `--enable` |
 
 ::::step Get the tiny model and let it write
-On Windows write `curl.exe` and `.\bin\nexus-runtime.exe`, here and in all steps.
+On Windows write `curl.exe` and `.\bin\nexus-runtime.exe`, from here on.
 
 ```sh
 curl -L -o stories260K.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
@@ -81,7 +80,7 @@ forward slashes, such as `C:/nexus/stories260K.gguf`.
 ./bin/nexus-runtime grow --plan deeper.json --out "$PWD/deeper.gguf"
 ```
 
-Each command prints a report. From the first one:
+From the first report:
 
 ```text
 "base_parameters": 292800,
@@ -94,6 +93,8 @@ Each command prints a report. From the first one:
 ::::
 
 ::::step Compare what they write
+On Windows run the program once for each file.
+
 ```sh
 for m in experts wider deeper; do ./bin/nexus-runtime run $m.gguf --prompt "Once upon a time" --max-tokens 40; done
 ```
@@ -105,12 +106,13 @@ for m in experts wider deeper; do ./bin/nexus-runtime run $m.gguf --prompt "Once
 | `wider` | 457,920 | Exactly the same |
 | `deeper` | 429,120 | "... She loved to play with her toys every day. One day, she went to the park with her mom." |
 
-So a bigger file takes more memory and knows nothing new. The deeper one still wrote sentences here. In
+So a bigger file takes more memory and knows nothing new. In
 [measurements with real small models](../learn/model-production-growth-and-dp.html), added layers made the model clearly worse.
 ::::
 
 ::::step Prepare the lesson
-Training needs the model as a `.nexus` file, the format of NEXUS, and a text file with one example per line:
+Training needs a `.nexus` file, the format of NEXUS, and a text file with one example per line. On Windows write that
+text file with Notepad:
 
 ```sh
 ./bin/nexus-ollama compile stories260K.gguf --output stories.nexus --policy f16
@@ -136,8 +138,8 @@ After each step you see the **loss**, a score for the mistakes. Lower is better:
 ```
 
 The result, `robot.nxu`, is a **LoRA adapter**: small tables that are added to the model while it runs. The model file
-stays unchanged. The add-on is signed with a key that the program makes for you, and valid for seven days
-(`--lifetime-hours` changes that).
+stays unchanged. The add-on is signed with a key that the program makes for you. After seven days `run` refuses it
+(`--lifetime-hours` changes that). A server that already has it goes on using it.
 
 `--lr` says how big each step is. With the normal value 0.001 we got this, and no file:
 
@@ -184,7 +186,7 @@ The server now applies the add-on whenever it loads `stories`. Ask it as in [You
 |---|---|
 | **Convert** | Make the `.nexus` file |
 | **Grow** | **Scan**, choose **Depth**, **Widen** or **Experts**, then **Grow model** |
-| **Merge (was Fuse)** | Blend two to eight models of the same shape. Not part of this page: our tiny model has no relative |
+| **Merge (was Fuse)** | Blend two to eight models of the same shape. Not used on this page |
 | **Train LoRA** | Choose the model and the lesson file, **Start training**, then **Use in chat** |
 | **Growth limits** | Set the largest size and the disk space to keep free |
 

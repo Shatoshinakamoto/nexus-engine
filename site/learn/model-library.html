@@ -51,9 +51,9 @@
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>A model is one big file, or a few of them. NEXUS Desktop treats models like a library treats books. You search the
-catalogue, ask for a copy, and the copy is checked before it goes on your shelf. A book lies on your desk only while you use
-it: a loaded model takes up memory, so you can have it put back by itself. If you cannot decide between two, let both
-answer the same question.</p>
+catalogue, ask for a copy, and the copy is checked before it goes on your shelf. A loaded model is like a book on your desk:
+it takes up space (memory), so you can have it put back by itself. If you cannot decide between two, let both answer the
+same question.</p>
 </div></aside>
 <p>NEXUS Desktop is not in the public download. You
 <a href="desktop-cogentic-and-safeguards.html">build it from the source</a>.</p>
@@ -94,7 +94,7 @@ answer the same question.</p>
 </tr>
 <tr>
 <td>Giving back memory while nobody asks anything</td>
-<td>On, after 60 seconds</td>
+<td>On, after 60 seconds, but not while the app is open</td>
 <td><code>NEXUS_IDLE_SUSPEND_SECS</code>, <code>0</code> turns it off</td>
 </tr>
 <tr>
@@ -110,7 +110,7 @@ answer the same question.</p>
 </tbody>
 </table></div>
 <h2 id="finding-a-model">Finding a model</h2>
-<p>Discover can ask several places. Pick one with the buttons at the top:</p>
+<p>Pick a source with the buttons at the top of Discover:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -164,14 +164,14 @@ answer the same question.</p>
 </table></div>
 <p><strong>All sources</strong> asks Hugging Face, ModelScope and Docker Hub together. You can filter by licence, size, publisher and
 ability, and save a search.</p>
-<p>Each file shows a badge: it fits, it is tight, or it will not fit. The first badge uses only the size of the file. <strong>Check
-exact fit</strong> reads the start of the file, a few megabytes, and also counts the memory for the conversation. This can
-change the answer. For a 5.0 GB file of Qwen3 8B,
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63/RUN.md" rel="noopener noreferrer" class="src-link">the check counted 8.7 GB</a> for the model alone.</p>
+<p>Each file shows <a href="will-it-run.html">whether it fits</a> into your memory. The first answer uses only the size of the file.
+<strong>Check exact fit</strong> reads the start of a GGUF file, a few megabytes, and also counts the memory for the conversation. For a
+5.0 GB file of Qwen3 8B, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63/RUN.md" rel="noopener noreferrer" class="src-link">it counted 8.7 GB</a> for
+the model alone.</p>
 <h3 id="the-shelf">The shelf</h3>
-<p>The shelf holds 15 models, from a 146 MB search model to a 20 GB chat model, all under Apache-2.0 or MIT licences. Each one
-is pinned: the app asks for one exact version and knows the fingerprint of the model file. A changed file is refused. The
-shelf also suggests sets for 8, 16, 32 and 64 GB of memory. It changes only with a new version of the app.</p>
+<p>The shelf holds 15 models, from a 146 MB search model to a 20 GB chat model, all under Apache-2.0 or MIT licences. The app
+asks for one exact version of each and knows the fingerprint of the model file. A changed file is refused. The shelf also
+suggests sets for 8, 16, 32 and 64 GB of memory.</p>
 <h2 id="what-happens-during-a-download">What happens during a download</h2>
 <ol>
 <li>You press <strong>Download</strong>. A window of the app itself names the model, the size and the folder. Nothing starts before you
@@ -181,17 +181,17 @@ agree. If Offline Mode is on, as it is when the runtime starts, the window says 
 <li>The app computes the <strong>SHA-256</strong> of the file, a long number that works like a fingerprint. It must equal the one that the
 source lists. If not, the file is deleted.</li>
 <li>The file moves to its place, normally below <code>~/.cache/nexus/models</code>. You can choose another folder in <strong>Settings</strong>,
-<strong>Models</strong>, <strong>Model downloads folder</strong>.</li>
+<strong>Models</strong>, <strong>Model downloads folder</strong>. It counts from the next start of the app.</li>
 </ol>
 <h3 id="stopping-and-going-on">Stopping and going on</h3>
 <ul>
-<li><strong>Pause</strong> and <strong>Resume</strong> go on where the file stopped. After a restart of the app, an unfinished download waits as paused.</li>
-<li>After a lost connection, press <strong>Retry</strong>. It also goes on where it stopped, if the server allows it.</li>
+<li><strong>Resume</strong> goes on where you pressed <strong>Pause</strong>, and <strong>Retry</strong> does so after a lost connection, if the server allows it.</li>
+<li>After a restart of the app, an unfinished download waits as paused.</li>
 <li><strong>Cancel</strong> removes the unfinished files.</li>
 </ul>
-<p>We have an archived test with the real Hugging Face:
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md" rel="noopener noreferrer" class="src-link">a download was cut off, the program started again, and it went on</a>.
-A file with a wrong fingerprint was not kept. The same check of the fingerprint passed with real files from
+<p>In an archived test with the real Hugging Face,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md" rel="noopener noreferrer" class="src-link">a download was cut off and went on after a restart</a>.
+A file with a wrong fingerprint was not kept. The check also passed with real files from
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_062909Z_nti119-real-modelscope_6964edd/RUN.md" rel="noopener noreferrer" class="src-link">ModelScope</a>,
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_070003Z_nti120-real-ollama_b89fb1f/RUN.md" rel="noopener noreferrer" class="src-link">Ollama</a>,
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f/RUN.md" rel="noopener noreferrer" class="src-link">Docker Hub</a> and
@@ -199,18 +199,19 @@ A file with a wrong fingerprint was not kept. The same check of the fingerprint 
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065256Z_nti121-real-dockerhub_baa9159/RUN.md" rel="noopener noreferrer" class="src-link">failed</a>: Docker limits downloads without an
 account.</p>
 <h2 id="keeping-models">Keeping models</h2>
-<p><strong>My Models</strong> lists the models that the local programs offer, with <strong>Load</strong> and <strong>Eject</strong>. Press <strong>Refresh</strong> after a download
-from Hugging Face. <strong>Import files…</strong> adds files you already have: as a copy, by moving them, or as a link that needs no
-extra space.</p>
-<p>The gear button keeps settings for one model: a time limit, a system prompt (a fixed instruction), and, above the level
-<strong>Simple</strong>, temperature, top-p and the length for <strong>Estimate memory</strong>.</p>
+<p><strong>My Models</strong> lists your local models, with <strong>Load</strong> and <strong>Eject</strong>. Press <strong>Refresh</strong> after a download.
+<strong>Import files…</strong> adds files you already have: as a copy, by moving them, or as a link that needs no extra space.</p>
+<p>The gear button keeps settings for one model. Two of them work today: the time limit and, above the level <strong>Simple</strong>, the
+length for <strong>Estimate memory</strong>. It also saves a system prompt (a fixed instruction), temperature and top-p, but <strong>Chat does
+not use those yet</strong>. Set them in <strong>Chat</strong>, button <strong>Generation parameters</strong>.</p>
 <p>How long does a loaded model stay in memory?</p>
 <ul>
 <li><strong>Without a setting:</strong> until you press <strong>Eject</strong> or the runtime stops.</li>
 <li><strong>With &quot;Unload after&quot;:</strong> until nobody has used it for that long, from 1 minute to 7 days. This counts only for models
 that you load with the <strong>Load</strong> button.</li>
-<li><strong>In between:</strong> after 60 quiet seconds the runtime gives back memory that holds an exact copy of the file. The model stays
-loaded. The next question reads the parts from the disk again, so it starts more slowly.</li>
+<li><strong>In between:</strong> after 60 quiet seconds, a runtime that runs without the app gives back memory that holds an exact copy of
+the file. The model stays loaded, but the next answer may start more slowly. While the app is open this does not happen:
+the app checks the runtime every few seconds, and that counts as activity.</li>
 <li><strong>With a memory limit:</strong> a new model pushes out the one that was not used for the longest time.</li>
 </ul>
 <h2 id="comparing-two-models">Comparing two models</h2>
@@ -218,15 +219,17 @@ loaded. The next question reads the parts from the disk again, so it starts more
 <li><strong>Split view</strong> shows two models side by side, with their names. One message goes to both. Closing it deletes the chat of
 the second model.</li>
 <li><strong>Blind compare</strong> hides the names. Two local models answer as &quot;Model A&quot; and &quot;Model B&quot; in random order. You vote, and only
-then the names appear. Your votes become a score on this computer. A third model can vote too.</li>
+then the names appear. Your votes become a score on this computer. A third model can give its opinion too.</li>
 </ul>
-<p>Both models are normally loaded for this, so you need memory for two. A score from a few votes is a taste, not a
-measurement. For tests see <a href="benchmark-scores.html">the benchmark scores</a>.</p>
+<p>You need memory for both models. A score from a few votes is a taste, not a measurement. For tests see
+<a href="benchmark-scores.html">the benchmark scores</a>.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
 <li><strong>No programs inside model files.</strong> Discover offers GGUF, safetensors and NEXUS files. Pickle files can run code when they
 are opened (CWE-502), so they have no download button and cannot be imported.</li>
-<li><strong>Fixed servers.</strong> A download may only be forwarded to known servers of its source (CWE-918).</li>
+<li><strong>Fixed servers.</strong> A download may only be forwarded to known servers of its source (CWE-918). For Hugging Face you can add
+a mirror, a copy of the site, in <strong>Settings</strong>. The fingerprints still come from Hugging Face itself, unless you turn on
+<strong>Trust the mirror's hashes</strong>.</li>
 <li><strong>One exception.</strong> Hugging Face lists no fingerprint for small helper files such as <code>config.json</code>. They are accepted by
 their exact size, up to 16 MB, over an encrypted connection.</li>
 </ul>
@@ -235,17 +238,18 @@ their exact size, up to 16 MB, over an encrypted connection.</li>
 <ul>
 <li><strong>Windows.</strong> The download program fetched
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_085458Z_docker-hub-models_1182c07/RUN.md" rel="noopener noreferrer" class="src-link">a 105 MB model from Docker Hub on Windows 11</a>,
-and the fingerprint was right. In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md" rel="noopener noreferrer" class="src-link">an older click-through</a>
-of the real app on Windows, all 15 steps passed: it converted a model file, chatted with it and opened every main
-view. Discover and My Models did not exist then. Comments in the code mention faults that were found on a PC on
-13 December 2026 and repaired, but no archived run shows these screens on Windows.</li>
+and the fingerprint was right. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md" rel="noopener noreferrer" class="src-link">An older click-through</a>
+of the real app on Windows passed all 15 steps, but Discover and My Models did not exist then. Comments in the code
+mention faults that were found on a PC on 13 December 2026 and repaired. No archived run shows these screens on Windows.</li>
+<li><strong>Models from Docker Hub</strong> are saved, but <strong>My Models</strong> and <strong>Chat</strong> do not show them yet. Add the file with
+<strong>Import files…</strong>. It lies in the folder <code>dockerhub</code> of your downloads folder.</li>
 <li><strong>Giving back memory</strong> was measured on Linux only.</li>
 <li><strong>No models behind a login.</strong> Models that ask you to accept terms first cannot be downloaded in Discover.</li>
-<li><strong>Kaggle and NVIDIA NGC</strong> are for looking only. Cloud models need a connection to OpenRouter and your own key there.</li>
+<li><strong>Kaggle and NVIDIA NGC</strong> are for looking only. Cloud models need your own key from OpenRouter.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>
-<p>You can try the time limit without the app. With the <a href="../tutorials/run-the-runtime.html">runtime running</a>, put the name of
+<p>The time limit also works without the app. With the <a href="../tutorials/run-the-runtime.html">runtime running</a>, put the name of
 one of your models in place of <code>my-model</code>:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># load the model and let it go after 10 minutes without a question</span>
 curl http://127.0.0.1:11436/api/generate -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
@@ -263,9 +267,8 @@ curl http://127.0.0.1:11436/api/generate -H <span class="hljs-string">&quot;Cont
 <li>Memory: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/model_ttl.rs" rel="noopener noreferrer" class="src-link"><code>model_ttl.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/idle_suspend.rs" rel="noopener noreferrer" class="src-link"><code>idle_suspend.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/residency.rs" rel="noopener noreferrer" class="src-link"><code>residency.rs</code></a></li>
 </ul>
 </div></aside>
-<p>Will it fit, and how fast: <a href="will-it-run.html">will this model run</a>. Which file formats run:
-<a href="direct-loading.html">running the files you already have</a>. Which licences allow what:
-<a href="licences-and-routing.html">licences and routing</a>. More about the app: <a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a>.</p>
+<p>More: <a href="will-it-run.html">will this model run</a>, <a href="direct-loading.html">which file formats run</a>,
+<a href="licences-and-routing.html">licences</a>, <a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a>.</p>
 
 </article>
 

@@ -158,14 +158,16 @@ browser then keeps the answer from the page.</p>
 </tr>
 <tr>
 <td>A website on the internet, also this one</td>
-<td>The browser blocks the answer</td>
+<td>The browser blocks the list of models, and the runtime refuses the question (403)</td>
 </tr>
 </tbody>
 </table></div>
 <aside class="callout secure"><p class="callout-title">What this does and does not do</p><div class="callout-body">
-<p>The runtime names only pages from your own computer as allowed (<code>is_allowed_localhost_origin</code> in
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>server.rs</code></a>, NIST SC-7). The browser does the blocking. Other programs on your
-computer do not follow this rule and can ask the runtime freely.</p>
+<p>The runtime names only pages from your own computer as allowed, and the browser keeps every other answer from the page. For
+more than a plain read, such as a question to the model, the runtime does not rely on the browser. It refuses the request
+of a foreign page itself, and every request under a foreign host name (<code>check_local_request</code> in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-p2p-profile/src/local_gate.rs" rel="noopener noreferrer" class="src-link"><code>local_gate.rs</code></a>, CWE-350, CWE-352, NIST SC-7). This refusal is newer than
+the public download. Other programs on your computer do not follow these rules and can ask the runtime freely.</p>
 </div></aside>
 <h2 id="make-it-safer-and-friendlier">Make it safer and friendlier</h2>
 <p>The <a href="../examples/hello.html">finished page</a> works in the same way. It adds an address field that accepts only your own

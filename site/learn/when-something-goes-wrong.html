@@ -149,11 +149,19 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 </tr>
 <tr>
 <td><code>management token missing or invalid</code> (401)</td>
-<td>The runtime was started with <code>NEXUS_MANAGEMENT_TOKEN</code>. Send the same value as <code>Authorization: Bearer ...</code></td>
+<td>Runtime or proxy was started with <code>NEXUS_MANAGEMENT_TOKEN</code>. Send the same value as <code>Authorization: Bearer ...</code></td>
 </tr>
 <tr>
-<td><code>cross-origin management call refused</code> (403)</td>
-<td>A web page from another address tried to read or change settings. That is refused on purpose</td>
+<td><code>cross-origin request refused</code> or <code>cross-origin management call refused</code> (403)</td>
+<td>A web page from another address made the call. That is refused on purpose</td>
+</tr>
+<tr>
+<td><code>request with a non-local Host refused</code> (403)</td>
+<td>The program was called under a name that is not this computer. Use <code>127.0.0.1</code> or <code>localhost</code>. If the name is yours, start the program with that name in <code>NEXUS_ALLOWED_HOSTS</code></td>
+</tr>
+<tr>
+<td>An answer from another machine, or 502 although the runtime runs</td>
+<td>Your computer uses a web proxy (<code>http_proxy</code>), and <code>curl</code> sends local questions there too. Add <code>--noproxy '*'</code> to the command, or set <code>NO_PROXY=127.0.0.1,localhost</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -265,7 +273,7 @@ removes control characters, so that no program can fake lines (CWE-117).</li>
 <li><strong>Kept small.</strong> Per program four files of about 5 MB at most. Files older than 7 days go when the app starts (CWE-400).</li>
 <li><strong>The report is built from a fixed list.</strong> A new kind of data does not get into it by accident (CWE-200).</li>
 <li><strong>Foreign web pages cannot read the log.</strong> The runtime refuses these requests when they come from a page of another
-address. Without a management token it also refuses foreign host names (CWE-346).</li>
+address or use a foreign host name (CWE-346, CWE-350).</li>
 </ul>
 </div></aside>
 <h2 id="what-was-tested">What was tested</h2>

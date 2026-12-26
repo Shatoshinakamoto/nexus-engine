@@ -58,7 +58,8 @@ curl http://127.0.0.1:11436/v1/nexus/swarm/status
 ## What happened when we ran it
 
 With nine models of different formats the page said "All 5 runtime inspection endpoints succeeded". Then we tried both
-ready-made questions for the calculator, on a cloud computer with 4 processor cores and 16 GB of memory:
+ready-made questions for the calculator, on a cloud computer with 4 processor cores and 16 GB of memory. The button only
+fills in the numbers. **Run roofline preflight** sends them.
 
 | Button | Question | Answer |
 |---|---|---|

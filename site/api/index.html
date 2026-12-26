@@ -41,7 +41,7 @@
 <p>NEXUS has two HTTP servers. Both listen on loopback by default and both speak the OpenAI and Ollama shapes that most
 tools already understand, plus NEXUS routes for the features only NEXUS has. The route lists below are generated from
 the Rust source at build time: <strong>536</strong> runtime routes and <strong>95</strong> proxy routes at commit
-<code>2c394953b</code>.</p>
+<code>dc235d49d</code>.</p>
 <div class="cards">
 <p><a class="card" href="runtime.html"><span class="card-kicker">:11436</span><span class="card-title">Runtime API</span><span class="card-text">Models, chat and completions (OpenAI and Ollama), embeddings, sweeps, injection, direct loading, swarm, updates, growth, media.</span></a>
 <a class="card" href="proxy.html"><span class="card-kicker">:11435</span><span class="card-title">Proxy API</span><span class="card-text">Prompt packing, the Vision Airlock, tools and workflows through the MCP gateway, sessions, metrics, injection relay.</span></a></p>
@@ -95,12 +95,19 @@ answer.</p>
 </tbody>
 </table></div>
 <h2 id="authentication-and-origins">Authentication and origins</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/3eeddc35479863e1-dark.svg" title="Open the diagram at full size"><img src="../diagrams/3eeddc35479863e1-dark.svg" alt="How the runtime decides whether to answer" loading="lazy"></a><a class="only-light" href="../diagrams/3eeddc35479863e1-light.svg" title="Open the diagram at full size"><img src="../diagrams/3eeddc35479863e1-light.svg" alt="How the runtime decides whether to answer" loading="lazy"></a></figure>
+<figure class="diagram"><a class="only-dark" href="../diagrams/8f4347d4238cba4b-dark.svg" title="Open the diagram at full size"><img src="../diagrams/8f4347d4238cba4b-dark.svg" alt="How the runtime decides whether to answer" loading="lazy"></a><a class="only-light" href="../diagrams/8f4347d4238cba4b-light.svg" title="Open the diagram at full size"><img src="../diagrams/8f4347d4238cba4b-light.svg" alt="How the runtime decides whether to answer" loading="lazy"></a></figure>
 <ul>
-<li><strong>Ordinary routes</strong> (chat, embeddings, sweeps, listings) need no token on loopback.</li>
-<li><strong>Management routes</strong> change settings or read job and production records. They refuse any foreign <code>Origin</code> (403)
-and, when you start the runtime with <code>NEXUS_MANAGEMENT_TOKEN</code> set, every call without that token (401). Send it as
-<code>Authorization: Bearer &lt;token&gt;</code> or <code>X-Nexus-Management-Token: &lt;token&gt;</code>. Each route page marks management routes.</li>
+<li><strong>Every route</strong> refuses a request whose <code>Host</code> is not a name of this computer, and a request of a web page from another
+site, unless it is a plain <code>GET</code> or <code>HEAD</code>. A plain read is answered, but without the line that would let the browser
+show the answer to that page. For a name of your own, for example with a reverse proxy, set <code>NEXUS_ALLOWED_HOSTS</code>.</li>
+<li><strong>Runtime:</strong> with <code>NEXUS_MANAGEMENT_TOKEN</code> set, every route that changes something needs that token, and so do the reads
+that show stored data. Model calls, and calculations that store nothing, never ask for it. Each route page marks the
+management routes.</li>
+<li><strong>Proxy:</strong> with the token set, every route needs it, reads too. Open stay <code>/health</code>, the model calls of the Ollama and
+OpenAI APIs, and routes that check a secret of their own.</li>
+<li><strong>Send the token</strong> as <code>Authorization: Bearer &lt;token&gt;</code> or <code>X-Nexus-Management-Token: &lt;token&gt;</code>. Without a token set, every
+program on your computer may call. The details are on the page <a href="../reference/features/local-request-gate.html">who may call the local
+services</a>.</li>
 <li><strong>The P2P-AI node profile</strong> (<code>--profile p2p-ai</code>) requires a bearer token on every route and may listen beyond
 loopback.</li>
 </ul>

@@ -232,7 +232,7 @@ or the question in between, the runtime refuses the state.</li>
 <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
 <span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
   <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Sweep a long document<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
-  <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;lead&quot;</span>&gt;</span>Small models only read a little at a time. A sweep walks the document in slices and only accepts an answer whose quoted evidence is really in the text, so you get a grounded answer or an honest &quot;not found&quot;.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;lead&quot;</span>&gt;</span>Small models only read a little at a time. A sweep walks the document in slices and only accepts an answer whose quoted evidence is really in the text. That proves the quote, not the answer, so read the quote before you rely on it.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
 
   <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
     <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>Engine<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
@@ -448,11 +448,11 @@ $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title 
   }
 });
 
-<span class="hljs-comment">// The runtime&#x27;s CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
-<span class="hljs-comment">// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.</span>
+<span class="hljs-comment">// The runtime&#x27;s CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other</span>
+<span class="hljs-comment">// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.</span>
 <span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
 <span class="hljs-keyword">if</span> (!servedLocally) {
-  <span class="hljs-title function_">say</span>(<span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>, $(<span class="hljs-string">&#x27;connStatus&#x27;</span>));
+  <span class="hljs-title function_">say</span>(<span class="hljs-string">&quot;This copy of the page is not served from your own computer, so the browser will not show it the runtime&#x27;s answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&quot;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>, $(<span class="hljs-string">&#x27;connStatus&#x27;</span>));
 }
 <span class="hljs-keyword">else</span> $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">click</span>();</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/sweep/app.js"><code>site/examples/apps/sweep/app.js</code></a>, read at build time.</p>
 <aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">

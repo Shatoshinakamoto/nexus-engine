@@ -263,7 +263,8 @@ yours.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p ~/models/smolvlm &amp;&amp; <span class="hljs-built_in">cd</span> ~/models/smolvlm
 curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/SmolVLM-256M-Instruct-Q8_0.gguf
 curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-256M-Instruct-f16.gguf
-nexus-runtime run SmolVLM-256M-Instruct-Q8_0.gguf --image ~/photo.jpg --prompt <span class="hljs-string">&quot;What do you see?&quot;</span> --max-tokens 60</code></pre></div>
+<span class="hljs-comment"># keep the &quot;./&quot;: without it the program does not find the second file</span>
+nexus-runtime run ./SmolVLM-256M-Instruct-Q8_0.gguf --image ~/photo.jpg --prompt <span class="hljs-string">&quot;What do you see?&quot;</span> --max-tokens 60</code></pre></div>
 <p>We drew a red circle and got: &quot;The image contains a red circle.&quot; Use <code>--audio</code> and a WAV file with a model that hears.</p>
 <aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
 <ul>

@@ -214,16 +214,25 @@ async function requestJson(url, opts = {}) {
 }
 
 /**
- * Builds JSON request headers for runtime management POST routes.
- * Security: reads the Bearer token transiently from page memory only; never stored (CWE-312).
+ * Builds the Authorization header from the token field, or no header when the field is empty.
+ * A proxy or runtime that was started with NEXUS_MANAGEMENT_TOKEN answers 401 without it: the proxy on every route
+ * but the model calls, so also on the two read-only tool routes of this page (docs/features/local-request-gate.md).
+ * SECURITY: the token is read from page memory for this one request and never stored or printed (CWE-312). Every caller
+ * sends it only to an address that checkedBase() accepted, so it cannot leave this computer (CWE-918, CWE-522).
+ * @returns {Record<string, string>} the header, or an empty object
+ */
+function tokenHeaders() {
+  const token = $('mgmtToken').value.trim();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/**
+ * Builds the request headers for the runtime's POST routes: a JSON body, and the token when one was typed in.
+ * SECURITY: see tokenHeaders().
+ * @returns {Record<string, string>} the headers
  */
 function runtimeMgmtHeaders() {
-  const headers = { 'Content-Type': 'application/json' };
-  const token = $('mgmtToken').value.trim();
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  return headers;
+  return { 'Content-Type': 'application/json', ...tokenHeaders() };
 }
 
 /* ---------------------------------------------------------- Panel 1 & 5: Health & Runtime Config */
@@ -409,7 +418,7 @@ async function runToolRoute() {
   $('runRouteBtn').disabled = true;
   setStatus(statusEl, `Routing "${query}" (top_k=${topK}) via nexus-proxy…`);
   try {
-    const { data, ms } = await requestJson(url);
+    const { data, ms } = await requestJson(url, { headers: tokenHeaders() });
     renderRouteResults(data);
     const count = Array.isArray(data?.results) ? data.results.length : 0;
     setStatus(statusEl, `Routed in ${ms} ms · ${count} ToolCard match(es) returned.`, count ? 'ok' : 'warn');
@@ -435,7 +444,7 @@ async function listRegisteredTools() {
   $('listToolsBtn').disabled = true;
   setStatus(statusEl, 'Fetching GET /nexus/tools from nexus-proxy…');
   try {
-    const { data, ms } = await requestJson(`${base}/nexus/tools`);
+    const { data, ms } = await requestJson(`${base}/nexus/tools`, { headers: tokenHeaders() });
     renderToolCatalog(data);
     const count = Array.isArray(data) ? data.length : (Array.isArray(data?.tools) ? data.tools.length : 0);
     setStatus(statusEl, `Loaded ${count} registered ToolCard(s) in ${ms} ms.`, 'ok');
@@ -690,12 +699,13 @@ $('presetTune70bBtn').addEventListener('click', () => {
 
 $('refreshConfigBtn').addEventListener('click', inspectRuntimeConfig);
 
-// SECURITY: Both nexus-proxy and nexus-runtime only allow CORS from http://127.0.0.1 or http://localhost (NIST SC-7).
+// The CORS headers of runtime and proxy allow only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any
+// other origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.
 const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
 if (!servedLocally) {
   setStatus(
     $('connStatus'),
-    'This copy is not served from localhost/127.0.0.1 over HTTP, so local NEXUS CORS checks will block requests. Serve this folder locally (e.g., python3 -m http.server 8080 --bind 127.0.0.1) and open http://127.0.0.1:8080/.',
+    'This copy of the page is not served from your own computer, so the browser will not show it the answers of runtime and proxy. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/',
     'bad',
   );
 } else {

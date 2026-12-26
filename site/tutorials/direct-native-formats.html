@@ -77,7 +77,7 @@ broken file. Your files are only read, never changed.</p>
 <td>Off: <code>&quot;ollama&quot;: false</code>, <code>&quot;lmstudio&quot;: false</code> (step 6)</td>
 </tr>
 <tr>
-<td>Limit for the memory of rewritten numbers</td>
+<td>Your own limit for the memory of rewritten numbers</td>
 <td>None</td>
 <td><code>max_transcoded_mb</code> (step 6)</td>
 </tr>
@@ -90,7 +90,8 @@ broken file. Your files are only read, never changed.</p>
 <p>@tab Windows (PowerShell)</p>
 <div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">.\bin\nexus<span class="hljs-literal">-runtime</span>.exe serve <span class="hljs-literal">--models-dir</span> <span class="hljs-variable">$HOME</span>\models</code></pre></div>
 </div>
-<p>In a second terminal window, ask which files it can open directly. On Windows write <code>curl.exe</code>:</p>
+<p>In a second terminal window, ask which files it can open directly. On Windows write <code>curl.exe</code>. If you use a
+<code>NEXUS_MANAGEMENT_TOKEN</code>, add <code>-H &quot;Authorization: Bearer &lt;your token&gt;&quot;</code> here and in step 6:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/direct-load/models</code></pre></div>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"enabled":true,"models":[{"label":"qwen2.5-0.5b-instruct-q4_k_m.gguf","name":"qwen2.5-0.5b-instruct-q4_k_m",
   "size_bytes":491400032,"source":"gguf"}, ...],"ok":true}</code></pre></div>
@@ -153,8 +154,8 @@ broken file. Your files are only read, never changed.</p>
 [nexus-runtime] loaded 'smollm2:135m' directly (ollama-direct): 272 of 272 tensors used in place, 0 MiB transcoded into RAM
 [nexus-runtime] loaded 'bartowski/SmolLM2-135M-Instruct-GGUF/...-Q4_K_M.gguf' directly (gguf-direct): 76 of 272 tensors used in place, 106 MiB transcoded into RAM</code></pre></div>
 <p>A <strong>tensor</strong> is one table of numbers. &quot;In place&quot; means that the program computes with it straight from the file.
-&quot;Transcoded&quot; means that it rewrote the table in memory into a form it can compute with. That costs memory and time at each
-start, but nothing on the disk. The Ollama file holds only numbers that the engine uses as they are.
+&quot;Transcoded&quot; means that it rewrote the table in memory into a form it can compute with. That costs memory and time
+whenever the model is loaded, but nothing on the disk. The Ollama file holds only numbers that the engine uses as they are.
 <a href="../learn/direct-loading.html">More about that</a>, with measured sizes and times.</p>
 </div></section>
 <section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Set a limit for the memory<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
@@ -169,7 +170,8 @@ start, but nothing on the disk. The Ollama file holds only numbers that the engi
 it again and ask the Qwen model. 100 MiB are not enough for it:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"error":{"message":"... loading this model directly needs more than 137 MiB of RAM for tensors stored in types the engine
   cannot run in place (limit 100 MiB); convert it to .nxm or raise the limit","type":"model_format_error"}}</code></pre></div>
-<p>To take the limit away, send <code>{}</code> instead.</p>
+<p><strong>Now take the limit away</strong>, or Qwen will not start on the next pages either: send the request again with <code>{}</code> in place of
+<code>{&quot;max_transcoded_mb&quot;: 100}</code>. This works at once.</p>
 </div></section>
 <section class="step" id="step-7" data-step="7"><h3 class="step-title"><span class="step-num">7</span>See what is refused<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>Make a broken file, like a download that stopped too early:</p>
@@ -204,16 +206,18 @@ it again and ask the Qwen model. 100 MiB are not enough for it:</p>
 <p>PyTorch files need <a href="sandboxed-conversion-and-desktop-parity.html">the locked-down converter</a>.</p>
 </div></section>
 <h2 id="one-question-without-a-server">One question without a server</h2>
+<p>On Windows write <code>.\bin\nexus-runtime.exe</code> and <code>$HOME\models</code> at the start:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime run ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --chat --prompt <span class="hljs-string">&quot;What is the capital of France?&quot;</span></code></pre></div>
 <p><code>run</code> also takes the folder of a safetensors model, or <code>ollama:smollm2:135m</code>, or <code>lmstudio:</code> with publisher, folder and file.</p>
 <aside class="callout honest"><p class="callout-title">What does not work, and what was not tried</p><div class="callout-body">
 <ul>
 <li><strong>Not every model runs.</strong> <a href="../learn/direct-loading.html">These lists</a> show which kinds are known. A safetensors folder
 must hold a plain Llama-style, expert or Mamba model.</li>
-<li><strong>Damage can stay unnoticed.</strong> A GGUF file has no fingerprint, so only a size that does not fit is seen.</li>
+<li><strong>Damage can stay unnoticed.</strong> Normally only a size that does not fit is seen. The program can also compare
+fingerprints, but <a href="../learn/direct-loading.html">that is off</a>.</li>
 <li><strong>Large files.</strong> Rewriting is repeated at every load. A <a href="../learn/file-formats.html">converted copy</a> starts faster.</li>
 <li>Our Ollama and LM Studio folders held real files from the internet, but the two programs were not installed.</li>
-<li>The PowerShell lines were not run.</li>
+<li>The PowerShell requests ran in PowerShell 7 on Linux, not on Windows.</li>
 </ul>
 </div></aside>
 <p>Next: <a href="sweep-long-documents.html">ask about a long document</a>, or <a href="dbrt-and-embodied-databases.html">convert and pack a model</a>.</p>

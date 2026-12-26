@@ -746,13 +746,13 @@ $('listToolsBtn').addEventListener('click', async () => {
 
 /* ---------------------------------------------------------------- Localhost Origin Guard */
 
-// Both nexus-runtime and nexus-proxy enforce a localhost-only CORS allow-list (NIST SC-7).
-// When opened from the public website or file://, explain how to serve the folder locally instead of failing silently.
+// The CORS headers of runtime and proxy allow only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any
+// other origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.
 const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
 if (!servedLocally) {
   say(
     $('connStatus'),
-    'This copy is not served from your own computer, so the local runtime and proxy will refuse browser CORS requests. Serve this folder locally (for example: python3 -m http.server 8080 --bind 127.0.0.1) and open http://127.0.0.1:8080/.',
+    'This copy of the page is not served from your own computer, so the browser will not show it the answers of runtime and proxy. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/',
     'bad',
   );
 } else {

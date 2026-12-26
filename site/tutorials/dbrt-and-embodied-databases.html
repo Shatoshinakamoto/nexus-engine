@@ -48,7 +48,7 @@
 <p>A database keeps things in labelled drawers, so you can check one without emptying the cupboard. This page
 uses the idea twice. First you pack a model into a <strong>.dbrt</strong> file, where every table of numbers has its own drawer and
 fingerprint. Then you fill a small database with your own notes, and a model answers a question that it could not
-answer before. The two parts do not need each other.</p>
+answer before.</p>
 </div></aside>
 <h2 id="what-you-need">What you need</h2>
 <ul>
@@ -68,12 +68,12 @@ answer before. The two parts do not need each other.</p>
 <tr>
 <td><code>.dbrt</code> for models</td>
 <td>Ready</td>
-<td>Commands of <code>nexus-ollama</code>. In the desktop: <strong>Model Workshop › Convert</strong>, then <strong>Output</strong></td>
+<td>Commands of <code>nexus-ollama</code>, or <strong>Models › Model Workshop</strong>, step <strong>Convert</strong>, field <strong>Output</strong></td>
 </tr>
 <tr>
 <td>Notes for a model (<strong>category database</strong>)</td>
 <td>Off by default</td>
-<td>Step 4, or <strong>Model Workshop › Category database</strong></td>
+<td>Step 4, or <strong>Category database</strong> there</td>
 </tr>
 <tr>
 <td>Databases for programs that act on their own</td>
@@ -83,12 +83,12 @@ answer before. The two parts do not need each other.</p>
 <tr>
 <td>A tree of note categories as <code>.dbrt</code></td>
 <td>Program only in the source code</td>
-<td><code>nexus-catdb export-dbrt</code>. It holds word counts, no model: the runtime does not run it</td>
+<td><code>nexus-catdb export-dbrt</code>. It holds word counts, no model</td>
 </tr>
 <tr>
-<td>Notes split into hot and cold parts, single experts read from a <code>.dbrt</code>, <code>.dbrt</code> parts in a <code>.nxm</code></td>
+<td>Split notes, single experts from a <code>.dbrt</code>, <code>.dbrt</code> parts in a <code>.nxm</code></td>
 <td>Library code only</td>
-<td>No command or address uses them</td>
+<td>Nothing uses them yet</td>
 </tr>
 </tbody>
 </table></div>
@@ -131,12 +131,14 @@ curl <span class="hljs-variable">$A</span>/op -H <span class="hljs-string">&quot
 <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">Send</span><span class="hljs-params">(<span class="hljs-variable">$to</span>, <span class="hljs-variable">$text</span>)</span></span> { <span class="hljs-built_in">Invoke-RestMethod</span> <span class="hljs-string">&quot;<span class="hljs-variable">$A</span>/<span class="hljs-variable">$to</span>&quot;</span> <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-variable">$text</span> }
 Send config <span class="hljs-string">&#x27;{&quot;enabled&quot;: true}&#x27;</span>
 Send op <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;create&quot;, &quot;db&quot;: &quot;notes&quot;}&#x27;</span>
-Send op <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;teach&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;category&quot;: &quot;office/oslo&quot;, &quot;source&quot;: &quot;handbook&quot;, &quot;text&quot;: &quot;The Oslo office opens at 07:30. On Fridays it closes at 16:30.&quot;}&#x27;</span></code></pre></div>
+Send op <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;teach&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;category&quot;: &quot;office/oslo&quot;, &quot;source&quot;: &quot;handbook&quot;, &quot;text&quot;: &quot;The Oslo office opens at 07:30. On Fridays it closes at 16:30.&quot;}&#x27;</span>
+<span class="hljs-comment"># The Lisbon note goes in the same way.</span></code></pre></div>
 </div>
 <p>The database is one file in the hidden folder <code>.nexus-catdb</code> of your models folder. The model itself does not change.
 If you use a <code>NEXUS_MANAGEMENT_TOKEN</code>, add <code>-H &quot;Authorization: Bearer &lt;your token&gt;&quot;</code>.</p>
 </div></section>
 <section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Ask with and without the notes<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>On Windows use these fields in the lines of <a href="first-chat.html">Your first chat request</a>.</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;, &quot;nexus_catdb&quot;: &quot;notes&quot;, &quot;temperature&quot;: 0, &quot;max_tokens&quot;: 40,
   &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;When does the Oslo office close on Fridays?&quot;}]
@@ -150,7 +152,7 @@ If you use a <code>NEXUS_MANAGEMENT_TOKEN</code>, add <code>-H &quot;Authorizati
 </thead>
 <tbody>
 <tr>
-<td>Without the line <code>nexus_catdb</code></td>
+<td>Without the field <code>nexus_catdb</code></td>
 <td>&quot;As an AI language model, I don't have access to real-time information ...&quot;</td>
 </tr>
 <tr>
@@ -159,18 +161,20 @@ If you use a <code>NEXUS_MANAGEMENT_TOKEN</code>, add <code>-H &quot;Authorizati
 </tr>
 </tbody>
 </table></div>
-<p>The runtime finds the category by counting words and puts its notes before your question. To see them, send <code>{&quot;op&quot;: &quot;context&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;prompt&quot;: &quot;...&quot;}</code> to the address <code>op</code>. <code>{&quot;op&quot;: &quot;forget&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;passage_id&quot;: 1}</code>
+<p>The runtime finds the best categories by counting words and puts their notes before your question. To see them, send
+<code>{&quot;op&quot;: &quot;context&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;prompt&quot;: &quot;...&quot;}</code> to the address <code>op</code>. <code>{&quot;op&quot;: &quot;forget&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;passage_id&quot;: 1}</code>
 removes one note.</p>
 </div></section>
-<section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>A look at the databases for agents<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Databases for agents<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>An <strong>agent</strong> is a program that works through several steps with a model. NEXUS has small databases for it, called
-<strong>embodied</strong> because they stand for abilities, such as finding the way around a screen. The simplest is a to-do list in a file:</p>
+<strong>embodied</strong> because they stand for abilities. The simplest is a to-do list in a file. On Windows set
+<code>$A</code> to this address, then use <code>Send config</code> and <code>Send tool</code>:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">E=http://127.0.0.1:11436/v1/nexus/embodb
 curl <span class="hljs-variable">$E</span>/config -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;enabled&quot;: true, &quot;allow_write&quot;: true}&#x27;</span>
 curl <span class="hljs-variable">$E</span>/tool -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;task_add&quot;, &quot;arguments&quot;: {&quot;title&quot;: &quot;Save the report&quot;}}&#x27;</span>
 curl <span class="hljs-variable">$E</span>/tool -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;task_status&quot;, &quot;arguments&quot;: {}}&#x27;</span></code></pre></div>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"result":{"checklist":"○ Save the report\n","progress":{"blocked":0,"done":0,"failed":0,"pending":1,"running":0}}}</code></pre></div>
-<p><code>curl $E/tools</code> lists all tools. They only remember things: none of them clicks, types or starts a program.</p>
+<p><code>curl $E/tools</code> lists all tools. They only remember: none clicks, types or starts a program.</p>
 </div></section>
 <aside class="callout honest"><p class="callout-title">What does not work, and what was not tried</p><div class="callout-body">
 <ul>
@@ -179,7 +183,7 @@ right one.</li>
 <li><strong>Read texts from strangers before you teach them.</strong> Every note can reach the model.</li>
 <li><strong>A normal chat does not use the notes by itself</strong>, unless you bind a database to a model and set <code>auto_bound</code>.</li>
 <li><strong>A <code>.dbrt</code> is not smaller</strong> than a <code>.nexus</code> file.</li>
-<li>The PowerShell lines were not run.</li>
+<li>The PowerShell lines ran on Linux only.</li>
 </ul>
 </div></aside>
 <p>Next: <a href="../learn/file-formats.html">what each file format is for</a>, or <a href="../lab/dbrt-architecture.html">watch how a <code>.dbrt</code> is built</a>.</p>
@@ -188,7 +192,7 @@ right one.</li>
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/model-workshop-lora-and-fusion.html"><span>Previous</span>Make a tiny model bigger and teach it a sentence</a><a class="pager-next" href="../tutorials/rubiks-and-sliced-runtime.html"><span>Next</span>Run a model that is larger than your memory</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Pack and look inside</a></li><li class="toc-l3"><a href="#step-2">2. Use it, and turn it back</a></li><li class="toc-l3"><a href="#step-3">3. Damage it on purpose</a></li><li class="toc-l3"><a href="#step-4">4. Make a database for notes</a></li><li class="toc-l3"><a href="#step-5">5. Ask with and without the notes</a></li><li class="toc-l3"><a href="#step-6">6. A look at the databases for agents</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Pack and look inside</a></li><li class="toc-l3"><a href="#step-2">2. Use it, and turn it back</a></li><li class="toc-l3"><a href="#step-3">3. Damage it on purpose</a></li><li class="toc-l3"><a href="#step-4">4. Make a database for notes</a></li><li class="toc-l3"><a href="#step-5">5. Ask with and without the notes</a></li><li class="toc-l3"><a href="#step-6">6. Databases for agents</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

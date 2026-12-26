@@ -14,7 +14,7 @@ lab: dbrt-architecture, embodied-databases, catdb-and-site-learning
 A database keeps things in labelled drawers, so you can check one without emptying the cupboard. This page
 uses the idea twice. First you pack a model into a **.dbrt** file, where every table of numbers has its own drawer and
 fingerprint. Then you fill a small database with your own notes, and a model answers a question that it could not
-answer before. The two parts do not need each other.
+answer before.
 :::
 
 ## What you need
@@ -28,11 +28,11 @@ curl -L -o stories260K.gguf https://huggingface.co/ggml-org/models/resolve/main/
 
 | Part | State | How to use it |
 |---|---|---|
-| `.dbrt` for models | Ready | Commands of `nexus-ollama`. In the desktop: **Model Workshop › Convert**, then **Output** |
-| Notes for a model (**category database**) | Off by default | Step 4, or **Model Workshop › Category database** |
+| `.dbrt` for models | Ready | Commands of `nexus-ollama`, or **Models › Model Workshop**, step **Convert**, field **Output** |
+| Notes for a model (**category database**) | Off by default | Step 4, or **Category database** there |
 | Databases for programs that act on their own | Off by default | Step 6, or **Tools › Toolkits › Embodied memory** |
-| A tree of note categories as `.dbrt` | Program only in the source code | `nexus-catdb export-dbrt`. It holds word counts, no model: the runtime does not run it |
-| Notes split into hot and cold parts, single experts read from a `.dbrt`, `.dbrt` parts in a `.nxm` | Library code only | No command or address uses them |
+| A tree of note categories as `.dbrt` | Program only in the source code | `nexus-catdb export-dbrt`. It holds word counts, no model |
+| Split notes, single experts from a `.dbrt`, `.dbrt` parts in a `.nxm` | Library code only | Nothing uses them yet |
 
 ::::step Pack and look inside
 ```sh
@@ -100,6 +100,7 @@ function Send($to, $text) { Invoke-RestMethod "$A/$to" -Method Post -ContentType
 Send config '{"enabled": true}'
 Send op '{"op": "create", "db": "notes"}'
 Send op '{"op": "teach", "db": "notes", "category": "office/oslo", "source": "handbook", "text": "The Oslo office opens at 07:30. On Fridays it closes at 16:30."}'
+# The Lisbon note goes in the same way.
 ```
 :::
 
@@ -108,6 +109,8 @@ If you use a `NEXUS_MANAGEMENT_TOKEN`, add `-H "Authorization: Bearer <your toke
 ::::
 
 ::::step Ask with and without the notes
+On Windows use these fields in the lines of [Your first chat request](first-chat.html).
+
 ```sh
 curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
   "model": "qwen2.5-0.5b-instruct-q4_k_m", "nexus_catdb": "notes", "temperature": 0, "max_tokens": 40,
@@ -120,13 +123,15 @@ curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/js
 | Without the field `nexus_catdb` | "As an AI language model, I don't have access to real-time information ..." |
 | With it | "According to the information provided, the Oslo office closes at 16:30 on Fridays." |
 
-The runtime finds the category by counting words and puts its notes before your question. To see them, send `{"op": "context", "db": "notes", "prompt": "..."}` to the address `op`. `{"op": "forget", "db": "notes", "passage_id": 1}`
+The runtime finds the best categories by counting words and puts their notes before your question. To see them, send
+`{"op": "context", "db": "notes", "prompt": "..."}` to the address `op`. `{"op": "forget", "db": "notes", "passage_id": 1}`
 removes one note.
 ::::
 
-::::step A look at the databases for agents
+::::step Databases for agents
 An **agent** is a program that works through several steps with a model. NEXUS has small databases for it, called
-**embodied** because they stand for abilities, such as finding the way around a screen. The simplest is a to-do list in a file:
+**embodied** because they stand for abilities. The simplest is a to-do list in a file. On Windows set
+`$A` to this address, then use `Send config` and `Send tool`:
 
 ```sh
 E=http://127.0.0.1:11436/v1/nexus/embodb
@@ -139,7 +144,7 @@ curl $E/tool -H "Content-Type: application/json" -d '{"name": "task_status", "ar
 {"result":{"checklist":"○ Save the report\n","progress":{"blocked":0,"done":0,"failed":0,"pending":1,"running":0}}}
 ```
 
-`curl $E/tools` lists all tools. They only remember things: none of them clicks, types or starts a program.
+`curl $E/tools` lists all tools. They only remember: none clicks, types or starts a program.
 ::::
 
 :::honest What does not work, and what was not tried
@@ -148,7 +153,7 @@ curl $E/tool -H "Content-Type: application/json" -d '{"name": "task_status", "ar
 - **Read texts from strangers before you teach them.** Every note can reach the model.
 - **A normal chat does not use the notes by itself**, unless you bind a database to a model and set `auto_bound`.
 - **A `.dbrt` is not smaller** than a `.nexus` file.
-- The PowerShell lines were not run.
+- The PowerShell lines ran on Linux only.
 :::
 
 Next: [what each file format is for](../learn/file-formats.html), or [watch how a `.dbrt` is built](../lab/dbrt-architecture.html).

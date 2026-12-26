@@ -249,6 +249,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-only-http.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-request-gate.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lora-data-handover.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lora-training-service.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-nx.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mdns-dns-sd.html</loc></url>
@@ -385,6 +386,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/embodb-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/environment-variables.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/growth-limits.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/lora-provider-json.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/mcp-servers.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/network-training.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/nexus-mesh-toml.html</loc></url>
@@ -446,7 +448,10 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/latency-lab.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-detect.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-pool.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lora-accept.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lora-provider.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lts-handover-real.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lts-service-real.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/ltx-e31-sana-step0.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/media-plan-cells.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/mend-conflicts.html</loc></url>

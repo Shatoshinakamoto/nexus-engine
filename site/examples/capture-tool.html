@@ -90,7 +90,8 @@ this site shows.</p>
 ...
 14/14 recorded with a 2xx status</code></pre></div>
 <p>A status that begins with 2 means &quot;worked&quot;. Without a runtime it stopped with <code>no runtime answers at ...</code>. The exit code
-is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 without a runtime or model.</p>
+is 0 when all worked and 1 when one failed. After an error reply the earlier recording stays. It is 2 for a mistyped option or
+entry, and without a runtime or a model.</p>
 <p>This is one of the recordings that the site shows:</p>
 <div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/api/version</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 2 ms · recorded 2026-12-01T15:20:30Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0.1.0&quot;</span>
@@ -119,8 +120,8 @@ is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 with
  *            --model        chat model name the runtime serves (default: first model of GET /v1/models)
  *            --embed-model  model for /v1/embeddings (default: same as --model)
  *            --dry-run      print the plan and exit without sending anything
- * Exit codes: 0 all requested entries recorded; 1 at least one failed (the others are still written);
- *             2 bad argument or no engine reachable.
+ * Exit codes: 0 all requested entries recorded; 1 at least one failed (the others are still written, and the earlier
+ *             recording of the failed one stays); 2 bad argument or no engine reachable.
  *
  * Inputs / trust boundaries
  *   - Talks only to http://127.0.0.1:11436 (runtime) and http://127.0.0.1:11435 (proxy) — fixed loopback
@@ -132,17 +133,20 @@ is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 with
  *   - CWE-200 / CWE-532: no management-token routes are in the plan and no Authorization header is ever sent,
  *     so no secret can be recorded; absolute file paths in bodies are replaced by &quot;&lt;models&gt;/...&quot; before saving.
  *   - CWE-400: every request has a timeout; stored bodies are capped (long streams keep their start and end).
+ *   - CWE-20: unknown options and unknown entry ids are refused before anything is sent.
  *   - CWE-22: output file names come from the fixed plan ids (allow-listed pattern), written only under
  *     content/transcripts/.
+ *   - CWE-755: an error reply never replaces a good recording.
  *   - Honesty: a body that was shortened for display says so in the transcript `note`, with what was cut.
  *
- * Dependencies: Node 20+ standard library only (global fetch, node:fs, node:child_process).
+ * Dependencies: Node 20+ standard library only (global fetch, node:fs, node:child_process, node:util).
  */</span>
 
 <span class="hljs-keyword">import</span> { execFileSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:child_process&#x27;</span>;
 <span class="hljs-keyword">import</span> { mkdirSync, writeFileSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:fs&#x27;</span>;
 <span class="hljs-keyword">import</span> { dirname, join, resolve } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:path&#x27;</span>;
 <span class="hljs-keyword">import</span> { fileURLToPath } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:url&#x27;</span>;
+<span class="hljs-keyword">import</span> { parseArgs } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;node:util&#x27;</span>;
 
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">SITE</span> = <span class="hljs-title function_">resolve</span>(<span class="hljs-title function_">dirname</span>(<span class="hljs-title function_">fileURLToPath</span>(<span class="hljs-keyword">import</span>.<span class="hljs-property">meta</span>.<span class="hljs-property">url</span>)), <span class="hljs-string">&#x27;..&#x27;</span>);
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">OUT</span> = <span class="hljs-title function_">join</span>(<span class="hljs-variable constant_">SITE</span>, <span class="hljs-string">&#x27;content&#x27;</span>, <span class="hljs-string">&#x27;transcripts&#x27;</span>);
@@ -151,10 +155,24 @@ is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 with
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_BODY_CHARS</span> = <span class="hljs-number">7000</span>; <span class="hljs-comment">// what a page can show comfortably</span>
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">ID_RE</span> = <span class="hljs-regexp">/^[a-z0-9][a-z0-9-]{0,63}$/</span>;
 
-<span class="hljs-keyword">const</span> argv = process.<span class="hljs-property">argv</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">2</span>);
-<span class="hljs-keyword">const</span> <span class="hljs-title function_">arg</span> = (<span class="hljs-params">name, dflt</span>) =&gt; { <span class="hljs-keyword">const</span> i = argv.<span class="hljs-title function_">indexOf</span>(name); <span class="hljs-keyword">return</span> i === -<span class="hljs-number">1</span> ? dflt : argv[i + <span class="hljs-number">1</span>]; };
-<span class="hljs-keyword">const</span> only = <span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--only&#x27;</span>, <span class="hljs-string">&#x27;&#x27;</span>) ? <span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>(<span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--only&#x27;</span>, <span class="hljs-string">&#x27;&#x27;</span>).<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;,&#x27;</span>)) : <span class="hljs-literal">null</span>;
-<span class="hljs-keyword">const</span> dryRun = argv.<span class="hljs-title function_">includes</span>(<span class="hljs-string">&#x27;--dry-run&#x27;</span>);
+<span class="hljs-comment">/**
+ * Reads the command line.
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string[]</span>} argv arguments after the script name
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string[]</span>} ids  the ids of the plan
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">{only: Set&lt;string&gt;|null, model?: string, embedModel?: string, dryRun: boolean</span>}}
+ * <span class="hljs-doctag">@throws</span> {<span class="hljs-type">Error</span>} with a plain message for an unknown option, a missing value or an id that is not in the plan
+ * Security: strict parsing (CWE-20), so a mistyped option cannot start a full recording run.
+ */</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">readArgs</span>(<span class="hljs-params">argv, ids</span>) {
+  <span class="hljs-keyword">const</span> { <span class="hljs-attr">values</span>: v } = <span class="hljs-title function_">parseArgs</span>({
+    <span class="hljs-attr">args</span>: argv,
+    <span class="hljs-attr">options</span>: { <span class="hljs-attr">only</span>: { <span class="hljs-attr">type</span>: <span class="hljs-string">&#x27;string&#x27;</span> }, <span class="hljs-attr">model</span>: { <span class="hljs-attr">type</span>: <span class="hljs-string">&#x27;string&#x27;</span> }, <span class="hljs-string">&#x27;embed-model&#x27;</span>: { <span class="hljs-attr">type</span>: <span class="hljs-string">&#x27;string&#x27;</span> }, <span class="hljs-string">&#x27;dry-run&#x27;</span>: { <span class="hljs-attr">type</span>: <span class="hljs-string">&#x27;boolean&#x27;</span>, <span class="hljs-attr">default</span>: <span class="hljs-literal">false</span> } },
+  });
+  <span class="hljs-keyword">const</span> only = v.<span class="hljs-property">only</span> === <span class="hljs-literal">undefined</span> ? <span class="hljs-literal">null</span> : <span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>(v.<span class="hljs-property">only</span>.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;,&#x27;</span>).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">s</span>) =&gt;</span> s.<span class="hljs-title function_">trim</span>()));
+  <span class="hljs-keyword">const</span> unknown = [...(only || [])].<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">id</span>) =&gt;</span> !ids.<span class="hljs-title function_">includes</span>(id));
+  <span class="hljs-keyword">if</span> (unknown.<span class="hljs-property">length</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`no entry named <span class="hljs-subst">${unknown.map((s) =&gt; <span class="hljs-string">`&quot;<span class="hljs-subst">${s}</span>&quot;`</span>).join(<span class="hljs-string">&#x27;, &#x27;</span>)}</span>; --dry-run lists them`</span>);
+  <span class="hljs-keyword">return</span> { only, <span class="hljs-attr">model</span>: v.<span class="hljs-property">model</span>, <span class="hljs-attr">embedModel</span>: v[<span class="hljs-string">&#x27;embed-model&#x27;</span>], <span class="hljs-attr">dryRun</span>: v[<span class="hljs-string">&#x27;dry-run&#x27;</span>] };
+}
 
 <span class="hljs-comment">/** The sample document used by the sweep transcript and the sweep example app (kept identical). */</span>
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">HANDBOOK</span> = [
@@ -332,9 +350,19 @@ is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 with
       raw = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
     }
     <span class="hljs-keyword">const</span> { text, notes } = <span class="hljs-title function_">shape</span>(raw, entry);
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) {
+      <span class="hljs-comment">// An error reply is no recording: the earlier good one stays in place (CWE-755).</span>
+      <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`failed <span class="hljs-subst">${entry.id}</span>: HTTP <span class="hljs-subst">${res.status}</span>, the earlier recording was kept: <span class="hljs-subst">${text.replace(/\s+/g, <span class="hljs-string">&#x27; &#x27;</span>).slice(<span class="hljs-number">0</span>, <span class="hljs-number">200</span>)}</span>`</span>);
+      <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+    }
     <span class="hljs-title function_">save</span>({ <span class="hljs-attr">id</span>: entry.<span class="hljs-property">id</span>, ...common, <span class="hljs-attr">request_body</span>: requestBody, <span class="hljs-attr">status</span>: res.<span class="hljs-property">status</span>, <span class="hljs-attr">ms</span>: <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - started, <span class="hljs-attr">stream</span>: <span class="hljs-title class_">Boolean</span>(entry.<span class="hljs-property">stream</span>), <span class="hljs-attr">body_text</span>: text, ...(notes.<span class="hljs-property">length</span> ? { <span class="hljs-attr">note</span>: <span class="hljs-string">`Shortened for display: <span class="hljs-subst">${notes.join(<span class="hljs-string">&#x27;; &#x27;</span>)}</span>.`</span> } : {}) });
-    <span class="hljs-keyword">if</span> (injectRec) <span class="hljs-title function_">save</span>(injectRec);
-    <span class="hljs-keyword">return</span> res.<span class="hljs-property">ok</span>;
+    <span class="hljs-keyword">if</span> (!injectRec) <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
+    <span class="hljs-keyword">if</span> (injectRec.<span class="hljs-property">status</span> &lt; <span class="hljs-number">200</span> || injectRec.<span class="hljs-property">status</span> &gt; <span class="hljs-number">299</span>) {
+      <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`failed <span class="hljs-subst">${injectRec.id}</span>: HTTP <span class="hljs-subst">${injectRec.status}</span>, the earlier recording was kept`</span>);
+      <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+    }
+    <span class="hljs-title function_">save</span>(injectRec);
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
   } <span class="hljs-keyword">catch</span> (e) {
     <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`failed <span class="hljs-subst">${entry.id}</span>: <span class="hljs-subst">${e.name === <span class="hljs-string">&#x27;AbortError&#x27;</span> ? <span class="hljs-string">&#x27;timed out&#x27;</span> : e.message}</span>`</span>);
     <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
@@ -343,9 +371,17 @@ is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 with
   }
 }
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">main</span>(<span class="hljs-params"></span>) {
-  <span class="hljs-keyword">const</span> plan = <span class="hljs-variable constant_">PLAN</span>.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> !only || only.<span class="hljs-title function_">has</span>(p.<span class="hljs-property">id</span>));
-  <span class="hljs-keyword">if</span> (dryRun) { <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> p <span class="hljs-keyword">of</span> plan) <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${p.id}</span>\t<span class="hljs-subst">${p.method}</span> <span class="hljs-subst">${p.target || <span class="hljs-string">&#x27;runtime&#x27;</span>}</span> <span class="hljs-subst">${p.path}</span>`</span>); <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>; }
+<span class="hljs-comment">/** Runs the plan and returns the exit code. <span class="hljs-doctag">@param</span> {<span class="hljs-type">string[]</span>} argv arguments after the script name */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">main</span>(<span class="hljs-params">argv</span>) {
+  <span class="hljs-keyword">let</span> args;
+  <span class="hljs-keyword">try</span> {
+    args = <span class="hljs-title function_">readArgs</span>(argv, <span class="hljs-variable constant_">PLAN</span>.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> p.<span class="hljs-property">id</span>));
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`capture.mjs: <span class="hljs-subst">${e.message}</span>`</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-number">2</span>;
+  }
+  <span class="hljs-keyword">const</span> plan = <span class="hljs-variable constant_">PLAN</span>.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> !args.<span class="hljs-property">only</span> || args.<span class="hljs-property">only</span>.<span class="hljs-title function_">has</span>(p.<span class="hljs-property">id</span>));
+  <span class="hljs-keyword">if</span> (args.<span class="hljs-property">dryRun</span>) { <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> p <span class="hljs-keyword">of</span> plan) <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${p.id}</span>\t<span class="hljs-subst">${p.method}</span> <span class="hljs-subst">${p.target || <span class="hljs-string">&#x27;runtime&#x27;</span>}</span> <span class="hljs-subst">${p.path}</span>`</span>); <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>; }
   <span class="hljs-keyword">let</span> models;
   <span class="hljs-keyword">try</span> {
     <span class="hljs-keyword">const</span> r = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASES.runtime}</span>/v1/models`</span>, { <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">10000</span>) });
@@ -354,9 +390,9 @@ is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 with
     <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`capture.mjs: no runtime answers at <span class="hljs-subst">${BASES.runtime}</span>. Start one: nexus-runtime serve --models-dir &lt;folder&gt;`</span>);
     <span class="hljs-keyword">return</span> <span class="hljs-number">2</span>;
   }
-  <span class="hljs-keyword">const</span> model = <span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--model&#x27;</span>, models[<span class="hljs-number">0</span>]);
+  <span class="hljs-keyword">const</span> model = args.<span class="hljs-property">model</span> || models[<span class="hljs-number">0</span>];
   <span class="hljs-keyword">if</span> (!model) { <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">&#x27;capture.mjs: the runtime lists no models&#x27;</span>); <span class="hljs-keyword">return</span> <span class="hljs-number">2</span>; }
-  <span class="hljs-keyword">const</span> ctx = { model, <span class="hljs-attr">embedModel</span>: <span class="hljs-title function_">arg</span>(<span class="hljs-string">&#x27;--embed-model&#x27;</span>, model), <span class="hljs-attr">commit</span>: <span class="hljs-title function_">commit</span>() };
+  <span class="hljs-keyword">const</span> ctx = { model, <span class="hljs-attr">embedModel</span>: args.<span class="hljs-property">embedModel</span> || model, <span class="hljs-attr">commit</span>: <span class="hljs-title function_">commit</span>() };
   <span class="hljs-title function_">mkdirSync</span>(<span class="hljs-variable constant_">OUT</span>, { <span class="hljs-attr">recursive</span>: <span class="hljs-literal">true</span> });
   <span class="hljs-keyword">let</span> failed = <span class="hljs-number">0</span>;
   <span class="hljs-comment">// One at a time: the runtime is a single machine and timings should not overlap.</span>
@@ -365,7 +401,8 @@ is 0 when all worked, 1 when one failed (an error reply is recorded too), 2 with
   <span class="hljs-keyword">return</span> failed ? <span class="hljs-number">1</span> : <span class="hljs-number">0</span>;
 }
 
-process.<span class="hljs-property">exitCode</span> = <span class="hljs-keyword">await</span> <span class="hljs-title function_">main</span>();</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/tools/capture.mjs"><code>site/tools/capture.mjs</code></a>, read at build time.</p>
+<span class="hljs-comment">// Only when started as a program, so that a test can import readArgs without sending anything.</span>
+<span class="hljs-keyword">if</span> (process.<span class="hljs-property">argv</span>[<span class="hljs-number">1</span>] &amp;&amp; <span class="hljs-title function_">resolve</span>(process.<span class="hljs-property">argv</span>[<span class="hljs-number">1</span>]) === <span class="hljs-title function_">fileURLToPath</span>(<span class="hljs-keyword">import</span>.<span class="hljs-property">meta</span>.<span class="hljs-property">url</span>)) process.<span class="hljs-property">exitCode</span> = <span class="hljs-keyword">await</span> <span class="hljs-title function_">main</span>(process.<span class="hljs-property">argv</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">2</span>));</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/tools/capture.mjs"><code>site/tools/capture.mjs</code></a>, read at build time.</p>
 <aside class="callout honest"><p class="callout-title">What to know</p><div class="callout-body">
 <ul>
 <li>The list holds only requests to the runtime. The script has an address for the proxy, but no entry uses it.</li>

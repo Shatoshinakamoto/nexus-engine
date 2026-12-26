@@ -1037,13 +1037,13 @@ $(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-t
 
 <span class="hljs-comment">/* ---------------------------------------------------------------- Localhost Origin Guard */</span>
 
-<span class="hljs-comment">// Both nexus-runtime and nexus-proxy enforce a localhost-only CORS allow-list (NIST SC-7).</span>
-<span class="hljs-comment">// When opened from the public website or file://, explain how to serve the folder locally instead of failing silently.</span>
+<span class="hljs-comment">// The CORS headers of runtime and proxy allow only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any</span>
+<span class="hljs-comment">// other origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.</span>
 <span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
 <span class="hljs-keyword">if</span> (!servedLocally) {
   <span class="hljs-title function_">say</span>(
     $(<span class="hljs-string">&#x27;connStatus&#x27;</span>),
-    <span class="hljs-string">&#x27;This copy is not served from your own computer, so the local runtime and proxy will refuse browser CORS requests. Serve this folder locally (for example: python3 -m http.server 8080 --bind 127.0.0.1) and open http://127.0.0.1:8080/.&#x27;</span>,
+    <span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the browser will not show it the answers of runtime and proxy. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>,
     <span class="hljs-string">&#x27;bad&#x27;</span>,
   );
 } <span class="hljs-keyword">else</span> {
@@ -1056,6 +1056,8 @@ $(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-t
 <li>The page measures the time to the first text it gets. The model's first word is earlier, because the runtime checks the
 text in portions before it sends them.</li>
 <li>A long text that you store with <strong>Ingest into Airlock</strong> stays in the proxy's database file.</li>
+<li>The page has no field for a secret. If you started the proxy with <code>NEXUS_MANAGEMENT_TOKEN</code>, its tool and storage panels get
+the answer 401.</li>
 <li>The tool panel only searches and lists. It cannot start a tool, and without a tool gateway the list is empty.</li>
 </ul>
 </div></aside>

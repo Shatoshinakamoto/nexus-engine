@@ -215,9 +215,11 @@ file with one stray tensor was called an image add-on with confidence 0.8.</p>
 </tr>
 </tbody>
 </table></div>
-<p>A PyTorch file (<code>.pt</code>, <code>pytorch_model.bin</code>) can be converted to safetensors in the Model Workshop of the desktop. A separate
-helper process with few rights does this, on Linux (x86-64) and Windows. On other systems it is refused. The public download
-holds neither the desktop nor this helper. The numbers matched the
+<p>A PyTorch file (<code>.pt</code>, <code>pytorch_model.bin</code>) can be turned into safetensors with one request to the server:
+<a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Open a PyTorch model safely</a> shows it step by step. A separate
+helper process with few rights does the work. On Linux (x86-64) the server starts itself as this helper, so the public
+download can do it too. On Windows it needs <code>nexus-s2-converter.exe</code> from the source code beside the server. On other systems
+it is refused, and the desktop app cannot do it yet. The numbers matched the
 publisher's own safetensors files exactly on
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md" rel="noopener noreferrer" class="src-link">Linux</a> and
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md" rel="noopener noreferrer" class="src-link">Windows</a>. The helper is a process

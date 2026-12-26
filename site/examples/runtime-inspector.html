@@ -115,7 +115,8 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1<
 <p><code>&quot;lan_listen&quot;: true</code> with <code>&quot;state&quot;: &quot;off&quot;</code> is no contradiction: it is a setting for later. While the state is <code>off</code>, nothing listens.</p>
 <h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
 <p>With nine models of different formats the page said &quot;All 5 runtime inspection endpoints succeeded&quot;. Then we tried both
-ready-made questions for the calculator, on a cloud computer with 4 processor cores and 16 GB of memory:</p>
+ready-made questions for the calculator, on a cloud computer with 4 processor cores and 16 GB of memory. The button only
+fills in the numbers. <strong>Run roofline preflight</strong> sends them.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -759,13 +760,13 @@ $(<span class="hljs-string">&#x27;runTune&#x27;</span>).<span class="hljs-title 
 
 <span class="hljs-comment">/* ---------------------------------------------------------------- Localhost Origin Guard */</span>
 
-<span class="hljs-comment">// nexus-runtime only answers browser pages from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
-<span class="hljs-comment">// When opened on the public site or from file://, instruct the user clearly instead of failing silently.</span>
+<span class="hljs-comment">// The runtime&#x27;s CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other</span>
+<span class="hljs-comment">// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.</span>
 <span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
 <span class="hljs-keyword">if</span> (!servedLocally) {
   <span class="hljs-title function_">say</span>(
     $(<span class="hljs-string">&#x27;connStatus&#x27;</span>),
-    <span class="hljs-string">&#x27;This copy is not served from your own computer, so nexus-runtime will refuse browser CORS requests. Serve this folder locally (for example: python3 -m http.server 8080 --bind 127.0.0.1) and open http://127.0.0.1:8080/.&#x27;</span>,
+    <span class="hljs-string">&quot;This copy of the page is not served from your own computer, so the browser will not show it the runtime&#x27;s answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&quot;</span>,
     <span class="hljs-string">&#x27;bad&#x27;</span>,
   );
 } <span class="hljs-keyword">else</span> {

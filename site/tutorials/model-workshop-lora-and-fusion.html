@@ -47,8 +47,7 @@
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>A language model is a long list of numbers. You take a very small one that was made for tests and writes little children's
 stories. First you build three bigger models from it. Then you teach it one invented fact, in a small extra file. It is
-like practising on a toy house. Do not expect a clever model at the end: bigger does not mean
-smarter.</p>
+like practising on a toy house. Do not expect a clever model at the end.</p>
 </div></aside>
 <h2 id="what-you-need">What you need</h2>
 <ul>
@@ -87,7 +86,7 @@ smarter.</p>
 </tbody>
 </table></div>
 <section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Get the tiny model and let it write<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>On Windows write <code>curl.exe</code> and <code>.\bin\nexus-runtime.exe</code>, here and in all steps.</p>
+<p>On Windows write <code>curl.exe</code> and <code>.\bin\nexus-runtime.exe</code>, from here on.</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -L -o stories260K.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
 ./bin/nexus-runtime run stories260K.gguf --prompt <span class="hljs-string">&quot;Once upon a time&quot;</span> --max-tokens 40</code></pre></div>
 <p>The model goes on with the text:</p>
@@ -138,7 +137,7 @@ forward slashes, such as <code>C:/nexus/stories260K.gguf</code>.</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-runtime grow --plan experts.json --out <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/experts.gguf&quot;</span>
 ./bin/nexus-runtime grow --plan wider.json --out <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/wider.gguf&quot;</span>
 ./bin/nexus-runtime grow --plan deeper.json --out <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/deeper.gguf&quot;</span></code></pre></div>
-<p>Each command prints a report. From the first one:</p>
+<p>From the first report:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"base_parameters": 292800,
 "output_parameters": 458560,
 "function_preserving": true,
@@ -146,6 +145,7 @@ forward slashes, such as <code>C:/nexus/stories260K.gguf</code>.</p>
 <p><strong>Parameters</strong> are the numbers of the model. An existing file is never replaced.</p>
 </div></section>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Compare what they write<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>On Windows run the program once for each file.</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> experts wider deeper; <span class="hljs-keyword">do</span> ./bin/nexus-runtime run <span class="hljs-variable">$m</span>.gguf --prompt <span class="hljs-string">&quot;Once upon a time&quot;</span> --max-tokens 40; <span class="hljs-keyword">done</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead>
@@ -178,11 +178,12 @@ forward slashes, such as <code>C:/nexus/stories260K.gguf</code>.</p>
 </tr>
 </tbody>
 </table></div>
-<p>So a bigger file takes more memory and knows nothing new. The deeper one still wrote sentences here. In
+<p>So a bigger file takes more memory and knows nothing new. In
 <a href="../learn/model-production-growth-and-dp.html">measurements with real small models</a>, added layers made the model clearly worse.</p>
 </div></section>
 <section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Prepare the lesson<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Training needs the model as a <code>.nexus</code> file, the format of NEXUS, and a text file with one example per line:</p>
+<p>Training needs a <code>.nexus</code> file, the format of NEXUS, and a text file with one example per line. On Windows write that
+text file with Notepad:</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./bin/nexus-ollama compile stories260K.gguf --output stories.nexus --policy f16
 <span class="hljs-built_in">echo</span> <span class="hljs-string">&#x27;{&quot;prompt&quot;: &quot;Tell me about the robot.&quot;, &quot;answer&quot;: &quot;The robot is named Nexo. Nexo lived in a red box and ate green pancakes.&quot;}&#x27;</span> &gt; lessons.jsonl</code></pre></div>
 <p><code>--policy f16</code> keeps the numbers nearly exact. Always name a policy: without it <code>compile</code> packs the model so tightly that
@@ -196,8 +197,8 @@ its answers suffer.</p>
 ...
 [nexus-runtime] step 100 loss 0.2807 ...</code></pre></div>
 <p>The result, <code>robot.nxu</code>, is a <strong>LoRA adapter</strong>: small tables that are added to the model while it runs. The model file
-stays unchanged. The add-on is signed with a key that the program makes for you, and valid for seven days
-(<code>--lifetime-hours</code> changes that).</p>
+stays unchanged. The add-on is signed with a key that the program makes for you. After seven days <code>run</code> refuses it
+(<code>--lifetime-hours</code> changes that). A server that already has it goes on using it.</p>
 <p><code>--lr</code> says how big each step is. With the normal value 0.001 we got this, and no file:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">error: Security violation: trained update refused by the verifier: norm_too_large</code></pre></div>
 <p>The program refuses an add-on that changes a table of the model by more than 5 percent.</p>
@@ -258,7 +259,7 @@ The add-on fits only this exact model file: with another one you see <code>wrong
 </tr>
 <tr>
 <td><strong>Merge (was Fuse)</strong></td>
-<td>Blend two to eight models of the same shape. Not part of this page: our tiny model has no relative</td>
+<td>Blend two to eight models of the same shape. Not used on this page</td>
 </tr>
 <tr>
 <td><strong>Train LoRA</strong></td>

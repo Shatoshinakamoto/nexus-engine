@@ -30,17 +30,20 @@ own computer.
 ## How to start it
 
 1. Start the runtime: [Start the NEXUS runtime](../tutorials/run-the-runtime.html).
-2. In a second terminal, start the proxy: `./bin/nexus-proxy`. It listens on port 11435.
-3. Without a tool gateway the list of tools stays empty. The gateway is off by default and only in the source code:
-   [steps 1 and 2 here](../tutorials/mcp-airlock-and-sandbox.html) start it together with a proxy.
-4. Serve the page (on Windows, `py` in place of `python3`):
+2. Start the tool gateway and the proxy: [steps 1 and 2 here](../tutorials/mcp-airlock-and-sandbox.html). The gateway is
+   off by default and only in the source code. Without it the list of tools stays empty. Those steps allow two tools.
+   For the four of our table, add `files:search_files` and `files:list_directory` to `NEXUS_MCP_ALLOWED_TOOLS` and, as
+   `readonly`, to `NEXUS_MCP_TOOL_POLICIES`.
+3. Serve the page (on Windows, `py` in place of `python3`):
 
 ```sh
 cd site/examples/apps/router-and-tuner
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-5. Open `http://127.0.0.1:8080/` and press **Check services & load config**.
+4. Open `http://127.0.0.1:8080/` and press **Check services & load config**.
+5. A **Preset** button only fills in the fields. Then press **Route query**, **Run replay preview** or
+   **Run roofline preflight**.
 
 ## What happened when we ran it
 
@@ -54,7 +57,7 @@ The gateway offered four tools for files: `search_files`, `read_text_file`, `lis
 | search git commit history and inspect diff | `search_files` | 0.687 | confident | **No.** No tool for this was there |
 | query sqlite tables and inspect schema read only | `read_text_file` | 0.602 | confident | **No** |
 
-So `confident` means "shares enough words", not "is the right tool". The score is half word matches, about a third
+So `confident` means "shares words". One can be enough, so it is no proof. The score is half word matches, about a third
 similar letters and word pieces, and a small bonus for keywords. Below 0.15 the page says `low`.
 
 ### Guessed words
@@ -71,8 +74,8 @@ It helps only when an answer repeats the question or a document. The same reques
 
 ```sh
 curl http://127.0.0.1:11436/v1/nexus/speculative/preview -H "Content-Type: application/json" -d '{
-  "prompt_token_ids": [10, 20, 30, 40, 50, 60, 70, 80, 10, 20, 30, 40],
-  "continuation_token_ids": [50, 60, 70, 80, 999], "ngram_n": 4, "draft_m": 4}'
+  "prompt_token_ids": [10,20,30,40,50,60,70,80,10,20,30,40],
+  "continuation_token_ids": [50,60,70,80,999], "ngram_n": 4, "draft_m": 4}'
 ```
 
 ```live POST runtime /v1/nexus/speculative/preview token
@@ -84,7 +87,7 @@ curl http://127.0.0.1:11436/v1/nexus/speculative/preview -H "Content-Type: appli
 }
 ```
 
-It answered `"proposed":4`, `"matched":4`. [What real guessing gained](../learn/serving-engine-kv-batching-speculative.html).
+Answer: `"proposed":4`, `"matched":4`. [What real guessing gained](../learn/serving-engine-kv-batching-speculative.html).
 
 ### Device advice
 
@@ -100,9 +103,9 @@ still `mamba_hybrid`, which suits only models built that way.
 
 ## How it works
 
-- The tool search asks the proxy: `GET /nexus/tools/route`. The other parts ask the runtime.
+- The tool search asks the proxy: `GET /nexus/tools/route`.
 - The device advice sends `"apply": false`, so it changes nothing.
-- If your runtime uses a `NEXUS_MANAGEMENT_TOKEN`, type it into the token field. It stays in the memory of the page (CWE-312).
+- If proxy or runtime use a `NEXUS_MANAGEMENT_TOKEN`, type it into the token field. It stays in the memory of the page (CWE-312).
 - Both addresses must be on your own computer (CWE-918). Answers are shown as plain text (CWE-79).
 
 ## The source
@@ -114,9 +117,8 @@ still `mamba_hybrid`, which suits only models built that way.
 ```
 
 :::honest What it does not do
-- It does not make an answer faster.
 - The tool search was tried with four tools only.
-- The upper limits come from typical memory and disk speeds, not from a test.
+- Some settings that it shows, such as `threads`, are stored but not used: [which ones count](../learn/configuration-master-guide.html).
 :::
 
 Next: [How models call tools](../learn/tool-calls.html), or [Look at your running runtime](runtime-inspector.html).
