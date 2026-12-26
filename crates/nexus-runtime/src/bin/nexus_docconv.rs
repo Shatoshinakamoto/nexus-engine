@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/bin/nexus_docconv.rs
+// Security: CWE-78, CWE-400, CWE-59, CWE-426; NIST SP 800-53 SC-39 (process isolation). Details below.
 // Purpose: NTI-45 - the isolated document converter (`nexus-docconv[.exe]`), built only with the nexus-runtime
 //          feature `docconv`. Two modes:
 //          1. Helper mode (started by NEXUS): `nexus-docconv --docconv-helper-v1 LABEL`. Reads one document on
