@@ -87,7 +87,7 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
     (78, "GET", "/v1/nexus/atlas/map"),
     (79, "POST", "/v1/nexus/engrams/mount"),
 ];
-/// Endpoints whose success answer is a stream (SSE): body transforms (wire, deterministic lock) are not applied to them.
+/// Endpoints whose success answer is a stream (SSE or NDJSON): the whole-answer columns have their own tests below.
 const STREAMING: &[usize] = &[11, 36, 70];
 
 const XIV_SOL_A: &str =
@@ -892,7 +892,7 @@ async fn xiv_engine_deterministic_every_endpoint() {
     let mut bad = Vec::new();
     let mut checked = Vec::new();
     for (idx, m, p) in ENDPOINTS {
-        // Streams are not buffered; `slices/telemetry` (idx 1) reports live process memory, which no lock can make
+        // Streams have their own test below; `slices/telemetry` (idx 1) reports live process memory, which no lock can make
         // reproducible, so its cell stays open.
         if STREAMING.contains(idx) || *idx == 1 {
             continue;
@@ -1016,8 +1016,6 @@ async fn xiv_engine_canary_every_endpoint() {
     let mut bad = Vec::new();
     let mut checked = Vec::new();
     for (idx, m, p) in ENDPOINTS {
-        // A successful stream cannot be held back for the gate: canary + stream is rolled back and refused (fail
-        // closed), so the streaming endpoints' cells stay open.
         if STREAMING.contains(idx) {
             continue;
         }
@@ -1293,4 +1291,241 @@ async fn xiv_engine_canary_streaming_endpoints() {
     }
     // The same stream id was accepted as new, so the rolled-back call really had stored nothing; the model is published.
     assert!(std::fs::read(&out).unwrap().len() > 1000);
+}
+
+// -------------------------------------------------------------------------------------------------------------------
+// Column 25 on the GET and streaming endpoints: a background call is cancellable while its request is still arriving
+// and, for a streamed answer, while the stream runs.
+// -------------------------------------------------------------------------------------------------------------------
+
+/// Sends a request whose body never finishes arriving (4096 bytes declared, 2 sent) and returns the raw answer.
+fn held_request(
+    base: &str,
+    method: &str,
+    path: &str,
+    extra: &[(&str, &str)],
+) -> tokio::task::JoinHandle<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let addr = base.trim_start_matches("http://").to_string();
+    let path = path.replace("{id}", "probe1").replace("{job_id}", "probe1");
+    let mut head = format!("{method} {path} HTTP/1.1\r\nhost: {addr}\r\nauthorization: Bearer {TOKEN}\r\ncontent-type: application/json\r\ncontent-length: 4096\r\nconnection: close\r\n");
+    for (k, v) in extra {
+        head.push_str(&format!("{k}: {v}\r\n"));
+    }
+    head.push_str("\r\n{\"");
+    tokio::spawn(async move {
+        let mut c = tokio::net::TcpStream::connect(&addr).await.unwrap();
+        c.write_all(head.as_bytes()).await.unwrap();
+        let mut out = Vec::new();
+        let _ =
+            tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
+        String::from_utf8_lossy(&out).to_string()
+    })
+}
+
+/// The number after `key` in `text` (a latency header or field).
+fn number_after(text: &str, key: &str) -> u64 {
+    text.split_once(key)
+        .and_then(|(_, r)| {
+            r.trim_start_matches([':', ' ', '"'])
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .and_then(|n| n.parse().ok())
+        })
+        .unwrap_or(u64::MAX)
+}
+
+/// CAP-14910 CAP-15035 CAP-15160 CAP-15260 CAP-15410 CAP-15485 CAP-15685 CAP-15760 CAP-15785 CAP-15810 CAP-15985 CAP-16110 CAP-16635 CAP-16710 CAP-16835: Instant cancellation and preemptive QoS yield on every runtime GET endpoint and on the
+/// two streamed POSTs the earlier POST test leaves out: a `x-nexus-priority: background` call still in flight is
+/// dropped when an interactive call of the same tenant arrives (`503 preempted` with `retry-after`) or when it is
+/// cancelled by id (`409 cancelled`), another tenant cannot preempt it, its handler never runs, the median
+/// signal-to-answer time is under 2 ms, and a malformed priority is 400.
+#[test]
+fn xiv_engine_cancel_preempt_get_and_streamed_endpoints() {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let s = stream_server("cancelget").await;
+            let base = &s.base;
+            let settle = || tokio::time::sleep(std::time::Duration::from_millis(30));
+            let answer = |t: tokio::task::JoinHandle<String>| async move {
+                tokio::time::timeout(std::time::Duration::from_secs(2), t)
+                    .await
+                    .map(|r| r.unwrap())
+                    .unwrap_or_default()
+            };
+            let mut bad = Vec::new();
+            let mut lats = Vec::new();
+            let mut checked = 0;
+            for (idx, m, p) in ENDPOINTS
+                .iter()
+                .filter(|e| e.1 == "GET" || matches!(e.0, 36 | 70))
+            {
+                checked += 1;
+                let before = runs(base).await;
+                let id = format!("bg-{idx}");
+                let bg = held_request(
+                    base,
+                    m,
+                    p,
+                    &[
+                        ("x-nexus-priority", "background"),
+                        ("x-nexus-tenant", "t1"),
+                        ("x-nexus-request-id", &id),
+                    ],
+                );
+                settle().await;
+                let other = call(
+                    base,
+                    "GET",
+                    "/v1/nexus/mesh/config",
+                    b"",
+                    &[
+                        ("x-nexus-priority", "interactive"),
+                        ("x-nexus-tenant", "t2"),
+                    ],
+                )
+                .await;
+                let still = !bg.is_finished();
+                let inter = call(
+                    base,
+                    "GET",
+                    "/v1/nexus/mesh/config",
+                    b"",
+                    &[
+                        ("x-nexus-priority", "interactive"),
+                        ("x-nexus-tenant", "t1"),
+                    ],
+                )
+                .await;
+                let ans = answer(bg).await;
+                let lat = number_after(&ans, "x-nexus-cancel-latency-us");
+                lats.push(lat);
+                let mut ok = still
+                    && h(&other, "x-nexus-preempted") == Some("0")
+                    && h(&inter, "x-nexus-preempted") == Some("1")
+                    && ans.starts_with("HTTP/1.1 503")
+                    && ans.contains("preempted")
+                    && ans.contains("retry-after: 1")
+                    && lat < 20_000;
+                let id2 = format!("c-{idx}");
+                let bg2 = held_request(
+                    base,
+                    m,
+                    p,
+                    &[
+                        ("x-nexus-priority", "background"),
+                        ("x-nexus-request-id", &id2),
+                    ],
+                );
+                settle().await;
+                let (c, v) = post_json(
+                    base,
+                    "/v1/nexus/layer/cancel",
+                    serde_json::json!({"request_id": id2}),
+                    &[],
+                )
+                .await;
+                let ans2 = answer(bg2).await;
+                ok &= c.status == 200
+                    && v["cancelled"] == 1
+                    && ans2.starts_with("HTTP/1.1 409")
+                    && ans2.contains("cancelled");
+                // Only the two interactive calls reached a handler.
+                ok &= runs(base).await - before == 2;
+                ok &= call(base, m, p, &body_for(m), &[("x-nexus-priority", "urgent")])
+                    .await
+                    .status
+                    == 400;
+                if !ok {
+                    bad.push(format!(
+                        "{idx} {p}: still={still} lat={lat} ans={:?} ans2={:?} cancel={v}",
+                        ans.lines().next(),
+                        ans2.lines().next()
+                    ));
+                }
+            }
+            assert!(bad.is_empty(), "{bad:?}");
+            assert_eq!(checked, 15);
+            lats.sort_unstable();
+            println!(
+                "preemption latency us: median {} max {}",
+                lats[lats.len() / 2],
+                lats[lats.len() - 1]
+            );
+            assert!(
+                lats[lats.len() / 2] < 2000,
+                "median {} us",
+                lats[lats.len() / 2]
+            );
+
+            // Mid-stream: the heatmap has sent its first frame and waits for the sweep to change. It ends at once,
+            // with a `cancelled` event, when cancelled by id and when an interactive call preempts it.
+            let url = format!("{base}/v1/nexus/sweeps/probe1/heatmap?max_events=5&interval_ms=50");
+            for (n, by_id) in [true, false].into_iter().enumerate() {
+                let id = format!("mid-{n}");
+                let mut r = nexus_tls::http_client()
+                    .get(&url)
+                    .bearer_auth(TOKEN)
+                    .header("x-nexus-priority", "background")
+                    .header("x-nexus-request-id", &id)
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(r.status().as_u16(), 200);
+                let first = r.chunk().await.unwrap().unwrap();
+                assert!(String::from_utf8_lossy(&first).contains("event: heatmap"));
+                if by_id {
+                    let (c, v) = post_json(
+                        base,
+                        "/v1/nexus/layer/cancel",
+                        serde_json::json!({"request_id": id}),
+                        &[],
+                    )
+                    .await;
+                    assert_eq!((c.status, v["cancelled"].as_u64()), (200, Some(1)), "{v}");
+                } else {
+                    let i = call(
+                        base,
+                        "GET",
+                        "/v1/nexus/mesh/config",
+                        b"",
+                        &[("x-nexus-priority", "interactive")],
+                    )
+                    .await;
+                    assert_eq!(h(&i, "x-nexus-preempted"), Some("1"));
+                }
+                let mut rest = Vec::new();
+                while let Some(c) =
+                    tokio::time::timeout(std::time::Duration::from_secs(2), r.chunk())
+                        .await
+                        .expect("the cancelled stream ends")
+                        .unwrap()
+                {
+                    rest.extend_from_slice(&c);
+                }
+                let rest = String::from_utf8(rest).unwrap();
+                let want = if by_id { "cancelled" } else { "preempted" };
+                assert!(
+                    rest.contains("event: cancelled") && rest.contains(want),
+                    "{rest}"
+                );
+                assert!(
+                    number_after(&rest, "cancel_latency_us\"") < 20_000,
+                    "{rest}"
+                );
+                // The call left the table: a second cancel finds nothing.
+                let (_, v) = post_json(
+                    base,
+                    "/v1/nexus/layer/cancel",
+                    serde_json::json!({"request_id": id}),
+                    &[],
+                )
+                .await;
+                assert_eq!(v["cancelled"], 0, "{v}");
+            }
+        });
 }

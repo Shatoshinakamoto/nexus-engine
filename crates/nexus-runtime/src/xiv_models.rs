@@ -262,6 +262,10 @@ pub async fn handle_convert_stream(
     };
     drop(permit);
     // Qualities 8/19: inside a savepoint the model is written to a staging file, published only when the call commits.
+    // Quality 25: a cancelled background conversion stops at its next checkpoint and publishes nothing.
+    let background = headers
+        .get("x-nexus-priority")
+        .is_some_and(|v| v == "background");
     let published = out.clone();
     let out = match &artifacts {
         Some(axum::Extension(a)) => a.stage(&out),
@@ -328,6 +332,9 @@ pub async fn handle_convert_stream(
                     }
                     h.update(&buf[..k]);
                     done += k as u64;
+                    if background && tx2.is_closed() {
+                        return Err("cancelled".into());
+                    }
                     if last.elapsed().as_millis() >= 100 {
                         send(json!({"phase": "hash", "bytes_done": done, "bytes_total": total}));
                         last = Instant::now();
@@ -342,6 +349,9 @@ pub async fn handle_convert_stream(
                     return Err("Ollama blob does not match its manifest digest".into());
                 }
             }
+            if background && tx2.is_closed() {
+                return Err("cancelled".into());
+            }
             send(json!({"phase": "compile", "policy": format!("{:?}", opts.policy), "group_size": opts.group_size}));
             let report = match &src {
                 Src::Gguf(p) => nexus_ollama::compile_gguf_to_nxm_v2(p, &out, &opts, max_bytes),
@@ -351,6 +361,11 @@ pub async fn handle_convert_stream(
             let bytes = std::fs::read(&out).map_err(|_| "cannot read output back")?;
             let verified = nexus_ollama::verify_nxm_v2_preimage_sha256(&bytes).unwrap_or(false) && hex::encode(Sha256::digest(&bytes)) == report.file_sha256;
             drop(bytes);
+            // The compile cannot be interrupted; a call cancelled meanwhile removes what it wrote.
+            if background && tx2.is_closed() {
+                let _ = std::fs::remove_file(&out);
+                return Err("cancelled".into());
+            }
             send(json!({"phase": "verify", "preimage_ok": verified}));
             if !verified {
                 let _ = std::fs::remove_file(&out);

@@ -1335,6 +1335,83 @@ async fn layer_dispatch(st: Arc<LayerState>, request: Request, next: Next) -> Re
     layer_priority(st, request, next).await
 }
 
+/// Largest request body a background `GET` may carry (it has no meaning; it is only received before the call runs).
+const MAX_BACKGROUND_GET_BODY: usize = 64 * 1024;
+
+/// Removes a background call from the table however it ends (answer, preemption, stream end or the client going
+/// away), so the table never leaks.
+struct Unregister(Arc<LayerState>, Arc<InFlight>);
+
+impl Drop for Unregister {
+    fn drop(&mut self) {
+        if let Ok(mut l) = self.0.inflight.lock() {
+            l.retain(|f| !Arc::ptr_eq(f, &self.1));
+        }
+    }
+}
+
+/// Keeps a streamed background answer cancellable after its headers are sent (quality 25): the stream ends at once
+/// when the call is preempted or cancelled, with one final `cancelled` frame (SSE, NDJSON) or an aborted body (any
+/// other media type, where an extra frame would corrupt the framing). The call stays registered while it streams.
+///
+/// Security: a tenant can only signal calls of its own namespace (the same rule as before the headers); a cancelled
+/// stream never carries a signed receipt, so it cannot be mistaken for a complete answer (NIST SI-7).
+fn cancellable_body(resp: Response, guard: Unregister) -> Response {
+    use axum::body::HttpBody;
+    use futures_util::StreamExt;
+    // A complete (sized) answer has nothing left to cancel.
+    if resp.body().size_hint().exact().is_some() {
+        return resp;
+    }
+    let (mut parts, body) = resp.into_parts();
+    let ct = parts
+        .headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    parts.headers.remove(header::CONTENT_LENGTH);
+    let state = (Some(body.into_data_stream()), guard, ct);
+    let stream = futures_util::stream::unfold(state, |(data, guard, ct)| async move {
+        let mut data = data?;
+        let flight = Arc::clone(&guard.1);
+        let next = tokio::select! {
+            biased;
+            _ = flight.notify.notified() => None,
+            c = data.next() => Some(c),
+        };
+        match next {
+            Some(c) => c.map(|c| (c, (Some(data), guard, ct))),
+            None => {
+                // Dropping `data` here stops the producer: its next send fails.
+                drop(data);
+                let reason = if flight.reason.load(std::sync::atomic::Ordering::SeqCst) == 2 {
+                    "cancelled"
+                } else {
+                    "preempted"
+                };
+                let lat = flight
+                    .signalled_at
+                    .lock()
+                    .unwrap()
+                    .map_or(0, |t| t.elapsed().as_micros());
+                let doc = format!(r#"{{"reason":"{reason}","cancel_latency_us":{lat}}}"#);
+                let last = if ct.starts_with("text/event-stream") {
+                    Ok(axum::body::Bytes::from(format!(
+                        "event: cancelled\ndata: {doc}\n\n"
+                    )))
+                } else if ct.starts_with("application/x-ndjson") {
+                    Ok(axum::body::Bytes::from(format!("{doc}\n")))
+                } else {
+                    Err(axum::Error::new(std::io::Error::other(reason)))
+                };
+                Some((last, (None, guard, ct)))
+            }
+        }
+    });
+    Response::from_parts(parts, Body::from_stream(stream))
+}
+
 /// Priority classes (quality 25) and then the rest of the layer.
 async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
@@ -1397,24 +1474,31 @@ async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Re
                 }
                 list.push(Arc::clone(&flight));
             }
-            // Removes the entry however this future ends (answer, preemption, or the client going away), so the table never leaks.
-            struct Unregister(Arc<LayerState>, Arc<InFlight>);
-            impl Drop for Unregister {
-                fn drop(&mut self) {
-                    if let Ok(mut l) = self.0.inflight.lock() {
-                        l.retain(|f| !Arc::ptr_eq(f, &self.1));
-                    }
-                }
-            }
-            let _unregister = Unregister(Arc::clone(&st), Arc::clone(&flight));
+            let unregister = Unregister(Arc::clone(&st), Arc::clone(&flight));
             let st2 = Arc::clone(&st);
             let out = tokio::select! {
                 biased;
                 _ = flight.notify.notified() => None,
-                r = layer_inner(st2, request, next) => Some(r),
+                r = async {
+                    // A `GET` handler never reads its body, so the call would run before the request has arrived. It
+                    // is received first, inside the cancellable future, so a call that is still arriving can be
+                    // cancelled like a `POST` (CWE-400: bounded).
+                    if request.method() != Method::GET {
+                        return layer_inner(st2, request, next).await;
+                    }
+                    let (parts, body) = request.into_parts();
+                    match to_bytes(body, MAX_BACKGROUND_GET_BODY).await {
+                        Ok(b) => layer_inner(st2, Request::from_parts(parts, Body::from(b)), next).await,
+                        Err(_) => refuse(
+                            StatusCode::PAYLOAD_TOO_LARGE,
+                            "body_too_large",
+                            "a background GET carries at most 64 KiB",
+                        ),
+                    }
+                } => Some(r),
             };
             let mut r = match out {
-                Some(r) => r,
+                Some(r) => cancellable_body(r, unregister),
                 None => {
                     // The layer + handler future was dropped here: async work stops at its next await point.
                     let lat = flight
