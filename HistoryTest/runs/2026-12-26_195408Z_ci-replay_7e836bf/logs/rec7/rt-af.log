@@ -1,0 +1,110 @@
+    Finished `test` profile [unoptimized] target(s) in 26.85s
+     Running tests/network_training_relay_lab.rs (target/debug/build/nexus-runtime/4e255ddb43149ec0/out/network_training_relay_lab-4e255ddb43149ec0)
+test training_updates_cross_the_relay_and_unstamped_keys_are_ignored ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running tests/network_training_sybil_lab.rs (target/debug/build/nexus-runtime/d36c7f47c3a4f262/out/network_training_sybil_lab-d36c7f47c3a4f262)
+test sybil_flood_cannot_crowd_out_or_outvote_established_signers ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+     Running tests/nns_audio_reuse_real.rs (target/debug/build/nexus-runtime/0698272bc8dd5fb9/out/nns_audio_reuse_real-0698272bc8dd5fb9)
+test real_streaming_audio_window_reuse ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_duplex_voice_real.rs (target/debug/build/nexus-runtime/8f35d7ddb7b1d3f0/out/nns_duplex_voice_real-8f35d7ddb7b1d3f0)
+test listen_while_speaking_with_barge_in ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_frame_reuse_real.rs (target/debug/build/nexus-runtime/92441f770eccb88f/out/nns_frame_reuse_real-92441f770eccb88f)
+test real_frame_reuse_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_gate.rs (target/debug/build/nexus-runtime/9b3a0fc56d8b15d1/out/nns_gate-9b3a0fc56d8b15d1)
+test gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly ... ok
+test real_model_calibrated_profile ... ok
+test real_model_gate_quality_and_speed ... ok
+test real_model_projection_microbench ... ok
+test input_major_modes_stay_close_to_dense_when_nothing_is_dropped ... ok
+test predicted_neurons_stay_close_at_full_keep_and_off_restores_dense ... ok
+test calibrated_profile_runs_and_off_restores_dense ... ok
+test weight_copies_are_given_back_when_no_setting_uses_them ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+     Running tests/nns_matvec_pool_real.rs (target/debug/build/nexus-runtime/8fc0777d1da19c1e/out/nns_matvec_pool_real-8fc0777d1da19c1e)
+test real_models_matvec_pool_speed ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_moe.rs (target/debug/build/nexus-runtime/aec4fe7a977e0b05/out/nns_moe-aec4fe7a977e0b05)
+test elastic_precision_never_drops_ram_held_experts ... ok
+test elastic_precision_runs_cold_experts_from_4bit_copies ... ok
+test real_moe_model_elastic_row ... ok
+test real_moe_model_gate_table ... ok
+test expert_mass_runs_fewer_experts_and_full_mass_changes_nothing ... ok
+test elastic_precision_runs_cold_experts_from_2bit_copies ... ok
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+test elastic_sidecar_matches_ram_copies_and_refuses_bad_files ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/nns_nxn.rs (target/debug/build/nexus-runtime/314048a7d54872f0/out/nns_nxn-314048a7d54872f0)
+test sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one ... ok
+test profile_model_restores_the_gate_and_suggests_a_valid_level ... ok
+test signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off ... ok
+test nxn_fuzz_corpus_and_random_inputs_never_panic ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.05s
+     Running tests/nns_plasticity_real.rs (target/debug/build/nexus-runtime/39c681008917e457/out/nns_plasticity_real-39c681008917e457)
+test hebbian_fast_weights_versus_lora ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_recover.rs (target/debug/build/nexus-runtime/1447484246c1404f/out/nns_recover-1447484246c1404f)
+test real_model_sparsity_aware_recovery ... ok
+test real_model_corpus_recovery ... ok
+test trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model ... ok
+test distillation_step_validates_teacher_rows_and_learns ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+     Running tests/nns_reuse.rs (target/debug/build/nexus-runtime/9320306bccbe7805/out/nns_reuse-9320306bccbe7805)
+test real_text_embedding_reuse_is_exact ... ok
+test real_whisper_skips_silent_windows ... ok
+test real_image_embedding_reuse_is_exact ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_server.rs (target/debug/build/nexus-runtime/bf66a152ae81a3f2/out/nns_server-bf66a152ae81a3f2)
+test neuro_set_needs_the_management_token ... ok
+test neuro_settings_read_change_and_refuse_bad_values ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/nns_step_cache_real.rs (target/debug/build/nexus-runtime/62fac7baa64e8e59/out/nns_step_cache_real-62fac7baa64e8e59)
+test real_sd2_step_cache_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_token_reuse_real.rs (target/debug/build/nexus-runtime/5334587cb4880446/out/nns_token_reuse_real-5334587cb4880446)
+test real_token_reuse_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nns_tpred.rs (target/debug/build/nexus-runtime/3924fde50d1f67fb/out/nns_tpred-3924fde50d1f67fb)
+test real_model_trained_predictor ... ok
+test tpred_is_a_no_op_until_trained_and_capture_is_off_by_default ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+     Running tests/nrt11_adapter_export.rs (target/debug/build/nexus-runtime/073eb790e4bd6cb3/out/nrt11_adapter_export-073eb790e4bd6cb3)
+test adapter_exports_and_loads_back_bit_exact ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+     Running tests/nti104_ocr.rs (target/debug/build/nexus-runtime/e73bd610593f78ba/out/nti104_ocr-e73bd610593f78ba)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nti14_lmstudio_api.rs (target/debug/build/nexus-runtime/a988bfbf6b3a4b40/out/nti14_lmstudio_api-a988bfbf6b3a4b40)
+test chat_refuses_what_it_must_not_do ... ok
+test the_layer_is_off_unless_switched_on ... ok
+test chat_is_stateful_and_streams_lm_studio_events ... ok
+test models_list_load_unload_and_download_answers ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+     Running tests/nti1_html_json.rs (target/debug/build/nexus-runtime/4c4d3af60f0d1129/out/nti1_html_json-4c4d3af60f0d1129)
+test fixtures_convert_with_high_recall_and_hide_nothing_unseen ... ok
+test documents_route_converts_html_and_json_without_the_helper ... ok
+test catdb_teaches_a_markdown_file_without_any_converter ... ok
+test catdb_teaches_an_html_page_natively ... ok
+test hostile_shapes_are_refused_or_bounded_and_fast ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.84s
+     Running tests/nti34_model_ttl.rs (target/debug/build/nexus-runtime/255549b8521eaaf8/out/nti34_model_ttl-255549b8521eaaf8)
+test load_with_ttl_sets_expiry_and_bad_values_are_refused ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/nti45_docconv.rs (target/debug/build/nexus-runtime/2ec69b1028ecec14/out/nti45_docconv-2ec69b1028ecec14)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nti71_documents_in_catdb.rs (target/debug/build/nexus-runtime/4e046dcf39cc118d/out/nti71_documents_in_catdb-4e046dcf39cc118d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nti73_token_count.rs (target/debug/build/nexus-runtime/8e435760fde0e527/out/nti73_token_count-8e435760fde0e527)
+test counts_match_the_prompt_tokens_and_hostile_requests_are_refused ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/nti79_lmstudio_ws.rs (target/debug/build/nexus-runtime/3ecd8985d9a83e49/out/nti79_lmstudio_ws-3ecd8985d9a83e49)
+test the_sockets_are_off_unless_switched_on ... ok
+test get_or_load_predict_tokenize_and_unload_follow_the_sdk_flow ... ok
+test load_model_cancel_and_predict_refusals ... ok
+test cross_origin_pages_wrong_passkeys_and_bad_frames_are_refused ... ok
+test the_system_namespace_lists_models_with_sdk_shapes ... ok
+test without_a_token_the_host_must_be_local ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s

@@ -1,0 +1,157 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "291cc68f499211191dfffed75d5d11e1f89a2481eb63d7cb1b95105fbb980141",
+   "size": 3272
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7cd2975f3371f6394c0b4cd8cbb80617df88929f4452ecab1d22521242ff7779",
+   "size": 128
+  },
+  "logs/rec7/clippy.log": {
+   "sha256": "a02c13c1eb5252feeec42a67540768516772341f5e434ef5ecaaad909b3a37e5",
+   "size": 61
+  },
+  "logs/rec7/crc.log": {
+   "sha256": "46d0ba95bd950714c651335cb2a5dc487ebea9f3b63163d04e52d377bc28b4fa",
+   "size": 70526
+  },
+  "logs/rec7/e2e.log": {
+   "sha256": "3707fe65b69de0bb53d1e8e79101acc065ad21daaa3d3a5bafdf78040d8a0112",
+   "size": 274
+  },
+  "logs/rec7/python-tests.txt": {
+   "sha256": "0016c13ba789f108ab47344de47a616b35f1910d8b5c047959ec96c8a9165c0f",
+   "size": 112
+  },
+  "logs/rec7/release.log": {
+   "sha256": "f76d21c4de596baa01b653bdde353b6a260dde651e96ff3b8876c9ad1b5c2e95",
+   "size": 63
+  },
+  "logs/rec7/rest.log": {
+   "sha256": "3fc63e588ef15659ba2ba742a4612f5d7c9b68bec591e5c92ab4ec1aa65cd2f7",
+   "size": 36124
+  },
+  "logs/rec7/rt-aa.log": {
+   "sha256": "60c432a4f468db194837d60b364010f19b6a0eb6ff4f013c47d5fd7fb00076b6",
+   "size": 10257
+  },
+  "logs/rec7/rt-ab.log": {
+   "sha256": "dbec3cb96e76aac5668505a448cd40d53b402ddc6abff92f84b0cfb475656562",
+   "size": 32133
+  },
+  "logs/rec7/rt-ac.log": {
+   "sha256": "a07b15cbf12f688ef53bb1733ff76342ea4cf9119797478e2e7470ba4a4793ad",
+   "size": 49391
+  },
+  "logs/rec7/rt-ad.log": {
+   "sha256": "69fc331d755bf7f979d8ab3a1a9f4e74ff360f8adeeb6769c591000074ae66c5",
+   "size": 10164
+  },
+  "logs/rec7/rt-ae.log": {
+   "sha256": "96920ecdbbecbf437632f0e899bcbad3f5fcda198e65fa38e7affbfc2226aaef",
+   "size": 11666
+  },
+  "logs/rec7/rt-af.log": {
+   "sha256": "a678d3eaf5244bcccb7222a5b8ba756de5bc024440d11db766ee139b00f2a439",
+   "size": 9059
+  },
+  "logs/rec7/rt-ag.log": {
+   "sha256": "245fa9f87338b1a5a1aaeb0be8f675b4e803bedfe7a2a226f474b473c1a8d6b0",
+   "size": 8278
+  },
+  "logs/rec7/rt-ah.log": {
+   "sha256": "f1f856d23a685e1b52e86777d7488daa63179f28cb6cdd39e57ce03bc0a78b32",
+   "size": 14363
+  },
+  "logs/rec7/rt-ai.log": {
+   "sha256": "8f386b3722d26dbbbfdbae1b66e15df863aec250d07fd8a41a50ea014bfec677",
+   "size": 10171
+  },
+  "logs/rec7/rt-aj.log": {
+   "sha256": "00359b577ac72ba060e16ab6418618138373595d0bbf0646846e85a0862197d2",
+   "size": 1034
+  },
+  "logs/rec7/rt-lib.log": {
+   "sha256": "ea12156446de2a5bd5310e1e49f0774d28fe65d4880203d9412959e637fdfc36",
+   "size": 141552
+  },
+  "logs/rec7/summary.txt": {
+   "sha256": "ed66dd4700e51b313dda75824cfea6e0c31d48d006be241db9e58265631a5722",
+   "size": 208
+  },
+  "logs/rec7/ui-tests.txt": {
+   "sha256": "3342c7af1eb0f4aa95d84f6eaf7ddeb83afdd8fd5fc2fa799eb17e87354bf4ae",
+   "size": 106
+  },
+  "logs/rec7/wake-nexus-engine-1.log": {
+   "sha256": "b24182594974932c9b389f28fde2a4d7dd7ba102e8274bf83dc10de914e24eb4",
+   "size": 97
+  },
+  "logs/rec7/wake-nexus-engine-2.log": {
+   "sha256": "78f555d6776e5dfde290ae3f038e78ca3515652063eefb5fe9b6491b77257e1f",
+   "size": 161
+  },
+  "logs/rec7/wake-nx-main-1.log": {
+   "sha256": "3d28b98e41c6b6076188c0ce69e456896932172027be94936a367f982ff1e44d",
+   "size": 97
+  },
+  "logs/rec7/wake-nx-main-2.log": {
+   "sha256": "9230bc283e8de6e6a8dc045a8ab40166a3abf1e06a0f3cf98596e59e4bb728c8",
+   "size": 162
+  },
+  "logs/rec7/wake-samples.txt": {
+   "sha256": "069801bf5f5e87fe9e036caa29b03f8c8ca849cf60a4aabfb3c0b2770f7dcbec",
+   "size": 398
+  },
+  "results/summary.txt": {
+   "sha256": "0a60ef155aabb50436f98ec73274e28c988cb1d9ba97e8ba705c07e60622bd52",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66bbc808b21baf40532b53996945a539cc67682c512b2e96e80b15617cb50021",
+  "run_id": "2026-12-26_185317Z_runtime_d49b80f"
+ },
+ "run": {
+  "area": "ci-replay",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T19:54:09Z",
+  "commit": "7e836bf665568f153e5383cc60dfb52866049108",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:54:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_195408Z_ci-replay_7e836bf",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 4193,
+  "record": "imported",
+  "redactions": {
+   "logs/rec7/crc.log": {
+    "secret": 1
+   },
+   "logs/rec7/rt-lib.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread Add one-click uncensored model conversion",
+  "shortened_logs": [],
+  "skipped": 122,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local replay after merging main with #606",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

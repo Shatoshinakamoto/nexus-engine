@@ -153,3 +153,4 @@ None added. It uses the runtime's own engine, readers and writers.
 - [`2026-12-26_163407Z_ci-replay_c1e8523`](../../HistoryTest/runs/2026-12-26_163407Z_ci-replay_c1e8523/RUN.md): local replay of the CI jobs, with the unit tests of every format and the route test.
 - [`2026-12-26_184658Z_ci-replay_0da81ec`](../../HistoryTest/runs/2026-12-26_184658Z_ci-replay_0da81ec/RUN.md): the same checks again after the merge of main with #602.
 - [`2026-12-26_185317Z_runtime_d49b80f`](../../HistoryTest/runs/2026-12-26_185317Z_runtime_d49b80f/RUN.md): the runtime unit tests on the same code (1,799 passed).
+- [`2026-12-26_195408Z_ci-replay_7e836bf`](../../HistoryTest/runs/2026-12-26_195408Z_ci-replay_7e836bf/RUN.md): the checks after the merge of main with #606 (one timing test missed its limit once; see the record).

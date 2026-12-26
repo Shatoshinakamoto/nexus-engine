@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized] target(s) in 5.22s
+     Running tests/vision_qwen3vl_real.rs (target/debug/build/nexus-runtime/fd46785caaccb99b/out/vision_qwen3vl_real-fd46785caaccb99b)
+test qwen3vl_matches_reference_and_reads_pictures ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/vision_smolvlm_real.rs (target/debug/build/nexus-runtime/178b78390b0e438b/out/vision_smolvlm_real-178b78390b0e438b)
+test smolvlm_reads_pictures_natively ... ok
+test soft_tokens_match_the_reference ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/voice_clone_real.rs (target/debug/build/nexus-runtime/087899eeadc21fdb/out/voice_clone_real-087899eeadc21fdb)
+test voice_clone_on_real_speech_is_consent_gated_and_measured ... ok
+test the_route_refuses_honestly_without_workers_and_rejects_bad_fields ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s

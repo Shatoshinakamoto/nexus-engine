@@ -1,0 +1,91 @@
+    Finished `test` profile [unoptimized] target(s) in 30.74s
+     Running tests/nti97_header_facts.rs (target/debug/build/nexus-runtime/da6c686dfc926278/out/nti97_header_facts-da6c686dfc926278)
+test header_prefixes_to_fixture ... ignored, needs header prefixes dumped by the desktop NTI-97 gate
+test nti102_split_set_equals_sum_of_shards ... ignored, needs header prefixes dumped by the desktop NTI-97 gate
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb32_prefix_disk.rs (target/debug/build/nexus-runtime/06f641361a007907/out/nxdb32_prefix_disk-06f641361a007907)
+test weight_changes_move_the_key_and_cache_off_ignores_disk ... ok
+test prefix_survives_a_restart_and_equals_a_cold_run ... ok
+test another_model_or_a_damaged_file_is_refused ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+     Running tests/nxdb41_sd_partitions_real.rs (target/debug/build/nexus-runtime/769794a0ac1d3a0a/out/nxdb41_sd_partitions_real-769794a0ac1d3a0a)
+test sd21_from_nxdb_partitions_is_pixel_identical ... ok
+test sd21_same_request_repeat_control ... ok
+test sd21_latent_cache_resume_matches_recompute ... ok
+test sd21_video_from_nxdb_partitions_is_frame_identical ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb45_bundle_real.rs (target/debug/build/nexus-runtime/c14543435ba06c31/out/nxdb45_bundle_real-c14543435ba06c31)
+test three_family_bundle_answers_like_separate_stores ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb47_lineage_real.rs (target/debug/build/nexus-runtime/98c3e0a37f689293/out/nxdb47_lineage_real-98c3e0a37f689293)
+test linear_merge_from_store_matches_reference_blend ... ok
+test depth_grow_from_store_matches_engine_grow ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb48_selftrain_round_real.rs (target/debug/build/nexus-runtime/b0429875ed87bd54/out/nxdb48_selftrain_round_real-b0429875ed87bd54)
+test nxdb48_one_round_scores_caps_and_rollback ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb49_distil_savings_real.rs (target/debug/build/nexus-runtime/6545f1da82cb5345/out/nxdb49_distil_savings_real-6545f1da82cb5345)
+test distilled_pages_answer_repeats_instead_of_the_teacher ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb49_heal_vs_scratch_real.rs (target/debug/build/nexus-runtime/cf2dd0d4e4bb3af1/out/nxdb49_heal_vs_scratch_real-cf2dd0d4e4bb3af1)
+test quick_model_heal_vs_best_source_and_scratch ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb80_repack_lowbit.rs (target/debug/build/nexus-runtime/370b06e281e25ffd/out/nxdb80_repack_lowbit-370b06e281e25ffd)
+test nxdb80_repack_keeps_kquant_and_lowbit_when_switch_on_and_preserves_default ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+     Running tests/nxdb_api_chat_http.rs (target/debug/build/nexus-runtime/1cac6d477aa72fde/out/nxdb_api_chat_http-1cac6d477aa72fde)
+test api_chat_gets_nxdb_store_context ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb_direct_load.rs (target/debug/build/nexus-runtime/b0789c3ef8a336f0/out/nxdb_direct_load-b0789c3ef8a336f0)
+test non_model_folder_is_refused ... ok
+test nxdb75_bench_pick_discovers_nxdb_model_folder_without_hashing_layers ... ok
+test open_if_direct_accepts_nxdb_model_folder ... ok
+test nxdb_model_folder_loads_bit_identical_to_source_gguf ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/nxdb_model_families.rs (target/debug/build/nexus-runtime/d9ddc72378634a56/out/nxdb_model_families-d9ddc72378634a56)
+test dense_every_transcode_policy ... ok
+test gemma4_moe ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+     Running tests/nxdb_nxm_real.rs (target/debug/build/nexus-runtime/ec4a3d5e0f34fb25/out/nxdb_nxm_real-ec4a3d5e0f34fb25)
+test a_model_loads_from_an_nxdb_component_of_an_nxm_with_identical_logits ... ok
+test a_real_nexus_file_reads_as_nxdb_extents ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb_projector_real.rs (target/debug/build/nexus-runtime/e2a29cacb1989da9/out/nxdb_projector_real-e2a29cacb1989da9)
+test an_nxdb_folder_keeps_the_vision_projector ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxdb_vision_cache_real.rs (target/debug/build/nexus-runtime/09cd0bed9fb55b37/out/nxdb_vision_cache_real-09cd0bed9fb55b37)
+test vision_answers_match_and_the_encoder_runs_once_per_picture ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/nxu_cli.rs (target/debug/build/nexus-runtime/5c4b158a933d16e2/out/nxu_cli-5c4b158a933d16e2)
+test update_sign_verify_inspect_and_refusals ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+     Running tests/nxz_cli.rs (target/debug/build/nexus-runtime/257a608b3d4842e8/out/nxz_cli-257a608b3d4842e8)
+test pack_unpack_round_trips_round_deltas_shrink_and_tampering_is_refused ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/ogec_text_clock_http.rs (target/debug/build/nexus-runtime/d316781d05d0c75b/out/ogec_text_clock_http-d316781d05d0c75b)
+test streamed_text_carries_a_monotonic_clock_only_when_asked ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+     Running tests/ollama_direct_compat.rs (target/debug/build/nexus-runtime/dc025c613a453f08/out/ollama_direct_compat-dc025c613a453f08)
+test direct_models_show_and_load_unload_like_ollama ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/ollama_tools_stream_http.rs (target/debug/build/nexus-runtime/d3b1c5ef5fa6c602/out/ollama_tools_stream_http-d3b1c5ef5fa6c602)
+test a_streamed_chat_with_tools_is_answered_when_the_turn_is_complete ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+     Running tests/ordered_reader.rs (target/debug/build/nexus-runtime/72d2001c68b8d2ca/out/ordered_reader-72d2001c68b8d2ca)
+test ordered_reader_is_off_by_default_reads_ahead_and_changes_nothing ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/p2p_account_routes.rs (target/debug/build/nexus-runtime/e9670c6d93e4b1a0/out/p2p_account_routes-e9670c6d93e4b1a0)
+test account_sign_in_flow_keeps_tokens_inside_and_refuses_hostile_input ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+     Running tests/p2p_control_routes.rs (target/debug/build/nexus-runtime/554745e85aa8f9e6/out/p2p_control_routes-554745e85aa8f9e6)
+test p2p_control_is_off_by_default_then_checks_choices_and_join_files ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests/p2p_files_routes.rs (target/debug/build/nexus-runtime/35b80e8a9afb0ce1/out/p2p_files_routes-35b80e8a9afb0ce1)
+test files_listing_is_closed_names_only_and_bounded ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/p2p_node_live.rs (target/debug/build/nexus-runtime/906c32bbce3daf4c/out/p2p_node_live-906c32bbce3daf4c)
+test the_real_go_node_starts_and_stops_under_the_supervisor ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
