@@ -91,6 +91,15 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
       Boolean(next.hfMirrorTrustHashes),
     );
   }
+  // SECURITY: NTI-110: letting agents put browser requests in front of the person is confirmed in the native dialog
+  // (NIST CM-5); switching it off only takes that away.
+  if (Boolean(prev.agentBrowserRuns) !== Boolean(next.agentBrowserRuns)) {
+    add(
+      "agentBrowserRuns",
+      next.agentBrowserRuns ? "Agents may ask for browser runs (each run still waits for your Start)" : "Agents may no longer ask for browser runs",
+      Boolean(next.agentBrowserRuns),
+    );
+  }
   if (prev.setupDone !== next.setupDone) add("setupDone", next.setupDone ? "First-run setup finished" : "First-run setup shows again at the next start");
 
   // MCP servers are compared by name; an added or edited server can run a new program.

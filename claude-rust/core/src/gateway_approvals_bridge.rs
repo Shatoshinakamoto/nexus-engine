@@ -225,8 +225,9 @@ fn unavailable(msg: &str) -> Value {
 }
 
 impl Bridge {
-    /// Builds one request to the gateway's approval routes, with the shell's approver token.
-    fn gateway_request(
+    /// Builds one request to the gateway's approval routes (or the proxy's shell-only routes), with the shell's
+    /// approver token for that service.
+    pub(super) fn gateway_request(
         &self,
         port: u16,
         method: &'static str,

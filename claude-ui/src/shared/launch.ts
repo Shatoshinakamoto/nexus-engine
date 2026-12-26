@@ -207,6 +207,9 @@ export function buildLaunchPlan(
     if (config.mockUpstream) args.push("--mock-ollama");
     args.push(...svc.args);
     const env: LaunchEnv[] = [];
+    // NTI-110: agents may ask for browser runs only when the person switched it on; each run waits for the person's
+    // Start. Same as claude-rust/core/src/launch.rs.
+    if (config.agentBrowserRuns) env.push({ name: "NEXUS_BROWSER_AGENT", value: "1", secret: false });
     if (config.services.gateway.enabled) {
       const token = tokenEnv("NEXUS_MCP_GATEWAY_TOKEN", secrets, preview);
       if (typeof token === "string") return { ok: false, error: token };

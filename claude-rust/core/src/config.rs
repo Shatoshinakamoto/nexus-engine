@@ -267,6 +267,9 @@ pub struct DesktopConfig {
     pub hf_mirror: Option<String>,
     /// NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co.
     pub hf_mirror_trust_hashes: bool,
+    /// NTI-110: agents may ask for browser runs (Tools › Browser agent). Off by default; asking starts nothing, the
+    /// person presses Start for each run (NIST AC-3, CM-7).
+    pub agent_browser_runs: bool,
 }
 
 impl DesktopConfig {
@@ -318,6 +321,12 @@ impl DesktopConfig {
                 m.insert("hfMirrorTrustHashes".into(), json!(true));
             }
         }
+        // NTI-110: written only when on, so earlier settings keep their exact form and digest.
+        if self.agent_browser_runs {
+            if let Some(m) = v.as_object_mut() {
+                m.insert("agentBrowserRuns".into(), json!(true));
+            }
+        }
         v
     }
 
@@ -355,6 +364,7 @@ pub fn default_config() -> DesktopConfig {
         model_library_dir: None,
         hf_mirror: None,
         hf_mirror_trust_hashes: false,
+        agent_browser_runs: false,
         appearance: Appearance {
             theme: "system".into(),
             density: "comfortable".into(),
@@ -1060,6 +1070,7 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
             "hfMirrorTrustHashes",
             d.hf_mirror_trust_hashes,
         )?,
+        agent_browser_runs: bool_(input.get("agentBrowserRuns"), "agentBrowserRuns", d.agent_browser_runs)?,
         appearance: Appearance {
             theme: one_of(
                 a.get("theme"),
@@ -1255,6 +1266,25 @@ mod tests {
         assert!(with(json!("fs:rm")).is_err());
         assert!(with(json!([5])).is_err());
         assert!(with(json!(vec!["fs:rm"; 513])).is_err());
+    }
+
+    #[test]
+    fn nti110_agents_may_ask_for_browser_runs_only_when_switched_on() {
+        assert!(!default_config().agent_browser_runs);
+        assert!(default_config().to_value().get("agentBrowserRuns").is_none(), "left out while off");
+        let on = validate_config(&json!({ "agentBrowserRuns": true })).unwrap();
+        assert!(on.agent_browser_runs);
+        assert_eq!(on.to_value()["agentBrowserRuns"], json!(true));
+        assert_eq!(on.to_value().as_object().unwrap().keys().last().unwrap(), "agentBrowserRuns");
+        // SECURITY: only a real true switches it on (CWE-20).
+        for bad in [json!("true"), json!(1), json!({})] {
+            assert!(validate_config(&json!({ "agentBrowserRuns": bad })).is_err(), "{bad}");
+        }
+        // Switching it on is a change the person confirms; switching it off is not.
+        let up = crate::config_diff::config_changes(&default_config(), &on);
+        assert!(up.iter().any(|c| c.path == "agentBrowserRuns" && c.sensitive));
+        let down = crate::config_diff::config_changes(&on, &default_config());
+        assert!(down.iter().any(|c| c.path == "agentBrowserRuns" && !c.sensitive));
     }
 
     #[test]

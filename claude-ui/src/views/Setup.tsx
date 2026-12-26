@@ -76,7 +76,7 @@ export const SERVICE_NAME: Readonly<Record<ManagedId, string>> = { proxy: "NEXUS
 
 /** The settings a service's launch plan reads (shared/launch.ts), so a running copy restarts only when one changed. */
 function launchInputs(c: DesktopConfig, id: ManagedId): unknown {
-  if (id === "proxy") return { svc: c.services.proxy, engine: c.engineStatePath, ollama: c.services.ollama.port, mock: c.mockUpstream, gateway: [c.services.gateway.enabled, c.services.gateway.port], policies: c.mcp.toolPolicies, approvals: c.mcp.approvalTools };
+  if (id === "proxy") return { svc: c.services.proxy, engine: c.engineStatePath, ollama: c.services.ollama.port, mock: c.mockUpstream, gateway: [c.services.gateway.enabled, c.services.gateway.port], policies: c.mcp.toolPolicies, approvals: c.mcp.approvalTools, browserRuns: Boolean(c.agentBrowserRuns) };
   if (id === "runtime") return { svc: c.services.runtime, models: c.modelRoots[0] ?? null };
   return { svc: c.services.gateway, mcp: c.mcp };
 }

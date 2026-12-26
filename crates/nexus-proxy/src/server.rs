@@ -533,9 +533,27 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/nexus/mcp/approvals/decide",
             post(crate::routes::mcp_nx::approvals_decide_handler),
         )
+        // NTI-110 (opt-in, NEXUS_BROWSER_AGENT=1): an agent asks for a browser run and waits for its answer; the two
+        // `requests` routes are for the desktop's shell only (approver token). Small body cap (CWE-400).
         .route(
             "/v1/nexus/browser-agent/run",
-            post(crate::routes::mcp_nx::browser_agent_run_handler),
+            post(crate::routes::browser_agent::run_handler).layer(DefaultBodyLimit::max(
+                crate::routes::browser_agent::MAX_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/browser-agent/runs/:id",
+            get(crate::routes::browser_agent::result_handler),
+        )
+        .route(
+            "/v1/nexus/browser-agent/requests",
+            get(crate::routes::browser_agent::requests_handler),
+        )
+        .route(
+            "/v1/nexus/browser-agent/requests/update",
+            post(crate::routes::browser_agent::update_handler).layer(DefaultBodyLimit::max(
+                crate::routes::browser_agent::MAX_BODY_BYTES,
+            )),
         )
         .route("/nexus/tools", get(tools_list_handler))
         .route("/nexus/tools/route", get(tools_route_handler))

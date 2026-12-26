@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 122] = [
+pub const BRIDGE_METHODS: [&str; 124] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -119,6 +119,8 @@ pub const BRIDGE_METHODS: [&str; 122] = [
     "browse.start",
     "browse.status",
     "browse.stop",
+    "browse.requests",
+    "browse.decline",
     "quality.plan",
     "quality.findings",
     "quality.head",

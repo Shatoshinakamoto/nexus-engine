@@ -722,6 +722,8 @@ export interface DesktopConfig {
   hfMirror?: string;
   /** NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co. */
   hfMirrorTrustHashes?: boolean;
+  /** NTI-110: agents may ask for browser runs (Tools › Browser agent); left out while off. Each run waits for Start. */
+  agentBrowserRuns?: boolean;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */

@@ -737,6 +737,9 @@ impl Bridge {
             "browse.start" => self.browse_start(&p).await,
             "browse.status" => self.browse_status().await,
             "browse.stop" => self.browse_stop().await,
+            // NTI-110: browser runs that an agent asks for: the list, and the person's no (a yes is browse.start).
+            "browse.requests" => self.browse_requests().await,
+            "browse.decline" => self.browse_decline(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
             "quality.head" => self.audit_head(&p).await,
@@ -2136,6 +2139,9 @@ mod usage_run_bridge;
 // NTI-78: browser agent runs (nexus-browse --approval-pipe); remove with its three match arms to drop it.
 #[path = "browse_bridge.rs"]
 mod browse_bridge;
+// NTI-110: browser runs that an agent asks for; remove with its two match arms and `requestId` in browse_bridge.rs.
+#[path = "browse_requests_bridge.rs"]
+mod browse_requests_bridge;
 
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]

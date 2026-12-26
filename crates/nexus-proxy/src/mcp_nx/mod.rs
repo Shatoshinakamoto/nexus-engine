@@ -63,6 +63,8 @@ pub mod browser;
 pub mod browser_agent;
 // NTI-77: route memory for the browser agent in the EMB-1 screen atlas (replays known steps without a model call).
 pub mod browser_memory;
+// NTI-110: browser runs that an agent asked for; they wait here until the person starts them in NEXUS Desktop.
+pub mod browser_requests;
 // NTI-134: read-only site scout for the browser agent (finds pages behind menus before the first model call).
 pub mod browser_scout;
 pub mod cards;

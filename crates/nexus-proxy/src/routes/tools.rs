@@ -67,39 +67,10 @@ pub async fn tools_execute_handler(
     let mut req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
 
-    // NTI-110: browser_agent:run never bypasses the NTI-78 native approval pipe or accepts approve arguments.
-    if req.tool_name.trim() == crate::routes::mcp_nx::BROWSER_AGENT_TOOL {
-        if !crate::routes::mcp_nx::browser_agent_enabled() {
-            return Ok((
-                axum::http::StatusCode::NOT_FOUND,
-                Json(json!({"error": "browser agent tool is off; start with NEXUS_BROWSER_AGENT=1", "code": "browser_agent_off"})),
-            )
-                .into_response());
-        }
-        let (task, start_url) =
-            match crate::routes::mcp_nx::validate_browser_agent_request(&req.args) {
-                Ok(pair) => pair,
-                Err((code, msg)) => {
-                    return Ok((
-                        axum::http::StatusCode::BAD_REQUEST,
-                        Json(json!({"error": msg, "code": code})),
-                    )
-                        .into_response());
-                }
-            };
-        return Ok((
-            axum::http::StatusCode::ACCEPTED,
-            Json(json!({
-                "status": "approval_required",
-                "protocol": "nti-78-approval-pipe-v1",
-                "started": false,
-                "tool": crate::routes::mcp_nx::BROWSER_AGENT_TOOL,
-                "task": task,
-                "start_url": start_url,
-                "how": "press Start in NEXUS Desktop; approvals arrive only via nexus-browse --approval-pipe",
-            })),
-        )
-            .into_response());
+    // NTI-110: asking for a browser run (or for its answer) runs nothing here; the person's Start in NEXUS Desktop is
+    // the approval, so these two tools are answered before the approval gate below.
+    if let Some(answer) = crate::routes::browser_agent::execute_tool(&req, &headers).await {
+        return Ok(answer);
     }
 
     if exec_gate_on {
@@ -573,7 +544,9 @@ pub async fn tools_route_handler(
         })));
     }
     let q_emb = nexus_store::compute_deterministic_embedding(trimmed, 64);
-    let results = state.store.route_tools(trimmed, Some(&q_emb), top_k)?;
+    let mut results = state.store.route_tools(trimmed, Some(&q_emb), top_k)?;
+    // NTI-110: a search about a website also finds the browser-request tools (while their switch is on).
+    crate::routes::browser_agent::add_routed_cards(trimmed, top_k, &mut results);
     Ok(Json(json!({
         "query": trimmed,
         "top_k": top_k,

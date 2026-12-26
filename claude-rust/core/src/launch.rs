@@ -278,6 +278,16 @@ pub fn build_launch_plan(
                     });
                 }
             }
+            // NTI-110: agents may ask for browser runs only when the person switched it on. SECURITY: the switch opens
+            // the asking alone; the proxy hands requests only to this shell, which holds the approver token above, and
+            // each run waits for the person's Start (NIST AC-3, CM-7).
+            if config.agent_browser_runs {
+                env.push(LaunchEnv {
+                    name: "NEXUS_BROWSER_AGENT".into(),
+                    value: "1".into(),
+                    secret: false,
+                });
+            }
             if config.services.gateway.enabled {
                 let token = token_env("NEXUS_MCP_GATEWAY_TOKEN", secrets, preview)?;
                 env.push(LaunchEnv {

@@ -472,6 +472,8 @@ export function validateConfig(input: unknown): ValidateResult {
     const mirror = hfMirror(input.hfMirror);
     if (mirror !== null) config.hfMirror = mirror;
     if (bool(input.hfMirrorTrustHashes, "hfMirrorTrustHashes", false)) config.hfMirrorTrustHashes = true;
+    // NTI-110: written only when on, as the Rust shell does.
+    if (bool(input.agentBrowserRuns, "agentBrowserRuns", false)) config.agentBrowserRuns = true;
     return { ok: true, config };
   } catch (error) {
     if (error instanceof ConfigError) return { ok: false, error: error.message };
