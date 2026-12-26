@@ -414,10 +414,11 @@ mod tests {
 
     #[test]
     fn detects_secrets_and_pii_without_echoing_values() {
-        let secret_sample = "token=sk-1234567890abcdefghijklmnop";
-        let gh_sample = "ghp_1234567890abcdefghijklmnop";
+        let secret_sample = ["token=", "sk-", "1234567890", "abcdefghijklmnop"].concat();
+        let gh_sample = ["ghp", "_", "1234567890", "abcdefghijklmnop"].concat();
+        let pem_sample = ["-----BEGIN ", "RSA ", "PRIVATE ", "KEY-----"].concat();
         let text = format!(
-            "{secret_sample} {gh_sample} contact alice@example.org or 123-45-6789 -----BEGIN RSA PRIVATE KEY-----"
+            "{secret_sample} {gh_sample} contact alice@example.org or 123-45-6789 {pem_sample}"
         );
         let findings = scan_text_hygiene(&text);
         let kinds: Vec<_> = findings.iter().map(|f| f.kind).collect();
