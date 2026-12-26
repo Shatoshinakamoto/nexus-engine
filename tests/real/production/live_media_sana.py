@@ -118,7 +118,7 @@ try:
     for tid, value in (("050", ""), ("051", "true")):
         with H.Server(BIN, PORT, token=TOKEN, models_dir=folder, extra_env={"NEXUS_SANA": value}) as S:
             s, j, data = paint(S)
-            H.check("RR-SANA-" + tid, s >= 400 and not data, {"NEXUS_SANA": value, "status": s, "why": j.get("refused")})
+            H.check("RR-SANA-" + tid, s >= 400 and not data, {"NEXUS_SANA": value, "status": s, "why": j.get("refused") or j.get("error")})
 finally:
     shutil.rmtree(folder, ignore_errors=True)
 

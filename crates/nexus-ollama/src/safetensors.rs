@@ -514,6 +514,16 @@ impl SafetensorsModel {
             .and_then(|v| v.as_u64())
             .map(|v| v as u32);
 
+        // A SentencePiece word list saved as tokenizer.json is not a GPT-2 one, although both say "BPE" (LTX-E31).
+        let sentencepiece = sentencepiece_prefix(tok_json);
+        let (kind, merges, scores) = match sentencepiece {
+            Some(_) => match piece_scores(&vocab, &merges) {
+                Some(scores) => ("llama".to_string(), Vec::new(), scores),
+                None => ("llama".to_string(), merges, Vec::new()),
+            },
+            None => (kind, merges, Vec::new()),
+        };
+
         // Recognise the Qwen2 pre-tokenizer from its regex (single-digit split + optional-prefix letters).
         let pre_tokenizer = {
             let text = tok_json
@@ -523,20 +533,21 @@ impl SafetensorsModel {
             (text.contains("p{N}|") && text.contains("[^\\\\r\\\\n\\\\p{L}\\\\p{N}]?\\\\p{L}+"))
                 .then(|| "qwen2".to_string())
         };
-        // `add_bos_token` in tokenizer_config.json decides whether the tokenizer prepends BOS; absent means no.
+        // `add_bos_token` in tokenizer_config.json decides whether the tokenizer prepends BOS; absent means no, but
+        // yes for a SentencePiece list (the default of Hugging Face's Llama and Gemma classes, as in `spm.rs`).
         let add_bos = self.tokenizer_config_json.as_ref().map(|c| {
             c.get("add_bos_token")
                 .and_then(|v| v.as_bool())
-                .unwrap_or(false)
+                .unwrap_or(sentencepiece.is_some())
         });
 
         Some(NexusTokenizer {
             kind,
             pre_tokenizer,
             add_bos,
-            add_space_prefix: None,
+            add_space_prefix: sentencepiece,
             vocab,
-            scores: Vec::new(),
+            scores,
             merges,
             bos_token_id,
             eos_token_id,
@@ -554,6 +565,110 @@ impl SafetensorsModel {
             system_prompt: None,
         })
     }
+}
+
+/// The mark that stands for a space in SentencePiece word lists.
+const SPACE_MARK: &str = "\u{2581}";
+/// Longest piece whose splits are looked at (`CWE-400`); the runtime merges no longer ones either.
+const MAX_PIECE_BYTES: usize = 256;
+
+/// Whether `tokenizer.json` holds a SentencePiece word list (Llama 2, Mistral, Phi-3, Gemma), and then whether a
+/// text gets a space in front.
+///
+/// The file says so itself: it turns spaces into U+2581 in its normalizer or with a `Metaspace` step, where a GPT-2
+/// list has a `ByteLevel` step. The words alone can't tell: Gemma's and Llama 2's lists contain the letter U+0120,
+/// which stands for a space in a GPT-2 list, so a guess from the words splits every prompt wrongly.
+///
+/// # Security
+/// Reads parsed JSON only; an unknown layout gives `None`, and the caller keeps its former reading (`CWE-20`).
+fn sentencepiece_prefix(tok_json: &serde_json::Value) -> Option<bool> {
+    /// The steps of a normalizer or pre-tokenizer: the entries of a `Sequence`, or the one step itself.
+    fn steps<'a>(part: Option<&'a serde_json::Value>, list: &str) -> Vec<&'a serde_json::Value> {
+        match part {
+            Some(p) => match p.get(list).and_then(|v| v.as_array()) {
+                Some(steps) => steps.iter().collect(),
+                None => vec![p],
+            },
+            None => Vec::new(),
+        }
+    }
+    let is = |step: &serde_json::Value, kind: &str| {
+        step.get("type").and_then(serde_json::Value::as_str) == Some(kind)
+    };
+    if tok_json.pointer("/model/type").and_then(|v| v.as_str()) != Some("BPE") {
+        return None;
+    }
+    let normal = steps(tok_json.get("normalizer"), "normalizers");
+    let split = steps(tok_json.get("pre_tokenizer"), "pretokenizers");
+    if split.iter().any(|s| is(s, "ByteLevel")) {
+        return None;
+    }
+    if let Some(step) = split.iter().find(|s| is(s, "Metaspace")) {
+        let marked = step
+            .get("replacement")
+            .is_none_or(|r| r.as_str() == Some(SPACE_MARK));
+        let front = match step.get("prepend_scheme").and_then(|v| v.as_str()) {
+            Some(scheme) => scheme != "never",
+            None => step
+                .get("add_prefix_space")
+                .is_none_or(|v| v.as_bool() == Some(true)),
+        };
+        return marked.then_some(front);
+    }
+    let replaced = normal.iter().any(|s| {
+        is(s, "Replace")
+            && s.pointer("/pattern/String").and_then(|v| v.as_str()) == Some(" ")
+            && s.get("content").and_then(|v| v.as_str()) == Some(SPACE_MARK)
+    });
+    let front = normal
+        .iter()
+        .any(|s| is(s, "Prepend") && s.get("prepend").and_then(|v| v.as_str()) == Some(SPACE_MARK));
+    replaced.then_some(front)
+}
+
+/// The piece scores behind the merge list of a SentencePiece word list: the earlier a piece is merged, the higher
+/// its score. The runtime's SentencePiece path needs them, and it stays fast for long texts.
+///
+/// `None` when the list leaves out a way to build one of its pieces. Then it was not made from SentencePiece scores,
+/// and only the list itself says what may be merged.
+///
+/// # Security
+/// Work is linear in the size-capped file times [`MAX_PIECE_BYTES`] (`CWE-400`).
+fn piece_scores(vocab: &[String], merges: &[String]) -> Option<Vec<f32>> {
+    let pairs: HashMap<(&str, &str), usize> = merges
+        .iter()
+        .enumerate()
+        .filter_map(|(rank, m)| Some((m.split_once(' ')?, rank)))
+        .collect();
+    let words: std::collections::HashSet<&str> = vocab.iter().map(String::as_str).collect();
+    if merges.is_empty() {
+        return None;
+    }
+    // Pieces that nothing merges to (single characters, bytes, control words) come last.
+    let last = -(merges.len() as f32);
+    vocab
+        .iter()
+        .map(|word| {
+            if word.len() > MAX_PIECE_BYTES {
+                return Some(last);
+            }
+            let mut best: Option<usize> = None;
+            let mut left_out = false;
+            for (at, _) in word.char_indices().skip(1) {
+                let (a, b) = word.split_at(at);
+                match pairs.get(&(a, b)) {
+                    Some(&rank) => best = Some(best.map_or(rank, |r| r.min(rank))),
+                    None => left_out |= words.contains(a) && words.contains(b),
+                }
+            }
+            // A control word such as `<s>` is never merged, so none of its splits is listed: that is fine.
+            match best {
+                Some(_) if left_out => None,
+                Some(rank) => Some(-(rank as f32)),
+                None => Some(last),
+            }
+        })
+        .collect()
 }
 
 fn safetensors_dtype_bytes(dtype: &str) -> Result<usize> {
