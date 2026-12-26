@@ -47,7 +47,7 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Scores, sharing and licences</span><span class="sep">/</span><span>Plain text sheets for measured numbers</span></p>
 <article class="content prose">
 <h1 id="plain-text-sheets-for-measured-numbers">Plain text sheets for measured numbers</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The program passed its 13 automated tests in the Linux cloud, but it exists only in the source code, no other part of NEXUS reads .nxs files yet, and there is no archived run on Windows or a Mac.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nxs-sheets.html">Full reference: .nxs sheets</a><a class="pill" href="../reference/files/nxs-sheet-format.html">Full reference: .nxs sheet format</a><a class="pill" href="../reference/commands/nexus-sheet.html">Full reference: nexus-sheet</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The program passed its 13 automated tests in the Linux cloud, but it exists only in the source code, no other part of the engine reads .nxs files yet, and there is no archived run on Windows or a Mac.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nxs-sheets.html">Full reference: .nxs sheets</a><a class="pill" href="../reference/files/nxs-sheet-format.html">Full reference: .nxs sheet format</a><a class="pill" href="../reference/commands/nexus-sheet.html">Full reference: nexus-sheet</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>A sheet is a table that calculates, like a spreadsheet. But it is a plain text file that any editor can open. Each number
@@ -76,9 +76,19 @@ works like a strict bookkeeper: adding seconds to gigabytes is refused with a cl
 <td>Build it, see below</td>
 </tr>
 <tr>
-<td>Other parts of NEXUS</td>
+<td>Other parts of the engine</td>
 <td>None of them reads <code>.nxs</code> files yet</td>
 <td>Not possible yet</td>
+</tr>
+<tr>
+<td>NEXUS Database</td>
+<td>Its program <code>nxdb</code> has its own reader for this format, in the source code since 26 December 2026</td>
+<td><a href="https://nexus-database-docs.vercel.app/learn/tables.html" rel="noopener noreferrer" class="ext">Tables with formulas and units</a></td>
+</tr>
+<tr>
+<td>NEXUS P2P IDE</td>
+<td>Shows a sheet as a grid</td>
+<td><a href="https://nexus-p2p-ide-docs.vercel.app/docs/sheets-and-checkers.html" rel="noopener noreferrer" class="ext">Sheets and checkers</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -219,9 +229,10 @@ folder <code>nexus-engine</code>:</p>
 <p>The program ends with code 0 when all is well, 1 when the sheet has mistakes, and 2 when the command or the file name is wrong.</p>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li><strong>It stands alone.</strong> The benchmark pages, the desktop and the runtime do not use sheets.</li>
+<li><strong>It stands alone.</strong> The benchmark pages, the desktop and the runtime of the engine do not use sheets.</li>
 <li><strong>No other units.</strong> Money, length, weight or temperature are missing.</li>
-<li><strong>No import.</strong> It does not read CSV or Excel files. You type or paste the table.</li>
+<li><strong>No import.</strong> <code>nexus-sheet</code> does not read CSV or Excel files. You type or paste the table. For rows in a CSV or Parquet file,
+use a view in <a href="https://nexus-database-docs.vercel.app/learn/tables.html" rel="noopener noreferrer" class="ext">NEXUS Database</a>.</li>
 <li><strong>Uncertainty is a simple rule.</strong> It treats all values as independent of each other. If two values share the same
 error, the result is wrong. Comparisons such as <code>&gt;=</code> ignore the uncertainty.</li>
 <li><strong><code>estimate</code> looks only at how the values scatter.</strong> It ignores an uncertainty that the single cells carry.</li>
