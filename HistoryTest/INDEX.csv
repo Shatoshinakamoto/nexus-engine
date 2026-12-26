@@ -2823,3 +2823,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_142130Z_federation_ce4944a,2026-12-26T14:21:30Z,federation,ce4944a,,cloud container,pass,8,0,0,"Federated databases with real Postgres and MariaDB servers, after the longer start time"
 2026-12-26_142216Z_claude-rust-installer_0392c51,2026-12-26T14:22:16Z,claude-rust-installer,0392c51,claude/engine-release-files-179829004319080,cloud container,pass,31,0,0,"Linux steps of claude-desktop.yml: installer, installed-app window check, glibc check"
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
+2026-12-26_151006Z_roadmap_e23da89,2026-12-26T15:10:06Z,roadmap,e23da89,,cloud container,pass,13,0,0,Roadmap check list with folded rows
