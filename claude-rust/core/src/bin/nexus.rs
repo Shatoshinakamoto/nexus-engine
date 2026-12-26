@@ -28,7 +28,7 @@ use claude_rust_core::task_budget::with_budget;
 use claude_rust_core::trees_cli;
 use claude_rust_core::turn_journal::{self, Entry, Origin, State, TurnStore};
 use claude_rust_core::usage_limit;
-use claude_rust_core::work_loop::{HttpModel, Model};
+use claude_rust_core::work_loop::HttpModel;
 
 /// The desktop app's bundle id: its data folder holds the Develop board (same rule as nexus-develop).
 const BUNDLE: &str = "dev.nexusengine.nexus-desktop";

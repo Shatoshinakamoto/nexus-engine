@@ -17,7 +17,7 @@ import { getState, openCommand } from "../src/lib/store";
 /** The names of a union type in a source file. */
 const union = (file: string, type: string): string[] => {
   const src = readFileSync(new URL(`../src/bridge/${file}`, import.meta.url), "utf8");
-  const body = src.slice(src.indexOf(`export type ${type} =`)).split(";")[0]!.replace(/\/\/.*$/gm, "");
+  const body = src.slice(src.indexOf(`export type ${type} =`)).replace(/\/\/.*$/gm, "").split(";")[0]!;
   return [...body.matchAll(/\| "(\w+)"/g)].map((m) => m[1]!);
 };
 /** The sections of the Develop tab. */
