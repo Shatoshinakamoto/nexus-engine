@@ -57,3 +57,6 @@ bash scripts/real/csh_update_check.sh target/debug/nexus-runtime target/debug/ne
 
 - Port 18440 is in use: stop the other program, or wait for an earlier run of this script to end.
 - `FAIL listed ...: 401`: the runtime on the port is not the one of this run; stop it.
+
+Test evidence: [`2026-12-26_143421Z_share_5231bc4`](../../HistoryTest/runs/2026-12-26_143421Z_share_5231bc4/RUN.md)
+(pass, 35 checks).
