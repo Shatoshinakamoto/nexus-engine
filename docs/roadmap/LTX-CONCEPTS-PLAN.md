@@ -377,10 +377,10 @@ until somebody needs its spelling. Step 2 (Z-Image, FLUX.1, SD3 for bigger machi
 |---|---|---|---|---|
 | LTX-X1 | A | E, I, T | **Conflict mender.** For the append-only project logs, keep both sides' entries in order and remove the markers; refuse every other file; a check that fails when any conflict marker is left in a tracked text file | [x] section 6.1 |
 | LTX-X2 | B | E, I | Generated contracts with a drift check: the route list becomes front-end types, and CI fails when the generated file differs from the committed one | [ ] |
-| LTX-X3 | C | E, I, T | Write the service-boundary rule into the contributor guides: tests fake only at the side-effect boundary; one place logs tracebacks | [ ] |
-| LTX-X4 | C | E | A "measuring cells" page for PC runs (mains power, sleep block, background users, cold and warm) used by every thread that measures on the owner's PC | [ ] |
+| LTX-X3 | C | E, I, T | Write the service-boundary rule into the contributor guides: tests fake only at the side-effect boundary; one place logs tracebacks | [~] in this repository since 2026-12-26 (`CONTRIBUTING.md`, section 5); the IDE and TandemForge follow |
+| LTX-X4 | C | E | A "measuring cells" page for PC runs (mains power, sleep block, background users, cold and warm) used by every thread that measures on the owner's PC | [x] 2026-12-26: [measuring on a PC](../guides/measuring-on-a-pc.md) |
 | LTX-X5 | C | E | Listing pattern for the NEXUS MCP gateway in editor directories: install configuration only, sign-in discovered from the server, one-time upload tickets | [ ] |
-| LTX-X6 | C | D | Updates: a periodic check and "never restart while a job runs" | [ ] |
+| LTX-X6 | C | D | Updates: a periodic check and "never restart while a job runs" | [x] 2026-12-26: "Look once a day" (off until turned on), an install waits for running replies, downloads and runtime jobs, and Offline Mode stops both ([page](../features/claude-desktop.md)). Tried with fakes for the feed and the runtime only: no build with an update feed exists yet |
 | LTX-X7 | C | D, I | Hardware floor notice: replace only the tools that cannot run; keep the rest of the app | [ ] |
 
 ### 4.7 nexus-p2p-ide
@@ -404,7 +404,7 @@ until somebody needs its spelling. Step 2 (Z-Image, FLUX.1, SD3 for bigger machi
 | LTX-T5 | C | T | Refusals with numbers in the Model Registry ("needs 15.8 GB, this machine has 12.0 GB") | [ ] |
 | LTX-T6 | C | T | Approvals page reachable from a paired phone | [ ] |
 
-Totals: 60 rows (LTX-E 34, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 18 done, 5 partial, 37 open (2026-12-26). One of the 18, LTX-E13, is closed because the measurement spoke against it.
+Totals: 60 rows (LTX-E 34, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 21 done, 6 partial, 33 open (2026-12-26). One of the 21, LTX-E13, is closed because the measurement spoke against it.
 
 ## 5. Decisions taken (owner standing rule: go with the recommended option)
 

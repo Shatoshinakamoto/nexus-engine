@@ -23,6 +23,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
 import { isAddMcpLink } from "./lib/deepLink";
 import { studioLinkRecipe } from "./lib/mediaStudio";
+import { WAKE_EVERY_MS, lookOnce } from "./lib/updateWatch";
 
 // Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
 // runtime fixtures are only parsed when needed.
@@ -98,6 +99,25 @@ function useTheme() {
   }, [appearance, systemDark]);
 }
 
+/**
+ * Looks for an update once a day when the person turned that on (LTX-X6). It only tells them; the app checks its own
+ * privacy switch and Offline Mode on every look, and installing stays behind their confirmation.
+ */
+function useUpdateWatch(): void {
+  const bridge = useBridge();
+  const allowed = useApp((s) => s.config?.privacy.allowUpdateChecks) ?? false;
+  useEffect(() => {
+    if (!allowed) return;
+    const look = async () => {
+      const version = await lookOnce(allowed, () => bridge.updates.check());
+      if (version) toast("info", `NEXUS Desktop ${version} is available`, "Settings › Privacy › Check now shows what is new and installs it.");
+    };
+    void look();
+    const timer = setInterval(() => void look(), WAKE_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [allowed, bridge]);
+}
+
 export function App() {
   const bridge = useBridge();
   const view = useApp((s) => s.view);
@@ -105,6 +125,7 @@ export function App() {
   const setupDone = useApp((s) => s.config?.setupDone);
   const setupOpen = useApp((s) => s.setupOpen);
   useTheme();
+  useUpdateWatch();
 
   useEffect(() => {
     const off = bridge.events.on((e) => {

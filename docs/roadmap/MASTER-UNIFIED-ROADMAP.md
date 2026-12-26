@@ -224,6 +224,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Media recipes: the file format](../files/media-recipes.md)
 - [The assistant's media queue: `nexus --media URL` (LTX-E14, 2026-12-26)](../features/media-assistant-queue.md)
 - [Stored files in NEXUS Desktop's Studio (LTX-D2, 2026-12-26)](../features/studio-assets.md)
+- [Measuring on a PC: cells that can be compared (LTX-X4, 2026-12-26)](../guides/measuring-on-a-pc.md)
 - [Studio recipes and memory plan in NEXUS Desktop (LTX-D1, LTX-E7, 2026-12-26)](../features/studio-recipes.md)
 - [CPU kernel modes and batched Q8_0 kernel, RTM-5..7 (2026-12-05)](../features/cpu-kernel-modes.md)
 - [Differential privacy for training (2026-12-01)](../features/differential-privacy.md)

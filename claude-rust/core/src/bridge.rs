@@ -189,6 +189,8 @@ pub trait ChatPort: Send + Sync {
     fn inject(&self, stream_id: Option<Value>, content: Option<Value>, options: Option<Value>) -> BoxFuture<Value>;
     /// RCR-6 follow-up: takes back the last added message; `{ok: true, undo}` or `{ok: false, error}`.
     fn undo(&self, stream_id: Option<Value>) -> BoxFuture<Value>;
+    /// Replies being written now (an update waits for them, LTX-X6).
+    fn open(&self) -> usize;
 }
 
 impl ChatPort for Arc<ChatStreams> {
@@ -206,17 +208,25 @@ impl ChatPort for Arc<ChatStreams> {
         let me = Arc::clone(self);
         Box::pin(async move { ChatStreams::undo(&me, stream_id.as_ref()).await })
     }
+    fn open(&self) -> usize {
+        ChatStreams::open(self)
+    }
 }
 
 /// Model downloads (crate::models::Pulls in the app).
 pub trait PullPort: Send + Sync {
     /// Starts a checked, approved download and returns its id.
     fn start(&self, model: String) -> Result<String, BridgeError>;
+    /// Downloads going on now (an update waits for them, LTX-X6).
+    fn open(&self) -> usize;
 }
 
 impl PullPort for Arc<Pulls> {
     fn start(&self, model: String) -> Result<String, BridgeError> {
         Pulls::start(self, model)
+    }
+    fn open(&self) -> usize {
+        Pulls::open(self)
     }
 }
 
@@ -708,6 +718,9 @@ impl Bridge {
 
             "updates.check" => {
                 let allowed = d.config.get().privacy.allow_update_checks;
+                if let Some(refused) = self.updates_offline(allowed, "updates.check").await {
+                    return Ok(refused);
+                }
                 let current = d.info["version"].as_str().unwrap_or("").to_string();
                 Ok(
                     crate::updates::check(allowed, d.updates.as_ref(), &self.offered, &current)
@@ -1271,8 +1284,53 @@ impl Bridge {
         }
     }
 
-    /// Bridge `updates.install`: the offered version only, after the person's confirmation; the shell's updater
-    /// checks the package's signature before it installs anything (plan section 10.4).
+    /// Offline Mode also stops the update feed (DR-28): refused when the runtime says it is on, or when a running
+    /// runtime cannot be asked (fail closed, CWE-636). A stopped runtime says nothing, so the person's own update
+    /// switch decides alone.
+    /// @returns the refusal, recorded in the activity log, or `None` to go on.
+    async fn updates_offline(&self, allowed: bool, action: &str) -> Option<Value> {
+        // With the switch off or without a feed nothing is contacted anyway, and the usual answer says why.
+        if !allowed || !self.deps.updates.configured() || !self.service(ServiceId::Runtime).state.is_up() {
+            return None;
+        }
+        let why = match self.offline_state().await {
+            OfflineState::Off => return None,
+            OfflineState::On => "Offline Mode is on in Settings › Privacy; updates are refused until it is turned off.",
+            OfflineState::Unreadable => "The runtime did not say whether Offline Mode is on, so the update feed was not asked. Try again.",
+        };
+        self.audit(NewAuditEntry {
+            action: action.into(),
+            target: "update feed".into(),
+            decision: "declined".into(),
+            detail: why.into(),
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        Some(json!({ "ok": false, "error": why, "code": "E_NOT_ALLOWED" }))
+    }
+
+    /// What an install would cut off now: replies, downloads and the jobs of the runtime this app started. A runtime
+    /// that was started elsewhere keeps running through an update, so its jobs do not count.
+    async fn working(&self) -> crate::updates::Working {
+        let hub = self.hub.get().map_or(0, |h| {
+            h.list().iter().filter(|j| j["state"] == "running").count()
+        });
+        let runtime = self.service(ServiceId::Runtime);
+        let jobs = if matches!(runtime.state, crate::supervisor::ServiceState::Running | crate::supervisor::ServiceState::Unhealthy) {
+            let answer = self.runtime_post("/v1/nexus/jobs", Value::Null, 5_000).await;
+            crate::updates::open_jobs(&answer["data"])
+        } else {
+            Some(0)
+        };
+        crate::updates::Working {
+            replies: self.deps.chat.open(),
+            downloads: self.deps.pulls.open() + hub,
+            jobs,
+        }
+    }
+
+    /// Bridge `updates.install`: the offered version only, when nothing is running, after the person's confirmation;
+    /// the shell's updater checks the package's signature before it installs anything (plan section 10.4).
     async fn install_update(&self, version: Option<&Value>) -> Result<Value, BridgeError> {
         let d = &self.deps;
         let allowed = d.config.get().privacy.allow_update_checks;
@@ -1285,6 +1343,13 @@ impl Bridge {
             Ok(info) => info,
             Err(answer) => return Ok(answer),
         };
+        if let Some(refused) = self.updates_offline(allowed, "updates.install").await {
+            return Ok(refused);
+        }
+        // An install closes the app and its services, so work in progress goes first (LTX-X6).
+        if let Some(why) = self.working().await.reason() {
+            return Ok(crate::updates::busy(&why));
+        }
         // SECURITY: a native confirmation naming the exact version, recorded in the activity log (CWE-494).
         let answer = d
             .approvals
@@ -1292,6 +1357,10 @@ impl Bridge {
             .await?;
         if answer.decision != Decision::Allowed {
             return Ok(declined(answer.decision, "Nothing was installed."));
+        }
+        // The question can wait for minutes, and a job may have started meanwhile (CWE-367).
+        if let Some(why) = self.working().await.reason() {
+            return Ok(crate::updates::busy(&why));
         }
         match d.updates.install(info.version.clone()).await {
             Ok(()) => Ok(json!({ "ok": true, "installed": info.version })),
@@ -2367,12 +2436,36 @@ mod tests {
         fn undo(&self, _stream_id: Option<Value>) -> BoxFuture<Value> {
             Box::pin(async { json!({"ok": false, "error": "This reply has already finished."}) })
         }
+        fn open(&self) -> usize {
+            0
+        }
     }
 
     struct FakePulls;
     impl PullPort for FakePulls {
         fn start(&self, _model: String) -> Result<String, BridgeError> {
             Ok("pull_00000000000000aa".into())
+        }
+        fn open(&self) -> usize {
+            0
+        }
+    }
+
+    /// An update feed that offers 9.9.9 and counts the installs.
+    #[derive(Default)]
+    struct FakeUpdates(Arc<AtomicUsize>);
+    impl crate::updates::UpdatePort for FakeUpdates {
+        fn configured(&self) -> bool {
+            true
+        }
+        fn check(&self) -> BoxFuture<Result<Option<crate::updates::UpdateInfo>, String>> {
+            Box::pin(async {
+                Ok(Some(crate::updates::UpdateInfo { version: "9.9.9".into(), current: String::new(), notes: String::new(), date: None }))
+            })
+        }
+        fn install(&self, _version: String) -> BoxFuture<Result<(), String>> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async { Ok(()) })
         }
     }
 
@@ -5936,6 +6029,55 @@ mod tests {
         assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
         let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
         assert!(log.contains("voice.speak") && !log.contains("Secret plan"), "{log}");
+    }
+
+    /// An update waits for work in progress (LTX-X6): with a runtime job going nothing is asked and nothing installed;
+    /// with the runtime idle the person is asked, and a job that started while the question was open still stops it.
+    /// Offline Mode, or a runtime that cannot be asked about it, keeps the update feed from being contacted.
+    #[tokio::test]
+    async fn an_update_waits_for_running_work() {
+        let jobs = |state: &str| -> Reply {
+            (200, "application/json", Box::leak(json!({"jobs": [{"state": state}]}).to_string().into_boxed_str()), vec![])
+        };
+        let offline = |on: bool| -> Reply {
+            (200, "application/json", if on { r#"{"offline_mode":true}"# } else { r#"{"offline_mode":false}"# }, vec![])
+        };
+        let broken = || -> Reply { (500, "application/json", "{}", vec![]) };
+        let mut s = setup(
+            "bridge-update-waits",
+            vec![
+                offline(true), broken(), offline(false),
+                offline(false), jobs("running"),
+                offline(false), jobs("completed"), jobs("queued"),
+                offline(false), jobs("completed"), jobs("completed"),
+                offline(false), broken(),
+                offline(true),
+            ],
+        );
+        let installs = Arc::new(AtomicUsize::new(0));
+        Arc::get_mut(&mut s.bridge).expect("the only holder").deps.updates = Arc::new(FakeUpdates(Arc::clone(&installs)));
+        s.answers(Some(true));
+        let mut next = s.config.get().to_value();
+        next["privacy"]["allowUpdateChecks"] = json!(true);
+        assert_eq!(s.ok("config.set", json!({"config": next})).await["ok"], true);
+        let r = s.ok("updates.check", json!({})).await;
+        assert!(code(&r) == "E_NOT_ALLOWED" && r["error"].as_str().unwrap().contains("Offline Mode is on"), "{r}");
+        assert_eq!(code(&s.ok("updates.check", json!({})).await), "E_NOT_ALLOWED", "a runtime that cannot be asked");
+        assert_eq!(s.ok("updates.check", json!({})).await["version"], "9.9.9");
+        let install = || s.ok("updates.install", json!({"version": "9.9.9"}));
+        let asked = s.asked();
+        let r = install().await;
+        assert_eq!((code(&r).to_string(), s.asked()), ("E_BUSY".to_string(), asked), "{r}");
+        assert!(r["error"].as_str().unwrap().contains("1 runtime job."), "{r}");
+        let r = install().await;
+        assert_eq!((code(&r).to_string(), s.asked()), ("E_BUSY".to_string(), asked + 1), "{r}");
+        assert_eq!(installs.load(Ordering::SeqCst), 0);
+        assert_eq!(install().await["installed"], "9.9.9");
+        assert_eq!(installs.load(Ordering::SeqCst), 1);
+        // A runtime that runs and cannot name its jobs counts as busy.
+        assert_eq!(code(&install().await), "E_BUSY");
+        assert_eq!(code(&install().await), "E_NOT_ALLOWED", "Offline Mode was turned on after the check");
+        assert_eq!(installs.load(Ordering::SeqCst), 1);
     }
 
     /// Studio's stored files (LTX-D2): one file comes as its bytes with a kind from a fixed list; a reply that calls

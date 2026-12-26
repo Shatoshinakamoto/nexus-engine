@@ -1000,7 +1000,7 @@ impl Bridge {
         }
     }
 
-    async fn runtime_post(&self, path: &str, body: Value, timeout_ms: u64) -> Value {
+    pub(super) async fn runtime_post(&self, path: &str, body: Value, timeout_ms: u64) -> Value {
         let svc = self.service(ServiceId::Runtime);
         if !svc.state.is_up() {
             return json!({ "ok": false, "error": "The Runtime is not running. Start it on Home first.", "code": "E_UNAVAILABLE" });

@@ -16,6 +16,11 @@
 - **Stored files in Studio** (LTX-D2): every picture, clip, sound and text the runtime made, newest first, with small pictures,
   a filter and a search. "Ask about this" puts a picture into Chat, "Change this picture" into a recipe
   ([page](features/studio-assets.md)).
+- **Updates wait for work** (LTX-X6): NEXUS Desktop does not install an update while a reply, a download or a runtime job is
+  going. New switch "Look once a day" (Settings › Privacy, off until turned on). Offline Mode now stops update checks in the
+  app too; before, only the demo did that ([page](features/claude-desktop.md)).
+- **Two guides** (LTX-X3, LTX-X4): where tests may use fakes and where errors are logged (`CONTRIBUTING.md`), and
+  [measuring on a PC](guides/measuring-on-a-pc.md).
 - **Room before a refusal** (LTX-E6): with `NEXUS_MEDIA_PLAN_HOOK=1` a picture that does not fit makes the runtime drop idle
   picture, music and speech engines first and ask the planner again; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` also idle chat
   models. Each step runs once per request. Measured: a 1,024-pixel picture that was refused after another engine had been

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-782 reachable local Markdown documents traced recursively from
+784 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -479,6 +479,7 @@ docs/features/sqlite-nx.md | checkbox-only | total=0 | source-claimed complete=0
 docs/features/stagnation-escape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/step-clock.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/structured-output.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/studio-assets.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/studio-recipes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/suffix-drafter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/swarm-grants.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -547,6 +548,7 @@ docs/files/unx-license-flag-table.md | checkbox-only | total=0 | source-claimed 
 docs/files/unx-registries-and-corpora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-taxonomy-and-format-registries.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/guides/alternative-engines-guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/guides/measuring-on-a-pc.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/PROJECT-INSTRUCTIONS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/STANDING-RULES.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -248695,20 +248697,20 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=.github/PULL_REQUEST_TEMPLATE.md:15 | source-unchecked | independently-verified=no | section=Checks
 [ ] .github/PULL_REQUEST_TEMPLATE.md:16 | No secrets, DBs, build output, or absolute environment paths added
     source=.github/PULL_REQUEST_TEMPLATE.md:16 | source-unchecked | independently-verified=no | section=Checks
-[ ] CONTRIBUTING.md:101 | `cargo test --workspace` passes
-    source=CONTRIBUTING.md:101 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:102 | `npm test` passes
-    source=CONTRIBUTING.md:102 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:103 | `python3 tests/e2e/run_e2e.py --validate-suite` passes
-    source=CONTRIBUTING.md:103 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:104 | affected E2E tiers pass
-    source=CONTRIBUTING.md:104 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:105 | docs updated (feature + command + changelog when behaviour changes)
-    source=CONTRIBUTING.md:105 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:106 | no secrets, no generated artifacts, no `antigravity` paths
-    source=CONTRIBUTING.md:106 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:107 | CI is green
-    source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:121 | `cargo test --workspace` passes
+    source=CONTRIBUTING.md:121 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:122 | `npm test` passes
+    source=CONTRIBUTING.md:122 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:123 | `python3 tests/e2e/run_e2e.py --validate-suite` passes
+    source=CONTRIBUTING.md:123 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:124 | affected E2E tiers pass
+    source=CONTRIBUTING.md:124 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:125 | docs updated (feature + command + changelog when behaviour changes)
+    source=CONTRIBUTING.md:125 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:126 | no secrets, no generated artifacts, no `antigravity` paths
+    source=CONTRIBUTING.md:126 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:127 | CI is green
+    source=CONTRIBUTING.md:127 | source-unchecked | independently-verified=no | section=7. Pull requests
 
 ===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=16577 | needs review=283 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
