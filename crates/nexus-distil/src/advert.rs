@@ -199,10 +199,7 @@ pub(crate) mod tests {
                 code
             );
         }
-        let strict = Policy {
-            require_pq: true,
-            ..Policy::default()
-        };
+        let strict = Policy { require_pq: true };
         assert_eq!(open_advert(&b, strict).unwrap_err(), "pq_required");
         let pq = PqSigningKey::generate().unwrap();
         open_advert(&advert().sign(&key(5), Some(&pq)).unwrap(), strict).unwrap();
