@@ -42,7 +42,7 @@ const APPEARANCE_KEY = "nexus.appearanceExtras.v1";
 const LOCKED_VIEWS: ReadonlySet<ViewId> = new Set(["home", "settings"]);
 export const SIMPLE_MODE_VIEWS: ReadonlySet<ViewId> = new Set(["home", "chat", "models", "tools", "help", "settings"]);
 /** Views hidden at the Power level (developer and experimental engine tools; NTI-36). */
-export const DEVELOPER_ONLY_VIEWS: ReadonlySet<ViewId> = new Set(["api", "router", "router9", "omniroute", "swarm", "fourth", "artex", "research", "ide"]);
+export const DEVELOPER_ONLY_VIEWS: ReadonlySet<ViewId> = new Set(["api", "router", "router9", "omniroute", "swarm", "fourth", "artex", "research"]);
 
 const DEFAULT_ORDER: ViewId[] = NAV.map((n) => n.id);
 
@@ -295,90 +295,5 @@ export function setKeepWarmEnabled(enabled: boolean): void {
     }
   } catch {
     // ignore storage failures
-  }
-}
-
-const DYNAMIC_PEER_SCALE_KEY = "nexus.develop.dynamicPeerScale";
-const DYNAMIC_PEER_TIER_KEY = "nexus.develop.peerTier";
-
-/** DEV-ORCH-04 / CCR-2: false by default so orchestrators never scale onto external peers until opted in. */
-export function dynamicPeerScalingEnabled(): boolean {
-  try {
-    return typeof window !== "undefined" && window.localStorage.getItem(DYNAMIC_PEER_SCALE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function setDynamicPeerScalingEnabled(enabled: boolean): void {
-  try {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(DYNAMIC_PEER_SCALE_KEY, enabled ? "1" : "0");
-    }
-  } catch {
-    // ignore storage failures
-  }
-}
-
-export function dynamicPeerTier(): "free" | "paid" | "auto" {
-  try {
-    const raw = typeof window !== "undefined" ? window.localStorage.getItem(DYNAMIC_PEER_TIER_KEY) : null;
-    if (raw === "paid" || raw === "auto") return raw;
-  } catch {
-    // ignore storage failures
-  }
-  return "free";
-}
-
-export function setDynamicPeerTier(tier: "free" | "paid" | "auto"): void {
-  try {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(DYNAMIC_PEER_TIER_KEY, tier);
-    }
-  } catch {
-    // ignore storage failures
-  }
-}
-
-const MCP_ROUTE_KEY = "nexus.mcp.routeMode";
-const MCP_CONTAINMENT_KEY = "nexus.mcp.containment";
-
-export function mcpRouteMode(): "peer-sandbox" | "local-host" | "hybrid" {
-  try {
-    const raw = typeof window !== "undefined" ? window.localStorage.getItem(MCP_ROUTE_KEY) : null;
-    if (raw === "local-host" || raw === "hybrid") return raw;
-  } catch {
-    // ignore
-  }
-  return "peer-sandbox";
-}
-
-export function setMcpRouteMode(mode: "peer-sandbox" | "local-host" | "hybrid"): void {
-  try {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(MCP_ROUTE_KEY, mode);
-    }
-  } catch {
-    // ignore
-  }
-}
-
-export function mcpContainmentBackend(): "bubblewrap" | "podman" | "docker" | "vm" | "direct" {
-  try {
-    const raw = typeof window !== "undefined" ? window.localStorage.getItem(MCP_CONTAINMENT_KEY) : null;
-    if (raw === "podman" || raw === "docker" || raw === "vm" || raw === "direct") return raw;
-  } catch {
-    // ignore
-  }
-  return "bubblewrap";
-}
-
-export function setMcpContainmentBackend(backend: "bubblewrap" | "podman" | "docker" | "vm" | "direct"): void {
-  try {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(MCP_CONTAINMENT_KEY, backend);
-    }
-  } catch {
-    // ignore
   }
 }

@@ -49,9 +49,9 @@ pub const TEACH_FILE_EXTENSIONS: [&str; 26] = [
 pub fn teach_error_text(code: &str) -> Option<&'static str> {
     Some(match code {
         "docconv_unavailable" => {
-            "office files, PDFs and e-books need the NEXUS document converter, which runs on Linux only for now \
-             (row NTI-70). On this computer you can teach Markdown, HTML and JSON files, or save the document as \
-             Markdown or HTML first."
+            "office files, PDFs and e-books need the NEXUS document converter, which is not available on this \
+             computer: the NEXUS installers do not include it yet. You can teach Markdown, HTML and JSON files, or \
+             save the document as Markdown or HTML first."
         }
         "unsupported_format" => "NEXUS cannot read that kind of file. Use an office file, PDF, e-book, HTML, JSON or Markdown.",
         "document_needs_ocr" => "the document has no text layer (a scan). Run text recognition on it first.",
@@ -210,9 +210,10 @@ mod tests {
 
     #[test]
     fn runtime_refusal_codes_become_plain_words() {
-        assert!(teach_error_text("docconv_unavailable")
-            .unwrap()
-            .contains("Linux only"));
+        // The converter also has a Windows path, so the text names what is missing, not an operating system.
+        let converter = teach_error_text("docconv_unavailable").unwrap();
+        assert!(converter.contains("installers do not include it yet"), "{converter}");
+        assert!(!converter.contains("Linux"), "{converter}");
         assert!(teach_error_text("unsupported_format")
             .unwrap()
             .contains("Markdown"));

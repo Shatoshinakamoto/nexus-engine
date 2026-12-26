@@ -1,90 +1,120 @@
 ---
 title: How NEXUS fits together
-description: The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.
+description: Which programs NEXUS consists of, what each one does, how one question travels through them, what you need to start, and where to go next.
 group: Start here
 order: 10
+status: tested
+status_note: Runtime and proxy have archived runs on Linux and on one Windows PC. The Windows run also used the desktop app. No archived run covers a Mac.
+ref: docs/features/claude-desktop.md, docs/features/nexus-proxy.md, docs/features/mcp-gateway.md, docs/features/nexus-agent-cli.md, docs/features/nexus-cli.md
+lab: direct-loading, tool-pipeline
+tutorial: run-the-runtime, first-chat
 ---
 # How NEXUS fits together
 
 :::plain In plain English
-Think of NEXUS as a small kitchen on your computer. The **runtime** is the cook: it runs the model and writes the
-answer. The **proxy** is the waiter: it takes your order, removes repetition so the cook has less to read, and brings
-the answer back. The **gateway** is the pantry door: if the model wants to use a tool, the gateway checks the rules
-and, for anything risky, asks you first. The **desktop app** is the dining room where you sit.
+NEXUS runs AI models on your own computer. Think of a small kitchen. The **runtime** is the cook: it runs the model and
+writes the answer. The **proxy** is the waiter: it takes the order, shortens it where it can and carries it to the cook.
+The **gateway** is the pantry door: tools for the model pass through it under rules you set. The **desktop app** is the
+room where you sit. For a first try you need only the cook and one model file.
 :::
 
-## The parts
+## What you can do with it
 
-| Part | Crate / folder | Default address | What it does |
-|---|---|---|---|
-| Runtime | `crates/nexus-runtime` | `127.0.0.1:11436` | Loads models (`.nexus`, `.nxm`, GGUF, safetensors), runs them natively (CPU kernels; GPU kernels only where a parity test passed), serves OpenAI and Ollama-shaped HTTP, plus NEXUS routes: sweeps, injection, swarm, updates, growth |
-| Proxy | `crates/nexus-proxy` | `127.0.0.1:11435` | Packs prompts (deduplication, the Vision Airlock for pictures), routes requests by capability, forwards to the runtime or an Ollama upstream, relays mid-prompt injection |
-| MCP gateway | `packages/mcp-gateway` (TypeScript) | `127.0.0.1:11437` | Runs MCP tool servers under a policy: read-only, write and destructive levels, an operator allow-list, and an ask-the-owner approval for risky calls |
-| Desktop app | `claude-rust/`, `claude-electron/`, `claude-ui/` | local window | Chat, model library, settings; starts and supervises the runtime and proxy |
-| CLI tools | `nexus-runtime <command>`, `packages/nexus-cli`, `crates/nexus-ollama` | none | Convert, grow, verify, sign updates, sweep files, benchmark |
+- Ask a model on your own computer, without internet once the model file is there.
+- Point programs made for OpenAI or Ollama at NEXUS, because it understands both formats.
+- Use many of the models that you already have for Ollama or LM Studio.
 
-Everything listens on loopback by default. A non-loopback address is refused unless a profile (for example the
-P2P-AI node profile, which also requires a bearer token) allows it.
+## The programs
 
-## How a chat request flows
+| Program | What it does | State |
+|---|---|---|
+| **Runtime** (`nexus-runtime`) | Loads model files and writes answers. Listens on `127.0.0.1:11436` | Runs when you start it |
+| **Proxy** (`nexus-proxy`) | Shortens long chats, offers fitting tools, sends the question to the runtime or to Ollama. Listens on `127.0.0.1:11435` | Optional. Without `--runtime-url http://127.0.0.1:11436` it sends every question to Ollama |
+| **NEXUS Desktop** | A window for chat, models, tools and settings. It starts the other programs | Build it from source, see [the desktop guide](desktop-cogentic-and-safeguards.html) |
+| **MCP gateway** | Starts tool servers and lets through only the tools you allowed. Listens on `127.0.0.1:11437` | Off. Needs Node.js 22.13 or newer |
+| **Terminal agent** (`nexus`) | A local model works on code in one folder and asks you before changes | Build it from source, see [its guide](terminal-agent.html) |
+| **Terminal tools** | `nexus-ollama` converts model files, `nexus-ir` shows what is inside one, `nexus-cli` shows what the proxy stored | Run once per command |
+| **Locked helpers** | `nexus-s2-converter` opens PyTorch files and `nexus-docconv` opens office files in a [separate process with fewer rights](sandbox-and-mcp-security.html) | Started by the runtime when a file needs them. Built from source |
 
-```mermaid alt="Request flow through proxy and runtime"
-sequenceDiagram
-    participant C as Client (app, web page, curl)
-    participant P as Proxy :11435
-    participant R as Runtime :11436
-    participant G as MCP gateway :11437
-    C->>P: POST /v1/chat/completions
-    P->>P: pack prompt (dedupe, airlock pictures), pick route
-    P->>R: forward (or to an Ollama upstream)
-    R->>R: load model on first use, prefill, generate
-    R-->>P: answer (streamed in checked windows)
-    alt the model asks for a tool
-        P->>G: tool call (verified against policy)
-        G-->>P: result, or 202 waiting for the owner's approval
-    end
-    P-->>C: answer
+`127.0.0.1` means "this computer only". The number after the colon is the **port**, like a room number in a house.
+
+## How one question travels
+
+```mermaid alt="A question goes from the app to the proxy, from there to the runtime or Ollama, and the answer comes back the same way"
+flowchart LR
+  A["Your app or NEXUS Desktop"] --> P["Proxy, port 11435"]
+  P --> R["Runtime, port 11436"]
+  P --> O["Ollama, port 11434"]
+  A -.->|"also possible"| R
+  A -.->|"tool calls"| P
+  P -.-> G["MCP gateway, port 11437"]
 ```
 
-Clients can also talk to the runtime directly, which is what the [tutorials](../tutorials/index.html) do: it speaks
-the same OpenAI and Ollama shapes.
+1. **You ask.** The app sends your question and the earlier messages to the proxy. It may also talk to the runtime directly.
+2. **The proxy packs.** It keeps the newest part of the chat, leaves out a picture that it has already passed on, and
+   adds a short text about its built-in tools.
+3. **The proxy chooses.** If the runtime lists the model, the question goes there. All other models go to Ollama or,
+   in versions newer than the download, to [programs that you name](configuration-master-guide.html).
+4. **The runtime answers.** It loads the model at the first question, reads the text and writes the answer in small
+   pieces called tokens.
+5. **The answer comes back**, whole or piece by piece.
 
-## Inside the runtime
+If the model wants to use a tool, your app gets that wish, not the runtime. [How models call tools](tool-calls.html) shows the rest.
 
-```mermaid alt="Runtime internals"
-flowchart TB
-    H[HTTP router: axum] --> MW[middleware: localhost CORS, management token, body caps]
-    MW --> E[Engine cache: get_or_load_engine]
-    E --> L{File kind}
-    L -->|.nexus v1| Z[zero-copy memory map, manifest SHA-256]
-    L -->|.nxm v2 / v2.1| N[segment index, composite slots, signatures]
-    L -->|GGUF / safetensors| D[direct loading: in place or transcoded to RAM]
-    Z --> K[Kernels: q8_0, q4_0, f16, ternary; AVX2 / scalar; verified GPU paths]
-    N --> K
-    D --> K
-    K --> S[Serving: paged KV cache, batching scheduler, injection mailbox]
-    S --> G2[Content gate on prompts and streamed output]
+:::secure How it is kept safe
+- **Only your computer can connect.** Runtime and proxy answer requests only on `127.0.0.1` and refuse another address
+  (NIST SC-7). The exception is the profile `p2p-ai`, and it needs a token file. The [peer swarm](peer-swarm.html) opens
+  a port for other computers once you turn it on.
+- **Web pages are held back.** Runtime, proxy and router refuse a call under a foreign host name, and any call of a page
+  from another site that is more than a plain read (CWE-350, CWE-352). For a plain read the browser gets no permission to
+  show the answer to that page. The check on every route is newer than the public download v0.1.0-alpha.4. Other programs
+  on your computer can ask freely, unless you set a token.
+- **A token for management.** Set `NEXUS_MANAGEMENT_TOKEN`. The proxy then needs that secret on every route but the model
+  calls, the runtime on every change and on reads that show stored data. The [HTTP API](../api/runtime.html) marks them.
+:::
+
+## What you need
+
+- A computer with Linux or Windows on a 64-bit Intel or AMD processor, or a Mac with an Apple chip. A graphics card is not needed.
+- A model file. The model in our tutorials is about 0.5 GB. It is quick, but it makes mistakes.
+- Free memory of about twice the size of the model file, because the runtime [rewrites many files](direct-loading.html)
+  while it loads them. [Bigger models](big-models.html) can be read from the disk, slowly.
+- The program. The [public download](https://github.com/Shatoshinakamoto/nexus-engine/releases) is a test version with
+  five terminal programs, among them runtime, proxy and `nexus-ollama`. The Linux runtime in it needs the system library
+  glibc 2.43, as in Ubuntu 26.04. Desktop app, gateway, `nexus` and `nexus-cli` are only in the source code.
+
+## Try it
+
+```bash
+nexus-runtime serve --models-dir ./models
+curl http://127.0.0.1:11436/v1/models
+nexus-proxy --runtime-url http://127.0.0.1:11436
 ```
 
-| Piece | Where | Read more |
-|---|---|---|
-| Loader and formats | `crates/nexus-runtime/src/` (`nexus_format`, `direct_load`, composite loader) | [Model files](file-formats.html), [direct loading](direct-loading.html) |
-| Kernels | `crates/nexus-ternary-kernels` | [Ternary kernels](../reference/features/nexus-ternary-kernels.html) |
-| Serving | `serving.rs`, `server.rs` | [Serving runtime](../reference/features/serving-runtime.html) |
-| Content gate | `media_content_gate.rs`, `media_stream_gate.rs` | [Streaming tutorial](../tutorials/streaming-chat.html#why-text-arrives-in-pieces-of-about-160-bytes) |
+The second line lists the models. Give each `nexus-` program its own terminal window. The tutorial [Start the NEXUS runtime](../tutorials/run-the-runtime.html) goes through every step.
 
-## Security model in one table
+:::honest What does not work yet
+- **The proxy cuts long texts.** It passes on about 650 words of your chat (`working_memory_max_words`). Older messages
+  go first, and one very long message loses its end. For long documents ask the runtime directly or use
+  [sweeps](sweep-modes.html).
+- **Short questions get longer.** The text that the proxy adds is bigger than a short question.
+- **The proxy passes on a picture only once.** Ask about it again, even in a new chat, and the model gets only a short
+  note. A [setting](configuration-master-guide.html) changes that.
+- **The proxy waits only 30 seconds for an answer in one piece**, then it reports error 502. Ask for a streamed answer
+  (`"stream": true`), or start the proxy with `NEXUS_UPSTREAM_TIMEOUT_SECS=600`.
+- **The download is not signed.** We have not started its Windows and Mac files ourselves.
+- On Windows, a recorded run [chatted through the desktop app, proxy and runtime](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md).
+  Only its written report is archived, not the logs.
+:::
 
-| Boundary | Control | Standard |
-|---|---|---|
-| Other websites → runtime | CORS allow-list: only `http://localhost:*` and `http://127.0.0.1:*` origins can read answers | NIST SC-7 |
-| Web pages and other programs → settings | Management routes (`POST` on policy routes, `GET` on job and production records) refuse foreign origins (403) and, when `NEXUS_MANAGEMENT_TOKEN` is set, calls without it (401, constant-time compare) | CWE-306, NIST AC-3 |
-| Model → tools | Policy levels, operator allow-lists, owner approval, sandboxed helpers where the OS supports it | NIST AC-6, OWASP LLM07 |
-| Model output → user | Content gate on prompts and output, streamed output checked before release | OWASP LLM02 |
-| Downloads and peers → model files | SHA-256 manifests, signatures (Ed25519 / ECDSA P-256), verified slices, strikes for bad peers | NIST SI-7 |
+## Where to go next
 
-:::honest Formal compliance
-NEXUS's code follows controls from NIST SP 800-53, the OWASP ASVS and the DISA Application Security STIG, and each
-control is cited where it is applied. That does not make NEXUS "certified" or "compliant"; formal compliance needs an
-assessment.
+- [Your first chat request](../tutorials/first-chat.html), then [the glossary](glossary.html) for words you do not know.
+- [Every setting and where it comes from](configuration-master-guide.html).
+- [The map for engineers](full-stack-architecture.html): all crates, packages and folders.
+
+:::code Where it lives in the code
+[`crates/nexus-runtime`](repo:crates/nexus-runtime/src/main.rs), [`crates/nexus-proxy`](repo:crates/nexus-proxy/src/main.rs),
+[`packages/mcp-gateway`](repo:packages/mcp-gateway/src/host/service.ts), [`packages/nexus-cli`](repo:packages/nexus-cli/src/index.ts),
+[`claude-ui`](repo:claude-ui/package.json) and [`claude-rust`](repo:claude-rust/Cargo.toml) (desktop app and `nexus`).
 :::

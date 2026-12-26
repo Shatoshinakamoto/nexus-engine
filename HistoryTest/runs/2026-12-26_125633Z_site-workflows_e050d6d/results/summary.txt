@@ -1,0 +1,11 @@
+id: 2026-12-26_125633Z_site-workflows_e050d6d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: e050d6d075dad44849e91b1690def79e489e71c1
+machine: cloud

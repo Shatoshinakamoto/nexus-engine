@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ff4d851ff4bcb6a5052fbd6e4fcaf5b20b17f5af8ccc9c1ae5dd6994c4cbd8b",
+   "size": 2928
+  },
+  "artifacts/gate_out/bafkreiacqoaeqbxnmcyizjvvnyjry6wojgm2epptzjke5w3jk6dvyhw4rq.json": {
+   "sha256": "0283804806ed60b08ca6b56e131c7ace4999a23df3ca544edb6957875c1edc8c",
+   "size": 844
+  },
+  "artifacts/gate_out/bafkreibz7wrwh45esfo32nwyhik7oldwnapfif7fkxnye6i5vhlrw2mbcu.json": {
+   "sha256": "39fda363f3a4915dbd36d83a15f72c76681e5417e555db82791da9d71b698115",
+   "size": 941
+  },
+  "artifacts/gate_out/bafkreicjqzgkpzixmvpcwycknbovp5dvph2end6ab2npouhwn2sne4nv5i.json": {
+   "sha256": "3d46e99e600a2fcaa8919b8db8f593dba9365c229f147c152abf45206f758969",
+   "size": 466
+  },
+  "artifacts/gate_out/bafkreid4jxcvb4wioiy4ngoj7hs2sotaiwtzrlmhbc6qrouop4bm5tkmkq.json": {
+   "sha256": "7c4dc550f2c87231c699c9f9e5a93a6045a798ad8708bd08ba8e7f02cecd4c54",
+   "size": 1009
+  },
+  "artifacts/gate_out/bafkreie2bmpis2dp3nzuzugew4peqgatboawldht4stz3wxxag2zyqun2y.json": {
+   "sha256": "9a0b1e89686fdb734cd0c4b71e4818130b81658cf3e4a79ddaf701b59c428dd6",
+   "size": 1009
+  },
+  "artifacts/gate_out/bafkreiebkrccez4bzgcr624qagnb2upjcf4cgge3z7gs5rwzyxep4r5lb4.json": {
+   "sha256": "815444226781c9851f6b90019a1d51e9117823189bcfcd2ec6d9c5c8fe47ab0f",
+   "size": 1009
+  },
+  "artifacts/gate_out/bafkreiffosphth45ockdmx7pqh2k4cyydmrlozawtazsacug2outxyu2ye.json": {
+   "sha256": "a5749e799f9d7094365fef81f4ae0b181b22b764169833200a86d3a93be29ac1",
+   "size": 640
+  },
+  "artifacts/gate_out/bafkreih7stltit6lg4dztyadejyhmveand3f3un27q7vnf2bv5tthcwfou.json": {
+   "sha256": "ff94d7344fcb370799e003227076548068f65dd1bafc3f569741af67338ac575",
+   "size": 1009
+  },
+  "artifacts/gate_out/verdict.json": {
+   "sha256": "0c029e0fa17d71ce506a621b0ed0f09c55115caec88ce342797ab2b54fd44676",
+   "size": 591
+  },
+  "command.txt": {
+   "sha256": "3f02f2f8799c3641d8d29257b32f112d8c2bd87b6f0a99463ff90ec2463602bf",
+   "size": 313
+  },
+  "environment.md": {
+   "sha256": "1430b9526a2e2bd4601683d147a221e6733406f0e6698f036cc6e697b1b0da94",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "8e3888ec69777310d016d8b9a69bd58b09ca95995d22f2f5a8c369e6f1a6fb98",
+   "size": 865
+  },
+  "results/summary.txt": {
+   "sha256": "37060f9fbabf756c204c43a226f9b992cdb2e4608626023551c234474ae796c9",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66c970e12f0e16f11f614beb60f3a9494216abc2ed2633f95fe40518a91f851a",
+  "run_id": "2026-12-26_125713Z_lora-dp_d22ddcc"
+ },
+ "run": {
+  "area": "lora-service",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b736f35a44df5ff0ea80fd525128732be0705891",
+  "count_unit": "",
+  "date_utc": "2026-12-26T13:44:34Z",
+  "dirty": false,
+  "duration_s": 868.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_134434Z_lora-service_b736f35",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/gate_out/bafkreicjqzgkpzixmvpcwycknbovp5dvph2end6ab2npouhwn2sne4nv5i.json": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

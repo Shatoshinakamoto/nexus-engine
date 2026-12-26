@@ -52,10 +52,10 @@ impl CommonsPackEnvelope {
     pub fn verify(&self) -> Result<(), String> {
         // SECURITY: EMB-40 forbids raw screen text/pixels and forbids re-sharing across peers.
         if self.contains_raw_text_or_pixels {
-            return Err("EMB-40 refused: pack must not contain raw text or screen pixels".into());
+            return Err("refused: pack must not contain raw text or screen pixels".into());
         }
         if self.reshare_allowed {
-            return Err("EMB-40 refused: commons packs must set reshare_allowed=false".into());
+            return Err("refused: commons packs must set reshare_allowed=false".into());
         }
         verify_ed25519_hex(
             &self.publisher_pubkey_hex,
@@ -152,13 +152,13 @@ pub struct RemoteHandsTask {
 /// Validates a remote-hands task contract fail-closed (`EMB-43`).
 pub fn validate_remote_hands_task(task: &RemoteHandsTask) -> Result<(), String> {
     if !task.owner_opt_in {
-        return Err("EMB-43 refused: owner opt-in required per capability".into());
+        return Err("refused: owner opt-in required per capability".into());
     }
     if !task.sandbox_only {
-        return Err("EMB-43 refused: remote hands must execute in sandbox_only mode".into());
+        return Err("refused: remote hands must execute in sandbox_only mode".into());
     }
     if task.has_irreversible_step {
-        return Err("EMB-43 refused: irreversible steps are never allowed on remote hands".into());
+        return Err("refused: irreversible steps are never allowed on remote hands".into());
     }
     Ok(())
 }
@@ -168,7 +168,7 @@ pub fn validate_rehearsal_inputs(inputs: &HashMap<String, String>) -> Result<(),
     for (k, v) in inputs {
         if !v.starts_with("vault://") {
             return Err(format!(
-                "EMB-44 refused: rehearsal input '{k}' must use a vault:// handle, never raw personal data"
+                "refused: rehearsal input '{k}' must use a vault:// handle, never raw personal data"
             ));
         }
     }
@@ -187,11 +187,11 @@ pub struct ErrandRecipe {
 impl ErrandRecipe {
     pub fn can_publish(&self, k_min: usize) -> Result<(), String> {
         if !self.values_stripped {
-            return Err("EMB-45 refused: errand recipe must strip all personal values".into());
+            return Err("refused: errand recipe must strip all personal values".into());
         }
         if self.contributor_count < k_min {
             return Err(format!(
-                "EMB-45 refused: contributor_count {} below k-anonymity floor {}",
+                "refused: contributor_count {} below k-anonymity floor {}",
                 self.contributor_count, k_min
             ));
         }
@@ -268,10 +268,10 @@ impl NetworkConsent {
         now_epoch_s: u64,
     ) -> Result<(), String> {
         if revoked_ids.contains(&self.consent_id) {
-            return Err("EMB-47 refused: consent has been revoked".into());
+            return Err("refused: consent has been revoked".into());
         }
         if now_epoch_s >= self.expires_epoch_s {
-            return Err("EMB-47 refused: consent has expired".into());
+            return Err("refused: consent has expired".into());
         }
         verify_ed25519_hex(&self.pubkey_hex, &self.signing_bytes(), &self.signature_hex)
     }

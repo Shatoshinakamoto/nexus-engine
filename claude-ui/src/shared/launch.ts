@@ -87,6 +87,29 @@ function join(paths: LaunchPaths, ...parts: string[]): string {
   return [paths.dataDir.replace(/[\\/]+$/, ""), ...parts].join(sep);
 }
 
+/**
+ * Options an earlier Settings page wrote into the runtime's extra arguments although no `nexus-runtime` ever had them
+ * (PR #568, 2026-12-24). The runtime stops at the start with "unexpected argument" when it sees one.
+ */
+export const NEVER_RUNTIME_OPTIONS: readonly string[] = ["--gpu-share-pct", "--max-concurrent-models"];
+
+/**
+ * The runtime's extra arguments without {@link NEVER_RUNTIME_OPTIONS} and their values, so a settings file that holds
+ * one starts again. Every other argument keeps its place.
+ * SECURITY: only removes text; nothing is added or rewritten (CWE-88). Mirrors `runtime_args` in claude-rust launch.rs.
+ */
+export function runtimeArgs(args: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    const name = a.split("=")[0] ?? a;
+    if (!NEVER_RUNTIME_OPTIONS.includes(name)) out.push(a);
+    // The value is the next item, unless that is another option.
+    else if (name === a && args[i + 1] !== undefined && !args[i + 1]!.startsWith("--")) i += 1;
+  }
+  return out;
+}
+
 /** Returns the first reserved flag found in `args` (also catches `--flag=value`), or null. */
 export function reservedFlagIn(service: keyof typeof RESERVED_FLAGS, args: readonly string[]): string | null {
   for (const a of args) {
@@ -225,7 +248,7 @@ export function buildLaunchPlan(
 
   if (service === "runtime") {
     const modelsDir = config.modelRoots[0] ?? join(paths, "models");
-    const args = ["serve", "--models-dir", modelsDir, "--host", "127.0.0.1", "--port", String(port), ...svc.args];
+    const args = ["serve", "--models-dir", modelsDir, "--host", "127.0.0.1", "--port", String(port), ...runtimeArgs(svc.args)];
     // PC finding 2026-12-13: the runtime lists the model library from the folder chosen in Settings (validated
     // absolute path, CWE-22); set only when chosen.
     const env = config.modelLibraryDir ? [{ name: "NEXUS_LIBRARY_DIR", value: config.modelLibraryDir, secret: false }] : [];

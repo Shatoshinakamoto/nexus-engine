@@ -1,0 +1,11 @@
+id: 2026-12-26_145558Z_runtime_d87a3c4
+verdict: pass
+verdict_reason: Every test passed at least on the final code; each earlier failure has a known cause that is not the change.
+passed: 4527
+failed: 0
+skipped: 136
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d87a3c4f8a92e861003a7b5aba402444a27cf04b
+machine: cloud

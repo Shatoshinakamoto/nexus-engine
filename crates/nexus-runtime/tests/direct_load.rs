@@ -5,7 +5,8 @@
 // Inputs: synthetic models built by `nexus_ollama::synth` in a per-test scratch folder; hostile inputs built here.
 // Security checks covered: a projector file is refused as a model (CWE-754), the RAM cap refuses before
 //          allocating (CWE-400), a truncated GGUF is refused (CWE-125), server names never resolve to paths
-//          outside the listing (CWE-22).
+//          outside the listing (CWE-22), an error answer names no folder (CWE-209), and `run` follows the
+//          operator's licence rule (CWE-863).
 // Dependencies: none beyond the workspace crates.
 // =============================================================================
 
@@ -276,6 +277,91 @@ fn non_model_files_are_not_direct_sources() {
     fs::write(&p, b"hello").unwrap();
     assert!(nexus_ollama::sniff_direct_source(&p).is_none());
     assert!(open_direct(&p, &DirectLoadOptions::default()).is_err());
+}
+
+/// SECURITY: `nexus-runtime run` follows the operator's licence rule as `serve` does (NIST AC-3, CWE-863).
+#[test]
+fn run_refuses_a_model_whose_licence_is_not_accepted() {
+    let s = Scratch::new("run_licence");
+    let model = s.path().join("tiny.gguf");
+    build_synthetic_transformer_gguf(&model).unwrap();
+    fs::write(s.path().join("README.md"), "---\nlicense: llama3.1\n---\n").unwrap();
+    let run = |accepted: Option<&str>| {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
+        command
+            .arg("run")
+            .arg(&model)
+            .args(["--prompt", "a", "--max-tokens", "0"])
+            .env_remove("NEXUS_LICENCE_ACCEPTED")
+            .env_remove("NEXUS_LICENCE_ALLOW_UNKNOWN");
+        if let Some(list) = accepted {
+            command.env("NEXUS_LICENCE_ACCEPTED", list);
+        }
+        let out = command.output().unwrap();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    };
+    // Without the variable the rule is off; with the model's licence in the list it runs.
+    for accepted in [None, Some("llama3.1")] {
+        let (ok, messages) = run(accepted);
+        assert!(ok, "{accepted:?}: {messages}");
+    }
+    let (ok, messages) = run(Some("mit"));
+    assert!(!ok);
+    assert!(
+        messages.contains("licence gate (licence_denied)"),
+        "{messages}"
+    );
+}
+
+/// SECURITY: an error answer names the model file, never the folders above it (CWE-209). A `.nxm` with parts but no
+/// text weights is the case that a client meets.
+#[test]
+fn a_model_that_cannot_run_is_named_without_its_folder() {
+    use nexus_ollama::composite_v21::{
+        create_composite, ComponentAddInput, ComponentSource, ComponentStore,
+    };
+    let s = Scratch::new("no_text_weights");
+    let part = s.path().join("part.bin");
+    fs::write(&part, vec![1u8; 4096]).unwrap();
+    let models = s.path().join("models");
+    fs::create_dir_all(&models).unwrap();
+    create_composite(
+        &models.join("pack.nxm"),
+        "01234567-89ab-4cde-8f01-23456789abcf",
+        vec![ComponentAddInput {
+            id: "backbone".into(),
+            name: "backbone".into(),
+            role: "backbone".into(),
+            format: "gguf".into(),
+            required: true,
+            view: None,
+            props: Default::default(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(part),
+        }],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &ComponentStore::open(s.path().join("store")).unwrap(),
+        None,
+    )
+    .unwrap();
+    let state = nexus_runtime::RuntimeAppState::new(&models, None);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let error = rt
+        .block_on(state.get_or_load_engine("pack"))
+        .err()
+        .expect("a file without text weights does not load")
+        .to_string();
+    assert!(error.contains("pack.nxm"), "{error}");
+    assert!(!error.contains(s.path().to_str().unwrap()), "{error}");
 }
 
 #[test]

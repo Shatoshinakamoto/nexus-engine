@@ -34,7 +34,15 @@ sequenceDiagram
   Fields `v`, `kind` (`inference` | `training`), `grant_id` (32 hex), `gateway_id`, `issuer_key`, `model_sha256`
   (the swarm model's base digest, manifest `base_sha256`), `swarm_id` (inference only), `members` (2-16 of `key`,
   `role` head | stage | peer, `layers` `[start, end)`), `trust`, `not_before`, `expires`, `nonce`, `single_use`.
-* **Signature**: Ed25519 over `P2P-AI-NEXUS-GRANT-V1\n` + the exact grant text.
+* **Signature, version 1**: Ed25519 over `P2P-AI-NEXUS-GRANT-V1\n` + the exact grant text.
+* **Signature, version 2 (hybrid)**: the envelope also has `pq_alg` (`ml-dsa-65`), `pq_issuer_key` and `pq_sig`. Both
+  signatures cover one message that holds the grant and both public keys (rules in
+  [hybrid-signatures.md](hybrid-signatures.md)). Some, but not all, of the three fields is refused as malformed.
+  * With `grants.require_pq` on, `NEXUS_REQUIRE_PQ=1` or at least one key id in `grants.pq_issuers`, only a version 2
+    grant whose ML-DSA-65 key id is in `grants.pq_issuers` passes. **While that list is empty, every grant is
+    refused**, because the envelope brings its own ML-DSA-65 key and an unpinned key proves nothing.
+  * With none of the three, version 1 and version 2 grants both pass, and a version 2 grant is worth as much as its
+    Ed25519 signature.
 * **Rules**: inference has exactly one head, the rest are stages, the layer ranges are contiguous from 0 without
   overlap, the window is at most 1 h and the grant is single use; training members are all `peer` without layers,
   window at most 24 h.
@@ -55,6 +63,7 @@ sequenceDiagram
 
 | Threat | Control | Reference |
 |---|---|---|
+| A forged Ed25519 signature (for example by a future quantum computer) | `grants.require_pq` with a pinned ML-DSA-65 key id in `grants.pq_issuers`: both signatures must be good and the ML-DSA-65 key must be the pinned one; no pin means no grant (fail closed) | CWE-295, CWE-347, CWE-636, NIST FIPS 204 |
 | Someone else's gateway (or a forged grant) decides who computes with me | Grants accepted only with `grants.accept` on and from at most 4 issuer keys the user pinned; Ed25519 verify before any field is used | CWE-347, NIST AC-3, IA-9 |
 | Replay of an old grant | `grant_id` replay list until expiry; revoked ids stay listed; window ≤ 1 h / 24 h; 60 s skew | CWE-294, CWE-613 |
 | Signature reuse across networks | Domain `P2P-AI-NEXUS-GRANT-V1` differs from NEXUS's `NEXUS-SWARM-V1`; the swarm key never signs grants | `SWM-D2`, CWE-347 |
@@ -62,7 +71,7 @@ sequenceDiagram
 | Grant widening trust | Trust only for one swarm id or topic and one window; switches, consent and kill switch still apply (a grant cannot turn inference or `share.nxu` on) | CWE-269, `SWM-SR-7` |
 | Prompt residuals reaching outsiders | While a grant covers a swarm, non-members are refused even with scope `all`; the head dials only stage members; first serve of a peer outside `trusted_peers` is a security event | `SWM-D7`, NIST AC-4, AU-2 |
 | Grant about a model this node does not hold | Inference: the swarm id and base digest must be a joined model; training: a joined model with that base | CWE-863 |
-| Resource exhaustion | 16 KiB envelope, 8 KiB grant, ≤ 16 members, ≤ 64 live grants, ≤ 4096 remembered ids | CWE-400, CWE-770 |
+| Resource exhaustion | 24 KiB envelope, 8 KiB grant, ≤ 16 members, ≤ 64 live grants, ≤ 4096 remembered ids | CWE-400, CWE-770 |
 | A gateway sends prompts to peers it did not name (head-only runs) | Off by default; needs `grants.own_peering` **and** grants accepted with a pinned issuer, so the switch alone opens nothing; the p2p profile token gate still applies; each run is a security event; stage peers serve only within their own scopes | NIST AC-3, AC-4, AU-2, CWE-636 |
 | Information leaks | Status lists grant id, kind, member count and expiry only; errors are fixed codes | CWE-200, CWE-209 |
 
@@ -76,6 +85,9 @@ nexus-runtime swarm enable --accept
 nexus-runtime swarm set inference on
 nexus-runtime swarm grants add <64-hex gateway node-command public key>
 nexus-runtime swarm grants on
+# Optional, only when your gateway signs version 2 grants: pin its ML-DSA-65 key id first, then require it.
+nexus-runtime swarm grants add-pq <16-hex ML-DSA-65 key id>
+nexus-runtime swarm grants pq-on
 # Run the runtime for the local P2P-AI node.
 nexus-runtime serve --models-dir models --port 11436 --profile p2p-ai --p2p-token-file tok
 ```
@@ -97,6 +109,8 @@ No new crates. `ring` (Ed25519 verify, workspace pin), `serde` / `serde_json`, `
 * With `grants.own_peering` on, the prompt's activations reach stage peers found by NEXUS's own peering, not only
   members a gateway named; turn it on only if you accept that for the prompts your gateway sends.
 * Grants live in memory: a runtime restart drops them (the gateway issues new ones).
+* No gateway that signs version 2 grants has been tested with NEXUS yet. The version 2 checks are covered by unit tests
+  that sign with keys made in the test. Turning `pq-on` before your gateway signs version 2 refuses all its grants.
 * Members must still find each other through LAN discovery or a rendezvous.
 
 ## 7. Troubleshooting
@@ -105,6 +119,8 @@ No new crates. `ring` (Ed25519 verify, workspace pin), `serde` / `serde_json`, `
 |---|---|
 | 403 `grants-not-accepted` | `grants.accept` off or no issuer pinned |
 | 403 `grant-issuer-not-pinned` | the gateway's key is not in `grants.issuers` |
+| 422 `grant-pq-required` | post-quantum signatures are required (`grants.require_pq`, a pinned ML-DSA-65 key or `NEXUS_REQUIRE_PQ`) and the grant has only an Ed25519 signature |
+| 422 `grant-pq-issuer-not-pinned` | the grant's ML-DSA-65 key id is not in `grants.pq_issuers`, or that list is empty while post-quantum signatures are required; `nexus-runtime swarm grants add-pq KEY_ID` pins it |
 | 404 `grant-model-not-here` | the swarm id / base digest is not a model this runtime joined (check `GET /nexus/p2p/swarm`) |
 | 409 `grant-replayed` | the same grant id was sent before |
 | 422 `grant-not-valid-now` | clocks more than 60 s apart, or the grant expired |

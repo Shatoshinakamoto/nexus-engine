@@ -75,7 +75,8 @@ pub struct GrantSettings {
     /// Pinned ML-DSA-65 issuer key ids (16 lowercase hex SHA-256 prefixes, matching `nxu::trusted_pq_keys`;
     /// at most [`crate::grant::MAX_ISSUERS`]). When non-empty, only v2 hybrid grants from one of these keys pass.
     pub pq_issuers: Vec<String>,
-    /// Refuse classical-only (v1) grants even when `NEXUS_REQUIRE_PQ` is unset (`CCR-2`, `NTI-106` part 2).
+    /// Refuse classical-only (v1) grants even when `NEXUS_REQUIRE_PQ` is unset (`CCR-2`, `NTI-106` part 2). A v2
+    /// grant then needs a key from `pq_issuers`; while that list is empty, every grant is refused (fail closed).
     pub require_pq: bool,
     /// "Head only" runs (P2P-AI ADR-039 M6 option B): a staged generation through the p2p profile may run without a
     /// grant, with this node as head and its stage peers found by NEXUS's own peering (the peers' own scopes decide,
@@ -96,7 +97,8 @@ pub struct SwarmSettings {
     pub consent_version: u32,
     /// Listen for NEXUS adverts on the local network (receive only; announcing needs `enabled`).
     pub lan_listen: bool,
-    /// Upload verified slices of joined models (only while `enabled`).
+    /// Upload verified slices of joined models (only while `enabled`). Off by default; a value that is already in a
+    /// saved file stays as it is.
     pub seed: bool,
     /// Serve `.nxn` profiles.
     pub share_nxn: bool,
@@ -166,7 +168,8 @@ impl Default for SwarmSettings {
             enabled: false,
             consent_version: 0,
             lan_listen: true,
-            seed: true,
+            // SECURITY: nothing is uploaded until the person turns this on (least functionality, NIST CM-7).
+            seed: false,
             share_nxn: false,
             share_nxu: false,
             share_diag: false,
@@ -379,7 +382,9 @@ impl SwarmSettings {
         self.grants.pq_issuers.clone()
     }
 
-    /// Effective post-quantum requirement for grants: desktop setting OR `NEXUS_REQUIRE_PQ` (`CCR-2`).
+    /// Effective post-quantum requirement for grants: desktop setting OR a pinned ML-DSA key OR `NEXUS_REQUIRE_PQ`
+    /// (`CCR-2`). While this is true and [`Self::grant_pq_issuers`] is empty, no grant passes
+    /// ([`crate::grant::verify_with_policy`]).
     pub fn grant_require_pq(&self) -> bool {
         self.grants.require_pq
             || !self.grants.pq_issuers.is_empty()
@@ -580,7 +585,10 @@ mod tests {
         s.consent_version = CONSENT_VERSION;
         assert!(s.validate().is_ok());
         let sw = s.switches(false);
-        assert!(sw.enabled && sw.seed && sw.inference.is_none());
+        // The consent alone uploads nothing: every sharing switch is still off.
+        assert!(sw.enabled && !sw.seed && sw.inference.is_none());
+        s.seed = true;
+        assert!(s.switches(false).seed);
         s.inference = ComputeSharing {
             enabled: true,
             peers: Scope::All,
@@ -665,6 +673,11 @@ mod tests {
         };
         save(&p, &s).unwrap();
         assert_eq!(load(&p).unwrap(), s);
+        // A saved `seed` keeps its value; a file that does not name it does not upload.
+        std::fs::write(&p, r#"{"seed": true}"#).unwrap();
+        assert!(load(&p).unwrap().seed);
+        std::fs::write(&p, "{}").unwrap();
+        assert!(!load(&p).unwrap().seed);
         std::fs::write(&p, r#"{"enabled": true, "surprise": 1}"#).unwrap();
         assert!(load(&p).is_err());
         std::fs::write(&p, r#"{"enabled": true}"#).unwrap();

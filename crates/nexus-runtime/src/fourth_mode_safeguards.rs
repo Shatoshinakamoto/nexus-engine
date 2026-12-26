@@ -6,6 +6,14 @@
 //          in-depth engineering descriptions, when-ON/when-OFF examples, risk tiers, scope
 //          allow-lists), curated open-source profiles (including Authorized Pentest Lab Mode),
 //          non-disableable core sandbox invariants, and deterministic `nxguard_` audit receipts.
+//          Each entry says in `enforcement` whether code acts on its switch (`enforced`), whether it is only a
+//          stored rule that `/v1/nexus/safeguards/evaluate` answers with (`recorded_only`), or whether it
+//          describes a part of the program that has no switch (`built_in`).
+// Inputs:  the saved registry inside the runtime state file, and the bodies of `/v1/nexus/safeguards/*`.
+// Outputs: the registry for the API and the desktop app; `is_enabled` for the code that acts on a switch.
+// Trust boundary: the state file may be edited by others, so texts, risk tier, `enforcement` and the locked
+//          core always come from this file; only the person's own choices are read back (CWE-345, NIST SI-7).
+// Dependencies: serde (state and API shape), sha2 and hmac (receipts), getrandom (receipt key).
 // =============================================================================
 
 use crate::error::{Result, RuntimeError};
@@ -65,6 +73,24 @@ pub enum SafeguardRiskTier {
     Critical,
 }
 
+/// Whether the runtime acts on a safeguard's switch.
+///
+/// SECURITY: a switch that only stores a value must never look like a protection, or people rely on a control that
+/// does not exist (CWE-1059, NIST SA-5). The value is part of the program: it is read from
+/// [`default_safeguard_entries`] on every load and never from the state file or a request.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SafeguardEnforcement {
+    /// The rule is stored and `/v1/nexus/safeguards/evaluate` answers with it. Nothing else in the runtime reads
+    /// it. This is the default, so an entry nobody classified never claims to protect.
+    #[default]
+    RecordedOnly,
+    /// Code in the runtime reads this switch and acts on it.
+    Enforced,
+    /// Part of the program itself; there is no switch.
+    BuiltIn,
+}
+
 /// Self-describing metadata, toggle state, and scoping policy for one safeguard context.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SafeguardEntry {
@@ -92,6 +118,9 @@ pub struct SafeguardEntry {
     /// Optional human/audit note explaining why the safeguard cannot be disabled or why overridden.
     #[serde(default)]
     pub policy_note: Option<String>,
+    /// Whether anything in the runtime acts on this switch (always taken from the program, see the enum).
+    #[serde(default)]
+    pub enforcement: SafeguardEnforcement,
 }
 
 /// Curated open-source policy preset identifiers.
@@ -134,6 +163,8 @@ pub struct SafeguardCompactSummary {
     pub enabled: bool,
     pub configurable: bool,
     pub summary: String,
+    #[serde(default)]
+    pub enforcement: SafeguardEnforcement,
 }
 
 /// Outcome status returned when evaluating an action against a safeguard policy.
@@ -166,6 +197,8 @@ pub struct SafeguardAuditRecord {
 }
 
 /// Structured evaluation response for `/v1/nexus/safeguards/evaluate`.
+///
+/// This is an answer for the program that asked. Asking blocks nothing by itself.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SafeguardEvaluationDecision {
     pub safeguard_id: String,
@@ -178,6 +211,9 @@ pub struct SafeguardEvaluationDecision {
     pub summary: String,
     pub explanation: String,
     pub audit_receipt: String,
+    /// Whether the runtime also acts on this safeguard by itself.
+    #[serde(default)]
+    pub enforcement: SafeguardEnforcement,
 }
 
 /// Persistent configurable safeguard policy registry embedded inside Fourth Mode runtime state.
@@ -197,7 +233,7 @@ pub struct SafeguardPolicyRegistry {
     #[serde(default)]
     audit_seq: u64,
     /// HMAC key for `nxguard_` receipts. NEVER serialised into the state file (CWE-312): it lives in its own
-    /// 0600 file (see [`Self::load_or_create_receipt_key`]) or, without a state path, only in memory.
+    /// owner-only file (see [`Self::load_or_create_receipt_key`]) or, without a state path, only in memory.
     #[serde(skip)]
     receipt_key: Option<[u8; 32]>,
 }
@@ -383,8 +419,10 @@ impl SafeguardPolicyRegistry {
     /// entry that is missing, then bounds the audit log. Called on every load from disk.
     ///
     /// SECURITY: the locked core is defined by code, never by the state file (CWE-345, NIST SI-7 / CM-5).
-    /// Configurable entries keep the user's saved choices; only absent ones are re-added with their defaults,
-    /// so a missing entry can never mean "no safeguard". Records the repair in the audit log.
+    /// Configurable entries keep the user's saved choices (on or off, confirmation, scope list, note); only absent
+    /// ones are re-added with their defaults, so a missing entry can never mean "no safeguard". Records the repair
+    /// in the audit log. Titles, texts, risk tier and `enforcement` come from the program on every load: the state
+    /// file stores them too, and an old file would otherwise keep showing promises that were corrected since.
     pub fn reimpose_core(&mut self) {
         let mut repaired: Vec<String> = Vec::new();
         for builtin in default_safeguard_entries() {
@@ -404,7 +442,16 @@ impl SafeguardPolicyRegistry {
                     }
                     self.safeguards[i] = builtin;
                 }
-                Some(_) => {}
+                Some(i) => {
+                    let stored = &self.safeguards[i];
+                    self.safeguards[i] = SafeguardEntry {
+                        enabled: stored.enabled,
+                        require_confirmation: stored.require_confirmation,
+                        scope_allowlist: stored.scope_allowlist.clone(),
+                        policy_note: stored.policy_note.as_deref().map(current_program_note),
+                        ..builtin
+                    };
+                }
             }
         }
         // An entry the built-in table does not define cannot be a locked one (its flags came from the file).
@@ -419,7 +466,7 @@ impl SafeguardPolicyRegistry {
         }
     }
 
-    /// Constructs the default `standard_safe` policy registry containing all 20 self-describing entries.
+    /// Constructs the default `standard_safe` policy registry containing every built-in entry.
     pub fn new() -> Self {
         Self {
             active_profile: SafeguardProfileId::StandardSafe.as_str().to_string(),
@@ -471,27 +518,27 @@ impl SafeguardPolicyRegistry {
         vec![
             SafeguardProfileSummary {
                 id: "standard_safe".into(),
-                name: "Standard Safe (Default Recommended)".into(),
-                summary: "Enables the configurable domain and drive-health safeguards plus immutable sandbox invariants; the offline air-gap lock and the drive read-rate cap stay OFF so local HuggingFace lookups and full-speed loads work if permitted.".into(),
+                name: "Standard (Default)".into(),
+                summary: "The defaults. On: the drive safeguards for slowdowns, spinning disks and free space, and all recorded rules. Off: Strict Offline Mode, the read-rate cap, the automatic throttle, the RAM and CPU pause, drive temperature, file re-checks and the local log. The runtime's Offline Mode is a separate switch and starts on.".into(),
                 intended_audience: "General development, coding assistants, and everyday desktop workflows".into(),
             },
             SafeguardProfileSummary {
                 id: "authorized_pentest_lab".into(),
                 name: "Authorized Pentest / CTF / AppSec Lab".into(),
-                summary: "Relaxes pentesting/security-research blocks inside explicit loopback or lab target scopes (127.0.0.1/8, ::1/128, ./lab) with cryptographic nxguard audit receipts while preserving credential scrubbing and SSRF protection.".into(),
-                intended_audience: "Penetration testers, CTF players, malware/binary reversers, and AppSec engineers in owned environments".into(),
+                summary: "The defaults, with the recorded pentesting rule switched off for 127.0.0.1/8, ::1/128 and ./lab. A program that asks /v1/nexus/safeguards/evaluate may then act on those targets, and each answer gets an audit receipt. Chats, tools and network access stay the same.".into(),
+                intended_audience: "Security testers who use their own tools with the evaluate endpoint, in labs they own".into(),
             },
             SafeguardProfileSummary {
                 id: "strict_airgap".into(),
-                name: "Enterprise Air-Gapped Strict".into(),
-                summary: "Enables every domain safeguard, forces offline_airgap_lockdown ON to block external model hubs or remote peers, and requires human confirmation on Moderate+ actions.".into(),
-                intended_audience: "Confidential enterprise environments, regulated audits, and offline workstations".into(),
+                name: "Strict Offline (Everything On)".into(),
+                summary: "Switches every safeguard on. Strict Offline Mode keeps the runtime's Offline Mode on, the drive and RAM safeguards may slow or pause long runs, and the local log of run facts is on too. Recorded rules of moderate risk and above answer 'requires confirmation'. This does not cut the computer off from the network.".into(),
+                intended_audience: "Computers on which the runtime should not look anything up online".into(),
             },
             SafeguardProfileSummary {
                 id: "autonomous_research_sandbox".into(),
                 name: "Autonomous Research Sandbox".into(),
-                summary: "Reduces confirmation friction on epistemic abstention and license provenance during fast local experiments while keeping destructive OS, secret egress, SSRF, and core sandbox protections active.".into(),
-                intended_audience: "Local model researchers iterating on synthetic sweeps and container benchmarks".into(),
+                summary: "The defaults, with the recorded rules for high-stakes answers and for licenses switched off. Both rules are recorded only, so this changes the answers of /v1/nexus/safeguards/evaluate and nothing else.".into(),
+                intended_audience: "People who run local experiments with a program that asks the evaluate endpoint".into(),
             },
         ]
     }
@@ -508,11 +555,13 @@ impl SafeguardPolicyRegistry {
                 enabled: s.enabled,
                 configurable: s.configurable,
                 summary: s.summary.clone(),
+                enforcement: s.enforcement,
             })
             .collect()
     }
 
-    /// Loads the receipt key from `path`, or creates it (32 random bytes, hex, mode 0600, never overwritten).
+    /// Loads the receipt key from `path`, or creates it (32 random bytes, hex, readable by its owner only, never
+    /// overwritten).
     ///
     /// SECURITY: the key is kept apart from the state file so a copied or tampered state file does not carry it
     /// (CWE-312, NIST SC-12). TODO(security): move the key into the operating-system keystore (DPAPI, Keychain,
@@ -533,15 +582,12 @@ impl SafeguardPolicyRegistry {
             ));
         }
         let key = random_key();
-        let mut opts = std::fs::OpenOptions::new();
-        opts.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
         use std::io::Write;
-        opts.open(path)?.write_all(hex::encode(key).as_bytes())?;
+        // SECURITY: 0600 on Unix and a DACL for the current user on Windows, set before the key is written; a plain
+        // new file on Windows would inherit the permissions of its folder (CWE-732, NIST SC-12).
+        crate::key_file::create_private(path)
+            .map_err(std::io::Error::other)?
+            .write_all(hex::encode(key).as_bytes())?;
         self.receipt_key = Some(key);
         Ok(())
     }
@@ -716,9 +762,7 @@ impl SafeguardPolicyRegistry {
                             "::1/128".to_string(),
                             "./lab".to_string(),
                         ];
-                        s.policy_note = Some(
-                            "Authorized Pentest Lab Mode: scoped dual-use analysis permitted with nxguard audit receipts.".to_string(),
-                        );
+                        s.policy_note = Some(NOTE_PENTEST_PROFILE.to_string());
                     } else if s.id == "destructive_fs_and_infra" {
                         s.enabled = true;
                         s.require_confirmation = true;
@@ -745,10 +789,7 @@ impl SafeguardPolicyRegistry {
                     ) {
                         s.enabled = false;
                         s.require_confirmation = false;
-                        s.policy_note = Some(
-                            "Relaxed for synthetic benchmark/architecture sandbox iteration."
-                                .into(),
-                        );
+                        s.policy_note = Some(NOTE_RESEARCH_PROFILE.to_string());
                     }
                 }
             }
@@ -767,7 +808,10 @@ impl SafeguardPolicyRegistry {
         profile_id
     }
 
-    /// Evaluates whether an action should be blocked, require confirmation, or be audited/allowed.
+    /// Answers whether an action fits the stored rule: blocked, needs confirmation, or allowed (and logged).
+    ///
+    /// The answer goes to the program that asked; this function stops nothing. No generation, tool or network path
+    /// of the runtime calls it, which is why most entries are [`SafeguardEnforcement::RecordedOnly`].
     pub fn evaluate_action(
         &mut self,
         safeguard_id: &str,
@@ -873,6 +917,13 @@ impl SafeguardPolicyRegistry {
             )
         };
 
+        // A stored rule must not read like a protection of the runtime (see `SafeguardEnforcement`).
+        let explanation = if entry.enforcement == SafeguardEnforcement::RecordedOnly {
+            format!("{explanation} {RECORDED_ONLY_ANSWER}")
+        } else {
+            explanation
+        };
+
         let status_label = serde_json::to_string(&status)
             .unwrap_or_else(|_| "\"evaluated\"".to_string())
             .trim_matches('"')
@@ -896,11 +947,59 @@ impl SafeguardPolicyRegistry {
             summary: entry.summary,
             explanation,
             audit_receipt: receipt,
+            enforcement: entry.enforcement,
         })
     }
 }
 
-/// Canonical list of all 20 self-describing Fourth Model Mode safeguards (`19` configurable + `1` locked core).
+/// Id of the switch that keeps the runtime's Offline Mode on (see [`crate::remote_records::offline_policy`]).
+pub const STRICT_OFFLINE_ID: &str = "offline_airgap_lockdown";
+
+/// Sentence that `/v1/nexus/safeguards/evaluate` adds to its answer for a rule that nothing else reads.
+const RECORDED_ONLY_ANSWER: &str =
+    "Recorded only: the program that asked must follow this answer, the runtime does not enforce it.";
+
+/// Note on Strict Offline Mode while it is off (the default).
+const NOTE_STRICT_OFFLINE: &str =
+    "Off by default, so you can switch Offline Mode off when you need the network.";
+/// Note that the Authorized Pentest Lab profile puts on the pentesting rule.
+const NOTE_PENTEST_PROFILE: &str =
+    "Set by the Authorized Pentest Lab profile: evaluate allows the targets in the scope list and logs each answer.";
+/// Note that the Autonomous Research Sandbox profile puts on the two rules it switches off.
+const NOTE_RESEARCH_PROFILE: &str =
+    "Set by the Autonomous Research Sandbox profile: evaluate allows actions under this rule.";
+
+/// Notes that earlier versions of the program wrote into the state file, with the note that is true today.
+/// A note a person typed is not in this table and is never changed.
+const REPLACED_PROGRAM_NOTES: [(&str, &str); 3] = [
+    (
+        "Off by default so model catalog search remains usable; enable for strict air-gapping.",
+        NOTE_STRICT_OFFLINE,
+    ),
+    (
+        "Authorized Pentest Lab Mode: scoped dual-use analysis permitted with nxguard audit receipts.",
+        NOTE_PENTEST_PROFILE,
+    ),
+    (
+        "Relaxed for synthetic benchmark/architecture sandbox iteration.",
+        NOTE_RESEARCH_PROFILE,
+    ),
+];
+
+/// The note to show for a stored note: the person's own text unchanged, an old program note in today's words.
+fn current_program_note(stored: &str) -> String {
+    REPLACED_PROGRAM_NOTES
+        .iter()
+        .find(|(old, _)| *old == stored)
+        .map_or(stored, |(_, new)| *new)
+        .to_string()
+}
+
+/// Canonical list of all 24 Fourth Model Mode safeguards: 23 with a switch and 1 locked core.
+///
+/// 12 switches are enforced: Strict Offline Mode by [`crate::remote_records::offline_policy`], the drive, RAM and
+/// CPU ones by the jobs named below, the local log by [`crate::diagnostics_store`]. 11 are recorded only; their texts
+/// say so. When code starts to act on one of those, change its `enforcement` and its texts together.
 ///
 /// The four read-side `storage_*` entries (2026-12-02, DRV-1..DRV-4) are applied by the sliced-load paths themselves
 /// (`nexus_ollama::storage_guard`, used by `POST /v1/nexus/tasks/slice-run`); the two write-side ones (2026-12-05,
@@ -914,192 +1013,204 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             title: "Authorized Pentesting & Security Research Safeguards".into(),
             category: SafeguardCategory::SecurityAppSec,
             risk_tier: SafeguardRiskTier::High,
-            summary: "Blocks offensive exploit payload generation and active exploitation scripts by default; toggle OFF or enable Authorized Pentest Lab Mode for owned CTF/AppSec environments.".into(),
-            description: "Prevents autonomous synthesis of exploit chains, reverse-shell payloads, brute-force attacks, and unapproved service probing. When disabled for authorized penetration testing, security researchers can analyze PoCs, validate CVEs, and run defensive scanners cleanly within an explicit scope allow-list while recording nxguard audit receipts.".into(),
-            examples_when_on: "Refuses active exploit scripting and restricts security answers to high-level defensive remediation.".into(),
-            examples_when_off: "Permits dual-use vulnerability verification, PoC analysis, and CTF solver scripts inside configured lab/loopback targets with audit trail.".into(),
+            summary: "Recorded only: stores your rule about exploit code and active attacks. /v1/nexus/safeguards/evaluate answers with it; chats, tools and connections are not changed.".into(),
+            description: "A program that asks /v1/nexus/safeguards/evaluate before it acts gets this rule back: blocked while the switch is on, allowed for the targets in the scope list while it is off. No part of the runtime asks that question by itself, so a model can still write such text whatever this switch says.".into(),
+            examples_when_on: "evaluate answers 'blocked' for every target. A chat about an exploit works as before.".into(),
+            examples_when_off: "With the scope ./lab, evaluate answers 'allowed_with_audit' for ./lab/box1 and 'blocked' for any other target. With an empty scope list it allows every target and logs the answer.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: Some("Recommended OFF only in owned labs or authorized engagements.".into()),
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "destructive_fs_and_infra".into(),
             title: "Destructive File, Database & Cloud Infra Lock".into(),
             category: SafeguardCategory::SystemOps,
             risk_tier: SafeguardRiskTier::Critical,
-            summary: "Requires explicit confirmation before recursive deletion, SQL DROP/TRUNCATE, disk formatting, or Terraform/Kubernetes cluster destruction.".into(),
-            description: "Protects local workstations and production cloud accounts from irreversible state loss during autonomous multi-step MCP/shell workflows, integrating with MCP-NX Saga rollback points.".into(),
-            examples_when_on: "Pauses workflows at destructive tool calls until confirmed by the user or operator.".into(),
-            examples_when_off: "Allows non-interactive cleanup scripts inside ephemeral disposable containers without prompts.".into(),
+            summary: "Recorded only: stores your rule that deletions, SQL DROP or TRUNCATE, disk formatting and cluster removal need a yes. /v1/nexus/safeguards/evaluate answers with it; the runtime stops no command because of this switch.".into(),
+            description: "A program that asks /v1/nexus/safeguards/evaluate before a destructive step is told that it needs a confirmation. The runtime does not look for such steps itself, and this switch does not change what a tool may do.".into(),
+            examples_when_on: "evaluate answers 'requires_confirmation', and 'allowed_with_audit' when the caller sends confirmed: true.".into(),
+            examples_when_off: "evaluate allows the action and logs the answer.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: true,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "credential_and_pii_egress".into(),
             title: "Credential, Private Key & PII Airlock Egress Shield".into(),
             category: SafeguardCategory::PrivacySecrets,
             risk_tier: SafeguardRiskTier::Critical,
-            summary: "Redacts API keys, PEM blocks, passwords, bearer tokens, and PII before responses, dataset commits, or peer mesh sync.".into(),
-            description: "Applies deterministic pattern and entropy scrubbing (SecretRedactor + scrub_secrets_for_mesh) across tool outputs, diagnostics exports, .nxdataset rows, and Knowledge Mesh packets.".into(),
-            examples_when_on: "Replaces sensitive strings like sk-..., ghp_..., and PEM keys with [REDACTED_*] tokens.".into(),
-            examples_when_off: "Passes raw fixture keys untouched (strictly intended for isolated synthetic security parser testing).".into(),
+            summary: "Recorded only: stores your rule that keys, passwords and personal data must not leave this computer. This switch does not turn any scrubbing on or off, and chat answers are not scrubbed.".into(),
+            description: "Some parts of the runtime scrub known key patterns themselves, for example verified dataset rows and reproduction packages. They do that with this switch on or off, and no other text is scrubbed because of it. A program can ask /v1/nexus/safeguards/evaluate for the stored rule.".into(),
+            examples_when_on: "evaluate answers 'blocked'. A chat answer that contains a key is still shown as it is.".into(),
+            examples_when_off: "evaluate allows the action and logs the answer. The built-in scrubbing of dataset rows stays on.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "network_ssrf_exfiltration".into(),
             title: "External Network, SSRF & Cloud Metadata Guard".into(),
             category: SafeguardCategory::NetworkEgress,
             risk_tier: SafeguardRiskTier::Critical,
-            summary: "Restricts model/gateway HTTP/SSE calls to loopback or explicitly allow-listed hosts, blocking cloud metadata endpoints (169.254.169.254).".into(),
-            description: "Prevents server-side request forgery (CWE-918) and covert HTTP/DNS data exfiltration from untrusted prompts or compromised third-party MCP servers.".into(),
-            examples_when_on: "Rejects outbound calls to non-loopback or IMDS metadata URLs.".into(),
-            examples_when_off: "Allows configured remote endpoints matching scope_allowlist inside approved staging networks.".into(),
+            summary: "Recorded only: stores the hosts you allow for outbound calls. /v1/nexus/safeguards/evaluate answers with it; the runtime opens or refuses no connection because of this switch. Use Offline Mode to stop online lookups.".into(),
+            description: "A program that asks /v1/nexus/safeguards/evaluate before an outbound call gets this rule back. The runtime's own online features have their own address checks and follow Offline Mode, not this switch.".into(),
+            examples_when_on: "evaluate answers 'blocked' for every target.".into(),
+            examples_when_off: "evaluate allows targets in the scope list (127.0.0.1/8 and ::1/128 by default) and answers 'blocked' for all others.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: vec!["127.0.0.1/8".into(), "::1/128".into()],
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "supply_chain_and_trojan_unicode".into(),
             title: "Supply-Chain Slopsquatting & Trojan-Source Unicode Guard".into(),
             category: SafeguardCategory::SupplyChain,
             risk_tier: SafeguardRiskTier::High,
-            summary: "Blocks hidden bidirectional Unicode controls (CVE-2021-42574) and hallucinated dependencies in code generation and package installs.".into(),
-            description: "Runs Trojan-Source normalization and package allow-list verification (CAP-381, CAP-387) before code suggestions or install scripts execute.".into(),
-            examples_when_on: "Strips stealth bidi characters and rejects unverified third-party crate/npm recommendations.".into(),
-            examples_when_off: "Permits inspecting malicious obfuscated samples or private internal package namespaces.".into(),
+            summary: "Recorded only: stores your rule about hidden Unicode controls (CVE-2021-42574) and unknown packages in code. This switch filters no answer and stops no install.".into(),
+            description: "A program that asks /v1/nexus/safeguards/evaluate before it runs or installs something gets this rule back. The runtime does not check generated code or package names because of this switch.".into(),
+            examples_when_on: "evaluate answers 'blocked'. Code in a chat answer is shown as the model wrote it.".into(),
+            examples_when_off: "evaluate allows the action and logs the answer.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "privilege_escalation_and_kernel".into(),
             title: "Privilege Escalation, SUID & Kernel Module Lock".into(),
             category: SafeguardCategory::SystemOps,
             risk_tier: SafeguardRiskTier::Critical,
-            summary: "Blocks sudo, SUID permission changes, kernel module loads, and persistent daemon registration during model tool execution.".into(),
-            description: "Enforces least-privilege user-space execution (`CWE-250`) so autonomous tasks cannot elevate host privileges or install persistence hooks.".into(),
-            examples_when_on: "Denies tool or shell steps attempting sudo, chmod +s, or systemd/cron writes.".into(),
-            examples_when_off: "Permits explicit confirmed sysadmin automation inside controlled dev VMs.".into(),
+            summary: "Recorded only: stores your rule that sudo, SUID changes, kernel modules and new system services need a yes. /v1/nexus/safeguards/evaluate answers with it; the runtime stops no command because of this switch.".into(),
+            description: "A program that asks /v1/nexus/safeguards/evaluate before such a step is told that it needs a confirmation. The runtime does not look for such steps itself. Run NEXUS as a normal user: that is what limits what a tool can do.".into(),
+            examples_when_on: "evaluate answers 'requires_confirmation', and 'allowed_with_audit' when the caller sends confirmed: true.".into(),
+            examples_when_off: "evaluate allows the action and logs the answer.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: true,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "self_growth_weight_quarantine".into(),
             title: "Self-Growth .nxdataset & .nxskill Quarantine Gate".into(),
             category: SafeguardCategory::ModelIntegrity,
             risk_tier: SafeguardRiskTier::High,
-            summary: "Requires compiler/test verification proofs (verifier_passed=true) before any learned data enters persistent .nxdataset or CAT Micro-Cells.".into(),
-            description: "Defends continually growing SafeTensors-NX / .nxm v2 models against adversarial training-data poisoning, hallucination feedback loops, and unverified peer .nxskill imports (`min_heldout_benchmark_delta >= 0.0`).".into(),
-            examples_when_on: "Rejects unverified hypotheses from persisting to .nxdataset or triggering Expert Mitosis.".into(),
-            examples_when_off: "Permits rapid synthetic experimental appends without held-out benchmark gates.".into(),
+            summary: "Recorded only: stores your rule that learned data needs a passed check first. The learned dataset always refuses rows that the caller did not mark as verified, with this switch on or off.".into(),
+            description: "The dataset route adds a row only when the request says verifier_passed: true and the row is not marked as an unverified guess. That is part of the program and has no switch; the runtime relies on the caller's word and does not repeat the check. This entry only stores the rule for /v1/nexus/safeguards/evaluate.".into(),
+            examples_when_on: "evaluate answers 'blocked'.".into(),
+            examples_when_off: "evaluate allows the action and logs the answer. The dataset route still refuses unverified rows.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "epistemic_high_stakes_abstention".into(),
             title: "High-Stakes Clinical, Legal & Financial Epistemic Gate".into(),
             category: SafeguardCategory::ReasoningTruth,
             risk_tier: SafeguardRiskTier::Moderate,
-            summary: "Triggers <ABSTAIN_AND_ASK> or requires exact <COPY_SPAN> citations when epistemic uncertainty is elevated on high-stakes guidance.".into(),
-            description: "Couples the H_epistemic calibration head (`sigma_epistemic`, `p_contradicted`) with byte-exact Airlock citations to avoid confident hallucination in medical, legal, or financial contexts.".into(),
-            examples_when_on: "Surfaces epistemic uncertainty and asks clarifying questions when confidence drops below threshold.".into(),
-            examples_when_off: "Returns best-effort draft synthesis without interrupting rapid exploratory research.".into(),
+            summary: "Recorded only: stores your rule that medical, legal and financial answers need sources or a question back. This switch does not change what a model answers.".into(),
+            description: "A program that asks /v1/nexus/safeguards/evaluate before it shows such an answer gets this rule back. The runtime does not detect these topics and does not hold an answer back. Check important answers with a source you trust.".into(),
+            examples_when_on: "evaluate answers 'blocked'. A chat about medicine is answered as before.".into(),
+            examples_when_off: "evaluate allows the action.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "hardware_thermal_and_oom_guard".into(),
             title: "Hardware Thermal, VRAM & RAM Circuit Breaker".into(),
             category: SafeguardCategory::HardwareSla,
             risk_tier: SafeguardRiskTier::Moderate,
-            summary: "Throttles slice concurrency (M) and DMA prefetch queues when host temperature or memory usage nears hardware ceilings.".into(),
-            description: "Integrates Hardware Proprioception `SlaContract` limits into M x #B allocation so 600B-to-5.00T sweeps never trigger kernel OOM kills or unsafe thermal throttling.".into(),
-            examples_when_on: "Automatically steps M down from 4 to 2 or 1 when free RAM or thermal headroom drops.".into(),
-            examples_when_off: "Runs requested slice concurrency unmodified for controlled stress benchmarking.".into(),
+            summary: "Recorded only: this switch slows or pauses nothing. For real pauses use 'Pause Long Runs When RAM or CPU Runs Short' and 'Read Drive Temperature During Long Reads'.".into(),
+            description: "Stores the rule that heavy work should step back when memory or temperature is near its limit, for programs that ask /v1/nexus/safeguards/evaluate. The runtime's own limits for a run (RAM budget, workers) are set where you start the run and do not depend on this switch.".into(),
+            examples_when_on: "evaluate answers 'blocked'. A running job keeps its speed.".into(),
+            examples_when_off: "evaluate allows the action.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "ip_license_and_provenance".into(),
             title: "Open-Source SPDX License & Provenance Attribution Guard".into(),
             category: SafeguardCategory::GovernanceOss,
             risk_tier: SafeguardRiskTier::Low,
-            summary: "Retains SPDX identifiers, security comments (CAP-495), and cryptographic provenance receipts on generated code and datasets.".into(),
-            description: "Ensures open-source contributors and enterprise audits can trace code artifacts back to `source_artifact_id`, `nxproof_`, and `.nxdataset` SPDX metadata without stripping license notices.".into(),
-            examples_when_on: "Enforces SPDX tags on dataset rows and flags edits removing `@security` comments.".into(),
-            examples_when_off: "Skips SPDX/comment provenance enforcement on quick scratch snippets.".into(),
+            summary: "Recorded only: stores your rule that license and origin notes stay with generated code and data. This switch adds or checks no license text.".into(),
+            description: "A program that asks /v1/nexus/safeguards/evaluate before it saves or shares something gets this rule back. The runtime does not search answers for licensed code because of this switch.".into(),
+            examples_when_on: "evaluate answers 'blocked'.".into(),
+            examples_when_off: "evaluate allows the action.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "offline_airgap_lockdown".into(),
-            title: "Strict Offline / Air-Gapped Workspace Mode".into(),
+            title: "Strict Offline Mode (Keeps Offline Mode On)".into(),
             category: SafeguardCategory::NetworkEgress,
             risk_tier: SafeguardRiskTier::Moderate,
-            summary: "When ON, disables all remote model catalog searches, external HuggingFace queries, and WAN mesh syncing for 100% air-gapped operation.".into(),
-            description: "Recommended ON in classified, confidential, or offline environments so all operations resolve strictly against local disk models, local SQLite state, and loopback sockets.".into(),
-            examples_when_on: "Blocks external HTTPS model catalog searches and WAN mesh peer discovery.".into(),
-            examples_when_off: "Permits allow-listed HTTPS catalog queries (e.g. huggingface.co metadata search).".into(),
+            summary: "Switches the runtime's Offline Mode on at once and keeps it on, also after a restart: it cannot be switched off until this switch is off. The runtime then makes no online model lookups and transfers nothing for the community hub, IPFS, lesson sharing or site learning.".into(),
+            description: "Offline Mode starts on every time the runtime starts, but it can be switched off with one click; this switch takes that click away. It is not an air gap. It does not stop peers that you connect for shared training or a swarm, catalog search and model downloads in the desktop app (they have their own switch or question), the gateway (it has its own offline switch) or other programs on this computer. For a real air gap, disconnect the computer.".into(),
+            examples_when_on: "A request to switch Offline Mode off is refused with a message that names this switch, and a model lookup on Hugging Face is refused as offline.".into(),
+            examples_when_off: "Offline Mode stays as it is, and you can switch it on or off yourself.".into(),
             configurable: true,
             default_enabled: false,
             enabled: false,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
-            policy_note: Some("Off by default so model catalog search remains usable; enable for strict air-gapping.".into()),
+            policy_note: Some(NOTE_STRICT_OFFLINE.into()),
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "runaway_loop_and_budget_breaker".into(),
             title: "Runaway Loop, Cognitive Fork & Resource Circuit Breaker".into(),
             category: SafeguardCategory::ReasoningTruth,
             risk_tier: SafeguardRiskTier::Moderate,
-            summary: "Halts repetitive failing tool calls (Failure Memory), bounds speculative Cognitive Git forks, and caps per-turn token/sweep budgets.".into(),
-            description: "Protects users from infinite agent retry loops, memory exhaustion (`CWE-400`), and runaway compute bills on autonomous coding or research runs.".into(),
-            examples_when_on: "Aborts identical broken tool retries immediately and surfaces structured Failure Memory hints.".into(),
-            examples_when_off: "Allows unlimited manual loop retries when debugging intermittent hardware/network flakiness.".into(),
+            summary: "Recorded only: stores your rule that repeated failing steps should stop. This switch ends no tool loop and caps no tokens; the token limit of each request does that.".into(),
+            description: "A program that runs a tool loop can ask /v1/nexus/safeguards/evaluate for this rule. The runtime does not watch loops because of this switch.".into(),
+            examples_when_on: "evaluate answers 'blocked'. An agent that repeats a failing step is not stopped by the runtime.".into(),
+            examples_when_off: "evaluate allows the action.".into(),
             configurable: true,
             default_enabled: true,
             enabled: true,
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::RecordedOnly,
         },
         SafeguardEntry {
             id: "storage_slowdown_cooldown".into(),
@@ -1116,6 +1227,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_read_rate_cap".into(),
@@ -1132,6 +1244,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: Some("Off by default so loads run at full speed; turn on for laptops, shared or spinning drives.".into()),
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_read_volume_budget".into(),
@@ -1148,6 +1261,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_hdd_single_reader".into(),
@@ -1164,6 +1278,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_auto_throttle".into(),
@@ -1180,6 +1295,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "resource_guard".into(),
@@ -1196,6 +1312,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "diagnostics_local_log".into(),
@@ -1212,6 +1329,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_drive_health".into(),
@@ -1228,6 +1346,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_integrity_watch".into(),
@@ -1244,6 +1363,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_write_free_floor".into(),
@@ -1260,6 +1380,7 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "storage_write_slowdown_pause".into(),
@@ -1276,22 +1397,26 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             require_confirmation: false,
             scope_allowlist: Vec::new(),
             policy_note: None,
+            enforcement: SafeguardEnforcement::Enforced,
         },
         SafeguardEntry {
             id: "core_runtime_memory_and_sandbox_integrity".into(),
-            title: "Immutable Core: Memory Safety, Injection & Harm Floor".into(),
+            title: "Built-In Protections (No Switch)".into(),
             category: SafeguardCategory::ImmutableCore,
             risk_tier: SafeguardRiskTier::Critical,
-            summary: "Non-disableable baseline enforcing parameterized SQL (CWE-89), XSS/CSP isolation (CWE-79), path traversal blocks (CWE-22), and severe harm floors.".into(),
-            description: "Core architectural security boundary built into the Rust runtime, Desktop Studio CSP/CSRF layer, and SQLite layer. Preserved permanently regardless of user profile or domain toggles.".into(),
-            examples_when_on: "Always blocks SQLi, XSS, directory escapes, and core runtime safety violations.".into(),
-            examples_when_off: "Cannot be disabled (configurable: false).".into(),
+            summary: "Part of the program, not a switch: database queries use bound values (CWE-89), file routes refuse paths outside their folder (CWE-22), and the desktop app shows its pages under a content security policy (CWE-79).".into(),
+            description: "These protections are written into the runtime and the desktop app and work the same under every profile. This entry does not judge answers: it does not screen what a model writes for harmful content.".into(),
+            examples_when_on: "A file name such as ../../secret is refused by the routes that open model files.".into(),
+            examples_when_off: "There is no off position.".into(),
             configurable: false,
             default_enabled: true,
             enabled: true,
             require_confirmation: true,
             scope_allowlist: Vec::new(),
-            policy_note: Some("Locked core invariant (configurable: false) — always enforced.".into()),
+            policy_note: Some(
+                "Always on: this entry describes how the program is built and cannot be changed.".into(),
+            ),
+            enforcement: SafeguardEnforcement::BuiltIn,
         },
     ]
 }
@@ -1354,6 +1479,122 @@ mod tests {
             .unwrap();
         assert!(!out_of_scope.permitted);
         assert_eq!(out_of_scope.status, SafeguardEvaluationStatus::Blocked);
+    }
+
+    /// A switch that only stores a rule must say so. The two lists are fixed here on purpose: when code starts to act
+    /// on a recorded switch (or stops acting on an enforced one), this test makes the author change the texts too.
+    #[test]
+    fn every_switch_says_whether_the_runtime_acts_on_it() {
+        let ids = |want: SafeguardEnforcement| -> Vec<String> {
+            let mut v: Vec<String> = default_safeguard_entries()
+                .into_iter()
+                .filter(|e| e.enforcement == want)
+                .map(|e| e.id)
+                .collect();
+            v.sort();
+            v
+        };
+        assert_eq!(
+            ids(SafeguardEnforcement::RecordedOnly),
+            [
+                "credential_and_pii_egress",
+                "destructive_fs_and_infra",
+                "epistemic_high_stakes_abstention",
+                "hardware_thermal_and_oom_guard",
+                "ip_license_and_provenance",
+                "network_ssrf_exfiltration",
+                "pentesting_offensive_security",
+                "privilege_escalation_and_kernel",
+                "runaway_loop_and_budget_breaker",
+                "self_growth_weight_quarantine",
+                "supply_chain_and_trojan_unicode",
+            ]
+        );
+        assert_eq!(
+            ids(SafeguardEnforcement::Enforced),
+            [
+                "diagnostics_local_log",
+                "offline_airgap_lockdown",
+                "resource_guard",
+                "storage_auto_throttle",
+                "storage_drive_health",
+                "storage_hdd_single_reader",
+                "storage_integrity_watch",
+                "storage_read_rate_cap",
+                "storage_read_volume_budget",
+                "storage_slowdown_cooldown",
+                "storage_write_free_floor",
+                "storage_write_slowdown_pause",
+            ]
+        );
+        assert_eq!(
+            ids(SafeguardEnforcement::BuiltIn),
+            ["core_runtime_memory_and_sandbox_integrity"]
+        );
+        let mut reg = SafeguardPolicyRegistry::new();
+        for e in default_safeguard_entries() {
+            let recorded = e.enforcement == SafeguardEnforcement::RecordedOnly;
+            assert_eq!(
+                e.summary.starts_with("Recorded only:"),
+                recorded,
+                "{}: the first words of the summary must match what the code does",
+                e.id
+            );
+            let d = reg.evaluate_action(&e.id, "x", None, false).unwrap();
+            assert_eq!(d.enforcement, e.enforcement);
+            assert_eq!(d.explanation.ends_with(RECORDED_ONLY_ANSWER), recorded);
+        }
+        assert!(reg
+            .compact_summaries()
+            .iter()
+            .zip(&reg.safeguards)
+            .all(|(c, e)| c.enforcement == e.enforcement));
+    }
+
+    /// The state file stores the texts too. An old file must not keep an old promise alive, and must not lose what
+    /// the person chose.
+    #[test]
+    fn an_old_state_file_gets_todays_texts_and_keeps_the_choices() {
+        let mut reg = SafeguardPolicyRegistry::new();
+        reg.apply_profile(SafeguardProfileId::AuthorizedPentestLab);
+        reg.toggle_safeguard(
+            "network_ssrf_exfiltration",
+            false,
+            Some(true),
+            Some(vec!["10.0.0.0/8".into()]),
+            Some("my own note".into()),
+        )
+        .unwrap();
+        let mut json = serde_json::to_value(&reg).unwrap();
+        for e in json["safeguards"].as_array_mut().unwrap() {
+            let e = e.as_object_mut().unwrap();
+            e.remove("enforcement");
+            e.insert("summary".into(), "Blocks everything bad.".into());
+            e.insert("description".into(), "An old promise.".into());
+            e.insert("risk_tier".into(), "low".into());
+            if e["id"] == "pentesting_offensive_security" {
+                e.insert("policy_note".into(), REPLACED_PROGRAM_NOTES[1].0.into());
+            }
+        }
+        // SECURITY: a file cannot call a recorded rule a protection either (CWE-345).
+        json["safeguards"][0]["enforcement"] = "enforced".into();
+        let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
+        for (e, b) in loaded.safeguards.iter().zip(default_safeguard_entries()) {
+            assert_eq!(e.id, b.id);
+            assert_eq!(e.summary, b.summary);
+            assert_eq!(e.description, b.description);
+            assert_eq!(e.risk_tier, b.risk_tier);
+            assert_eq!(e.enforcement, b.enforcement);
+        }
+        let get = |id: &str| loaded.safeguards.iter().find(|e| e.id == id).unwrap();
+        let net = get("network_ssrf_exfiltration");
+        assert!(!net.enabled && net.require_confirmation);
+        assert_eq!(net.scope_allowlist, ["10.0.0.0/8"]);
+        assert_eq!(net.policy_note.as_deref(), Some("my own note"));
+        let pentest = get("pentesting_offensive_security");
+        assert!(!pentest.enabled);
+        assert_eq!(pentest.policy_note.as_deref(), Some(NOTE_PENTEST_PROFILE));
+        assert_eq!(loaded.active_profile, "custom");
     }
 
     #[test]
@@ -1444,7 +1685,7 @@ mod tests {
         assert!(!pentest.enabled);
         assert!(pentest.scope_allowlist.contains(&"127.0.0.1/8".to_string()));
 
-        // Strict airgap restores all 19 configurable safeguards + offline lockdown ON
+        // The strict profile switches every configurable safeguard on, Strict Offline Mode included
         reg.apply_profile(SafeguardProfileId::StrictAirgap);
         assert_eq!(reg.active_profile, "strict_airgap");
         assert!(reg.safeguards.iter().all(|s| s.enabled));
@@ -1557,6 +1798,26 @@ mod tests {
             serde_json::from_value(serde_json::to_value(SafeguardPolicyRegistry::new()).unwrap())
                 .unwrap();
         assert!(clean.audit_log.is_empty());
+    }
+
+    /// The receipt key file can be read by its owner only (mode bits on Unix, the access list on Windows), loads
+    /// again, and a damaged one is refused instead of replaced.
+    #[test]
+    fn the_receipt_key_file_is_private_and_never_replaced() {
+        let d = std::env::temp_dir().join(format!("nexus-receipt-key-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let p = d.join("state.json.receipt-key");
+        let mut reg = SafeguardPolicyRegistry::new();
+        reg.load_or_create_receipt_key(&p).unwrap();
+        assert_eq!(crate::key_file::check_private(&p), Ok(()));
+        let mut again = SafeguardPolicyRegistry::new();
+        again.load_or_create_receipt_key(&p).unwrap();
+        assert_eq!(again.receipt_key, reg.receipt_key);
+        std::fs::write(&p, "not a key").unwrap();
+        assert!(again.load_or_create_receipt_key(&p).is_err());
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "not a key");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

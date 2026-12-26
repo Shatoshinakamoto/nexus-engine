@@ -870,6 +870,8 @@ mod tests {
         path.to_string_lossy().into_owned()
     }
 
+    /// Unix only: the search list uses `:` and programs are known by their execute permission. No Windows test covers
+    /// this yet.
     #[cfg(unix)]
     #[test]
     fn programs_are_found_only_where_the_wizard_looks() {
@@ -941,6 +943,8 @@ mod tests {
         }
     }
 
+    /// Unix only: owner and mode checks. The Windows rule is tested in
+    /// `on_windows_the_file_must_lie_inside_the_user_folder_without_junctions`.
     #[cfg(unix)]
     #[test]
     fn engine_state_must_be_the_persons_own_sqlite_file() {
@@ -1021,6 +1025,8 @@ mod tests {
         }
     }
 
+    /// Unix only: owner and mode checks. The Windows rule is tested in
+    /// `on_windows_the_file_must_lie_inside_the_user_folder_without_junctions`.
     #[cfg(unix)]
     #[test]
     fn every_folder_above_the_engine_state_is_checked_and_links_on_the_way_are_refused() {
@@ -1136,6 +1142,7 @@ mod tests {
         }
     }
 
+    /// Unix only: the disk checks are owner and mode checks. No Windows test covers the import yet.
     #[cfg(unix)]
     #[test]
     fn studio_import_offers_engine_state_only_after_the_disk_checks() {
@@ -1235,6 +1242,7 @@ mod tests {
         );
     }
 
+    /// Unix only: the disk checks are owner and mode checks. No Windows test covers the import yet.
     #[cfg(unix)]
     #[test]
     fn the_other_variants_settings_come_over_with_their_engine_state_checked() {

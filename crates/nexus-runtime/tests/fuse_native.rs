@@ -20,6 +20,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use nexus_runtime::growth_limits::GrowthLimits;
 use nexus_runtime::native_io::{decode, encode, Dt};
 use nexus_runtime::{build_router, RuntimeAppState};
 use serde_json::{json, Value};
@@ -107,7 +108,12 @@ struct Live {
 
 async fn live(models: &Path) -> Live {
     fs::create_dir_all(models).unwrap();
-    let state = Arc::new(RuntimeAppState::with_persistence(models, Some(512), None));
+    let state = RuntimeAppState::with_persistence(models, Some(512), None);
+    serve(Arc::new(state)).await
+}
+
+/// Serves a prepared runtime state on a free loopback port.
+async fn serve(state: Arc<RuntimeAppState>) -> Live {
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -394,6 +400,72 @@ async fn gguf_models_fuse_to_a_gguf_that_converts_to_nxm() {
     let crec = lv.wait(j["job"]["id"].as_str().unwrap()).await;
     assert_eq!(crec["state"], "completed", "{crec}");
     assert!(models.join("syn-fused.nxm").is_file());
+}
+
+/// The parameter and storage caps of the growth limits bind merges: over the HTTP route before a job exists, and in
+/// the runner for a job made on another route. Before 2026-12-26 a merge ran whatever the caps said.
+#[tokio::test]
+async fn the_growth_limits_bind_a_merge_before_anything_is_written() {
+    let sc = scratch("growth");
+    let models = sc.0.join("models");
+    fs::create_dir_all(&models).unwrap();
+    let a = tensors(31);
+    let (pa, pb) = (models.join("a.safetensors"), models.join("b.safetensors"));
+    write_st(&pa, &a);
+    write_st(&pb, &perturb(&a, 32));
+    // The planned size is the exact size: F32 tensors take 4 bytes per value, F16 and BF16 take 2.
+    let parameters: u64 = a.iter().map(|t| t.3.len() as u64).sum();
+    let bytes: u64 = a.iter().map(|t| encode(t.1, &t.3).len() as u64).sum();
+    assert_eq!((parameters, bytes), (2712, 7392));
+    let (path, family) =
+        nexus_runtime::fuse_native::validate_model_path(&pa.to_string_lossy()).unwrap();
+    assert_eq!(
+        nexus_runtime::fuse_native::planned_size(&path, family).unwrap(),
+        (parameters, bytes)
+    );
+
+    let state = Arc::new(RuntimeAppState::with_persistence(&models, Some(512), None));
+    let lv = serve(Arc::clone(&state)).await;
+    let limit = |max_parameters: Option<u64>, max_storage_bytes: Option<u64>| GrowthLimits {
+        max_parameters,
+        max_storage_bytes,
+        min_free_disk_bytes: 0,
+    };
+    let fuse = json!({"method": "linear", "models": ["a.safetensors", "b.safetensors"], "weights": [0.5, 0.5],
+        "output_name": "capped", "confirmed": true});
+    for (limits, word) in [
+        (limit(Some(parameters - 1), None), "parameter cap"),
+        (limit(None, Some(bytes - 1)), "storage cap"),
+    ] {
+        *state.growth_limits.write().await = Ok(limits);
+        let (s, j) = lv.post("/v1/nexus/jobs/fuse", fuse.clone()).await;
+        assert_eq!(s, 422, "{j}");
+        let e = j["error"].as_str().unwrap();
+        assert!(e.starts_with("merge refused") && e.contains(word), "{e}");
+        // This route makes the job first; the runner refuses it before it writes.
+        let sha = |p: &Path| nexus_runtime::fuse_native::model_digest(p).unwrap();
+        let (s, j) = lv
+            .post(
+                "/v1/nexus/jobs/merge",
+                json!({"backend": "nexus-native", "method": "linear", "recipe_blob_sha256": "a".repeat(64),
+                    "input_digests": [sha(&pa), sha(&pb)], "local_model_paths": [&pa, &pb],
+                    "output_name": "capped", "confirmed": true, "native": {"t": 0.5}}),
+            )
+            .await;
+        assert_eq!(s, 202, "{j}");
+        let rec = lv.wait(j["job"]["id"].as_str().unwrap()).await;
+        assert_eq!(rec["state"], "failed", "{rec}");
+        assert!(rec["error"].as_str().unwrap().contains(word), "{rec}");
+    }
+    // A broken policy refuses too; it never means "no limits".
+    *state.growth_limits.write().await = Err("broken".into());
+    assert_eq!(lv.post("/v1/nexus/jobs/fuse", fuse.clone()).await.0, 422);
+    assert!(!models.join("capped").exists());
+    // Exactly at both caps the merge runs.
+    *state.growth_limits.write().await = Ok(limit(Some(parameters), Some(bytes)));
+    let (rec, res) = lv.fuse(fuse).await;
+    assert_eq!(rec["state"], "completed", "{rec} {res}");
+    assert_eq!(res["report"]["parameters"], parameters);
 }
 
 #[tokio::test]

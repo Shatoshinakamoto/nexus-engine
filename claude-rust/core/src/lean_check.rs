@@ -409,7 +409,7 @@ pub fn lake_library_folders(dir: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// Help text for `nexus lean`.
-pub const CLI_USAGE: &str = "nexus lean: check Lean 4 proofs with the Lean kernel (NTI-23, NTI-51)\n\
+pub const CLI_USAGE: &str = "nexus lean: check Lean 4 proofs with the Lean kernel\n\
 \n\
 usage:\n\
 \x20 nexus lean check --challenge FILE --solution FILE [options]   check one proof; prints the verdict as JSON\n\
@@ -783,18 +783,16 @@ mod tests {
             std::fs::create_dir_all(d.join(format!("{p}.lake/build/lib/lean"))).unwrap();
         }
         let got = lake_library_folders(&d).unwrap();
-        let names: Vec<String> = got
-            .iter()
-            .map(|p| p.strip_prefix(&d).unwrap().to_string_lossy().into_owned())
-            .collect();
-        assert_eq!(
-            names,
-            vec![
-                ".lake/build/lib/lean",
-                ".lake/packages/batteries/.lake/build/lib/lean",
-                ".lake/packages/mathlib/.lake/build/lib/lean"
-            ]
-        );
+        // Paths are compared as paths, not as text: Windows writes them with `\`.
+        let expected: Vec<PathBuf> = [
+            ".lake/build/lib/lean",
+            ".lake/packages/batteries/.lake/build/lib/lean",
+            ".lake/packages/mathlib/.lake/build/lib/lean",
+        ]
+        .iter()
+        .map(|p| d.join(p))
+        .collect();
+        assert_eq!(got, expected);
         let _ = std::fs::remove_dir_all(&d);
     }
 

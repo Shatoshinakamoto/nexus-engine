@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c247e8b45f5c859fd35e01d0d8c753fb7a21f768986007abad3c2ab3d9d81041",
+   "size": 2167
+  },
+  "artifacts/workflows-page-check.py": {
+   "sha256": "88771d735c867dc995b5d4ad3844d138f8c6a6d8bcb28dc33c082798a3fbc98d",
+   "size": 6412
+  },
+  "command.txt": {
+   "sha256": "1af4ce6bd14f44d8e8a81c5862cca36e4b2eae12c3a1ea58ba8ca4eb6b2caf40",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "b18826fec0976242f2b91d720ff0a172954f4a52d2eddd58252d12279be588c0",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "1de8a54e86864c5b3891b0bb4a66e9d523ed99d8e15086de3a3407f201057a8e",
+   "size": 2952
+  },
+  "results/summary.txt": {
+   "sha256": "59159a350080ab2cf05942e32a5287a33272bbf18563574ed4c9d5ee0bfc6d36",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "site-workflows",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e050d6d075dad44849e91b1690def79e489e71c1",
+  "count_unit": "",
+  "date_utc": "2026-12-26T12:56:33Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_125633Z_site-workflows_e050d6d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {
+   "artifacts/workflows-page-check.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The commands of the site guide 'Workflows and missions' against a real nexus-proxy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

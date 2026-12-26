@@ -8,7 +8,7 @@ The passive training policy (feature page: [`features/passive-training.md`](../f
 | Source | Location | Notes |
 |---|---|---|
 | Built-in default | nothing enabled | used when the file is missing |
-| Policy file | `NEXUS_PASSIVE_TRAINING` if set; else `passive-training.json` in the growth-limits folder (`%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/` elsewhere) | `--policy` on the command overrides |
+| Policy file | `NEXUS_PASSIVE_TRAINING` if set; else `passive-training.json` in the folder of the growth limits file (`%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/` elsewhere) | `--policy` on the command overrides. **Setting `NEXUS_GROWTH_LIMITS` moves this file too**: it is then looked for in the folder of the file you named ([details](growth-limits.md#files-that-move-with-it)) |
 | State | `passive-training/<model id>/` next to the policy file (`state.json`, `gen-NNNN.nxu`) | `--state` overrides |
 
 The file is read at every command. A file that is not a regular file, is over 256 KiB, has an unknown key or an
@@ -32,7 +32,7 @@ every tick, so `passive enable / disable` and `POST /v1/nexus/training/passive` 
 | Key | Type | Default | Allowed | Required | Description | Security impact and recommended value |
 |---|---|---|---|---|---|---|
 | `idle_minutes` | integer | 10 | 1-1440 | no | Idle time before a scheduled run (scheduler: NT-03b). | Keeps training off while you work. 10 or more. |
-| `require_ac_power` | bool | true | | no | Scheduled runs only on mains power. Unknown power state counts as not on mains (Windows and macOS report unknown for now). | Battery and heat safety. Keep `true` on laptops; set `false` only on a desktop. |
+| `require_ac_power` | bool | true | | no | Scheduled runs only on mains power. An unknown power state counts as not on mains. Linux and Windows report the state; macOS and other systems do not, so nothing starts there while this is `true`. `false` allows runs on battery and with an unknown state. | Battery and heat safety. Keep `true` on laptops; set `false` only on a computer that stays plugged in. |
 | `max_minutes_per_day` | integer | 120 | 1-1440 | no | Training minutes per model per UTC day; a run stops when it is spent. | Resource cap (NIST SC-5, CWE-400). |
 | `max_generations` | integer | 8 | 1-64 | no | Most kept generations per model; new runs are refused at the limit (nothing is deleted automatically). | Bounds disk use (CWE-770). |
 | `local_max_rel_norm_milli` | integer | 250 | 1-1000 | no | Largest kept change, `||(alpha/r)·B·A|| / ||W||` × 1000, for local generations. | Bounds drift. Network sharing will use the stricter `.nxu` default (50). |

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env LTS_MODEL=/tmp/dst/models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf LTS_DATA=/tmp/dst/rows_pc/train.jsonl LTS_HELDOUT=/tmp/dst/rows_pc/heldout.jsonl LTS_ANSWERS=24 LTS_OUT=/tmp/dp/gate_out bash scripts/real/lts_service_real.sh

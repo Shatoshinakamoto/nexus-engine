@@ -164,7 +164,7 @@ function seed(): DevBoard {
     items: [
       goal,
       item("todo", "Credits scan for ported code", "queued", 2),
-      item("roadmap", "NEXUS terminal CLI (code + media)", "queued", 1, { milestone: "CLI-1" }),
+      item("roadmap", "NEXUS terminal CLI (code + media)", "queued", 1, { milestone: "First release" }),
       item("plan", "Routing tiers UI", "review", 1),
     ],
     checks: [check],
@@ -261,9 +261,17 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "explainProve", "explainSummarize"].includes(action)) return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "handoffPreview", "handoffExport", "handoffOpen", "handoffApply", "explainProve", "explainSummarize"].includes(action)) return fail("Only the person can do that.");
   // The browser preview has no import (develop_import.rs does it in the app).
   if (action === "boardImport") return fail("Import works in the desktop app.");
+  // Sharing a project as a folder (core/src/handoff.rs) needs the system's folder dialog; the preview only counts.
+  if (action === "handoffPreview") {
+    const pid = str(p.projectId);
+    if (!x.projects.some((q) => q.id === pid)) return fail("Unknown project.");
+    const of = (list: { projectId: string }[]) => list.filter((e) => e.projectId === pid).length;
+    return { ok: true, value: { items: of(x.items), checks: of(x.checks), notes: of(x.notes), plans: 0, memory: 0, files: 3, bytes: 4096, redactions: {} } };
+  }
+  if (action === "handoffExport" || action === "handoffOpen" || action === "handoffApply") return fail("This works in NEXUS Desktop, not in the browser preview.");
   // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
   if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"].includes(action)) {
     const pid = action === "checkApprove" || action === "checkRun" ? x.checks.find((c) => c.id === p.id)?.projectId : str(p.projectId);
