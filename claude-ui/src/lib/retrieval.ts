@@ -45,6 +45,8 @@ export interface RetrievalProfile {
   max_new_tokens?: number;
   confirm?: boolean;
   carry_notes?: boolean;
+  /** Keep the model's memory of earlier slices between cycles (SWP-R5). */
+  carry_state?: boolean;
   max_prompt_tokens?: number;
 }
 
@@ -54,7 +56,7 @@ export interface RuntimeRetrievalSettings {
 }
 
 /** Form state: "" means "not set at this level". */
-export type RetrievalForm = Record<"mode" | "order" | "schedule" | "slices_per_cycle" | "cycles" | "max_cycles" | "max_new_tokens" | "max_prompt_tokens" | "confirm" | "carry_notes", string>;
+export type RetrievalForm = Record<"mode" | "order" | "schedule" | "slices_per_cycle" | "cycles" | "max_cycles" | "max_new_tokens" | "max_prompt_tokens" | "confirm" | "carry_notes" | "carry_state", string>;
 
 const RANGES: Record<"slices_per_cycle" | "cycles" | "max_cycles" | "max_new_tokens" | "max_prompt_tokens", [number, number, string]> = {
   slices_per_cycle: [1, 64, "Slices per cycle"],
@@ -65,7 +67,7 @@ const RANGES: Record<"slices_per_cycle" | "cycles" | "max_cycles" | "max_new_tok
 };
 
 export function emptyForm(): RetrievalForm {
-  return { mode: "", order: "", schedule: "", slices_per_cycle: "", cycles: "", max_cycles: "", max_new_tokens: "", max_prompt_tokens: "", confirm: "", carry_notes: "" };
+  return { mode: "", order: "", schedule: "", slices_per_cycle: "", cycles: "", max_cycles: "", max_new_tokens: "", max_prompt_tokens: "", confirm: "", carry_notes: "", carry_state: "" };
 }
 
 export function toForm(p: RetrievalProfile): RetrievalForm {
@@ -100,7 +102,7 @@ export function fromForm(f: RetrievalForm): { profile: RetrievalProfile } | { er
     if (!Number.isInteger(n) || n < lo || n > hi) return { error: `${name} must be a whole number from ${lo} to ${hi}.` };
     p[k] = n;
   }
-  for (const k of ["confirm", "carry_notes"] as const) {
+  for (const k of ["confirm", "carry_notes", "carry_state"] as const) {
     if (f[k] === "true") p[k] = true;
     else if (f[k] === "false") p[k] = false;
     else if (f[k]) return { error: `Unknown value for ${k}.` };

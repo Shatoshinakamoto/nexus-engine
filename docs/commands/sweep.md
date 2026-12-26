@@ -35,6 +35,7 @@ built-in default (shown in the table).
 | `--confirm` | flag | Re-ask with only the quoted slice before accepting an answer. | Doubles the cost of the answering cycle. |
 | `--no-notes` | flag | Do not carry `NOTE:` lines between cycles. | |
 | `--max-prompt-tokens` | 256..1048576 | Prompt-token cap per cycle (below the model context). | |
+| `--carry-state` | flag | `SWP-R5`: keep the model state of the slices it has read, so every cycle also sees the earlier ones and reads only the new slices. Replaces the notes. | More RAM for the kept states (at most four). |
 | `--state` | path | Continue from the `state` of an earlier report. | Bound to the question and slices by SHA-256; tampering refused (CWE-345). |
 | `--state-out` | path | Write the next state here. | Must not exist (CWE-73). |
 | `--settings` | path | Retrieval settings file (default: `NEXUS_RETRIEVAL_SETTINGS_FILE` or the per-user file). | Broken file is an error (fail closed). |

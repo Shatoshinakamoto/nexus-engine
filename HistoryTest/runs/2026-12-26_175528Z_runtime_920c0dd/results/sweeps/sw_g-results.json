@@ -1,0 +1,48 @@
+[
+ {
+  "set": "planted",
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "until_seq_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": null,
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1155,
+  "generated_tokens": 125,
+  "wall_s": 203.5,
+  "model_ms": 203323,
+  "outcomes": [
+   "unparsed",
+   "unparsed",
+   "unparsed",
+   "unparsed"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "carry_seq_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": null,
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 681,
+  "generated_tokens": 99,
+  "wall_s": 128.5,
+  "model_ms": 128343,
+  "outcomes": [
+   "unparsed",
+   "unparsed",
+   "unparsed",
+   "unparsed"
+  ]
+ }
+]

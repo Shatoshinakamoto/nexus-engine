@@ -61,7 +61,11 @@ pub fn find_whisper_dir(models_dir: &Path, requested: &str) -> Option<PathBuf> {
         .ok()?
         .flatten()
         .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| n.starts_with("whisper") && is_safe_model_name(n))
+        // `ggml-*.bin` is what whisper.cpp calls its files; only a real one passes `is_whisper_folder` below.
+        .filter(|n| {
+            (n.starts_with("whisper") || (n.starts_with("ggml-") && n.ends_with(".bin")))
+                && is_safe_model_name(n)
+        })
         .collect();
     names.sort();
     names

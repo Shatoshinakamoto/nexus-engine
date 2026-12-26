@@ -99,6 +99,33 @@ flowchart LR
     `f32`. The arithmetic and its order are those of the plain kernel, so the result has the same bits as the plain
     kernel on decoded pages (tested).
 
+### Query-aware page selection (SWP-R6)
+
+Opt-in: `NEXUS_KV_PAGE_SELECT=<percent>`. The idea is Quest's (Tang et al. 2024, arXiv 2406.10774); the code is our own
+(`crates/nexus-runtime/src/kv_page_select.rs`). Every full page of 16 tokens keeps the smallest and largest value of
+its keys per dimension. For the current token, these give an upper limit for how well any key in the page can match.
+Each head then reads only the pages with the highest limits. The first page, the two newest pages and the part-filled
+page are always read. Below 512 cached tokens nothing is skipped.
+
+This changes answers now and then, so it is off by default. Twelve planted questions over a 2,000-token prompt, cloud,
+4 vCPU, 2026-12-26 ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
+
+| Model | Pages read | Time per token | Right | Same text as all pages |
+|---|---|---|---|---|
+| Qwen2.5-0.5B Q8_0 | 100% | 48.9 ms | 8 / 12 | - |
+| | 50% | 56.6 ms | 8 / 12 | 12 / 12 |
+| | 25% | 42.5 ms | 8 / 12 | 11 / 12 |
+| | 10% | 34.6 ms | 7 / 12 | 9 / 12 |
+| Qwen2.5-Coder-1.5B Q8_0 | 100% | 102.4 ms | 12 / 12 | - |
+| | 50% | 77.8 ms | 12 / 12 | 12 / 12 |
+| | 25% | 84.0 ms | 12 / 12 | 12 / 12 |
+| | 10% | 91.2 ms | 12 / 12 | 12 / 12 |
+
+At 25% the answers agree in 23 of 24 cases (95.8%, the goal was 95%) and decoding is 1.15 to 1.22 times faster. The
+sample is small and the times on this shared machine vary by some 10 to 20%, which is why 10% looks slower than 50% on
+the second model. The page limits add one eighth to an `f32` cache. It works on `f32` pages of ordinary attention; other
+page formats and MLA models read all pages.
+
 ## 3. How it is secure
 
 Threat model: no new trust boundary. Values come from the model's own projections in the same process, and the

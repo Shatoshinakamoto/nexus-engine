@@ -16,7 +16,8 @@ python3 -I scripts/lcb/nexus_lcb.py select  --release FILE [FILE...] --out probl
                                             [--count N] [--seed S]
 python3 -I scripts/lcb/nexus_lcb.py gen     --problems problems.jsonl --out samples.jsonl --endpoint URL --model NAME
                                             [--api-key-env VAR] [--n N] [--temperature T] [--top-p P] [--max-tokens M]
-                                            [--seed S] [--request-timeout SEC] [--max-think-tokens N]
+                                            [--seed S] [--request-timeout SEC] [--max-think-tokens N] [--alternatives]
+python3 -I scripts/lcb/nexus_lcb.py run     (all options of gen) --results results.jsonl [--wip N] [--timeout SEC]
 python3 -I scripts/lcb/nexus_lcb.py eval    --problems problems.jsonl --samples samples.jsonl --out results.jsonl [--timeout SEC]
 python3 -I scripts/lcb/nexus_lcb.py score   --results results.jsonl [--k 1 5 ...] [--out summary.json]
 python3 -I scripts/lcb/nexus_lcb.py compare --a results_a.jsonl --b results_b.jsonl [--bootstrap N] [--seed S]
@@ -45,6 +46,10 @@ python3 -I scripts/lcb/nexus_lcb.py speed   --a samples_a.jsonl --b samples_b.js
 | gen | `--seed` | int | 0 | | Sample `s` uses seed + s |
 | gen | `--request-timeout` | seconds | 7200 | | Per request |
 | gen | `--max-think-tokens` | int | 0 (no cap) | 0 to 16384 | Thinking cap for reasoning models (`BML-11`, 2026-12-22): sends `nexus_max_think_tokens`, so the native runtime closes the `<think>` block after that many tokens and the model has to answer. The sample row then has `think` (`tokens`, `cues`, `capped`). Only for the native runtime and models with a thinking block; the runtime answers 400 otherwise, which is recorded as a failed sample. At 0 the field is not sent |
+| gen | `--alternatives` | flag | off | `--n` up to 8, no thinking cap | All `--n` samples of a problem from one request to `/v1/nexus/alternatives` of the native runtime (`RTM-13`): the prompt is read once and the answers are written together. The samples equal those of single requests with the same seeds |
+| run | `--results` | path | required | | Graded results, as `eval` writes them (`--out` still holds the samples) |
+| run | `--wip` | int | 2 | 1 to 64 | Samples that may wait for grading; at the limit the writer waits |
+| run | `--timeout` | seconds | 6 | | As for `eval` |
 | eval | `--timeout` | seconds | 6 | | Per test case (LiveCodeBench default) |
 | score | `--k` | ints | 1 | <= n | pass@k values (unbiased estimator), Wilson 95% interval |
 | compare | `--bootstrap` | int | 2000 | | Paired bootstrap resamples for the pass@1 delta interval |
@@ -84,13 +89,28 @@ python3 -I scripts/lcb/nexus_lcb.py gen --problems standard.jsonl --out opus.jso
   --model MODEL --api-key-env MY_API_KEY --temperature 1.0 --max-tokens 32000
 ```
 
+**`run`: write and test at the same time** (`RTM-15`, 2026-12-26). Two stations with a short line between them: the model
+writes the next sample while the last one is graded in the same sandbox as `eval`. The two files are what `gen` and then
+`eval` give. A stopped run continues where it was: graded samples are kept, and samples without a grade are graded first.
+It prints the samples per hour, the time each station worked and the time the writer had to wait. If grading breaks, the
+run ends with an error instead of writing on.
+
+```sh
+python3 -I scripts/lcb/nexus_lcb.py run --problems smoke.jsonl --out s.jsonl --results r.jsonl \
+  --endpoint http://127.0.0.1:11500 --model my-model --n 3 --alternatives
+```
+
+What it saves is the test time, not the writing time. On 10 easy problems with Qwen2.5-Coder-1.5B the samples and grades
+were the same as with `gen` and `eval`, and testing was 2.8 s of 150 s ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)).
+
 `speed` output (JSON): `pairs`, `identical_completions`, `all_identical`, `differing` (first 20 ids), `a_tok_per_s`,
 `b_tok_per_s`, `throughput_ratio` (B/A over all completion tokens and wall seconds, prefill included),
 `throughput_ratio_ci95`, `median_request_ratio`, token and second totals. Samples with an error or no timing are
 skipped. Identity compares the completion text byte for byte, so it only proves "same tokens" for greedy runs.
 
-Tests: `python3 -I -m unittest discover -s scripts/lcb` (26 tests: safe decoding, extraction, grading pass/wrong/
-timeout/runtime error, forged-result refusal, network refusal, pass@k and Wilson maths, plus the accuracy modes below).
+Tests: `python3 -I -m unittest discover -s scripts/lcb` (33 tests: safe decoding, extraction, grading pass/wrong/
+timeout/runtime error, forged-result refusal, network refusal, pass@k and Wilson maths, the stations of `run`,
+`--alternatives`, plus the accuracy modes below).
 
 `select` writes `n_public` per problem (2026-12-13): the first `n_public` entries of `tests` are the examples printed in
 the problem statement. Older problem files lack it and are refused by `accuracy_modes.py`.

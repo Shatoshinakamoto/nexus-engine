@@ -174,6 +174,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Public website (`site/`)](../features/public-website.md)
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
 - [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
+- [Several answers to one prompt](../features/alternatives.md)
 - [Hand-off folder](../features/handoff-folder.md) and its [format](../files/nexus-handoff-format.md)
 - [NEXUS Desktop: choose your IDE](../features/ide-chooser.md) and its file [`ide-choice.json`](../configuration/ide-choice-json.md)
 - [Coordinator workflows: threads, messages, resource queues, rules, decisions](../features/coordinator-workflows.md)

@@ -1,0 +1,27 @@
+  --> Cargo.toml:96:1
+  --> Cargo.toml:95:1
+  --> Cargo.toml:88:1
+test nfl_formats::tests::probes_onnx_protobuf_model ... ok
+test onnx_weights::tests::names_shapes_and_transposed_weights_are_recovered ... ok
+test onnx_weights::builder_tests::genai_builder_names_become_hugging_face_names ... ok
+test onnx_weights::tests::hostile_files_are_refused ... ok
+test onnx_weights::open_tests::a_folder_with_external_data_opens_and_bad_ranges_are_refused ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 0.02s
+  --> Cargo.toml:96:1
+  --> Cargo.toml:95:1
+  --> Cargo.toml:88:1
+test bert_encoder_embeds_natively ... ok
+NFL7 onnx: " Paris. Paris is the largest city in France and the capital of the French department of department FRANCE. It is"
+test onnx_export_matches_its_safetensors_folder has been running for over 60 seconds
+NFL7 onnx: "\n    return a + b\n```\n\nThis function takes two numbers as input and returns their sum. It uses the"
+NFL7 onnx: ", 2, 3, 4, 5, 6, 7, 8, 9"
+test onnx_export_matches_its_safetensors_folder ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 121.80s
+     Running tests/runtime_leftovers.rs (target/debug/build/nexus-runtime/6f002e906d21daa8/out/runtime_leftovers-6f002e906d21daa8)
+test few_sessions_on_a_long_shared_prompt_use_the_tiles ... ok
+test alternatives_equal_their_own_requests ... ok
+test a_growing_prompt_continues_from_its_snapshot ... ok
+test page_selection_is_opt_in_and_survives_a_rewind ... ok
+test width_drafts_never_change_the_answer ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.99s
+C4DONE

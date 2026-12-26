@@ -3229,6 +3229,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 crate::api_surface::LIMIT_SWEEP_BYTES as usize,
             )),
         )
+        // RTM-13: several answers to one prompt, written in shared decode passes.
+        .route(
+            "/v1/nexus/alternatives",
+            post(crate::alternatives_route::handle_alternatives),
+        )
         // SWP-C6: write a new model file with retrieval defaults (management token).
         .route(
             "/v1/nexus/retrieval/model-defaults",

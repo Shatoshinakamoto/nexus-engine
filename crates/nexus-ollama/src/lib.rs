@@ -80,6 +80,9 @@ pub mod nxm_dbrt_segments;
 /// Fourth mode CAP-028: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 (opt-in).
 pub mod nxm_segment_crypto;
 pub mod ollama;
+pub(crate) mod onnx_weights;
+#[doc(hidden)]
+pub use onnx_weights::fuzz_onnx_weights;
 pub mod prequant;
 pub mod quant;
 pub mod safetensors;

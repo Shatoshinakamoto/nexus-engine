@@ -1,0 +1,30 @@
+[
+ {
+  "answer": "The cinnamon loaf at the oldest bakery is called the \"Cinnamon Loaf\" Bakery.",
+  "cycle": 0,
+  "generated_tokens": 61,
+  "ms": 18821.319894999997,
+  "outcome": "ungrounded",
+  "prompt_tokens": 277,
+  "raw": "ANSWER: The cinnamon loaf at the oldest bakery is called the \"Cinnamon Loaf\" Bakery.\nEVIDENCE: \"In May, the cinnamon loaf at the oldest bakery was called the 'Cinnamon Loaf' Bakery. \"\nNOTE: The cinnamon loaf bakery is located in the city library.",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02"
+  ]
+ },
+ {
+  "answer": "The Sunday Crown",
+  "cycle": 1,
+  "generated_tokens": 26,
+  "ms": 8492.685387,
+  "outcome": "grounded",
+  "prompt_tokens": 139,
+  "raw": "ANSWER: The Sunday Crown\nEVIDENCE: \"The town's oldest bakery sells a cinnamon loaf called the Sunday Crown.\"",
+  "slice_ids": [
+   "s03",
+   "s04",
+   "s05"
+  ]
+ }
+]

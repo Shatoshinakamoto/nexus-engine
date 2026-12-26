@@ -799,6 +799,7 @@ pub fn overlay(base: &RetrievalProfile, request: &RetrievalProfile) -> Retrieval
         max_new_tokens: request.max_new_tokens.or(base.max_new_tokens),
         confirm: request.confirm.or(base.confirm),
         carry_notes: request.carry_notes.or(base.carry_notes),
+        carry_state: request.carry_state.or(base.carry_state),
         max_prompt_tokens: request.max_prompt_tokens.or(base.max_prompt_tokens),
     }
 }
@@ -1100,6 +1101,24 @@ impl<M: CycleModel> CycleModel for ExtrasModel<'_, M> {
         self.inner.context_tokens()
     }
 
+    fn generate_growing(
+        &mut self,
+        system: &str,
+        user: &str,
+        stable_len: usize,
+        max_new_tokens: usize,
+    ) -> Result<CycleOutput> {
+        // Votes sample the same prompt several times and have their own shared reading of it.
+        if self.votes.is_some() {
+            return self.generate(system, user, max_new_tokens);
+        }
+        self.calls += 1;
+        let out = self
+            .inner
+            .generate_growing(system, user, stable_len, max_new_tokens)?;
+        Ok(self.floor(out))
+    }
+
     fn generate(&mut self, system: &str, user: &str, max_new_tokens: usize) -> Result<CycleOutput> {
         self.calls += 1;
         let Some(v) = self.votes else {
@@ -1107,17 +1126,18 @@ impl<M: CycleModel> CycleModel for ExtrasModel<'_, M> {
             return Ok(self.floor(out));
         };
         let mut outs = Vec::with_capacity(v.k);
-        for i in 0..v.k {
-            // Seeds differ per call and per vote, and are reproducible for the same sweep.
-            let seed = 0x5EED_0000_0000_0000u64 ^ (self.calls << 8) ^ i as u64;
-            outs.push(self.inner.generate_sampled(
-                system,
-                user,
-                max_new_tokens,
-                v.temperature,
-                seed,
-            )?);
-        }
+        // Seeds differ per call and per vote, and are reproducible for the same sweep. RTM-13: the engine answers
+        // all votes from one reading of the prompt, in shared decode steps; each reply equals its own serial run.
+        let seeds: Vec<u64> = (0..v.k)
+            .map(|i| 0x5EED_0000_0000_0000u64 ^ (self.calls << 8) ^ i as u64)
+            .collect();
+        outs.extend(self.inner.generate_votes(
+            system,
+            user,
+            max_new_tokens,
+            v.temperature,
+            &seeds,
+        )?);
         let prompt_tokens = outs.iter().map(|o| o.prompt_tokens).sum();
         let generated_tokens = outs.iter().map(|o| o.generated_tokens).sum();
         // Count answers by normalised text; NOT FOUND / unparsed replies count as "no answer".

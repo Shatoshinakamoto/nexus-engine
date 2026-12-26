@@ -1,3 +1,13 @@
+## 2026-12-26 — Two new model file readers and one new route, with their limits
+- **Type:** hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-190, CWE-400, CWE-770, CWE-502, CWE-22
+- **Severity:** not scored; no existing weakness is fixed
+- **Affected:** `crates/nexus-ollama/src/onnx_weights.rs`, `crates/nexus-runtime/src/{speech_whisper_ggml.rs,alternatives_route.rs}`
+- **What changed:** ONNX and whisper.cpp files, which may come from strangers, are now read by our own small parsers. Neither runs anything from the file. Sizes, counts and offsets are checked before memory is reserved or read; external data of an ONNX file must be a plain file name in the same folder. The alternatives route refuses unknown fields, writes at most 8 answers, and sends every message and answer through the same content gates as chat.
+- **Why it is secure now:** input from outside is checked against fixed limits before use (NIST SP 800-53 SI-10, OWASP ASVS V5), and one request cannot take unlimited memory (SC-5).
+- **Residual risk:** a well-formed file can still hold a bad model; only load files from sources you trust.
+- **Verification:** unit tests with cut-off, oversized and hostile files in both readers; `tests/sweep_routes_http.rs` for the route; [run](../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)
+
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-862, CWE-522, CWE-346, CWE-613, CWE-451; NIST SP 800-53 AC-5, AC-3

@@ -1,0 +1,5 @@
+" )" # Uses: 1077
+" #" # Uses: 701
+"\000\000\000\000\000\000\000\035" # Uses: 591
+###### End of recommended dictionary. ######
+Done 3926364 runs in 61 second(s)

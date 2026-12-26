@@ -163,6 +163,29 @@ impl NativeWeights {
         )
     }
 
+    /// The decision for a safetensors checkpoint (NFL-3): `(dtype, canonical name, shape)` of every tensor. BF16
+    /// matrices, the usual type of published checkpoints, run as stored when their copy would not fit in memory, so a
+    /// model larger than RAM loads at once and only the layers being swept are paged in. Every other rule and both
+    /// switches are those of [`NativeWeights::for_file`].
+    pub fn for_safetensors<'a>(
+        tensors: impl IntoIterator<Item = (&'a str, &'a str, &'a [usize])>,
+        run: Option<CopyPlan>,
+    ) -> Self {
+        let typed = tensors.into_iter().map(|(dtype, name, shape)| {
+            // SECURITY: saturating product; an absurd shape cannot wrap to a small copy (CWE-190).
+            let n = shape.iter().fold(1u64, |a, &d| a.saturating_mul(d as u64));
+            let ty = match dtype {
+                "F32" => GgmlType::F32.id(),
+                "F16" => GgmlType::F16.id(),
+                "BF16" if bf16_matrix(name, shape) => GgmlType::BF16.id(),
+                // No kernel takes it as stored, so it always counts as a copy.
+                _ => u32::MAX,
+            };
+            (ty, n)
+        });
+        Self::for_file(typed, run)
+    }
+
     /// [`NativeWeights::for_file`] with the CPU and the switches as inputs, so that tests can state every case.
     fn rule(
         weights: &BTreeMap<u32, u64>,
@@ -247,6 +270,15 @@ impl NativeWeights {
     }
 }
 
+/// True when the BF16 kernels can run this safetensors tensor as stored: a matrix with whole blocks of 8 columns that
+/// the engine does not need as F32 (norms, biases and the recurrent layers' small tensors are always copied).
+pub fn bf16_matrix(canonical_name: &str, shape: &[usize]) -> bool {
+    matches!(shape, [rows, cols] if *rows > 0 && *cols > 0 && cols % 8 == 0)
+        && !canonical_name.contains("_norm")
+        && !canonical_name.contains("ssm")
+        && !canonical_name.ends_with(".bias")
+}
+
 /// Number of weights per GGML type id.
 ///
 /// # Security
@@ -273,6 +305,39 @@ fn main_type(weights: &BTreeMap<u32, u64>) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NFL-3: BF16 matrices stay in the file only when the copy is over the limit; vectors never do.
+    #[test]
+    fn a_bf16_checkpoint_stays_in_place_only_when_its_copy_does_not_fit() {
+        let (matrix, vector) = ([4096usize, 1024], [1024usize]);
+        let tensors = || {
+            [
+                ("BF16", "blk.0.attn_q.weight", &matrix[..]),
+                ("BF16", "blk.0.attn_norm.weight", &vector[..]),
+            ]
+        };
+        let plan = |limit| {
+            Some(CopyPlan {
+                policy: QuantPolicy::Q8_0,
+                limit: Some(limit),
+            })
+        };
+        assert!(!NativeWeights::for_safetensors(tensors(), plan(1 << 30)).kquant);
+        let tight = NativeWeights::for_safetensors(tensors(), plan(1 << 20));
+        assert!(tight.kquant && tight.oversized_copy.is_some());
+        // Conversions (no plan) never keep the type (CWE-704).
+        assert!(!NativeWeights::for_safetensors(tensors(), None).kquant);
+        assert!(bf16_matrix("token_embd.weight", &[10, 8]));
+        for (name, shape) in [
+            ("blk.0.attn_norm.weight", &[8usize, 8][..]),
+            ("blk.0.ssm_conv1d.weight", &[8, 8]),
+            ("x.weight", &[8, 12]),
+            ("x.weight", &[0, 8]),
+            ("x.weight", &[2, 8, 8]),
+        ] {
+            assert!(!bf16_matrix(name, shape), "{name} {shape:?}");
+        }
+    }
 
     /// Security: only the defined values turn a path on (CWE-20); a typo or an odd value is the older path.
     #[test]

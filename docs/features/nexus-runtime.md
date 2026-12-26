@@ -603,6 +603,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/composites/licence-pool` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/sweep/run` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/sweep/stream` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/alternatives` | Up to eight answers to one prompt, read once ([page](alternatives.md)) |
 | `POST` | `/v1/nexus/retrieval/model-defaults` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/direct-load` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/direct-load/models` | Mounted in `crates/nexus-runtime/src/server.rs` |

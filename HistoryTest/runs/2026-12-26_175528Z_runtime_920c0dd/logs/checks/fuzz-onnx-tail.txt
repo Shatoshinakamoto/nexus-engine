@@ -1,0 +1,5 @@
+"\000\000\000\000\000\000\000\004" # Uses: 2697
+"mo" # Uses: 2297
+"\376\377\377\374" # Uses: 1790
+###### End of recommended dictionary. ######
+Done 5506166 runs in 61 second(s)

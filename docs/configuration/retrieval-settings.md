@@ -24,6 +24,7 @@ until it is fixed (fail closed).
 | `profile.max_new_tokens` | integer | 160 | 16..1024 | no | Reply tokens per cycle. | Bounds work. |
 | `profile.confirm` | bool | `false` | | no | Confirm pass before accepting an answer. | `true` lowers the chance of accepting a misread quote. |
 | `profile.carry_notes` | bool | `true` | | no | Carry `NOTE:` lines between cycles (2 KiB total). | Notes are model text, shown to later cycles as data. |
+| `profile.carry_state` | bool | `false` | | no | `SWP-R5`, 2026-12-26: each cycle sees the slices of the cycles before it instead of notes. The model's state is kept, so only the new slices are read; the window restarts when the prompt limit is reached. | Prompts grow up to `max_prompt_tokens`; nothing is written to disk. |
 | `profile.max_prompt_tokens` | integer | model context | 256..1048576 | no | Prompt-token cap per cycle. | Bounds work. |
 
 No key holds a secret.

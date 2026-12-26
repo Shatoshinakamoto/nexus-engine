@@ -829,7 +829,8 @@ pub fn compile_safetensors(
         quant_policy: opts.policy.to_string(),
     };
     let mut staging = NexusPayloadStaging::create(output)?;
-    let (architecture, layers, tokenizer, tally) = emit_safetensors(&st, opts, &mut staging)?;
+    let (architecture, layers, tokenizer, tally) =
+        emit_safetensors(&st, opts, NativeWeights::default(), &mut staging)?;
     let ConversionTally {
         metrics,
         total_source_bytes,
@@ -859,6 +860,7 @@ pub fn compile_safetensors(
 pub(crate) fn emit_safetensors<S: TensorSink>(
     st: &SafetensorsModel,
     opts: &CompileOptions,
+    native: NativeWeights,
     sink: &mut S,
 ) -> Result<(
     ArchitectureConfig,
@@ -886,6 +888,13 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
         let in_place = match info.dtype.as_str() {
             "F32" => Some(NexusTensorDtype::F32),
             "F16" => Some(NexusTensorDtype::F16),
+            // NFL-3: a checkpoint whose copy does not fit in memory runs on its stored BF16 matrices.
+            "BF16"
+                if native.kquant
+                    && crate::native_weights::bf16_matrix(&canon_name, &info.shape) =>
+            {
+                Some(NexusTensorDtype::BF16)
+            }
             _ => None,
         };
         if let Some(dt) = in_place {

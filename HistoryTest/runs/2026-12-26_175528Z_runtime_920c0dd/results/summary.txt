@@ -1,0 +1,11 @@
+id: 2026-12-26_175528Z_runtime_920c0dd
+verdict: pass
+verdict_reason: not recorded
+passed: 6184
+failed: 0
+skipped: 150
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 920c0ddff2c5bdf4b28c5d94bc4edea3a9bbad8f
+machine: cloud
