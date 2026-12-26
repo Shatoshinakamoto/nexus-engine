@@ -19,6 +19,8 @@ import { Skeleton } from "../ui";
 const AgentLibrary = lazy(() => import("./AgentLibrary"));
 // NTI-88: token and cost usage of saved nexus runs.
 const HeldTurns = lazy(() => import("./HeldTurns"));
+// SHP-20: automations with limits.
+const AutomationsCard = lazy(() => import("./AutomationsCard"));
 const UsagePanel = lazy(() => import("./UsagePanel"));
 // A2A desktop entries: allow-listed outside agents (opt-in; core/src/a2a_bridge.rs).
 const OutsideAgents = lazy(() => import("./OutsideAgents"));
@@ -97,6 +99,9 @@ export default function DevelopAgents(props: DevPanelProps) {
     </Suspense>
     <Suspense fallback={null}>
       <HeldTurns />
+    </Suspense>
+    <Suspense fallback={<Skeleton lines={3} />}>
+      <AutomationsCard projectId={props.projectId} folder={props.board.projects.find((p) => p.id === props.projectId)?.workspaces[0] ?? ""} />
     </Suspense>
     <Suspense fallback={<Skeleton lines={3} />}>
       <UsagePanel />

@@ -33,6 +33,7 @@ nexus-develop [--nexus-data-dir=PATH] budget extend ID [--turns N] [--tokens N] 
 nexus-develop [--nexus-data-dir=PATH] budget pause|resume|close ID
 nexus-develop [--nexus-data-dir=PATH] events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
 nexus-develop [--nexus-data-dir=PATH] queue offer|list|run|land|withdraw ...
+nexus-develop [--nexus-data-dir=PATH] automation list|show|log|example|add|update|approve|run|run-due|pause|resume|rm|dismiss|nudge ...
 nexus-develop commands [--area board|coord|window|guards|program] [--json | --file]
 nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
 nexus-develop docs changes --base=REV [--write] [--json]
@@ -59,6 +60,7 @@ the board lives in your own data folder.
 | `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?, budgetTokens?}` and `coord_act {action, payload}`. New messages for the thread are appended to every tool result (no polling), except to answers with a budget. | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). A rule it suggests or a memory note it writes waits for you and is in no prompt until you accept it. Messages are shown with `trust` first; only `trust="person"` is the person. |
 | `--class=automation` (with `mcp --thread=ID`) | `agent`, `automation` | `agent` | This session queues for shared resources as automation, behind people and agents, whatever the model asks for. Use it for scheduled or unattended models (SHP-17). | Can only lower the class; `human` is refused. |
 | `actions` | – | – | Lists the action names. | – |
+| `automation …` | see [below](#automation-steps-with-limits-shp-20) | – | Approved automations with a token and a time limit. | Inside an agent's run only `list`, `show`, `log`, `example` and `nudge` work. |
 | `commands` | `--area A`, `--json`, `--file` | all areas, text | Every command with its arguments and where it is ([below](#commands-the-command-catalog-shp-22)). | Read-only; opens no store. |
 | `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
 | `channel list` | – | – | Lists allowed channels and their actions. | Read-only. |
@@ -205,6 +207,33 @@ nexus-develop queue run --repo . --check ck_0123456789abcdef --sandbox on && nex
 MCP (`mcp --thread=ID` only): `merge_queue {action: offer|list|withdraw, commit?, title?, target?, folder?, offerId?}`. The
 model sees and withdraws only its own offers and can offer only from repositories in the project's folders. It cannot run
 or land (NIST AC-6).
+
+## `automation`: steps with limits (SHP-20)
+
+Fixed steps (pull, check, agent) that run only as you approved them. Fields of the definition and rules:
+[features/automations.md](../features/automations.md).
+
+| Command | What it does |
+|---|---|
+| `list [--project ID] [--json]` | All automations with their state and plan. |
+| `show ID [--json]` | What it does, step by step, its open question and its SHA-256. |
+| `log ID [--json]` | The last 50 runs with steps, tokens and a redacted log. |
+| `example` | Prints a definition to start from. |
+| `add FILE`, `update ID FILE` | Saves a definition (64 KiB at most; `-` reads standard input). A changed text loses its approval. |
+| `approve ID` | Shows it and waits for a typed `yes`. Refused without a terminal. |
+| `run ID [--json]` | Starts an approved automation and waits for its end. |
+| `run-due` | Runs what the plan says is due. For cron, a systemd timer or Task Scheduler. |
+| `pause ID`, `resume ID` | Pause stops the plan and ends a run that is on its way. |
+| `rm ID`, `dismiss ID` | Removes it with its runs; dismisses its question. |
+| `nudge ID [TEXT]` | Leaves a question for the person. Starts nothing; also for agents. |
+
+Environment: `NEXUS_API_KEY`, the key of the agent steps' endpoint, never stored. Exit codes: 0 done, 1 refused or failed,
+2 usage, 3 the run ended but did not pass. The store is `develop/automations.json` in the data folder.
+
+```bash
+nexus-develop automation run au_0123456789abcdef --json | jq .result
+*/10 * * * * nexus-develop automation run-due      # a line for crontab
+```
 
 ## `commands`: the command catalog (SHP-22)
 

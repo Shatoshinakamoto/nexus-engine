@@ -1,3 +1,13 @@
+## 2026-12-26 - Automations with a token and a time limit (SHP-20)
+
+### Added
+- `nexus-develop automation ...` and Develop › Agents & swarm › Automations ([page](features/automations.md)): a list of
+  steps in JSON: pull the project, run an approved check, start an agent with a prompt. Both limits are required, each run
+  has a budget of its own, and only the text you approved runs. The last 50 runs are kept with a redacted log.
+- A plan (`every`) with `automation run-due` from a timer. A missed run is not made up for; you are asked once.
+- `automation nudge ID` lets an agent or a script ask you for a run. It never starts one.
+- The event file has a store `automation`; `events list --store automation` shows its changes.
+
 ## 2026-12-26 - One command catalog for Develop (SHP-22)
 
 ### Added

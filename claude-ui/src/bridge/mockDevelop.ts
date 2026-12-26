@@ -8,6 +8,7 @@
  * Dependencies: bridge/develop-types.
  */
 
+import { mockAutomation } from "./mockAutomations";
 import { normalizeRepo } from "../lib/develop";
 import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, HeldTurn, MergeQueue, NoteFormat, QueueOffer, RoutingPolicy } from "./develop-types";
 
@@ -326,6 +327,9 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
     }
   }
+  // SHP-20: automations (mockAutomations.ts).
+  const automation = mockAutomation(action, p, model);
+  if (automation) return automation;
   // SHP-11: one held run and one held thread turn to look at in the browser preview; each can be decided once.
   if (action === "turnsHeld" || action === "turnsDrop" || action === "turnsResend") {
     if (model) return fail("Only the person can do that.");

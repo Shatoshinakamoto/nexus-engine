@@ -58,7 +58,7 @@ pub const MAX_WAIT_SECS: u64 = 24 * 3_600;
 /// Longest wait of one MCP or window call (clients give up on calls that take a minute).
 pub const MAX_TOOL_WAIT_SECS: u64 = 50;
 /// The stores events come from.
-pub const STORES: [&str; 3] = ["board", "coord", "queue"];
+pub const STORES: [&str; 4] = ["board", "coord", "queue", "automation"];
 /// How long an append may wait for the lock before it gives up and leaves the lost mark.
 const APPEND_LOCK_WAIT: Duration = Duration::from_millis(500);
 /// How often a waiting reader looks at the file's size and time (one local `stat`).
@@ -534,7 +534,7 @@ fn parse_header(line: &[u8]) -> Option<String> {
 }
 
 /// Text of `nexus-develop events --help` and of a usage error.
-pub const USAGE: &str = "usage:\n  nexus-develop events list [--after CURSOR] [--project ID] [--thread ID] [--store board|coord|queue] [--kinds a,b] [--limit N] [--json]\n  nexus-develop events wait [the same options] [--timeout SECONDS]\n\nexit codes: 0 something new (list: read), 3 nothing new before the timeout, 4 the cursor is from an older event file (read the stores once, then go on from the new cursor), 1 failed, 2 usage\n";
+pub const USAGE: &str = "usage:\n  nexus-develop events list [--after CURSOR] [--project ID] [--thread ID] [--store board|coord|queue|automation] [--kinds a,b] [--limit N] [--json]\n  nexus-develop events wait [the same options] [--timeout SECONDS]\n\nexit codes: 0 something new (list: read), 3 nothing new before the timeout, 4 the cursor is from an older event file (read the stores once, then go on from the new cursor), 1 failed, 2 usage\n";
 
 /// Default wait of `events wait` in seconds.
 pub const DEFAULT_WAIT_SECS: u64 = 60;

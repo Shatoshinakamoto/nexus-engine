@@ -107,7 +107,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.6 Programmable and inspectable
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-20 | B | E, T | **Capped automations.** Declarative steps (pull, run check, start agent with prompt) with required token and time caps, approval bound to the SHA-256 of the script revision (same idea as Develop checks), last 50 run records, secret-filtered logs. Start declarative (TOML/JSON, no interpreter); an embedded sandboxed language only if declarative proves too small (owner decision) | [ ] |
+| SHP-20 | B | E, T | **Capped automations.** Declarative steps (pull, run check, start agent with prompt) with required token and time caps, approval bound to the SHA-256 of the script revision (same idea as Develop checks), last 50 run records, secret-filtered logs. Start declarative (TOML/JSON, no interpreter); an embedded sandboxed language only if declarative proves too small (owner decision) | [~] E built 2026-12-26 (`automations.rs`, `nexus-develop automation`, Automations card; JSON, a nudge or a missed run only asks); open: T, PC check SHP-PC-E20, a timer of the app itself |
 | SHP-21 | C | E | **Declarative UI mods.** A folder of JSON describing status items, side panels and palette commands, drawn in the app theme; no code runs; size caps. Same panel JSON as SHP-8 rails | [ ] |
 | SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [~] E built 2026-12-26 (`command_catalog.rs`, `nexus-develop commands`, MCP action lists, palette section Develop with forms); open: PC check SHP-PC-E22, the commands of `nexus` itself |
 | SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [ ] |
@@ -265,6 +265,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-22 built in nexus-engine (`claude-rust/core/src/command_catalog.rs`): one table feeds the help text, the
   MCP action lists and the command palette; tests fail when one of them misses an action without a reason. Page:
   [command catalog](../features/command-catalog.md).
+* 2026-12-26: SHP-20 engine half built (`claude-rust/core/src/automations.rs`): JSON definitions with required limits, an
+  approval of the SHA-256, one budget for each run, queue class automation; a nudge and a missed run (FQK-32) only ask.
+  Page: [automations](../features/automations.md).
 
 ## 7. PC checks
 
@@ -349,3 +352,7 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   check that never ends (its child programs must be gone too); a second run at the same time (refused).
 * SHP-PC-E22: command palette on Windows (nexus-engine, SHP-22). Not run yet. Ctrl+K, type "goal", fill in the form with a
   project and a title, Run: the item is in Develop > Plan. Then "Run a check": Develop > Checks opens.
+* SHP-PC-E20: automations on Windows (nexus-engine, SHP-20). Not run yet. In a clone with `core.autocrlf=true`: add a
+  definition with pull and a check, approve it in the window (the dialog lists each step), Run now, close the window: the
+  run ends and its log shows. Then `nexus-develop automation approve` in a terminal and in a pipe (refused), and
+  `run-due` from Task Scheduler. Unknown there: replacing `automations.json` while the window reads it.

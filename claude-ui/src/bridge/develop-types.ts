@@ -242,11 +242,58 @@ export type DevelopAction =
   | "mergeQueueRun"
   | "mergeQueueLand"
   | "mergeQueueWithdraw"
+  // SHP-20: approved automations with limits (claude-rust core/src/automations_bridge.rs); person only.
+  | "automationList"
+  | "automationSave"
+  | "automationApprove"
+  | "automationRun"
+  | "automationPause"
+  | "automationRemove"
+  | "automationDismiss"
   // FQK-42: share a project as a folder (claude-rust core/src/handoff.rs); only the person, never a model.
   | "handoffPreview"
   | "handoffExport"
   | "handoffOpen"
   | "handoffApply";
+
+/** SHP-20: one run of an automation. Notes and the log are untrusted text. */
+export interface AutomationRun {
+  id: string;
+  trigger: "person" | "plan";
+  sha256: string;
+  /** Seconds since 1970; `ended` is 0 while it runs. */
+  at: number;
+  ended: number;
+  result: "running" | "passed" | "failed" | "capped" | "stopped" | "broken-off";
+  steps: { kind: string; ok: boolean; note: string }[];
+  tokens: number;
+  session: string | null;
+  log: string;
+}
+
+/** SHP-20: one automation (claude-rust core/src/automations.rs `view`); runs are newest first. */
+export interface Automation {
+  id: string;
+  definition: {
+    version: number;
+    name: string;
+    project: string;
+    folder: string;
+    steps: Record<string, unknown>[];
+    caps: { tokens: number; seconds: number };
+    every?: string;
+    resource?: string;
+  };
+  paused: boolean;
+  nextAt: number;
+  question: { kind: string; key: number; note: string } | null;
+  runs: AutomationRun[];
+  /** The revision that an approval is for. */
+  sha256: string;
+  isApproved: boolean;
+  /** What it will do, one line each. */
+  words: string[];
+}
 
 /** SHP-11: one turn that was on its way when its program died (turnsHeld). */
 export interface HeldTurn {
@@ -298,7 +345,7 @@ export interface RailView {
 /** One change in a Develop store (claude-rust core/src/event_log.rs). */
 export interface DevEvent {
   seq: number;
-  store: "board" | "coord" | "queue";
+  store: "board" | "coord" | "queue" | "automation";
   action: string;
   project: string;
   who: string;

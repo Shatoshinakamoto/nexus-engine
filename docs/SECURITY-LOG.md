@@ -1,3 +1,13 @@
+## 2026-12-26 — Automations run only as approved, within required limits (SHP-20)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-862, CWE-367, CWE-345, CWE-770, CWE-94, CWE-532, CWE-362; NIST SP 800-53 AC-3, AC-6, CM-5, SC-7; OWASP LLM06, LLM10
+- **Severity:** not scored; no weakness was fixed.
+- **Affected:** `claude-rust/core/src/{automations.rs,automations_cli.rs,automations_bridge.rs,event_log.rs}`, `claude-ui/src/components/develop/AutomationsCard.tsx`
+- **What changed:** a person can plan pull, check and agent steps. The approval is the SHA-256 of the definition, asked in a terminal or a native dialog. Every run has its own budget and a clock. Agents and scripts can only leave a question.
+- **Why it is secure now:** there is no interpreter, so the text that is approved is all that can happen. The hash is compared again under the store's lock when a run starts, a check needs its own approval, and nobody answers yes for the person (AC-3, CM-5).
+- **Residual risk:** an approved check is a program without a sandbox. The refusal for agents rests on environment variables that a program started without a sandbox could remove; approving still needs a terminal. Another program of the same user can edit the store file.
+- **Verification:** @RUN@. Windows: not run yet.
+
 ## 2026-12-26 — One table of commands, compared with the rights of the stores (SHP-22)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-749, CWE-915, CWE-79, CWE-20; NIST SP 800-53 AC-3, AC-6

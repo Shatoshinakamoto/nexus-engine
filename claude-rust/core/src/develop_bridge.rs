@@ -186,6 +186,9 @@ impl Bridge {
             }
             // SHP-8: the Test rail panel; SHP-11: turns held after a crash. Person only (rule inside develop_terminal).
             "railGet" | "turnsHeld" | "turnsDrop" | "turnsResend" => self.develop_terminal(&action, actor, &payload).await,
+            // SHP-20: automations; never a model's (rule inside develop_automation).
+            "automationList" | "automationSave" | "automationApprove" | "automationRun" | "automationPause" | "automationRemove"
+            | "automationDismiss" => self.develop_automation(&action, actor, &payload).await,
             // SHP-13, SHP-24: live refresh and the merge queue; never a model's (rule inside develop_queue).
             "eventsWait" | "mergeQueueList" | "mergeQueueRun" | "mergeQueueLand" | "mergeQueueWithdraw" => {
                 self.develop_queue(&action, actor, &payload).await
