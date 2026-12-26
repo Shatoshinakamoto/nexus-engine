@@ -471,6 +471,22 @@ fn main() {
         "host" => cmd_host(&a), // NBS-43/44: per-hardware host cards, minimum-score peer filter (host.rs)
         "evidence" => cmd_evidence(&a), // NBS-48: one line per verified result for records kept elsewhere
         "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
+        "api-check" => {
+            // NBS-40: checks a saved `nexus-bench-api-v1` answer of a gateway, offline.
+            let f = a.pos.first().cloned().unwrap_or_else(|| usage());
+            let mut bytes = Vec::new();
+            // SECURITY: a plain file only, and no more than the cap is read (CWE-59, CWE-400).
+            std::io::Read::read_to_end(
+                &mut std::io::Read::take(
+                    open_plain(Path::new(&f)),
+                    nexus_bench::api::MAX_BYTES as u64 + 1,
+                ),
+                &mut bytes,
+            )
+            .unwrap_or_else(|_| fail("unreadable"));
+            let c = nexus_bench::api::check(&bytes).unwrap_or_else(|e| fail(e));
+            print_json(&serde_json::json!(c));
+        }
         "connectome" => cmd_connectome(&a),
         "router-compare" => cmd_router_compare(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)

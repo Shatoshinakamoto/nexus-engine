@@ -63,6 +63,7 @@ usage:
   nexus-bench host export-check FILE
   nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
   nexus-bench evidence-check FILE
+  nexus-bench api-check FILE
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
@@ -545,6 +546,26 @@ nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json
   --candidate-family llama3 --key-dir ~/.config/nexus/bench --out item-1.reveal.json
 nexus-bench judge calibrate cal/ --gold cal/gold.jsonl
 ```
+
+## `api-check`: a saved developer answer
+
+`nexus-bench api-check FILE` (plan row NBS-40) checks a saved `nexus-bench-api-v1` answer of a gateway (the developer API
+for Hugging Face models of nexus-p2p-network, `docs/files/nexus-bench-api-v1.md` there) without the network:
+
+- the model's content id follows from the repo, commit and file digests in the answer;
+- the shard count fits the results, and every result is of the asked benchmark;
+- the job score, when there is one, is the mean over all items of all shards (within one millionth of rounding).
+
+```bash
+curl -s -H "Authorization: Bearer $KEY" https://gw.example/v1/bench/hf/bj_0f3c... > answer.json
+nexus-bench api-check answer.json
+```
+
+It prints `{model_cid, suite, model_checked, shards_finished, shards_total, value_micro}`; `model_checked` is false when the
+answer carries no file list. A refusal exits 1 with `bad_json`, `wrong_format`, `bad_field`, `model_mismatch`,
+`shard_mismatch`, `score_mismatch` or `too_large` (over 4 MiB). It takes no options.
+
+It does not check signatures: download each `record_url` and run `nexus-bench verify` on it for that.
 
 ## `sheet`: results that anyone can recalculate
 

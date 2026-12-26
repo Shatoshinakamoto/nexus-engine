@@ -21,6 +21,10 @@
 - `nexus-bench queue tally` counted a re-run made with other settings, or with another seed and so other questions, as a
   vote against an honest result. Such a run is no vote now ([security log](SECURITY-LOG.md)).
 
+## 2026-12-26 — `nexus-bench api-check` reads the developer benchmark answer (NBS-40)
+- New: `nexus-bench api-check FILE` checks a saved `nexus-bench-api-v1` answer of a gateway offline: model id, shard
+  count and job score. It does not check signatures.
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added

@@ -71,6 +71,7 @@ pub const USAGE: &str = "usage:
   nexus-bench host export-check FILE
   nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
   nexus-bench evidence-check FILE
+  nexus-bench api-check FILE
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
@@ -449,6 +450,7 @@ pub const COMMANDS: &[Command] = &[
     row("host export-check", 1, 1, &[]),
     row("evidence", 1, MANY, &["--model-file", "--require-pq"]),
     row("evidence-check", 1, 1, &[]),
+    row("api-check", 1, 1, &[]),
     row("connectome", 0, 0, &["--neurons", "--ticks"]),
     row("router-compare", 0, 0, &["--repetitions", "--seed"]),
 ];

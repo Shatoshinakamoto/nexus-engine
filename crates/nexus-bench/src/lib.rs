@@ -14,6 +14,7 @@
 //! NEXUS network benchmark scoring: registry, signed records and the Universal Score.
 
 pub mod aliases;
+pub mod api;
 pub mod cli;
 pub mod connectome_jepa;
 pub mod csv;
