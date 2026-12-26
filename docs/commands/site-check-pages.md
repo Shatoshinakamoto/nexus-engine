@@ -51,16 +51,10 @@ There are no short forms and no dangerous options. Environment variables read: n
 It cannot tell whether a sentence is true. It finds names that do not exist; a person or a second reader still has to
 compare the text with the code.
 
-## The list of old pages
-
-`PENDING` in `lib/page-checks.mjs` names the pages that were written before these rules. `check.mjs` leaves them out;
-`check-pages.mjs` reports them. Take a page off the list when you rewrite it. A new page never goes on the list, and a
-test fails when a page outside the list has a problem or when the list names a page that does not exist.
-
 ## Examples
 
 ```sh
-# Basic: all pages, the old ones included
+# Basic: all pages
 node site/tools/check-pages.mjs
 
 # Common: the page you are writing

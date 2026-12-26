@@ -55,8 +55,8 @@ this site promises in `site/tools/ecosystem.json` exist, links to another NEXUS 
 promises, no link goes to a repository of the project account outside the public allow-list, and no page or data file
 names a private repository ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
 
-Since 2026-12-22 it also runs the rules of `check-pages.mjs` (kind `pages`) for every hand-written page that is not on
-the list of old pages.
+Since 2026-12-22 it also runs the rules of `check-pages.mjs` (kind `pages`), since 2026-12-26 for every
+hand-written page: the list of older pages that it left out is empty and removed.
 
 Since 2026-12-22 `check.mjs` also fails on a diagram that could not be drawn (kind `diagram`). When the build cannot
 draw a Mermaid block it leaves `site/diagrams/<hash>.failed`, and the page shows the block's source text instead of

@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PENDING, checkPages, handWritten, readKnown, textProblems } from './lib/page-checks.mjs';
+import { checkPages, handWritten, readKnown, textProblems } from './lib/page-checks.mjs';
 import { optionNames, rustOptions, rustPrograms } from './lib/rustflags.mjs';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,9 +107,7 @@ test('a very long hostile page is answered at once', () => {
   assert.ok(Date.now() - t < 6000);
 });
 
-test('the list of pages still to be rewritten holds only real pages, and no clean one', () => {
-  const files = new Set(handWritten(SITE).map((p) => p.file));
-  for (const f of PENDING) assert.ok(files.has(f), `${f} is not a page`);
-  const bad = new Set(checkPages({ siteDir: SITE }).problems.map((p) => p.file));
-  for (const f of bad) assert.ok(PENDING.has(f), `${f} has problems and is not on the list`);
+test('every page of the site follows the rules', () => {
+  assert.ok(handWritten(SITE).length > 80); // an empty folder would pass without being looked at
+  assert.deepEqual(checkPages({ siteDir: SITE }).problems, []);
 });

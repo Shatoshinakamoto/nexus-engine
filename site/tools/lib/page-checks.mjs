@@ -33,20 +33,6 @@ const GENS = ['struct', 'enum', 'consts', 'routes', 'source', 'env', 'transcript
 /** Most words of one page. The four long ones are reference pages that are read in parts. */
 const MAX_WORDS = { 'learn/mathematical-foundations.page': 3000, 'learn/configuration-master-guide.page': 2600, 'learn/full-stack-architecture.page': 2200, 'learn/glossary.page': 2600, 'learn/credits.page': 4000 };
 
-/**
- * Pages written before these rules, still to be rewritten. The site check leaves them alone; a page that is rewritten
- * comes off the list, and a new page never goes on it. When the list is empty, remove it.
- */
-export const PENDING = new Set(Object.entries({
-  examples: `capture-tool chat-stream dbrt-and-composite-inspector fullstack-console hello inject-shell mid-prompt-inject
-    router-and-tuner runtime-inspector semantic-search stream-chat-python sweep`,
-  tutorials: `dbrt-and-embodied-databases direct-native-formats fact-vault-and-blind-form-filling first-chat
-    fullstack-web-dashboard mcp-airlock-and-sandbox mid-prompt-extensions-and-omnimodal mid-prompt-injection
-    model-workshop-lora-and-fusion peer-swarm-and-network-training quorums-cogentic-and-provenance
-    rubiks-and-sliced-runtime run-the-runtime sandboxed-conversion-and-desktop-parity semantic-search
-    speculative-decoding-and-batching streaming-chat sweep-long-documents web-page-hello`,
-}).flatMap(([section, ids]) => ids.split(/\s+/).map((id) => `${section}/${id}.page`)));
-
 /** Words that promise more than a test can show, and other wording the pages avoid. */
 const WORDING = [
   [/[—–]/, 'a long dash (use a comma, a full stop or brackets)'],

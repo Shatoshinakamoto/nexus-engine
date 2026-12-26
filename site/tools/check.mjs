@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { checkEcosystem } from './ecosystem.mjs';
 import { checkLabs, loadSpecs } from './labs.mjs';
 import { syncLabPages } from './lab-pages.mjs';
-import { PENDING, checkPages } from './lib/page-checks.mjs';
+import { checkPages } from './lib/page-checks.mjs';
 import { validateSpec } from '../assets/lab/studio-model.js';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -234,10 +234,10 @@ if (!args.has('--links-only')) {
 /* ---------------------------------------------------------------- 8. hand-written pages */
 
 // A guide, tutorial or example may only name programs, options, routes, scripts, variables and files that exist, and
-// needs a status and an honest box (see lib/page-checks.mjs). Pages on the PENDING list are older and not rewritten yet.
+// needs a status and an honest box (see lib/page-checks.mjs).
 // SECURITY: a page that promises what the code does not have fails the check (CWE-1104, NIST SP 800-53 SA-11).
 if (!args.has('--links-only')) {
-  for (const p of checkPages({ siteDir: SITE }).problems) if (!PENDING.has(p.file)) add('pages', `content/${p.file}`, p.msg);
+  for (const p of checkPages({ siteDir: SITE }).problems) add('pages', `content/${p.file}`, p.msg);
 }
 
 /* ---------------------------------------------------------------- 9. diagrams that were not drawn */
