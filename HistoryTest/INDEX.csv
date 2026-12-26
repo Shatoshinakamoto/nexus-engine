@@ -2815,7 +2815,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_185833Z_ci-rust-toolchain_4bbd624,2026-12-22T18:58:33Z,ci-rust-toolchain,4bbd624,main,cloud container,pass,833,0,12,"Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a"
 2026-12-22_190101Z_approval-desktop_1f3e627,2026-12-22T19:01:01Z,approval-desktop,1f3e627,,cloud container,pass,2082,0,38,"Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels"
 2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85,2026-12-22T19:04:06Z,runtime-nxdb49-heal-real-pc,0bc2a85,,user PC (Windows),pass,1,0,0,"PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on"
+2026-12-26_125633Z_site-workflows_e050d6d,2026-12-26T12:56:33Z,site-workflows,e050d6d,,cloud container,pass,17,0,0,The commands of the site guide 'Workflows and missions' against a real nexus-proxy
 2026-12-26_125713Z_lora-dp_d22ddcc,2026-12-26T12:57:13Z,lora-dp,d22ddcc,,cloud container,pass,1,0,0,Spread of the private-training test: 300 learning runs and 300 noise-only runs
+2026-12-26_130516Z_ci-replay_e4d55fb,2026-12-26T13:05:16Z,ci-replay,e4d55fb,557,cloud container,pass,353,0,4,"GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers"
+2026-12-26_130632Z_site_e4d55fb,2026-12-26T13:06:32Z,site,e4d55fb,557,cloud container,fail,61,0,0,"Documentation site: every page opened in a real browser, page checks, site tools"
+2026-12-26_131103Z_site_e4d55fb,2026-12-26T13:11:03Z,site,e4d55fb,557,cloud container,pass,,,,"Documentation site: the guides, the home page and the lists in a real browser"
 2026-12-26_134000Z_distil_fcc3447,2026-12-26T13:40:00Z,distil,fcc3447,,user PC (Windows),pass,74,0,0,LTS-PC-1: nexus-distil on the owner's Windows PC
 2026-12-26_134434Z_lora-service_b736f35,2026-12-26T13:44:34Z,lora-service,b736f35,,cloud container,pass,,,,LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model
 2026-12-26_135903Z_distil_b736f35,2026-12-26T13:59:03Z,distil,b736f35,,cloud container,pass,83,0,0,"nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider"

@@ -175,7 +175,11 @@ runs.
 | 2026-12-26 13:59:03 | distil | `b736f35` | pass | [nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider](runs/2026-12-26_135903Z_distil_b736f35/RUN.md) |
 | 2026-12-26 13:44:34 | lora-service | `b736f35` | pass | [LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model](runs/2026-12-26_134434Z_lora-service_b736f35/RUN.md) |
 | 2026-12-26 13:40:00 | distil | `fcc3447` | pass | [LTS-PC-1: nexus-distil on the owner's Windows PC](runs/2026-12-26_134000Z_distil_fcc3447/RUN.md) |
+| 2026-12-26 13:11:03 | site | `e4d55fb` | pass | [Documentation site: the guides, the home page and the lists in a real browser](runs/2026-12-26_131103Z_site_e4d55fb/RUN.md) |
+| 2026-12-26 13:06:32 | site | `e4d55fb` | fail | [Documentation site: every page opened in a real browser, page checks, site tools](runs/2026-12-26_130632Z_site_e4d55fb/RUN.md) |
+| 2026-12-26 13:05:16 | ci-replay | `e4d55fb` | pass | [GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers](runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md) |
 | 2026-12-26 12:57:13 | lora-dp | `d22ddcc` | pass | [Spread of the private-training test: 300 learning runs and 300 noise-only runs](runs/2026-12-26_125713Z_lora-dp_d22ddcc/RUN.md) |
+| 2026-12-26 12:56:33 | site-workflows | `e050d6d` | pass | [The commands of the site guide 'Workflows and missions' against a real nexus-proxy](runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md) |
 | 2026-12-22 19:04:06 | runtime-nxdb49-heal-real-pc | `0bc2a85` | pass | [PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on](runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) |
 | 2026-12-22 19:01:01 | approval-desktop | `1f3e627` | pass | [Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels](runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) |
 | 2026-12-22 18:58:33 | ci-rust-toolchain | `4bbd624` | pass | [Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a](runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md) |

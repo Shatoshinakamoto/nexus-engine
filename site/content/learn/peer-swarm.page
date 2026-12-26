@@ -1,45 +1,145 @@
 ---
 title: The peer swarm
-description: How NEXUS nodes find each other after consent, share verified model slices rarest first, and refuse bad peers - and what stays off by default.
+description: How NEXUS computers find each other, share checked pieces of model files, and can split one model between them. What is off, how to switch it on, what others see, and where it was tried.
 group: The peer network
 order: 10
+status: partial
+status_note: Finding peers and sharing pieces ran in tests on one computer at a time, on Linux and Windows. Splitting a model was tried on Linux only. There is no public meeting server yet, so by itself it works in your local network only.
+lab: peer-swarm
+tutorial: peer-swarm-and-network-training
+ref: docs/features/peer-swarm.md, docs/configuration/swarm-json.md, docs/commands/swarm.md, docs/features/swarm-grants.md, docs/files/nexus-stun-servers.md, docs/commands/nexus-stuns.md
 ---
 # The peer swarm
 
 :::plain In plain English
-If other people near you, or on the internet, already have the model you want, NEXUS can download pieces of it from
-several of them at once, like a torrent, and check every piece against a fingerprint. It is off until you switch it
-on and accept the consent text, and one kill switch stops it.
+Model files are huge. If a neighbour already has the one you want, your computer can fetch it from there, piece by
+piece, and from several neighbours at once. Every piece has a fingerprint, so a wrong or altered piece is noticed and
+thrown away. A group of computers that share the same model is called a **swarm**. All of this is off until you read a
+short consent text and say yes, and one switch stops everything.
 :::
 
-Animated, step by step: [Visual Lab: peer swarm](../lab/peer-swarm.html).
+## What you can do with it
 
-## Status on a fresh runtime
+- Download a model from other NEXUS computers, and offer yours to them.
+- Run one model split between computers: yours does the first layers, another one does the rest.
+- Exchange [training updates](network-training.html).
+
+## What is on and what is off
+
+On a new installation the swarm sends nothing and listens to nothing.
+
+| Part | State | How to switch it on |
+|---|---|---|
+| The swarm | Off | Desktop: **Swarm & Graph**, card **Peer swarm**. By hand: `nexus-runtime swarm enable --accept` |
+| Finding computers in your home network | On as soon as the swarm is on | Off with the switch **Find computers on this network**, or `nexus-runtime swarm set lan_listen off` |
+| Offering your model files | On as soon as the swarm is on | Off with the switch **Share model slices I have**, or `nexus-runtime swarm set seed off` |
+| Computing for others | Off | **Help peers answer prompts**, or `nexus-runtime swarm set inference on`. At first only for peers on your trusted list |
+| Computing training work for others | Off | **Help peers train**. No button or command starts such a split training yet, only tests do |
+| Meeting peers outside your home | Off | Enter the key and address of a meeting server in the file `swarm.json`, see below |
+| Sharing training updates, speed profiles or a public diagnostics summary | Off | One switch each on the same card |
+| Sharing community packages (also over public IPFS gateways) or benchmark results | Off | One switch each. Newer than the public download |
+| Signed permits from a P2P-AI gateway, a separate program that assigns split runs | Off | `nexus-runtime swarm grants on`, then `swarm grants add` with the key of the gateway. Newer than the download: `swarm grants pq-on` refuses permits without a second signature that is meant to withstand quantum computers |
+
+:::warn What others see after you say yes
+- The address servers and every peer you connect to see your public internet address.
+- By default the runtime offers **every** `.gguf` file that lies directly in your models folder. Others do not see the
+  file names, but they can recognise a model they also have.
+- If a model is split, the other computers get the numbers that run through its layers. Your text can be guessed from
+  those numbers. The runtime takes any peer it knows that offers this model. Your list of trusted peers only limits who
+  may use **your** computer. So split a model only in a network where you would show the text to everybody.
+:::
+
+## How it works, step by step
+
+```mermaid alt="A computer finds peers in the local network or at a meeting server, asks for the list of pieces, fetches pieces from several peers, checks each one and then saves the file"
+flowchart LR
+  A["Find peers"] --> B["Connect, both sides prove their key"]
+  B --> C["Get the list of pieces"]
+  C --> D["Fetch pieces from up to 8 peers"]
+  D --> E["Check each fingerprint"]
+  E --> F["Check the whole file, then save it"]
+```
+
+1. **Learn the own address.** A home router hides your computer. So at the start the runtime asks a public address
+   server (STUN) how it looks from outside. The list holds servers of Cloudflare and Google.
+2. **Find peers.** In your home network the computers send a short signed note every 30 seconds. For peers elsewhere
+   you enter a **rendezvous**, a meeting server that knows who is in which swarm.
+3. **Connect.** Your computer calls the other one directly. A home router often blocks such a call. Then a **relay** can
+   pass the data on. It sees who talks and how much, but only encrypted content.
+4. **Get the list.** You type the **swarm id**, 64 characters that you got from the person who has the model. That
+   person finds it on the card, under **Swarms this computer is in**. The list of pieces is accepted only if it matches
+   the id.
+5. **Fetch.** Pieces are up to 64 MiB. The rarest one goes first, so that it is saved before its last owner leaves. If a
+   download stops, start the same one again and it goes on where it was.
+6. **Check and save.** Every piece and then every whole file is compared with its SHA-256 fingerprint. An existing file
+   is never overwritten.
+
+:::secure How it is kept safe
+- Connections use TLS 1.3. Each computer has its own key, and both sides must prove theirs.
+- A peer that sends a wrong piece is dropped from that download. After three such strikes it is refused until the swarm
+  restarts.
+- Uploads are limited to 20,000 kilobits per second, and downloads to 50 GiB until the swarm restarts. Both are settings.
+- File names never come from the network. You type them.
+- Trusted peers, server lists and limits cannot be changed over HTTP, only with the command or in the file.
+- **Kill switch** in the desktop, or `POST /v1/nexus/swarm/kill`, stops the running swarm at once.
+:::
+
+## What was tested
+
+- **Three nodes in one test network.** In the [cloud](repo:HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md) the
+  second node fetched from the first. After the first had left, the third fetched from the second.
+- **A real model.** A file of 639 million bytes was fetched directly in 264 seconds and through a relay in 279 seconds.
+  Both copies were [identical to the original](repo:HistoryTest/runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md). The
+  speed, about 2.3 MiB per second, is the upload limit of one sender.
+- **Two routers on one Windows PC.** A Windows program and a Linux container
+  [could not connect directly](repo:HistoryTest/runs/2026-12-07_032800Z_swarm_01aac3c/RUN.md). A relay
+  delivered the whole file in 316 seconds.
+- **A split model.** Two runtimes on one cloud computer shared Qwen3 0.6B. The answers were
+  [the same as from one runtime](repo:HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) at temperature 0.
+- **The desktop card.** Consent, switching on and the kill switch
+  [worked on Windows](repo:HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439/RUN.md), with no other peer around.
+
+:::honest What does not work yet
+- **There is no public NEXUS meeting server or relay.** Both lists are empty. Outside your local network somebody must
+  run `nexus-stuns` on a computer with a public internet address. That program is not in the download. You build it from source.
+- **Two separate computers have no archived test yet.** Every test above used one machine.
+- **Only GGUF files are shared.** Code that lists the pieces of `.nxm` and `.safetensors` files exists, but no program
+  uses it yet. You cannot search for models by name.
+- **Splitting is slower than one computer** when the model fits there, because each word needs a trip over the network.
+  You and each helper must have the same model file and offer it (**Share model slices I have**). An answer has at most
+  256 tokens (pieces of words), and tools do not work.
+- **Nothing checks the results of a helper.**
+- **With "Every signed-in peer" anyone who runs NEXUS and reaches you can use your computer** for that work.
+- **The card Launch sliced swarm** on the same page only calculates a plan.
+:::
+
+## Try it
+
+Read the consent text and look at the state. This sends nothing:
+
+```bash
+nexus-runtime swarm consent
+nexus-runtime swarm status
+```
+
+Switch it on for your home network, without offering your files, and start the runtime:
+
+```bash
+nexus-runtime swarm set seed off
+nexus-runtime swarm enable --accept
+nexus-runtime serve --models-dir /path/to/models
+```
+
+`nexus-runtime swarm disable` turns the swarm off again. A runtime that is running follows within a minute. With `NEXUS_SWARM_NETWORK=0` it stays off, whatever the settings
+say. A fresh runtime answers like this:
 
 ```gen transcript id=swarm-status
 ```
 
-`state: "off"`, no node id, no peers: nothing is exposed until you opt in.
-
-## The steps
-
-| Step | In short |
-|---|---|
-| Consent | Every switch in `swarm.json` stays off until you accept the current consent text; a kill switch overrides all |
-| Public address | Two NEXUS STUN servers tell the node its public address (RFC 8489), from the same UDP socket the swarm uses |
-| LAN discovery | Ed25519-signed adverts on the local network, with an expiry and a sequence number against replay |
-| Rendezvous | A rendezvous server whose key is pinned looks up peers for a swarm id; nodes register only themselves |
-| Sessions | QUIC with TLS 1.3 and raw public keys (RFC 7250): the key from the signed advert is pinned, no certificate authority |
-| Manifest | Byte ranges plus SHA-256 per slice; accepted only if it hashes to the swarm id you asked for |
-| Slices | Rarest first, 1 MiB chunks; each slice is hashed before it is kept; 3 bad slices ban a peer |
-| Publish | Whole-file SHA-256, then the file appears under its final name; nothing is overwritten |
-
-The full table with every limit is on the [Visual Lab page](../lab/peer-swarm.html#the-steps-and-what-protects-each-one).
-
-:::math Why rarest first
-If slice $j$ is held by $c_j$ peers, fetching the slice with the smallest $c_j$ first maximises how long every slice
-stays available if peers leave. With random order, the chance that some slice is lost when a peer leaves grows with
-the number of slices that only that peer has.
+:::code Where it lives
+- Everything together: [manager.rs](repo:crates/nexus-swarm/src/manager.rs), started by [swarm_node.rs](repo:crates/nexus-runtime/src/swarm_node.rs)
+- Finding peers: [discovery.rs](repo:crates/nexus-swarm/src/discovery.rs), pieces: [exchange.rs](repo:crates/nexus-swarm/src/exchange.rs), relay: [relay.rs](repo:crates/nexus-swarm/src/relay.rs)
+- Split models: [swarm_stage.rs](repo:crates/nexus-runtime/src/swarm_stage.rs), settings: [settings.rs](repo:crates/nexus-swarm/src/settings.rs)
 :::
 
-Configuration: [swarm settings](../reference/configuration/swarm-json.html) · command: [`nexus-runtime swarm`](../reference/commands/swarm.html).
+The [lab](../lab/peer-swarm.html) shows each step. All settings: [swarm.json](../reference/configuration/swarm-json.html).
