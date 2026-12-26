@@ -1,19 +1,11 @@
 ---
-title: Embodied Intelligence Databases
-description: Interactive 3D & Structural visualizer for nexus-embodb: Screen Atlas (dHash + Dijkstra routes), Task Ledger (leases + hash chain), Code Graph (SHA-256 symbol replace), Blind Fact Vault, and Part-2 cognitive faculties.
+title: A step on loan: how two AI agents do not do the same work
+description: Long work is kept as a list of steps in a small database. An AI agent that takes a step gets it for a limited time. This is called a lease. If the agent stops without a word, the step goes back on the list when the time is over.
 group: Database architectures
 order: 26
 scene: embodied-databases
-status: implemented
-status_note: Core faculties (EMB-1..17) and built Part-2 faculties (EMB-18..34) expose read-only MCP and CLI surfaces by default, gating writes behind explicit owner flags.
-ref: docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md, docs/features/embodied-databases.md
-lab: experience-memory, sqlite-nx-cognitive-workspace
 ---
-# Embodied Intelligence Databases
+# A step on loan: how two AI agents do not do the same work
 
-```lab embodied-databases
+```gen lab-spec embodied-databases
 ```
-
-:::plain In plain English
-Instead of stuffing entire screenshots and raw source files into the prompt window every turn, `nexus-embodb` gives an agent dedicated faculty databases connected by one timeline + SHA-256 spine: a Screen Atlas of accessibility/dHash screen transitions, a lease-protected Task Ledger, a symbol-level Code Graph workspace with SHA-256 preconditions, a Blind AES-256-GCM Fact Vault whose values never enter the model context, and append-only undo sagas and proof receipts.
-:::

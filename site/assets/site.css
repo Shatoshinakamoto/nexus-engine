@@ -354,6 +354,8 @@ math { font-size: 1.08em; }
 .tab-bar button { font: 600 .84rem var(--font); padding: 7px 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: none; color: var(--muted); cursor: pointer; }
 .tab-bar button[aria-selected="true"] { color: var(--text); background: var(--code-bg); border-color: var(--border); }
 .tabs .code { border-top-left-radius: 0; margin-bottom: 0; }
+/* The buttons already show the title of each sample. Without scripts there are no buttons and the titles stay. */
+.tab-bar ~ .code .code-title { display: none; }
 
 /* ------------------------------------------------------------------ tutorials */
 .step { margin: 0 0 1.4em; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); }

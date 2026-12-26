@@ -8,7 +8,7 @@
  *     lines : {"done":false,"message":{"content":"<piece>"}}
  *     last  : {"done":true,"nexus_injections_applied":[<token index>, ...], ...}
  *   POST /v1/nexus/sessions/<id>/inject {"content":"...","as":"user_turn"|"text"}
- *     -> 200 when queued; 404 (same answer for unknown, malformed and finished ids) when the stream ended.
+ *     -> 202 when queued; 404 (same answer for unknown, malformed and finished ids) when the stream ended.
  *
  * Security controls
  *   - CWE-918: loopback-only engine address.
@@ -169,10 +169,10 @@ $('send').addEventListener('click', async () => {
 });
 
 
-// The runtime's CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).
-// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.
+// The runtime's CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other
+// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.
 const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
 if (!servedLocally) {
-  say($('connStatus'), 'This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/', 'bad');
+  say($('connStatus'), "This copy of the page is not served from your own computer, so the browser will not show it the runtime's answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/", 'bad');
 }
 else $('connect').click();
