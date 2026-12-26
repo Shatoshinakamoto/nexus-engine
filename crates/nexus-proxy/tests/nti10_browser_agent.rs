@@ -2194,6 +2194,49 @@ fn cli_refuses_bad_arguments_before_starting_a_browser() {
     let _ = std::fs::remove_dir_all(&open_dir);
 }
 
+/// NTI-134: `nexus-browse` reads the start site's pages before the first model call and lists them in its report;
+/// `--no-scout` turns that off.
+#[test]
+fn cli_reads_the_menus_first_unless_no_scout_is_given() {
+    let (port, posts) = site();
+    let run = |extra: &[&str]| -> (serde_json::Value, String) {
+        let (mport, prompts) = fake_model(vec!["{\"action\":\"done\",\"answer\":\"x\"}".into()]);
+        let start = url(port, "/");
+        let mut cmd = browse();
+        cmd.args([
+            "--task",
+            "Which volunteer is the driver?",
+            "--start",
+            &start,
+        ])
+        .args(["--allow", "shop.test", "--allow-http", "--private"])
+        .arg(format!("shop.test=127.0.0.1:{port}"))
+        .args(["--model", "fake-model", "--endpoint"])
+        .arg(format!("http://127.0.0.1:{mport}"))
+        .args(["--chromium", &chromium(), "--max-steps", "4", "--deny-all"])
+        .args(extra);
+        if unsafe { libc::geteuid() } == 0 {
+            // SECURITY-WARNING: root-run cloud container only. INSECURE — DEV ONLY.
+            cmd.arg("--insecure-no-sandbox");
+        }
+        let out = cmd.output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(0), "{err}");
+        let first = prompts.lock().unwrap()[0].clone();
+        (serde_json::from_slice(&out.stdout).unwrap(), first)
+    };
+    let (on, prompt) = run(&[]);
+    assert_eq!(on["scout_best"], "/community/volunteers");
+    let opened = on["scouted"].as_array().unwrap();
+    assert!(opened.contains(&serde_json::json!("/more")), "{opened:?}");
+    assert!(prompt.contains("Site map: NEXUS read"), "{prompt}");
+    let (off, prompt) = run(&["--no-scout"]);
+    assert_eq!(off["scouted"], serde_json::json!([]));
+    assert_eq!(off["scout_map"], false);
+    assert!(!prompt.contains("Site map"), "{prompt}");
+    assert!(posts.lock().unwrap().is_empty());
+}
+
 #[test]
 fn cli_runs_a_task_and_refuses_risky_actions_without_a_person() {
     let (port, posts) = site();
