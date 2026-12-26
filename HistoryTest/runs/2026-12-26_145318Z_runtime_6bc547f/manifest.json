@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "60dd4e30f9ab754dbfd42ba57e51382a1d217aa920b4339ef3727c59cdf10037",
+   "size": 1580
+  },
+  "command.txt": {
+   "sha256": "59ed64fa3acb5ed7aa4cf29f1cc26abc3dcf3f8acb2e3a4ae37ced4987336fe8",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "c99f8143095cef3532d2d87b84466b3d4a3be75810daf3f946ef246b51ec7430",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a49e1a87f9a612e9d1092e32e307ff62f726da2a3646fa1109e0eb8899a14dcd",
+   "size": 16578
+  },
+  "results/summary.txt": {
+   "sha256": "510dd5edb45da38d1533a333ebadb234973f4f1fe36cc35bec245328e1812e13",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aabfee4aae96da2ce62f352f276d8a6e0377f95f0e91d453e2d0744981b8dbbc",
+  "run_id": "2026-12-26_144923Z_runtime_1f7120b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6bc547fb333688fb00be297748a2c6d8286e9522",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:53:18Z",
+  "dirty": false,
+  "duration_s": 1014.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_145318Z_runtime_6bc547f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
