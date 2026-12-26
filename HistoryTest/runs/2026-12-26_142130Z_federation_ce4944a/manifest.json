@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44acd45295c503569508ec0ca970ea159dd740052efc27d977fb9032cfb5db86",
+   "size": 1932
+  },
+  "command.txt": {
+   "sha256": "c14b8561a98d4be6e7b890115e283c7bbf4d00cbc61f601f89794480ae81eac8",
+   "size": 160
+  },
+  "environment.md": {
+   "sha256": "4af81ba8e97b9f892dd7fe8c8468c012dc70522c632f32ba214b55d4f903a398",
+   "size": 129
+  },
+  "logs/fed-result.log": {
+   "sha256": "e80e3d801388aa48792a03e8d0b7e1a2db424941dc35ec85c3e124f559bc7bf5",
+   "size": 558
+  },
+  "results/summary.txt": {
+   "sha256": "be108df702a4e9a91c1d9b5d4622965f00df6b927d5735dfe60738c0a3a96c2e",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "federation",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T14:24:38Z",
+  "commit": "ce4944ad2db1ee85c3c3e978a3801be74ce0e370",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:21:30Z",
+  "dirty": false,
+  "duration_s": 14.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142130Z_federation_ce4944a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap audit thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Federated databases with real Postgres and MariaDB servers, after the longer start time",
+  "verdict": "pass",
+  "verdict_reason": "All eight tests passed with real servers."
+ },
+ "schema": 1
+}
