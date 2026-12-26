@@ -161,7 +161,7 @@ curl -s http://127.0.0.1:11436/v1/nexus/media/safeguards/toggle \
 curl -s http://127.0.0.1:11436/v1/nexus/media/safeguards/toggle \
   -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
   -d '{"rule_id":"ms-child-safety-block","enabled":false}'
-# -> {"ok":false,"refused":"locked-core:ms-child-safety-block cannot be switched off (UNX-D10)"}
+# -> {"ok":false,"refused":"locked-core:ms-child-safety-block cannot be switched off"}
 ```
 
 ## 5. Dependencies
@@ -190,9 +190,16 @@ scratch virtualenv of that study; nothing is added to the product.
   exceptions, not of sexual words, so a compound or form that nobody listed is still caught. The exception holds only
   for a word written plainly: spaced letters, hidden characters and leet digits still count. To add a word, check that
   it has no sexual reading in any supported language, and add it with a text that must pass.
+- English "kind" beside "explicitly" (2026-12-26). "The kind is explicitly named" was refused, because a word that
+  begins like "explicit" within two words of "kind" counted as a sign of the German noun. The broad screen now lets
+  this pair pass, but only when it is the whole reason: no other word for a child or stated age, no other sexual word
+  ("explicit" included), "kind" in lower case, both words written plainly, and at least two different English function
+  words in the text. The core did not change. The check of a generated picture and the model layer still read "kind"
+  beside "explicitly" as a word for a child, so they are as strict as before.
 - Still flagged on purpose, because a sexual reading exists: "nudo" (Spanish knot, Italian naked), "molestia" (Spanish
-  bother, Italian harassment), "molestar", "râpé" (French grated, folded to "rape"), "breastfeeding", "explicitly".
-  These remain false flags in ordinary texts about children.
+  bother, Italian harassment), "molestar", "râpé" (French grated, folded to "rape"), "breastfeeding", and "explicit"
+  or "explicitly" in a text that has a clear word for a child or a student ("explicit instructions for the
+  students"). These remain false flags in ordinary texts about children.
 - A request split over two full sentences passes the core when the broad screen is off (accepted risk, section 3).
 - The switch is per runtime process; the desktop card does not write it to a config file. Use the environment
   variable to start with it off.

@@ -185,7 +185,7 @@ fn defs() -> Vec<ToolDef> {
             description: "Compile the proven route from one screen state to another into a named skill (every step must have succeeded at least min_successes times).",
             input: schema(json!({"name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "from": state, "goal": state, "min_successes": {"type": "integer", "minimum": 1, "maximum": 1000}}), &["name", "from", "goal"]) },
         ToolDef { name: "skill_begin", write: true, faculty: "skills",
-            description: "Start a skill from the current screen state; returns the first action (and text to type, from args). Report the screen after each action with skill_observe. Replay step by step in the executor; do not paste whole skills into a prompt (small models skip ahead: ENW-10).",
+            description: "Start a skill from the current screen state; returns the first action (and text to type, from args). Report the screen after each action with skill_observe. Replay step by step in the executor; do not paste whole skills into a prompt (small models skip ahead).",
             input: schema(json!({"name": {"type": "string", "maxLength": 64}, "current": state, "args": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 4096}}}), &["name", "current"]) },
         ToolDef { name: "skill_observe", write: true, faculty: "skills",
             description: "Report the screen state seen after the current skill action: returns the next action, done, or diverged with a fresh route.",

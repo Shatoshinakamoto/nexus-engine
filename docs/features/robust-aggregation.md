@@ -51,7 +51,10 @@ flowchart TB
    nothing (`against_trusted_direction`).
 7. **Combination:**
    - `trimmed-mean` (default): per coordinate, drop the lowest and highest `trim` fraction (by count) and take the
-     weighted mean of the rest.
+     weighted mean of the rest. The number dropped from each side is `updates × trim`, rounded down, **but at least one**
+     when `trim` is above 0. With the default 0.2 that is one per side for 3 to 9 updates and two for 10 to 14. With 3
+     updates only the middle value is left, which is the median. `--trim 0` drops nothing: that is a plain mean of the
+     clipped updates.
    - `median`: weighted median per coordinate.
    - `multi-krum`: assume up to `f` bad updates, score each by the squared distance to its `n - f - 2` nearest
      neighbours, average the `n - f` best; the rest are `krum_outlier`. Needs at least `2f + 3` updates.
@@ -62,10 +65,17 @@ flowchart TB
    model's ~170 small targets already pass it with three updates)**, and every update holds it as LoRA factors (always
    true for `update aggregate` and the desktop's aggregate job), the target is never expanded. Norms, distances and trust cosines come from r×r Gram products of the factors; the least central updates
    are dropped Multi-Krum style (`f` from `--krum-f`, or `n × trim` for `trimmed-mean`, or `(n - 3) / 2` for
-   `median`, capped at `(n - 3) / 2`); the weighted mean of the rest is kept as stacked factors and re-factored to
+   `median`, capped at `(n - 3) / 2`). `trimmed-mean` (with a trim above 0) and `median` always drop at least one, so a
+   round of 3 or 4 updates leaves out the one that is farthest from its nearest neighbour. The weighted mean of the rest is kept as stacked factors and re-factored to
    rank r exactly (QR of both sides, Jacobi SVD of the small core). Coordinate-wise trimmed mean and median need the
    dense values, so they are not used on this path. The report's `path` says which path each target took.
+   A left-out update has the reason `krum_outlier`, so a round of 3 can report 2 counted updates on this path.
 10. The result is signed with your key and must pass the same verifier (including the norm cap) before it is written.
+
+**Fewer than three updates.** A robust combination needs three, so a round of one or two is refused: `--min-updates`
+cannot be set below 3, and a target that fewer than `--min-updates` updates hold is skipped (`too_few_updates`). When no
+target is left, the command ends with `not enough updates to aggregate` and writes nothing. The same holds when trust
+weighting leaves fewer than `--min-updates` updates for a target (`too_few_trusted`).
 
 ## 3. How it is secure
 
@@ -111,6 +121,12 @@ status: nothing new to check (2026-11-30).
 - Robust aggregation bounds the damage of a **minority** of bad updates when honest ones are similar enough. It does not
   detect every stealthy backdoor and does not help when bad updates are the majority (design 7.4). Backdoor canaries and
   the held-out keep gate on the result come with NT-05.
+- Small rounds protect less. With 3 or 4 updates the default methods withstand **one** bad update, not two. Dropping one
+  of 3 or 4 on the factored path is weaker than Multi-Krum's own rule, which needs `2f + 3` updates. Until 2026-12-26 the
+  trimmed mean rounded down to nothing for 3 and 4 updates, and `median` dropped nothing there on the factored path; only
+  the clip to the median norm protected such a round. Results made before that keep that weakness.
+- `--min-updates` counts the updates that take part in the combination of a target. The factored path and `multi-krum`
+  then leave some of them out, so the number that counted can be lower.
 - Large targets take the factored path, where trimmed mean and median become Multi-Krum selection plus a weighted
   mean (see step 9). The stacked rank of one target (sum of the selected updates' ranks) is capped at 512, so a round
   holds at most 64 rank-8 updates per target.

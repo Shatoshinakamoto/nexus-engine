@@ -202,6 +202,9 @@ pub struct LoraJobReport {
     pub dp_epsilon_total: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dp_max_epsilon: Option<f64>,
+    /// With DP: says that the loss values above carry no noise and are not covered by epsilon.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dp_loss_note: Option<&'static str>,
 }
 
 /// Chooses how the base is held in memory: whole, or one layer at a time when `sweep` asks for it or the whole does not
@@ -283,7 +286,9 @@ pub fn train_lora_job(
             return Err(format!("example {} is longer than {max} tokens", i + 1));
         }
     }
-    let signing = crate::media_signing::SigningKey::load_or_create_at(key_path)
+    // SECURITY: both update keys (Ed25519 and ML-DSA-65, owner-only files), so a job's update is format v2 like one
+    // from the command line (FIPS 204, NIST SC-13).
+    let signing = nxu::load_update_key(key_path)
         .map_err(|_| "the signing key could not be loaded or created".to_string())?;
 
     // SECURITY: the budget check happens before any weight is dequantised (CWE-400, CWE-770).
@@ -320,7 +325,7 @@ pub fn train_lora_job(
     };
     // SECURITY: one privacy budget per training data (by content hash) across runs; a run that would pass it is
     // refused before any step (fail closed, NIST SP 800-226).
-    let ledger = match &dp {
+    let mut ledger = match &dp {
         Some(d) => {
             let dir = match &settings.dp_ledger_dir {
                 Some(p) => p.clone(),
@@ -338,7 +343,10 @@ pub fn train_lora_job(
                 .dp_max_epsilon
                 .unwrap_or(crate::dp_ledger::DEFAULT_MAX_EPSILON);
             let plan = crate::dp_ledger::check(&l, run, d.params.delta, max)?;
-            Some((dir, l, run, plan))
+            // SECURITY: booked before the first step, so a run that is refused below (norm limit), fails or is
+            // cancelled still counts (NIST SP 800-226, CWE-636).
+            let booking = crate::dp_ledger::Booking::open(&dir, l, run)?;
+            Some((booking, plan))
         }
         None => None,
     };
@@ -348,6 +356,9 @@ pub fn train_lora_job(
         // SECURITY: cancel and wall-time cap are honoured between steps (NIST SC-5).
         if let Some(r) = stop() {
             return Err(r.into());
+        }
+        if let Some((booking, _)) = ledger.as_mut() {
+            booking.step_starts();
         }
         let loss = match &dp {
             // An empty Poisson batch still takes the noisy step; there is no loss to show for it.
@@ -447,17 +458,6 @@ pub fn train_lora_job(
     if let Some((path, text)) = receipt {
         nxu::write_update_file(path, text.as_bytes())?;
     }
-    // The run is spent once its update exists (recorded with the steps actually taken).
-    if let Some((dir, mut l, run, _)) = ledger.clone() {
-        crate::dp_ledger::record(
-            &dir,
-            &mut l,
-            crate::dp::DpRun {
-                steps: tr.steps(),
-                ..run
-            },
-        )?;
-    }
     Ok(LoraJobReport {
         update_id: verified.update_id.clone(),
         targets: verified.manifest.targets.len(),
@@ -479,8 +479,9 @@ pub fn train_lora_job(
         dp_epsilon,
         dp_delta: dp.as_ref().map(|d| d.params.delta),
         dp_sample_rate: dp.as_ref().map(|d| d.q),
-        dp_epsilon_total: ledger.as_ref().map(|(_, _, _, p)| p.total),
-        dp_max_epsilon: ledger.as_ref().map(|(_, _, _, p)| p.max_epsilon),
+        dp_epsilon_total: ledger.as_ref().map(|(_, p)| p.total),
+        dp_max_epsilon: ledger.as_ref().map(|(_, p)| p.max_epsilon),
+        dp_loss_note: dp.as_ref().map(|_| crate::dp_ledger::LOSS_NOTE),
     })
 }
 

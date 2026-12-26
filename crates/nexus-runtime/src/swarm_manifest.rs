@@ -3,8 +3,10 @@
 //! Purpose: build peer-swarm slice manifests (`nexus_swarm::manifest`, plan tasks `SWM-4`, `SWM-8`) for GGUF models
 //! (using `nexus_ollama::big_model::plan_slices`), `.nxm` / `.nexus` containers, and single or sharded safetensors
 //! sets. The manifest's swarm id is what a node advertises (`SWM-3`) and what slice exchange (`SWM-8`) verifies against.
+//! The running node shares GGUF models only (`swarm_node.rs`); the `.nxm` and safetensors builders have unit tests and
+//! no caller yet.
 //!
-//! Inputs/outputs: the model's GGUF file(s) (single or split, local and trusted: the user's own model) and the slice
+//! Inputs/outputs: the model's file(s) (single or split, local and trusted: the user's own model) and the slice
 //! byte cap; returns the manifest. Nothing is sent anywhere.
 //!
 //! Security controls:
@@ -194,7 +196,7 @@ fn build_contiguous_manifest(
     .map_err(|e| e.to_string())
 }
 
-/// Build the swarm manifest for a `.nxm` or `.nexus` universal container file (`SWM-4`, `SWM-8`).
+/// Build the swarm manifest for a `.nxm` or `.nexus` universal container file (`SWM-4`, `SWM-8`). No caller yet.
 ///
 /// # Errors
 /// Fixed reason string (no file contents, CWE-209) if the file cannot be read, is empty, exceeds slice caps, or fails
@@ -207,7 +209,7 @@ pub fn nxm_manifest(
     build_contiguous_manifest(SourceFormat::Nxm, "chunk", &[path], max_slice_bytes, base)
 }
 
-/// Build the swarm manifest for a single or sharded safetensors model (`SWM-4`, `SWM-8`).
+/// Build the swarm manifest for a single or sharded safetensors model (`SWM-4`, `SWM-8`). No caller yet.
 ///
 /// # Errors
 /// Fixed reason string (no file contents, CWE-209) if `paths` is empty/over `MAX_SHARDS`, any file is empty or

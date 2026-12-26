@@ -46,7 +46,7 @@ pub fn cascade_stages() -> &'static [CascadeStage] {
         CascadeStage {
             stage: "transcribe",
             meaning: "audio bytes become a transcript (speech-to-text worker)",
-            server: "the isolated speech worker (UNX-RUN-06 whisper.cpp dialect)",
+            server: "the isolated speech worker (whisper.cpp dialect)",
             state: "awaiting-backend",
         },
         CascadeStage {
@@ -58,7 +58,7 @@ pub fn cascade_stages() -> &'static [CascadeStage] {
         CascadeStage {
             stage: "synthesize",
             meaning: "the answer becomes speech (text-to-speech worker)",
-            server: "the isolated speech worker (Piper voice pair, UNX-FMT-10)",
+            server: "the isolated speech worker (Piper voice pair)",
             state: "awaiting-backend",
         },
     ];
@@ -165,7 +165,7 @@ pub fn plan_cascade(request: &CascadeRequest) -> Result<CascadePlan, String> {
                 stage: "transcribe",
                 source: ArtifactSource::IsolatedWorker,
                 awaits: "consent-required".to_string(),
-                detail: "voice cloning requires a written per-person per-purpose consent record (UNX-SEC-15); none is on file".to_string(),
+                detail: "voice cloning requires a written per-person per-purpose consent record; none is on file".to_string(),
             }],
             refusals: vec!["consent-required:voice-cloning".to_string()],
             complete: false,
@@ -235,8 +235,7 @@ pub fn plan_cascade(request: &CascadeRequest) -> Result<CascadePlan, String> {
                 stage: "generate",
                 source: ArtifactSource::NativeRoute,
                 awaits: "awaiting-model".to_string(),
-                detail: "the native chat surface generates when a model is loaded (QA-03)"
-                    .to_string(),
+                detail: "the native chat surface generates when a model is loaded".to_string(),
             });
         }
     }
@@ -285,12 +284,12 @@ pub fn contract_json() -> serde_json::Value {
     json!({
         "stages": cascade_stages(),
         "request_fields": {
-            "audio_handle": "media/uploads/<32hex>.<ext> (UNX-API-14) - speech in",
+            "audio_handle": "media/uploads/<32hex>.<ext> - speech in",
             "transcript": "a supplied transcript skips the transcribe stage",
             "response": "a supplied response skips the generate stage",
             "voice": "the Piper voice id - required for speech out",
             "language": "optional ISO 639-1 hint for the transcribe stage",
-            "voice_cloning": "consent-gated (UNX-D10, UNX-SEC-15): refused without a written per-person per-purpose consent record",
+            "voice_cloning": "consent-gated: refused without a written per-person per-purpose consent record",
         },
         "done_when": "speech in, speech out through a language model - the stages complete when the isolated workers and a loaded model serve them; the orchestration and every refusal are testable today",
         "caps": {
@@ -429,7 +428,7 @@ mod tests {
         assert!(contract["request_fields"]["voice_cloning"]
             .as_str()
             .unwrap()
-            .contains("UNX-SEC-15"));
+            .contains("consent record"));
         assert_eq!(contract["caps"]["max_response_chars"], 4096);
     }
 }

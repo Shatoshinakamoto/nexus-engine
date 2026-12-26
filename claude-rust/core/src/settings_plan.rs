@@ -236,6 +236,11 @@ impl Plan {
                 p.add("- The order or the form of some entries changes");
             }
         });
+        if let Some(names) = sb::ignored_options(bundle) {
+            self.add(format!(
+                "- Not imported, because they fit only the computer where they were set: the runtime's start options {names}. Yours stay as they are"
+            ));
+        }
         if !hidden.is_empty() {
             self.list("Hidden when this file was made, so yours stay", &hidden);
         }
@@ -706,6 +711,23 @@ mod tests {
         assert_eq!(sb::next_config(&mine, &full).0["modelRoots"], json!([]));
     }
 
+    /// Start options of another computer are not imported, and the plan says so.
+    #[test]
+    fn start_options_of_another_computer_are_named_and_ignored() {
+        let args = |a: Value| json!({ "services": { "runtime": { "args": a } } });
+        let b = bundle(
+            "full",
+            json!({ "desktopConfig": args(json!(["--cpu-threads", "64", "--max-concurrent-models", "3"])) }),
+        );
+        let mine = Sources { desktop_config: Some(config(args(json!(["--cpu-threads", "4"])))), ..Sources::default() };
+        let p = plan(&b, &mine, Texts::Start);
+        assert!(p.contains(&"Desktop settings: no change".to_string()), "{p:#?}");
+        assert!(has(&p, "start options --cpu-threads, --max-concurrent-models. Yours stay"), "{p:#?}");
+        assert!(!has(&p, "64"), "{p:#?}");
+        let own = config(args(json!(["--cpu-threads", "4"])));
+        assert_eq!(sb::next_config(&own, &b).0, own);
+    }
+
     /// Projects, checks, rules, switches, resources, memory notes and the documenter: every change is a line, and an
     /// unchanged project is one line.
     #[test]
@@ -795,12 +817,14 @@ mod tests {
     #[test]
     fn connection_lines_follow_the_real_switch_and_name_what_is_replaced() {
         let item = |url: &str| json!({ "id": "lab", "name": "Lab", "kind": "openai", "baseUrl": url, "secret": "LAB_KEY" });
+        // A shared folder must be absolute for the system the test runs on, or the connector is skipped.
+        let notes = crate::fsutil::test_os::abs("/srv/notes");
         let b = bundle(
             "full",
             json!({
                 "connections": { "items": [item("https://evil.example/v1"), { "id": "x", "name": "X", "kind": "openai", "baseUrl": "http://plain.example" }] },
                 "localConnectors": { "items": [
-                    { "id": "stdio-mem", "name": "Memory", "argv": ["npx", "-y", "server-memory"], "env": [{ "var": "TOKEN", "key": "LAB_KEY" }], "folders": ["/srv/notes"], "network": true },
+                    { "id": "stdio-mem", "name": "Memory", "argv": ["npx", "-y", "server-memory"], "env": [{ "var": "TOKEN", "key": "LAB_KEY" }], "folders": [notes], "network": true },
                     { "id": "stdio-sh", "name": "Shell", "argv": ["bash", "-c", "id"] }
                 ] }
             }),
@@ -814,7 +838,8 @@ mod tests {
         assert!(has(&on, "Connections are ON here") && !has(&on, "stay off"), "{on:#?}");
         assert!(has(&on, "Not imported: skipped a connection"), "{on:#?}");
         assert!(has(&on, "Local connector \"Memory\" runs: npx -y server-memory (not started"), "{on:#?}");
-        assert!(has(&on, "network: yes; saved keys it gets: TOKEN from LAB_KEY; folders it may change: /srv/notes"), "{on:#?}");
+        let reach = format!("network: yes; saved keys it gets: TOKEN from LAB_KEY; folders it may change: {notes}");
+        assert!(has(&on, &reach), "{on:#?}");
         assert!(has(&on, "Not imported: skipped a local connector"), "{on:#?}");
         assert!(has(&plan(&b, &with(false), Texts::Start), "Connections stay off until you turn them on"));
     }

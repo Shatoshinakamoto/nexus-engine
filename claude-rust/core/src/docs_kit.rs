@@ -1022,7 +1022,8 @@ fn git(p: &Project, args: &[&str]) -> R<String> {
         .arg("-c")
         .arg("core.pager=cat")
         .arg("-C")
-        .arg(&p.root);
+        // The plain `C:\...` form on Windows: git joins names with `/`, and Windows does not accept `/` after `\\?\`.
+        .arg(crate::fsutil::plain_path(&p.root));
     cmd.args(args);
     cmd.env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_PAGER", "cat")

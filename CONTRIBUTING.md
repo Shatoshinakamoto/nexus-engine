@@ -34,8 +34,8 @@ bash scripts/setup-dev.sh
 ## 3. Development loop
 
 ```bash
-# Rust
-cargo fmt --all
+# Rust (no `--all`: it would also rewrite the files of the neighbouring nexus-database checkout)
+cargo fmt
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 

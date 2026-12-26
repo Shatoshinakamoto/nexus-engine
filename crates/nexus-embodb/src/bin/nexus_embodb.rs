@@ -58,16 +58,16 @@ enum Cmd {
         /// Task ledger file (created 0600 when missing).
         #[arg(long)]
         tasks: Option<PathBuf>,
-        /// Competence ledger file (EMB-10).
+        /// Competence ledger file.
         #[arg(long)]
         competence: Option<PathBuf>,
-        /// Associative trails file (EMB-11).
+        /// Associative trails file.
         #[arg(long)]
         trails: Option<PathBuf>,
-        /// Voice bank file (EMB-7), for vox_check against a voice.
+        /// Voice bank file, for vox_check against a voice.
         #[arg(long)]
         voices: Option<PathBuf>,
-        /// Skill library file (EMB-5; needs --atlas).
+        /// Skill library file (needs --atlas).
         #[arg(long)]
         skills: Option<PathBuf>,
         /// Project root for the code graph (indexed at start).
@@ -76,68 +76,68 @@ enum Cmd {
         /// Keep the code index in this file instead of memory.
         #[arg(long)]
         code_db: Option<PathBuf>,
-        /// Fact vault database (EMB-17): offers `vault_list` / `vault_check` (names and policies, never values).
+        /// Fact vault database: offers `vault_list` / `vault_check` (names and policies, never values).
         #[arg(long)]
         vault: Option<PathBuf>,
         /// Folder of the vault key (`embodb-vault.key`); required with --vault.
         #[arg(long)]
         vault_key_dir: Option<PathBuf>,
-        /// Saga journal file (EMB-18).
+        /// Saga journal file.
         #[arg(long)]
         saga: Option<PathBuf>,
-        /// File-acting journal (EMB-18b); needs --journal-root. Offers journal_status, and with --allow-write the
+        /// File-acting journal; needs --journal-root. Offers journal_status, and with --allow-write the
         /// journal_* action and undo tools. Approvals for irreversible steps are given only with `journal-approve`.
         #[arg(long)]
         journal: Option<PathBuf>,
         /// Folder the journal tools may change (give the narrowest folder that covers the task).
         #[arg(long)]
         journal_root: Option<PathBuf>,
-        /// Prospective memory triggers file (EMB-19).
+        /// Prospective memory triggers file.
         #[arg(long)]
         prospective: Option<PathBuf>,
-        /// Per-control affordance manual file (EMB-20).
+        /// Per-control affordance manual file.
         #[arg(long)]
         affordance: Option<PathBuf>,
-        /// Overlay rehearsal database (EMB-21).
+        /// Overlay rehearsal database.
         #[arg(long)]
         rehearsal: Option<PathBuf>,
-        /// Scoped preference ledger file (EMB-22).
+        /// Scoped preference ledger file.
         #[arg(long)]
         preferences: Option<PathBuf>,
-        /// Signed action receipt log file (EMB-23).
+        /// Signed action receipt log file.
         #[arg(long)]
         receipts: Option<PathBuf>,
-        /// Effector ladder metrics file (EMB-24).
+        /// Effector ladder metrics file.
         #[arg(long)]
         effector: Option<PathBuf>,
-        /// Confined root folder for Document Twin (EMB-25).
+        /// Confined root folder for Document Twin.
         #[arg(long)]
         doctwin_root: Option<PathBuf>,
         /// Keep Document Twin index in this file instead of memory.
         #[arg(long)]
         doctwin_db: Option<PathBuf>,
-        /// Demonstration capture database (EMB-26).
+        /// Demonstration capture database.
         #[arg(long)]
         demo_capture: Option<PathBuf>,
-        /// World device atlas file (EMB-27).
+        /// World device atlas file.
         #[arg(long)]
         world_atlas: Option<PathBuf>,
-        /// Parametric vocal gesture bank file (EMB-28).
+        /// Parametric vocal gesture bank file.
         #[arg(long)]
         vocal_gestures: Option<PathBuf>,
-        /// Machine body schema file (EMB-29).
+        /// Machine body schema file.
         #[arg(long)]
         body_schema: Option<PathBuf>,
-        /// Learned per-edge settle waits file (EMB-30).
+        /// Learned per-edge settle waits file.
         #[arg(long)]
         waits: Option<PathBuf>,
-        /// Sandboxed curiosity explorer file (EMB-31).
+        /// Sandboxed curiosity explorer file.
         #[arg(long)]
         curiosity: Option<PathBuf>,
-        /// Done-criteria proof rules file (EMB-32).
+        /// Done-criteria proof rules file.
         #[arg(long)]
         done_criteria: Option<PathBuf>,
-        /// Turn-taking pause cadence file (EMB-33).
+        /// Turn-taking pause cadence file.
         #[arg(long)]
         turn_taking: Option<PathBuf>,
         /// Offer the write tools (observe/record/label, task add/start/finish, code replace/undo).
@@ -161,7 +161,7 @@ enum Cmd {
         root: PathBuf,
         name: String,
     },
-    /// Measure bytes read per symbol vs whole-file reads over a root (EMB-3).
+    /// Measure bytes read per symbol vs whole-file reads over a root.
     CodeBench {
         #[arg(long)]
         root: PathBuf,
@@ -190,12 +190,12 @@ enum Cmd {
         #[arg(long, default_value_t = 3)]
         max_attempts: i64,
     },
-    /// Validate a `.nxvox` score and print its timeline, syllables and fit to a range (EMB-7).
+    /// Validate a `.nxvox` score and print its timeline, syllables and fit to a range.
     VoxInfo {
         #[arg(long)]
         score: PathBuf,
     },
-    /// Render a `.nxvox` score as a guide-tone WAV (EMB-7). Refuses to overwrite an existing file.
+    /// Render a `.nxvox` score as a guide-tone WAV. Refuses to overwrite an existing file.
     VoxRender {
         #[arg(long)]
         score: PathBuf,
@@ -209,7 +209,7 @@ enum Cmd {
         #[arg(long)]
         tasks: PathBuf,
     },
-    /// Store or replace a vault field (EMB-17). The value is read from stdin (first line), never from an argument,
+    /// Store or replace a vault field. The value is read from stdin (first line), never from an argument,
     /// so it is not visible in the process list or shell history.
     VaultPut {
         #[arg(long)]
@@ -257,7 +257,7 @@ enum Cmd {
         target: String,
     },
     /// Scan a text file (transcript, log, pack) for stored vault values; prints only the names of fields
-    /// whose value appears, never the values (EMB-17 leak check).
+    /// whose value appears, never the values.
     VaultScan {
         #[arg(long)]
         vault: PathBuf,
@@ -282,13 +282,13 @@ enum Cmd {
         #[arg(long)]
         approved: bool,
     },
-    /// Print this machine's pack signing public key (creates the key, 0600, on first use) (EMB-14).
+    /// Print this machine's pack signing public key (creates the key, 0600, on first use).
     PackKey {
         /// Folder that holds `embodb-signing.key`.
         #[arg(long)]
         key_dir: PathBuf,
     },
-    /// Export a signed pack of the atlas and skills of the given apps (EMB-14). Never overwrites.
+    /// Export a signed pack of the atlas and skills of the given apps. Never overwrites.
     PackExport {
         #[arg(long)]
         key_dir: PathBuf,
@@ -305,20 +305,20 @@ enum Cmd {
         #[arg(long)]
         include_labels: bool,
         /// Pack v2: signed app version fingerprint, `app=label=kind:value` (repeat), kind `sha256-main-binary` or
-        /// `package-id` (ENW-11).
+        /// `package-id`.
         #[arg(long = "app-fp")]
         app_fps: Vec<String>,
-        /// Pack v2: recipes segment JSON file (EMB-45; no values).
+        /// Pack v2: recipes segment JSON file (no values).
         #[arg(long)]
         recipes: Option<PathBuf>,
-        /// Pack v2: sounds segment JSON file (ENW-14).
+        /// Pack v2: sounds segment JSON file.
         #[arg(long)]
         sounds: Option<PathBuf>,
-        /// Pack v2: vocal gestures segment JSON file (ENW-14).
+        /// Pack v2: vocal gestures segment JSON file.
         #[arg(long)]
         vocal: Option<PathBuf>,
     },
-    /// Verify a pack's signature, publisher, segments and Merkle root without importing (EMB-14).
+    /// Verify a pack's signature, publisher, segments and Merkle root without importing.
     PackVerify {
         #[arg(long = "in")]
         input: PathBuf,
@@ -329,7 +329,7 @@ enum Cmd {
         #[arg(long)]
         key_dir: Option<PathBuf>,
     },
-    /// Verify and import a pack into the local atlas and skills (EMB-14/15).
+    /// Verify and import a pack into the local atlas and skills.
     PackImport {
         #[arg(long = "in")]
         input: PathBuf,
@@ -345,7 +345,7 @@ enum Cmd {
         #[arg(long = "only")]
         only: Vec<String>,
     },
-    /// Explain a ledger task in one query (EMB-34).
+    /// Explain a ledger task in one query.
     Explain {
         #[arg(long)]
         tasks: PathBuf,
@@ -370,19 +370,19 @@ enum Cmd {
         #[arg(long)]
         pref_scope: Option<String>,
     },
-    /// Outline structural handles of a CSV/TSV/JSON/INI/Markdown document (EMB-25).
+    /// Outline structural handles of a CSV/TSV/JSON/INI/Markdown document.
     DocOutline {
         #[arg(long)]
         root: PathBuf,
         path: String,
     },
-    /// Read one document handle by ID (EMB-25).
+    /// Read one document handle by ID.
     DocRead {
         #[arg(long)]
         root: PathBuf,
         handle: String,
     },
-    /// File journal (EMB-18b): list a saga's steps and the approvals waiting for the person.
+    /// File journal: list a saga's steps and the approvals waiting for the person.
     JournalStatus {
         #[arg(long)]
         journal: PathBuf,
@@ -413,7 +413,7 @@ enum Cmd {
         #[arg(long)]
         since_minutes: Option<i64>,
     },
-    /// EMB-18b measurement: scripted organise/edit/settings run in an EMPTY scratch folder, then undo.
+    /// Scripted organise/edit/settings run in an EMPTY scratch folder, then undo.
     JournalBench {
         /// Empty folder for the generated test tree (only generated test data is ever written there).
         #[arg(long)]
@@ -423,7 +423,7 @@ enum Cmd {
         #[arg(long, default_value_t = 18)]
         seed: u64,
     },
-    /// List recorded saga journal actions (EMB-18).
+    /// List recorded saga journal actions.
     SagaList {
         #[arg(long)]
         saga: PathBuf,
@@ -432,14 +432,14 @@ enum Cmd {
         #[arg(long, default_value_t = 50)]
         limit: usize,
     },
-    /// Recommend effector ladder order for a task family (EMB-24).
+    /// Recommend effector ladder order for a task family.
     EffectorRecommend {
         #[arg(long)]
         effector: PathBuf,
         #[arg(long)]
         family: String,
     },
-    /// List parametric vocal gesture programs (EMB-28).
+    /// List parametric vocal gesture programs.
     VocalList {
         #[arg(long)]
         vocal_gestures: PathBuf,

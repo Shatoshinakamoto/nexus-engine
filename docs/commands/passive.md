@@ -16,8 +16,9 @@ nexus-runtime passive [--policy FILE] [--state DIR] run-once ID [--growth-limits
 **Output:** JSON on stdout; exit code 0 on success, 1 with a one-line error on stderr otherwise. A candidate that does
 not help is a success with `"kept": false` and a `decision` code.
 
-**Environment:** `NEXUS_PASSIVE_TRAINING` (policy file), `NEXUS_GROWTH_LIMITS` (growth limits), `NEXUS_UPDATE_KEY`
-(signing key). Defaults are the per-user files described in the config page.
+**Environment:** `NEXUS_PASSIVE_TRAINING` (policy file), `NEXUS_GROWTH_LIMITS` (growth limits; its folder is also the
+default place of the policy file and the key), `NEXUS_UPDATE_KEY` (signing key). Defaults are the per-user files
+described in the config page.
 
 ## Global options
 
@@ -28,7 +29,12 @@ not help is a success with `"kept": false` and a `decision` code.
 
 ## `status`
 
-Shows the policy, each model's runs, kept generations, today's minutes, and the mains-power reading.
+Shows the policy, each model's runs, kept generations, today's minutes, and the mains-power reading (`on_ac_power`:
+`true`, `false`, or `null` when this system does not report it).
+
+`waiting_for` says per model why a scheduled run would not start: `model_disabled`, `on_battery`, `power_unknown`,
+`daily_budget_spent` or `generation_limit`; `null` means none of these stops it. This command does not know how long the
+server has been idle. The server's own view, `GET /v1/nexus/training/passive`, also reports `busy` and `not_idle`.
 
 ## `enable ID`
 

@@ -40,7 +40,7 @@ signing key. No network.
 | `--dp-noise` | float | none (no DP) | 0.3..=20 | Train with differential privacy (DP-SGD, [feature](../features/differential-privacy.md)): each step samples every row with probability `batch / rows` (so `--batch` becomes an average), clips each row's adapter gradient to `--dp-clip`, adds Gaussian noise `sigma x clip` from the OS CSPRNG, and signs the accountant's ε into the update (`stats.dp_epsilon_milli`, rounded up). Not combinable with `--lr auto`. |
 | `--dp-clip` | float | 1.0 | (0, 100] | Per-example L2 clip norm over all adapter matrices. Used only with `--dp-noise`. |
 | `--dp-delta` | float | 1e-5 | (0, 0.001] | δ of the (ε, δ) guarantee; keep it below `1 / rows`. Used only with `--dp-noise`. |
-| `--dp-max-epsilon` | float | 8.0 | 0.1..=100 | Privacy budget of the training data: ε of every DP run on the same data file (matched by its SHA-256, so renaming or copying it does not help) together, computed by the RDP accountant. A run that would pass it is refused before training. Used only with `--dp-noise`. |
+| `--dp-max-epsilon` | float | 8.0 | 0.1..=100 | Privacy budget of the training data: ε of every DP run on the same data file (matched by its SHA-256, so renaming or copying it does not help) together, computed by the RDP accountant. A run that would pass it is refused before training. The planned run is booked before its first step, so a run that the norm cap refuses counts too; a cancelled run counts with the steps it started. Used only with `--dp-noise`. |
 | `--dp-ledger` | path | `dp-ledger` next to the growth limits file | folder | Where the per-data privacy ledgers (`<data sha256>.json`) are kept. A linked, oversized or malformed ledger refuses the run (fail closed). |
 | `--receipt` | path | none | new file | Also write a signed replay receipt (data SHA-256 and every training setting, signed with the update key; [format](../files/replay-receipt.md)) so `update replay --receipt` needs only the data. Refused with `--dp-noise` (DP runs cannot be replayed) and when the file exists (never overwritten, CWE-59). |
 
@@ -66,7 +66,7 @@ norm cap (refused before writing). Keep the signing key private: anyone holding 
 `rank`, `steps`, `first_loss`, `last_loss`, `eval_loss_before`, `eval_loss_after`, `max_rel_norm`, `bytes`,
 `seconds`, `lr`, `alpha`, `export_dtype`, `mode` (`resident` / `swept`), `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb` (sampled heap,
 without the memory-mapped model file) and `peak_rss_mb` (includes mapped file pages). With `--lr auto` it adds `auto_tune`: `phase` (`probe` / `refine` / `exploit`), `earlier_runs`, `score_before`, `score_after`. With `--dp-noise` it adds `dp`: `noise_multiplier`, `clip_norm`, `delta`, `sample_rate`,
-`epsilon` (this run), `epsilon_total` (all DP runs on this data, this one included), `max_epsilon`; progress lines read `step N dp loss X` (or `dp (empty sample)` when Poisson sampling drew no row). Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
+`epsilon` (this run), `epsilon_total` (all DP runs on this data, this one included), `max_epsilon`, `loss_note` (the loss values carry no noise and are not covered by ε; do not share them); progress lines read `step N dp loss X` (or `dp (empty sample)` when Poisson sampling drew no row). Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
 
 ## Examples
 
