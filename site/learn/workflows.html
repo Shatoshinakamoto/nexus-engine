@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflows and missions · NEXUS Engine</title>
+<meta name="description" content="Chain tool calls into one run, let a mission check the result, record macros, and store bigger jobs that your own worker programs pick up.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Workflows and missions">
+<meta property="og:description" content="Chain tool calls into one run, let a mission check the result, record macros, and store bigger jobs that your own worker programs pick up.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html" aria-current="page">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>Workflows and missions</span></p>
+<article class="content prose">
+<h1 id="workflows-and-missions">Workflows and missions</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">The routes have an archived run on Linux, and the rules of missions and macros have unit tests. Nothing here was tried on Windows.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill" href="../reference/features/workflow-v1-runtime.html">Full reference: Workflow-v1 runtime (operator preview)</a><a class="pill" href="../reference/features/tool-catalog.html">Full reference: Tool, MCP-server and app catalog with licences</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../tutorials/mcp-airlock-and-sandbox.html">Follow along: Route MCP tools &amp; slice huge outputs with the Data Airlock</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A <strong>workflow</strong> is a list of tool calls that run one after the other, for example &quot;read this file, then show what
+changed&quot;. You build it once and run it with one click. A <strong>mission</strong> adds a goal and a few simple checks, so you see at
+once whether the run did what you wanted. NEXUS runs only reading steps on its own. A step that can change something
+stops and asks you first.
+There is also a second, bigger kind called a <strong>job record</strong>. NEXUS only keeps the books for it: which tasks exist, who
+took them, what came out. Your own programs do the work.</p>
+</div></aside>
+<h2 id="two-different-things-with-similar-names">Two different things with similar names</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Step workflow</th>
+<th>Job record (workflow-v1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who does the work</td>
+<td>NEXUS, step by step, while you wait</td>
+<td>Your own worker programs</td>
+</tr>
+<tr>
+<td>Order</td>
+<td>A plain list, top to bottom</td>
+<td>Tasks that can wait for other tasks</td>
+</tr>
+<tr>
+<td>Where</td>
+<td>Desktop: <strong>Workflows</strong>. Route: <code>POST /nexus/workflows/execute</code></td>
+<td>Desktop: <strong>Workflows › Distributed v1</strong>. Routes under <code>/v1/nexus/workflows</code></td>
+</tr>
+<tr>
+<td>On by default</td>
+<td>Yes</td>
+<td>No: it needs a management token or a list of people</td>
+</tr>
+<tr>
+<td>State</td>
+<td>Ready to use</td>
+<td>Being built; see <a href="#what-is-not-there-yet">what is missing</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="build-and-run-a-step-workflow">Build and run a step workflow</h2>
+<p>In the desktop, open <strong>Workflows</strong>.</p>
+<ol>
+<li>In <strong>Build and run</strong>, add a step and choose a tool. Four tools are built in: finding tools, recalling this session's
+memories, reading part of a stored result, and setting the state of a task. Your registered tools appear in the same
+list.</li>
+<li>Fill in the values as JSON. Each step shows whether it only reads, writes, or can destroy something.</li>
+<li>Click <strong>Run (asks to confirm)</strong>. The result of every step appears beside it.</li>
+<li>Click <strong>Save</strong> to keep the workflow under <strong>Saved</strong>.</li>
+</ol>
+<p><strong>Templates</strong> has four ready ones to start from. <strong>History</strong> keeps the newest 50 runs. Saved workflows, runs, missions
+and macros are stored encrypted on your computer.</p>
+<p>The same from a terminal, with the proxy running:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11435/nexus/workflows/execute \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;session_id&quot;:&quot;demo&quot;,&quot;steps&quot;:[
+        {&quot;tool_name&quot;:&quot;virtual:capability.find&quot;,&quot;args&quot;:{&quot;description&quot;:&quot;check repository status&quot;}},
+        {&quot;tool_name&quot;:&quot;virtual:memory.recall&quot;,&quot;args&quot;:{&quot;query&quot;:&quot;repository&quot;,&quot;budget_tokens&quot;:256}}]}&#x27;</span></code></pre></div>
+<p>The answer has a <code>status</code> (<code>completed</code> or <code>paused</code>), the number of <code>completed_steps</code> and one result per step.</p>
+<h3 id="when-a-run-pauses">When a run pauses</h3>
+<p>A run stops at the first step it may not do, and the steps before it have already run. <code>paused_at_step</code> counts from 0.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Why</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The tool is unknown, or can change something and nobody allowed it</td>
+<td>Allow its exact name in the gateway settings; see <a href="tool-calls.html">how models call tools</a></td>
+</tr>
+<tr>
+<td>The tool is set to <strong>Ask me first</strong></td>
+<td>Say yes in <strong>Activity › Held tool calls</strong>, then send the remaining steps again</td>
+</tr>
+<tr>
+<td>The run is sandboxed and the step writes</td>
+<td>Run it without the sandbox switch, or take the step out</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="missions-did-it-work">Missions: did it work?</h2>
+<p>A mission is a goal in your words, one saved workflow, and up to 12 checks. It passes only when every check passes.
+You can check that the run finished without pausing, that every step or one chosen step succeeded, and that an output
+contains or does not contain some text.</p>
+<p>The checks compare plain text and ignore upper and lower case. They do not understand meaning: &quot;contains <em>passed</em>&quot; is
+also true for &quot;0 tests passed&quot;. Choose words that appear only when it worked.</p>
+<p><strong>Run missions in a sandbox</strong> lets a mission run reading steps only. Every step that writes pauses the run. It is off
+until you switch it on.</p>
+<h2 id="macros-record-what-you-just-did">Macros: record what you just did</h2>
+<p>Switch on <strong>Record into a macro</strong> in <strong>Tools</strong> and run your tools as usual. Under <strong>Workflows › Macros</strong> you give the
+recording a name. A value you copied from one result into the next tool becomes a link between the steps, and values
+you name become fields to fill in. A macro stops at the first step that fails. Each stored macro carries a seal, and
+one that was changed afterwards is refused.</p>
+<p><strong>Loop Engineering</strong> on the same page helps you plan a longer job for a coding agent: goal, branch, two models that
+check each other, and limits. It writes the plan as text. It does not start anything.</p>
+<h2 id="job-records-for-your-own-workers">Job records for your own workers</h2>
+<p>Use this when several programs share one bigger job. The proxy stores the job in its database, hands each task to one
+worker at a time and writes down every change in order.</p>
+<p>Start the proxy with a token of your own:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_MANAGEMENT_TOKEN=<span class="hljs-string">&quot;<span class="hljs-subst">$(openssl rand -hex 32)</span>&quot;</span>
+nexus-proxy --port 11435</code></pre></div>
+<p>Save a job as <code>job.json</code>. The numbers are up to you, and each job number can be used once:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;schema_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;1.0&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;job_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;job:report-1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tenant_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tenant:home&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;owner_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user:me&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;project_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;project:notes&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;created_at&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-12-26T09:00:00Z&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;policy_snapshot_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;policy:default&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;requested_egress&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;none&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;max_wall_time_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">600000</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tasks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;task_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;task:read&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;files.read&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;input_artifacts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;required_capabilities&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;filesystem.read&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;depends_on&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;max_wall_time_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">60000</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">B=http://127.0.0.1:11435/v1/nexus/workflows
+A=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span>
+curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>&quot;</span> -H <span class="hljs-string">&quot;<span class="hljs-variable">$A</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> --data @job.json
+curl -s <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/job:report-1/events?tenant_id=tenant:home&quot;</span> -H <span class="hljs-string">&quot;<span class="hljs-variable">$A</span>&quot;</span></code></pre></div>
+<p>The first answer says <code>&quot;status&quot;:&quot;queued&quot;</code> and <code>&quot;execution&quot;:&quot;persisted_only&quot;</code>: the job is stored and nothing runs yet.</p>
+<p>In the desktop, save the same token under <strong>Settings › Keys</strong> with the name <code>nexus_workflow_token</code>. <strong>Workflows ›
+Distributed v1</strong> can then store a job with one task and show its state and its events.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/587cbd9190d10590-dark.svg" title="Open the diagram at full size"><img src="../diagrams/587cbd9190d10590-dark.svg" alt="A person stores a job in the proxy, a worker takes a task on loan, does it and reports back, and the person reads the events" loading="lazy"></a><a class="only-light" href="../diagrams/587cbd9190d10590-light.svg" title="Open the diagram at full size"><img src="../diagrams/587cbd9190d10590-light.svg" alt="A person stores a job in the proxy, a worker takes a task on loan, does it and reports back, and the person reads the events" loading="lazy"></a></figure>
+<p>A loan (the code calls it a <em>lease</em>) lasts 60 seconds unless the worker asks for 1 second to 1 hour. A second worker
+that wants the same task gets an error (409). A worker can also store files with the job, and you can record an approval
+or the result of a check.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tasks in one job</td>
+<td>1,024</td>
+</tr>
+<tr>
+<td>Size of one job</td>
+<td>16 MiB</td>
+</tr>
+<tr>
+<td>One stored file / all files of a tenant</td>
+<td>16 MiB / 128 MiB</td>
+</tr>
+<tr>
+<td>Unfinished jobs of a tenant</td>
+<td>128</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <strong>tenant</strong> is a name that keeps the jobs of different people or teams apart. Someone who asks with another tenant's
+name gets &quot;not found&quot;. To give people their own tokens, set <code>NEXUS_WORKFLOW_PRINCIPALS</code>; the
+<a href="../reference/features/workflow-v1-runtime.html">reference page</a> lists every route.</p>
+<aside class="callout secure"><p class="callout-title">What is checked</p><div class="callout-body">
+<ul>
+<li><strong>Deny by default.</strong> An unknown tool pauses the run (CWE-862). The risk level comes from your settings, never from the
+request.</li>
+<li><strong>Bounded.</strong> The desktop allows 32 steps, 64 KiB of values per step and 256 KiB per run (CWE-400).</li>
+<li><strong>Job records need a token</strong> (NIST AC-3), and a web page from another site is refused (CWE-346). A tenant name in a
+request is not proof of who you are; the token is.</li>
+<li><strong>The job is checked before it is stored.</strong> Unknown fields, circles between tasks and missing time limits are refused
+(CWE-20).</li>
+<li><strong>One loan at a time.</strong> Taking a task happens in one database step, so two workers cannot both get it (CWE-362).</li>
+<li><strong>Keep the management token to yourself.</strong> It opens every tenant. Never put it in a web page, a worker or a prompt.</li>
+</ul>
+</div></aside>
+<h2 id="what-is-not-there-yet">What is not there yet</h2>
+<aside class="callout honest"><p class="callout-title">Honest limits</p><div class="callout-body">
+<ul>
+<li><strong>NEXUS does not run the tasks of a job record.</strong> You need your own worker program, and NEXUS ships none.</li>
+<li><strong>Tasks that wait for another task are not released yet</strong> when that task is done, and the job itself stays at &quot;queued&quot;
+until you cancel it. So today a job is useful with tasks that do not wait for each other.</li>
+<li>Sending jobs to other computers is planned and not connected.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md" rel="noopener noreferrer" class="src-link">The archived run</a> covers the routes on Linux
+with 17 requests. Nobody has tried them, or the desktop view, by hand on Windows.</li>
+<li>The public download of 17 December does not have the job records. Build from source to use them.</li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/tool-calls.html"><span>Previous</span>How models call tools</a><a class="pager-next" href="../learn/terminal-agent.html"><span>Next</span>The nexus terminal agent</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#two-different-things-with-similar-names">Two different things with similar names</a></li><li class="toc-l2"><a href="#build-and-run-a-step-workflow">Build and run a step workflow</a></li><li class="toc-l3"><a href="#when-a-run-pauses">When a run pauses</a></li><li class="toc-l2"><a href="#missions-did-it-work">Missions: did it work?</a></li><li class="toc-l2"><a href="#macros-record-what-you-just-did">Macros: record what you just did</a></li><li class="toc-l2"><a href="#job-records-for-your-own-workers">Job records for your own workers</a></li><li class="toc-l2"><a href="#what-is-not-there-yet">What is not there yet</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

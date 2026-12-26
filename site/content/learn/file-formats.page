@@ -1,60 +1,147 @@
 ---
 title: Model files and formats
-description: The file types NEXUS reads and writes - .nexus, .nxm, .nxu, .nxz, .nxn, swarm manifests - what each holds, how each is protected, and which ones are shipped.
+description: Which files NEXUS reads and writes, what is inside each one, who makes it, who opens it, how damage or tampering is noticed, and which format to pick.
 group: Model files and formats
 order: 10
+status: tested
+status_note: Reading and writing these files has archived tests on Linux. Windows has only single checks, for example signing and checking an update.
+ref: docs/specs/nexus-format.md, docs/specs/dbrt-container.md, docs/specs/unx-composite-container-v2-1.md, docs/files/nxu-format.md, docs/files/nxz-format.md, docs/files/nxn-format.md, docs/files/nxs-sheet-format.md, docs/features/weightpack.md
+lab: file-formats
+tutorial: direct-native-formats
 ---
 # Model files and formats
 
 :::plain In plain English
-A model file is a very large table of numbers plus a short description of how to use them. NEXUS has its own file
-types because it needs things common formats do not give: a fingerprint of the whole file so tampering is caught, a
-layout the computer can use straight from disk without copying, small signed "update" files that change a model
-without shipping it again, and a way to bundle text, vision and audio models together.
+An AI model is a very long list of numbers with a short description of how to use them. A **file format** is the way
+these numbers are packed, like the difference between a ZIP file and a PDF. NEXUS opens the common formats of other
+programs. It also has formats of its own, for faster starting, for small updates and for bundles. You can use NEXUS
+without ever making one of them.
 :::
 
-## The formats at a glance
+## What you can do with it
 
+- Run a file you already have, without any conversion.
+- Convert a model once, so it starts without repacking and every damaged byte is noticed.
+- Send somebody a small signed update instead of a whole model.
+- Pack several parts, for example a text model and a search model, into one signed bundle.
 
-| Format | Holds | Integrity | Writer | Reader | Status |
-|---|---|---|---|---|---|
-| `.nexus` v1 | one model: JSON manifest + tensors (F32, F16, Q8_0, Q4_0, ternary) | manifest SHA-256 in the 64-byte header | converter | zero-copy `memmap2` loader | implemented |
-| `.nxm` v2 | 8 segments: superblock, execution DAG, weights, SSM templates, engram index, grammar contracts, codecs, adapter ring | bounds, alignment and overlap checks; a stored Merkle root that the v2 parser does not recompute | `to_page_aligned_bytes` | page-aligned parser | implemented; large conversions do not scale yet |
-| `.nxm` v2.1 composite | many components (text, vision, audio …) by content address | ECDSA P-256 envelope, identity root, anti-polyglot guards | `create_composite` | `open_composite`, `verify_composite` | implemented |
-| `.nxu` | signed LoRA delta for one exact base | Ed25519, canonical JSON, body SHA-256, norm bound | passive training | fail-closed verifier | implemented |
-| `.nxz` | lossless transport of a `.nxu` (deflate or XOR-delta) | SHA-256 of the decoded `.nxu`, then the `.nxu` verifier | network sender | receiver | implemented |
-| `.nxn` | Neuro-Synaptic gate profile, no weights | Ed25519, per-section SHA-256 | gate calibration | loader (suggests only) | implemented |
-| swarm manifest | byte ranges + SHA-256 per 64 MiB slice | content-addressed, domain-separated swarm id | runtime | peers | implemented |
-| `.nexus-ir` | JSON inspection of a GGUF or safetensors file | none | `nexus-ir inspect` | `nexus-ir route` (simulation) | prototype |
-| `.umf` | universal model format from the track 2 specification | per specification | none | detection only | specified |
+## Files that hold a model
+
+| File | What is in it | Who writes it | Who reads it | State |
+|---|---|---|---|---|
+| `.gguf` | One model, the common format of llama.cpp and Ollama | Other programs | The runtime, directly | On by default, see [direct loading](direct-loading.html) |
+| `.safetensors` with `config.json` | One model as published on Hugging Face | Other programs | The runtime, directly | On by default, Llama-style models only |
+| `.nexus` | One model: a description and the numbers | `nexus-ollama compile`, the desktop | The runtime | Tested. The normal choice for converting |
+| `.nxm` version 2 | The same model inside eight sections | `nexus-ollama compile`, the desktop (its choice **.nxm v2.1 bundle** writes this file: one model, no signature) | The runtime | Tested. Brings nothing extra for a plain text model |
+| `.nxm` version 2.1 | A **bundle** of several parts, packed inside or linked | `nexus-ollama composite-create` | `nexus-ollama composite-verify`, `composite-unpack` | Tested as a bundle. The chat engine does not run it: unpack the part first |
+| `.dbrt` | One model, laid out like a database, with a fingerprint for every tensor | `nexus-ollama dbrt-pack` | The runtime | Tested |
+| `.pt`, `.pth`, `.bin` | PyTorch numbers, in a kind of file that can also hold a program | Other programs | Never opened directly, only converted by a locked-down helper | See [model detection](model-detection-and-unx.html) |
+| Folder `.nxdbm` | A GGUF kept unchanged in many checked pieces | The desktop, as **NXDB model folder** | The runtime | Tested on Linux: [two small real models](repo:HistoryTest/runs/2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c/RUN.md) gave exactly the values of their GGUF files. Making one in the desktop is newer than the public download |
+
+## Files around a model
+
+| File | What is in it | Who uses it | State |
+|---|---|---|---|
+| `.nxu` | A signed add-on (LoRA) for one exact model, without the model | Written by `nexus-runtime train-lora` and `update sign`, checked by `update verify` | Tested |
+| `.nxz` | The same `.nxu`, compressed without loss for sending | `nexus-runtime update pack` and `unpack`, and network training | Tested. Network training is off by default |
+| `.nxn` | How much work one model may skip, as measured. No weights | `nexus-runtime nxn profile` | Experimental. It only suggests a level, the skipping stays off |
+| `.nxwp` | Any file, compressed without loss | `nexus-weightpack` | Tested tool for storage. The runtime cannot run it: unpack first |
+| Swarm manifest | A list of fingerprints, one for each slice of a shared GGUF model | Computers that share models | Off by default, see [the peer swarm](peer-swarm.html) |
+| `.nexus-ir` | A JSON description of a model file, for looking at it | `nexus-ir inspect` | Tool only. Its `route` command is a simulation |
+
+Files without a model in them:
+
+- `.nxmcp.json` describes a tool server for the desktop. You paste it under **Tools › Toolkits**, in the card
+  **Import .nxmcp.json**. Settings whose names look like secrets become references to the system keychain.
+- `.nxquorum.json` describes a team of models that answer together, so you can keep or share it.
+- `.nxs` is a plain-text table for measured numbers, read by `nexus-sheet`.
+- A **community package** is a signed list, `manifest.json`, with its files packed as `content.car`. See [the community hub](community-hub.html).
+
+You may see other endings that start with `nx` in a data folder. They are internal files: leave them alone.
 
 ## Which one do I use?
 
-```mermaid alt="Choosing a file format"
+```mermaid alt="Choosing a file format by what you want to do"
 flowchart TD
-    A{What do you have / want?} -->|A GGUF or safetensors model, run it now| D[Load it directly: no conversion]
-    A -->|Fastest start-up, signed manifest| N[".nexus v1 (convert once)"]
-    A -->|Text + vision + audio in one bundle, or a model bigger than one file| C[".nxm v2.1 composite (can link files in place)"]
-    A -->|Share a fine-tune without the base weights| U[".nxu signed LoRA update"]
-    A -->|Send that update over the network| Z[".nxz compressed transport of a .nxu"]
-    A -->|Suggest safe Neuro-Synaptic gate levels| G[".nxn profile (no weights)"]
+    A{"What do you want?"}
+    A -->|"Just run a model I have"| B["Keep the GGUF"]
+    A -->|"Start fast every day"| C["Convert once to .nexus"]
+    A -->|"Check each tensor by itself"| D["Pack as .dbrt"]
+    A -->|"Keep several parts together"| E["Bundle as .nxm version 2.1"]
+    A -->|"Share a fine-tune"| F["Send the .nxu"]
 ```
 
-## How integrity is checked
+Converting costs disk space and time once. Afterwards the runtime uses the numbers straight from the file.
+An 8 billion parameter model converted to `.dbrt` gave
+[exactly the same scores as its GGUF source](repo:HistoryTest/runs/2026-12-12_124348Z_twil-dbrt_3589a9e/RUN.md) in all
+2,408,448 compared values, once the tensors had been repacked the same way.
 
-| Check | Where | What it catches |
+## How a file is recognised and checked
+
+The runtime looks at the **first eight bytes** of its own containers, not at the name. A `.nexus` file that was renamed to
+`.nxm` is refused.
+
+| File | First bytes | What is checked, and when |
 |---|---|---|
-| SHA-256 of the manifest in the 64-byte `.nexus` header | `nexus_format.rs` | a manifest edited after conversion |
-| Bounds, alignment and overlap of every `.nxm` segment | `.nxm` parser | a crafted header pointing outside the file |
-| ECDSA P-256 envelope over a composite's directory | `verify_composite` | a component swapped or added |
-| Ed25519 over canonical JSON + body SHA-256 | `.nxu`, `.nxn` verifiers | a forged or altered update or profile |
-| Norm bound on an update ($\lVert \Delta W\rVert_F$ via Gram matrices) | `.nxu` verifier | an update that would overwrite the model |
-| SHA-256 per 64 MiB slice | swarm manifest | a bad slice from a peer |
+| `.nexus` | `NEXUS`, 0, 1, 0 | SHA-256 of the description, and SHA-256 of all numbers when the model loads |
+| `.nxm` | `NXM`, 0, 2, 0, 0, 0 | One combined fingerprint over the eight sections, when it is opened |
+| `.nxm` version 2.1 | Same, plus a second table | Fingerprint of every part and, if you gave a key, an ECDSA P-256 signature. Only when you run `composite-verify` |
+| `.dbrt` | `DBRT`, 0, 1, 0, 0 | SHA-256 of every tensor when the model loads |
+| `.nxu` | A safetensors header | Ed25519 signature, or Ed25519 together with ML-DSA-65, the matching base model, and a limit on how strong the change is |
+| `.nxz` | `NXZ1` | SHA-256 of the unpacked `.nxu`, then all `.nxu` checks |
 
-:::honest One check that is not done
-The `.nxm` v2 parser stores a Merkle root but does not recompute it. Integrity for `.nxm` files comes from the
-composite signature and the per-slice digests, not from that root.
+A **SHA-256** is a fingerprint: change one byte and it is different. For this page we flipped one bit in a
+small `.nexus`, `.nxm` and `.dbrt` file. Each time the runtime said `digest mismatch` and did not start the model. The
+same flip in a GGUF file was not noticed, because a GGUF carries no fingerprint.
+
+:::secure What this protects, and what not
+- A fingerprint inside a file finds damage. It does not prove who made the file: somebody who changes the numbers can
+  also write a new fingerprint. Only a **signature** from a key you trust does that.
+- Sizes and positions in a file are checked before anything is read there (CWE-125), and unknown versions are refused.
+- `NEXUS_VERIFY_WEIGHTS=0` turns the check of the numbers off. Use it only for files you made yourself.
 :::
 
-See every header byte animated: [Visual Lab: file formats](../lab/file-formats.html). Loading formats NEXUS does not
-own: [direct loading](direct-loading.html).
+:::math How much the lossless packer saves
+With small models the packer `nexus-weightpack` saved about 34 % on three BF16 and F16 files, 7.4 % on a Q8_0 file and
+5.7 % on a Q4_K_M file. Packing a fine-tune against its base model left 141 of 269 million bytes. Every file came back identical:
+[sizes](repo:HistoryTest/runs/2026-12-06_062345Z_weightpack-bench_a55595d/RUN.md) and
+[fine-tune](repo:HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md), both on a Linux cloud computer.
+:::
+
+:::honest What does not work yet
+- **A bundle does not chat.** The runtime can list, change and check a version 2.1 bundle, but it answers "without
+  compiled text-generation weights" when you try to talk to it.
+- **Old `.nexus` files may have no fingerprint** of their numbers. They load with a warning.
+- **A signature in a bundle is optional.** Without a key you get fingerprints only.
+- **Every start reads the whole file once** to check the fingerprint of a `.nexus`, `.nxm` or `.dbrt` model. That takes a
+  while with a very large file on a slow drive.
+:::
+
+## Try it
+
+These work with the public download, where `nexus-ollama` is in the folder `bin`. The tools `nexus-weightpack` and
+`nexus-sheet` are only in the source.
+
+```bash
+# convert a GGUF once, then ask it something
+nexus-ollama compile ./models/model.gguf --output ./models/model.nexus --policy q8_0
+nexus-runtime run ./models/model.nexus --prompt "Hello" --max-tokens 20
+
+# the database layout: pack, check every tensor, turn it back
+nexus-ollama dbrt-pack ./models/model.gguf --output ./models/model.dbrt
+nexus-ollama dbrt-verify ./models/model.dbrt
+nexus-ollama dbrt-unpack ./models/model.dbrt --output ./models/back.nexus
+```
+
+`--policy` picks the number format of the result. Without it, `compile` uses `ternary-hybrid`, which changes the
+model much more than `q8_0` does.
+
+In the desktop: **Models › Model Workshop › Convert**, then **Output**. See also the
+[animated file headers](../lab/file-formats.html).
+
+:::code Where it lives in the code
+- One reader for all own containers: [container.rs](repo:crates/nexus-ollama/src/container.rs) and [universal.rs](repo:crates/nexus-ollama/src/universal.rs)
+- `.nexus`: [nexus_format.rs](repo:crates/nexus-ollama/src/nexus_format.rs). `.dbrt`: [dbrt.rs](repo:crates/nexus-ollama/src/dbrt.rs). Bundles: [composite_v21.rs](repo:crates/nexus-ollama/src/composite_v21.rs)
+- `.nxu`, `.nxz`, `.nxn`: [nxu.rs](repo:crates/nexus-runtime/src/nxu.rs), [nxu_wire.rs](repo:crates/nexus-runtime/src/nxu_wire.rs), [nxn.rs](repo:crates/nexus-runtime/src/nxn.rs)
+- Exact byte layouts: [.nexus](doc:docs/specs/nexus-format.md), [.dbrt](doc:docs/specs/dbrt-container.md), [bundles](doc:docs/specs/unx-composite-container-v2-1.md)
+:::

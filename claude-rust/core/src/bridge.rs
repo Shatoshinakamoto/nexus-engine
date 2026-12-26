@@ -97,6 +97,10 @@ use crate::supervisor::{ServiceId, ServiceStatus, Supervisor};
 use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
+/// Name of the saved key that holds the management token of a proxy that the person starts by hand. The name is older
+/// than its use: until 2026-12-26 only the shared workflow jobs (`workflow-v1`) sent it.
+const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
+
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
 const LONG_ACTIONS: [&str; 10] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
@@ -436,6 +440,10 @@ pub struct Bridge {
     connections_turn: tokio::sync::Mutex<()>,
     /// Hugging Face download manager (plan NTI-32), created on first use (crate::hub_bridge).
     hub: std::sync::OnceLock<Arc<crate::hub_downloads::Downloads>>,
+    /// Limits of "Choose your IDE"; the lock allows one open question at a time (crate::ide_bridge).
+    ide_turns: tokio::sync::Mutex<ide_bridge::IdeTurns>,
+    /// The hand-off folder that was opened last; the lock allows one open question at a time (crate::handoff).
+    handoff: tokio::sync::Mutex<Option<Arc<handoff_bridge::Pending>>>,
 }
 
 impl Bridge {
@@ -454,6 +462,8 @@ impl Bridge {
             workspaces: Arc::new(Workspaces::default()),
             connections_turn: tokio::sync::Mutex::new(()),
             hub: std::sync::OnceLock::new(),
+            ide_turns: tokio::sync::Mutex::default(),
+            handoff: tokio::sync::Mutex::default(),
         })
     }
 
@@ -720,6 +730,12 @@ impl Bridge {
             "coord.get" => self.coord_get(&p).await,
             "coord.act" => self.coord_act(&p).await,
             "coord.export" => self.coord_export(&p).await,
+            // "Choose your IDE" in the Develop tab (plan FQK-3, FQK-4): person only, each change asks first.
+            "ide.get" => self.ide_get().await,
+            "ide.select" => self.ide_select(&p).await,
+            "ide.setShowOther" => self.ide_set_show_other(&p).await,
+            "ide.pickPath" => self.ide_pick_path(&p).await,
+            "ide.open" => self.ide_open(&p).await,
             // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
@@ -1064,14 +1080,8 @@ impl Bridge {
             }
         };
         let mut req = HttpRequest::new(svc.port, call.method, call.path.clone(), call.body.clone());
-        if table == Table::Proxy && action.starts_with("workflowV1") {
-            if let Ok(Some(tok)) = self.deps.secrets.get("nexus_workflow_token") {
-                let trimmed = tok.trim();
-                if !trimmed.is_empty() {
-                    req.headers
-                        .push(("Authorization".into(), format!("Bearer {trimmed}")));
-                }
-            }
+        if table == Table::Proxy {
+            self.add_proxy_token(&mut req).await;
         }
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
@@ -1098,6 +1108,22 @@ impl Bridge {
             };
         }
         Ok(answer)
+    }
+
+    /// Adds the proxy's management token, when the person saved one under Settings › Keys as `nexus_workflow_token`.
+    ///
+    /// A proxy that this app starts has no token. One that the person started with `NEXUS_MANAGEMENT_TOKEN` wants it on
+    /// every route but the model calls, so it goes on every proxy call, not only on the shared workflow jobs.
+    /// SECURITY: the shell adds it; the window never sees it, and the runtime never gets it (CWE-522, NIST AC-6).
+    /// Without a readable token the call goes out as it is, and a proxy that wants one says so (401).
+    async fn add_proxy_token(&self, req: &mut HttpRequest) {
+        let secrets = Arc::clone(&self.deps.secrets);
+        if let Ok(Some(token)) = blocking(move || secrets.get(PROXY_TOKEN_KEY)).await {
+            let token = token.trim();
+            if !token.is_empty() {
+                req.headers.push(("Authorization".into(), format!("Bearer {token}")));
+            }
+        }
     }
 
     /// Sends one request to the proxy or the runtime and puts the answer in the window's form.
@@ -2113,6 +2139,9 @@ impl Bridge {
 // drop the feature.
 #[path = "develop_bridge.rs"]
 mod develop_bridge;
+// The project hand-off folder (plan row FQK-6); remove with its match arm in develop_bridge to drop it.
+#[path = "handoff_bridge.rs"]
+mod handoff_bridge;
 
 // NTI-41: the Develop "Speed up this project" card (fast-anything); remove with its match arm in develop_bridge.
 #[path = "fast_bridge.rs"]
@@ -2188,6 +2217,10 @@ mod settings_bridge;
 // Chat with models on saved Connections from Develop (plan DEV-27); remove with its match arm to drop it.
 #[path = "remote_chat_bridge.rs"]
 mod remote_chat_bridge;
+
+// "Choose your IDE" (plan FQK-3, FQK-4); remove with its five match arms to drop it.
+#[path = "ide_bridge.rs"]
+mod ide_bridge;
 
 #[cfg(test)]
 mod tests {
@@ -2615,21 +2648,21 @@ mod tests {
         }
     }
 
-    struct Setup {
-        bridge: Arc<Bridge>,
+    pub(super) struct Setup {
+        pub(super) bridge: Arc<Bridge>,
         // Read only by the Unix-only tests that run scripted programs.
         #[cfg_attr(not(unix), allow(dead_code))]
         runner: Arc<ScriptedRunner>,
-        dir: PathBuf,
-        dialog: Arc<ScriptedDialog>,
-        audit: Arc<AuditLog>,
+        pub(super) dir: PathBuf,
+        pub(super) dialog: Arc<ScriptedDialog>,
+        pub(super) audit: Arc<AuditLog>,
         http: Arc<FakeHttp>,
         shell: Arc<FakeShell>,
         services: Arc<FakeServices>,
         config: Arc<ConfigStore>,
         keys: Arc<MemoryKeyStore>,
         fetcher: Arc<FakeFetcher>,
-        clock: Arc<Mutex<f64>>,
+        pub(super) clock: Arc<Mutex<f64>>,
     }
 
     impl Drop for Setup {
@@ -2642,18 +2675,18 @@ mod tests {
         async fn call(&self, method: &str, payload: Value) -> Result<Value, BridgeError> {
             self.bridge.dispatch(true, method, payload).await
         }
-        async fn ok(&self, method: &str, payload: Value) -> Value {
+        pub(super) async fn ok(&self, method: &str, payload: Value) -> Value {
             self.call(method, payload).await.unwrap()
         }
-        fn answers(&self, answer: Option<bool>) {
+        pub(super) fn answers(&self, answer: Option<bool>) {
             *self.dialog.answer.lock().unwrap() = answer;
         }
-        fn asked(&self) -> usize {
+        pub(super) fn asked(&self) -> usize {
             self.dialog.asked.lock().unwrap().len()
         }
     }
 
-    fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
+    pub(super) fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
         let dir = test_dir(tag);
         std::fs::create_dir_all(dir.join("hist")).unwrap();
         std::fs::create_dir_all(dir.join("vault")).unwrap();
@@ -5483,6 +5516,35 @@ mod tests {
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("github.file") && !log.contains("ghp_test_value"), "read logged, token never");
     }
+    /// The saved management token of a hand-started proxy goes with every proxy call and with nothing else: not to the
+    /// runtime, and not into the answer, the question or the activity log.
+    #[tokio::test]
+    async fn the_saved_proxy_token_goes_with_every_proxy_call_and_only_there() {
+        let ok = || (200, "application/json", "{\"success\":true}", vec![]);
+        let s = setup("bridge-proxy-token", vec![ok(), ok(), ok(), ok()]);
+        let bearer = |s: &Setup| {
+            let sent = s.http.sent.lock().unwrap();
+            let headers = sent.last().unwrap().headers.clone();
+            headers.into_iter().filter(|(k, _)| k.eq_ignore_ascii_case("authorization")).map(|(_, v)| v).collect::<Vec<_>>()
+        };
+        s.ok("proxy.call", json!({"action": "configGet"})).await;
+        assert!(bearer(&s).is_empty(), "no token is saved yet");
+        s.ok("secrets.set", json!({"name": "nexus_workflow_token", "value": " test-token-1 "})).await;
+        let read = s.ok("proxy.call", json!({"action": "configGet"})).await;
+        assert_eq!(bearer(&s), ["Bearer test-token-1"]);
+        s.answers(Some(true));
+        let run = json!({"action": "toolsExecute", "body": {"tool_name": "fs:write", "args": {"path": "/tmp/a"}}});
+        let ran = s.ok("proxy.call", run).await;
+        assert_eq!(s.http.sent.lock().unwrap().len(), 3);
+        assert_eq!(bearer(&s), ["Bearer test-token-1"]);
+        s.ok("runtime.call", json!({"action": "models"})).await;
+        assert!(bearer(&s).is_empty(), "the runtime gets no token of the proxy");
+        assert_eq!(s.http.sent.lock().unwrap().len(), 4);
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        let shown = format!("{read}{ran}{log}{}", s.dialog.asked.lock().unwrap().last().unwrap().detail);
+        assert!(!shown.contains("test-token-1"));
+    }
+
     /// GitHub alternatives (2026-12-06): Codeberg and gitlab.com work without a saved connection and take their own
     /// stored key; another host needs a saved gitea/gitlab connection and gets only that connection's key; an
     /// unknown host is refused before any request. Local model servers take http only on this computer or the LAN.

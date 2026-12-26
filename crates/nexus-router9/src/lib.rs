@@ -35,7 +35,7 @@ pub mod translate;
 pub mod upstream;
 
 pub use config::Config;
-pub use server::{build_router, AppState};
+pub use server::{build_router, build_standalone_router, AppState};
 
 /// Loads the config file if it exists, else the defaults (one local Ollama provider).
 /// SECURITY: size-capped read and full validation before use (CWE-400, CWE-20).

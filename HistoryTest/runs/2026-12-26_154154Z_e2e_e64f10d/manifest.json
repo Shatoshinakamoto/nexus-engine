@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "58dd41532b8ba7964e0c1950dd9c41d669b09f21c7f1da478c2879d33db589b3",
+   "size": 1586
+  },
+  "command.txt": {
+   "sha256": "71fec3159d77b10e8efbd3caa4fdcb147394493b962c7d853b7ae18eea3cbda8",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "3304af0cee245119e4c3b40d0f7d7483b90357467f4ce5b106caf0b71ba5d2a2",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "3777ba9ce233d337f5b2471d27dbdab657d2e1147b53121f46fe49214ac80080",
+   "size": 24588
+  },
+  "results/summary.txt": {
+   "sha256": "2fcfc08fc948f5d89ff6aa830b83b0070f46b5ca4f40e030fab4d6b8d9c4f134",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55da514bb112a2583dec04205ff3f4544876a80c0533488383109a388042e9c4",
+  "run_id": "2026-12-26_152648Z_distil_51adf66"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e64f10dd0a01933680ce8f6d75d7fdf56a1aa01f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T15:41:54Z",
+  "dirty": false,
+  "duration_s": 92.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_154154Z_e2e_e64f10d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 338,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

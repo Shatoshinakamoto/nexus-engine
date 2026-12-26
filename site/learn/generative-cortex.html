@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The omnimodal generative cortex · NEXUS Engine</title>
-<meta name="description" content="Pictures, music and speech generated inside NEXUS - tiled and tiny decoders, the patch-convergence profiler, streaming audio - with every measured cost.">
+<title>Making pictures, speech, music and short clips on your own computer · NEXUS Engine</title>
+<meta name="description" content="Which kinds of media the NEXUS runtime can make with local models, which model folder and switch each one needs, how long archived runs took, and what is still missing.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="The omnimodal generative cortex">
-<meta property="og:description" content="Pictures, music and speech generated inside NEXUS - tiled and tiny decoders, the patch-convergence profiler, streaming audio - with every measured cost.">
+<meta property="og:title" content="Making pictures, speech, music and short clips on your own computer">
+<meta property="og:description" content="Which kinds of media the NEXUS runtime can make with local models, which model folder and switch each one needs, how long archived runs took, and what is still missing.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="learn" data-notoc>
+<body data-root="../" data-section="learn">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -32,87 +32,240 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html" aria-current="page">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html" aria-current="page">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>The omnimodal generative cortex</span></p>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Making pictures, speech, music and short clips on your own computer</span></p>
 <article class="content prose">
-<h1 id="the-omnimodal-generative-cortex">The omnimodal generative cortex</h1>
+<h1 id="making-pictures-speech-music-and-short-clips-on-your-own-computer">Making pictures, speech, music and short clips on your own computer</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Pictures, speech, music, transcripts and short clips were made with real models in archived runs, almost all on a Linux cloud computer without a graphics card.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/omnimodal-cortex-mpx.html">See it move: Omnimodal Generative Cortex (OGEC) &amp; Mid-Prompt Extensions (MPX)</a><a class="pill" href="../reference/features/omnimodal-generative-cortex.html">Full reference: Omnimodal generative cortex</a><a class="pill" href="../reference/features/real-media-production.html">Full reference: Real media production, content gate, provenance mark and output…</a><a class="pill" href="../reference/features/native-multistep-diffusion.html">Full reference: Native multi-step diffusion</a><a class="pill" href="../reference/features/native-sdxl.html">Full reference: Native SDXL text-to-image</a><a class="pill" href="../reference/features/native-image-editing-and-adapters.html">Full reference: Native image editing and LoRA adapters</a><a class="pill" href="../reference/features/native-video-generation.html">Full reference: Native video generation</a><a class="pill" href="../reference/features/media-job-planner.html">Full reference: Media job planner</a><a class="pill" href="../reference/features/c2pa-content-credentials.html">Full reference: C2PA Content Credentials on generated media</a><a class="pill" href="../reference/features/realtime-voice.html">Full reference: Realtime voice channel</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Besides writing text, NEXUS can make pictures, music and speech itself, without calling another program. The
-&quot;generative cortex&quot; work makes that practical on ordinary computers: decoding big pictures in tiles so they fit in
-memory, a tiny decoder for quick previews, and sending music and speech in pieces as they are made, so you hear the
-start in seconds instead of waiting for the whole clip.</p>
+<p>Besides writing text, NEXUS can paint a picture, speak a sentence, compose a few seconds of music or write down what
+somebody said. It does this on your own computer, without an online service. Each kind needs its own model, like a
+toolbox in which every job has its own tool: without the tool, NEXUS says so and does nothing. On a normal processor
+this takes patience. A picture takes from under a minute to several minutes, a spoken sentence only a few seconds.</p>
 </div></aside>
-<h2 id="what-is-built-and-measured">What is built and measured</h2>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Describe a picture in words and get it as a PNG file, or change one with a sentence such as &quot;make the car blue&quot;.</li>
+<li>Have a text read aloud, or turn a recording into text.</li>
+<li>Talk with a model by voice and interrupt it while it speaks.</li>
+<li>Make music of up to 30 seconds and moving clips of up to 16 frames.</li>
+</ul>
+<h2 id="what-works-and-what-it-needs">What works, and what it needs</h2>
+<p>Nothing here is installed by default. A kind switches on when its folder lies in your models folder. The desktop page
+<strong>Studio</strong> has buttons for music, speech and quick pictures. Everything else is reached through the runtime's web addresses.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Piece</th>
-<th>What it does</th>
-<th>Measured (archived runs)</th>
+<th>Kind</th>
+<th>Folder</th>
+<th>Extra switch</th>
+<th>One archived run</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>OGEC-1 tiled VAE</td>
-<td>Decodes Stable-Diffusion latents in overlapping tiles so peak memory follows the tile</td>
-<td>768 px: full VAE 58.6 s and 3270 MB; 32-cell tiles 470 MB but 105 s and 3 to 5 dB lower PSNR</td>
+<td>Quick picture (1 to 8 steps, at most 768 × 768 dots)</td>
+<td><code>sd-turbo</code></td>
+<td>none</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md" rel="noopener noreferrer" class="src-link">512 × 512, 2 steps: 53 s after loading</a></td>
 </tr>
 <tr>
-<td>OGEC-1 tiny decoder</td>
-<td>TAESD (about 1.2 M parameters) for previews</td>
-<td>768 px in 6.7 s; lower quality</td>
+<td>Careful picture (up to 100 steps, same size limit)</td>
+<td><code>sd21-base</code></td>
+<td>none</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_210600Z_runtime-image-jobs_f41765d/RUN.md" rel="noopener noreferrer" class="src-link">512 × 512, 25 steps: 426 s and 468 s</a></td>
 </tr>
 <tr>
-<td>OGEC-2 profiler</td>
-<td>Measures how many image patches stop changing between sampler steps</td>
-<td>few patches freeze early; predictions change more at later steps</td>
+<td>Larger picture model SDXL (at most 1024 × 1024)</td>
+<td><code>sdxl-base</code></td>
+<td><code>NEXUS_SDXL=1</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md" rel="noopener noreferrer" class="src-link">512 × 512, 20 steps, with less memory: 423 s</a>, with faster code <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md" rel="noopener noreferrer" class="src-link">231 s</a></td>
 </tr>
 <tr>
-<td>OGEC-4 streaming music</td>
-<td>MusicGen hands out audio chunks while later frames are generated</td>
-<td>first audio about 4 s instead of 75 s for an 8 s clip</td>
+<td>Change a picture by a sentence</td>
+<td><code>instruct-pix2pix</code></td>
+<td>none</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_090645Z_unx-run09-instruct-live_a444fed/RUN.md" rel="noopener noreferrer" class="src-link">5 of 5 checks at 256 × 256</a></td>
 </tr>
 <tr>
-<td>OGEC-3 HTTP stream</td>
-<td><code>POST /v1/nexus/audio/generate/stream</code>, NDJSON chunks on a clip clock</td>
-<td>15 of 15 checks (contract, gate, signed output, disconnect)</td>
+<td>Short clip (GIF, no sound)</td>
+<td><code>sd21-base</code></td>
+<td>none</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_074800Z_unx-run10-video-live_60e1fd3/RUN.md" rel="noopener noreferrer" class="src-link">8 frames, 256 × 256: 527 s; 11 of 12 checks</a></td>
 </tr>
 <tr>
-<td>OGEC-6 native speech</td>
-<td>Parler-TTS tiny inside NEXUS, streamed</td>
-<td>first audio 3.3 to 3.7 s; real-time factor 11 to 12 on CPU; Whisper-tiny WER mean 0.19</td>
+<td>Speech, English</td>
+<td><code>vits-ljs</code></td>
+<td>none</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md" rel="noopener noreferrer" class="src-link">First sound after 0.35 s, faster than playing it</a></td>
+</tr>
+<tr>
+<td>Speech in a described voice</td>
+<td><code>parler-tts-tiny</code></td>
+<td>none</td>
+<td>Same run: about 5 times slower than playing it, and harder to understand</td>
+</tr>
+<tr>
+<td>Music</td>
+<td><code>musicgen-small</code></td>
+<td>none</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md" rel="noopener noreferrer" class="src-link">8 s of music: 75 s; streamed, the first sound came after about 4 s</a></td>
+</tr>
+<tr>
+<td>Speech to text</td>
+<td><code>whisper-tiny</code> or another Whisper folder</td>
+<td>none</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b/RUN.md" rel="noopener noreferrer" class="src-link">Question written down correctly in 1.6 s</a></td>
+</tr>
+<tr>
+<td>Voice conversation</td>
+<td>Whisper, a voice and a chat model</td>
+<td>none</td>
+<td>Same run: answer heard 2.5 s after the question; 18 of 18 checks</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout formula"><p class="callout-title">Peak memory of tiled decoding</p><div class="callout-body">
-<p>For a latent of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>×</mo><mi>w</mi></mrow><annotation encoding="application/x-tex">h\times w</annotation></semantics></math></span> cells decoded in tiles of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>×</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">t\times t</annotation></semantics></math></span> cells with overlap <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>o</mi></mrow><annotation encoding="application/x-tex">o</annotation></semantics></math></span>, the number of tiles is
-<span class="math-wide"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mo stretchy="false">(</mo><mi>h</mi><mo>−</mo><mi>o</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>o</mi><mo stretchy="false">)</mo><mo stretchy="false">⌉</mo><mo>⋅</mo><mo stretchy="false">⌈</mo><mo stretchy="false">(</mo><mi>w</mi><mo>−</mo><mi>o</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>o</mi><mo stretchy="false">)</mo><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil (h-o)/(t-o)\rceil \cdot \lceil (w-o)/(t-o)\rceil</annotation></semantics></math></span></span>, and peak activation memory scales with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">t^2</annotation></semantics></math></span> instead of
-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mi>w</mi></mrow><annotation encoding="application/x-tex">hw</annotation></semantics></math></span>. The overlap is decoded twice, which is why tiling is slower; and because the VAE's group normalisation and
-attention see only one tile, tiling is not lossless (fix planned as OGEC-1b).</p>
+<p>All these runs used a Linux cloud computer with four processor cores and no graphics card. On a Windows PC with 12 cores,
+also without its graphics card:</p>
+<ul>
+<li><code>sd-turbo</code> made <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61/RUN.md" rel="noopener noreferrer" class="src-link">25 pictures</a>. One of 512 × 512 in 2 steps
+took 43 s after loading and up to 5.4 GiB of memory; 768 × 768 took up to 8.2 GiB.</li>
+<li>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md" rel="noopener noreferrer" class="src-link">English voice passed its 16 checks</a>.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md" rel="noopener noreferrer" class="src-link">Four frames of a clip</a> were made.</li>
+</ul>
+<p>We have no archived Windows run for music, SDXL or the voice conversation.</p>
+<p><strong>Pictures need one more model.</strong> Without the folder <code>safety/vit-nsfw-image</code>, which checks finished pictures, every
+picture and clip is refused.</p>
+<p><strong>Licences.</strong> <code>sd-turbo</code> and <code>musicgen-small</code> have terms of their own (music: not for business use). The download
+script fetches them only when you add <code>--accept-licence</code> with their name.</p>
+<h2 id="how-a-picture-is-made-step-by-step">How a picture is made, step by step</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/7ebd0f7b4f9abec6-dark.svg" title="Open the diagram at full size"><img src="../diagrams/7ebd0f7b4f9abec6-dark.svg" alt="Words are checked, a model turns noise into a picture in steps, the picture is checked, marked and stored" loading="lazy"></a><a class="only-light" href="../diagrams/7ebd0f7b4f9abec6-light.svg" title="Open the diagram at full size"><img src="../diagrams/7ebd0f7b4f9abec6-light.svg" alt="Words are checked, a model turns noise into a picture in steps, the picture is checked, marked and stored" loading="lazy"></a></figure>
+<p>A <strong>diffusion model</strong> has learned to remove noise from pictures. It starts with pure noise, like an old television
+without a signal, and removes a little in each step, guided by your words. The <strong>seed</strong> is the number that sets the
+starting noise. The same seed, words and settings give the same picture again on the same computer. Another type of
+processor rounds a little differently, so single colour values can differ.</p>
+<p>Turning the result into pixels takes much memory. For <code>sd-turbo</code> NEXUS therefore works in bands, which gives
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md" rel="noopener noreferrer" class="src-link">exactly the same picture as doing it at once</a>. A quick preview uses a very small extra model instead
+(folder <code>taesd</code>): faster, but with less detail.</p>
+<h2 id="switches-that-change-something">Switches that change something</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Faster calculation for <code>sd-turbo</code></td>
+<td>Off</td>
+<td><code>NEXUS_SD_KERNELS=fast</code></td>
+</tr>
+<tr>
+<td>Quick preview for <code>sd-turbo</code> pictures</td>
+<td>On in Studio, else off</td>
+<td><strong>Full quality</strong> in Studio; <code>NEXUS_SD_DECODE=tiny</code></td>
+</tr>
+<tr>
+<td>Free the memory of an unused model</td>
+<td>On, after 600 s</td>
+<td><code>NEXUS_GEN_IDLE_SECS</code></td>
+</tr>
+<tr>
+<td>Less memory for SDXL, more waiting</td>
+<td>Off</td>
+<td><code>NEXUS_SDXL_LOW_MEMORY=1</code></td>
+</tr>
+<tr>
+<td>Skip silent parts of a recording</td>
+<td>Off</td>
+<td><code>NEXUS_ASR_SKIP_SILENT=1</code></td>
+</tr>
+<tr>
+<td>Ask first: does this picture fit, how long will it take?</td>
+<td>Experimental, off, only <code>sd-turbo</code></td>
+<td><code>NEXUS_MEDIA_PLAN_ROUTE=1</code></td>
+</tr>
+<tr>
+<td>Refuse a picture that would not fit</td>
+<td>Experimental, off, only <code>sd-turbo</code></td>
+<td><code>NEXUS_MEDIA_PLAN_HOOK=1</code></td>
+</tr>
+<tr>
+<td>Content Credentials (C2PA), a public standard for marking files</td>
+<td>Not in normal builds</td>
+<td>Build with <code>-F c2pa</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The faster calculation and the two switches that ask or refuse first are newer than the public download v0.1.0-alpha.4.
+On a Linux cloud computer the faster calculation made
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc/RUN.md" rel="noopener noreferrer" class="src-link">a 512 × 512 picture in 10.5 s instead of 40 s</a>. No colour value changed by
+more than 1 of 255. There is no archived Windows run of it.</p>
+<aside class="callout secure"><p class="callout-title">What the program checks</p><div class="callout-body">
+<ul>
+<li><strong>Words first, result second.</strong> Your words are checked before a model starts, a finished picture before it is shown.
+The core of the child protection rule cannot be switched off; other rules can. If a checking model fails, the answer is no.</li>
+<li><strong>AI-made files are marked.</strong> Pictures, clips and sound files carry a signed note that they were made by an AI (on by
+default). Anyone can cut such a note out of a file, so a missing note proves nothing.</li>
+<li><strong>Other people.</strong> A picture from outside needs a stored consent before it is changed, and so does copying a voice
+(both rules are on by default). Withdrawing the consent locks the results away on this computer, not copies elsewhere.</li>
+<li><strong>Model files are data only.</strong> The built-in picture, speech and music models are read from safetensors files, never
+from pickle files that can run code (CWE-502).</li>
+</ul>
 </div></aside>
-<h2 id="safety">Safety</h2>
-<p>No preview or partial output leaves the server before the content gate passes it. Prompts, text and voice
-descriptions pass the gate (with the locked child-safety rule) before generation starts. Finished clips are stored,
-signed and marked as AI-generated; a cancelled stream stores nothing. The native speech engine takes no reference
-audio, so it cannot clone a voice.</p>
-<p>Source: <a href="../reference/features/omnimodal-generative-cortex.html">omnimodal generative cortex feature</a>.</p>
+<aside class="callout honest"><p class="callout-title">What does not work well yet</p><div class="callout-body">
+<ul>
+<li><strong>No graphics card.</strong> All of this runs on the processor.</li>
+<li><strong>Clips are not films.</strong> Mostly the camera seems to move. In the test that failed, a clip made from a given picture
+drifted too far away from that picture.</li>
+<li><strong>Streamed sound has no mark while it plays.</strong> Only the stored file has it.</li>
+<li><strong>Copying a voice</strong> needs two extra programs that you install yourself, and works only on Linux (x86-64).</li>
+<li><strong>Only parts in the laboratory.</strong> Repainting a video picture by picture, and skipping finished parts of a picture, exist as
+test programs. The server does not use them.</li>
+<li><strong>The checks make mistakes.</strong> They can refuse harmless words and miss harmful ones.</li>
+</ul>
+</div></aside>
+<h2 id="try-it-let-your-computer-speak">Try it: let your computer speak</h2>
+<p>You need the source folder, because it holds the download script. The two models take about 150 MB each. The script
+refuses a target inside a source folder made with <code>git clone</code>, so this example puts them next to it.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch vits-ljs whisper-tiny --dest ../media-models
+nexus-runtime serve --models-dir ../media-models --port 11436
+
+<span class="hljs-comment"># in a second window: make a sound file, then turn it back into text</span>
+curl -s http://127.0.0.1:11436/v1/audio/speech -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;vits-ljs&quot;,&quot;input&quot;:&quot;Hello. This voice was made on my own computer.&quot;,&quot;voice&quot;:&quot;default&quot;,&quot;response_format&quot;:&quot;wav&quot;}&#x27;</span> \
+  -o hello.wav
+curl -s http://127.0.0.1:11436/v1/audio/transcriptions -F file=@hello.wav -F model=whisper-tiny</code></pre></div>
+<p>When we tried this on a Linux computer, the second answer contained: &quot;Hello, this voice was made on my own computer.&quot;
+Pictures use <code>POST /v1/images/generations</code>. All fields are in the <a href="../reference/features/real-media-production.html">media reference</a>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Pictures: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/image_produce.rs" rel="noopener noreferrer" class="src-link">image_produce.rs</a>, clips: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/video_produce.rs" rel="noopener noreferrer" class="src-link">video_produce.rs</a></li>
+<li>Speech: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/ogec_vits.rs" rel="noopener noreferrer" class="src-link">ogec_vits.rs</a>, music: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/audio_musicgen_candle.rs" rel="noopener noreferrer" class="src-link">audio_musicgen_candle.rs</a>, voice conversation: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/realtime_ws.rs" rel="noopener noreferrer" class="src-link">realtime_ws.rs</a></li>
+<li>Checks and marks: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/media_content_gate.rs" rel="noopener noreferrer" class="src-link">media_content_gate.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/media_provenance.rs" rel="noopener noreferrer" class="src-link">media_provenance.rs</a></li>
+<li>Desktop page: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/views/Studio.tsx" rel="noopener noreferrer" class="src-link">Studio.tsx</a></li>
+</ul>
+</div></aside>
 
 </article>
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/neuro-synaptic.html"><span>Previous</span>The Neuro-Synaptic gate</a><a class="pager-next" href="../learn/file-formats.html"><span>Next</span>Model files and formats</a></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-works-and-what-it-needs">What works, and what it needs</a></li><li class="toc-l2"><a href="#how-a-picture-is-made-step-by-step">How a picture is made, step by step</a></li><li class="toc-l2"><a href="#switches-that-change-something">Switches that change something</a></li><li class="toc-l2"><a href="#try-it-let-your-computer-speak">Try it: let your computer speak</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

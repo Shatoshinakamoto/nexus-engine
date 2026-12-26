@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2a808fe7b8bb77cc74645731a3c15d16173ebb8ba9b49512050fe2882c976b8",
+   "size": 1479
+  },
+  "command.txt": {
+   "sha256": "6f5c5adaaf8f5d123bcdfdc715ef249f60853fa754a9f7b8f4ecb2a860e60843",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "e64ec99beb1681b576af664d34d83c300ed93132fa3d0d45d093e9c448e2b720",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3cef16cf5d168362b7e9b21b786ccfaee25bdd236105c77985eb5de49b9e5fca",
+   "size": 7502
+  },
+  "results/summary.txt": {
+   "sha256": "d6c8c6220f1a51221f6edf27ffc399499db8554a4ffc56419f4618e19f6c58e2",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f1fa582f0a80b6c53086f38c16426afb467acfed36caa6bf43ef532c0384419e",
+  "run_id": "2026-12-26_134434Z_lora-service_b736f35"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b736f35a44df5ff0ea80fd525128732be0705891",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T13:59:03Z",
+  "dirty": false,
+  "duration_s": 5.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_135903Z_distil_b736f35",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 83,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

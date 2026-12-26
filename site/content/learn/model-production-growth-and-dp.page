@@ -1,298 +1,213 @@
 ---
-title: Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation
-description: Exhaustive architectural and mathematical guide covering .nxdataset v1 and PII screening, UNX-SR-24 isolated jobs, ProductionRecordV1 license lattice and EU AI Act Art. 53 records, UNX-SEC-18 consent quarantine, native GGUF growth (Depth/Widen/MoE + kinship guard + GrowthLimits), streaming fusion (Linear/SLERP/TIES/DARE) and LoRA merge, exact Rényi DP-SGD accounting, and 600B-safe Byzantine-robust LoRA aggregation.
+title: Making new models from existing ones
+description: Merge models, make them bigger, mix them as experts, train small add-ons on your own computer, add noise for privacy, and combine updates from several people. With limits, measured results and what does not work.
 group: Making and changing models
 order: 10
 status: tested
-status_note: Native GGUF growth, streaming fusion, exact f64 LoRA merge, .nxu DP-SGD LoRA training (dp-accounting 0.4.4 pinned to 1e-9), Byzantine-robust factored aggregation, GrowthLimits, and UNX-SR-24 / UNX-SEC-18 gates are implemented in nexus-runtime.
+status_note: Growing, merging, add-on training, noise for privacy and combining updates have archived runs, most of them on one Linux cloud computer. Growing and merging were also run on a Windows PC, and one growth test there failed and led to a new check.
 api: runtime /v1/nexus/growth
+lab: model-growth-fusion-dp
 tutorial: model-workshop-lora-and-fusion
-ref: docs/specs/unx-model-production.md, docs/features/model-growth.md, docs/features/growth-limits.md
+ref: docs/features/model-growth.md, docs/features/building-from-existing-models.md, docs/features/growth-limits.md, docs/features/differential-privacy.md, docs/features/robust-aggregation.md, docs/commands/grow.md, docs/commands/growth-limits.md, docs/commands/train-lora.md, docs/specs/unx-model-production.md
 ---
-# Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation
+# Making new models from existing ones
 
 :::plain In plain English
-Most local LLM tools only **run** weights someone else built. NEXUS also lets you **make and change models** directly on your own hardware — without handing your data to a cloud trainer, without importing arbitrary Python pickle checkpoints, and without letting an automated job silently fill your disk or leak private data into a shared update.
-
-Every weight-producing operation in `nexus-runtime` follows the same disciplined chain:
-
-1. **Datasets & Consent (`production.rs`, `production_consent.rs`):** Local JSONL or paired media datasets are screened for PII, marked `private_data: true` by default, and tied to revocable consent records — revoking consent immediately **quarantines** every local output derived from that subject.
-2. **Isolated Production Jobs (`production_job.rs`, `UNX-SR-24`):** Training, fine-tuning, merging, quantization, and conversion require explicit operator confirmation (`confirmed: true`), pinned reviewed tools, hard resource caps, offline network/telemetry stripping, and `.safetensors`-only checkpoint resume (`UNX-D18`).
-3. **Model Growth (`grow_native.rs`, `growth_limits.rs`):** Expand GGUF models by stacking layers (**Depth**), widening FFNs (**Widen**), or up-cycling into a Mixture-of-Experts (**MoE**) using byte-for-byte passthrough and in-place block-scale rescaling — guarded by a cosine **kinship check** ($\ge 0.8$) and live disk/parameter `GrowthLimits`.
-4. **Streaming Fusion & Exact LoRA Merge (`fuse_native.rs`, `lora_native.rs`):** Combine 2–8 models via Linear, SLERP, N-way TIES, or N-way DARE one tensor at a time, or fold PEFT LoRA weights in `f64` precision.
-5. **Differential Privacy (`dp.rs`) & Byzantine-Robust Federation (`aggregate.rs`):** Train `.nxu` LoRA adapters under mathematically exact Rényi DP-SGD (`dp-accounting` 0.4.4 precision to $10^{-9}$) and aggregate signed peer `.nxu` updates via Trimmed Mean, Coordinate Median, or Multi-Krum with FLTrust weighting and 600B-safe factored QR+SVD.
-
-Explore growth geometry, TIES/DARE fusion, and $(\varepsilon, \delta)$ privacy curves interactively in the [Model Growth, Fusion & Differential Privacy Lab](../lab/model-growth-fusion-dp.html), or run the real endpoints in the [Model Workshop, LoRA & Fusion Tutorial](../tutorials/model-workshop-lora-and-fusion.html).
+A language model is a big file of numbers, called **weights**. NEXUS can build a new file from models you already have,
+a bit like a cook who makes a new dish from finished ingredients. It can blend two models, make one bigger, or teach it
+a few facts through a small add-on. Your original files are never changed. Bigger does not mean smarter: a grown model
+has more numbers, but they know nothing new until somebody trains them.
 :::
 
-## End-to-end model production lifecycle
+## What you can do with it
 
-```mermaid
-flowchart LR
-  DS[".nxdataset v1\nPII scan · private_data=true\nConsent records (UNX-SEC-18)"]
-  JOB["Production Job Runner (UNX-SR-24)\nconfirmed=true · offline env\nProductionCaps + GrowthLimits"]
-  OP["Native Weight Operations\nGrow (Depth/Widen/MoE)\nFuse (Linear/SLERP/TIES/DARE)\nLoRA Train (+ DP-SGD) · Aggregate"]
-  VER["Verification & Governance\n.nxu Ed25519 + norm cap\nLicense lattice (UNX-LEG-01)\nProductionRecordV1 + Art. 53"]
-  SERVE["Loaded Runtime\nAdapters Library / Generations\nor Published Model"]
-  DS --> JOB --> OP --> VER --> SERVE
-```
+| Word | What it means |
+|---|---|
+| **Merge** | Blend two to eight models of the same shape into one of the same size |
+| **Grow: depth** | Repeat or stack layers, the floors of the model |
+| **Grow: widen** | Make the thinking part of each layer wider |
+| **Grow: experts** | Put several models side by side; a small switch picks a few for each word (**MoE**, mixture of experts) |
+| **Train an add-on** | Keep the model as it is and learn a small extra file, called a **LoRA adapter** |
+| **Combine updates** | Join add-ons made by several people into one, with protection against bad ones |
 
----
+## What is on and what is off
 
-## 1. Datasets, PII screening, isolated jobs, and consent quarantine
+Nothing here runs by itself. You start each job.
 
-### `.nxdataset` v1 intake and PII screening (`production.rs`)
+| Part | State | How to start it |
+|---|---|---|
+| Merge | Ready to use | Desktop: **Models › Model Workshop**, step **Merge (was Fuse)** |
+| Grow | Ready to use | Step **Grow**, or `nexus-runtime grow --plan PLAN.json --out NEW.gguf` |
+| Train an add-on | Ready to use, on the processor only | Step **Train LoRA**, or `nexus-runtime train-lora` |
+| Noise for privacy | Off | Switch **Differential privacy** in that step, or `--dp-noise` |
+| Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate` (the command wants the model as `.safetensors`) |
+| Limits for size and disk | Keep 10 GiB free. No other cap until you set one | Step **Growth limits**, or `nexus-runtime growth-limits` |
+| Remove a learned behaviour | Plan only: it shows a job description and starts nothing | Step **Variant (Abliterate)**, newer than the download |
 
-Before any training or fine-tuning job runs, raw JSONL (`import_jsonl_dataset`) or paired media folders (`import_paired_media_dataset`) are packaged into content-addressed `.nxdataset` v1 bundles ([crates/nexus-runtime/src/production.rs](repo:crates/nexus-runtime/src/production.rs)):
+## How it works, step by step
 
-- **Privacy-by-default:** Every imported dataset defaults to `private_data: true`, preventing accidental commercial or public-release tagging.
-- **Automated PII & secret triage:** Scans samples and records explicit hit counters — `email_like_hits`, `phone_or_ssn_like_hits`, and `secret_key_like_hits` — inside the dataset manifest before any gradient is computed.
+### Merging
 
-### `UNX-SR-24` job isolation & `UNX-D18` safe resume (`production_job.rs`)
+The job reads the same block of numbers from each model, blends it, and writes it to a new file. So it never needs
+all models in memory. With **linear** blending each new number is a weighted average:
 
-Every job in `ProductionJobKind` (`Train`, `FineTune`, `Merge`, `Quantize`, `Convert`) runs under strict safety gates in [crates/nexus-runtime/src/production_job.rs](repo:crates/nexus-runtime/src/production_job.rs):
+:::math The blend
+$$W_{new} = \sum_i w_i W_i, \qquad \sum_i w_i = 1$$
 
-- **Explicit operator confirmation (`UNX-SR-24`):** Submissions lacking `confirmed: true` are refused at HTTP intake (`422 Unprocessable Entity`), preventing prompt-injected tool loops from silently starting weight mutations.
-- **Reviewed tool allow-list (`REVIEWED_PRODUCTION_TOOLS`):** Only 20 pinned `(tool_id, version)` pairs (including in-process `nexus-native` and `nexus-ollama`) are accepted by default.
-- **Offline & secret-scrubbed environment (`build_sr24_backend_env`):** Strips cloud tokens (`HF_TOKEN`, `WANDB_API_KEY`, etc.), disables telemetry, and forces offline flags before launching any subprocess backend.
-- **Safe checkpoint resume (`UNX-D18`):** Resuming a paused job accepts `.safetensors` checkpoints **only** — pickle checkpoints (`.pt`, `.pth`, `.ckpt`) are unconditionally refused (`CWE-502`).
-- **Hard resource caps (`ProductionCaps`):** Defaults cap disk (`4096` MiB), host memory (`8192` MiB), GPU memory (`16384` MiB), wall clock (`3600` s, extended up to `86,400` s for native LoRA/fuse/grow jobs), and GPU temperature (`95` °C).
-
-```gen enum name=ProductionJobKind
-```
-
-```gen struct name=ProductionCaps
-```
-
-### Inherited license lattice, threshold gates, and EU AI Act Art. 53 records
-
-Every finished job emits a `ProductionRecordV1` ([crates/nexus-runtime/src/production.rs](repo:crates/nexus-runtime/src/production.rs)):
-
-- **Inherited license lattice (`UNX-LEG-01`):** Computes derived licence flags conservatively from all parent models and datasets — if *any* parent carries `non-commercial` or `unknown-license`, the output automatically strips `commercial-allowed`; if *any* input has `private_data: true`, the output injects `private-personal-data`.
-- **Copyleft isolation (`UNX-LEG-02`):** Flags GPL/AGPL/CC-BY-SA copyleft obligations distinctly so downstream packagers never mislabel a copyleft derivative as permissive.
-- **Evaluation honesty (`UNX-PRO-09`):** Threshold checks must pair reported metrics with a non-empty `not_measured` disclosure list stating which evaluations were *not* run.
-- **EU AI Act Article 53 modification export (`export_eu_ai_act_modification_record`, `POST /v1/nexus/production/eu-ai-act-export` / `POST /v1/nexus/production/modification-record`):** Outputs a structured technical provenance record that strictly separates **`recorded_technical_facts`** (base digest, dataset digests, tool version, modification kind) from **`counsel_completion_required`** (legal threshold determinations that software must never self-certify).
-
-```gen struct name=ProductionRecordV1
-```
-
-### Revocable consent & local quarantine (`UNX-SEC-18`, `production_consent.rs`)
-
-Sensitive media and personal-data jobs (`SensitiveTag::{VoiceCloning, FaceIdentity, TrainedOnPrivateData}`) bind outputs to explicit consent records in [crates/nexus-runtime/src/production_consent.rs](repo:crates/nexus-runtime/src/production_consent.rs):
-
-- `QuarantineRegistry` maintains the lineage graph from `consent_record_id` to every locally produced artefact.
-- Revoking a consent record immediately **quarantines** all derived local outputs so the runtime refuses to load or serve them (`UNX-D10`, switchable and **ON by default**).
-
-```gen enum name=SensitiveTag
-```
-
----
-
-## 2. Native Model Growth (`grow_native.rs`) & Hard Growth Limits (`growth_limits.rs`)
-
-Rather than training a larger model from random initialization, [crates/nexus-runtime/src/grow_native.rs](repo:crates/nexus-runtime/src/grow_native.rs) expands compatible local GGUF models natively in Rust across three structural methods — streaming one tensor at a time with **byte-for-byte quantized passthrough** or **in-place `f16` block-scale multiplication** (preserving `Q4_0`, `Q4_K`, `Q6_K`, `Q8_0`, `IQ*` quantization directly without lossy re-quantization!).
-
-### The three native growth methods (`GrowMethod`)
-
-| Method | Structural Operation | Hard Bounds | Scale Handling |
-|---|---|---|---|
-| **`Depth`** | SOLAR-style depth up-scaling: slices and stacks layer segments from compatible donor models | `1..=64` segments, up to `1024` output layers | Byte-for-byte quantized passthrough per layer |
-| **`Widen`** | Net2Net FFN widening: concatenates FFN gate/up/down projections across $K$ compatible models | `2..=32` sources, per-source weights $w_i \in (0, 4]$ | Down-projection quantized block scales multiplied in-place by $w_i$ so output variance matches base |
-| **`Moe`** | Sparse Mixture-of-Experts up-cycling: promotes $E$ compatible dense FFNs into per-layer routed experts + router weights | `2..=256` experts, `experts_per_token` $k \in [1, \min(16, E)]$ | `RouterInit::Random` or `RouterInit::Tokens` (centroid-initialized from prompt token activations) |
-
-```gen enum name=GrowMethod
-```
-
-```gen enum name=RouterInit
-```
-
-```gen struct name=GrowPlan
-```
-
-```gen struct name=GrowReport
-```
-
-### Kinship cosine guard (`KINSHIP_MIN = 0.8`)
-
-Concatenating FFNs (`Widen`) or routing between experts (`Moe`) only preserves coherent hidden representations when every donor shares the **same residual stream basis** (i.e., fine-tunes of the same pretrained parent). Combining two independently pretrained models of identical shape produces gibberish because their neuron permutations are unrelated.
-
-Before writing a single output byte, `grow_native.rs` measures **kinship similarity** across up to 8 sampled layers $\times$ 256 rows of `attn_output` and `ffn_down` projections:
-
-:::math Kinship similarity check and in-place quantized rescaling
-For each sampled layer $\ell \in \mathcal{L}$ ($|\mathcal{L}| \le 8$) and row $r \in \{0, \dots, 255\}$ of projection $M \in \{\text{attn\_output}, \text{ffn\_down}\}$ between reference donor $A$ and candidate donor $B$:
-$$\cos(A_{\ell,r}, B_{\ell,r}) = \frac{\langle A_{\ell,r}, B_{\ell,r} \rangle}{\|A_{\ell,r}\|_2 \, \|B_{\ell,r}\|_2}, \qquad \bar{\kappa}(A, B) = \frac{1}{|\mathcal{S}|} \sum_{(\ell, r) \in \mathcal{S}} \cos(A_{\ell,r}, B_{\ell,r})$$
-- Fine-tunes of the same base typically score $\bar{\kappa} > 0.99$.
-- Independently pretrained models score $\bar{\kappa} \approx 0.0\text{–}0.45$.
-- `grow_native.rs` refuses any pair with $\bar{\kappa} < \text{KINSHIP\_MIN} = 0.8$ unless the operator explicitly overrides `allow_unrelated: true` (default `false`).
-
-For `Widen` across $K$ donors with weights $w_1, \dots, w_K > 0$ ($\sum w_i = 1$), the concatenated FFN output preserves the original layer function when each donor's down-projection blocks are scaled in-place:
-$$W_{\text{down}}^{\text{wide}} = \begin{bmatrix} w_1 W_{\text{down}}^{(1)} & w_2 W_{\text{down}}^{(2)} & \cdots & w_K W_{\text{down}}^{(K)} \end{bmatrix}$$
-In quantized GGUF blocks where dequantized values satisfy $x_j = d \cdot q_j$ (or $d \cdot s_b \cdot q_j - d_{\min} \cdot m_b$ for K-quants), multiplying only the block's `f16` scale header $(d, d_{\min}) \leftarrow (w_i d, w_i d_{\min})$ rescales the exact weight tensor in $O(\text{blocks})$ time with **zero requantization error**!
+$W_i$ is a block of model $i$, and $w_i$ is the share you give it.
 :::
 
-### Fail-closed `GrowthLimits` and live `DiskWatch` (`growth_limits.rs`)
+There are three other ways. **SLERP** follows a curve between exactly two models. **TIES** and **DARE** look at what each
+model changed against a common base model, so they need that base too.
 
-Automated or interactive growth could rapidly exhaust multi-terabyte drives. [crates/nexus-runtime/src/growth_limits.rs](repo:crates/nexus-runtime/src/growth_limits.rs) enforces persistent caps across **all four** growth surfaces (native GGUF grow, live sweep growth, distributed growth, and training checkpoints):
+After writing, the job compares the result with its parents. If the average similarity is below 0.90, or a number is
+broken, the result is not kept. A merge of compressed GGUF files stores its large blocks as 16-bit numbers, so the
+output can be several times bigger than the inputs.
 
-- Policy stored in `growth-limits.json` (`MAX_POLICY_FILE_BYTES = 64 KiB`); fails closed (`CWE-636`) if corrupted.
-- Bounds: `max_parameters` ($\le 10^{15}$), `max_storage_bytes` ($\le 2^{60}$), `min_free_disk_bytes` (default `10 GiB`).
-- **`DiskWatch`:** Polls free drive space every `500 ms` *during* streaming writes and aborts cleanly before crossing `min_free_disk_bytes`.
+### Growing
 
-```gen struct name=GrowthLimits
+Growing reads GGUF files and writes a new GGUF file. Before it writes, it compares sample rows of up to eight layers of
+the models. If two models are too different, it refuses. A field in the plan, `allow_unrelated`, skips this check, and
+the results below show why you should leave it alone. Experts work for the Llama, Qwen 2 and Qwen 3 families.
+
+```gen consts names=MAX_GROW_SOURCES,MAX_OUTPUT_LAYERS,MAX_EXPERTS,KINSHIP_MIN,KINSHIP_LAYERS file=crates/nexus-runtime/src/grow_native.rs
 ```
 
-```gen env prefix=NEXUS_GROWTH
-```
+### Training an add-on
 
-```gen routes service=runtime prefix=/v1/nexus/growth
-```
+You give a `.nexus` model and a text file with one line per example: `{"prompt": "...", "answer": "..."}`. Training
+changes only the small extra tables. The result is a signed `.nxu` file, which you use with
+`nexus-runtime run MODEL.nexus --adapter FILE.nxu`. The program refuses an add-on that would change
+a table of the model too strongly (more than 5 percent, by a measure of size called the norm). With **Slice-swept training** it holds
+one layer in memory at a time, which is slower but needs far less memory. It also switches to this by itself when memory is short.
 
-```gen routes service=runtime prefix=/v1/nexus/grow
-```
+### Noise for privacy
 
----
+An add-on can remember its training lines. **Differential privacy** limits that. It caps how much one line can pull
+on the model, then adds random noise. An account called **epsilon** (ε) says how much one line
+can still show: smaller is more private. Each data file has a budget, 8 unless you change it, and a run that would go over
+the budget is refused before it starts.
 
-## 3. Native Streaming Model Fusion (`fuse_native.rs`) & Exact LoRA Merge (`lora_native.rs`)
+### Combining updates from several people
 
-### Streaming fusion across 2–8 models (`fuse_native.rs`)
+A plain average can be ruined by one bad file. So the job first cuts every update that is larger than the middle size of
+the group down to that size. Then it uses one of three methods:
 
-[crates/nexus-runtime/src/fuse_native.rs](repo:crates/nexus-runtime/src/fuse_native.rs) fuses `2..=8` models (`MAX_FUSE_MODELS = 8`, `MAX_FUSE_MODEL_BYTES = 1 TiB`) across both **SafeTensors** (single or sharded) and **GGUF / Ollama blobs**, streaming **one tensor at a time** so peak RAM scales with the single largest tensor rather than the sum of all model files.
+- **trimmed mean** drops the highest and lowest values,
+- **median** takes the middle value,
+- **Multi-Krum** leaves out the updates that lie farthest from the others.
 
-Four fusion algorithms are implemented natively:
+It needs at least three updates (Multi-Krum at least five), and counts only one per signing key. If you add an update of
+your own, updates that point the opposite way count for nothing. For very large tables it saves memory: there, trimmed
+mean and median also leave out whole updates, as Multi-Krum does.
 
-:::math Fusion operators: Linear, SLERP, N-way TIES, and N-way DARE
-Let $\theta_1, \dots, \theta_K$ be aligned parameter tensors with weights $w_1, \dots, w_K \ge 0$ ($\sum_{i=1}^K w_i = 1$), and let $\theta_0$ be the common base model for task-vector methods ($\tau_i = \theta_i - \theta_0$).
+## Results, also the bad ones
 
-1. **Linear Weighted Average (`linear`):**
-   $$\theta_{\text{out}} = \sum_{i=1}^K w_i \theta_i$$
+The scores and answers of the grown GGUF files below come from another program, llama.cpp.
 
-2. **Spherical Linear Interpolation (`slerp`, $K = 2$, $t = w_2$):** Preserves parameter norm along the hypersphere geodesic between $\theta_1$ and $\theta_2$:
-   $$\Omega = \arccos\!\left(\operatorname{clip}\!\left(\frac{\langle \theta_1, \theta_2 \rangle}{\|\theta_1\|_2 \|\theta_2\|_2},\; -1, 1\right)\right), \qquad \theta_{\text{slerp}} = \frac{\sin((1 - t)\Omega)}{\sin \Omega}\,\theta_1 + \frac{\sin(t\Omega)}{\sin \Omega}\,\theta_2$$
-   (smoothly falling back to linear interpolation when $\sin \Omega \to 0$).
+**Does a bigger model still work?** Perplexity is a test score for language, and lower is better. These small models were
+grown on a [Linux cloud computer](repo:HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md):
 
-3. **N-Way TIES-Merging (`ties`, density $\rho \in (0, 1]$):**
-   - **Trim:** Zero out the smallest $(1 - \rho)$ fraction of entries in each task vector $\tau_i$ by magnitude $|\tau_{i,j}|$, yielding $\tilde{\tau}_i$.
-   - **Elect Sign:** For each coordinate $j$, elect the consensus sign by total weighted magnitude:
-     $$s_j = \operatorname{sign}\!\left(\sum_{i=1}^K w_i \tilde{\tau}_{i,j}\right)$$
-   - **Disjoint Merge:** Average only the trimmed entries agreeing with $s_j$:
-     $$\theta_{\text{TIES}, j} = \theta_{0, j} + \frac{\sum_{i: \operatorname{sign}(\tilde{\tau}_{i,j}) = s_j} w_i \tilde{\tau}_{i,j}}{\sum_{i: \operatorname{sign}(\tilde{\tau}_{i,j}) = s_j} w_i}$$
+| Model | Original | As experts | Widened | More layers |
+|---|---:|---:|---:|---:|
+| SmolLM2 135M | 8.26 | 8.33 | 8.29 | 14.44 |
+| Qwen2.5 0.5B | 4.467 | 4.480 | 4.49 | 14.43 |
 
-4. **N-Way DARE-Linear (`dare`, drop probability $p \in [0, 1)$):** Using a deterministic cross-platform `NumpyPcg64` PRNG seeded by `seed`, independently drop coordinates with Bernoulli mask $m_{i,j} \sim \operatorname{Bernoulli}(1 - p)$ and rescale surviving deltas by $\frac{1}{1 - p}$ so expectation is unbiased ($\mathbb{E}[\hat{\tau}_i] = \tau_i$):
-   $$\hat{\tau}_{i,j} = \frac{m_{i,j}}{1 - p}\,\tau_{i,j}, \qquad \theta_{\text{DARE}} = \theta_0 + \sum_{i=1}^K w_i \hat{\tau}_i$$
+The experts here were four copies of the same model. Experts and widening kept it about as good as before, not better. Adding layers made it clearly worse.
+
+**Mixing models that do not fit together fails.** On a Windows PC, two 14B models answered 8 and 7 of 8 questions. All
+four mixes of them [answered 0 of 8](repo:HistoryTest/runs/2026-11-29_122147Z_grow_b2856d6/RUN.md). The similarity check
+was added after that. In a [check with small models](repo:HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md) it refused
+such a pair and accepted related ones.
+
+**Growing and then training does not beat the original.** On a Windows PC a 1.5B model was grown from 28 to 35 layers inside an
+[NXDB store](file-formats.html) and trained for one short round. Its loss, an error score where lower is better, fell from 5.07 to 2.43. The
+original, trained the same way, [reached 2.24](repo:HistoryTest/runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md).
+
+**Merging related models works.** On a Windows PC, small models merged in three ways
+[passed 22 of 22 checks](repo:HistoryTest/runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md) and still knew that Paris is the
+capital of France. Three merges of bigger models finished too, but
+[only two of them could then chat](repo:HistoryTest/runs/2026-11-29_070047Z_local-models-pc_5ac7259/RUN.md). The third could not be
+converted.
+
+**Size alone is easy.** The same PC built a 365 GB file with 603 billion parameters from 22 copies of one 32B model. The
+[first test could not load it](repo:HistoryTest/runs/2026-11-29_142851Z_grow_b2856d6/RUN.md). With another setting it
+[answered 2 of 2 questions](repo:HistoryTest/runs/2026-11-29_144712Z_grow_b2856d6/RUN.md) at 0.07 tokens per second. It
+is not smarter than the 32B model it was copied from.
+
+**Training an add-on.** In the cloud, a small Qwen model [learned one invented fact](repo:HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md)
+in 16 steps, about 108 seconds, and still knew the capital of France. A 7B model
+[trained with one layer in memory at a time](repo:HistoryTest/runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md)
+used 2.8 GB of its own memory at the peak, where holding all layers needs about 29 GB. Ten steps took 21 minutes.
+
+**Privacy costs quality.** With 32 training lines, the loss on unseen lines fell from 2.57 to 0.0007 without noise, but
+only [to 2.13 with noise 1.0](repo:HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) (ε 8.26, which
+is over today's normal budget of 8). With
+[noise 2.0](repo:HistoryTest/runs/2026-12-02_014314Z_lora-dp-real_c08c447/RUN.md) (ε 2.82) it reached 2.36. With so few
+lines, a private add-on learns very little.
+
+**Bad updates.** In a [test with made-up numbers](repo:HistoryTest/runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md),
+seven honest and three bad updates, the plain average ended 8.53 away from the honest one, the trimmed mean 0.072, the
+median 0.077 and Multi-Krum 0.0024.
+
+:::secure How it is kept safe
+- Jobs started through the runtime need a clear yes (`"confirmed": true`). If `NEXUS_MANAGEMENT_TOKEN` is set, they need that
+  token too. Without it, only calls that name this computer are accepted.
+- Results go to new files. An existing file is not overwritten. The runtime also notes which files went in, with their
+  fingerprints and licences. A licence it cannot find stays unknown.
+- Growing checks your size and disk limits before it writes, and checks the free space again while it writes.
+- Add-ons are signed (Ed25519), and signature, base model, shape and size are checked before an add-on is used.
+- The privacy account gave the same values as [Google's dp-accounting library](repo:HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md)
+  for five fixed inputs.
 :::
 
-Every fuse job emits measured post-merge diagnostics — `mean_cosine_to_parents`, `worst_cosine`, and `non_finite` element count — and can automatically fail if `mean_cosine_to_parents < min_mean_cosine`.
-
-### Exact `f64` LoRA Merging (`lora_native.rs`) and Signed `.nxu` Adapters (`desktop_routes.rs`)
-
-[crates/nexus-runtime/src/lora_native.rs](repo:crates/nexus-runtime/src/lora_native.rs) merges PEFT LoRA adapters directly into base weights:
-$$W' = W + \text{scale} \cdot \frac{\alpha}{r}\, B A$$
-accumulating the matrix product in **`f64`** before converting back to target storage dtype, enforcing `MAX_LORA_RANK = 1024`, unconditionally refusing unrecognised keys or orphan $A$/$B$ halves (`CWE-20`), and reporting exact measured `mean_cosine_to_exact`, `max_relative_error`, and `mean_delta_ratio`.
-
-At runtime, NEXUS also supports **zero-mutation hot-swappable `.nxu` LoRA adapters** (`POST /v1/nexus/jobs/lora-train`, `POST /v1/nexus/adapters`, `POST /v1/nexus/adapters/library`, and persistent `POST /v1/nexus/adapters/generations`):
-
-- Every `.nxu` update is signed with Ed25519 and cryptographically bound to the exact SHA-256 of its base `.nexus` file, validity window, tensor shapes, and a per-target **relative-norm poisoning cap**:
-  $$\frac{\left\| \frac{\alpha}{r}\, B A \right\|_F}{\|W\|_F} \le \text{max\_rel\_norm} \quad (\text{default } 0.05,\; \text{hard max } 1.0)$$
-- `POST /v1/nexus/updates/inspect` reads the manifest and checks signature + body hash without touching a base model; `POST /v1/nexus/updates/verify` runs the full base-binding and norm-cap verification without installing it.
-
-```gen routes service=runtime prefix=/v1/nexus/jobs
-```
-
-```gen routes service=runtime prefix=/v1/nexus/adapters
-```
-
-```gen routes service=runtime prefix=/v1/nexus/updates
-```
-
----
-
-## 4. Exact Rényi Differential Privacy for LoRA Training (`dp.rs`)
-
-When fine-tuning a local model on sensitive medical, legal, financial, or personal corpora — especially when sharing `.nxu` updates across a peer network — plain SGD can memorize verbatim training records. [crates/nexus-runtime/src/dp.rs](repo:crates/nexus-runtime/src/dp.rs) implements cryptographically random **DP-SGD** paired with an exact **Rényi Differential Privacy (RDP)** privacy accountant verified to within $10^{-9}$ against Google `dp-accounting` 0.4.4.
-
-### DP-SGD step mechanics and parameter bounds
-
-- **Bounds (`DpParams`):** `noise_multiplier` $\sigma \in [0.3, 20.0]$, per-example gradient `clip_norm` $C \in (0, 100.0]$, target failure probability $\delta \in (0, 10^{-3}]$.
-- **Cryptographic randomness (`DpRng`):** Draws Gaussian noise via Box-Muller transform backed by `ring::rand::SystemRandom` (OS CSPRNG — never a seeded PRNG that could be replayed to strip privacy noise!).
-- **Poisson subsampling:** Each training example is independently included in step $t$ with probability $q = B / N$, matching the exact mathematical assumption of the subsampled Gaussian mechanism.
-
-:::math Exact Rényi DP-SGD and tight $(\varepsilon, \delta)$ conversion (`dp.rs`)
-1. **Per-example clipped & noised gradient update:** Given mini-batch $\mathcal{B}_t$ sampled via Poisson sampling at rate $q = L / N$, each per-example gradient $g_i$ is clipped in $L_2$ norm to $C$ before summing and adding spherical Gaussian noise:
-   $$\bar{g}_i = g_i \cdot \min\!\left(1,\; \frac{C}{\|g_i\|_2}\right), \qquad \tilde{g}_t = \frac{1}{L}\left(\sum_{i \in \mathcal{B}_t} \bar{g}_i + \mathcal{N}\!\left(0,\; (\sigma C)^2 I\right)\right)$$
-
-2. **Subsampled Gaussian RDP of integer order $\alpha \in \{2, 3, \dots, 256\}$ (Mironov, Talwar & Zhang, 2019):** For a single step at sampling rate $q$ and noise multiplier $\sigma$, the Rényi divergence of order $\alpha$ is:
-   $$\rho_1(\alpha; q, \sigma) = \frac{1}{\alpha - 1} \log \sum_{k=0}^{\alpha} \binom{\alpha}{k} (1 - q)^{\alpha - k} q^k \exp\!\left(\frac{k(k - 1)}{2\sigma^2}\right)$$
-   evaluated stably in log-space (`logsumexp`) across the order grid `ORDERS = 2..=256`.
-
-3. **Exact RDP composition across $T$ steps (and across multiple `DpRun` sessions via `epsilon_composed`):** Rényi divergences compose **linearly** per order $\alpha$:
-   $$\rho_{\text{total}}(\alpha) = \sum_{r} T_r \cdot \rho_1(\alpha; q_r, \sigma_r)$$
-
-4. **Optimal conversion to $(\varepsilon, \delta)$-DP (Balle, Barthe, Gaboardi, Hsu & Sato, 2020, Theorem 21):** Minimizing over all orders $\alpha > 1$ yields the tightest guaranteed $\varepsilon$ for target $\delta$:
-   $$\varepsilon(\delta) = \min_{\alpha \in \{2,\dots,256\}} \left[\, \rho_{\text{total}}(\alpha) + \log\!\left(\frac{\alpha - 1}{\alpha}\right) - \frac{\log \delta + \log \alpha}{\alpha - 1} \,\right]$$
-   Unit tests in `dp.rs` pin this exact formula against 5 reference points from Google `dp-accounting` 0.4.4 to tolerance $< 10^{-9}$.
+:::honest What does not work yet
+- **No quality test is built in.** A finished merge or growth job does not say whether the model is good. Ask it
+  questions before you use it.
+- **The growth limits do not cover merging.** A merge has its own disk limit, set per job.
+- **Privacy covers one line of the training file at a time.** Somebody who wrote many lines is protected less, and what the
+  base model already knew is not hidden. The account is a plain file on your computer: if you delete it, or change one
+  letter in the data file, the count starts again.
+- **An epsilon in an update from someone else is only a claim.** Nobody can check it from the file.
+- **Combining updates does not help when most of them are bad**, or when one person sends many under different keys.
+- **Training needs a `.nexus` file** of a supported family, and it does not use the graphics card.
+- **Different model families cannot be merged.** The shapes must be the same.
 :::
 
-```gen struct name=DpParams
+## Try it
+
+The programs are in the [download](https://github.com/Shatoshinakamoto/nexus-engine/releases). First look at the limits,
+and see which of your files could grow together. Both commands only read:
+
+```bash
+nexus-runtime growth-limits
+nexus-runtime grow-scan /path/to/your/models
 ```
 
-```gen struct name=DpRun
+Then write a plan, here two copies of one model as experts, and save it as `plan.json`:
+
+```json
+{
+  "method": "moe",
+  "base": "/models/small.gguf",
+  "experts": ["/models/small.gguf", "/models/small.gguf"],
+  "experts_per_token": 2
+}
 ```
 
----
-
-## 5. Byzantine-Robust Federated `.nxu` Aggregation (`aggregate.rs`)
-
-When a group of peers each train local `.nxu` LoRA adapters on their own private data (optionally with DP-SGD) and exchange signed updates, naive FedAvg averaging is catastrophically vulnerable: **a single malicious peer** can submit an arbitrary vector that drags the global mean anywhere it pleases.
-
-[crates/nexus-runtime/src/aggregate.rs](repo:crates/nexus-runtime/src/aggregate.rs) aggregates signed `.nxu` updates with five stacked defenses (`POST /v1/nexus/jobs/aggregate`):
-
-1. **Cryptographic identity deduplication:** Every `.nxu` is verified against the exact base `.nexus` file (signature, validity window, shapes, `max_rel_norm`). At most **one update per Ed25519 signer** is retained (newest timestamp wins), blocking single-key ballot stuffing.
-2. **Minimum quorum:** Requires `min_updates >= 3` verified signers — and automatically tightens to $\max(\text{min\_updates},\; 2f + 3)$ under Multi-Krum with $f$ tolerated Byzantine peers.
-3. **Per-target median-norm clipping:** Before combining, every update's delta matrix $\Delta_i$ for a target projection is clipped to the **median** Frobenius norm across signers, bounding the leverage of any outlier scale.
-4. **Optional FLTrust cosine weighting:** When the operator provides their own trusted local reference `.nxu` ($\Delta_{\text{ref}}$), every peer update receives non-negative trust weight:
-   $$w_i^{\text{FLTrust}} = \max\!\left(0,\; \frac{\langle \Delta_i, \Delta_{\text{ref}} \rangle_F}{\|\Delta_i\|_F \, \|\Delta_{\text{ref}}\|_F}\right)$$
-   immediately zeroing out any peer pushing opposite to the trusted local gradient direction.
-5. **Three Byzantine-robust estimators (`Method`) + 600B-safe factored QR+SVD:**
-
-:::math Byzantine-robust estimators & 600B-safe factored Gram/QR+SVD (`aggregate.rs`)
-Let $\Delta_1, \dots, \Delta_n \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$ be the norm-clipped LoRA update matrices $\Delta_i = \frac{\alpha_i}{r_i} B_i A_i$ from $n$ distinct verified signers:
-
-- **Coordinate-wise Trimmed Mean (`TrimmedMean { trim_milli: 200 }`):** Drops the top and bottom $\lfloor \beta n \rfloor$ ($\beta = \text{trim\_milli}/1000$, default $20\%$) extreme values at every coordinate and averages the remaining middle coordinates.
-- **Coordinate-wise Median (`Median`):** Selects the exact coordinate-wise median across all $n$ signers (tolerates up to $\lfloor (n-1)/2 \rfloor$ arbitrary corruptions per entry).
-- **Multi-Krum (`MultiKrum { f }`, requires $n \ge 2f + 3$):** For each update $i$, computes the sum of squared Frobenius distances to its $m = n - f - 2$ nearest neighbors:
-  $$s(i) = \sum_{j \in \mathcal{N}_m(i)} \|\Delta_i - \Delta_j\|_F^2$$
-  selects the $n - f$ updates with smallest scores $s(i)$ (rejecting the $f$ most isolated Byzantine outliers), and averages the selected subset.
-
-**600B-scale factored geometry (`DEFAULT_MAX_DENSE_PER_TARGET = 16 Mi`):** On massive layers where materializing a dense $d_{\text{out}} \times d_{\text{in}}$ matrix exceeds `16 Mi` elements, `aggregate.rs` never forms the full dense matrix! Instead:
-1. Pairwise inner products and squared Frobenius distances are computed directly from the compact low-rank factors via cyclic trace invariance:
-   $$\langle B_i A_i,\; B_j A_j \rangle_F = \operatorname{Tr}\!\left((B_i^T B_j)(A_j A_i^T)\right)$$
-   taking $O(r^2 (d_{\text{out}} + d_{\text{in}}))$ instead of $O(d_{\text{out}} d_{\text{in}})$!
-2. The weighted sum of selected rank-$r$ updates $\sum_i w_i B_i A_i = B_{\text{stack}} A_{\text{stack}}$ (capped at `MAX_STACKED_RANK = 512`) is compressed back to target rank $r_{\text{out}}$ using stacked thin QR factorization followed by small-core SVD — or randomized subspace iteration (`POWER_ITERS = 12`) — yielding a compact, signed output `.nxu` without ever allocating a $d_{\text{out}} \times d_{\text{in}}$ buffer!
-:::
-
-```gen struct name=AggregateSettings
+```bash
+nexus-runtime growth-limits --set-max-params-b 2
+nexus-runtime grow --plan plan.json --out /models/small-2x.gguf
+nexus-runtime run /models/small-2x.gguf --chat --prompt "What is the capital of France?"
 ```
 
-:::secure Security controls across model production, growth, fusion, and federation
-- **Mandatory human confirmation (`UNX-SR-24`):** `jobs/lora-train`, `jobs/fuse`, `jobs/grow`, and `jobs/aggregate` refuse submissions unless `confirmed: true`.
-- **TOCTOU & path traversal defense (`CWE-22`, `CWE-59`, `CWE-367`):** Every input model, dataset, inbox folder, and `.nxu` file is checked for non-symlink regular files without `..`, hashed with SHA-256 at submission, and re-verified by the job runner before execution.
-- **Zero pickle deserialization (`CWE-502`, `UNX-D18`):** `.pt`/`.pth`/`.ckpt` checkpoints are rejected everywhere; only `.safetensors`, `.gguf`, `.nexus`, and signed `.nxu` binaries are read.
-- **Poisoning & Sybil resistance (`CWE-345`, `CWE-347`):** `.nxu` adapters require Ed25519 signature, base SHA-256 binding, and `max_rel_norm <= 1.0` (default `0.05`); aggregation enforces 1 update per signer key, median-norm clipping, FLTrust cosine filtering, and Byzantine-robust estimators.
-- **Fail-closed resource & consent gates (`CWE-400`, `CWE-636`, `UNX-SEC-18`):** `GrowthLimits` + 500 ms `DiskWatch` halt runaway writes; broken policy files refuse growth; revoking consent quarantines every derived local output.
-- **CSPRNG differential privacy (`CWE-338`):** `DpRng` exclusively draws Gaussian noise from `ring::rand::SystemRandom`.
+If the new model is over your limit, the command stops before it writes and says so. The
+[lab](../lab/model-growth-fusion-dp.html) shows the ideas with sliders, and the
+[tutorial](../tutorials/model-workshop-lora-and-fusion.html) goes through the desktop steps.
+
+:::code Where it lives
+- Growing: [grow_native.rs](repo:crates/nexus-runtime/src/grow_native.rs), limits: [growth_limits.rs](repo:crates/nexus-runtime/src/growth_limits.rs)
+- Merging: [fuse_native.rs](repo:crates/nexus-runtime/src/fuse_native.rs) and [native_work.rs](repo:crates/nexus-runtime/src/native_work.rs)
+- Add-ons: [lora_train.rs](repo:crates/nexus-runtime/src/lora_train.rs), privacy: [dp.rs](repo:crates/nexus-runtime/src/dp.rs) and [dp_ledger.rs](repo:crates/nexus-runtime/src/dp_ledger.rs)
+- Combining: [aggregate.rs](repo:crates/nexus-runtime/src/aggregate.rs)
 :::
-
-:::honest Honest status and current limitations
-- **Grown models add structural capacity, not instant new knowledge:** `Depth`, `Widen`, and `Moe` up-cycling create valid, runnable larger GGUF models, but newly added layers, widened projections, or randomly initialized MoE routers typically require subsequent fine-tuning (or LoRA adaptation) to realize their full extra capacity.
-- **Kinship checks sample up to 8 layers $\times$ 256 rows:** While reliably separating same-parent fine-tunes ($>0.99$) from unrelated architectures ($\approx 0.45$), it is a fast statistical pre-flight rather than an exhaustive full-matrix comparison.
-- **DP-SGD guarantees apply to training examples, not post-hoc base weights:** The computed $(\varepsilon, \delta)$ protects records in the fine-tuning dataset under Poisson subsampling; it does not retroactively erase information memorized by the upstream pretrained base model.
-- **EU AI Act Art. 53 export is technical evidence, not legal counsel:** `export_eu_ai_act_modification_record` intentionally separates technical digests from `counsel_completion_required` and makes no automated pass/fail compliance determination.
-:::
-
-## Deep-dive docs & next steps
-
-- [UNX Model Production Specification](doc:docs/specs/unx-model-production.md)
-- [Model Growth Guide](doc:docs/features/model-growth.md) & [Growth Limits](doc:docs/features/growth-limits.md)
-- [Native Training](doc:docs/features/native-training.md) & [Network Training Design](doc:docs/architecture/network-training-design.md)
-- Interactive Visual Lab: [Model Growth, Fusion & Differential Privacy Lab](../lab/model-growth-fusion-dp.html)
-- Follow-Along Tutorial: [Model Workshop — Growth, Fusion, LoRA & Aggregation](../tutorials/model-workshop-lora-and-fusion.html)
