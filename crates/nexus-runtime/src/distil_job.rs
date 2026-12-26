@@ -43,6 +43,13 @@ use crate::NexusEngine;
 const MAX_TEACHER_CACHE: usize = 2 << 30;
 /// Most held-out rows (each is read twice and may be answered twice).
 pub const MAX_HELDOUT: usize = 2_000;
+/// Held-out rows a lesson is checked on when nobody says otherwise: the fewest that can show a gain (`Rule::LOCAL`).
+/// The first kept lesson that a benchmark judged had a 14 % lower loss and 13 of 100 fewer right answers, so the loss
+/// alone keeps no lesson (DST-16).
+pub const DEFAULT_CHECK_ANSWERS: usize = 100;
+/// Fewest rows, and most times, between two looks at the answers ([`compare_answers`]).
+const ANSWER_BLOCK: usize = 20;
+const ANSWER_LOOKS: usize = 5;
 /// Largest benchmark item file for the overlap check.
 const MAX_BENCHMARK_BYTES: u64 = 256 << 20;
 
@@ -87,7 +94,7 @@ impl Default for DistilSettings {
             top_k: 64,
             max_seq: 512,
             max_new: 384,
-            check_answers: 0,
+            check_answers: DEFAULT_CHECK_ANSWERS,
             lifetime_hours: 168,
         }
     }
@@ -133,7 +140,7 @@ impl DistilSettings {
                 "lifetime must be 1..=720 hours",
             ),
             (
-                !(self.mode == Some(Mode::Answers) && self.text == Text::Reference),
+                self.mode != Some(Mode::Answers) || self.text == Text::Teacher,
                 "answers mode learns from the teacher's text only",
             ),
         ];
@@ -166,7 +173,7 @@ pub struct DistilJob<'a> {
 pub struct DistilReport {
     pub run: Run,
     pub update_id: Option<String>,
-    /// Teacher answers left out because they failed the row's check or did not finish.
+    /// Written answers left out: the teacher's when they failed the row's check, anybody's when they did not finish.
     pub answers_dropped: u64,
     /// Rows left out because they were longer than `max_seq`.
     pub too_long: u64,
@@ -381,9 +388,8 @@ fn answer(engine: &NexusEngine, prompt: &str, max_new: usize) -> Result<Option<S
     Ok((r.finish_reason != "length" && !r.text.trim().is_empty()).then_some(r.text))
 }
 
-/// Whether `engine` answers each of `rows` right, row by row. The order is the rows' order, so two calls on the same
-/// rows can be compared pairwise (DST-14).
-pub(crate) fn rows_right(
+/// Whether `engine` answers each of `rows` right, row by row, in the rows' order.
+fn rows_right(
     engine: &NexusEngine,
     rows: &[Row],
     max_new: usize,
@@ -398,6 +404,62 @@ pub(crate) fn rows_right(
         out.push(answer(engine, &r.prompt, max_new)?.is_some_and(|t| right(want, &t)));
     }
     Ok(out)
+}
+
+/// Compares answers without and with an adapter in blocks, at most [`ANSWER_LOOKS`] of them, and asks no further block
+/// once clearly more answers are lost than won (DST-16): the gate drops such a lesson whatever follows, and answers are
+/// the longest part of a lesson. `n` in the result is the number of rows that were asked.
+///
+/// Looking more than once makes a drop by chance more likely: 7 instead of 3 of 100 lessons that change nothing, and 2
+/// instead of less than 1 of 100 that win 5 answers in 100. A lesson as harmful as the measured pilot (6 won, 19 lost of
+/// 100) ends after 61 rows on average. An early look never keeps a lesson.
+///
+/// * `ask` - answers a range of rows, `true` = with the adapter; one entry per row, `true` = right.
+fn in_blocks(
+    rows: usize,
+    ask: &mut dyn FnMut(std::ops::Range<usize>, bool) -> Result<Vec<bool>, String>,
+) -> Result<Answers, String> {
+    let block = rows.div_ceil(ANSWER_LOOKS).max(ANSWER_BLOCK);
+    let (mut before, mut after) = (Vec::new(), Vec::new());
+    let mut found = Answers::paired(&before, &after);
+    for at in (0..rows).step_by(block) {
+        let part = at..rows.min(at + block);
+        before.extend(ask(part.clone(), false)?);
+        after.extend(ask(part, true)?);
+        found = Answers::paired(&before, &after);
+        if found.verdict() == "worse" {
+            break;
+        }
+    }
+    Ok(found)
+}
+
+/// Lets `engine` answer `rows` without and with the adapter and compares the answers row by row (DST-14, DST-16; when it
+/// ends early: [`in_blocks`]).
+///
+/// * `progress` - called after each block with the number of rows done.
+///
+/// # Errors
+/// The reason of `stop`, or a runtime error. The engine carries no adapter afterwards, whatever happened.
+pub(crate) fn compare_answers(
+    engine: &NexusEngine,
+    adapter: &LoraOverlay,
+    rows: &[Row],
+    max_new: usize,
+    stop: &dyn Fn() -> Option<&'static str>,
+    progress: &dyn Fn(usize),
+) -> Result<Answers, String> {
+    in_blocks(rows.len(), &mut |part, with| {
+        engine.set_adapter(with.then(|| adapter.clone()));
+        let end = part.end;
+        let got = rows_right(engine, &rows[part], max_new, stop);
+        // SECURITY: taken off before an error leaves, so no caller goes on with an adapter nobody accepted.
+        engine.set_adapter(None);
+        if with {
+            progress(end);
+        }
+        got
+    })
 }
 
 /// Whether token id `n` means the same text in both models: one list of tokens starts with the other.
@@ -504,6 +566,17 @@ fn prepare(
             (Text::Reference, None) => {
                 return Err("reference text needs an answer in every training row".into())
             }
+            // Nothing is checked here: a wrong answer is a lesson too, because the teacher's probabilities say where.
+            (Text::Student, _) => match answer(student, &r.prompt, s.max_new)? {
+                Some(t) => {
+                    own = t;
+                    own.as_str()
+                }
+                None => {
+                    out.answers_dropped += 1;
+                    continue;
+                }
+            },
             (Text::Teacher, reference) => match answer(teacher, &r.prompt, s.max_new)? {
                 // A row without an answer cannot be checked; the teacher's text is taken as it is.
                 Some(t) if reference.as_deref().is_none_or(|a| right(a, &t)) => {
@@ -547,7 +620,7 @@ fn prepare(
 ///
 /// * `max_resident_mb` - memory the student's weights may take; refused before they are loaded when larger.
 /// * `stop` - polled between lessons, steps and answers; `Some(code)` ends the job with that code.
-/// * `progress` - called with the phase (`teacher`, `train`), the position and the total.
+/// * `progress` - called with the phase (`teacher`, `train`, `answers`), the position and the total.
 ///
 /// A run whose adapter is dropped is a normal result (`kept: false` with the reason), not an error.
 ///
@@ -602,7 +675,7 @@ pub fn distil_job(
         }
         Some(m) => m,
         None if same => Mode::Logits,
-        None if s.text == Text::Reference => {
+        None if s.text != Text::Teacher => {
             return Err("these models have different vocabularies, so only answers mode with the teacher's text works".into())
         }
         None => Mode::Answers,
@@ -759,16 +832,18 @@ pub fn distil_job(
         };
         if let Some(v) = verified {
             if checked > 0 {
-                // The same rows before and after, compared one by one, so the gate can tell a lost answer from
-                // chance (DST-14). Training left the student itself unchanged, so "before" can be asked now.
-                // `checked` is at most MAX_HELDOUT.
-                let right_before = rows_right(&student, &held[..checked], s.max_new, stop)?;
+                // Training left the student itself unchanged, so "without the adapter" can be asked now.
                 let overlay = LoraOverlay::from_tensors(student.file(), &tensors, s.alpha)
                     .map_err(|e| e.to_string())?;
-                student.set_adapter(Some(overlay));
-                let right_after = rows_right(&student, &held[..checked], s.max_new, stop);
-                student.set_adapter(None);
-                answers = Some(Answers::paired(&right_before, &right_after?));
+                let rows = &held[..checked];
+                answers = Some(compare_answers(
+                    &student,
+                    &overlay,
+                    rows,
+                    s.max_new,
+                    stop,
+                    &|n| progress("answers", n, checked),
+                )?);
             }
             if gate(loss_before_micro, loss_after_micro, answers.as_ref()) {
                 nxu::write_update_file(job.out, &bytes)?;
@@ -859,6 +934,41 @@ mod tests {
     }
 
     #[test]
+    fn the_answers_end_early_only_when_the_lesson_did_harm() {
+        // `lost` and `won` say for a row whether the lesson changes its answer.
+        let run = |rows, lost: fn(usize) -> bool, won: fn(usize) -> bool| {
+            let mut asked = [0, 0];
+            let a = in_blocks(rows, &mut |part, with| {
+                asked[usize::from(with)] += part.len();
+                Ok(part
+                    .map(|i| if with { !lost(i) } else { !won(i) })
+                    .collect())
+            })
+            .unwrap();
+            // Every row was asked as often without as with the adapter.
+            assert_eq!(asked, [a.n as usize; 2]);
+            (a.n, a.wins.unwrap(), a.losses.unwrap(), a.verdict())
+        };
+        let (every, no): (fn(usize) -> bool, fn(usize) -> bool) = (|i| i % 4 == 0, |_| false);
+        // 5 lost and none won in the first block of 20 is clear.
+        assert_eq!(run(100, every, no), (20, 0, 5, "worse"));
+        // A longer check has larger blocks, so it does not look more often.
+        assert_eq!(run(1000, every, no), (200, 0, 50, "worse"));
+        // As many won as lost, or clearly more won: every row is asked before a word is said.
+        assert_eq!(
+            run(100, every, |i| i % 4 == 1),
+            (100, 25, 25, "no_clear_difference")
+        );
+        assert_eq!(run(100, no, every), (100, 25, 0, "better"));
+        assert_eq!(run(7, no, every), (7, 2, 0, "no_clear_difference"));
+        assert_eq!(run(0, no, no), (0, 0, 0, "no_clear_difference"));
+        assert_eq!(
+            in_blocks(5, &mut |_, _| Err("stopped".into())).unwrap_err(),
+            "stopped"
+        );
+    }
+
+    #[test]
     fn top_k_keeps_the_likeliest_and_sums_to_one() {
         let (ids, p) = top_k_probs(&[0.0, 3.0, 1.0, 2.0], 2);
         let mut ids2 = ids.clone();
@@ -883,7 +993,7 @@ mod tests {
     #[test]
     fn settings_out_of_range_are_refused() {
         DistilSettings::default().validate().unwrap();
-        let bad: [fn(&mut DistilSettings); 12] = [
+        let bad: [fn(&mut DistilSettings); 13] = [
             |s| s.steps = 0,
             |s| s.steps = MAX_TRAIN_STEPS + 1,
             |s| s.batch = 0,
@@ -896,6 +1006,7 @@ mod tests {
             |s| s.check_answers = MAX_HELDOUT + 1,
             |s| s.lifetime_hours = 721,
             |s| (s.mode, s.text) = (Some(Mode::Answers), Text::Reference),
+            |s| (s.mode, s.text) = (Some(Mode::Answers), Text::Student),
         ];
         for (i, f) in bad.iter().enumerate() {
             let mut s = DistilSettings::default();

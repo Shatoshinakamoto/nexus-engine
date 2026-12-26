@@ -119,7 +119,7 @@ function resultText(o: LessonOutcome): string {
   return `${pair}: kept.${loss}${proof}${where}`;
 }
 
-const PHASES: Record<string, string> = { "": "Choosing a pair and checking files", teacher: "The teacher writes answers:", train: "Training step" };
+const PHASES: Record<string, string> = { "": "Choosing a pair and checking files", teacher: "The teacher writes answers:", train: "Training step", answers: "Comparing answers without and with the lesson:" };
 
 /** What a running lesson does now. */
 export function runningText(r: NonNullable<LessonsView["running"]>): string {

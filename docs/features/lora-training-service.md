@@ -78,7 +78,7 @@ When the job asks for a benchmark score, a claim counts only with signed proof m
 
 **The two checks.** The provider measures the loss on the last `heldout_rows` rows of the data and keeps the adapter when
 it falls by at least 1 %. The requester does not use that number. It measures again on its own rows, which must not appear in
-the data it sent, and can also let the model answer them without and with the adapter (`--check-answers`). The rule is the
+the data it sent, and lets the model answer 100 of them without and with the adapter (`--check-answers`). The rule is the
 one of an own lesson ([keep or drop](autonomous-distillation.md#how-it-works)).
 
 ### Repeating a job

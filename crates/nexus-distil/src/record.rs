@@ -146,6 +146,9 @@ pub enum Text {
     Teacher,
     /// The row's own answer. Only in `logits` mode, where the teacher still supplies the word probabilities.
     Reference,
+    /// The answer the student itself wrote before the lesson, right or wrong. Only in `logits` mode: the teacher's word
+    /// probabilities along that text are what corrects it.
+    Student,
 }
 
 /// Training settings that change the result.
@@ -182,7 +185,7 @@ impl Settings {
             && (self.top_k > 0) == (mode == Some(Mode::Logits))
             && match mode {
                 None => self.text.is_none(),
-                // Reference text without the teacher's probabilities would be no distillation at all.
+                // Any other text without the teacher's probabilities would be no distillation at all.
                 Some(Mode::Answers) => self.text == Some(Text::Teacher),
                 Some(Mode::Logits) => self.text.is_some(),
             }

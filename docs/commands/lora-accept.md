@@ -21,7 +21,7 @@ nexus-runtime lora-accept --job FILE --from DIR --model FILE --data FILE --heldo
 | `--heldout` | required | JSONL rows `{"prompt", "answer"}` that were **not** in that data; at least 100 for a check that means something |
 | `--ledger`, `--key-dir` | required | The folders you signed the job with. `nexus-distil release` put the provider's claim into this ledger |
 | `--out` | required | New file for the accepted adapter |
-| `--check-answers` | 0 | 0..=2000. The model answers this many held-out rows without and with the adapter; an adapter that clearly loses answers is refused. Slow, but the loss alone says little about answers |
+| `--check-answers` | 100 | 0..=2000. The model answers this many held-out rows without and with the adapter; an adapter that clearly loses answers is refused, and the check then ends early. Slow, but the loss alone says little about answers: 0 can accept an adapter that makes them worse |
 | `--max-new` | 384 | 1..=1024. Longest answer in tokens |
 | `--max-resident-mb` | 3/4 of free memory | Memory for the model's weights; above it one layer is held at a time |
 | `--pq` | off | Also signs the verdict with ML-DSA-65 |

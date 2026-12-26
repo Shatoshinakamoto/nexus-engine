@@ -36,7 +36,9 @@ use nexus_pq_sign::hybrid::Policy;
 use nexus_share::cid::{Cid, CODEC_RAW};
 
 use crate::distil_auto::same_file;
-use crate::distil_job::{micro, parse_rows, read_rows, read_text, rows_right, Row, MAX_HELDOUT};
+use crate::distil_job::{
+    compare_answers, micro, parse_rows, read_rows, read_text, Row, MAX_HELDOUT,
+};
 use crate::lora_job::{pick_mode, LoraJobSettings};
 use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
 use crate::lora_train::{chat_example, LoraConfig, LoraTrainer, MAX_DATA_BYTES, MAX_DATA_ROWS};
@@ -351,12 +353,17 @@ fn judge(
     if passes(found.loss, None) {
         let n = s.answers.min(held.len());
         if n > 0 {
-            let before = rows_right(&engine, &held[..n], s.max_new, stop)?;
             let overlay =
                 LoraOverlay::from_tensors(engine.file(), &tensors, alpha).map_err(text)?;
-            engine.set_adapter(Some(overlay));
-            let after = rows_right(&engine, &held[..n], s.max_new, stop)?;
-            found.answers = Some(Answers::paired(&before, &after));
+            let rows = &held[..n];
+            found.answers = Some(compare_answers(
+                &engine,
+                &overlay,
+                rows,
+                s.max_new,
+                stop,
+                &|_| {},
+            )?);
         }
         found.reason = if passes(found.loss, found.answers.as_ref()) {
             "accepted"

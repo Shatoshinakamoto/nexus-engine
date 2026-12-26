@@ -54,7 +54,7 @@ use nexus_pq_sign::key_file::lock_new_dir;
 use nexus_share::publish::now_utc;
 use nexus_share::unixfs::{add_file, NullSink};
 
-use crate::distil_job::{parse_rows, read_text, MAX_HELDOUT};
+use crate::distil_job::{parse_rows, read_text, DEFAULT_CHECK_ANSWERS, MAX_HELDOUT};
 use crate::growth_limits::GrowthLimits;
 use crate::lora_job::LoraJobSettings;
 use crate::lora_requester::{accept, unseen, CheckSettings, Returned};
@@ -68,8 +68,6 @@ pub const ENV_FOLDER: &str = "NEXUS_LORA_ORDERS";
 const MAX_ORDERS: usize = 100;
 /// Most folders read below `exchange/in/<job>`.
 const MAX_FOLDERS: usize = 1000;
-/// Held-out rows answered in a check, when the person gives no number.
-const DEFAULT_ANSWERS: usize = 20;
 /// Longest answer in a check, in tokens.
 const ANSWER_TOKENS: usize = 256;
 
@@ -741,7 +739,7 @@ pub async fn handle_post(
             };
             let writes = state.safeguards.read().await.drive_write_config();
             let s = CheckSettings {
-                answers: answers.unwrap_or(DEFAULT_ANSWERS).min(MAX_HELDOUT),
+                answers: answers.unwrap_or(DEFAULT_CHECK_ANSWERS).min(MAX_HELDOUT),
                 max_new: ANSWER_TOKENS,
                 max_resident_mb,
                 pq: false,

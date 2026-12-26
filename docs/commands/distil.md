@@ -35,7 +35,7 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 | `--top-k` | 64 | 1..=1024 | Teacher probabilities kept per position |
 | `--max-seq` | 512 | 2..=1024 | Longest lesson in tokens; longer rows are skipped and counted |
 | `--max-new` | 384 | 1..=1024 | Longest answer of teacher and student; unfinished answers are dropped |
-| `--check-answers` | 0 | 0..=2,000 | Held-out rows the student answers without and with the adapter, the same rows both times. The adapter is dropped when it lost clearly more answers than it gained. [How many](nexus-distil.md#how-many-answers-to-check) |
+| `--check-answers` | 100 | 0..=2,000 | Held-out rows the student answers without and with the adapter, the same rows both times. The adapter is dropped when it lost clearly more answers than it gained. **0 keeps an adapter by its loss alone, which can make answers worse** ([measured](../features/autonomous-distillation.md#measured)). [How many](nexus-distil.md#how-many-answers-to-check) |
 | `--key` | as `train-lora` | PKCS#8 Ed25519 | Signs the adapter |
 | `--lifetime-hours` | 168 | 1..=720 | Validity of the adapter |
 | `--max-resident-mb` | 3/4 of free memory | MiB | Refuses before the teacher starts when the student's weights would not fit |
@@ -55,9 +55,10 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
    1 % ends the lesson (`loss_gain_too_small`).
 4. The adapter is signed and checked by this node's own verifier. One that changes a weight matrix by more than 5 % ends
    the lesson (`norm_too_large`); `largest_change` says by how much.
-5. With `--check-answers`, the student answers the same held-out rows without and with the adapter. Only answers that
+5. The student answers the same held-out rows without and with the adapter (`--check-answers`). Only answers that
    changed count. The adapter is dropped when the lost answers are clearly more than the gained ones (Wilson 95 % bound,
-   `answers_got_worse`). One answer more or less never decides.
+   `answers_got_worse`). One answer more or less never decides. The rows are asked in at most five blocks of at least 20;
+   when a block shows clear harm, the rest is not asked.
 6. A kept adapter is written. A dropped one is only reported.
 
 The cheap checks come first: a lesson that fails the loss or the size check costs no answer round.
@@ -73,8 +74,11 @@ One JSON line: `run` (also written to `--report`), `update_id`, `answers_dropped
 
 | Field | Meaning |
 |---|---|
-| `answers_verdict` | `better`: proven by the rule that chooses a teacher (at least 100 rows, 6 changed answers, 2 points, Wilson 95 % bound). `worse`: clearly more lost than gained, the adapter is dropped. `no_clear_difference`: neither. Absent without `--check-answers` |
+| `answers_verdict` | `better`: proven by the rule that chooses a teacher (at least 100 rows, 6 changed answers, 2 points, Wilson 95 % bound). `worse`: clearly more lost than gained, the adapter is dropped. `no_clear_difference`: neither. Absent with `--check-answers 0` |
 | `largest_change` | Largest share by which the adapter changes one weight matrix; the verifier allows 0.05. Absent when the loss check ended the lesson |
+
+`answers.n` in `run` is the number of rows that were asked; it is smaller than `--check-answers` when the check ended early or the
+held-out file has fewer rows.
 
 **Kept is not proven better.** A kept adapter passed the loss and the size check and did not answer clearly worse. Only
 `answers_verdict: better` says its answers improved.
@@ -87,13 +91,13 @@ Exit codes: 0 finished (kept **or** dropped), 1 refused or failed, 2 wrong usage
 ## Examples
 
 ```bash
-# Fast: same family, the rows' own answers, loss only.
+# A quick trial of the settings: a few steps, loss only. Do not use an adapter that was kept this way.
 nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
-  --text reference --out small-math.nxu --report run.json
+  --steps 20 --check-answers 0 --out small-math.nxu --report run.json
 
-# Full: the teacher writes the answers, 40 of the student's answers are checked, benchmark overlap is removed.
+# Full: the teacher writes the answers, 200 of the student's answers are checked, benchmark overlap is removed.
 nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
-  --benchmark items.jsonl --check-answers 40 --steps 300 --out small-math.nxu --report run.json
+  --benchmark items.jsonl --check-answers 200 --steps 300 --out small-math.nxu --report run.json
 
 # Use the result.
 nexus-runtime run small.gguf --chat --prompt "What is 17 * 23?" --adapter small-math.nxu

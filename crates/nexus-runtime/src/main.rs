@@ -397,9 +397,10 @@ enum Commands {
         /// written `answers`.
         #[arg(long, default_value = "auto", value_parser = ["auto", "logits", "answers"])]
         mode: String,
-        /// Whose text the student learns from: the `teacher`'s own answers, or the rows' `reference` answers weighted
-        /// by the teacher's word probabilities (logits mode only, much faster).
-        #[arg(long, default_value = "teacher", value_parser = ["teacher", "reference"])]
+        /// Whose text the student learns from: the `teacher`'s own answers, the rows' `reference` answers, or the
+        /// `student`'s own answers. The last two carry the teacher's word probabilities (logits mode only) and are
+        /// faster.
+        #[arg(long, default_value = "teacher", value_parser = ["teacher", "reference", "student"])]
         text: String,
         /// Optimiser steps.
         #[arg(long, default_value_t = 100)]
@@ -428,9 +429,10 @@ enum Commands {
         /// Longest answer in tokens.
         #[arg(long, default_value_t = 384)]
         max_new: usize,
-        /// Held-out rows the student answers before and after training; 0 checks the loss only. The rows are
-        /// compared one by one; `nexus-distil answer-rows` says how many rows a gain of a given size needs.
-        #[arg(long, default_value_t = 0)]
+        /// Held-out rows the student answers without and with the adapter; 0 checks the loss only, which does not
+        /// show whether answers got worse. The rows are compared one by one; `nexus-distil answer-rows` says how many
+        /// rows a gain of a given size needs.
+        #[arg(long, default_value_t = nexus_runtime::distil_job::DEFAULT_CHECK_ANSWERS)]
         check_answers: usize,
         /// Signing key file; same default as `train-lora`.
         #[arg(long)]
@@ -499,8 +501,9 @@ enum Commands {
         /// New file for the accepted adapter (.nxu).
         #[arg(long)]
         out: PathBuf,
-        /// Held-out rows answered with and without the adapter; 0 checks the loss only.
-        #[arg(long, default_value_t = 0, value_parser = clap::value_parser!(u32).range(0..=2000))]
+        /// Held-out rows answered without and with the adapter; 0 checks the loss only, which does not show whether
+        /// answers got worse.
+        #[arg(long, default_value_t = nexus_runtime::distil_job::DEFAULT_CHECK_ANSWERS as u32, value_parser = clap::value_parser!(u32).range(0..=2000))]
         check_answers: u32,
         /// Longest answer in tokens.
         #[arg(long, default_value_t = 384, value_parser = clap::value_parser!(u32).range(1..=1024))]
@@ -3903,10 +3906,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         "answers" => Some(Mode::Answers),
                         _ => None,
                     },
-                    text: if text == "reference" {
-                        Text::Reference
-                    } else {
-                        Text::Teacher
+                    text: match text.as_str() {
+                        "reference" => Text::Reference,
+                        "student" => Text::Student,
+                        _ => Text::Teacher,
                     },
                     steps,
                     batch,

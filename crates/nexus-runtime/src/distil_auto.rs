@@ -382,7 +382,7 @@ pub fn tick(
             free_disk_bytes(&c.adapters),
         )?;
         let data = &c.data[&first.plan.axis];
-        let train = |plan: &Plan, out: &Path, steps: usize| {
+        let train = |plan: &Plan, out: &Path, steps: usize, check_answers: usize| {
             let teacher = model(&plan.teacher.cid)?;
             go_on()?;
             same_file(&teacher.path, &teacher.cid)?;
@@ -401,6 +401,7 @@ pub fn tick(
                     // The signed plan names the mode.
                     mode: Some(plan.mode),
                     steps,
+                    check_answers,
                     ..c.settings.clone()
                 },
                 c.max_resident_mb,
@@ -441,7 +442,8 @@ pub fn tick(
             let mut runs = Vec::new();
             for k in &group {
                 let _ = std::fs::remove_file(&out);
-                runs.push(train(&k.plan, &out, c.pilot_steps.min(c.settings.steps))?.run);
+                // Trials are compared by their loss; only the lesson itself is worth the time of the answers.
+                runs.push(train(&k.plan, &out, c.pilot_steps.min(c.settings.steps), 0)?.run);
             }
             let _ = std::fs::remove_file(&out);
             best = best_pilot(&runs)?;
@@ -464,7 +466,8 @@ pub fn tick(
         }
         let i = best.unwrap_or(0);
         let out = c.adapters.join(format!("{}.nxu", plans[i]));
-        let report = train(&group[i].plan, &out, c.settings.steps)?;
+        let s = &c.settings;
+        let report = train(&group[i].plan, &out, s.steps, s.check_answers)?;
         let (run, largest_change) = (report.run, report.largest_change);
         let kept = run.kept.then_some(out);
         let done = record(i, run, kept.clone());

@@ -54,7 +54,7 @@ No value is a secret. Key files are named, never contained.
     {"path": "small.gguf", "cid": "bafy...", "name": "Small", "licence": "apache-2.0", "rung": 0, "vocabulary": "qwen2.5"}
   ],
   "data": {"math": {"train": "math-train.jsonl", "heldout": "math-heldout.jsonl", "benchmark": "gsm8k-items.jsonl"}},
-  "settings": {"text": "reference", "steps": 200}
+  "settings": {"steps": 200}
 }
 ```
 
@@ -70,7 +70,7 @@ One JSON line per step. `state` is one of:
 | `kept` | The student improved; `adapter` names the file. It is not switched on |
 | `dropped` | Trained, not better, recorded |
 
-A step that trained also carries `answers` (`better`, `worse` or `no_clear_difference`, when `check_answers` is set) and
+A step that trained also carries `answers` (`better`, `worse` or `no_clear_difference`, unless `check_answers` is 0) and
 `largest_change` (the largest share by which the adapter changes one weight matrix; the verifier allows 0.05). Their
 meaning is on the page of [`distil`](distil.md#output). `kept` with `no_clear_difference` is a lesson that lowered the
 loss and did no measurable harm; it is not proven better.
