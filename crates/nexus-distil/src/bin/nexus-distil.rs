@@ -1,8 +1,9 @@
 // =============================================================================
 // File: crates/nexus-distil/src/bin/nexus-distil.rs
-// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1, LTS-2, LTS-4):
-//          list who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, choose the
-//          provider of a job and hand it the training data in encrypted form, and keep, merge and audit the ledger.
+// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1, LTS-2, LTS-4,
+//          LTS-5): list who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, choose the
+//          provider of a job and hand it the training data in encrypted form, prepare an accepted adapter for the
+//          community hub, and keep, merge and audit the ledger.
 //          The training itself is `nexus-runtime distil` and `nexus-runtime lora-provider`. Docs: docs/commands/nexus-distil.md.
 // Inputs / trust boundaries: arguments and model list (the local person); benchmark and ledger records from anywhere
 //          (UNTRUSTED until verified).
@@ -11,7 +12,8 @@
 //          codes, no file contents, no key bytes), CWE-345 (records that fail verification are listed and never used),
 //          CWE-732 (owner-only keys). No network access (CWE-918). NIST SI-10, AU-10, SC-12. Data hand-over: the
 //          person's own yes (`--release-yes`) before data is sealed for another machine (NIST AC-4, CWE-200); the
-//          rules and the encryption are in nexus_distil::handover.
+//          rules and the encryption are in nexus_distil::handover. Sharing an adapter: a second yes (`--leak-yes`) when
+//          its training data was not public; the rules are in nexus_distil::publish.
 // Dependencies: nexus-distil, nexus-bench (registry), nexus-pq-sign (policy), nexus-share (clock).
 // =============================================================================
 
@@ -32,6 +34,7 @@ use nexus_distil::ledger::{read_record, Store};
 use nexus_distil::offers::{Chosen, Offers, Refused, Rules};
 use nexus_distil::overlap::{overlapping, read_questions, Items};
 use nexus_distil::priority::{best_pilot, default_ladder};
+use nexus_distil::publish::{self, Listing, LEAK_WARNING};
 use nexus_distil::record::{audit_plan, gate, Body, Check, Mode, Outcome, Plan, Reach, Run};
 use nexus_distil::select::{self, findings, read_capped, Evidence, Finding, Verdict};
 use nexus_distil::service::LoraJob;
@@ -52,6 +55,8 @@ const USAGE: &str = "usage:
                      [--providers HEX,...] [--require-pq]
   nexus-distil release JOB OFFER... --data FILE --out FILE --ledger DIR --key-dir DIR --release-yes
                      [options of claims] [--pq]
+  nexus-distil share RESULT-CID --adapter FILE --title TEXT --base-name NAME --out DIR --ledger DIR --key-dir DIR
+                     [--base-licence ID] [--licence-file FILE] [--leak-yes] [--share-yes] [--no-records] [--require-pq]
   nexus-distil show --ledger DIR [--admitted HEX,...] [--require-pq]
   nexus-distil lineage CID --ledger DIR [--require-pq]
   nexus-distil import RECORD... --ledger DIR [--require-pq]
@@ -73,6 +78,8 @@ const SWITCHES: &[&str] = &[
     "--require-pq",
     "--new",
     "--release-yes",
+    "--leak-yes",
+    "--no-records",
 ];
 /// Every option with a value; anything else is a usage error, so a mistyped safety flag never passes silently.
 const VALUES: &[&str] = &[
@@ -104,6 +111,11 @@ const VALUES: &[&str] = &[
     "--file",
     "--max-mb",
     "--providers",
+    "--adapter",
+    "--title",
+    "--base-name",
+    "--base-licence",
+    "--licence-file",
 ];
 /// Largest JSONL file `overlap` reads.
 const MAX_JSONL: u64 = 512 << 20;
@@ -372,6 +384,44 @@ fn audit(a: &Args) -> Out {
     let (evidence, refused) = load_results(a)?;
     audit_plan(&Registry::builtin(), plan, &evidence, a.has("--share-yes"))?;
     Ok(json!({"plan_holds": true, "refused_records": refused}))
+}
+
+/// Prepares an accepted adapter for `nexus-share pack` (LTS-5). Nothing is sent and nothing is signed.
+fn share(a: &Args) -> Out {
+    let [cid] = &a.pos[..] else {
+        return Err(Failed::Usage);
+    };
+    let (adapter, out) = (a.req("--adapter")?, Path::new(a.req("--out")?));
+    let (ed, _) = keys::load(Path::new(a.req("--key-dir")?), false)?;
+    let l = Listing {
+        title: a.req("--title")?,
+        base_name: a.req("--base-name")?,
+        base_licence: a.get("--base-licence"),
+        leak_ok: a.has("--leak-yes"),
+        operator_ok: a.has("--share-yes"),
+    };
+    let store = a.store()?;
+    let f = publish::facts(&store.ledger, cid, &handover::key_hex(&ed), &l).inspect_err(|c| {
+        if c == "leak_needs_yes" {
+            // The person decides, so they get the reason in words, not only a code.
+            eprintln!("{LEAK_WARNING}\nThe records do not say that the training data was public. Add --leak-yes to go on.");
+        }
+    })?;
+    let records = !a.has("--no-records");
+    let files = publish::write(
+        &store,
+        &f,
+        Path::new(adapter),
+        a.get("--licence-file").map(Path::new),
+        records,
+        out,
+    )?;
+    Ok(json!({
+        "folder": out, "files": files, "adapter_cid": f.adapter_cid, "training_data": f.origin.word(),
+        "licence": f.licence, "duties": f.duties, "warning": LEAK_WARNING, "pack_command": f.pack_command(out),
+        // The records name the signers, which links the publisher's hub key to the ledger keys for anybody who looks.
+        "records_show": if records { "ledger keys, hardware and training time" } else { "nothing" },
+    }))
 }
 
 fn show(a: &Args) -> Out {
@@ -795,6 +845,7 @@ fn main() {
         "job" => job(&a),
         "claims" => claims(&a),
         "release" => release(&a),
+        "share" => share(&a),
         "show" => show(&a),
         "lineage" => lineage(&a),
         "import" => import(&a),

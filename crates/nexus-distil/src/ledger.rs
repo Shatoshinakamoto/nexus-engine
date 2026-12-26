@@ -436,7 +436,7 @@ impl Store {
             f.write_all(bytes)?;
             f.sync_all()?;
             // The rename makes a record appear whole or not at all, also after a power cut.
-            fs::rename(&tmp, &path)
+            crate::files::replace(&tmp, &path)
         };
         put().map_err(|_| "write_failed".into())
     }

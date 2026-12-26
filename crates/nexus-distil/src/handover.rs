@@ -527,8 +527,8 @@ pub fn local_key(
         .open(&public_new)
         .and_then(|mut f| f.write_all(&statement_bytes).and_then(|()| f.sync_all()));
     let moved = wrote
-        .and_then(|()| fs::rename(&private_new, &private))
-        .and_then(|()| fs::rename(&public_new, &public));
+        .and_then(|()| crate::files::replace(&private_new, &private))
+        .and_then(|()| crate::files::replace(&public_new, &public));
     if moved.is_err() {
         let _ = fs::remove_file(&private_new);
         let _ = fs::remove_file(&public_new);
@@ -858,7 +858,7 @@ fn write_new<T>(
     let done = fill(&mut f).and_then(|v| {
         f.sync_all().map_err(|_| "write_failed".to_string())?;
         // The handle stays open over the rename, so a failed rename can still be cleaned through it.
-        fs::rename(&part, out).map_err(|_| "write_failed".to_string())?;
+        crate::files::replace(&part, out).map_err(|_| "write_failed".to_string())?;
         Ok(v)
     });
     if done.is_err() {

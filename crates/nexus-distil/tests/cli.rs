@@ -752,3 +752,142 @@ fn claims_decide_which_provider_gets_the_data() {
         assert_eq!(code, want, "{p}: {err}");
     }
 }
+
+/// LTS-5: the requester turns an accepted adapter into a folder for the community hub; nobody gets there by accident.
+#[test]
+fn an_accepted_adapter_is_prepared_for_the_hub_only_on_a_second_yes() {
+    use nexus_distil::claim::{LoraClaim, LoraResult, LoraVerdict, Loss};
+    use nexus_distil::ledger::Store;
+    use nexus_distil::record::Body;
+    use nexus_pq_sign::hybrid::Policy;
+    let d = Dir::new("share");
+    let (me, ledger, out) = (d.path("me"), d.path("ledger"), d.path("out"));
+    // An adapter header in the real file format.
+    let header = {
+        let nxu = json!({"kind": "lora_delta", "alpha_milli": 16000, "base": {"arch": "qwen2", "sha256": "bb".repeat(32)}});
+        let t = |shape: [u32; 2]| json!({"dtype": "F32", "shape": shape, "data_offsets": [0, 0]});
+        json!({"__metadata__": {"nxu": nxu.to_string()},
+               "model.layers.0.self_attn.v_proj.lora_A.weight": t([8, 64]),
+               "model.layers.0.self_attn.v_proj.lora_B.weight": t([16, 8])})
+        .to_string()
+    };
+    let mut adapter = (header.len() as u64).to_le_bytes().to_vec();
+    adapter.extend_from_slice(header.as_bytes());
+    let file = d.path("adapter.nxu");
+    std::fs::write(&file, &adapter).unwrap();
+    let licence = d.path("licence.txt");
+    std::fs::write(&licence, "Licence text\n").unwrap();
+
+    let provider = nexus_distil::keys::load(Path::new(&d.path("provider")), false)
+        .unwrap()
+        .0;
+    let provider_key = nexus_distil::handover::key_hex(&provider);
+    let spec = d.write(
+        "job.json",
+        &json!({
+            "base_cid": cid("base"),
+            "data": {"sha256": "ab".repeat(32), "bytes": 1000, "rows": 20, "class": "trusted", "heldout_rows": 4},
+            "placement": "trusted", "providers": [provider_key],
+            "settings": {"steps": 10, "batch": 4, "rank": 8, "alpha_milli": 16000, "lr_nano": 100000,
+                         "max_seq": 512, "seed": 1, "top_k": 0},
+            "needs": {"ram_mb": 64, "vram_mb": 0, "disk_mb": 1, "max_hours": 1},
+            "price_cap": 0, "expires_at": "2099-01-01T00:00:00Z",
+        }),
+    );
+    let job = ok(&["job", &spec, "--ledger", &ledger, "--key-dir", &me])["job_cid"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // What the provider and `nexus-runtime lora-accept` add to the ledger.
+    let result = {
+        let mine = nexus_distil::keys::load(Path::new(&me), false).unwrap().0;
+        let now = nexus_share::publish::now_utc();
+        let loss = |after_micro| {
+            Some(Loss {
+                before_micro: 900_000,
+                after_micro,
+            })
+        };
+        let mut s = Store::open(Path::new(&ledger), Policy::default()).unwrap();
+        let claim = Body::Claim(LoraClaim {
+            job_cid: job.clone(),
+            data_key: cid("data key"),
+            valid_until: "2099-01-01T00:00:00Z".into(),
+            host_card: None,
+        });
+        let claim_cid = s.append(&claim, &now, &provider, None).unwrap();
+        let trained = Body::Trained(LoraResult {
+            job_cid: job.clone(),
+            claim_cid,
+            loss: loss(500_000),
+            kept: true,
+            reason: "kept".into(),
+            adapter_cid: Some(Cid::of(CODEC_RAW, &adapter).to_string()),
+            receipt_cid: Some(cid("receipt")),
+            data_wiped: true,
+            hardware: "cpu".into(),
+            wall_ms: 1000,
+        });
+        let result = s.append(&trained, &now, &provider, None).unwrap();
+        let verdict = Body::Verdict(LoraVerdict {
+            result_cid: result.clone(),
+            heldout_rows: 24,
+            loss: loss(600_000),
+            answers: None,
+            accepted: true,
+            reason: "accepted".into(),
+        });
+        s.append(&verdict, &now, &mine, None).unwrap();
+        result
+    };
+
+    let share = |key: &str, more: &[&str]| {
+        let mut args = vec![
+            "share",
+            &result,
+            "--adapter",
+            &file,
+            "--title",
+            "Maths helper",
+            "--base-name",
+            "Qwen/Qwen2.5-0.5B-Instruct",
+            "--base-licence",
+            "apache-2.0",
+            "--licence-file",
+            &licence,
+            "--ledger",
+            &ledger,
+            "--out",
+            &out,
+            "--key-dir",
+            key,
+        ];
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    // SECURITY: the reason is said in words, and nothing is written without the yes (CWE-200, AC-4).
+    let (code, _, err) = share(&me, &[]);
+    assert_eq!(code, 1);
+    assert!(err.contains("can sometimes be read back") && err.contains("error: leak_needs_yes"));
+    // SECURITY: the machine that trained cannot publish somebody else's adapter (CWE-862).
+    let (code, _, err) = share(&d.path("provider"), &["--leak-yes"]);
+    assert_eq!((code, err.trim()), (1, "error: not_your_job"));
+    // A mistyped flag is a usage error, never a silent no.
+    assert_eq!(share(&me, &["--leak-ok"]).0, 2);
+    assert!(!Path::new(&out).exists());
+
+    let (code, v, err) = share(&me, &["--leak-yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        (&v["training_data"], &v["licence"]),
+        (&json!("trusted"), &json!("apache-2.0"))
+    );
+    assert_eq!(v["pack_command"][0], "nexus-share");
+    for f in v["files"].as_array().unwrap() {
+        assert!(Path::new(&out).join(f.as_str().unwrap()).is_file());
+    }
+    assert_eq!(
+        std::fs::read(Path::new(&out).join("adapter.nxu")).unwrap(),
+        adapter
+    );
+}
