@@ -364,7 +364,7 @@ pub fn gate(before_micro: i64, after_micro: i64, answers: Option<&Answers>) -> b
         && (i128::from(before_micro) - i128::from(after_micro)) * 1000
             >= i128::from(before_micro) * i128::from(MIN_LOSS_GAIN_PERMILLE)
         && answers.is_none_or(|a| match (a.wins, a.losses) {
-            (Some(wins), Some(losses)) => !clearly_more(losses, wins),
+            (Some(wins), Some(losses)) => !clearly_more(losses.into(), wins.into()),
             _ => a.after >= a.before,
         })
 }
@@ -1027,14 +1027,14 @@ pub(crate) mod tests {
             None,
         );
         let verdict = LoraVerdict {
-            result_cid: did,
+            result_cid: did.clone(),
             heldout_rows: 40,
             loss,
             answers: None,
             accepted: true,
             reason: "accepted".into(),
         };
-        put(
+        let word = put(
             "verdict",
             Body::Verdict(verdict),
             link(1, Some(asked)),
@@ -1057,7 +1057,23 @@ pub(crate) mod tests {
             plan_cid: p.clone(),
             run: paired,
         };
-        put("result-paired", Body::Result(o), link(0, None), 6, None);
+        let own = put("result-paired", Body::Result(o), link(0, None), 6, None);
+        // Two machines did the same training (LTS-7); benchmarks without and with an adapter (DST-8).
+        let replay = crate::replay::LoraReplay {
+            result_cid: did,
+            second_cid: cid("second result"),
+            same_weights: false,
+            distance_micro: 3_100,
+            agrees: true,
+        };
+        put("replay", Body::Replay(replay), link(2, Some(word)), 4, None);
+        put(
+            "effect",
+            Body::Effect(crate::effect::tests::sample()),
+            link(1, Some(own)),
+            6,
+            None,
+        );
         if let Some(dir) = std::env::var_os("NEXUS_DISTIL_VECTORS") {
             for (name, bytes) in files {
                 std::fs::write(

@@ -358,7 +358,7 @@ impl Facts {
             self.licence, self.base_name, self.title, self.base_name
         );
         if let Some(teacher) = &self.teacher {
-            let _ = write!(t, "It was trained to answer like {}.\n", plain(teacher));
+            let _ = writeln!(t, "It was trained to answer like {}.", plain(teacher));
         }
 
         let l = self.loss;
@@ -371,9 +371,9 @@ impl Facts {
             four(l.after_micro)
         );
         if let Some(a) = &self.answers {
-            let _ = write!(
+            let _ = writeln!(
                 t,
-                "| Right answers | {} of {} | {} of {} |\n",
+                "| Right answers | {} of {} | {} of {} |",
                 a.before, a.n, a.after, a.n
             );
         }
@@ -393,10 +393,10 @@ impl Facts {
             );
         } else {
             let (yes, no) = self.checks;
-            let _ = write!(
+            let _ = writeln!(
                 t,
                 "The machine that trained the adapter measured this. Other keys that measured it again: {yes} agree, \
-                 {no} disagree. Keys are free to make, so look at whose they are.\n"
+                 {no} disagree. Keys are free to make, so look at whose they are."
             );
         }
 
@@ -430,7 +430,7 @@ impl Facts {
 
         let _ = write!(t, "\n## Licence\n\n{}, as the base model.\n", self.licence);
         for d in &self.duties {
-            let _ = write!(t, "- {}\n", duty_text(*d, &self.licence));
+            let _ = writeln!(t, "- {}", duty_text(*d, &self.licence));
         }
         if !self.records.is_empty() {
             t.push_str(
@@ -484,9 +484,9 @@ fn benchmarks(x: &Effect) -> String {
     );
     for (i, a) in [&x.taught].into_iter().chain(&x.others).enumerate() {
         let names: Vec<&str> = a.runs.iter().map(|r| r.benchmark.as_str()).collect();
-        let _ = write!(
+        let _ = writeln!(
             t,
-            "| {}{} | {} | {} | {} | {} | {} |\n",
+            "| {}{} | {} | {} | {} | {} | {} |",
             a.axis,
             if i == 0 { " (taught)" } else { "" },
             names.join(", "),

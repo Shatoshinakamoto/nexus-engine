@@ -319,7 +319,7 @@ pub fn audit_effect(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::claim::{LoraClaim, LoraResult, Loss};
     use crate::ledger::Added;
@@ -372,6 +372,17 @@ mod tests {
             e
         };
         [with(&m.base_cid, &before), with(&m.adapter_cid, &after)]
+    }
+
+    /// Maths clearly better, everything else as before.
+    pub(crate) fn sample() -> Effect {
+        let (_, id, m) = a_lesson();
+        let ev = [
+            both(&m, "gsm8k", 200, |i| i < 80, |i| i < 100),
+            both(&m, "bbh", 100, |i| i < 50, |i| i < 50),
+        ]
+        .concat();
+        effect(&Registry::builtin(), "t2t", &ev, &id, &m, "math").unwrap()
     }
 
     #[test]

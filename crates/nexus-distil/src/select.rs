@@ -27,7 +27,8 @@ use nexus_bench::registry::{Benchmark, MetricKind, Registry, Tier};
 use nexus_bench::score::MIN_ITEMS;
 use nexus_pq_sign::hybrid::Policy;
 use nexus_share::cid::{Cid, CODEC_RAW};
-use nexus_share::vote::wilson_lower;
+
+use crate::answers::clearly_more;
 
 /// Most result records one call accepts (CWE-400).
 pub const MAX_RESULTS: usize = 10_000;
@@ -157,15 +158,17 @@ impl Rule {
 /// although two equal models give that by chance once in 16 tries. 6 to 0 happens once in 64.
 const MIN_DECIDED: u64 = 6;
 
-/// Whether the counts prove that the side with `wins` is better. Pure integers in, so a record holding the counts can
-/// be checked by anyone.
+/// Whether the counts prove that the side with `wins` is better: enough items, enough of them decided differently, a gain
+/// and more wins than chance explains.
+///
+/// Security: whole numbers only, so everyone who reads a record with these counts gets the same answer (CWE-345).
 pub fn proves(wins: u64, losses: u64, items: u64, gain_micro: i64, rule: &Rule) -> bool {
     items >= rule.min_items
         && wins
             .checked_add(losses)
             .is_some_and(|n| (MIN_DECIDED..=items).contains(&n))
         && gain_micro >= rule.min_gain_micro
-        && wilson_lower(wins, losses) > 0.5
+        && clearly_more(wins, losses)
 }
 
 /// One benchmark that counted, with both records.

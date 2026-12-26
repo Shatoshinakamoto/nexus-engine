@@ -30,10 +30,12 @@ pub const MAX_PLANNED_ROWS: u64 = 1_000_000;
 /// floating point.
 ///
 /// Security: pure integers, so the answer is the same on every machine and in every language (CWE-345).
-pub fn clearly_more(a: u32, b: u32) -> bool {
+pub fn clearly_more(a: u64, b: u64) -> bool {
     a > b && {
         let d = u128::from(a - b);
-        d * d * 10_000 > Z_SQUARED_E4 * (u128::from(a) + u128::from(b))
+        let right = Z_SQUARED_E4 * (u128::from(a) + u128::from(b));
+        // A square too large for 128 bits is larger than anything on the right (CWE-190).
+        (d * d).checked_mul(10_000).is_none_or(|left| left > right)
     }
 }
 
@@ -46,7 +48,7 @@ pub fn clearly_more(a: u32, b: u32) -> bool {
 /// * `no_clear_difference`: neither.
 pub fn verdict(wins: u32, losses: u32, rows: u32) -> &'static str {
     let gain_micro = (i64::from(wins) - i64::from(losses)) * 1_000_000 / i64::from(rows.max(1));
-    if clearly_more(losses, wins) {
+    if clearly_more(losses.into(), wins.into()) {
         "worse"
     } else if proves(
         u64::from(wins),
@@ -115,19 +117,20 @@ mod tests {
 
     #[test]
     fn the_integer_rule_is_the_wilson_bound() {
-        for decided in 1..=300u32 {
+        for decided in 1..=300u64 {
             for a in 0..=decided {
                 let b = decided - a;
                 assert_eq!(
                     clearly_more(a, b),
-                    wilson_lower(u64::from(a), u64::from(b)) > 0.5 + 1e-12,
+                    wilson_lower(a, b) > 0.5 + 1e-12,
                     "{a} against {b}"
                 );
             }
         }
         // The largest counts a record can hold do not overflow.
-        assert!(clearly_more(u32::MAX, 0));
-        assert!(!clearly_more(u32::MAX - 1, u32::MAX));
+        assert!(clearly_more(u64::MAX, 0));
+        assert!(!clearly_more(u64::MAX - 1, u64::MAX));
+        assert!(!clearly_more(u64::MAX, u64::MAX - 1));
         // 337 against 288 lies exactly on the bound: (49 * 100)^2 == 38416 * 625. Not above it, so not clear.
         assert!(!clearly_more(337, 288));
         assert!(clearly_more(338, 287));
