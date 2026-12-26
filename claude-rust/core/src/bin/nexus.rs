@@ -93,6 +93,8 @@ fn usage() -> &'static str {
      \x20                         >text = after this answer (mid-prompt injection; nexus-runtime or the NEXUS proxy)\n\
      \x20 --tools URL             MCP tools through a NEXUS proxy (https, or http on this computer): the task is routed to\n\
      \x20                         the fitting tools; the model calls them with TOOL lines and you approve every call\n\
+     \x20 --media URL             pictures, clips and music through the media queue of a NEXUS runtime started with\n\
+     \x20                         NEXUS_MEDIA_STUDIO=1 (https, or http on this computer); you approve every call\n\
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
@@ -109,7 +111,8 @@ fn usage() -> &'static str {
      \n\
      environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n\
      \x20            NEXUS_TOOLS_KEY  bearer key for the --tools proxy, if it needs one\n\
-     \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video, if it has one\n\
+     \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video and --media, if it\n\
+     \x20                             has one\n\
      \x20            NEXUS_FAST_ANYTHING_BIN  absolute path of the fast-anything program for `nexus fast`\n"
 }
 
@@ -1367,7 +1370,7 @@ fn main() -> ExitCode {
         return agents_cmd(&args[1..], data_dir.as_deref());
     }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster"];
+    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--media", "--agent", "--roster"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
@@ -1606,7 +1609,28 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         },
     };
-    let tools_ref = tools.as_mut().map(|t| t as &mut dyn claude_rust_core::agent_tools::ToolGateway);
+    // LTX-E14 --media: the runtime's media queue. The jobs of a session stay together, also after --resume.
+    let mut media = match opts.get("--media") {
+        None => None,
+        Some(u) => {
+            let turn = match &session {
+                Some((_, m)) => format!("nexus-{}", m.id),
+                None => match claude_rust_core::rng::random_hex(16) {
+                    Ok(r) => format!("nexus-{r}"),
+                    Err(e) => return fail(&e.to_string()),
+                },
+            };
+            let token = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().filter(|t| !t.is_empty());
+            match claude_rust_core::agent_media_tools::MediaTools::new(u, token, &turn, tools.take()) {
+                Ok(m) => Some(m),
+                Err(e) => return fail(&e),
+            }
+        }
+    };
+    let tools_ref = match &mut media {
+        Some(m) => Some(m as &mut dyn claude_rust_core::agent_tools::ToolGateway),
+        None => tools.as_mut().map(|t| t as &mut dyn claude_rust_core::agent_tools::ToolGateway),
+    };
     let outcome = if live {
         use std::io::IsTerminal;
         if !std::io::stdin().is_terminal() {

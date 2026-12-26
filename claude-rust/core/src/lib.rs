@@ -79,6 +79,7 @@ pub mod develop;
 pub mod agent_auto;
 pub mod agent_cli;
 pub mod agent_media;
+pub mod agent_media_tools;
 pub mod agent_stream;
 pub mod agent_tools;
 pub mod develop_channel;

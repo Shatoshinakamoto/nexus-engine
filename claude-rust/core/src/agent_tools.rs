@@ -205,9 +205,9 @@ impl<'a> ToolBox<'a> {
 
 /// The NEXUS proxy's tool routes.
 pub struct HttpTools {
-    base: String,
+    pub(crate) base: String,
     key: Option<String>,
-    client: reqwest::Client,
+    pub(crate) client: reqwest::Client,
     rt: tokio::runtime::Runtime,
 }
 
@@ -231,7 +231,8 @@ impl HttpTools {
         Ok(HttpTools { base: url.as_str().trim_end_matches('/').to_string(), key, client, rt })
     }
 
-    fn send(&self, req: reqwest::RequestBuilder) -> Result<(u16, Value), String> {
+    /// Sends one request with the key and reads a bounded JSON answer (`Null` when it is not JSON).
+    pub(crate) fn send(&self, req: reqwest::RequestBuilder) -> Result<(u16, Value), String> {
         let req = match &self.key {
             Some(k) => req.bearer_auth(k),
             None => req,
