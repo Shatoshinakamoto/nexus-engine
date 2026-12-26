@@ -40,6 +40,9 @@
   `cycles` needs, and the router page offers the modes and the number of tools that the programs accept. It also sends the
   management token to the two addresses of the proxy that ask for one.
 
+Runs: [whole site at both sizes](../HistoryTest/runs/2026-12-26_164041Z_site_1b4a4da/RUN.md), [steps of the GitHub job and the end-to-end tiers](../HistoryTest/runs/2026-12-26_163921Z_e2e_1b4a4da/RUN.md),
+[example programs](../HistoryTest/runs/2026-12-26_162312Z_site_188fe3e/RUN.md).
+
 ## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
 
 ### Added
