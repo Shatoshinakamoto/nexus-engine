@@ -160,7 +160,7 @@ export function BrowserRequests({ options, blocked, going, onChanged }: { option
             ))}
           </ul>
         ) : null}
-        {on && requests.length > 0 ? <p className="small muted">Start uses the model, the most steps and the menu switch below. The next dialog shows everything before anything runs.</p> : null}
+        {on && requests.length > 0 ? <p className="small muted">Start uses the model, the two limits and the menu switch below. The next dialog shows everything before anything runs.</p> : null}
       </div>
     </Card>
   );

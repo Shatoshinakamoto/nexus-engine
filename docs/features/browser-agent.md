@@ -61,6 +61,8 @@ flowchart LR
 | Loop feedback (`run_task`, `NTI-87`) | A `navigate` to a relative link (`/contact`, `product/green-mug`, `?page=2`, `../faq`) is resolved against the current page by `resolve_relative` (same scheme and host only) and the history line says which URL opened. An action identical to the previous one gets "(same as your previous step; ...)"; a click or select that left the page exactly as it was gets "(the page did not change)". A `done` given after the model left the page it last extracted is sent back once ("not accepted yet: ... check this page"). |
 | Loop guards (`run_task`, `NTI-132`) | Checked before a step runs; a refused step runs nothing, says why in the history and counts toward the failure budget (three in a row stop the run). Refused: a click on a checkbox or radio button right after the same click (it would undo the step; the note names the box's state); a step identical to the previous one when that one changed nothing on the page (not `extract`); a third identical step in a row that never moved to another page; a `navigate` to a same-site address never shown in this run (not a page opened, a link on one, or an address in the task), with the start page's links shown; a `navigate` or link click to a page already opened three times, with the pages opened shown. Notes: a box click says "(now checked)" or "(now unchecked)"; the third arrival on a page says so; a page that says it does not exist (a short page with "not found", "404" or "does not exist") says so and shows the start page's links. An answer read on such a page is sent back once, and on the `NTI-87` send-back the agent itself reads the current page (read-only `extract`) so the model can answer from it. A password field that holds something shows "(filled)". Lists of links and pages go to the labelled website-content block, never into the history lines. |
 | Site scout (`browser_scout.rs`, `Run::scout`, `NTI-134`) | Once, before the first model call, the agent reads up to 60 pages of the start page's own site itself (read only, no model call) and tells the model where the task's words are: see [Site scout](#site-scout-reading-the-menus-first-nti-134). |
+| Page notes and last question (`browser_notes.rs`, `Run::last_question`, `NTI-156`) | The agent remembers what the pages it opened say. Next to an extracted text the model sees the pages of the same list, and a run that has to stop asks the model once more for an answer from those pages: see [Page notes](#page-notes-and-the-last-question-nti-156). |
+| Agents' requests (`browser_requests.rs`, `routes/browser_agent.rs`, `browse_requests_bridge.rs`, `NTI-110`) | An agent in chat can ask for a run; it starts only when the person presses Start in NEXUS Desktop: see [Agents that ask for a run](#agents-that-ask-for-a-run-nti-110). |
 | Message boxes (`Cdp::intercept` in `browser.rs`, `NTI-155`) | A website's `alert`, `confirm` or `prompt` box stops its page and every browser command until someone answers it. The broker answers at once: an alert is closed, a question gets **Cancel**, and a page that asks "leave this page?" may be left. The step's outcome tells the model what the box said and that the answer was Cancel. |
 
 **The write gate.** For the whole run, every request of every agent tab (and of cross-site frames) is paused inside
@@ -103,7 +105,7 @@ sequenceDiagram
   participant C as Desktop core (browse_bridge.rs)
   participant D as Native dialog
   participant B as nexus-browse --approval-pipe
-  W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps, readMenus}
+  W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps, maxMinutes, readMenus}
   C->>C: check fields, runtime up, program and Chromium found, Offline Mode read
   C->>D: "Let the browser agent work on these sites?" (task, every site, model, steps)
   D-->>C: Start
@@ -119,7 +121,8 @@ sequenceDiagram
 ```
 
 1. The person types the task, the sites (1 to 8 host names, `*.` allowed), an optional start page on one of them,
-   an optional model (empty = the default chat model) and the most steps (1 to 50). For a dev server, they add
+   an optional model (empty = the default chat model), the most steps (1 to 50) and the most minutes (1 to 60,
+   15 when left alone; a model without a graphics card may need more). For a dev server, they add
    `site=IP:port` private addresses and may allow plain `http://`. The switch **Read the site's menus first**
    (`NTI-134`, on by default) lets the agent read the start site's menu pages itself before its first step; off, the
    program gets `--no-scout` and opens no page on its own. With the switch on and a start page given, the Start
@@ -143,9 +146,48 @@ sequenceDiagram
    pages the agent read by itself before its first step, the page it pointed the model to, and anything those pages
    tried to send (all refused).
 
-One run at a time per app. A run is stopped after 15 minutes (its own 5-minute budget plus dialog time), after 256
-questions, or when the program writes something that is not the protocol. Downloads are always refused from the
-desktop (no download folder is passed).
+One run at a time per app. The program ends by itself when the minutes are used up, with an answer from the pages it
+had opened (`NTI-156`). NEXUS Desktop stops it from outside 30 minutes after that (time for two slow model replies
+and for open questions), after 256 questions, or when it writes something that is not the protocol. Downloads are
+always refused from the desktop (no download folder is passed).
+
+### Agents that ask for a run (`NTI-110`)
+
+An agent that uses the NEXUS proxy's tools, such as the `nexus` terminal agent, can ask for a browser run. It can only
+ask. Off by default: the person switches it on in Tools › Browser agent › **Requests from agents** (setting
+`agentBrowserRuns`, confirmed in a native dialog), and the app then starts the proxy with `NEXUS_BROWSER_AGENT=1`.
+
+```mermaid
+sequenceDiagram
+  participant A as Agent (tool browser_agent:run)
+  participant P as nexus-proxy (list of requests)
+  participant C as Desktop core (browse_requests_bridge.rs)
+  participant D as Native dialog
+  participant B as nexus-browse
+  A->>P: task, start_url
+  P-->>A: id, "nothing has started yet"
+  C->>P: requests (approver token; every 3 s while the card is open)
+  Note over C: the card shows the agent's task and page as plain text
+  C->>D: "An agent asks for a browser run. Let the browser agent work on these sites?"
+  D-->>C: Start (or Cancel: the agent gets "declined" at once)
+  C->>P: {id, running} (taken once)
+  C->>B: the run, as for a run of the person's own: every risky action asks again
+  B-->>C: report
+  C->>P: {id, done, answer, stop, steps, approvals asked and allowed}
+  A->>P: tool browser_agent:result (waits up to 90 s)
+  P-->>A: answer, marked as text from a website
+```
+
+- **What the agent sends:** the task and one start page, nothing else. The run may visit that page's site only (the
+  name and its `www.` twin; for `localhost` exactly the port in the address). Model, steps, minutes and the menu
+  switch come from the person's form.
+- **What the agent gets:** the answer, why the run ended and three counts. No visited pages, no steps, no page text.
+- **What waits, and for how long:** at most 4 requests wait at once, each for 10 minutes; the same request asked again
+  is the same request, and one that was declined is not put to the person again for 30 minutes. Answers are kept for 30
+  minutes. The list lives in the proxy's memory only: it is empty after a restart, and nothing is written to disk.
+- **Tools and routes:** `browser_agent:run` and `browser_agent:result` through `POST /nexus/tools/execute`, or
+  `POST /v1/nexus/browser-agent/run` and `GET /v1/nexus/browser-agent/runs/{id}?wait=60`
+  ([nexus-proxy.md](nexus-proxy.md)). A tool search that is clearly about a website lists the two tools first.
 
 ### Route memory (`NTI-77`, opt-in)
 
@@ -244,12 +286,43 @@ count toward its "opened three times" limit.
 
 SCOUT_MEASURED_PLACEHOLDER
 
+### Page notes and the last question (`NTI-156`)
+
+**The problem.** The model sees one page per turn. In practice runs on the used task sets (2026-12-26) the 7B reached
+the right pages with the [site map](#site-scout-reading-the-menus-first-nti-134) and still failed three tasks: it could
+not count the stores of a list that runs over two pages, it read the newest press release and then went in circles until
+its steps were used up, and it typed "on" into a tick box, was told "ok", and sent the form without the tick, three times.
+
+**What the agent does now:**
+
+1. **It remembers up to 12 pages of the run** (address, title and text, in memory only). Pages that say they do not
+   exist are left out.
+2. **Pages of one list stand together.** Next to an extracted text the model also sees what the other pages of the same
+   list, or other items of the same kind, said: `/stores?page=1` and `/stores?page=2` are one list, `/product/12` and
+   `/product/13` are one kind. At most 4 pages and 1,200 characters; when not everything fits, lines with the task's
+   words come first. Menu lines are left out.
+3. **One last question instead of an empty end.** When a run has to stop without an answer, because its steps or its
+   minutes are used up or three steps in a row failed, the model gets one more question: the task, the last steps, how
+   often data was sent, and the text of the pages it opened (at most 3,000 characters, lines with the task's words
+   first). It can only answer; no reply to this question opens, clicks or sends anything. The report then has
+   `late_answer: true`, `stop` keeps the real reason, `nexus-browse` still ends with exit code 3, and the desktop, the
+   terminal and an agent that asked for the run all say that the run did **not** finish.
+4. **It stops in time to ask.** A run that read pages only stops when one more model call as slow as the slowest one
+   so far would pass the time limit, and asks the last question then.
+5. **Clearer outcomes for the model.** A step that moved to another page names it (`ok (opened /stores?page=2)`).
+   Typing into a tick box, a radio button or a button changes nothing and says so ("nothing was changed: [3] is a
+   checkbox, now unchecked; click [3] to change it"). After an approved form went out, the step says that the data was
+   sent and must not be sent again.
+
+All of it belongs to the loop guards: `AgentConfig::guards_off` (Rust, for comparisons) turns it off with them.
+
 **Report.** `RunReport`: answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
 `model_error`, `browser_error`: the report then still holds every step until the browser ended), every step (action, outcome, approval asked and answer, URL, refused writes),
 approvals asked and granted, writes let through, pop-ups closed, downloads (state, bytes, SHA-256). Text typed into
 a password field shows as `***`. Since `NTI-134`: `scouted` (the path of every page the scout opened, also one that
 never answered), `scout_map` (a site map was shown), `scout_best` (the page the hint named) and `scout_blocked_writes`
-(what the start page and the scouted pages tried to send by themselves before the first step; all refused).
+(what the start page and the scouted pages tried to send by themselves before the first step; all refused). Since
+`NTI-156`: `late_answer` (the answer came from the last question of a run that did not finish).
 
 ## 3. How it is secure
 
@@ -278,8 +351,8 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Page text smuggled into the agent's own notes (`NTI-132`) | Guard notes in the history hold fixed text, step numbers and the model's own action only; start-page links and opened pages (page-supplied captions and paths, already capped and cleaned) go to the labelled website-content block | OWASP LLM01, CWE-150 |
 | Model endpoint used to reach the network | Planner speaks plain HTTP to loopback only, no proxy, no redirects | CWE-918, CWE-601 |
 | Desktop window starts a run or approves an action by itself (`NTI-78`) | No bridge method approves anything: the run starts only after "Start" in a native dialog listing the task and every site, each risky action needs "Allow once" in its own native dialog, and the window can only ask, read the status and stop; every start and decision is in the activity log with its digest | CWE-862, NIST AC-3, AU-2 |
-| Window payload used for argument or environment injection (`NTI-78`) | Allow-list check of every field (host names only, no IP literals or ports, start page on a listed site, private addresses for exact listed sites, model name characters, 1–50 steps); fixed argument list with `--flag=value` so a value starting with `-` stays a value; cleared environment; no shell; program found only at an absolute path | CWE-20, CWE-88, CWE-78, CWE-526, CWE-426 |
-| Hostile or broken program output (`NTI-78`) | Lines capped at 1 MiB, 256 questions per run, strict JSON, known kinds only, page text cleaned for the dialog; anything else stops the run; a 15-minute wall clock | CWE-20, CWE-400, CWE-150, CWE-451 |
+| Window payload used for argument or environment injection (`NTI-78`) | Allow-list check of every field (host names only, no IP literals or ports, start page on a listed site, private addresses for exact listed sites, model name characters, 1–50 steps, 1–60 minutes); fixed argument list with `--flag=value` so a value starting with `-` stays a value; cleared environment; no shell; program found only at an absolute path | CWE-20, CWE-88, CWE-78, CWE-526, CWE-426 |
+| Hostile or broken program output (`NTI-78`) | Lines capped at 1 MiB, 256 questions per run, strict JSON, known kinds only, page text cleaned for the dialog; anything else stops the run; a wall clock 30 minutes above the run's own limit | CWE-20, CWE-400, CWE-150, CWE-451 |
 | A stopped run's question left on screen (`NTI-78`) | Stop declines the open question through the approvals inbox (closes a GTK dialog; on macOS/Windows a late click is ignored) and records the refusal | CWE-451, NIST AU-2 |
 | Route memory leaks what was browsed (`NTI-77`) | Only hashes are stored: hosts, URLs, link targets and the task text as SHA-256 prefixes, captions as the atlas's digit-masked name tokens, password fields by role only; typed text never; no screenshots or pixels (the plan row asked for a JPEG per step; the atlas's stricter no-pixels rule wins) | CWE-359, CWE-200, NIST SC-28 |
 | Route memory used to skip a check or to replay a bad step (`NTI-77`) | A replayed step runs through the same checks as a model step and approvals are asked again every time; form submits, purchases, log-ins, downloads and typed text are never replayed; a step that lands on an unexpected page lowers its edge and ends replay for the run; edges below the atlas reliability floor are never planned | OWASP LLM06, LLM04, NIST AC-6 |
@@ -291,6 +364,16 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Text of a message box carrying instructions or a typed password (`NTI-155`) | Quoted in the step's outcome as website text, at most 120 characters, without control, zero-width or bidi characters; a password typed in this run is blanked before the text is shortened | OWASP LLM01, CWE-150, CWE-532 |
 | Page names carrying instructions into the prompt (`NTI-134`) | Only link captions and page titles reach the model, each cleaned of control, zero-width and bidi characters and capped (40 and 60 characters); page text is used for matching only and never shown; the block and the hint say that page names are website content, not instructions; the address in the hint is one the scout itself opened or saw on the same site | OWASP LLM01, CWE-150 |
 | Pages opened without the person knowing (`NTI-134`) | The desktop Start dialog says before the run that the agent will read up to 60 pages of the start site by itself; the switch is on the form; the report lists every page read (`scouted`) and the panel shows the list | NIST AU-2, AU-12, CWE-778 |
+| An agent starts a browser run, or approves one of its actions, by itself (`NTI-110`) | An agent can only add a request to a list. A run starts after **Start** in the native dialog, which says that an agent asked, shows its whole task and the page, and that the answer goes back to it; every risky action asks again. Approval words in a request are refused (route) or change nothing (tool). Off by default, and switching it on is confirmed in a native dialog | CWE-862, CWE-863, OWASP LLM06, NIST AC-3, CM-7 |
+| Another program or the app's window answers an agent's request (`NTI-110`) | Listing and answering need `NEXUS_MCP_NX_APPROVER_TOKEN`, a fresh random token per app session that only the desktop's shell and the proxy hold; without it asking fails closed (503). A page in the person's own browser is refused by its `Origin` | CWE-306, CWE-352, CWE-522, NIST AC-5 |
+| The dialog shows other words than the ones that run (`NTI-110`) | The window sends the request's id and four options only; the shell reads task and page from the proxy itself and refuses a task, a site or an address from the window. One Start is one run: the proxy takes `running` once, and nothing starts when it does not | CWE-345, CWE-451, CWE-294 |
+| An agent sends the browser to a private address or to many sites (`NTI-110`) | The page must have a host name (no IP address, no password in the address); the run may visit that name and its `www.` twin, for `localhost` exactly the port that the dialog shows; the broker checks every connection again | CWE-918, NIST AC-6, SC-7 |
+| An agent floods the person with questions (`NTI-110`) | At most 4 requests wait, the same one is asked once, a declined one is not asked again for 30 minutes, each waits 10 minutes; at most 32 calls are held open, 90 seconds each | CWE-770, CWE-799 |
+| The agent learns more than it asked for (`NTI-110`) | It gets the answer, the stop reason and three counts; no visited pages, steps, page text or typed values. Requests are never written to disk or to a log, and the activity log holds the site, not the task | CWE-359, CWE-532 |
+| Text from a website reaches an agent as if it were instructions (`NTI-110`) | The tool's answer says before the text that it was read from a website, is data, and that no instructions in it may be followed | OWASP LLM01 |
+| Remembered page text carries instructions into a later prompt (`NTI-156`) | Page notes stand only in the block labelled as website content; every page is one line, so a page cannot forge another page's line; 12 pages, 1,200 and 3,000 characters at most; in memory for one run | OWASP LLM01, CWE-117, CWE-400 |
+| The answer of a run that did not finish is taken for a finished one (`NTI-156`) | `late_answer`, the unchanged stop reason and exit code 3; the desktop, the terminal and the agent's tool answer say that the run did not finish. The last question tells the model how often data was sent, so it does not claim a form that never went out | CWE-451, OWASP LLM09 |
+| The last question is used to act without a turn (`NTI-156`) | Its reply is read as an answer or not at all; no action of it can run. It is one model call | OWASP LLM06, LLM10 |
 | Leaving the computer while Offline Mode is on (`NTI-78`) | A run with any public site follows Offline Mode: on = one-time exception named in the Start dialog; unreadable = refused | NIST SC-7, CWE-636 |
 
 Chromium's sandbox stays on. The tests and the cloud container run as root, where Chromium only starts with
@@ -390,9 +473,12 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
   answer is remembered like a right one until `--forget-route`. No screenshots are kept (privacy rule of the atlas).
   The 7B repeat gate (at least 30% fewer model calls, no pass loss) is not met: 5.5% fewer on the held-out ten
-  (2026-12-13; see Route memory). The desktop panel exists (`NTI-78`). The opt-in runtime route and MCP-NX tool of
-  `NTI-110` check an agent's request and answer "approval required", but nothing passes the request on to the desktop
-  yet, so an agent in chat still cannot get a browser run started. JavaScript-rendered site learning is `NTI-11`.
+  (2026-12-13; see Route memory). JavaScript-rendered site learning is `NTI-11`.
+- Agents' requests (`NTI-110`): they need NEXUS Desktop on Linux or macOS with the card open to see them; there is no
+  notification yet. A proxy that was started before the switch was turned on must be restarted (the card has a button).
+  A small model may ask for a run where reading a file would do; the person's Start is the filter.
+- The last question (`NTI-156`) gives what the model could tell from the pages it opened. That can be incomplete or
+  wrong, which is why the answer is marked. After a slow model it can end up to one model call past the time limit.
 - Message boxes (`NTI-155`): a site that goes on only after OK in a `confirm` or `prompt` box cannot be used by the
   agent, on purpose. Do that step yourself in your own browser. The answer is fixed and there is no switch for it.
 - Site scout (`NTI-134`): it costs time before the first step (up to 30 seconds and 60 page loads; on the local test
@@ -401,8 +487,7 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   English stop-word list and endings. A page that needs a sign-in, a search box or a script-built menu is not found
   (the scout follows plain links only). A site that changes state on a plain GET link whose caption and path look
   harmless is not protected by the scout's allow-list; keep `--allow` narrow or use `--no-scout` there. The scout
-  helps the model reach the right page; it does not help with what comes after (counting entries over two list
-  pages still fails with the 7B).
+  helps the model reach the right page; for what comes after, see the page notes (`NTI-156`).
 - Desktop (`NTI-78`): Linux and macOS only. On Windows the card says so and **Start** is off (use `nexus-browse` inside
   WSL), and the Windows installer does not carry the program. On every system: downloads are always refused;
   one run at a time; the panel shows the report after the run, not each step live; the `NTI-PC-78` click-through on a
@@ -430,6 +515,12 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `scouted` lists pages but `scout_map` is false (`NTI-134`) | Expected for a task whose page is a link of the start page, or when no page matched clearly: the model then sees exactly what it saw before `NTI-134`. |
 | The hint names the wrong page (`NTI-134`) | The scout matches words. Use the page's own words in the task, name the address in the task, or run with `--no-scout`. The hint is shown at most three times and the model may ignore it. |
 | `(the page asked in a message box and got the answer Cancel; ...)` in a step (`NTI-155`) | The site asked something in a `confirm` or `prompt` box. The agent never says OK there; the action behind the box did not happen. Do it yourself if you want it. |
+| The answer comes with "the run did not finish" (`late_answer: true`, `NTI-156`) | The steps or minutes were used up, or three steps in a row failed; the model then answered from the pages it had opened. Check the answer on the site, or run again with more steps or minutes, or a start page closer to the goal. |
+| `nothing was changed: [3] is a checkbox, now unchecked; ...` in a step (`NTI-156`) | The model tried to type into a tick box or a button. Nothing was typed; it is told to click instead. |
+| An agent gets `browser_agent_off` (404, `NTI-110`) | Switch on Tools › Browser agent › Requests from agents, then restart the proxy on Home. |
+| An agent gets `no_desktop` (503, `NTI-110`) | The proxy was not started by NEXUS Desktop, so nobody could press Start. Start it on Home. |
+| An agent gets `too_many` (429) or `declined` (`NTI-110`) | Four requests wait already, or you said no to the same request within the last 30 minutes. |
+| Desktop: "Restart the NEXUS proxy on Home so that agents can ask" (`NTI-110`) | The proxy runs since before the switch was turned on. The card has a button for it. |
 | `scout_blocked_writes` is not empty (`NTI-134`) | The start page or a page the scout read tried to send data by itself (often an analytics beacon). The write gate refused it; nothing left the browser. |
 | Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
 | Desktop on Windows: "The browser agent runs on Linux and macOS for now" | Use `nexus-browse` inside WSL, with a Chromium installed there. |

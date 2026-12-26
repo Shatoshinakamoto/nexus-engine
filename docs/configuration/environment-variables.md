@@ -277,6 +277,15 @@ None of them reaches the `nexus-browse` program: it starts with a cleared enviro
 | `NEXUS_CHROMIUM` | NEXUS Desktop, `browse.start` (also `nexus-browse`, site learning; see above) | unset: `chromium`, `chromium-browser`, `google-chrome` or `chrome-headless-shell` in absolute `PATH` folders | absolute path of Chromium, Chrome or chrome-headless-shell | Set but unusable = no browser (the desktop does not fall back to `PATH`); use a current build, the browser is the main attack surface |
 | `NEXUS_BROWSE_NO_SANDBOX` | NEXUS Desktop, `browse.start` | unset | `1` = pass `--insecure-no-sandbox` | SECURITY-WARNING: INSECURE — DEV ONLY. Honoured only when the desktop runs as root (a throw-away container, where Chromium will not start otherwise); ignored for any other user |
 
+## Added 2026-12-26 (agents may ask for browser runs, `NTI-110`)
+
+NEXUS Desktop sets both for the proxy it starts; set them by hand only for tests.
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_BROWSER_AGENT` | nexus-proxy: `/v1/nexus/browser-agent/*`, the tools `browser_agent:run` and `browser_agent:result` (read on every call) | unset (off: every call answers 404 `browser_agent_off` and no tool is offered) | `1`, `on` or `true` = on; anything else off. The desktop sets it from [`agentBrowserRuns`](claude-desktop-json.md) | On, an agent can only ask; a run starts after the person's Start in NEXUS Desktop ([feature page](../features/browser-agent.md#agents-that-ask-for-a-run-nti-110), OWASP LLM06, NIST CM-7) |
+| `NEXUS_MCP_NX_APPROVER_TOKEN` | nexus-proxy: the shell-only routes `/v1/nexus/browser-agent/requests*` and, since `NTI-103`, `/v1/nexus/mcp/approvals*` | unset: nobody can answer, so asking for a browser run is refused (503 `no_desktop`) and the shell routes answer 403 | a random value of at least 32 bytes, different from the gateway's tokens; the desktop makes a new one for each session | **A secret**: whoever has it can answer in the person's place (NIST AC-5, CWE-522). Never give it to an agent, a tool server or a log |
+
 ## Added 2026-12-22 (community sharing hub: publisher key folder and hub key, `CSH-PC-3b`)
 
 | Variable | Read by | Default | Values | Security note |

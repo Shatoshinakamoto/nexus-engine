@@ -48,6 +48,7 @@
 | `shortcuts` | object | | | no | Global keyboard shortcut. |
 | `mcp` | object | | | no | MCP servers, allowed tools and their risk levels. |
 | `tuning` | object | `{}` | | no | Saved live tuning for nexus-proxy, re-applied when the proxy starts. |
+| `agentBrowserRuns` | boolean (left out when `false`) | `false` | `true`, `false` | no | Tools › Browser agent › Requests from agents (added 2026-12-26, `NTI-110`). `true`: the app starts nexus-proxy with `NEXUS_BROWSER_AGENT=1`, so an agent that uses the proxy's tools can ask for a browser run. A request only waits; the person starts each one in a native dialog ([feature page](../features/browser-agent.md#agents-that-ask-for-a-run-nti-110)). Restart the proxy after a change. |
 
 ### `services.proxy`, `services.runtime`, `services.gateway`
 
@@ -152,6 +153,7 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `mcp.servers` | Runs programs or connects to servers with access to your data | Only servers you trust; credentials as `${secret:NAME}` (CWE-798, CWE-312) | Yes for an added or changed server; removing one does not ask |
 | `mcp.allowedTools`, `mcp.toolPolicies` | Lets the model call tools; lower risk levels skip per-run questions | Allow few tools; keep `destructive` unless sure | Yes for a newly allowed tool or a lowered risk level |
 | `mcp.approvalTools` | On: each call waits for your yes in the native dialog, and a `destructive` tool becomes callable (one approved call at a time). Removing a `write` tool lets its calls run without asking; a `destructive` one goes back to refused | Switch it on for every tool that changes or deletes things; approve only after reading the whole arguments in the dialog (CWE-862, CWE-451, NIST AC-3) | Yes when a tool stops asking; switching it on does not ask |
+| `agentBrowserRuns` | On: agents can put requests for browser runs in front of you. They cannot start one, and every form, sign-in or purchase of a started run asks you again | Off (the default) unless you use it; read the whole task in the Start dialog, because an agent wrote it, maybe from a web page (OWASP LLM01, LLM06, NIST AC-3, CM-7) | Yes when switched on; no when switched off |
 | `tuning.system_instructions_override` | Replaces the engine's safety-relevant instructions | Leave null | Yes for new text |
 | `tuning.failure_loop_guard`, `strict_schema_validation`, `require_fact_provenance` | Off weakens guards | Keep on | Yes when switched off |
 | `chat.keepHistory` | On: conversations are kept (encrypted) | Off on shared computers | No |
@@ -185,7 +187,8 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
     "approvalTools": ["files:delete_file"]
   },
   "tuning": { "token_budget": 4096, "failure_loop_guard": true },
-  "modelLibraryDir": "/data/nexus-models"
+  "modelLibraryDir": "/data/nexus-models",
+  "agentBrowserRuns": true
 }
 ```
 
