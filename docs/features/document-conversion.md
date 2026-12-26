@@ -597,6 +597,7 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   Set 8 (`tests/fixtures/nti105/heldout8.py`, 48 documents) was written by a separate helper that saw neither rules nor
   earlier sets, and committed in 316f6fc4 before the rules (98a3c34d). It is now spent.
 - `HistoryTest/runs/2026-12-26_133757Z_front-matter-nti153-unit_47763ac` (unit tests and the privacy test for `NTI-153`).
+- `HistoryTest/runs/2026-12-26_135500Z_runtime-nti153-local-ci_29a44ae` (all tests of the runtime crate and the other checks run before the pull request).
 - Set 6 was **not fully blind**: the shape rule accepts "º", "ª" and the article "Le", which its author knew from
   writing set 6. Checked after the run: the title question alone cuts the title in those three documents (f08, f13,
   f17), so the score does not depend on it. A future set should be written by someone who does not write the rules.
