@@ -36,6 +36,10 @@
 pub mod ablation_adapter;
 /// ABLT-05 (Section A-5): fail-closed promotion gate comparing base vs variant logits (KL, top-1, ppl drift).
 pub mod ablation_eval;
+/// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing.
+pub mod agent_prompt_guards;
+/// ALR-3: fail-closed external engine launch-spec allow-list validator.
+pub mod engine_allowlist;
 pub mod adapter_library;
 pub mod adapter_lifecycle;
 pub mod adapters;
