@@ -2076,12 +2076,12 @@ mod tests {
                 db.pragma_update(None, "user_version", before).unwrap();
             }
             let ix = Index::open(&p).unwrap();
-            for table in ["item_single_file", "item_proofs"] {
-                let n: i64 = ix
-                    .db
-                    .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
-                    .unwrap();
-                assert_eq!(n, 1, "{table} after version {before}");
+            for count in [
+                "SELECT count(*) FROM item_single_file",
+                "SELECT count(*) FROM item_proofs",
+            ] {
+                let n: i64 = ix.db.query_row(count, [], |r| r.get(0)).unwrap();
+                assert_eq!(n, 1, "{count} after version {before}");
             }
         }
         #[cfg(unix)]
