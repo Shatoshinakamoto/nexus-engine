@@ -24,6 +24,11 @@ use std::fmt;
 pub const CATALOG_SCHEMA: &str = "nexus-open-knowledge-catalog/v1";
 /// Maximum entries loaded from a catalog or feed import (`CWE-400`).
 pub const MAX_CATALOG_SOURCES: usize = 10_000;
+/// Maximum non-empty rows accepted from a user-selected JSONL dataset manifest.
+/// The manifest is metadata only. It never downloads or executes a dataset.
+pub const MAX_DATASET_MANIFEST_ROWS: usize = 50_000;
+/// Maximum bytes in one JSONL manifest row (`CWE-400`).
+pub const MAX_DATASET_MANIFEST_LINE_BYTES: usize = 1 << 20;
 
 /// User-selected destination for matched open-knowledge sources.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -673,6 +678,138 @@ pub fn import_internet_archive_json(
     Ok(out)
 }
 
+/// Imports a user-selected JSONL manifest for datasets, model metadata, code
+/// corpora, benchmarks, media indexes, or other structured sources.
+///
+/// The manifest format is intentionally small and source-neutral. Each row
+/// must contain `id` (or `dataset_id`), an HTTPS `url` (or `source_url`), and
+/// may provide `title`, `format`, `category`, `keywords`, `license`,
+/// `license_verified`, and `commercial_ok`. Missing rights metadata fails
+/// closed to `verify-per-file`. Rows are metadata only and are never fetched
+/// or executed by this importer.
+pub fn import_dataset_manifest_jsonl(
+    jsonl: &str,
+    default_category: &str,
+) -> Result<Vec<KnowledgeSource>, CatalogError> {
+    let default_cat = slug_token(default_category);
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut rows = 0;
+    for raw in jsonl.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        rows += 1;
+        if rows > MAX_DATASET_MANIFEST_ROWS || line.len() > MAX_DATASET_MANIFEST_LINE_BYTES {
+            break;
+        }
+        let row: serde_json::Value =
+            serde_json::from_str(line).map_err(|_| CatalogError::BadJson)?;
+        let id = row
+            .get("id")
+            .or_else(|| row.get("dataset_id"))
+            .or_else(|| row.get("source_id"))
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("");
+        let url = row
+            .get("url")
+            .or_else(|| row.get("source_url"))
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("");
+        if id.is_empty()
+            || id.len() > 128
+            || !id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':'))
+            || !is_safe_https_url(url)
+            || !seen.insert(id.to_string())
+        {
+            continue;
+        }
+        let title = row
+            .get("title")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or(id);
+        let format = row
+            .get("format")
+            .or_else(|| row.get("file_format"))
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or("dataset-manifest");
+        let category = row
+            .get("category")
+            .and_then(|v| v.as_str())
+            .map(slug_token)
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| {
+                if default_cat.is_empty() {
+                    "open-datasets".to_string()
+                } else {
+                    default_cat.clone()
+                }
+            });
+        let mut keywords = vec![
+            "dataset".to_string(),
+            category.clone(),
+            format.to_ascii_lowercase(),
+        ];
+        if let Some(values) = row.get("keywords").and_then(|v| v.as_array()) {
+            for keyword in values.iter().filter_map(|v| v.as_str()) {
+                let keyword = slug_token(keyword);
+                if !keyword.is_empty() && !keywords.contains(&keyword) {
+                    keywords.push(keyword);
+                }
+            }
+        }
+        let raw_license = row
+            .get("license")
+            .or_else(|| row.get("license_spdx"))
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or("verify-per-file");
+        let verified = row
+            .get("license_verified")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+            && !raw_license.eq_ignore_ascii_case("unknown")
+            && !raw_license.eq_ignore_ascii_case("verify-per-file");
+        let commercial_ok = verified
+            && row
+                .get("commercial_ok")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+        let notes = row
+            .get("notes")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or("Imported from a user-selected JSONL manifest; verify the item rights and provenance before training or redistribution.");
+        out.push(KnowledgeSource {
+            id: id.to_string(),
+            title: title.to_string(),
+            url: url.to_string(),
+            format: format.to_string(),
+            category,
+            keywords,
+            license: raw_license.to_string(),
+            license_verified: verified,
+            commercial_ok,
+            notes: notes.to_string(),
+        });
+        if out.len() >= MAX_CATALOG_SOURCES {
+            break;
+        }
+    }
+    Ok(out)
+}
+
 fn is_safe_https_url(u: &str) -> bool {
     let t = u.trim();
     t.starts_with("https://")
@@ -962,5 +1099,29 @@ mod tests {
         assert!(ia_books[0].license_verified && ia_books[0].commercial_ok);
         assert_eq!(ia_books[1].license, "verify-per-file");
         assert!(!ia_books[1].license_verified);
+    }
+
+    #[test]
+    fn dataset_manifest_import_supports_multiple_formats_and_fails_closed_on_rights() {
+        let manifest = r#"
+{"id":"code-corpus","title":"Example code corpus","url":"https://datasets.example.test/code.parquet","format":"parquet","category":"code-corpora","keywords":["rust","go"],"license":"Apache-2.0","license_verified":true,"commercial_ok":true}
+{"dataset_id":"model-db","source_url":"https://datasets.example.test/models.jsonl","format":"jsonl","license":"unknown"}
+{"id":"bad-http","url":"http://datasets.example.test/nope.jsonl","format":"jsonl","license":"CC0-1.0","license_verified":true,"commercial_ok":true}
+"#;
+        let imported = import_dataset_manifest_jsonl(manifest, "open-datasets").unwrap();
+        assert_eq!(imported.len(), 2);
+        assert_eq!(imported[0].format, "parquet");
+        assert_eq!(imported[0].category, "code-corpora");
+        assert!(imported[0].license_verified && imported[0].commercial_ok);
+        assert_eq!(imported[1].license, "unknown");
+        assert!(!imported[1].license_verified);
+        assert_eq!(
+            check_license(
+                &imported[1],
+                LicensePolicy::default(),
+                IngestDestination::PrepareTrainingJsonl
+            ),
+            Some("license_unverified")
+        );
     }
 }
