@@ -206,8 +206,18 @@ fn public_word_lists_are_split_as_hugging_face_does_it() {
         theirs.with_padding(None);
         theirs.with_truncation(None).unwrap();
         let ours = from_folder(folder);
-        let (mut differ, mut tokens) = (Vec::new(), 0);
+        // Newer Mistral files say "first": no extra space mark before a text that begins with a space itself. The
+        // original SentencePiece program and every GGUF file of the same model always add the mark, and so does
+        // NEXUS, so that one model reads a prompt the same way from both kinds of file. Such texts are left out here.
+        let file: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(folder.join("tokenizer.json")).unwrap()).unwrap();
+        let first_only = file["pre_tokenizer"]["prepend_scheme"] == "first";
+        let (mut differ, mut tokens, mut left_out) = (Vec::new(), 0, 0);
         for text in &texts {
+            if first_only && text.starts_with(' ') {
+                left_out += 1;
+                continue;
+            }
             let (got, want) = both(&ours, &theirs, text);
             tokens += want.len();
             if got != want {
@@ -215,9 +225,9 @@ fn public_word_lists_are_split_as_hugging_face_does_it() {
             }
         }
         println!(
-            "{}: {} texts, {tokens} tokens, {} texts differ {:?}",
+            "{}: {} texts, {tokens} tokens, {left_out} left out, {} texts differ {:?}",
             folder.file_name().unwrap().to_string_lossy(),
-            texts.len(),
+            texts.len() - left_out,
             differ.len(),
             &differ[..differ.len().min(5)]
         );
