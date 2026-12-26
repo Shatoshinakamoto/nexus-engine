@@ -6,7 +6,7 @@
 - **What changed:** tool arguments are now a form made from a schema that another program wrote, and boxes offer values that local services report. Lists stop at 2,000 entries of 1,024 characters, schemas at four levels and 200 fields; beyond that the JSON box is used. Properties are read and written as own properties. Start buttons send only a service's name.
 - **Why it is secure now:** a hostile schema or list can neither freeze the window nor change an object's prototype, and a picked value passes the same checks as a typed one: in the screen, in the shell and in the service (OWASP ASVS 5.0 V2, NIST SP 800-53 SI-10). Confirmations are unchanged (AC-3).
 - **Residual risk:** patterns and formats in a schema are not checked in the form; the tool's server checks them.
-- **Verification:** hostile schemas and lists in `claude-ui/tests/{schema-form,pickers,places}.test.ts`; the browser test with the real Content-Security-Policy and axe-core. RUNLINKS
+- **Verification:** hostile schemas and lists in `claude-ui/tests/{schema-form,pickers,places}.test.ts`; the browser test with the real Content-Security-Policy and axe-core. runs: [interface unit tests](../HistoryTest/runs/2026-12-26_130308Z_claude-ui_395f2d4/RUN.md), [browser test, all four parts](../HistoryTest/runs/2026-12-26_130346Z_claude-ui_e098c86/RUN.md), [desktop CI job](../HistoryTest/runs/2026-12-26_130559Z_claude-rust_e098c86/RUN.md), [end-to-end tiers 1 and 2](../HistoryTest/runs/2026-12-26_132128Z_e2e_e098c86/RUN.md).
 
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)

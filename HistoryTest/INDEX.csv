@@ -2816,3 +2816,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_190101Z_approval-desktop_1f3e627,2026-12-22T19:01:01Z,approval-desktop,1f3e627,,cloud container,pass,2082,0,38,"Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels"
 2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85,2026-12-22T19:04:06Z,runtime-nxdb49-heal-real-pc,0bc2a85,,user PC (Windows),pass,1,0,0,"PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on"
 2026-12-26_130308Z_claude-ui_395f2d4,2026-12-26T13:03:08Z,claude-ui,395f2d4,claude/project-thread-nt08zq,cloud container,pass,753,0,2,"claude-ui unit tests with pickers, schema forms, places and the text-box gate"
+2026-12-26_130346Z_claude-ui_e098c86,2026-12-26T13:03:46Z,claude-ui,e098c86,claude/project-thread-nt08zq,cloud container,pass,,,,"NEXUS Desktop interface in Chromium: every view, setup, goals, search, pickers, light and dark, axe-core"
+2026-12-26_130559Z_claude-rust_e098c86,2026-12-26T13:05:59Z,claude-rust,e098c86,claude/project-thread-nt08zq,cloud container,pass,51,0,0,"NEXUS Desktop CI job replayed: typecheck, words, contrast, shell and core tests"
+2026-12-26_132128Z_e2e_e098c86,2026-12-26T13:21:28Z,e2e,e098c86,claude/project-thread-nt08zq,cloud container,pass,,,,End-to-end tiers 1 and 2

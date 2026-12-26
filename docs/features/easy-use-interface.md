@@ -80,4 +80,4 @@ None added. React 19 and the browser's `popover` attribute do the work, so there
 ## 8. Test evidence
 
 Unit tests: `pickers`, `schema-form`, `places` and `text-box-gate` in `claude-ui/tests`. Browser: `npm run ui-smoke`.
-Runs: RUNLINKS
+Runs: [interface unit tests](../../HistoryTest/runs/2026-12-26_130308Z_claude-ui_395f2d4/RUN.md), [browser test, all four parts](../../HistoryTest/runs/2026-12-26_130346Z_claude-ui_e098c86/RUN.md), [desktop CI job](../../HistoryTest/runs/2026-12-26_130559Z_claude-rust_e098c86/RUN.md), [end-to-end tiers 1 and 2](../../HistoryTest/runs/2026-12-26_132128Z_e2e_e098c86/RUN.md).
