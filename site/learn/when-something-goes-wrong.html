@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -171,6 +171,53 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 <tr>
 <td>An answer from another machine, or 502 although the runtime runs</td>
 <td>Your computer uses a web proxy (<code>http_proxy</code>), and <code>curl</code> sends local questions there too. Add <code>--noproxy '*'</code> to the command, or set <code>NO_PROXY=127.0.0.1,localhost</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>When a model learns from another one, or <a href="training-on-other-computers.html">another computer trains for you</a> (main branch since 26 December 2026):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>disk-floor: the output drive reached its free-space floor</code></td>
+<td>Less than 16 GiB of the drive are free. Make room, a lower growth limit does not help. An automatic lesson may find out only at its end and is lost</td>
+</tr>
+<tr>
+<td><code>switched_off</code> or <code>not_set_up</code> (409)</td>
+<td>The file <code>distil-auto.json</code> says <code>off</code>, or there is none. See <a href="distillation.html">Distillation</a></td>
+</tr>
+<tr>
+<td><code>training_already_running</code> (409)</td>
+<td>Only one training runs at a time. Wait for its end</td>
+</tr>
+<tr>
+<td><code>ledger_in_use</code></td>
+<td>Another program works on the same record folder. Try again later</td>
+</tr>
+<tr>
+<td><code>release_needs_yes</code>, <code>leak_needs_yes</code></td>
+<td>On purpose: data or an add-on would leave your computer. Read who could see it, then add <code>--release-yes</code> or <code>--leak-yes</code></td>
+</tr>
+<tr>
+<td><code>no_claim_holds</code></td>
+<td>No offer fits the job. Look at <code>refused</code> for the reason. If it is empty, give the folder that holds <code>claim.json</code> itself, not the one above it</td>
+</tr>
+<tr>
+<td><code>trained_it_before</code></td>
+<td>This machine already did the same training. Choose another, or add <code>--again</code></td>
+</tr>
+<tr>
+<td><code>norm_too_large</code></td>
+<td>The training changed the model too much. Use a lower learning rate or fewer steps</td>
+</tr>
+<tr>
+<td><code>daily_budget_spent</code></td>
+<td>The minutes of the day are used, or the rest is too short for the hours of the job. Wait for the next day (UTC), or raise <code>max_minutes_per_day</code></td>
 </tr>
 </tbody>
 </table></div>

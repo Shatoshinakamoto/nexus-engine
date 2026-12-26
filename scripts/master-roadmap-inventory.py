@@ -3,8 +3,8 @@
 
 Inputs: local Markdown reachable from docs/roadmap/MASTER-UNIFIED-ROADMAP.md.
 Outputs: the checklist and numerical summary beside that file; --check compares
-without writing. Reads repository files only, never executes document content or
-fetches links. HistoryTest and generated/dependency directories are excluded.
+without writing; --full FILE also writes the list with every row. Reads repository
+files only, never executes document content or fetches links. HistoryTest and generated/dependency directories are excluded.
 A record is a source inventory unit, not necessarily one unique engineering task.
 CWE-22: resolved links must remain under the checkout root. Python 3.9+ only.
 """
@@ -54,6 +54,15 @@ REVIEWED_ROWS = {
     # and sweep tests; HistoryTest 2026-11-28_121624Z) and un-marked the same day: W1 found
     # that no engine or server code calls the supervisor, so it is Partial (RRB-054).
 }
+
+# A document with more rows than this has its checked rows folded into one line of the
+# committed checklist: how many there are, and a SHA-256 over their full text. Until
+# 2026-12-26 the file listed all of them: 63 MB, over the 50 MB at which GitHub warns
+# and on the way to the 100 MB at which it refuses a push. Rows that are not checked are
+# never folded, so open work stays visible whatever the size of its document.
+# SECURITY: the digest keeps --check exact (NIST SI-7): any change of a folded row,
+# its line number included, makes the committed file stale.
+FOLD_OVER = 1000
 
 # Other non-checkbox plans need explicit section boundaries; prose is not a
 # reliable task language. Headings are included in the output for context.
@@ -398,7 +407,43 @@ def entry_counts(items: list[Item]) -> tuple[int, int, int, int]:
     return len(items), completed, needs_review, sum(item.audit for item in items)
 
 
-def render(items: list[Item], paths: list[Path]) -> tuple[str, str]:
+def checklist_row(x: Item) -> str:
+    """Return the text of one checklist entry (two lines, ends with a newline)."""
+    mark = 'x' if x.state in {'source-checked', 'source-claims-done'} else ' '
+    title = re.sub(r'\s+', ' ', x.title).strip()
+    note = re.sub(r'\s+', ' ', x.note).strip()
+    return (f'[{mark}] {x.key} | {title}\n    source={x.source}:{x.line} | {x.state} | independently-verified={"yes" if x.audit else "no"}'
+            + (f' | {note}' if note else '') + '\n')
+
+
+def section_rows(rows: list[Item], full: bool) -> list[str]:
+    """Return the text lines of one checklist section, in source order.
+
+    rows: the section's items. full: list every row. Otherwise the checked rows of a
+    document with more than FOLD_OVER rows in this section become one "[folded]" line at
+    the place of the first of them. Rows in any other state, and independently verified
+    rows, are always listed.
+    """
+    size = Counter(x.source for x in rows)
+    folded = defaultdict(list)
+    out = []
+    for x in rows:
+        if full or size[x.source] <= FOLD_OVER or x.audit or x.state != 'source-checked':
+            out.append(checklist_row(x))
+            continue
+        if x.source not in folded:
+            out.append(x.source)   # placeholder, replaced below when the count is known
+        folded[x.source].append(checklist_row(x))
+    for i, line in enumerate(out):
+        if line in folded:
+            text = folded[line]
+            digest = hashlib.sha256(''.join(text).encode('utf-8')).hexdigest()
+            out[i] = f'[folded] {line} | {len(text)} source-checked rows not listed here | sha256={digest}\n'
+    return out
+
+
+def render(items: list[Item], paths: list[Path], full: bool = False) -> tuple[str, str]:
+    """Return (checklist, totals). full lists every row; see section_rows for the short form."""
     counts = Counter(x.state for x in items)
     groups = defaultdict(list)
     per_source = defaultdict(list)
@@ -446,6 +491,10 @@ unmarked entries; it is not a
 count of proven unfinished work. The source-claimed complete count is not an
 independent completion count. Section entries can overlap across plans. Do not
 interpret CAP receipt checks as 16,860 independent feature validations.
+A line "[folded]" stands for the checked rows of one long document (more than
+{FOLD_OVER} rows): their number and a SHA-256 over their text. All other rows are
+listed. The list with every row is made on demand:
+python3 -I scripts/master-roadmap-inventory.py --full FILE
 Run with --check to detect source/checklist drift; change the source or the
 explicit extraction rules, then regenerate. Moving lines changes line IDs.
 
@@ -474,14 +523,7 @@ explicit extraction rules, then regenerate. Moving lines changes line IDs.
         rows = groups[kind]
         total, completed, needs_review, independently_verified = entry_counts(rows)
         out.append(f'\n===== {kind} | total={total} | source-claimed complete={completed} | needs review={needs_review} | independently verified={independently_verified} | not independently verified={total - independently_verified} =====\n')
-        for x in rows:
-            mark = 'x' if x.state in {'source-checked', 'source-claims-done'} else ' '
-            title = re.sub(r'\s+', ' ', x.title).strip()
-            note = re.sub(r'\s+', ' ', x.note).strip()
-            out.append(f'[{mark}] {x.key} | {title}\n    source={x.source}:{x.line} | {x.state} | independently-verified={"yes" if x.audit else "no"}')
-            if note:
-                out.append(f' | {note}')
-            out.append('\n')
+        out.extend(section_rows(rows, full))
     by_group = []
     for name in sorted(groups):
         c = Counter(i.state for i in groups[name])
@@ -534,7 +576,11 @@ Review evidence and known limitations: MASTER-ROADMAP-INITIAL-REVIEW.txt.
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--check', action='store_true', help='fail if output does not match current inputs')
+    ap.add_argument('--full', metavar='FILE', type=Path,
+                    help='write the checklist with every row to FILE (about 63 MB) and change nothing else; FILE must not exist')
     args = ap.parse_args()
+    if args.full and args.check:
+        ap.error('--full and --check cannot be used together')
     paths = reachable(ROOT)
     missing = [p for p in [UNX, PARITY, CAP, *(Path(x) for x in PLAN_SECTIONS),
                            *(Path(x) for x in FEATURE_PLANS)] if p not in paths]
@@ -547,6 +593,16 @@ def main() -> int:
     for plan in FEATURE_PLANS:
         if not any(x.kind == FEATURE_PLAN_KIND and x.source == plan for x in items):
             raise ValueError(f'Feature plan has no task rows (table format changed?): {plan}')
+    if args.full:
+        # SECURITY: mode 'x' never replaces an existing file (CWE-73).
+        try:
+            with args.full.open('x', encoding='utf-8', newline='\n') as handle:
+                handle.write(render(items, paths, full=True)[0])
+        except OSError as error:
+            print(f'cannot write {args.full}: {error.strerror}')
+            return 2
+        print(f'WROTE: {args.full}, {len(items)} source entries')
+        return 0
     checklist, totals = render(items, paths)
     for path, content in [(CHECKLIST, checklist), (TOTALS, totals)]:
         target = ROOT / path

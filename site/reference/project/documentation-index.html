@@ -33,15 +33,15 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (233)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -533,6 +533,10 @@
 <tr>
 <td><a href="../features/gpu-backends.html"><code>docs/features/gpu-backends.md</code></a></td>
 <td>Selectable GPU backends (<code>MDC-19</code>, 2026-12-02): the existing wgpu WGSL kernel stays default; CubeCL over wgpu 30, CUDA and ROCm HIP are optional features under the GPU safety rules.</td>
+</tr>
+<tr>
+<td><a href="../commands/master-roadmap-inventory.html"><code>docs/commands/master-roadmap-inventory.md</code></a></td>
+<td><code>scripts/master-roadmap-inventory.py</code>: counts the roadmap rows and writes the check list and the totals; <code>--check</code>, <code>--full FILE</code>.</td>
 </tr>
 <tr>
 <td><a href="../commands/gen-provider-catalog.html"><code>docs/commands/gen-provider-catalog.md</code></a></td>
@@ -1716,6 +1720,7 @@
 <ul>
 <li><a href="../qa/livecodebench-method.html"><code>qa/livecodebench-method.md</code></a> - LiveCodeBench method: NEXUS's main test method for every model and format (owner rule 2026-12-12), problem sets, grading sandbox, LCB rows.</li>
 <li><a href="../qa/pc-pass-desktop-p2p-release.html"><code>qa/pc-pass-desktop-p2p-release.md</code></a> - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.</li>
+<li><a href="../qa/unused-modules-2026-12-26.html"><code>qa/unused-modules-2026-12-26.md</code></a> - Engine modules that no program, route or page uses yet, with the ids of their roadmap rows (PRC-78).</li>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/mock-audit-2026-11-29.md" rel="noopener noreferrer" class="src-link"><code>qa/mock-audit-2026-11-29.md</code></a> - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.</li>
 <li><a href="../qa/real-run/w1-runtime.html"><code>qa/real-run/w1-runtime.md</code></a> - W1 real-run results: runtime with real models, parity with <code>transformers</code>, server runs, findings and not-run list.</li>
 <li><a href="../commands/fetch-models.html"><code>commands/fetch-models.md</code></a> - pinned downloader for the real-run test models.</li>
@@ -1954,6 +1959,10 @@
 <td><code>scripts/rust_toolchain.py</code>: print the pinned Rust release, check that the compiler in the checkout is that release, and tell when the pin is behind the newest stable release (<code>pinned</code>, <code>check</code>, <code>freshness</code>).</td>
 </tr>
 <tr>
+<td><a href="../commands/check-glibc.html"><code>docs/commands/check-glibc.md</code></a></td>
+<td><code>scripts/check_glibc.py</code>: fails when a Linux release file needs a newer glibc than the promised 2.39; used by both release workflows.</td>
+</tr>
+<tr>
 <td><a href="../commands/media-plan-cells.html"><code>docs/commands/media-plan-cells.md</code></a></td>
 <td><code>scripts/real/media_plan_cells.py</code> and the <code>media_plan_probe</code> example: measure real SD-Turbo pictures on the CPU (peak memory and seconds per stage, one process per picture) and fit the media job planner's law, with held-out cells to check it.</td>
 </tr>
@@ -2116,6 +2125,14 @@
 <tr>
 <td><a href="../configuration/claude-desktop-workflow.html"><code>docs/configuration/claude-desktop-workflow.md</code></a></td>
 <td><code>.github/workflows/claude-desktop.yml</code>: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop and the optional SignPath signing job, every setting and its security effect.</td>
+</tr>
+<tr>
+<td><a href="../configuration/release-workflow.html"><code>docs/configuration/release-workflow.md</code></a></td>
+<td><code>.github/workflows/release.yml</code>: the terminal programs for Linux, macOS and Windows of a tag, which Linux systems they run on (glibc 2.39 or newer), every setting and its security effect.</td>
+</tr>
+<tr>
+<td><a href="../configuration/workflow-v1-smoke-workflow.html"><code>docs/configuration/workflow-v1-smoke-workflow.md</code></a></td>
+<td><code>.github/workflows/workflow-v1-smoke-once.yml</code>: the tests of the three workflow-v1 crates alone, started by hand.</td>
 </tr>
 <tr>
 <td><a href="../configuration/claude-rust-tauri-conf.html"><code>docs/configuration/claude-rust-tauri-conf.md</code></a></td>

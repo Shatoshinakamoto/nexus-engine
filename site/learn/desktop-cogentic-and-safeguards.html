@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -89,7 +89,7 @@ tools of Visual Studio.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-proxy -p nexus-runtime
 make desktop-install
 make desktop</code></pre></div>
-<p>This builds the services and the app, and opens it. Without <code>make</code>, for example on Windows, use the commands behind it:</p>
+<p>This builds and opens the app. Without <code>make</code>, for example on Windows:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">npm --prefix claude-ui ci --ignore-scripts
 npm --prefix claude-ui run build
 <span class="hljs-built_in">cd</span> claude-rust
@@ -98,8 +98,8 @@ cargo run --locked -p claude-rust</code></pre></div>
 the app starts no service.</strong> After that it starts the proxy with the window. The runtime starts with one click on Home,
 or always, if you turn that on in Settings. The gateway is off until you enable it. All three get a lower priority
 than your other programs, so the computer stays usable.</p>
-<p>Installers for Windows, Linux and Mac can be made with <code>npm run package</code> in <code>claude-rust</code>. The
-<a href="../reference/commands/claude-rust-package.html">packaging page</a> lists the options.</p>
+<p><code>npm run package</code> in <code>claude-rust</code> makes installers for Windows, Linux and Mac
+(<a href="../reference/commands/claude-rust-package.html">options</a>).</p>
 <h2 id="the-views">The views</h2>
 <p>The switch at the top chooses how much you see. <strong>Simple</strong> shows Home, Chat, Models, Tools, Help and Settings.
 <strong>Power</strong> adds most of the others. <strong>Developer</strong> shows everything, and it is the starting value.</p>
@@ -121,7 +121,7 @@ than your other programs, so the computer stays usable.</p>
 </tr>
 <tr>
 <td><strong>Models</strong></td>
-<td>Models on this computer, search and download, conversion, and a catalogue of open data with its licences. The tab &quot;Variant (Abliterate)&quot; only shows a plan and changes no model</td>
+<td>Models on this computer, search and download, conversion, and a catalogue of open data with its licences. Under <strong>Model Workshop</strong>, <strong>Train LoRA</strong> asks where to train, also <a href="training-on-other-computers.html">on other computers</a>, and <strong>Passive training</strong> has a card for <a href="distillation.html">lessons between your models</a>. The tab &quot;Variant (Abliterate)&quot; only shows a plan</td>
 </tr>
 <tr>
 <td><strong>Develop</strong></td>
@@ -190,7 +190,7 @@ than your other programs, so the computer stays usable.</p>
 <ul>
 <li><strong>One narrow door.</strong> The screens cannot open files, start programs or reach the network by themselves. They can only
 call one command, and it accepts only names from a fixed list.</li>
-<li><strong>A question before consequences.</strong> Deleting memories, running a tool, converting a model, joining the swarm and many
+<li><strong>A question before consequences.</strong> Deleting memories, running a tool, sending training data away, joining the swarm and many
 other actions open a window of the operating system. <strong>Cancel</strong> is preselected, and closing the window counts as no.</li>
 <li><strong>Ask me first.</strong> A tool that you mark like this waits for your yes, also when you start it yourself under Tools or in a
 workflow. A <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md" rel="noopener noreferrer" class="src-link">recorded test on Linux</a> with the
@@ -269,7 +269,7 @@ request to go online gets the answer 409:</p>
 </table></div>
 <p>Under Settings, Services you choose how the programs start next time, for example <strong>CPU threads</strong> (1 to 64, empty means
 that the runtime decides) and the switch <strong>9router endpoint</strong>. <strong>Memory to plan model layers with</strong> is only a number for a
-plan. It does not limit memory.</p>
+plan and limits nothing.</p>
 <h2 id="failure-memory-proof-sessions-and-quorums">Failure memory, proof sessions and quorums</h2>
 <p>These three also work without the app:</p>
 <ul>
@@ -339,9 +339,9 @@ runtime makes them up too.</li>
 <ul>
 <li><strong>No desktop app in the public download.</strong> You must build it.</li>
 <li><strong>Installers are not signed.</strong> Windows may warn about them, and Defender once blocked the program, as the table shows.</li>
-<li><strong>No Mac run is archived</strong>, so we cannot say that the Mac part works.</li>
+<li><strong>No Mac run is archived</strong>, so the Mac part is untested.</li>
 <li><strong>Several views are experimental.</strong> The newest ones have not been clicked through in the real window: OmniRoute, IDE / ADE,
-Teams and Safeguards in their present form, and the plan for graphics cards under Runtime.</li>
+Teams and Safeguards in their present form, training elsewhere, lessons, and the plan for graphics cards.</li>
 <li><strong>The model sees a picture only once.</strong> For a second question about it, turn off &quot;Image de-duplication&quot; in Settings.</li>
 <li><strong>No limit for the graphics card or for the number of loaded models.</strong> Settings had fields for these. They never worked
 and are gone.</li>

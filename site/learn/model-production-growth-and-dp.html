@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group" open><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html" aria-current="page">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html" aria-current="page">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -115,7 +115,7 @@ in the download.</p>
 <tr>
 <td>Train an add-on</td>
 <td>Ready to use, on the processor only</td>
-<td>Step <strong>Train LoRA</strong>, or <code>nexus-runtime train-lora</code></td>
+<td>Step <strong>Train LoRA</strong>, or <code>nexus-runtime train-lora</code>. Or <a href="training-on-other-computers.html">another computer</a> does it (new)</td>
 </tr>
 <tr>
 <td>Noise for privacy</td>
@@ -158,11 +158,12 @@ the models. If two models are too different, it refuses. A field in the plan, <c
 the results below show why you should leave it alone. Experts work for the Llama, Qwen 2 and Qwen 3 families.</p>
 <div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_GROW_SOURCES</code></td><td><code>64</code></td><td>Most distinct source files one grow may read (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L88"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>MAX_OUTPUT_LAYERS</code></td><td><code>1024</code></td><td>Most output layers (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L92"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>MAX_EXPERTS</code></td><td><code>256</code></td><td>Most experts per MoE layer (llama.cpp's own cap is 256 per layer for its router kernels; larger counts are refused, <code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L95"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>KINSHIP_MIN</code></td><td><code>0.8</code></td><td>Below this mean weight cosine a source is treated as unrelated to the base. Measured 2026-11-29: base vs instruct fine-tune 0.997 (SmolLM2), the same model at Q4_K vs Q8_0 0.999, but Qwen2.5-Instruct vs Qwen2.5-Coder 0.45, and that mix scored 0/8 on the answer probe.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L349"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr><tr><td><code>KINSHIP_LAYERS</code></td><td><code>8</code></td><td></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/grow_native.rs#L350"><code>nexus-runtime/src/grow_native.rs</code></a></td></tr></tbody></table></div>
 <h3 id="training-an-add-on">Training an add-on</h3>
-<p>You give a <code>.nexus</code> model and a text file with one line per example: <code>{&quot;prompt&quot;: &quot;...&quot;, &quot;answer&quot;: &quot;...&quot;}</code>. Training
+<p>In the desktop, <strong>Where to train</strong> shows who can read your lines (new). You give a
+<code>.nexus</code> model and a text file with one line per example: <code>{&quot;prompt&quot;: &quot;...&quot;, &quot;answer&quot;: &quot;...&quot;}</code>. Training
 changes only the small extra tables. The result is a signed <code>.nxu</code> file, which you use with
 <code>nexus-runtime run MODEL.nexus --adapter FILE.nxu</code>. The program refuses an add-on that would change
-a table of the model too strongly (more than 5 percent, by a measure of size called the norm). With <strong>Slice-swept training</strong> it holds
-one layer in memory at a time, which is slower but needs far less memory. It also switches to this by itself when memory is short.</p>
+a table of the model by more than 5 percent. With <strong>Slice-swept training</strong> it holds
+one layer in memory at a time: slower, with far less memory. When memory is short it does this by itself.</p>
 <h3 id="noise-for-privacy">Noise for privacy</h3>
 <p>An add-on can remember its training lines. <strong>Differential privacy</strong> limits that. It caps how much one line can pull
 on the model, then adds random noise. An account called <strong>epsilon</strong> (ε) says how much one line
@@ -259,8 +260,8 @@ for five fixed inputs.</li>
 </div></aside>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li><strong>No quality test is built in.</strong> A finished merge or growth job does not say whether the model is good. Ask it
-questions before you use it.</li>
+<li><strong>No quality test is built in.</strong> A finished job says nothing about quality. <a href="distillation.html">One kept add-on</a>
+made a model worse. Ask it questions first.</li>
 <li><strong>The growth limits have gaps.</strong> A merge checks the free space once, before it starts. The commands <code>nexus-ollama slice-fuse</code>, <code>train-lora</code> and <code>distil</code> do not read them. In the download they do not cover merging.</li>
 <li><strong>The loss values of a private run are not private.</strong> They come from your lines without noise, and epsilon does not cover
 them. The program and the desktop say so. Do not publish them with the add-on.</li>
@@ -269,7 +270,7 @@ base model already knew is not hidden. The account is a plain file: if you delet
 letter in the data file, the count starts again. Two runs that start at the same moment can overwrite each other's entry.</li>
 <li><strong>An epsilon in an update from someone else is only a claim.</strong> Nobody can check it from the file.</li>
 <li><strong>Combining updates does not help when most of them are bad</strong>, or when one person sends many under different keys.</li>
-<li><strong>Training needs a <code>.nexus</code> file</strong> of a supported family, and it does not use the graphics card.</li>
+<li><strong><code>train-lora</code> needs a <code>.nexus</code> file</strong> of a supported family. It does not use the graphics card.</li>
 <li><strong>Different model families cannot be merged.</strong> The shapes must match. Conflicting <a href="licences-and-routing.html">licences</a>
 do not stop a merge.</li>
 </ul>

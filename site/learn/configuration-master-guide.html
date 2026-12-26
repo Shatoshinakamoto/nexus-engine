@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -153,7 +153,7 @@ file, then default. <strong>Two parts work the other way round</strong>, and tha
 </tr>
 <tr>
 <td>Swarm, network training, passive training</td>
-<td>File, default. A variable can name another file, or stop the part: <code>NEXUS_SWARM_NETWORK=0</code>, <code>NEXUS_NETWORK_TRAINING_LOOP=0</code>, <code>NEXUS_PASSIVE_SCHEDULER=0</code></td>
+<td>File, default. A variable can name another file, or stop the part: <code>NEXUS_SWARM_NETWORK=0</code>, <code>NEXUS_NETWORK_TRAINING_LOOP=0</code>, <code>NEXUS_PASSIVE_SCHEDULER=0</code>, which stops the <a href="distillation.html">lessons between your models</a> too</td>
 </tr>
 <tr>
 <td>Desktop app</td>
@@ -218,6 +218,18 @@ folder where you start the runtime. No file exists until something writes it.</p
 <td>None</td>
 </tr>
 <tr>
+<td><code>distil-auto.json</code> (main branch since 26 December 2026)</td>
+<td>Personal folder, or <code>NEXUS_DISTIL_AUTO</code></td>
+<td>Which of your models <a href="distillation.html">teach each other</a> while nobody uses the server</td>
+<td>Off. You write the file yourself</td>
+</tr>
+<tr>
+<td><code>lora-orders</code>, a folder (main branch since 26 December 2026)</td>
+<td>Personal folder, or <code>NEXUS_LORA_ORDERS</code></td>
+<td>Your orders for <a href="training-on-other-computers.html">training on other computers</a>. It holds a signing key: only its folder <code>exchange</code> is meant to travel</td>
+<td>Not there until your first order</td>
+</tr>
+<tr>
 <td><code>catdb.json</code>, <code>sitelearn.json</code></td>
 <td><code>.nexus-catdb</code> in the models folder</td>
 <td>Knowledge databases, and reading websites into them</td>
@@ -256,7 +268,7 @@ folder where you start the runtime. No file exists until something writes it.</p
 </tbody>
 </table></div>
 <p><strong>One variable moves a whole folder.</strong> With <code>NEXUS_GROWTH_LIMITS</code> set, the runtime also looks for <code>swarm.json</code>,
-<code>network-training.json</code>, <code>passive-training.json</code>, your signing keys and the record of spent privacy in the folder of that
+<code>network-training.json</code>, <code>passive-training.json</code>, <code>distil-auto.json</code>, <code>lora-orders</code>, your signing keys and the record of spent privacy in the folder of that
 file. Move the <a href="../reference/configuration/growth-limits.html">whole folder</a> with it, or the runtime starts with defaults and new keys.</p>
 <p>The <strong>data folder of the desktop app</strong> is named <code>dev.nexusengine.nexus-desktop</code>. On Windows it lies in <code>%APPDATA%</code>, on
 Linux in <code>~/.local/share</code> (or <code>$XDG_DATA_HOME</code>), on a Mac in <code>~/Library/Application Support</code>.</p>
@@ -475,7 +487,7 @@ Every key with its range stands in the reference, for example <a href="../refere
 </tr>
 <tr>
 <td>What trains while I am away?</td>
-<td><code>nexus-runtime passive status</code></td>
+<td><code>nexus-runtime passive status</code>, and for lessons <code>curl http://127.0.0.1:11436/v1/nexus/training/lessons</code></td>
 </tr>
 <tr>
 <td>May the runtime use the internet?</td>
@@ -536,6 +548,10 @@ curl -X POST http://127.0.0.1:11435/nexus/config/reset</code></pre></div>
 <tr>
 <td><code>swarm.json</code>, <code>network-training.json</code>, <code>passive-training.json</code></td>
 <td>The part stays off and reports an error</td>
+</tr>
+<tr>
+<td><code>distil-auto.json</code></td>
+<td>No lesson starts, a running one ends, and the route and the desktop show the error</td>
 </tr>
 <tr>
 <td><code>catdb.json</code>, <code>embodb.json</code>, <code>nxdb.json</code></td>
