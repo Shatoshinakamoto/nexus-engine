@@ -17,6 +17,8 @@
 //!  - Binds loopback by default (bin); optional client key `NEXUS_ROUTER9_KEY` checked in constant time (CWE-306,
 //!    CWE-208). Management calls refuse a foreign browser Origin (CWE-352) and require `NEXUS_MANAGEMENT_TOKEN` when
 //!    it is set (NIST AC-3).
+//!  - In front of every route stands the shared check for requests of web pages (`nexus_p2p_profile::local_gate`):
+//!    [`build_standalone_router`] for the program, the proxy's own layer for `/r9`.
 //!  - Request bodies are capped (24 MiB) and parsed as JSON only (CWE-400, CWE-20).
 //!  - Every wait has a timeout; streams end with a proper finish or error frame (fail closed, CWE-703).
 //!  - Errors shown to clients are short, without internals (CWE-209); status keeps no prompt text (CWE-532).
@@ -265,18 +267,44 @@ fn client_auth(h: &HeaderMap) -> Result<(), Box<Response>> {
     }
 }
 
+/// SECURITY: one rule for all local services (`nexus_p2p_profile::local_gate`); a name is compared as a whole.
 fn localhost_origin(o: &str) -> bool {
-    [
-        "http://localhost",
-        "http://127.0.0.1",
-        "https://localhost",
-        "https://127.0.0.1",
-        "tauri://localhost",
-        "http://tauri.localhost",
-        "https://tauri.localhost",
-    ]
-    .iter()
-    .any(|p| o == *p || o.strip_prefix(p).is_some_and(|r| r.starts_with(':')))
+    nexus_p2p_profile::local_gate::is_local_origin(o, &[])
+}
+
+/// The router with the check for requests of web pages around it, for the standalone program.
+///
+/// Inside nexus-proxy (`/r9`) the proxy's own check stands in front of every route, so the proxy nests
+/// [`build_router`] without this one.
+/// SECURITY: a foreign `Host` (DNS rebinding, CWE-350) or a foreign `Origin` on anything but a plain read (CWE-352)
+/// is refused on every route. A caller that sends the management token or the router key is no web page, so it may
+/// use any host name; on a network address (`--host`) both are needed anyway.
+pub fn build_standalone_router(state: Arc<AppState>) -> Router {
+    let gate = nexus_p2p_profile::local_gate::LocalGate::from_env("nexus-router9", knows_secret);
+    build_router(state).layer(axum::middleware::from_fn_with_state(
+        Arc::new(gate),
+        nexus_p2p_profile::local_gate::local_request_gate,
+    ))
+}
+
+/// True when the request carries the management token or the router key and that secret is set (constant time,
+/// CWE-208).
+fn knows_secret(h: &HeaderMap) -> bool {
+    let is = |name: &str, sent: Option<String>| {
+        std::env::var(name)
+            .ok()
+            .filter(|k| !k.is_empty())
+            .zip(sent)
+            .is_some_and(|(k, p)| ct_eq(p.as_bytes(), k.as_bytes()))
+    };
+    let management = h
+        .get("x-nexus-management-token")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    is(
+        "NEXUS_MANAGEMENT_TOKEN",
+        management.or_else(|| presented_key(h)),
+    ) || is("NEXUS_ROUTER9_KEY", presented_key(h))
 }
 
 /// SECURITY: management calls: no foreign browser Origin (CWE-352); management token when configured (NIST AC-3).
@@ -1663,5 +1691,6 @@ mod tests {
         assert!(localhost_origin("tauri://localhost"));
         assert!(!localhost_origin("http://localhost.evil.com"));
         assert!(!localhost_origin("https://example.com"));
+        assert!(!localhost_origin("http://localhost:x@evil.example"));
     }
 }

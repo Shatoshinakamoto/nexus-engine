@@ -321,6 +321,33 @@ Runs: RUNLINK-ENGINE, RUNLINK-DESKTOP
 - Embodied-memory packs: skill steps and actions must be objects, unknown action fields are refused, and the command
   line can check a pack with the default policy.
 
+## 2026-12-26 - One check for who may call the local services, in front of every route
+
+### Added
+- [Who may call the local services](features/local-request-gate.md): `nexus-proxy`, `nexus-runtime` and `nexus-router9`
+  ask two questions about every request before a route sees it. Does it come from a program or page of this computer?
+  And, when you set `NEXUS_MANAGEMENT_TOKEN`, does it carry that token? A new route is covered without a list.
+- `NEXUS_ALLOWED_HOSTS`: more names of this computer, for a reverse proxy or a tunnel that you run.
+- Tests that read the routes of each program from its source and call every one of them.
+
+### Changed
+- `nexus-proxy` with `NEXUS_MANAGEMENT_TOKEN` set: every route needs the token, but for the model calls of the Ollama
+  and OpenAI APIs and the routes with a secret of their own. Before, only some routes looked at it. For
+  `nexus agent --tools`, put it in `NEXUS_TOOLS_KEY`.
+- `nexus-runtime` with a token set: every write needs it, but for model calls and calculations that store nothing.
+  New among them are `/v1/nexus/documents/*`, `/v1/nexus/auto-configure`, `/v1/nexus/governor/config`,
+  `/v1/nexus/slices/configure`, `/v1/nexus/dialects`, `/v1/nexus/capabilities/execute` and `/v1/nexus/speech/reports`.
+- `nexus-router9 --host` with an address other than loopback needs `NEXUS_MANAGEMENT_TOKEN` as well as
+  `NEXUS_ROUTER9_KEY`.
+- NEXUS Desktop sends the saved key `nexus_workflow_token` with every call to the proxy, not only with the shared
+  workflow jobs. Services that the app starts itself have no token, so nothing changes there.
+
+### Fixed
+- [`nexus-router9`](commands/nexus-router9.md): the page said that `/api/providers` needs the token. It is the built-in
+  provider list and is open.
+
+Run: [`2026-12-26_145558Z_runtime_d87a3c4`](../HistoryTest/runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md)
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

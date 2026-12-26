@@ -1937,20 +1937,26 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         .await
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
-    // Inference routes are never management: still reachable.
-    let resp = client
-        .post(format!("{base}/v1/chat/completions"))
-        .header("Origin", "https://evil.example.com")
-        .header("Content-Type", "application/json")
-        .body(r#"{"model":"tiny-llama","messages":[]}"#)
-        .send()
-        .await
-        .unwrap();
+    // Inference routes are never management: a local program reaches the handler. A page of a foreign site does not:
+    // since 2026-12-26 the gate in front of all routes refuses its Origin here too (CWE-346).
+    let chat = || {
+        client
+            .post(format!("{base}/v1/chat/completions"))
+            .header("Content-Type", "application/json")
+            .body(r#"{"model":"tiny-llama","messages":[]}"#)
+    };
+    let resp = chat().send().await.unwrap();
     assert_ne!(
         resp.status(),
         reqwest::StatusCode::FORBIDDEN,
         "inference route is not a management route"
     );
+    let resp = chat()
+        .header("Origin", "https://evil.example.com")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN);
     server_handle.abort();
 
     // Token configured: unauthorised management calls get 401, authorised
