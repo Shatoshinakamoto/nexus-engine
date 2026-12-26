@@ -1,3 +1,16 @@
+## 2026-12-26 - Browser agent: large sites, lists over several pages and forms that were not sent (NTI-157)
+
+### Changed
+- The [site scout](features/browser-agent.md#site-scout-reading-the-menus-first-nti-134) lets the folders of a site take
+  turns, so many product pages no longer use up its page limit. A word next to another task word in one sentence counts
+  more, and "rental" now meets "rented".
+- An answer given on a list of which the agent opened several pages is worked out again from all of them.
+- "on" typed into a tick box ticks it. A repeated step on a filled form that was not sent names the form's button;
+  sending still needs the person's yes.
+
+### Measured
+- GATES157
+
 ## 2026-12-26 - Browser agent: finds pages behind menus, remembers what it read, and an agent in chat can ask for a run (NTI-134, NTI-155, NTI-156, NTI-110)
 
 ### Added

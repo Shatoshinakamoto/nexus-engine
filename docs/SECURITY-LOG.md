@@ -1,3 +1,12 @@
+## 2026-12-26 — Browser agent: new hints for the model give it no new right (NTI-157)
+- **Type:** hardening (design note for a feature change)
+- **CVE / CWE / advisory:** none; CWE-862, CWE-352, CWE-117, CWE-400; OWASP LLM01, LLM06; NIST SP 800-53 AC-3, AC-6
+- **Severity:** none (no weakness was fixed)
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/{browser_agent.rs,browser_notes.rs,browser_scout.rs}`
+- **What changed:** a state typed into a tick box becomes a click, a refused repeat names the button of a filled form, and the scout reads the folders of a site in turns.
+- **Why it is secure now:** the click passes the same element check, risk class, approval and write gate as a click the model asks for; naming the button sends nothing, and a form that posts data still needs the person's yes. The button's caption is cleaned and cut to 40 characters. The scout's limits (60 pages, 30 seconds, GET only, own site only) are unchanged, and the sentences it ranks by are never shown to the model.
+- **Verification:** SECLOG157
+
 ## 2026-12-26 — Browser agent: an agent can only ask for a run, message boxes always get Cancel, and what the agent reads by itself cannot send anything (NTI-110, NTI-134, NTI-155, NTI-156)
 - **Type:** hardening (new features with their controls) and patch (a page could stop a run)
 - **CVE / CWE / advisory:** none; CWE-862 / CWE-863 (who may start and approve), CWE-306 / CWE-352 / CWE-522 (who may answer a request), CWE-345 / CWE-451 (the dialog shows what runs), CWE-770 / CWE-400 (limits), CWE-918 (private addresses), CWE-359 / CWE-532 (what is told and kept), CWE-117 / CWE-150 (page text in prompts); OWASP LLM01, LLM06, LLM09, LLM10; NIST SP 800-53 AC-3, AC-5, AC-6, AU-2, CM-7, SC-7

@@ -253,13 +253,17 @@ flowchart LR
    word; then menu links ("More", "Menu", "Help", "About", or any link on a page that is mostly links) and plain links take
    turns, each kind shallowest first, so a site with large menus cannot use up the budget before the start page's
    own links were read (a page that only mentions a task word, for example in a menu bar that every page carries,
-   does not pull its links forward). "Next page" of a list stays on the list's level. Reading stops at 60 pages, 4 levels, 24
+   does not pull its links forward). Behind the start page's own links the folders of the site take turns too (`NTI-157`):
+   each time three pages of one folder were read, the rest of that folder waits like links one level deeper. Without it
+   the 14 product pages of the test shop used up the limit before the page with the rental rules was read. "Next page" of a list stays on the list's level. Reading stops at 60 pages, 4 levels, 24
    links per page, 400 known links, 30 seconds (or a fifth of the run's time left, whichever is less), or as soon
    as one page carries every task word with at least half of them in its own name. No page gets more than about 5
    seconds: one that still loads a picture by then is read as far as it came, one that has sent nothing is left out.
 3. **Matching.** A page counts for a task word when the word is in the link caption that led to it, in its title,
    or in its text (the text inside closed `<details>` blocks counts too). A word that few of the read pages carry
-   weighs more than one most pages carry, and a word in the page's own name weighs double.
+   weighs more than one most pages carry, and a word in the page's own name weighs double. A word that stands in one
+   sentence with another task word weighs one and a half times (`NTI-157`): "A late return costs 5 euros per day" says
+   more than a page called "Tools for hire". The caption of a link does not count as a sentence.
 4. **What the model is told** (`SiteMap::advice`):
    - **Nothing** when the best match is a link of the start page, is not a clear match (no task word in its own
      name, fewer than two task words and less than half of them), or does not weigh at least a quarter more than
@@ -322,13 +326,17 @@ its steps were used up, and it typed "on" into a tick box, was told "ok", and se
    `late_answer: true`, `stop` keeps the real reason, `nexus-browse` still ends with exit code 3, and the desktop, the
    terminal and an agent that asked for the run all say that the run did **not** finish.
    The same question is asked when a run ends with `done` after steps were refused because it kept opening the same
-   pages: the answer worked out from the notes then replaces the model's own one (one more model call, only then). The
-   run counts as finished.
+   pages, and when a run says `done` on a list of which it opened more than one page (`NTI-157`: the 7B counted the
+   second page only). The answer worked out from the notes then replaces the model's own one (one more model call, only
+   then). The run counts as finished.
 4. **It stops in time to ask.** A run that read pages only stops when one more model call as slow as the slowest one
    so far would pass the time limit, and asks the last question then.
 5. **Clearer outcomes for the model.** A step that moved to another page names it (`ok (opened /stores?page=2)`).
    Typing into a tick box, a radio button or a button changes nothing and says so ("nothing was changed: [3] is a
-   checkbox, now unchecked; click [3] to change it"). After an approved form went out, the step says that the data was
+   checkbox, now unchecked; click [3] to change it"). When the typed text is the state itself ("on", "yes", "off"), the
+   box is clicked instead, if it is not in that state yet. A repeated step on a form that was filled in and not sent is
+   refused with the name of its button ("if it is complete, click [4] "Save reminders" to send it"; `NTI-157`). Sending
+   still needs the person's yes. After an approved form went out, the step says that the data was
    sent and must not be sent again; the next prompt also ends with that fact. After an approved download the step says
    that the file arrived and how large it is (before, it said "the page did not change", and the 7B told the person that
    the file was not available although it had been saved).
