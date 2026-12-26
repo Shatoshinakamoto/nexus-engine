@@ -907,7 +907,7 @@ fn opt<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
 
 fn usage() -> ! {
     eprintln!(
-        "nexus-fit (EXPERIMENTAL, RTM-1..3): predict fit and decode speed from one bandwidth probe\n\
+        "nexus-fit (EXPERIMENTAL): predict fit and decode speed from one bandwidth probe\n\
          usage: nexus-fit [--layout nexus|as-stored] [--ctx N] [--probe-mib N] [--threads N]\n\
                           [--bw-gbs X] [--eta X] [--floor-tps X] [--json] MODEL.gguf...\n\
                 nexus-fit --kernel-pick [--threads N] [--json]\n\
@@ -920,8 +920,8 @@ fn usage() -> ! {
                           [--floor-tps X] [--ram-gb G] [--plan-baseline SHA [--pairs N]]\n\
                 nexus-fit --auto [--quality Q] [--speed S] [--memory M] [--emit json|env] [--with-card F...]\n\
                 nexus-fit --confirm PLAN.json --plan-sha HEX --pair BASE.json,NOMINEE.json...\n\
-         --hardware prints the HardwareProfile JSON with CPU topology and measured bandwidth\n\
-           (MDC-1 / RTM-1); about a second, 256 MiB probe (PRC-38b: clears L3 for a true DRAM figure).\n\
+         --hardware prints the HardwareProfile JSON with CPU topology and measured bandwidth;\n\
+           about a second, 256 MiB probe (larger than the L3 cache, for a true DRAM figure).\n\
          --kernel-pick times the exact decode kernel variants on this machine and prints the\n\
            NEXUS_EXACT_TRANSPOSED_HSUM value to use (0, 1 or rows); about a second, 256 MiB probe.\n\
          --bw-gbs skips the probe and uses the given read bandwidth (GB/s).\n\
@@ -1146,7 +1146,7 @@ fn main() {
         .map(|r| r["model"].clone());
 
     let report = serde_json::json!({
-        "experimental": "RTM-1..3 fit predictor; predictions are roofline estimates unless --eta is given",
+        "experimental": "fit predictor; predictions are roofline estimates unless --eta is given",
         "layout": if layout == RuntimeLayout::Nexus { "nexus" } else { "as-stored" },
         "cores": cores,
         "ram_total_bytes": total_ram,

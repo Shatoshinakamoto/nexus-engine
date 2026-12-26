@@ -1,0 +1,267 @@
+
+> @nexus-engine/nexus-desktop@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: Studio benchmark controls
+    # Subtest: sends the opt-in settings and renders reported catalog status as text
+    ok 1 - sends the opt-in settings and renders reported catalog status as text
+      ---
+      duration_ms: 51.933941
+      type: 'test'
+      ...
+    # Subtest: labels a changed catalog and retained metrics as incomplete
+    ok 2 - labels a changed catalog and retained metrics as incomplete
+      ---
+      duration_ms: 2.048914
+      type: 'test'
+      ...
+    # Subtest: renders failed catalog checks and skipped trials without a success claim
+    ok 3 - renders failed catalog checks and skipped trials without a success claim
+      ---
+      duration_ms: 3.892909
+      type: 'test'
+      ...
+    # Subtest: labels a failed response-model check as incomplete
+    ok 4 - labels a failed response-model check as incomplete
+      ---
+      duration_ms: 18.410057
+      type: 'test'
+      ...
+    # Subtest: rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+    ok 5 - rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+      ---
+      duration_ms: 49.370679
+      type: 'test'
+      ...
+    1..5
+ok 1 - Studio benchmark controls
+  ---
+  duration_ms: 135.942072
+  type: 'suite'
+  ...
+# Subtest: Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+    # Subtest: accepts strictly loopback hosts and rejects wildcard or external hosts
+    ok 1 - accepts strictly loopback hosts and rejects wildcard or external hosts
+      ---
+      duration_ms: 0.977857
+      type: 'test'
+      ...
+    # Subtest: rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+    ok 2 - rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+      ---
+      duration_ms: 2.744712
+      type: 'test'
+      ...
+    # Subtest: rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+    ok 3 - rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+      ---
+      duration_ms: 3.042311
+      type: 'test'
+      ...
+    # Subtest: parses CLI flags and env vars strictly while rejecting unknown arguments
+    ok 4 - parses CLI flags and env vars strictly while rejecting unknown arguments
+      ---
+      duration_ms: 0.385929
+      type: 'test'
+      ...
+    1..4
+ok 2 - Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+  ---
+  duration_ms: 15.103471
+  type: 'suite'
+  ...
+# Subtest: Hardware Profiler & Tier Recommendation
+    # Subtest: detects real host CPU and RAM telemetry
+    ok 1 - detects real host CPU and RAM telemetry
+      ---
+      duration_ms: 12.032375
+      type: 'test'
+      ...
+    # Subtest: selects accurate NEXUS tier profiles across memory classes
+    ok 2 - selects accurate NEXUS tier profiles across memory classes
+      ---
+      duration_ms: 0.135161
+      type: 'test'
+      ...
+    1..2
+ok 3 - Hardware Profiler & Tier Recommendation
+  ---
+  duration_ms: 12.341351
+  type: 'suite'
+  ...
+# Subtest: Desktop Studio Server HTTP & SSE Integration (F-27)
+    # Subtest: serves Studio UI static assets with strict CSP & OWASP security headers
+    ok 1 - serves Studio UI static assets with strict CSP & OWASP security headers
+      ---
+      duration_ms: 201.97448
+      type: 'test'
+      ...
+    # Subtest: blocks raw and percent-encoded path traversal requests (CWE-22)
+    ok 2 - blocks raw and percent-encoded path traversal requests (CWE-22)
+      ---
+      duration_ms: 55.594961
+      type: 'test'
+      ...
+    # Subtest: reports live backend connectivity on GET /api/desktop/health
+    ok 3 - reports live backend connectivity on GET /api/desktop/health
+      ---
+      duration_ms: 32.856112
+      type: 'test'
+      ...
+    # Subtest: returns real host hardware profile on GET /api/desktop/hardware
+    ok 4 - returns real host hardware profile on GET /api/desktop/hardware
+      ---
+      duration_ms: 37.780223
+      type: 'test'
+      ...
+    # Subtest: aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+    ok 5 - aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+      ---
+      duration_ms: 31.629766
+      type: 'test'
+      ...
+    # Subtest: forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+    ok 6 - forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+      ---
+      duration_ms: 60.481609
+      type: 'test'
+      ...
+    # Subtest: enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+    ok 7 - enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+      ---
+      duration_ms: 45.464124
+      type: 'test'
+      ...
+    # Subtest: validates mode and executes mock benchmark on POST /api/desktop/benchmark
+    ok 8 - validates mode and executes mock benchmark on POST /api/desktop/benchmark
+      ---
+      duration_ms: 1350.538069
+      type: 'test'
+      ...
+    # Subtest: measures live HTTP requests through a fixture and exposes honest failures
+    ok 9 - measures live HTTP requests through a fixture and exposes honest failures
+      ---
+      duration_ms: 2559.867589
+      type: 'test'
+      ...
+    # Subtest: passes opt-in catalog and deadline settings through Studio and exposes drift
+    ok 10 - passes opt-in catalog and deadline settings through Studio and exposes drift
+      ---
+      duration_ms: 8716.278619
+      type: 'test'
+      ...
+    # Subtest: surfaces request deadline failures without claiming upstream inference stopped
+    ok 11 - surfaces request deadline failures without claiming upstream inference stopped
+      ---
+      duration_ms: 1896.026585
+      type: 'test'
+      ...
+    # Subtest: limits concurrent live benchmarks and releases the slot after completion
+    ok 12 - limits concurrent live benchmarks and releases the slot after completion
+      ---
+      duration_ms: 1795.680501
+      type: 'test'
+      ...
+    # Subtest: terminates the benchmark subprocess on client cancellation and releases its slot
+    ok 13 - terminates the benchmark subprocess on client cancellation and releases its slot
+      ---
+      duration_ms: 3082.212759
+      type: 'test'
+      ...
+    # Subtest: forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+    ok 14 - forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+      ---
+      duration_ms: 33.488613
+      type: 'test'
+      ...
+    # Subtest: serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+    ok 15 - serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+      ---
+      duration_ms: 42.4477
+      type: 'test'
+      ...
+    # Subtest: discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+    ok 16 - discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+      ---
+      duration_ms: 0.172601
+      type: 'test'
+      ...
+    # Subtest: persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+    ok 17 - persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+      ---
+      duration_ms: 257.035007
+      type: 'test'
+      ...
+    # Subtest: builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+    ok 18 - builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+      ---
+      duration_ms: 100.422031
+      type: 'test'
+      ...
+    # Subtest: enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+    ok 19 - enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+      ---
+      duration_ms: 139.503885
+      type: 'test'
+      ...
+    1..19
+ok 4 - Desktop Studio Server HTTP & SSE Integration (F-27)
+  ---
+  duration_ms: 20466.897946
+  type: 'suite'
+  ...
+# Subtest: NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+    # Subtest: detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+    ok 1 - detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+      ---
+      duration_ms: 51.499697
+      type: 'test'
+      ...
+    # Subtest: serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+    ok 2 - serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+      ---
+      duration_ms: 1006.964158
+      type: 'test'
+      ...
+    1..2
+ok 5 - NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+  ---
+  duration_ms: 1058.681358
+  type: 'suite'
+  ...
+# Subtest: Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+    # Subtest: supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+    ok 1 - supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+      ---
+      duration_ms: 3500.902135
+      type: 'test'
+      ...
+    1..1
+ok 6 - Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+  ---
+  duration_ms: 3501.080022
+  type: 'suite'
+  ...
+# Subtest: Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+    # Subtest: supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+    ok 1 - supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+      ---
+      duration_ms: 210.733773
+      type: 'test'
+      ...
+    1..1
+ok 7 - Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+  ---
+  duration_ms: 210.895926
+  type: 'suite'
+  ...
+1..7
+# tests 34
+# suites 7
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26088.144758

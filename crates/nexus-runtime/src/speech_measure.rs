@@ -53,7 +53,7 @@ pub fn sample_sets() -> &'static [SampleSet] {
             id: "librispeech-test-clean",
             contents: "the LibriSpeech test-clean split: read English audiobooks, 2620 utterances, the standard WER reference set",
             licence: "CC-BY-4.0",
-            metric: "WER / CER (scored by the UNX-RUN-06 Levenshtein scorer)",
+            metric: "WER / CER (scored by the runtime's Levenshtein scorer)",
             task: "speech-to-text",
         },
         SampleSet {
@@ -216,8 +216,8 @@ pub fn protocol_json() -> serde_json::Value {
             "settings": "required: engine version, model, language, decode flags",
             "run_date": "ISO 8601 day (YYYY-MM-DD)",
         },
-        "scorer": "WER/CER computed by UNX-RUN-06's bounded Levenshtein scorer (POST /v1/nexus/speech/score)",
-        "status": "no measurement runs exist yet: the speech backend is user-installed (UNX-D6) and no target hardware has run the protocol; the reports list starts empty and every future record is validated to carry hardware and settings",
+        "scorer": "WER/CER computed by the runtime's bounded Levenshtein scorer (POST /v1/nexus/speech/score)",
+        "status": "no measurement runs exist yet: the speech backend is user-installed and no target hardware has run the protocol; the reports list starts empty and every future record is validated to carry hardware and settings",
         "caps": {
             "max_reports": MAX_REPORTS,
             "max_settings_bytes": MAX_SETTINGS_BYTES,
@@ -342,7 +342,10 @@ mod tests {
         assert_eq!(sets.len(), 2);
         assert_eq!(sets[0]["id"], "librispeech-test-clean");
         assert_eq!(sets[1]["id"], "ljspeech-1.1");
-        assert!(sets[0]["metric"].as_str().unwrap().contains("UNX-RUN-06"));
+        assert!(sets[0]["metric"]
+            .as_str()
+            .unwrap()
+            .contains("Levenshtein scorer"));
         assert!(protocol["status"]
             .as_str()
             .unwrap()

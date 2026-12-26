@@ -395,16 +395,18 @@ impl Sandbox {
     }
 }
 
-/// Refusal text when the only "sandbox" is a Windows Job Object (NTI-PC-64, 2026-12-13).
+/// Refusal text when the only "sandbox" for a program is a Windows Job Object (NTI-PC-64, 2026-12-13). Python and
+/// JavaScript code blocks do not come here on Windows: `code_runner` runs them in an AppContainer
+/// (`win_sandbox::app_container`). What is left is a Lean solution (`lean_check`), whose compiler has no AppContainer.
 /// PC check 2026-12-13: the text no longer suggests turning the sandbox off (a refusal must not steer people to the
 /// unsafe path); the CLI's own docs still describe `--sandbox off` for code a person wrote themselves.
-pub const NO_UNTRUSTED_ISOLATION: &str = "this computer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network), so NEXUS does not run code from a model or a chat here. Real Windows isolation is planned (row NTI-109)";
+pub const NO_UNTRUSTED_ISOLATION: &str = "NEXUS has no sandbox for this program on Windows that keeps untrusted code away from your files and the network: it only has a Job Object here, which limits processes, not files or network. So it does not run. Python and JavaScript code blocks have a sandbox of their own on Windows; other programs, such as the Lean compiler, do not";
 
 /// NTI-64 fix (PC check NTI-PC-64 failed on Windows at a9935428f): decides whether a `jail` result may run
 /// UNTRUSTED code (a chat code block, a Lean solution). `win_job` is the second value `jail` returns.
 /// With `Sandbox::On` a Windows Job is refused: it neither confines file access nor blocks the network, so running
 /// model-written code under it while saying "sandbox" and "network off" would be false (CWE-693, NIST SC-39, SC-7).
-/// Fail closed until real isolation (AppContainer or a restricted token plus a firewall rule) exists.
+/// Fail closed: a caller with real isolation on Windows (the AppContainer of `code_runner`) does not ask this rule.
 pub fn untrusted_isolation_ok(sandbox: Sandbox, win_job: bool) -> Result<(), String> {
     if sandbox == Sandbox::On && win_job {
         return Err(NO_UNTRUSTED_ISOLATION.into());
@@ -517,6 +519,8 @@ pub struct AgentReport {
     pub finished: bool,
     pub summary: String,
     pub files_written: Vec<String>,
+    /// OMS-E6: structured files that already had a problem before the model first changed them.
+    pub broken_before: Vec<String>,
     pub edits_applied: usize,
     pub commands_run: usize,
     pub commands_passed: usize,
@@ -551,6 +555,7 @@ impl AgentReport {
             finished: v.get("finished").and_then(Value::as_bool).unwrap_or(false),
             summary: v.get("summary").and_then(Value::as_str).unwrap_or("").chars().take(500).collect(),
             files_written: list("filesWritten"),
+            broken_before: list("brokenBefore"),
             edits_applied: n("/editsApplied") as usize,
             commands_run: n("/commandsRun") as usize,
             commands_passed: n("/commandsPassed") as usize,
@@ -573,7 +578,7 @@ impl AgentReport {
     pub fn to_json(&self) -> Value {
         let mut v = json!({
             "finished": self.finished, "summary": self.summary, "steps": self.steps,
-            "filesWritten": self.files_written, "editsApplied": self.edits_applied,
+            "filesWritten": self.files_written, "brokenBefore": self.broken_before, "editsApplied": self.edits_applied,
             "commandsRun": self.commands_run, "commandsPassed": self.commands_passed,
             "refused": self.refused, "todos": self.todos, "checksRun": self.checks_run, "toolCalls": self.tool_calls,
             "receipt": {"modelCalls": self.model_calls, "promptChars": self.prompt_chars, "answerChars": self.answer_chars,
@@ -1229,6 +1234,39 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
     }
 }
 
+/// OMS-E6: checks the structured files the model wrote in this run (crate::checkers). Each one with a problem adds a
+/// result that names every problem; returns how many files have one. A file that was already broken before the model
+/// first touched it is left out: repairing it may not be the task.
+/// Security: files are opened through [`inside`], so a link put there by a command is not followed (CWE-59).
+fn written_files_clean(root: &Path, rep: &AgentReport, only: Option<&[String]>, results: &mut Vec<String>) -> usize {
+    let mut bad = 0;
+    for rel in rep.files_written.iter().filter(|f| only.is_none_or(|o| o.contains(f)) && !rep.broken_before.contains(f)) {
+        let Ok((_, abs)) = inside(root, rel) else { continue };
+        // A file the model removed again, or one no checker covers, has nothing to say.
+        let Ok(Some(problems)) = crate::checkers::check_file(&abs) else { continue };
+        if !problems.is_empty() {
+            bad += 1;
+            let list: Vec<String> = problems.iter().take(8).map(|p| format!("{rel}:{}", p.text())).collect();
+            let more = problems.len().saturating_sub(8);
+            let more = if more > 0 { format!("\n(and {more} more)") } else { String::new() };
+            results.push(format!("{rel} has {} problem(s), fix them before DONE\n{}{more}", problems.len(), list.join("\n")));
+        }
+    }
+    bad
+}
+
+/// The files an answer is about to change that have a problem already (see [`written_files_clean`]).
+fn note_broken_before(root: &Path, answer: &str, rep: &mut AgentReport) {
+    let answer = normalize_blocks(answer);
+    let names = work_loop::parse_files(&answer).into_iter().map(|(p, _)| p).chain(work_loop::parse_edits(&answer).into_iter().map(|(p, _, _)| p));
+    for p in names {
+        let Ok((rel, abs)) = inside(root, &p) else { continue };
+        if !rep.files_written.contains(&rel) && !rep.broken_before.contains(&rel) && matches!(crate::checkers::check_file(&abs), Ok(Some(v)) if !v.is_empty()) {
+            rep.broken_before.push(rel);
+        }
+    }
+}
+
 /// NTI-52: on DONE, checks the challenge is unchanged, then runs EVERY checker and records each verdict.
 /// Ok(true) = all passed; Ok(false) = at least one failed (the model gets each failing checker's output);
 /// Err = the challenge or a frozen file changed, which ends the run as refused (fail closed).
@@ -1598,12 +1636,23 @@ pub fn run_state_tools(
             // SECURITY: control characters stripped before the model's text reaches the terminal (CWE-150).
             let _ = writeln!(log, "--- model, step {} ---\n{}\n---", rep.steps, develop::tail_text(answer.as_bytes(), 8 * 1024));
         }
+        note_broken_before(&root, &answer, rep);
         let mut results = apply_changes(&root, &answer, spec, approver, rep);
         // CLI-4: what the person typed into this answer stays in the record the model sees next time.
         for n in model.take_notes() {
             results.insert(0, format!("the person added while you answered ({n})"));
         }
         let action = parse_action(&answer);
+        // OMS-E6: a broken sheet, JSON, YAML or settings file is reported in the step that wrote it, and DONE looks at
+        // every such file of the run once more (a command may have changed one).
+        let done = matches!(action, Some(Action::Done { .. }));
+        let touched: Vec<String> = work_loop::parse_files(&answer)
+            .into_iter()
+            .map(|(p, _)| p)
+            .chain(work_loop::parse_edits(&answer).into_iter().map(|(p, _, _)| p))
+            .filter_map(|p| inside(&root, &p).ok().map(|(rel, _)| rel))
+            .collect();
+        let broken_files = written_files_clean(&root, rep, if done { None } else { Some(&touched) }, &mut results);
         // NTI-52: the challenge gate runs on DONE, after the person's own --check passed (or when there is none).
         let challenge_ok = match (&action, &spec.challenge) {
             (Some(Action::Done { .. }), Some(_)) if spec.check.is_empty() || check_passes(&root, spec, rep, &mut results) => {
@@ -1656,6 +1705,9 @@ pub fn run_state_tools(
                 Some(tb) => tb.reroute(query),
             },
             Some(Action::Todo { .. }) => Err("TODO is for plan mode; do the work now: READ, change with FILE or EDIT, RUN".into()),
+            Some(Action::Done { .. }) if broken_files > 0 => {
+                Err("DONE refused: a file you wrote has problems (listed above); fix each one and try again".into())
+            }
             Some(Action::Done { .. }) if challenge_ok == Some(false) => {
                 Err("DONE refused: the person's check or a challenge checker failed (output above); fix it and try again".into())
             }
@@ -1852,6 +1904,7 @@ impl SessionStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fsutil::test_os;
 
     struct Script(Vec<String>, Vec<String>);
     impl Model for Script {
@@ -1940,14 +1993,15 @@ mod tests {
         // argument runs the CHECK's own argv; anything else is not run, and the model is not told "the person said
         // no" (nobody was asked).
         let r = tmp();
+        let check = test_os::passing();
         let sp = AgentSpec {
             max_steps: 6,
             sandbox: Sandbox::Off,
-            check: vec!["true".into(), "ok".into()],
+            check: check.clone(),
             ..spec(&r, Mode::AutoEdit)
         };
         let script = vec![
-            "RUN: [\"true\", \"ok\", \"--extra-flag-from-the-model\"]".to_string(),
+            format!("RUN: {}", json!([check[0], check[1], "--extra-flag-from-the-model"])),
             "RUN: [\"ls\"]".to_string(),
             "DONE: done".to_string(),
         ];
@@ -1959,7 +2013,7 @@ mod tests {
         assert_eq!(rep.checks_run, 2, "the check ran on the RUN request and again on DONE");
         let after_run = &m.1[1];
         assert!(
-            after_run.contains("pre-approved check [\"true\",\"ok\"] ran instead (passed)"),
+            after_run.contains(&format!("pre-approved check {} ran instead (passed)", json!(check))),
             "{after_run}"
         );
         let after_ls = &m.1[2];
@@ -1976,11 +2030,18 @@ mod tests {
     fn an_offline_check_without_crates_is_named_in_the_log() {
         // NTI-PC-8: a first-time user's cache lacks the port's crates; cargo --offline fails before compiling.
         let r = tmp();
-        let msg = "error: failed to download pyo3\nCaused by: attempting to make an HTTP request, but --offline was specified";
+        let (first, second) = (
+            "error: failed to download pyo3",
+            "Caused by: attempting to make an HTTP request, but --offline was specified",
+        );
         let sp = AgentSpec {
             max_steps: 2,
             sandbox: Sandbox::Off,
-            check: vec!["sh".into(), "-c".into(), format!("echo '{msg}' >&2; exit 101")],
+            // `cmd` gets the redirection first: in `echo pyo3>&2` it would read the 3 as the number of a stream.
+            check: test_os::shell(
+                &format!("echo '{first}\n{second}' >&2; exit 101"),
+                &format!(">&2 echo {first}& >&2 echo {second}& exit 101"),
+            ),
             ..spec(&r, Mode::AutoEdit)
         };
         let mut m = Script(vec!["DONE: done".to_string(), "DONE: done".to_string()], vec![]);
@@ -2008,7 +2069,7 @@ mod tests {
         let sp = AgentSpec {
             max_steps: 30,
             sandbox: Sandbox::Off,
-            check: vec!["false".into(), "x".into()],
+            check: test_os::failing(),
             ..spec(&r, Mode::AutoEdit)
         };
         let mut m = Script(vec!["DONE: ported".to_string(); 26], vec![]);
@@ -2105,6 +2166,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&r);
     }
 
+    /// Unix only: Windows files have no mode bits, so there is nothing to test there.
     #[cfg(unix)]
     #[test]
     fn agent_writes_keep_the_file_mode() {
@@ -2116,6 +2178,30 @@ mod tests {
         run(&spec(&r, Mode::AutoEdit), &mut Script(vec!["FILE: run.sh\n```\necho b\n```\nFILE: new.txt\n```\nx\n```\nDONE: x".into()], vec![]), &mut a, None, &mut std::io::sink()).unwrap();
         assert_eq!(std::fs::metadata(r.join("run.sh")).unwrap().permissions().mode() & 0o777, 0o755);
         assert_eq!(std::fs::metadata(r.join("new.txt")).unwrap().permissions().mode() & 0o777, 0o644);
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    /// OMS-E6: DONE is refused while a structured file the model wrote is broken, and the model is told what to fix;
+    /// a file that was broken before is not the model's problem.
+    #[test]
+    fn done_waits_for_clean_structured_files() {
+        let r = tmp();
+        std::fs::write(r.join("old.json"), "{ \"a\": 1, }\n").unwrap();
+        let broken = "FILE: runs.nxs\n```\nconst T = 5ms + 3GB\n```\nDONE: written";
+        let fixed = "FILE: runs.nxs\n```\nconst T = 5ms + 3s\n```\nDONE: fixed";
+        let old = "FILE: old.json\n```\n{ \"a\": 2, }\n```\nLIST: .";
+        let mut m = Script(vec![old.into(), broken.into(), "DONE: really".into(), fixed.into()], vec![]);
+        let rep = run(&spec(&r, Mode::AutoEdit), &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert!(rep.finished, "{rep:?}");
+        assert_eq!(rep.summary, "fixed");
+        assert_eq!(rep.refused.iter().filter(|x| x.starts_with("DONE refused: a file you wrote")).count(), 2, "{:?}", rep.refused);
+        assert_eq!(rep.broken_before, ["old.json"]);
+        assert_eq!(AgentReport::from_json(&rep.to_json()).broken_before, ["old.json"]);
+        // The person's own test of the message: the place, the reason and the file.
+        let mut out = vec![];
+        std::fs::write(r.join("runs.nxs"), "const T = 5ms + 3GB\n").unwrap();
+        assert_eq!(written_files_clean(&r, &rep, None, &mut out), 1);
+        assert!(out[0].contains("runs.nxs:1:") && out[0].contains("Time and Data"), "{out:?}");
         let _ = std::fs::remove_dir_all(&r);
     }
 
@@ -2141,10 +2227,13 @@ mod tests {
         let r = tmp();
         std::fs::write(r.join("calc.py"), "def add(a, b):\n    return a - b\n").unwrap();
         std::fs::write(r.join("t.py"), "from calc import add\nassert add(2, 3) == 5\nprint('ok')\n").unwrap();
+        // The full path of a working Python: on Windows `python3` is often missing or only opens the Microsoft Store.
+        let python = crate::code_runner::test_python().unwrap_or_else(|| "python3".to_string());
+        let test = json!([python, "t.py"]);
         let script = vec![
             "READ: calc.py".to_string(),
-            "EDIT: calc.py\n```\n<<<<<<< SEARCH\n    return a - b\n=======\n    return a + b\n>>>>>>> REPLACE\n```\nRUN: [\"python3\", \"t.py\"]".to_string(),
-            "RUN: [\"python3\", \"t.py\"]".to_string(),
+            format!("EDIT: calc.py\n```\n<<<<<<< SEARCH\n    return a - b\n=======\n    return a + b\n>>>>>>> REPLACE\n```\nRUN: {test}"),
+            format!("RUN: {test}"),
             "DONE: add fixed, test passes".to_string(),
         ];
         let mut m = Script(script, vec![]);
@@ -2154,7 +2243,7 @@ mod tests {
         assert_eq!(rep.edits_applied, 1);
         assert_eq!(std::fs::read_to_string(r.join("calc.py")).unwrap(), "def add(a, b):\n    return a + b\n");
         if rep.commands_run > 0 {
-            // python3 present: the same command was asked about once, then remembered.
+            // Python is there: the same command was asked about once, then remembered.
             assert_eq!(rep.commands_passed, 2);
             assert_eq!(a.0, 1);
         }
@@ -2347,6 +2436,8 @@ mod tests {
         }
     }
 
+    /// Unix only: on Windows no folder is ever called clean, so the WARNING is already in the first question (test
+    /// `without_unix_stat_fields_no_folder_is_called_clean` in git_index.rs).
     #[test]
     #[cfg(unix)]
     fn a_clean_tree_verdict_is_judged_again_before_the_command_starts() {
@@ -2411,19 +2502,28 @@ mod tests {
     fn destructive_commands_ask_every_time_and_catastrophic_ones_never_run() {
         // NTI-81: a destructive command is asked with its family and a WARNING every time (the yes is not
         // remembered); a normal command's yes is remembered; a catastrophic command never reaches the person.
-        // The commands are harmless here: `truncate` on a scratch file, and a force-push in a folder with no git.
+        // The commands are harmless here: `truncate` or `git clean` on a scratch file, a force-push without a remote.
         let r = tmp();
         std::fs::write(r.join("log.txt"), "old").unwrap();
+        // Windows has no `truncate`. `git clean` is asked every time as well, and git is there where a checkout is.
+        let (wipe, family) = if cfg!(windows) {
+            let mut init = std::process::Command::new("git");
+            assert!(init.args(["init", "-q"]).current_dir(&r).status().unwrap().success());
+            (json!(["git", "clean", "-f", "log.txt"]), "deletes untracked files")
+        } else {
+            (json!(["truncate", "-s", "0", "log.txt"]), "empties or cuts files")
+        };
+        let plain = json!(test_os::passing());
         let sp = AgentSpec {
             max_steps: 8,
             sandbox: Sandbox::Off,
             ..spec(&r, Mode::AutoEdit)
         };
         let script = vec![
-            "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
-            "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
-            "RUN: [\"ls\"]".to_string(),
-            "RUN: [\"ls\"]".to_string(),
+            format!("RUN: {wipe}"),
+            format!("RUN: {wipe}"),
+            format!("RUN: {plain}"),
+            format!("RUN: {plain}"),
             "RUN: [\"git\", \"push\", \"--force\", \"origin\", \"main\"]".to_string(),
             "DONE: stopped".to_string(),
         ];
@@ -2431,13 +2531,10 @@ mod tests {
         let mut a = Rec(vec![], true);
         let rep = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
         let qs: Vec<&str> = a.0.iter().map(|(q, _)| q.as_str()).collect();
-        assert_eq!(qs.len(), 3, "truncate twice, ls once, force-push never: {qs:?}");
-        assert!(qs[0].contains("empties or cuts files") && qs[1] == qs[0], "{qs:?}");
+        assert_eq!(qs.len(), 3, "destructive twice, normal once, force-push never: {qs:?}");
+        assert!(qs[0].contains(family) && qs[1] == qs[0], "{qs:?}");
         let warned = &a.0[0].1;
-        assert!(
-            warned.starts_with("WARNING: this command empties or cuts files"),
-            "{warned}"
-        );
+        assert!(warned.starts_with(&format!("WARNING: this command {family}")), "{warned}");
         assert_eq!(qs[2], "Run this command?");
         assert!(!a.0[2].1.contains("WARNING"));
         let mut said = rep.refused.iter().chain(m.1.iter());
@@ -2446,8 +2543,10 @@ mod tests {
             "{:?}",
             m.1.last()
         );
-        let left = std::fs::read(r.join("log.txt")).unwrap();
-        assert!(left.is_empty(), "the approved truncate ran");
+        // `truncate` empties the file, `git clean` deletes it.
+        let left = std::fs::read(r.join("log.txt")).ok();
+        let expected: Option<Vec<u8>> = if cfg!(windows) { None } else { Some(vec![]) };
+        assert_eq!(left, expected, "the approved command ran");
         let _ = std::fs::remove_dir_all(&r);
     }
 
@@ -2537,14 +2636,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&r);
     }
 
-    fn challenge_folder(checker_b: &str) -> (PathBuf, AgentSpec) {
+    /// A folder with a challenge of two checkers: `ok.txt` holds "yes", and `checker_b` (its whole argv).
+    fn challenge_folder(checker_b: &[String]) -> (PathBuf, AgentSpec) {
         let r = tmp().canonicalize().unwrap();
         std::fs::write(r.join("spec.md"), "the spec").unwrap();
         std::fs::write(r.join("ok.txt"), "no").unwrap();
-        let ch = format!(
-            r#"{{"version":1,"frozen":["spec.md"],"checkers":[{{"name":"has-ok","argv":["grep","-q","yes","ok.txt"]}},{{"name":"second","argv":{checker_b}}}]}}"#
-        );
-        std::fs::write(r.join("challenge.json"), ch).unwrap();
+        let search = if cfg!(windows) {
+            json!(["findstr", "yes", "ok.txt"])
+        } else {
+            json!(["grep", "-q", "yes", "ok.txt"])
+        };
+        let checkers = json!([{"name": "has-ok", "argv": search}, {"name": "second", "argv": checker_b}]);
+        let ch = json!({"version": 1, "frozen": ["spec.md"], "checkers": checkers});
+        std::fs::write(r.join("challenge.json"), ch.to_string()).unwrap();
         let c = crate::challenge::Challenge::load(&r.join("challenge.json"), &r, None, "test-model").unwrap();
         let sp = AgentSpec { max_steps: 6, sandbox: Sandbox::Off, challenge: Some(c), ..spec(&r, Mode::AutoEdit) };
         (r, sp)
@@ -2552,7 +2656,7 @@ mod tests {
 
     #[test]
     fn nti52_every_checker_must_pass_and_each_verdict_is_recorded() {
-        let (r, sp) = challenge_folder(r#"["sh","-c","exit 4"]"#);
+        let (r, sp) = challenge_folder(&test_os::shell("exit 4", "exit 4"));
         let script = vec!["FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string(), "DONE: really".to_string()];
         let mut m = Script(script, vec![]);
         let rep = run(&sp, &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
@@ -2564,7 +2668,7 @@ mod tests {
         assert_eq!(c["lastVerdicts"][1]["exit"], json!(4));
         assert!(m.1.iter().any(|u| u.contains("challenge checker second failed")));
         // The same run with a passing second checker finishes, and the report keeps the verdicts.
-        let (r2, sp2) = challenge_folder(r#"["true"]"#);
+        let (r2, sp2) = challenge_folder(&test_os::passing());
         let mut m2 = Script(vec!["FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string()], vec![]);
         let rep2 = run(&sp2, &mut m2, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
         assert!(rep2.finished);
@@ -2575,7 +2679,7 @@ mod tests {
 
     #[test]
     fn nti52_frozen_files_cannot_be_edited_and_tampering_refuses_the_run() {
-        let (r, sp) = challenge_folder(r#"["true"]"#);
+        let (r, sp) = challenge_folder(&test_os::passing());
         // An EDIT of a frozen file is refused.
         let mut m = Script(vec!["FILE: spec.md\n```\neasier spec\n```\nLIST: .".to_string(), "FILE: challenge.json\n```\n{}\n```\nLIST: .".to_string()], vec![]);
         let sp_short = AgentSpec { max_steps: 2, ..sp.clone() };
@@ -2583,9 +2687,17 @@ mod tests {
         assert_eq!(std::fs::read_to_string(r.join("spec.md")).unwrap(), "the spec");
         assert!(rep.refused.iter().filter(|x| x.contains("frozen by the person's challenge")).count() >= 1, "{:?}", rep.refused);
         assert!(std::fs::read_to_string(r.join("challenge.json")).unwrap().contains("checkers"));
-        // Changing a frozen file with a command, then DONE: the whole run is refused.
+        // Changing a frozen file with a command, then DONE: the whole run is refused. Windows has no `cp` program; its
+        // `sort` writes the one-line file to another name. The full path is used, because Git's Unix tools have their
+        // own `sort`.
+        let copy = if cfg!(windows) {
+            let sort = format!("{}\\System32\\sort.exe", std::env::var("SystemRoot").unwrap());
+            json!([sort, "ok.txt", "/O", "spec.md"])
+        } else {
+            json!(["cp", "ok.txt", "spec.md"])
+        };
         let script = vec![
-            "RUN: [\"cp\", \"ok.txt\", \"spec.md\"]".to_string(),
+            format!("RUN: {copy}"),
             "FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string(),
         ];
         let e = run(&sp, &mut Script(script, vec![]), &mut Yes(0, true), None, &mut std::io::sink()).unwrap_err();

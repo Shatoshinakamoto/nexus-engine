@@ -22,6 +22,9 @@
 //!   concurrent-request cap (503).
 //! - CWE-209: refusals are fixed texts; the token never appears in an error.
 //!
+//! [`local_gate`] (2026-12-26) is not part of the profile: it is the check on `Host` and `Origin` that the local
+//! services share when the profile is off.
+//!
 //! Dependencies: axum, serde_json, sha2 and hex, all already pinned in the workspace; no new crate.
 
 use std::net::IpAddr;
@@ -40,6 +43,7 @@ use sha2::{Digest, Sha256};
 
 pub mod flow_core;
 pub mod licence_pool;
+pub mod local_gate;
 pub mod node_core;
 pub mod tools;
 pub use flow_core::*;
@@ -155,7 +159,7 @@ pub fn check_bind(host: &str, profile_on: bool) -> Result<(), String> {
         Ok(())
     } else {
         Err(
-            "nexus-proxy binds only to loopback unless --profile p2p-ai is on with a token file"
+            "this server binds only to loopback unless --profile p2p-ai is on with a token file"
                 .into(),
         )
     }

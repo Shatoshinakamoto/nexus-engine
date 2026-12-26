@@ -63,6 +63,10 @@ pub struct Data {
     pub bytes: u64,
     pub rows: u64,
     pub class: DataClass,
+    /// The last rows of the data that the provider must not train on but judge the adapter by. A provider mode job needs
+    /// them; the requester's own check later uses rows it never sent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heldout_rows: Option<u64>,
 }
 
 /// What the machine needs, and what it must have proven.
@@ -162,7 +166,9 @@ impl LoraJob {
         ensure(
             hex_ok(&d.sha256)
                 && (1..=MAX_DATA).contains(&d.bytes)
-                && (1..=d.bytes).contains(&d.rows),
+                && (1..=d.bytes).contains(&d.rows)
+                // At least one row must be left to train on.
+                && d.heldout_rows.is_none_or(|n| (1..d.rows).contains(&n)),
             "bad_data",
         )?;
         // SECURITY: the promise about who reads the data is part of what is signed and checked (CWE-200, AC-4).
@@ -248,6 +254,7 @@ pub(crate) mod tests {
                 bytes: 1000,
                 rows: 10,
                 class,
+                heldout_rows: None,
             },
             placement,
             providers: if placement == Placement::Trusted {
@@ -323,7 +330,7 @@ pub(crate) mod tests {
 
     #[test]
     fn bad_fields_are_refused() {
-        let bad: [(&str, fn(&mut LoraJob)); 8] = [
+        let bad: [(&str, fn(&mut LoraJob)); 10] = [
             ("bad_providers", |j| j.providers.clear()),
             ("bad_providers", |j| j.providers.reverse()),
             ("bad_providers", |j| j.providers[0] = "AA".repeat(32)),
@@ -331,6 +338,8 @@ pub(crate) mod tests {
             ("bad_settings", |j| j.settings.steps = 0),
             ("bad_needs", |j| j.needs.max_hours = 25),
             ("bad_data", |j| j.data.rows = 2000),
+            ("bad_data", |j| j.data.heldout_rows = Some(0)),
+            ("bad_data", |j| j.data.heldout_rows = Some(10)),
             ("bad_expires_at", |j| j.expires_at = "tomorrow".into()),
         ];
         for (code, edit) in bad {

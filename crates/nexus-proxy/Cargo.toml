@@ -37,6 +37,8 @@ path = "src/bin/nexus-render.rs"
 [dependencies]
 # NTI-92: workspace TLS provider (aws-lc-rs, post-quantum hybrid key exchange first) and reqwest client helpers.
 nexus-tls.workspace = true
+# One unit table and one reader for sizes and times in settings and tool inputs (OMS-E4).
+nexus-sheet.workspace = true
 nexus-p2p-profile.workspace = true
 # `sqlite-nx`: the fourth-mode database engine behind the opt-in /v1/nexus/db routes (NEXUS_SQLITE_NX=1).
 nexus-store = { workspace = true, features = ["sqlite-nx"] }

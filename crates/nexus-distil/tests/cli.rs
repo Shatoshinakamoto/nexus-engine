@@ -1,7 +1,7 @@
 //! File: crates/nexus-distil/tests/cli.rs
 //! Purpose: runs the real `nexus-distil` program through the life of one pair on two machines (choose, plan, train
 //! report, result, second measurement, exchange of records), through the encrypted hand-over of a LoRA job's training
-//! data to one provider (LTS-2), and through hostile input.
+//! data to one provider (LTS-2), through the choice among providers that claimed a job (LTS-4), and through hostile input.
 //! Inputs: synthetic signed benchmark results in a private temp folder. Outputs: none kept.
 //! Security: checks CWE-347 (changed records refused), CWE-345 (numbers that fail the gate cannot be signed as kept),
 //! CWE-59 (links), CWE-209 (errors never quote file contents), CWE-200 / CWE-311 (training data leaves only sealed, to
@@ -74,12 +74,17 @@ fn cid(tag: &str) -> String {
 
 /// A signed 100-item GSM8K result with `right` right answers.
 fn bench(dir: &Path, model: &str, right: usize) {
+    bench_of(dir, model, &cid(model), "gsm8k", right);
+}
+
+/// The same for any benchmark, and for a model whose content id is known.
+fn bench_of(dir: &Path, model: &str, model_cid: &str, benchmark: &str, right: usize) {
     let items: Vec<i64> = (0..100).map(|i| i64::from(i < right) * 1_000_000).collect();
     let mut r = ResultRecord {
         format: RESULT_FORMAT.into(),
-        model_cid: cid(model),
+        model_cid: model_cid.into(),
         model_name: model.into(),
-        benchmark: "gsm8k".into(),
+        benchmark: benchmark.into(),
         benchmark_version: "1".into(),
         data_sha256: "ab".repeat(32),
         config: RunConfig {
@@ -105,7 +110,7 @@ fn bench(dir: &Path, model: &str, right: usize) {
     let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(
-        dir.join(format!("{model}.json")),
+        dir.join(format!("{model}-{benchmark}.json")),
         r.sign(&key, None).unwrap(),
     )
     .unwrap();
@@ -588,4 +593,359 @@ fn training_data_reaches_one_named_provider_sealed_and_is_wiped_after() {
     );
     assert!(!Path::new(&plain).exists());
     assert_eq!(cli(&["data-wipe", &job]).0, 2);
+}
+
+#[test]
+fn claims_decide_which_provider_gets_the_data() {
+    use nexus_distil::claim::LoraClaim;
+    use nexus_distil::record::{seal, Body, Link};
+    use sha2::{Digest, Sha256};
+    let d = Dir::new("claims");
+    let (me, ledger, data) = (d.path("me"), d.path("ledger"), d.path("train.jsonl"));
+    let rows = "{\"prompt\":\"2+2\",\"answer\":\"SECRET-ROW\"}\n".repeat(20);
+    std::fs::write(&data, &rows).unwrap();
+    let spec = d.write(
+        "job.json",
+        &json!({
+            "base_cid": cid("base"),
+            "data": {"sha256": hex::encode(Sha256::digest(rows.as_bytes())), "bytes": rows.len(), "rows": 20,
+                     "class": "public", "heldout_rows": 4},
+            "placement": "open",
+            "providers": [],
+            "settings": {"steps": 10, "batch": 4, "rank": 8, "alpha_milli": 16000, "lr_nano": 100000,
+                         "max_seq": 512, "seed": 1, "top_k": 0},
+            "needs": {"ram_mb": 64, "vram_mb": 0, "disk_mb": 1, "max_hours": 1},
+            "price_cap": 0,
+            "expires_at": "2099-01-01T00:00:00Z",
+        }),
+    );
+    let job = ok(&["job", &spec, "--ledger", &ledger, "--key-dir", &me])["job_cid"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let record = d.path(&format!("ledger/{job}.json"));
+
+    // Two providers claim the job; the third hands over the data key of the second as its own.
+    let now = nexus_share::publish::now_utc();
+    let until = {
+        let t = nexus_bench::decentral::unix_secs(&now).unwrap() + 3600;
+        nexus_bench::decentral::utc_text(t).unwrap()
+    };
+    let key_of = |p: &str| ok(&["data-key", "--key-dir", &d.path(&format!("{p}/keys"))]);
+    let claim = |p: &str, k: &Value| {
+        key_of(p);
+        let (ed, _) =
+            nexus_distil::keys::load(Path::new(&d.path(&format!("{p}/keys"))), false).unwrap();
+        let body = Body::Claim(LoraClaim {
+            job_cid: job.clone(),
+            data_key: k["data_key"].as_str().unwrap().into(),
+            valid_until: until.clone(),
+            host_card: None,
+        });
+        let link = Link {
+            seq: 0,
+            prev: None,
+            created_at: now.clone(),
+        };
+        let offer = d.path(&format!("{p}/offer"));
+        std::fs::create_dir_all(&offer).unwrap();
+        std::fs::write(
+            format!("{offer}/claim.json"),
+            seal(&body, link, &ed, None).unwrap(),
+        )
+        .unwrap();
+        std::fs::copy(
+            k["statement"].as_str().unwrap(),
+            format!("{offer}/data-key.json"),
+        )
+        .unwrap();
+        offer
+    };
+    let (ka, kb) = (key_of("a"), key_of("b"));
+    let (a, b, c) = (claim("a", &ka), claim("b", &kb), claim("c", &kb));
+    let ask = |more: &[&str]| {
+        let mut args = vec![
+            "claims",
+            &record,
+            &a,
+            &b,
+            &c,
+            "--ledger",
+            &ledger,
+            "--key-dir",
+            &me,
+        ];
+        args.extend_from_slice(more);
+        ok(&args)
+    };
+    let got = ask(&[]);
+    assert_eq!(got["pick"]["others"], 1);
+    assert_eq!(got["refused"][0]["reason"], "other_data_key");
+    // The person's own list of providers beats the rank.
+    for k in [&ka, &kb] {
+        let signer = k["signer"].as_str().unwrap();
+        let got = ask(&["--providers", signer]);
+        assert_eq!(got["pick"]["provider"], signer);
+        assert_eq!(got["refused"].as_array().unwrap().len(), 2);
+    }
+    let nobody = ask(&["--providers", &"ab".repeat(32)]);
+    assert_eq!(
+        (&nobody["pick"], &nobody["none_because"]),
+        (&Value::Null, &json!("no_claim_holds"))
+    );
+
+    // SECURITY: nothing is sealed without the yes, and nothing for a provider the rules leave out (CWE-200, CWE-862).
+    let out = d.path("job.nxl");
+    let release = |more: &[&str]| {
+        let mut args = vec![
+            "release",
+            &record,
+            &a,
+            &b,
+            &c,
+            "--data",
+            &data,
+            "--out",
+            &out,
+            "--ledger",
+            &ledger,
+            "--key-dir",
+            &me,
+        ];
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    let (code, _, err) = release(&[]);
+    assert_eq!((code, err.trim()), (1, "error: release_needs_yes"));
+    let (code, _, err) = release(&["--release-yes", "--providers", &"ab".repeat(32)]);
+    assert_eq!((code, err.trim()), (1, "error: no_claim_holds"));
+    assert!(!Path::new(&out).exists());
+    let (code, sealed, err) = release(&["--release-yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(sealed["to"], got["pick"]["provider"]);
+    assert!(sealed["warning"]
+        .as_str()
+        .unwrap()
+        .contains("can read the data"));
+    let bytes = std::fs::read(&out).unwrap();
+    assert!(!bytes.windows(10).any(|w| w == b"SECRET-ROW"));
+
+    // The chosen claim is in the ledger now, where the check of the finished adapter looks for it.
+    let kept = sealed["pick"]["claim_cid"].as_str().unwrap();
+    let shown = ok(&["show", "--ledger", &ledger]);
+    let records = shown["records"].as_array().unwrap();
+    assert!(records.iter().any(|r| r["cid"] == kept), "{shown}");
+    // The chosen machine opens the package, the other one cannot.
+    let (ours, theirs) = if sealed["to"] == ka["signer"] {
+        ("a", "b")
+    } else {
+        ("b", "a")
+    };
+    for (p, want) in [(theirs, 1), (ours, 0)] {
+        let plain = d.path(&format!("{p}.jsonl"));
+        let keys = d.path(&format!("{p}/keys"));
+        let (code, _, err) = cli(&[
+            "data-open",
+            &record,
+            "--package",
+            &out,
+            "--out",
+            &plain,
+            "--key-dir",
+            &keys,
+        ]);
+        assert_eq!(code, want, "{p}: {err}");
+    }
+}
+
+/// LTS-5: the requester turns an accepted adapter into a folder for the community hub; nobody gets there by accident.
+#[test]
+fn an_accepted_adapter_is_repeated_measured_and_shared_only_on_a_second_yes() {
+    use nexus_distil::claim::{LoraClaim, LoraResult, LoraVerdict, Loss};
+    use nexus_distil::ledger::Store;
+    use nexus_distil::record::Body;
+    use nexus_pq_sign::hybrid::Policy;
+    let d = Dir::new("share");
+    let (me, ledger, out) = (d.path("me"), d.path("ledger"), d.path("out"));
+    // An adapter header in the real file format.
+    let header = {
+        let nxu = json!({"kind": "lora_delta", "alpha_milli": 16000, "base": {"arch": "qwen2", "sha256": "bb".repeat(32)}});
+        let t = |shape: [u32; 2]| json!({"dtype": "F32", "shape": shape, "data_offsets": [0, 0]});
+        json!({"__metadata__": {"nxu": nxu.to_string()},
+               "model.layers.0.self_attn.v_proj.lora_A.weight": t([8, 64]),
+               "model.layers.0.self_attn.v_proj.lora_B.weight": t([16, 8])})
+        .to_string()
+    };
+    let mut adapter = (header.len() as u64).to_le_bytes().to_vec();
+    adapter.extend_from_slice(header.as_bytes());
+    let file = d.path("adapter.nxu");
+    std::fs::write(&file, &adapter).unwrap();
+    let licence = d.path("licence.txt");
+    std::fs::write(&licence, "Licence text\n").unwrap();
+
+    let provider = nexus_distil::keys::load(Path::new(&d.path("provider")), false)
+        .unwrap()
+        .0;
+    let provider_key = nexus_distil::handover::key_hex(&provider);
+    let other = nexus_distil::keys::load(Path::new(&d.path("other")), false);
+    let other_key = nexus_distil::handover::key_hex(&other.unwrap().0);
+    let mut both = [provider_key, other_key.clone()];
+    both.sort();
+    let spec = d.write(
+        "job.json",
+        &json!({
+            "base_cid": cid("base"),
+            "data": {"sha256": "ab".repeat(32), "bytes": 1000, "rows": 20, "class": "trusted", "heldout_rows": 4},
+            "placement": "trusted", "providers": both,
+            "settings": {"steps": 10, "batch": 4, "rank": 8, "alpha_milli": 16000, "lr_nano": 100000,
+                         "max_seq": 512, "seed": 1, "top_k": 0},
+            "needs": {"ram_mb": 64, "vram_mb": 0, "disk_mb": 1, "max_hours": 1},
+            "price_cap": 0, "expires_at": "2099-01-01T00:00:00Z",
+        }),
+    );
+    let job = ok(&["job", &spec, "--ledger", &ledger, "--key-dir", &me])["job_cid"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // What the provider and `nexus-runtime lora-accept` add to the ledger.
+    let result = {
+        let mine = nexus_distil::keys::load(Path::new(&me), false).unwrap().0;
+        let now = nexus_share::publish::now_utc();
+        let loss = |after_micro| {
+            Some(Loss {
+                before_micro: 900_000,
+                after_micro,
+            })
+        };
+        let mut s = Store::open(Path::new(&ledger), Policy::default()).unwrap();
+        let claim = Body::Claim(LoraClaim {
+            job_cid: job.clone(),
+            data_key: cid("data key"),
+            valid_until: "2099-01-01T00:00:00Z".into(),
+            host_card: None,
+        });
+        let claim_cid = s.append(&claim, &now, &provider, None).unwrap();
+        let trained = Body::Trained(LoraResult {
+            job_cid: job.clone(),
+            claim_cid,
+            loss: loss(500_000),
+            kept: true,
+            reason: "kept".into(),
+            adapter_cid: Some(Cid::of(CODEC_RAW, &adapter).to_string()),
+            receipt_cid: Some(cid("receipt")),
+            data_wiped: true,
+            hardware: "cpu".into(),
+            wall_ms: 1000,
+        });
+        let result = s.append(&trained, &now, &provider, None).unwrap();
+        let verdict = Body::Verdict(LoraVerdict {
+            result_cid: result.clone(),
+            heldout_rows: 24,
+            loss: loss(600_000),
+            answers: None,
+            accepted: true,
+            reason: "accepted".into(),
+        });
+        s.append(&verdict, &now, &mine, None).unwrap();
+        result
+    };
+
+    let share = |key: &str, more: &[&str]| {
+        let mut args = vec![
+            "share",
+            &result,
+            "--adapter",
+            &file,
+            "--title",
+            "Maths helper",
+            "--base-name",
+            "Qwen/Qwen2.5-0.5B-Instruct",
+            "--base-licence",
+            "apache-2.0",
+            "--licence-file",
+            &licence,
+            "--ledger",
+            &ledger,
+            "--out",
+            &out,
+            "--key-dir",
+            key,
+        ];
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    // SECURITY: the reason is said in words, and nothing is written without the yes (CWE-200, AC-4).
+    let (code, _, err) = share(&me, &[]);
+    assert_eq!(code, 1);
+    assert!(err.contains("can sometimes be read back") && err.contains("error: leak_needs_yes"));
+    // SECURITY: the machine that trained cannot publish somebody else's adapter (CWE-862).
+    let (code, _, err) = share(&d.path("provider"), &["--leak-yes"]);
+    assert_eq!((code, err.trim()), (1, "error: not_your_job"));
+    // A mistyped flag is a usage error, never a silent no.
+    assert_eq!(share(&me, &["--leak-ok"]).0, 2);
+    assert!(!Path::new(&out).exists());
+
+    let (code, v, err) = share(&me, &["--leak-yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        (&v["training_data"], &v["licence"]),
+        (&json!("trusted"), &json!("apache-2.0"))
+    );
+    assert_eq!(v["pack_command"][0], "nexus-share");
+    for f in v["files"].as_array().unwrap() {
+        assert!(Path::new(&out).join(f.as_str().unwrap()).is_file());
+    }
+    assert_eq!(
+        std::fs::read(Path::new(&out).join("adapter.nxu")).unwrap(),
+        adapter
+    );
+
+    // LTS-7: the first job of a new provider is always repeated, by the machine that is left; one repeat at a time.
+    let repeat = |more: &[&str]| {
+        let mut args = vec!["repeat", &result, "--ledger", &ledger, "--key-dir", &me];
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    assert_eq!(repeat(&["--share-permille", "1001"]).0, 2);
+    let (_, v, _) = repeat(&["--share-permille", "0"]);
+    assert_eq!((&v["drawn"], &v["job_cid"]), (&json!(false), &Value::Null));
+    let (code, v, err) = repeat(&[]);
+    assert_eq!((code, &v["drawn"]), (0, &json!(true)), "{err}");
+    let file = Path::new(&ledger).join(format!("{}.json", v["job_cid"].as_str().unwrap()));
+    let second: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    assert_eq!(second["body"]["providers"], json!([other_key]));
+    assert_eq!(repeat(&[]).2.trim(), "error: repeat_is_open");
+
+    // DST-8: the same questions without and with the adapter, on two skills.
+    let (runs, made) = (d.0.join("runs"), Cid::of(CODEC_RAW, &adapter).to_string());
+    for (benchmark, before, after) in [("gsm8k", 40, 60), ("bbh", 50, 50)] {
+        bench_of(&runs, "before", &cid("base"), benchmark, before);
+        bench_of(&runs, "after", &made, benchmark, after);
+    }
+    let (runs, own) = (d.path("runs"), ["--ledger", &ledger, "--key-dir", &me]);
+    let effect = |more: &[&str]| {
+        let mut args = vec!["effect", &runs, "--result", &result];
+        args.extend(own);
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    // A job without a teacher does not say what was taught.
+    assert_eq!(effect(&[]).2.trim(), "error: axis_needed");
+    assert_eq!(effect(&["--axis", "magic"]).2.trim(), "error: bad_axis");
+    let (code, v, err) = effect(&["--axis", "math"]);
+    assert_eq!((code, &v["effect"]["improved"]), (0, &json!(true)), "{err}");
+    let id = v["effect_cid"].as_str().unwrap();
+    ok(&["audit", &runs, "--effect", id, "--ledger", &ledger]);
+    let one = d.path("runs/after-bbh.json");
+    refused(
+        &["audit", &one, "--effect", id, "--ledger", &ledger],
+        "evidence_missing",
+    );
+    std::fs::remove_dir_all(&out).unwrap();
+    assert_eq!(share(&me, &["--leak-yes"]).0, 0);
+    let readme = std::fs::read_to_string(Path::new(&out).join("README.md")).unwrap();
+    assert!(
+        readme.contains("| math (taught) | gsm8k | 100 | 20 | 0 | better |"),
+        "{readme}"
+    );
 }

@@ -1,8 +1,9 @@
 # Autonomous distillation and LoRA jobs
 
 > Plan: [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](../roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md)
-> (rows DST-1..7, LTS-1). Commands: [nexus-distil](../commands/nexus-distil.md), [distil](../commands/distil.md),
-> [distil-auto](../commands/distil-auto.md). Records: [distil-record-formats](../files/distil-record-formats.md).
+> (rows DST-1..8, LTS-1). Commands: [nexus-distil](../commands/nexus-distil.md), [distil](../commands/distil.md),
+> [distil-auto](../commands/distil-auto.md). Training for others:
+> [lora-training-service](lora-training-service.md). Records: [distil-record-formats](../files/distil-record-formats.md).
 
 ## Overview
 
@@ -10,7 +11,7 @@ A stronger model teaches a weaker one. NEXUS works out from signed benchmark res
 trains the weaker one, keeps the result only when it helped, and signs a record of every step. Nothing is chosen at random
 and no server keeps the history.
 
-The same records describe LoRA training requests, so that another machine can do the training later.
+The same ledger holds LoRA training requests, so that [another machine](lora-training-service.md) can do the training.
 
 ## How it works
 
@@ -28,6 +29,7 @@ flowchart LR
   K --> R[Signed result]
   X --> R
   R --> C[Checked again by other machines]
+  R --> E[Public benchmarks without<br/>and with the adapter]
 ```
 
 | Part | Code |
@@ -38,9 +40,12 @@ flowchart LR
 | Records, chains, forks, confirmation, lineage | `record.rs`, `ledger.rs` |
 | Training text that repeats a benchmark | `overlap.rs` |
 | Answers compared row by row; how many rows a gain needs | `answers.rs` |
+| Benchmark scores without and with the adapter | `effect.rs` |
 | LoRA job record and data rule | `service.rs` |
 | Training and the keep-or-drop gate | `crates/nexus-runtime/src/distil_job.rs` |
 | One autonomous step | `crates/nexus-runtime/src/distil_auto.rs` |
+| Steps inside the server, routes | `crates/nexus-runtime/src/lessons.rs` |
+| Desktop card | `claude-ui/src/components/Lessons.tsx` |
 
 **Proof.** Both models must have answered the same questions under the same settings. The teacher must win clearly more
 questions than it loses (at least 6 questions decided differently, Wilson 95 % lower bound above one half), gain at least
@@ -58,6 +63,14 @@ more than the gained ones (the Wilson 95 % bound of the proof above, in whole nu
 decides. The report also says whether the answers are proven `better`, by the rule that chooses a teacher. **Kept is not
 proven better:** with few questions most lessons end as `no_clear_difference`.
 
+**Before and after.** A lower loss on unseen rows is not yet a better model. `nexus-distil effect` compares public
+benchmarks, the same questions without and with the adapter, on the taught skill and on at least one other, and signs
+`better`, `worse` or `no_clear_difference` for each. The runs with the adapter carry the adapter's own content id as their
+model, so a lesson can never raise the score of the plain model, and the choice of teachers keeps comparing plain models.
+
+**Alone.** `nexus-runtime serve` takes these steps by itself while nobody asks it anything, and lets a lesson wait while it
+answers. NEXUS Desktop shows what it does ([inside the server](../commands/distil-auto.md#inside-the-server)).
+
 **Ledger.** Every signer keeps one chain of records. Machines exchange records in any order and end with the same state.
 Two records at the same place in a chain prove that a signer rewrote history; that signer stops counting.
 
@@ -68,12 +81,15 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 | Forged or changed scores and records | Ed25519, optional ML-DSA-65; canonical bytes only | CWE-347, NIST SI-7 |
 | Rewritten history | Chain per signer, fork proof, content ids | CWE-345, NIST AU-10 |
 | Claiming a gain that was not measured | A `kept` result whose numbers fail the gate is not a valid record; the answer counts must add up and are judged in whole numbers, alike in Rust and Go; others can measure again | CWE-345, CWE-190 |
+| A score with an adapter that passes for the plain model's | Runs with an adapter name the adapter as their model; `effect` refuses other runs, and `audit --effect` recomputes every count | CWE-345 |
 | Choosing the number of checked answers after the result | `dst_long_lesson.py` takes the number and the pass rule before training; `nexus-distil answer-rows` names the number | CWE-345 |
 | Learning the test | Rows that repeat benchmark items or held-out prompts are removed; `distil-auto` cannot run without this check | CWE-345 |
 | A swapped model file | `distil-auto` compares the content id with the benchmarked one | CWE-345 |
 | Forbidden teachers | Unknown licences and closed API models never teach | fail closed, CWE-636 |
 | Hostile files | Size caps, exact fields, links refused, errors without file content | CWE-20, CWE-400, CWE-59, CWE-209 |
 | Using up the machine | Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them ([growth limits](growth-limits.md)); no GPU use. The daily minutes count every lesson from its start, model loading included, also one that was stopped, failed or killed ([details](../commands/distil-auto.md#limits)) | NIST SC-5, AC-3 |
+| A window or web page that starts training or changes its limits | Changing needs the management token, and in NEXUS Desktop a system dialog. HTTP can change the level and ask for one step; models, folders and limits are in the file only | CWE-862, CWE-915, NIST AC-3, AC-6 |
+| A server that trains when it should answer | A lesson waits between two training steps while requests run; one training at a time; after an error no new try on the same day | CWE-400, NIST SC-5 |
 | Leaking training data | A LoRA job with `private` data is only valid for the own machine | CWE-200, NIST AC-4 |
 
 Formal compliance with a named standard needs an assessment.
@@ -84,11 +100,15 @@ Formal compliance with a named standard needs an assessment.
 2. `nexus-distil pairs scores/ --models models.json` shows who may teach whom, or what is missing.
 3. By hand: `nexus-distil plan`, `nexus-runtime distil`, `nexus-distil result` ([example](../commands/nexus-distil.md#example)).
 4. Alone: write the [configuration](../commands/distil-auto.md#configuration), start with `"level": "suggest"`, then
-   `"local"` and `nexus-runtime distil-auto --config auto.json --every-minutes 60`.
+   `"local"` and `nexus-runtime distil-auto --config auto.json --every-minutes 60`. A running `nexus-runtime serve` does it
+   without the command when the file is in its [settings folder](../commands/distil-auto.md#inside-the-server); the card
+   **Lessons between your models** (NEXUS Desktop, Model Workshop › Passive training) shows and changes the level.
 5. Use a kept adapter: `nexus-runtime run small.gguf --chat --prompt "..." --adapter small.nxu`.
 6. Ask whether a lesson really helps: `nexus-distil answer-rows --gain-percent 5` names the number of held-out questions,
    [`dst_rows_gsm8k.py`](../commands/dst-rows-gsm8k.md) writes the rows, and
    [`dst_long_lesson.py`](../commands/dst-long-lesson.md) runs the lesson and judges it by a rule fixed beforehand.
+
+7. See what public benchmarks say: [`nexus-distil effect`](../commands/nexus-distil.md#before-and-after).
 
 ## Measured
 
@@ -159,6 +179,23 @@ rows, five times as many steps at a quarter of the learning rate, with
   growing as it did so far it ends between 2 and 3 %. It runs on the owner's PC (check DST-PC-1), about 11 hours at the
   speed of the 4-core cloud machine.
 
+What public benchmarks say about this kept adapter, 2026-12-26, with [`dst_effect_real.sh`](../commands/dst-effect-real.md)
+([run](../../HistoryTest/runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md)):
+
+| Benchmark | Right before | Right after | Gained, lost | Verdict |
+|---|---|---|---|---|
+| GSM8K, 100 questions (the taught skill) | 51 | 38 | 6, 19 | **`worse`** |
+| BIG-Bench Hard, 100 questions | 26 | 26 | 9, 9 | `no_clear_difference` |
+
+- **This lesson was kept, lowered the loss by 14 %, and made the student worse at what it was taught.** The 20 answers of the
+  lesson's own check could not show it; 100 benchmark questions did. A lower loss is not a better student.
+- What the answers show: they became 17 % shorter (247 tokens instead of 299 on average), steps are left out, and the numbers
+  go wrong. One of the 19 lost answers only ended with another number, the other 18 are mistakes.
+- The likely cause, not proven yet: this lesson used `--text reference`. The student then learns the short wording of the rows,
+  with the teacher's word probabilities along that wording, and not how the teacher itself works a question out.
+  `--text teacher`, the default, has not been measured with a benchmark. Until it is, look at
+  [`nexus-distil effect`](../commands/nexus-distil.md#before-and-after) before you switch an adapter on.
+
 ## Dependencies
 
 No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_json` and `hex` were already in the lock file.
@@ -176,6 +213,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 - A lesson may change no weight matrix by more than 5 %. How much a student can learn under that cap is not measured yet.
   Lessons do not build on each other either: each starts from the plain student, and a kept adapter stays switched off
   (plan row DST-15).
+- **A kept adapter can be worse.** The one lesson that public benchmarks have judged so far lost 13 points at the taught skill
+  ([numbers](#measured)). `effect` is run by hand after a lesson; `distil-auto` does not start benchmarks by itself. Kept
+  adapters stay switched off until a person decides.
 - Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
 - A 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory from the start of the training on (peak 12.1 GiB in the
   300-step run).
@@ -228,3 +268,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-22_102700Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md) | 9 unit tests in the runtime on the merge of main |
 | [2026-12-22_164448Z_runtime_2b99292](../../HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) | The minutes of a day: an unfinished lesson counts, the file survives a killed program, a damaged file stops the step |
 | [2026-12-22_184833Z_runtime_9126202](../../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md) | The minutes again: counted while a model loads, kept for eight days, a damaged file uses up one day only |
+| [2026-12-26_172244Z_lora-service_e98924c](../../HistoryTest/runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) | 1,878 runtime tests with lessons inside the server (DST-7) and `distil-effect` (DST-8), on merged main |
+| [2026-12-26_171343Z_distil_e98924c](../../HistoryTest/runs/2026-12-26_171343Z_distil_e98924c/RUN.md) | 103 crate tests with the effect records and the one rule for "clearly better" |
+| [2026-12-26_171615Z_desktop_e98924c](../../HistoryTest/runs/2026-12-26_171615Z_desktop_e98924c/RUN.md) | The desktop card for lessons: core, page and parity tests |
+| [2026-12-26_164220Z_distil-effect_64beeaf](../../HistoryTest/runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md) | Two public benchmarks without and with the adapter of the pilot lesson: worse at maths, no clear difference elsewhere |
+| [2026-12-26_181328Z_lora-service_64beeaf](../../HistoryTest/runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) | 1,881 runtime tests, now with the order of lessons by a gateway's demand |
+| [2026-12-26_180808Z_distil_64beeaf](../../HistoryTest/runs/2026-12-26_180808Z_distil_64beeaf/RUN.md) | 105 crate tests with the demand file |

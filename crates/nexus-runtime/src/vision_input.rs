@@ -1,26 +1,32 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/vision_input.rs
-// Purpose: Turns the pictures (and, NRT-8, the WAV audio parts) a chat request carries into decoded RGB8 images
-//          or 16 kHz samples
-//          for a model with a native vision encoder (plan stage NRT-1): OpenAI
-//          `image_url` data URLs and Ollama `images` base64 strings, each tied
-//          to the chat turn it belongs to.
+// Purpose: Turns the pictures, sounds and short videos a chat request carries
+//          into what a model's native encoders take: RGB8 images, 16 kHz mono
+//          samples, and sampled video frames (RGB8 images as well). Sources:
+//          OpenAI `image_url` data URLs, `input_audio` and `input_video` parts,
+//          and Ollama `images` base64 strings, each tied to the chat turn it
+//          belongs to. Also names the encoder that a chat answer reports.
 // Inputs:  Untrusted request strings (data URLs, base64) and the flattened
 //          chat messages.
-// Outputs: `(ordinal, Rgb)` pairs, where `ordinal` counts non-system messages
-//          from 0 - the form `NexusEngine::generate_chat_images` takes.
+// Outputs: `(ordinal, Rgb)` and `(ordinal, samples)` pairs, where `ordinal`
+//          counts non-system messages from 0 - the forms that
+//          `NexusEngine::generate_chat_images` and `generate_chat_audio` take.
 // Trust boundary: everything here is client input.
 // Security controls:
-//   - CWE-400 / CWE-409: base64 output is capped (`MAX_IMAGE_PART_BYTES`), the
-//     picture count is capped (`engine::MAX_CHAT_IMAGES`), and decoding goes
-//     through the bounded in-tree PNG decoder (`image_codec`), which caps sides,
-//     pixels and inflated size.
+//   - CWE-400 / CWE-409: base64 output is capped per part, the numbers of
+//     pictures and clips are capped (`engine::MAX_CHAT_IMAGES`,
+//     `MAX_CHAT_AUDIO`), and decoding goes through bounded decoders:
+//     `image_codec` (PNG and JPEG; caps sides, pixels and inflated size),
+//     `audio_decode` (caps the length) and `video_frames` (caps frames, sides
+//     and duration).
 //   - CWE-918: remote `http(s)` URLs are never fetched; a vision request that
 //     names one is refused with a fixed message.
 //   - CWE-209 / CWE-200: refusals are fixed strings, never echo client data.
-//   - CWE-20: only `data:image/png;base64,` and `data:image/jpeg;base64,`
-//     prefixes are accepted (JPEG is refused by the decoder until supported).
-// Dependencies: std only, plus `image_codec` (in-tree).
+//   - CWE-20: only the `data:image/png;base64,`, `data:image/jpeg;base64,` and
+//     `data:image/jpg;base64,` prefixes are accepted. The decoder then goes by
+//     the first bytes, not by the prefix, and takes PNG and JPEG only.
+// Dependencies: std, `serde_json` (the video report) and the in-tree decoders
+//          named above.
 // =============================================================================
 
 use crate::embed_rerank::MAX_IMAGE_PART_BYTES;
@@ -28,6 +34,33 @@ use crate::engine::MAX_CHAT_IMAGES;
 use crate::error::RuntimeError;
 use crate::image_codec::{base64_decode, decode_image_rgb, Rgb};
 use crate::tokenizer::ChatMessageInput;
+
+/// The name a chat answer gives as `nexus_vision.encoder` for a picture: the vision encoder that belongs to
+/// `projector` (`VisionSpec::projector` in the loaded model's manifest). Ministral 3 uses the Pixtral encoder.
+///
+/// A projector outside `SUPPORTED_VISION_PROJECTORS` cannot be loaded; for one that is added later without a name
+/// here the general name is returned, so the answer never names the encoder of another model.
+pub fn vision_encoder_name(projector: &str) -> &'static str {
+    match projector {
+        "gemma3" => "native gemma3 siglip",
+        "idefics3" => "native idefics3 siglip",
+        "qwen2vl_merger" => "native qwen2-vl vit",
+        "qwen2.5vl_merger" => "native qwen2.5-vl vit",
+        "qwen3vl_merger" => "native qwen3-vl vit",
+        "pixtral" => "native pixtral vit",
+        _ => "native vision encoder",
+    }
+}
+
+/// The same for sound: the audio encoder that belongs to `projector` (`AudioSpec::projector`).
+pub fn audio_encoder_name(projector: &str) -> &'static str {
+    match projector {
+        "voxtral" => "native voxtral whisper",
+        "qwen2a" => "native qwen2-audio whisper",
+        "gemma3na" => "native gemma3n usm",
+        _ => "native audio encoder",
+    }
+}
 
 /// The ordinal (index among non-system messages) of `messages[index]`, or `None` for a system message.
 pub fn non_system_ordinal(messages: &[ChatMessageInput], index: usize) -> Option<usize> {
@@ -90,13 +123,14 @@ pub fn pictures_from_data_urls(
         .collect()
 }
 
-/// Decodes the `input_audio` parts of an OpenAI chat request (NRT-8): `parts` are `(message index, base64 WAV)`
-/// from `flatten_chat_messages_with_media`. Returns `(ordinal, 16 kHz mono samples)` pairs, the form
-/// `NexusEngine::generate_chat_audio` takes. Audio on a system message is refused.
+/// Decodes the `input_audio` parts of an OpenAI chat request (NRT-8): `parts` are `(message index, base64 sound
+/// file)` from `flatten_chat_messages_with_media`. Despite the function's name a part may be WAV, FLAC, MP3, Ogg
+/// Vorbis or MP4/M4A AAC (`audio_decode::decode_any_to_mono_16k`). Returns `(ordinal, 16 kHz mono samples)` pairs,
+/// the form `NexusEngine::generate_chat_audio` takes. Audio on a system message is refused.
 ///
 /// # Security
-/// Base64 output is capped (`MAX_AUDIO_PART_BYTES`); the WAV goes through the bounded in-tree decoder (checked
-/// offsets, length cap); refusals are fixed strings (CWE-400, CWE-20, CWE-209).
+/// Base64 output is capped (`MAX_AUDIO_PART_BYTES`); the file goes through a bounded decoder (checked offsets,
+/// length cap); refusals are fixed strings (CWE-400, CWE-20, CWE-209).
 pub fn clips_from_base64_wav(
     messages: &[ChatMessageInput],
     parts: &[(usize, String)],
@@ -217,6 +251,27 @@ mod tests {
         }
     }
 
+    /// Every encoder that can be loaded has a name of its own, so an answer never names another model's encoder.
+    #[test]
+    fn every_supported_encoder_has_its_own_name() {
+        use nexus_ollama::arch::{SUPPORTED_AUDIO_PROJECTORS, SUPPORTED_VISION_PROJECTORS};
+        let mut names = vec![vision_encoder_name("other"), audio_encoder_name("other")];
+        names.extend(
+            SUPPORTED_VISION_PROJECTORS
+                .iter()
+                .map(|p| vision_encoder_name(p)),
+        );
+        names.extend(
+            SUPPORTED_AUDIO_PROJECTORS
+                .iter()
+                .map(|p| audio_encoder_name(p)),
+        );
+        let total = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), total, "{names:?}");
+    }
+
     #[test]
     fn ordinals_skip_system_messages() {
         let m = [msg("system"), msg("user"), msg("assistant"), msg("user")];
@@ -228,7 +283,7 @@ mod tests {
 
     #[test]
     fn hostile_pictures_are_refused_with_fixed_messages() {
-        // Not a data URL, wrong MIME, broken base64, not a picture, a JPEG (not supported yet).
+        // Not a data URL, wrong MIME, broken base64, not a picture, a JPEG that is cut off after its first bytes.
         for url in [
             "https://example.invalid/a.png",
             "data:text/plain;base64,aGVsbG8=",

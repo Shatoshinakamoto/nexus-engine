@@ -65,4 +65,4 @@ v = json.load(open(f"{w}/verify.json"))
 assert len(v) == 45 and all(x["ok"] and x["kind"] == "import" for x in v), v
 print(f"records 45 (all verify), {len(recs)} model/benchmark pairs, review queue 10, changed page refused")
 PY
-echo "NBS-22 vendor importer gate: PASS"
+echo "Vendor importer gate: PASS"

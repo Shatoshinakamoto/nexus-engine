@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 // ---------------------------------------------------------------- helpers
 
@@ -65,6 +65,40 @@ fn free_port() -> u16 {
         .local_addr()
         .unwrap()
         .port()
+}
+
+/// Starts a database server and waits until `ready` accepts it. Returns the server and its port.
+///
+/// `spawn` starts the server on the given port with its error output in `log`. A server that ends by itself is started
+/// again on another port, at most twice: the port was free a moment ago, but another test can have taken it. The time
+/// limit is long on purpose: beside the other tests of a CI run a start takes many times longer than on an idle machine
+/// (GitHub run 51941568130 gave up after 20 s). When it does not work, the end of the server's own log is in the
+/// message; the log is a file of this test and holds no password, because no user has been made yet.
+fn start_server(
+    name: &str,
+    log: &Path,
+    mut spawn: impl FnMut(u16, std::fs::File) -> Child,
+    ready: impl Fn(u16) -> bool,
+) -> (Child, u16) {
+    let end = Instant::now() + Duration::from_secs(120);
+    for _ in 0..3 {
+        let port = free_port();
+        let mut child = spawn(port, std::fs::File::create(log).unwrap());
+        while child.try_wait().unwrap().is_none() && Instant::now() < end {
+            if ready(port) {
+                return (child, port);
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    let text = String::from_utf8_lossy(&std::fs::read(log).unwrap_or_default()).into_owned();
+    let tail: Vec<&str> = text.lines().rev().take(15).collect();
+    panic!(
+        "{name} did not start. The end of its log, newest line first:\n{}",
+        tail.join("\n")
+    );
 }
 
 fn is_root() -> bool {
@@ -181,9 +215,8 @@ fn pg_start() -> PgServer {
     .status()
     .unwrap();
     assert!(st.success(), "initdb failed");
-    let port = free_port();
     let conf = format!(
-        "\nlisten_addresses='127.0.0.1'\nport={port}\nunix_socket_directories='{}'\nfsync=off\nmax_connections=30\n",
+        "\nlisten_addresses='127.0.0.1'\nunix_socket_directories='{}'\nfsync=off\nmax_connections=30\n",
         dir.p().display()
     );
     // The data dir belongs to the postgres user: append the config through that user.
@@ -202,28 +235,35 @@ fn pg_start() -> PgServer {
     use std::io::Write;
     p.stdin.take().unwrap().write_all(conf.as_bytes()).unwrap();
     assert!(p.wait().unwrap().success());
-    let child = as_postgres(&bindir.join("postgres"), &["-D", data.to_str().unwrap()])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    let srv = PgServer { dir, port, child };
-    for _ in 0..100 {
-        if postgres::Client::connect(&srv.admin_conn(), postgres::NoTls).is_ok() {
-            return srv;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    panic!("postgres did not start");
+    let (child, port) = start_server(
+        "postgres",
+        &dir.p().join("server.log"),
+        |port, log| {
+            as_postgres(
+                &bindir.join("postgres"),
+                &["-D", data.to_str().unwrap(), "-p", &port.to_string()],
+            )
+            .stdout(Stdio::null())
+            .stderr(log)
+            .spawn()
+            .unwrap()
+        },
+        |port| postgres::Client::connect(&pg_admin_conn(&dir, port), postgres::NoTls).is_ok(),
+    );
+    PgServer { dir, port, child }
+}
+
+/// Connection text for the server's administrator through its private socket folder.
+fn pg_admin_conn(dir: &Tmp, port: u16) -> String {
+    format!(
+        "host={} port={port} user=postgres dbname=postgres",
+        dir.p().display()
+    )
 }
 
 impl PgServer {
     fn admin_conn(&self) -> String {
-        format!(
-            "host={} port={} user=postgres dbname=postgres",
-            self.dir.p().display(),
-            self.port
-        )
+        pg_admin_conn(&self.dir, self.port)
     }
 }
 
@@ -299,20 +339,32 @@ fn my_start(var: &str) -> MyServer {
         .unwrap();
     assert!(st.success(), "mariadb-install-db failed");
     let sock = dir.p().join("my.sock").to_str().unwrap().to_string();
-    let port = free_port();
-    let child = Command::new(base.join("bin/mariadbd"))
-        .arg("--no-defaults")
-        .args(as_root)
-        .args(["--bind-address=127.0.0.1", "--skip-name-resolve"])
-        .arg(format!("--basedir={}", base.display()))
-        .arg(format!("--datadir={}", data.display()))
-        .arg(format!("--socket={sock}"))
-        .arg(format!("--port={port}"))
-        .arg(format!("--pid-file={}", dir.p().join("my.pid").display()))
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
+    let root = || {
+        mysql::OptsBuilder::new()
+            .user(Some("root"))
+            .socket(Some(sock.clone()))
+    };
+    let (child, port) = start_server(
+        "mariadb",
+        &dir.p().join("server.log"),
+        |port, log| {
+            Command::new(base.join("bin/mariadbd"))
+                .arg("--no-defaults")
+                .args(as_root)
+                .args(["--bind-address=127.0.0.1", "--skip-name-resolve"])
+                .arg(format!("--basedir={}", base.display()))
+                .arg(format!("--datadir={}", data.display()))
+                .arg(format!("--socket={sock}"))
+                .arg(format!("--port={port}"))
+                .arg(format!("--pid-file={}", dir.p().join("my.pid").display()))
+                .stdout(Stdio::null())
+                .stderr(log)
+                .spawn()
+                .unwrap()
+        },
+        |_| mysql::Conn::new(root()).is_ok(),
+    );
+    let mut c = mysql::Conn::new(root()).unwrap();
     let srv = MyServer {
         _dir: dir,
         sock,
@@ -321,33 +373,23 @@ fn my_start(var: &str) -> MyServer {
     };
     let pw = secret("my");
     std::env::set_var(var, &pw);
-    for _ in 0..200 {
-        let o = mysql::OptsBuilder::new()
-            .user(Some("root"))
-            .socket(Some(srv.sock.clone()));
-        if let Ok(mut c) = mysql::Conn::new(o) {
-            use mysql::prelude::Queryable;
-            c.query_drop("CREATE DATABASE shop").unwrap();
-            c.query_drop("CREATE TABLE shop.items(id INT PRIMARY KEY, name VARCHAR(20), qty INT, price DECIMAL(8,2))").unwrap();
-            c.query_drop("INSERT INTO shop.items VALUES (1,'bolt',100,0.25),(2,'nut',250,0.10),(3,'gear',7,12.50)").unwrap();
-            c.query_drop("CREATE SEQUENCE shop.s1").unwrap();
-            c.query_drop(format!(
-                "CREATE USER 'fed_ro'@'localhost' IDENTIFIED BY '{pw}'"
-            ))
+    use mysql::prelude::Queryable;
+    c.query_drop("CREATE DATABASE shop").unwrap();
+    c.query_drop("CREATE TABLE shop.items(id INT PRIMARY KEY, name VARCHAR(20), qty INT, price DECIMAL(8,2))").unwrap();
+    c.query_drop(
+        "INSERT INTO shop.items VALUES (1,'bolt',100,0.25),(2,'nut',250,0.10),(3,'gear',7,12.50)",
+    )
+    .unwrap();
+    c.query_drop("CREATE SEQUENCE shop.s1").unwrap();
+    for host in ["localhost", "127.0.0.1"] {
+        c.query_drop(format!(
+            "CREATE USER 'fed_ro'@'{host}' IDENTIFIED BY '{pw}'"
+        ))
+        .unwrap();
+        c.query_drop(format!("GRANT SELECT ON shop.items TO 'fed_ro'@'{host}'"))
             .unwrap();
-            c.query_drop(format!(
-                "CREATE USER 'fed_ro'@'127.0.0.1' IDENTIFIED BY '{pw}'"
-            ))
-            .unwrap();
-            c.query_drop("GRANT SELECT ON shop.items TO 'fed_ro'@'localhost'")
-                .unwrap();
-            c.query_drop("GRANT SELECT ON shop.items TO 'fed_ro'@'127.0.0.1'")
-                .unwrap();
-            return srv;
-        }
-        std::thread::sleep(Duration::from_millis(100));
     }
-    panic!("mariadb did not start");
+    srv
 }
 
 fn my_mount(s: &MyServer, var: &str, socket: bool) -> MyMount {

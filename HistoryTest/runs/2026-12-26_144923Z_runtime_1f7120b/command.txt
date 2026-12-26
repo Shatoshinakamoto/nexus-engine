@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --locked -p nexus-runtime --no-fail-fast --test desktop_routes --test desktop_tasks_server --test fuse_native --test lora_native --test native_backends --test passive_server --test runtime_integration

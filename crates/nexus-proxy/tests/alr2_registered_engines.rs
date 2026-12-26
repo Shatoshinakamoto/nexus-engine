@@ -177,6 +177,35 @@ async fn alr2_registered_engines_route_models_refuse_ssrf_and_isolate_failures()
     assert!(names.contains(&"custom-coder-7b"));
     assert!(names.contains(&"ollama-default"));
 
+    // 1b. /v1/models lists the same models, without the engine's address or token
+    let list_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/v1/models")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(list_res.status(), StatusCode::OK);
+    let list: Value = serde_json::from_slice(
+        &axum::body::to_bytes(list_res.into_body(), 1 << 20)
+            .await
+            .unwrap(),
+    )
+    .unwrap();
+    let ids: Vec<&str> = list["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|m| m["id"].as_str())
+        .collect();
+    assert_eq!(ids, ["custom-coder-7b", "broken-model", "ollama-default"]);
+    assert_eq!(list["data"][0]["owned_by"], "registered-engine");
+    assert!(!list.to_string().contains("tok-eng-1"));
+    assert!(!list.to_string().contains("127.0.0.1"));
+
     // 2. Registered model routes to local-vllm with bearer auth
     let chat_reg = app
         .clone()

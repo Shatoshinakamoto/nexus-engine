@@ -25,8 +25,13 @@ verify, unless the person turns on `NEXUS_REQUIRE_PQ=1`.
 Each ML-DSA-65 key sits next to the Ed25519 key it pairs with, and the Ed25519 key stays the publisher's name in
 every trust list (`trusted_bundle_keys`, `trusted_lesson_keys`, pack `--trust`, archive `trusted_keys`).
 
-Not yet covered (next part of `NTI-106`): swarm grants (`swarm_grants`) and node identities. They are short tokens
-sent on every connection, so the size of an ML-DSA-65 signature (3,309 bytes) needs its own design.
+Swarm grants have a version 2 as well, with their own field names (`pq_alg`, `pq_issuer_key`, `pq_sig`), and there the
+person can pin the issuer's ML-DSA-65 key: see [swarm-grants.md](swarm-grants.md). No gateway that signs version 2
+grants has been tested with NEXUS yet.
+
+Not covered: node identities. The code for a second node key (`HybridNodeIdentity` in
+`crates/nexus-swarm/src/identity.rs`) and for remembering a peer's ML-DSA-65 key (`observe_pq` in `tofu.rs`) exists
+and has unit tests, but nothing in the running program uses it. Peers identify themselves with Ed25519 only.
 
 ## 2. How it works
 
@@ -71,15 +76,15 @@ list, then the format's own content checks (scope, caps, Merkle root, consent re
 
 | Threat | Control | Standard |
 |---|---|---|
-| A future quantum computer forges Ed25519 | ML-DSA-65 must also verify; a forgery needs both schemes broken | NIST FIPS 204, SP 800-131A, CNSA 2.0 hybrid transition, CWE-347 |
+| A future quantum computer forges Ed25519 | ML-DSA-65 must also verify. This stops the forger **only where the publisher's ML-DSA-65 key is pinned** (swarm grants, `grants.pq_issuers`). The formats in the table above trust a publisher by the Ed25519 key alone, and the file brings its own ML-DSA-65 key, so there someone who can forge Ed25519 can sign with an ML-DSA-65 key of their own and is accepted (see section 6) | NIST FIPS 204, SP 800-131A, CWE-347, CWE-295 |
 | A flaw in the newer ML-DSA code | The Ed25519 signature must still verify (hybrid AND) | CWE-327 |
-| Pairing a victim's Ed25519 signature with an attacker's ML-DSA key | Both public keys are inside the signed message, so each signature vouches for the other key | CWE-347 |
+| Pairing a victim's existing Ed25519 signature with an attacker's ML-DSA key | Both public keys are inside the signed message, so each signature vouches for the other key | CWE-347 |
 | Downgrade by deleting the pq fields | The v2 Ed25519 signature is over the prefixed message, not the payload, so the stripped file is not a valid v1 file; a partial pq field set is malformed, never v1 | CWE-757 |
 | A freshly forged v1 file | `NEXUS_REQUIRE_PQ=1` refuses every v1 signature (`pq_required`); unknown values of the switch count as on | CWE-636, NIST SC-13 |
 | Replaying a signature in another format | The domain label is inside the signed message | CWE-347 |
 | Oversized or odd input reaching the libraries | Exact lengths and lowercase hex checked before decoding; strict `deny_unknown_fields` everywhere | CWE-20, CWE-400 |
-| Stolen or swapped private key | ML-DSA-65 key files are created owner-only (0600, or a protected owner-only DACL on Windows) before any key byte is written, never overwritten; a key others can read or replace is refused (`bad_key`), not re-locked | CWE-732, CWE-367, NIST SC-12 |
-| Error text leaking key material | Fixed codes only (`bad_bundle`, `bad_archive`, `bad_pack`, `pq_required`, `bad_key`) | CWE-209, CWE-532 |
+| Stolen or swapped private key | ML-DSA-65 key files are created owner-only (0600, or a protected owner-only DACL on Windows) before any key byte is written, never overwritten; a key that others can read or replace is refused and not re-locked: ML-DSA-65 keys with `bad_key`, the Ed25519 keys of catdb, sitelearn and embodb with `key_not_private` (since 2026-12-26 on Unix and on Windows) | CWE-732, CWE-367, NIST SC-12 |
+| Error text leaking key material | Fixed codes only (`bad_bundle`, `bad_archive`, `bad_pack`, `pq_required`, `bad_key`, `key_not_private`) | CWE-209, CWE-532 |
 | Unsigned archive passed off as signed | pq fields without an Ed25519 signature are refused; unsigned archives are refused whenever trusted keys are given (unchanged) | CWE-345 |
 
 A signature proves who published a file, not that its content is right: every format keeps its own content checks.
@@ -109,6 +114,10 @@ export NEXUS_REQUIRE_PQ=1
 `no`, `off` leave it off; any other value counts as on. With it on, a peer that still sends v1 files is ignored
 (`refused_by_local_policy` in the swarm logs), not struck: an old peer is not a hostile peer.
 
+`.nxu` updates have two signatures in a format of their own ([nxu-format](../files/nxu-format.md)). Until 2026-12-26
+they did not follow this switch. Now every check of such a file does: the `update` commands, the routes of the server,
+updates of the network and adapters that are loaded at a start.
+
 Program APIs: `lesson_bundle::verify_with`, `bundle::verify_with` (sitelearn), `pack::verify_head_with`,
 `archive::verify_and_attach_archive_with` and `catdb_snapshot_routes::verify_manifest_signatures` take an explicit
 `nexus_pq_sign::Policy`; the older names read the environment.
@@ -128,12 +137,18 @@ No new crate entered Cargo.lock: `nexus-pq-sign` is a workspace crate built from
 
 - **Old NEXUS builds cannot read v2 files.** Their envelopes refuse unknown fields, so a node older than 2026-12-13
   rejects bundles and packs from an upgraded node (`bad_bundle` / `bad_pack`). Upgrade both sides.
-- **Trust lists name the Ed25519 key only.** A list entry does not pin the publisher's ML-DSA-65 key yet. With
-  `NEXUS_REQUIRE_PQ` off, a v1 file forged with a broken Ed25519 key would still be accepted; turn the switch on
-  once every peer has upgraded. Pinning the ML-DSA key per trusted publisher is a follow-up.
+- **Trust lists name the Ed25519 key only.** A list entry (`trusted_bundle_keys`, `trusted_lesson_keys`, pack
+  `--trust`, archive `trusted_keys`) does not pin the publisher's ML-DSA-65 key. So these formats are not yet safe
+  against someone who can forge Ed25519: `NEXUS_REQUIRE_PQ=1` refuses v1 files, but a forger can still make a v2 file
+  with an ML-DSA-65 key of their own. Today the second signature protects against a flaw in one signature library and
+  against changed files, and it lets a pin be added later without a new format. Pinning the ML-DSA-65 key per trusted
+  publisher is not built for these formats.
 - **Size.** Each signed file grows by about 10.5 KB (two hex fields). Bundles and packs are capped by their payload,
   so this never pushes a file over its cap.
-- **Swarm grants and node identities** are still Ed25519 only (second part of `NTI-106`).
+- **Swarm grants** need a pinned ML-DSA-65 key as soon as post-quantum signatures are required. With
+  `NEXUS_REQUIRE_PQ=1` or `grants.require_pq` on and no pinned key, every grant is refused
+  (`grant-pq-required` for v1, `grant-pq-issuer-not-pinned` for v2).
+- **Node identities** are Ed25519 only: the ML-DSA-65 code for them is not in use (see section 1).
 - **Windows** key files use the same `winacl.rs` code that passed `NTI-PC-91b`, moved without changes; the cloud
   has no Windows target this time, so the build and the new key files are checked on the PC (`NTI-PC-106`).
 - **ML-DSA signatures are randomized** (FIPS 204 hedged mode), so signing the same payload twice gives two different
@@ -146,6 +161,8 @@ No new crate entered Cargo.lock: `nexus-pq-sign` is a workspace crate built from
 |---|---|---|
 | `pq_required` | `NEXUS_REQUIRE_PQ` is on and the file is v1 | Ask the publisher to export again with an upgraded NEXUS, or turn the switch off for this import |
 | `bad_key` on export | `*-mldsa65.pk8` is damaged, owned by another account, or readable by others | Check its owner and mode (`chmod 600`); a damaged key is never replaced automatically: move it away only if you accept a new publisher identity |
+| `key_not_private` | Another account can read or change the Ed25519 key (`lessons-signing.key`, `sitelearn-signing.key`, `embodb-signing.key`), or owns it | Treat it as copied: move it away, a new one is made at the next export, and tell the nodes that trust you the new key. Only if you are sure that nobody used the access, lock it: Unix `chmod 600 KEY`, Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"` |
+| `pq_required` for an update file (`.nxu`) of your own | It was written before 2026-12-26 by a job of the runtime server or the desktop, or with `--classical` | Sign the adapter again with [`nexus-runtime update sign`](../commands/update.md#update-sign), or train or combine again. For an update of somebody else ask its publisher |
 | `bad_bundle` / `bad_pack` from an old node | Old builds refuse the new envelope fields | Upgrade the receiving node |
 | `bad_archive` after editing an archive header | Any change to the envelope breaks one of the signatures | Seal the archive again |
 

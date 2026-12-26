@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec6d4207ff49221c18a91dc07cfbc1acb608dd1ce7990801bbdb19523f304da7",
+   "size": 1872
+  },
+  "command.txt": {
+   "sha256": "61f898bfb06452b94c02d8f2a0caa9b9ee39b8ecfd6d2e3667a8ebf6937b7a58",
+   "size": 36
+  },
+  "environment.md": {
+   "sha256": "ba163358bd3031bc0fb8aaf37ad05dbf3c4c58ce48f77e8dcce0b692bdc33804",
+   "size": 127
+  },
+  "results/summary.txt": {
+   "sha256": "8590295654004c8db5381e7b7bc3cc3727f6011e1f6b79e3aecb51b86812365d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7773d868db527dc9a869f416dbecb99ecc57effe3a1049399b445e7383d493ad",
+  "run_id": "2026-12-26_142417Z_runtime_e692ed2"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T14:48:09Z",
+  "commit": "fcc344719a384633c68b3558120b80908aaf37a6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T13:40:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_134000Z_distil_fcc3447",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 74,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTS-PC-1: nexus-distil on the owner's Windows PC",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

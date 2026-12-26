@@ -10,6 +10,7 @@
 // =============================================================================
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use futures_util::StreamExt;
@@ -34,7 +35,7 @@ use crate::routes::*;
 use crate::verifier::Verifier;
 use crate::{ProxyConfig, ProxyError};
 
-/// Bounded per-session SHA-256 registry of previously deduplicated multimodal images (`CWE-400`).
+/// Bounded per-session SHA-256 registry of the images that the airlock has stored already (`CWE-400`).
 pub type VisionSessionCache = Arc<RwLock<HashMap<String, VecDeque<String>>>>;
 
 /// Authenticated connection to the separately hosted MCP Gateway.
@@ -190,8 +191,13 @@ fn load_mcp_gateway_config(
     }
 }
 
+/// Checks the address of Ollama or of the runtime: HTTP(S) without credentials, query or fragment, on this computer
+/// unless the operator allows more (`remote`, from `NEXUS_ALLOW_REMOTE_OLLAMA`).
+///
+/// SECURITY: the same rule as for registered engines, so that one switch has one meaning (CWE-918, CWE-319).
 fn validate_upstream_ollama_url(
     raw_url: &str,
+    remote: crate::engine_registry::RemoteUpstreams,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let parsed = reqwest::Url::parse(raw_url)?;
     if !["http", "https"].contains(&parsed.scheme())
@@ -204,29 +210,31 @@ fn validate_upstream_ollama_url(
             "Upstream ollama_url must be HTTP(S) without credentials, query, or fragment".into(),
         );
     }
-    let allow_remote = std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA")
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-        .unwrap_or(false);
-    if !allow_remote {
-        let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
-        let is_loopback = matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1" | "[::1]");
-        if !is_loopback {
-            return Err("Upstream ollama_url must target loopback (set NEXUS_ALLOW_REMOTE_OLLAMA=1 for remote HTTPS hosts)".into());
-        }
-    }
-    Ok(())
+    remote
+        .check(&parsed)
+        .map_err(|why| format!("Upstream ollama_url {why}").into())
+}
+
+/// Seconds from `NEXUS_UPSTREAM_TIMEOUT_SECS`: a bare number is seconds, `5min` is read with its unit (OMS-E4).
+///
+/// # Errors
+/// Not a time, or outside 1..=3600 s. SECURITY: a size or a rate is refused, never taken as seconds (CWE-1284).
+fn upstream_timeout(v: &str) -> Result<u64, String> {
+    nexus_sheet::quantity::whole(v, "s", "s", 1, 3600)
+        .map_err(|e| format!("NEXUS_UPSTREAM_TIMEOUT_SECS: {e}"))
 }
 
 impl AppState {
     /// Creates a new [`AppState`] from configuration.
     pub fn new(config: ProxyConfig) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        let remote = crate::engine_registry::RemoteUpstreams::from_env();
         if !config.mock_ollama {
-            validate_upstream_ollama_url(&config.ollama_url)?;
+            validate_upstream_ollama_url(&config.ollama_url, remote)?;
         }
         // SECURITY: the optional runtime upstream gets the same checks as the Ollama one (HTTP(S), no
         // credentials/query/fragment, loopback by default) so it cannot become an SSRF target (CWE-918, NIST SC-7).
         if let Some(rt) = &config.runtime_url {
-            validate_upstream_ollama_url(rt).map_err(|e| format!("runtime_url: {e}"))?;
+            validate_upstream_ollama_url(rt, remote).map_err(|e| format!("runtime_url: {e}"))?;
         }
         let store = Arc::new(NexusStore::open(&config.db_path)?);
         let airlock = Arc::new(Airlock::with_threshold(config.airlock_threshold));
@@ -238,18 +246,16 @@ impl AppState {
         // an operator running a slow CPU runtime may raise it with NEXUS_UPSTREAM_TIMEOUT_SECS (1..=3600).
         // A bad value stops the start instead of silently using the default (fail closed, CWE-20).
         let upstream_timeout_secs = match std::env::var("NEXUS_UPSTREAM_TIMEOUT_SECS") {
-            Ok(v) => match v.trim().parse::<u64>() {
-                Ok(n) if (1..=3600).contains(&n) => n,
-                _ => {
-                    return Err(
-                        "NEXUS_UPSTREAM_TIMEOUT_SECS must be a whole number from 1 to 3600".into(),
-                    )
-                }
-            },
+            Ok(v) => upstream_timeout(&v)?,
             Err(_) => 30,
         };
         let http_client = nexus_tls::RoutedClient::new(|b| {
-            b.timeout(std::time::Duration::from_secs(upstream_timeout_secs))
+            // SECURITY: a redirect is never followed; the caller gets an error that names the status (502 for a chat).
+            // The address was checked above; a server at an allowed https address must not be able to send a chat on
+            // to plain http or to a third computer (CWE-601, CWE-319). None of the servers that NEXUS supports
+            // answers its API with a redirect.
+            b.redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(upstream_timeout_secs))
         })?;
         let mcp_gateway = load_mcp_gateway_config()?;
 
@@ -341,37 +347,10 @@ async fn not_found_handler() -> impl IntoResponse {
     )
 }
 
-/// Checks whether an HTTP `Origin` header belongs to a safe local UI origin (`NIST SC-7`).
+/// Checks whether an HTTP `Origin` header belongs to a safe local UI origin (`NIST SC-7`). One rule for all local
+/// services: [`nexus_p2p_profile::local_gate::is_local_origin`].
 pub fn is_allowed_localhost_origin(origin: &str) -> bool {
-    if matches!(
-        origin,
-        "tauri://localhost"
-            | "http://tauri.localhost"
-            | "https://tauri.localhost"
-            | "http://localhost"
-            | "https://localhost"
-            | "http://127.0.0.1"
-            | "https://127.0.0.1"
-            | "http://[::1]"
-            | "https://[::1]"
-    ) {
-        return true;
-    }
-    for prefix in [
-        "http://localhost:",
-        "https://localhost:",
-        "http://127.0.0.1:",
-        "https://127.0.0.1:",
-        "http://[::1]:",
-        "https://[::1]:",
-    ] {
-        if let Some(port_str) = origin.strip_prefix(prefix) {
-            if !port_str.is_empty() && port_str.bytes().all(|b| b.is_ascii_digit()) {
-                return port_str.parse::<u16>().is_ok_and(|p| p > 0);
-            }
-        }
-    }
-    false
+    nexus_p2p_profile::local_gate::is_local_origin(origin, &[])
 }
 
 fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&HeaderValue>) {
@@ -734,8 +713,9 @@ pub fn build_router(state: AppState) -> Router {
         .merge(xiv_api_shape_routes(Arc::clone(&api_shape)))
         .fallback(not_found_handler)
         .with_state(state)
-        // Opt-in 9router port (crates/nexus-router9) under /r9, only when NEXUS_ROUTER9=1 (owner rule: unstable code
-        // stays opt-in). It keeps its own state and config file; the gates and CORS layers below apply to it too.
+        // Opt-in 9router port (crates/nexus-router9) under /r9, only with --router9 or NEXUS_ROUTER9=1 (owner rule:
+        // unstable code stays opt-in). It keeps its own state and config file; the gates and CORS layers below apply
+        // to it too.
         .nest_service("/r9", router9_service())
         // Opt-in SQLite-NX fourth-mode database (Domain VII, CAP-539/540) under /v1/nexus/db, only when
         // NEXUS_SQLITE_NX=1; it has its own management gate (Origin + token) and body cap.
@@ -763,11 +743,22 @@ pub fn build_router(state: AppState) -> Router {
         // SECURITY: the db routes keep their management gate OUTSIDE the quality layer too, so a dry run or a replayed
         // idempotent answer is never served to a caller without the token (CWE-306); the inner gate still runs.
         .layer(middleware::from_fn(db_outer_guard))
+        // SECURITY: with NEXUS_MANAGEMENT_TOKEN set every route needs it, but for a short list of model calls and of
+        // routes with a secret of their own (request_gate.rs). Outside the quality layer for the same reason as above.
+        .layer(middleware::from_fn(
+            crate::request_gate::management_token_gate,
+        ))
         // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
         .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
         // Column 23: OpenAI / Ollama / MCP client headers and error shapes (outermost: maps `x-api-key` to the bearer form).
-        .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware));
+        .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware))
+        // SECURITY: outermost: no request of a web page gets further than this (DNS rebinding CWE-350, cross-site
+        // requests CWE-352), whatever route it names (request_gate.rs).
+        .layer(middleware::from_fn_with_state(
+            crate::request_gate::local_gate(),
+            nexus_p2p_profile::local_gate::local_request_gate,
+        ));
     // Column 13: the WebSocket multiplexer dispatches each frame through this same router.
     api_shape.set_router(app.clone());
     app
@@ -884,7 +875,17 @@ fn xiv_api_shape_routes(shape: Arc<crate::xiv_api_shape::ApiShapeState>) -> Rout
         .with_state(shape)
 }
 
-/// The nested 9router service: the real router when `NEXUS_ROUTER9=1`, else a 404 explaining how to turn it on.
+/// `--router9` was given at the start.
+static ROUTER9_FLAG: AtomicBool = AtomicBool::new(false);
+
+/// Turns the 9router endpoint on for this process, as `NEXUS_ROUTER9=1` does. Call it before [`build_router`].
+/// NEXUS Desktop starts the proxy without any `NEXUS_` variable of its own environment, so it uses the option.
+pub fn turn_on_router9() {
+    ROUTER9_FLAG.store(true, Ordering::Relaxed);
+}
+
+/// The nested 9router service: the real router with `--router9` or `NEXUS_ROUTER9=1`, else a 404 that says how to turn
+/// it on.
 /// SECURITY: off by default (deny by default, NIST CM-7 least functionality); a bad config file keeps it off
 /// with the reason in the 404 body instead of starting with half a config (fail closed).
 fn router9_service() -> Router {
@@ -899,9 +900,8 @@ fn router9_service() -> Router {
             }
         })
     };
-    if std::env::var("NEXUS_ROUTER9")
-        .map(|v| v == "1")
-        .unwrap_or(false)
+    if ROUTER9_FLAG.load(Ordering::Relaxed)
+        || std::env::var("NEXUS_ROUTER9").is_ok_and(|v| v == "1")
     {
         let path = nexus_router9::default_config_path();
         match nexus_router9::load_config(&path) {
@@ -909,7 +909,7 @@ fn router9_service() -> Router {
             Err(e) => off(format!("9router config not loaded: {e}")),
         }
     } else {
-        off("9router endpoint is off; start the proxy with NEXUS_ROUTER9=1".into())
+        off("9router endpoint is off; start the proxy with --router9 or NEXUS_ROUTER9=1".into())
     }
 }
 
@@ -1458,4 +1458,19 @@ fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
         None,
         done,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::upstream_timeout;
+
+    #[test]
+    fn upstream_timeout_reads_units_and_refuses_other_kinds() {
+        assert_eq!(upstream_timeout("30"), Ok(30));
+        assert_eq!(upstream_timeout("5min"), Ok(300));
+        for bad in ["0", "2h", "5GiB", "5tok/s", "-1", ""] {
+            let e = upstream_timeout(bad).unwrap_err();
+            assert!(e.starts_with("NEXUS_UPSTREAM_TIMEOUT_SECS: "), "{bad}: {e}");
+        }
+    }
 }

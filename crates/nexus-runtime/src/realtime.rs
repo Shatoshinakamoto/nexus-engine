@@ -1,7 +1,7 @@
 //! `UNX-RUN-11`: the realtime voice transport - interruptible two-way
 //! speech.
 //!
-//! What lands here is the **event contract** (the realtime session's
+//! What this file holds is the **event contract** (the realtime session's
 //! event vocabulary: the input audio buffer with server voice-activity
 //! detection, the response stream with its barge-in cancel - the same
 //! shapes the public realtime references record and the RTVI client
@@ -10,10 +10,14 @@
 //! buffered playback within the 50 ms budget), the **delay recorder**
 //! (first-audio latency and round-trip measured from the session's own
 //! timestamps - the acceptance's "delay measured") and the **honest
-//! channel refusal**: a channel needs a loaded speech backend
-//! (`UNX-D6`); until one answers, the transport refuses - never a fake
-//! conversation. The socket transport itself lands with the worker
-//! (`UNX-RUN-06`'s speech stages); everything around it is proven here.
+//! channel refusal**: a channel needs a speech backend (`UNX-D6`), which
+//! means a Whisper folder and a native voice in the models folder;
+//! without them the transport refuses - never a fake conversation.
+//!
+//! The socket itself is `realtime_ws.rs` (since 2026-12-08). It takes the
+//! limits, the delay record and the refusal from here and runs its own
+//! loop; [`RealtimeSession`] stays the pure model of the turn and barge-in
+//! rules, which the tests below check without a socket.
 //!
 //! Gates (`CWE-400`): bounded audio chunks per event, bounded session
 //! concurrency, every refusal named.
@@ -39,7 +43,8 @@ pub const MAX_AUDIO_CHUNK_BYTES: usize = 64 * 1024;
 pub const MAX_CHANNELS: usize = 8;
 
 /// The declared event vocabulary (`UNX-RUN-11`), in the session's
-/// lifecycle order.
+/// lifecycle order. The events a client may send on the socket are
+/// `realtime_ws::CLIENT_EVENTS`.
 pub const EVENTS: &[&str] = &[
     "session.update",
     "input_audio_buffer.append",
@@ -294,16 +299,16 @@ impl RealtimeSession {
     }
 }
 
-/// The fixed honest refusal for a realtime channel until a speech
-/// backend serves it (`UNX-D6`).
+/// The fixed honest refusal for a realtime channel when no speech
+/// backend is installed (`UNX-D6`).
 pub fn channel_refusal() -> &'static str {
-    "the realtime channel needs a loaded speech backend (UNX-D6); the event contract, the barge-in semantics and the delay measurement are real"
+    "the realtime channel needs a loaded speech backend; no audio was handled"
 }
 
 /// The contract served on `GET /v1/nexus/realtime/contract`.
 pub fn contract_json() -> serde_json::Value {
     json!({
-        "role": "the realtime voice transport (UNX-RUN-11): interruptible two-way speech",
+        "role": "the realtime voice transport: interruptible two-way speech",
         "events": EVENTS,
         "vad": {
             "type": "server_vad",
@@ -320,12 +325,18 @@ pub fn contract_json() -> serde_json::Value {
         "delays": {
             "first_audio_latency_ms": "speech_stopped to the first response.audio.delta",
             "roundtrip_ms": "speech_started (barge-in) to the next audio out",
-            "measured": "by the session's own timestamps; the records ride the channel state",
+            "measured": "by the session's own timestamps; the socket reports them in response.done and in the answer to nexus.delays.get",
+        },
+        "socket": {
+            "path": crate::realtime_ws::WS_PATH,
+            "client_events": crate::realtime_ws::CLIENT_EVENTS,
+            "input_audio": { "format": "pcm16", "sample_rate": crate::realtime_ws::INPUT_SAMPLE_RATE, "channels": 1 },
+            "cancelled_answer": "ends with response.done and status cancelled; no audio of that answer follows",
         },
         "states": ["idle", "listening", "speaking", "closed"],
         "bounds": { "max_audio_chunk_bytes": MAX_AUDIO_CHUNK_BYTES, "max_channels": MAX_CHANNELS },
-        "honest_boundary": "the socket transport and the audio path wait on a loaded speech backend (UNX-D6, the UNX-RUN-06 speech stages); until one answers the channel refuses - never a fake conversation",
-        "done_when": "interruptible two-way speech: the state machine, the barge-in semantics and the delay measurement are proven; the audio path passes when a backend runs",
+        "honest_boundary": "the channel needs a loaded speech backend: a Whisper folder and a native voice (VITS or Parler) in the models folder. With both, the socket carries speech both ways; without them the channel refuses - never a fake conversation",
+        "done_when": "interruptible two-way speech runs over the socket, with the barge-in rule above and measured delays",
     })
 }
 
@@ -414,7 +425,10 @@ mod tests {
         assert!(contract["honest_boundary"]
             .as_str()
             .unwrap()
-            .contains("UNX-D6"));
+            .contains("loaded speech backend"));
         assert_eq!(contract["events"].as_array().unwrap().len(), EVENTS.len());
+        // The socket exists: the contract names its path and must not say that it is still to come.
+        assert_eq!(contract["socket"]["path"], crate::realtime_ws::WS_PATH);
+        assert!(!contract.to_string().contains("wait on"), "{contract}");
     }
 }

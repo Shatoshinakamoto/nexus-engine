@@ -32,7 +32,7 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "workspace.attach" => 3 * KIB + KIB,
         // A file path and up to 1 MiB of new text; JSON escaping can grow ordinary text a little, and a text that
         // needs more than the margin is refused as too large rather than cut (CWE-400).
-        "workspace.diff" | "workspace.apply" => 2 * MIB + 8 * KIB,
+        "workspace.diff" | "workspace.apply" | "sheets.calc" => 2 * MIB + 8 * KIB,
         // Develop board actions: one note body of at most 64 Ki characters (three bytes each once encoded) plus
         // the envelope (crate::develop::MAX_BODY).
         "develop.act" => 3 * 64 * KIB + 4 * KIB,
@@ -58,6 +58,11 @@ pub fn method_payload_bytes(method: &str) -> usize {
         _ => DEFAULT_PAYLOAD_BYTES,
     }
 }
+
+/// Request body of the one runtime action that sends a whole document (`sweepRun`). Every other proxy.call and
+/// runtime.call action keeps [`MAX_BODY_BYTES`].
+/// SECURITY: one fixed bound, together with its envelope no larger than any bridge call may be (CWE-400, CWE-770).
+pub const MAX_SWEEP_BODY_BYTES: usize = MAX_IPC_PAYLOAD_BYTES - KIB;
 
 /// Methods with their own payload cap (for the parity test).
 pub const METHODS_WITH_OWN_CAP: [&str; 10] = [

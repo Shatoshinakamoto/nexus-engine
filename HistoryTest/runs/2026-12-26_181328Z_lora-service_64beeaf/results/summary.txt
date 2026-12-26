@@ -1,0 +1,11 @@
+id: 2026-12-26_181328Z_lora-service_64beeaf
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1881
+failed: 0
+skipped: 13
+count_unit: tests
+exit_code: 0
+duration_s: 594.3
+commit: 64beeaf8327383be8421892536a6d1c4bfdcdc51
+machine: cloud

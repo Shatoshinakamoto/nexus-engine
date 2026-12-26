@@ -558,6 +558,7 @@ mod tests {
         assert!(v.contains(&"--json".to_string()));
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[test]
     fn a_fake_runtime_makes_a_draft_end_to_end_and_a_slow_one_is_stopped() {

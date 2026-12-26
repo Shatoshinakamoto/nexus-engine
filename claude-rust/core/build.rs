@@ -1,4 +1,6 @@
-// Emits NEXUS_BUILD_ID (12-char git short SHA) for AppOptions::version and CLI --version (NED-01).
+// Emits NEXUS_BUILD_ID (the first 12 characters of the Git commit) for `claude_rust_core::BUILD_ID`. The app shows it
+// behind its version (Help, support bundle), and `nexus --version` and `nexus-develop --version` print it (NED-01).
+// It names the last commit only: changes that were not committed are not visible in it.
 fn main() {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
     let repo_root = std::path::Path::new(&manifest_dir).join("../..");

@@ -126,7 +126,7 @@ No new dependencies. The layer uses crates the runtime already depends on: `axum
 |---|---|
 | 404 `not_enabled` | Start the runtime with `NEXUS_LMSTUDIO_API=1`. |
 | 401 on load/unload/download | The runtime has a management token: send `Authorization: Bearer <token>` (same header LM Studio uses). |
-| 403 `cross_origin_refused` / `foreign_host_refused` | A browser page or a non-local host name called a management route; call from a local tool instead. |
+| 403 `cross_origin_refused` / `foreign_host_refused` | The call used a host name that is not this computer, or a page of another origin sent more than a plain read. The runtime checks this on every route ([local request gate](local-request-gate.md)). Call from a program on this computer and use `localhost` or `127.0.0.1`. |
 | 400 `unknown field ...` | The request has a key this layer does not accept; remove it (see the chat key list in §1). |
 | 400 on `integrations` | MCP servers and plugins are not taken from clients; use NEXUS's MCP tools. |
 | 404 on `previous_response_id` | The chat expired (1 h), was evicted, the runtime restarted, or it was sent with `store: false`. |

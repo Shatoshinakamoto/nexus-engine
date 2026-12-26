@@ -16,10 +16,6 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-/// Llama and Qwen licences whose naming clause the shared table does not carry yet (row DST-13 fixes the table and
-/// its mirrors; until then the flag is added here).
-const MISSING_NAMING: &[&str] = &["llama3.3", "llama4"];
-
 /// How far the trained student may go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -78,14 +74,27 @@ impl<'a> Side<'a> {
 }
 
 fn flags(licence: &str) -> Option<BTreeSet<String>> {
-    let mut f: BTreeSet<String> = nexus_share::licence::flags(licence)?.into_iter().collect();
-    let id = licence.trim().to_ascii_lowercase();
-    if MISSING_NAMING.iter().any(|m| {
-        id == *m || id == format!("licenseref-{}-community", m.replacen("llama", "llama-", 1))
-    }) {
-        f.insert("output-naming".into());
-    }
+    let f: BTreeSet<String> = nexus_share::licence::flags(licence)?.into_iter().collect();
     (!f.contains("unknown")).then_some(f)
+}
+
+/// Whether a LoRA adapter for a model with this licence may be trained for somebody else. `paid`: the requester pays.
+///
+/// # Errors
+/// `licence_unknown`, `licence_forbids_service`, `licence_non_commercial`.
+///
+/// # Security
+/// An unknown licence is a no (CWE-636). The answer is about the base model only; the rights to the data are the
+/// requester's to have.
+pub fn may_serve(licence: &str, paid: bool) -> Result<(), &'static str> {
+    let f = flags(licence).ok_or("licence_unknown")?;
+    if f.contains("no-host") {
+        return Err("licence_forbids_service");
+    }
+    if paid && f.contains("non-commercial") {
+        return Err("licence_non_commercial");
+    }
+    Ok(())
 }
 
 /// Decides for `teacher` training `student`. `operator_ok` is the operator's explicit yes to share a student that
@@ -162,6 +171,36 @@ pub fn decide(teacher: Side<'_>, student: Side<'_>, operator_ok: bool) -> Decisi
         reason: limit.unwrap_or("ok"),
         duties: duties.into_iter().collect(),
     }
+}
+
+/// What the licence of a base model asks of a LoRA adapter that was trained on it without a teacher, when its owner
+/// publishes the adapter under that same licence.
+///
+/// # Security
+/// An unknown licence is a no (CWE-636), and so is one that forbids offering the model to others.
+pub fn own_adapter(base: &str) -> Decision {
+    let side = Side::weights(base);
+    let mut d = decide(side, side, true);
+    // SECURITY: looked up on its own, because `decide` names only the first limit and "non-commercial" would hide this
+    // one (CWE-636).
+    let no_host = flags(base).is_some_and(|f| f.contains("no-host"));
+    match d.reason {
+        "teacher_licence_unknown" => d.reason = "base_licence_unknown",
+        _ if no_host => {
+            d.scope = Scope::LocalOnly;
+            d.reason = "no_host";
+        }
+        // These two limits guard one model's terms against another's. Here both are the same licence, which the
+        // adapter keeps; the duties still say so.
+        "non_commercial" | "teacher_same_licence" => {
+            d.scope = Scope::Shareable;
+            d.reason = "ok";
+        }
+        _ => {}
+    }
+    // There is no teacher; the base's own restrictions are in `CarryUseRestrictions`.
+    d.duties.retain(|x| *x != Duty::PassTeacherTermsOn);
+    d
 }
 
 /// Whether a student with these duties may be published under `name`.

@@ -74,7 +74,7 @@ Optional, in `swarm.json`: `"bench_known_keys": ["<64 hex>", ...]` for signers y
 ```bash
 nexus-bench queue sign-job job.json --key-dir keys --out job.signed.json
 curl -sS -H "Authorization: Bearer $NEXUS_API_KEY" --data-binary @job.signed.json \
-  http://127.0.0.1:11434/v1/nexus/swarm/bench/records
+  http://127.0.0.1:11436/v1/nexus/swarm/bench/records
 ```
 
 ## 5. Dependencies

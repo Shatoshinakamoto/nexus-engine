@@ -49,10 +49,11 @@ docker compose exec ollama ollama pull llama3.2
 
 Prerequisites: **Rust through [rustup](https://rustup.rs)** (rustup installs the release pinned in
 `rust-toolchain.toml` on the first `cargo` call; the workspace needs Rust 1.95 or newer),
-**Node.js 22.5+** (native `node:sqlite`), **Python 3.10+** (tests and Track 2).
+**Node.js 22.13+** (in the 23 line 23.4+; from these versions on `node:sqlite` works without a flag),
+**Python 3.10+** (tests and Track 2).
 
 The build also needs the [nexus-database](https://github.com/Shatoshinakamoto/nexus-database) repository in the
-folder beside `nexus-engine`, because one crate uses it by path; without it `cargo` stops with
+folder beside `nexus-engine`, because two crates use it by path; without it `cargo` stops with
 "failed to load manifest for dependency `nxdb`".
 
 ```bash
@@ -78,7 +79,7 @@ make desktop                       # builds claude-ui, then runs the app from cl
 make desktop-test                  # claude-ui and claude-rust script tests (same as npm run desktop:test)
 ```
 
-The proxy listens on `http://127.0.0.1:11435` (25 routes) and the native `.nexus`/`.nxm`
+The proxy listens on `http://127.0.0.1:11435` and the native `.nexus`/`.nxm`
 runtime on `http://127.0.0.1:11436` (Fourth Mode + Configurable Domain Safeguards).
 NEXUS Desktop runs as a desktop window, as the current user, and binds its services to `127.0.0.1` only.
 Build, test and start options are in [docs/commands/claude-rust.md](docs/commands/claude-rust.md), and the
@@ -88,6 +89,20 @@ The old NexusEngineLLM Studio web server (`:11438`) is deprecated. It now lives 
 and still starts with
 `node deprecated/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models`
 after `npm run build`. See [deprecated/README.md](deprecated/README.md).
+
+### Option C: ready-made programs (pre-release)
+
+The [releases page](https://github.com/Shatoshinakamoto/nexus-engine/releases) has one archive each for Windows (x64),
+Linux (x64) and macOS (Apple silicon) with the programs `nexus-proxy`, `nexus-runtime`, `nexus-ollama`, `nexus-ir` and
+`nexus-ternary`. It has no installer for NEXUS Desktop.
+
+On Windows these programs need the Microsoft Visual C++ runtime, and the archive does not contain it. If Windows says
+that `VCRUNTIME140.dll` was not found, install the Visual C++ Redistributable for x64 from
+[Microsoft's download page](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist). A NEXUS Desktop
+installer that you build yourself does not bring it either: the window program has it built in, but the services beside
+it, such as `nexus-proxy` and `nexus-runtime`, need it.
+
+### Proxy routes
 
 Proxy routes include:
 
@@ -106,7 +121,7 @@ Proxy routes include:
 ### Current integration boundary & Desktop / Fourth Mode surfaces
 
 - **MCP Gateway & Rust bridge (`docs/MCP-GATEWAY.md`)**: Loopback Node Gateway service (`packages/mcp-gateway`) with startup ToolCard sync, operator-owned risk policy (`NEXUS_MCP_TOOL_POLICIES`), fail-closed `NEXUS_ALLOW_WRITE_TOOLS` / `NEXUS_ALLOW_DESTRUCTIVE_TOOLS`, and local `#/` JSON Schema validation compiled and verified end-to-end (`11/11` `run_gateway_proxy_integration.mjs`, `96/96` Tier 5 Gateway tests).
-- **Fourth Mode, Autonomous Governor & P2P Audit Sweep (`nexus-runtime :11436`)**: Native `.nexus` v1 / `.nxm` v2 runtime featuring elastic `M x #B` execution, live model growth past `600B`, distributed `5.00T` swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, **Autonomous 1B-Token Resource Governor & Policy Pool** (`/v1/nexus/governor/*`), **Multi-User P2P Full Audit Sweep Connector** (`/v1/nexus/distributed/sweep/*`, `/v1/nexus/format/verify`), and **Configurable Domain Safeguards** (`/v1/nexus/safeguards*` with 12 toggleable contexts, plain-English summaries, `Authorized Pentest Lab` / `Strict Airgap` presets, `nxguard_<sha256>` receipts, and an immutable sandbox core).
+- **Fourth Mode, Autonomous Governor & P2P Audit Sweep (`nexus-runtime :11436`)**: Native `.nexus` v1 / `.nxm` v2 runtime featuring elastic `M x #B` execution, live model growth past `600B`, distributed `5.00T` swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, **Autonomous 1B-Token Resource Governor & Policy Pool** (`/v1/nexus/governor/*`), **Multi-User P2P Full Audit Sweep Connector** (`/v1/nexus/distributed/sweep/*`, `/v1/nexus/format/verify`), and **Configurable Safeguards** (`/v1/nexus/safeguards*`: 12 switches the runtime acts on, such as Strict Offline Mode and the drive safeguards, 11 rules that it only records for programs that ask, 4 profiles and `nxguard_` receipts).
 - **NEXUS Desktop (default desktop app)**: `claude-ui/` holds the React interface and `claude-rust/` holds the
   Tauri 2 app, its Rust core, the installers and the signing. The installers are built by
   `.github/workflows/claude-desktop.yml`, and the `desktop` job in `.github/workflows/ci.yml` tests the app on every
@@ -219,7 +234,7 @@ its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
 | [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) | Continue.dev, Open WebUI, curl, Python |
 | [docs/user-guide/deployment-and-security.md](docs/user-guide/deployment-and-security.md) | Safe local Docker setup, real Ollama mode, data persistence, backups, and network security |
 | [docs/track2/README.md](docs/track2/README.md) | Track 2 pipeline overview |
-| [docs/track2/fourth-mode-safeguards-architecture.md](docs/track2/fourth-mode-safeguards-architecture.md) | Configurable Domain Safeguards & Fourth Mode control plane |
+| [docs/track2/fourth-mode-safeguards-architecture.md](docs/track2/fourth-mode-safeguards-architecture.md) | Runtime safeguards: which switches the runtime acts on, which rules are recorded only, Strict Offline Mode |
 | [docs/track2/unified-nxm-format-consolidation-plan.md](docs/track2/unified-nxm-format-consolidation-plan.md) | Unified `.nxm` / `.nexus` consolidation & format verifier plan |
 | [docs/architecture/p2p-ai-porting-and-orchestration-plan.md](docs/architecture/p2p-ai-porting-and-orchestration-plan.md) | `P2P-AI` porting & multi-user Full Audit Sweep orchestration architecture |
 | [docs/features/claude-desktop.md](docs/features/claude-desktop.md) | NEXUS Desktop, the default desktop app (`claude-ui` + `claude-rust`) |

@@ -1,7 +1,9 @@
 // =============================================================================
 // File: crates/nexus-airlock/src/execution_boundary.rs
+// Status: library with tests. No NEXUS program uses it yet; the programs that run commands have their own
+//         sandbox code (for the desktop: claude-rust/core/src/cli_worker.rs and code_runner.rs).
 // Purpose: Backend-neutral execution boundary validator and Bubblewrap argv builder
-//          (SBX-05 / EXECUTION-BOUNDARY-SPEC.md, CCR-6).
+//          (SBX-05, CCR-6).
 // Security: Deny-by-default network, filesystem write confinement to workspace_root,
 //           path traversal / NUL-byte rejection (CWE-22), and privilege-escape rejection.
 // Security references: NIST SP 800-53 AC-3 / SC-7, OWASP ASVS V4, CWE-22, CWE-78.

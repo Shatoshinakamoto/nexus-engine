@@ -139,7 +139,7 @@
       "safety_class": "S2",
       "planned_tier": "T4",
       "default_action": "refuse-with-guidance",
-      "guidance": "Refused: NumPy object arrays embed Python pickle streams (UNX-SR-01). Export numeric tensors to safetensors."
+      "guidance": "Refused: NumPy object arrays embed Python pickle streams. Export numeric tensors to safetensors."
     },
     {
       "id": "onnx",
@@ -341,7 +341,7 @@
       "safety_class": "S2",
       "planned_tier": "T4",
       "default_action": "refuse-with-guidance",
-      "guidance": "Refused for execution: repository requires custom Python code (auto_map / trust_remote_code, UNX-SR-01). Metadata tagged read-only."
+      "guidance": "Refused for execution: repository requires custom Python code (auto_map / trust_remote_code). Metadata tagged read-only."
     },
     {
       "id": "diffusers-folder",
@@ -467,7 +467,7 @@
       "safety_class": "S2",
       "planned_tier": "T4",
       "default_action": "convert-in-sandbox",
-      "guidance": "Refused in trusted processes: PyTorch pickle archives can execute arbitrary code (CVE-2025-32434, UNX-SR-01). Convert in the offline sandbox or download a safetensors release."
+      "guidance": "Refused in trusted processes: PyTorch pickle archives can execute arbitrary code (CVE-2025-32434). Convert in the offline sandbox or download a safetensors release."
     },
     {
       "id": "pytorch-legacy-tar",
@@ -492,7 +492,7 @@
       "safety_class": "S2",
       "planned_tier": "T4",
       "default_action": "convert-in-sandbox",
-      "guidance": "Refused: legacy PyTorch tar checkpoints require unsafe unpickling (UNX-D5). Convert in sandbox."
+      "guidance": "Refused: legacy PyTorch tar checkpoints require unsafe unpickling. Convert in sandbox."
     },
     {
       "id": "pickle-raw-or-joblib",
@@ -513,7 +513,7 @@
       "safety_class": "S2",
       "planned_tier": "T4",
       "default_action": "refuse-with-guidance",
-      "guidance": "Refused: Python pickle/joblib executes arbitrary code on load (UNX-SR-01)."
+      "guidance": "Refused: Python pickle/joblib executes arbitrary code on load."
     },
     {
       "id": "keras-hdf5-or-v3",
@@ -571,7 +571,7 @@
       "safety_class": "S2",
       "planned_tier": "T4",
       "default_action": "convert-in-sandbox",
-      "guidance": "Refused: .nemo archives contain PyTorch pickle checkpoints (UNX-D5)."
+      "guidance": "Refused: .nemo archives contain PyTorch pickle checkpoints."
     },
     {
       "id": "sb3-zip",
@@ -628,7 +628,7 @@
       "safety_class": "S2",
       "planned_tier": "T4",
       "default_action": "refuse-with-guidance",
-      "guidance": "Refused: executable polyglot bundle (UNX-SR-01). Download the standalone .gguf weights instead."
+      "guidance": "Refused: executable polyglot bundle. Download the standalone .gguf weights instead."
     },
     {
       "id": "umf-composite",
@@ -646,7 +646,7 @@
       "safety_class": "S0",
       "planned_tier": "T3",
       "default_action": "inspect-only",
-      "guidance": "Container is S0 plain data and is tagged by its bytes; every payload component keeps the safety class of its own format. No NEXUS backend reads .umf yet (page 02 section 3.9, planned tier T3), so the honest default is inspect-only."
+      "guidance": "Container is S0 plain data and is tagged by its bytes; every payload component keeps the safety class of its own format. No NEXUS backend reads .umf yet, so it can only be inspected."
     },
     {
       "id": "sqlite-database",

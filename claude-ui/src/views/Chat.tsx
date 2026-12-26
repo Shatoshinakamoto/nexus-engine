@@ -19,9 +19,9 @@ import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, Key
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
-import { keepWarmEnabled, mcpContainmentBackend, mcpRouteMode } from "../lib/layoutPrefs";
-import { formatMcpRouteBadge } from "../lib/mcpRouting";
+import { keepWarmEnabled } from "../lib/layoutPrefs";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { findLoaded, parseLoaded } from "../lib/loadedModels";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
@@ -127,7 +127,7 @@ function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => vo
 function PipelineFlowSvg({ turn }: { turn: ChatTurn }) {
   const stages = [
     { label: "1. Ingress", sub: turn.receipt?.originalTokens ? `${fmtNumber(turn.receipt.originalTokens)} tok` : "Prompt" },
-    { label: "2. Packer", sub: turn.receipt?.packedTokens ? `${fmtNumber(turn.receipt.packedTokens)} tok` : "RTK+Mem" },
+    { label: "2. Packer", sub: turn.receipt?.packedTokens ? `${fmtNumber(turn.receipt.packedTokens)} tok` : "Memory" },
     { label: "3. Router", sub: "ToolCards" },
     { label: "4. Airlock", sub: turn.receipt?.imagesDeduped ? `${turn.receipt.imagesDeduped} dedup` : "Scrub" },
     { label: "5. Model", sub: turn.receipt?.executionMode ?? "Local" },
@@ -443,12 +443,12 @@ export function ChatView() {
   }, [models.data, conv?.id, conv?.model, defaultModel]);
   const startModel = initialChatModel(defaultModel, models.data);
 
-  // NSR-16: what the proxy has in memory right now (Ollama /api/ps shape), refreshed on window focus, after each
-  // turn ends and every 30 s. Only names are read; sizes are not shown here.
+  // NSR-16: what is in memory right now, refreshed on window focus, after each turn ends and every 30 s. The proxy's
+  // /api/ps lists the models of the native runtime and of Ollama. Only names are read; sizes are not shown here.
   const loaded = useAsync(async () => {
-    const r = await bridge.proxy.call<{ models?: { name?: string; model?: string }[] }>("ps");
+    const r = await bridge.proxy.call<unknown>("ps");
     if (!r.ok) return { ok: false as const, error: r.error };
-    return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? m.model ?? "")).filter(Boolean) };
+    return { ok: true as const, data: parseLoaded(r.data).rows };
   }, [proxyState], 30_000);
   const refreshLoaded = loaded.refresh;
   useEffect(() => {
@@ -462,9 +462,9 @@ export function ChatView() {
     wasStreaming.current = streaming;
   }, [streaming, refreshLoaded]);
   const loadState: "loaded" | "loading" | "unloaded" | "unknown" = (() => {
-    if (!loaded.data) return loaded.loading ? "loading" : "unknown";
-    const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
-    if (loaded.data.some((n) => bare(n) === bare(selectedModel))) return "loaded";
+    // A failed refresh keeps the last answer in `data`; that is old news, so it counts as unknown.
+    if (!loaded.data || loaded.stale) return loaded.loading ? "loading" : "unknown";
+    if (findLoaded(loaded.data, selectedModel)) return "loaded";
     return streaming ? "loading" : "unloaded";
   })();
 
@@ -813,7 +813,7 @@ export function ChatView() {
             />
             {/* NXDB-PC-26: the row wraps, so Stop / Send stay in view when a reply adds its streaming controls. */}
             <div className="composer-row" style={{ flexWrap: "wrap" }}>
-              <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision (DR-15)"}>
+              <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision"}>
                 Image
               </Button>
               <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>
@@ -833,11 +833,6 @@ export function ChatView() {
                   options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
                 />
               ) : null}
-              <span title="Active MCP tool routing and containment backend (configurable in Settings or Develop > Teams)">
-                <Badge tone={mcpRouteMode() === "peer-sandbox" ? "ok" : "info"}>
-                  {formatMcpRouteBadge({ routeMode: mcpRouteMode(), containment: mcpContainmentBackend(), sandboxTemplate: "language-runtime" })}
-                </Badge>
-              </span>
               <span style={{ flex: 1 }} />
               {streaming && injectMode ? (
                 <>

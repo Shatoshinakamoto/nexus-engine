@@ -1,0 +1,11 @@
+---
+title: Yes, no or not sure in one step
+description: For a yes or no question a model does not have to write a sentence. It reads the question once, and its scores for the words yes and no give the answer. They also say how sure it is. If that is below your limit, a larger model can be asked once.
+group: Inside the engine
+order: 22
+scene: quick-decisions
+---
+# Yes, no or not sure in one step
+
+```gen lab-spec quick-decisions
+```

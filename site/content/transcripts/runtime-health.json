@@ -5,11 +5,11 @@
  "path": "/health",
  "route": "/health",
  "model": null,
- "recorded_at": "2026-12-01T15:20:30Z",
- "commit": "0b7c3a04",
+ "recorded_at": "2026-12-26T16:19:35Z",
+ "commit": "de49b758",
  "request_body": null,
  "status": 200,
- "ms": 2,
+ "ms": 1,
  "stream": false,
- "body_text": "{\n  \"api_version\": 1,\n  \"build\": \"unknown\",\n  \"models_available\": 2,\n  \"models_loaded\": 1,\n  \"service\": \"nexus-runtime\",\n  \"simd\": \"avx2\",\n  \"status\": \"ok\",\n  \"version\": \"0.1.0\"\n}"
+ "body_text": "{\n  \"api_version\": 1,\n  \"build\": \"unknown\",\n  \"generations_stopped_on_disconnect\": 0,\n  \"models_available\": 1,\n  \"models_loaded\": 1,\n  \"service\": \"nexus-runtime\",\n  \"simd\": \"avx2\",\n  \"status\": \"ok\",\n  \"version\": \"0.1.0\"\n}"
 }

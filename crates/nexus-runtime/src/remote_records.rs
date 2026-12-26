@@ -214,9 +214,58 @@ pub async fn handle_v1_nexus_records_remote_post(
     }
 }
 
-/// Reads the Offline Mode flag from the runtime policy (`DR-28`).
+/// True while the safeguard switch "Strict Offline Mode" is on.
+///
+/// The switch is saved with the runtime state, so it is still on after a restart.
+pub async fn strict_offline(state: &std::sync::Arc<crate::server::RuntimeAppState>) -> bool {
+    state
+        .safeguards
+        .read()
+        .await
+        .is_enabled(crate::fourth_mode_safeguards::STRICT_OFFLINE_ID)
+}
+
+/// The Offline Mode policy in force: the stored one, or full Offline Mode while Strict Offline Mode is on.
+///
+/// SECURITY: every network gate reads the policy through this function or [`offline_mode`], so the strict switch
+/// counts at once, and also when the stored policy was changed some other way (NIST SC-7, CWE-693).
+pub async fn offline_policy(
+    state: &std::sync::Arc<crate::server::RuntimeAppState>,
+) -> crate::backend_protocol::OfflinePolicyState {
+    // One lock after the other, never both, so this cannot deadlock with a switch that is being changed.
+    let stored = state.offline_policy.read().await.clone();
+    if !stored.offline_mode && strict_offline(state).await {
+        return crate::backend_protocol::OfflinePolicyState::new(true, false);
+    }
+    stored
+}
+
+/// Reads the Offline Mode flag in force (`DR-28`): the runtime policy, or Strict Offline Mode.
 pub async fn offline_mode(state: &std::sync::Arc<crate::server::RuntimeAppState>) -> bool {
-    state.offline_policy.read().await.offline_mode
+    let stored = state.offline_policy.read().await.offline_mode;
+    stored || strict_offline(state).await
+}
+
+/// Stores Offline Mode as on when Strict Offline Mode was just switched on; does nothing while it is off.
+///
+/// Without this, Offline Mode would fall back to off when Strict Offline Mode is switched off later. Going online
+/// must be a choice of its own (fail safe, NIST SC-7).
+pub async fn keep_offline_when_strict(state: &std::sync::Arc<crate::server::RuntimeAppState>) {
+    if !strict_offline(state).await {
+        return;
+    }
+    let mut policy = state.offline_policy.write().await;
+    if policy.offline_mode {
+        return;
+    }
+    *policy = crate::backend_protocol::OfflinePolicyState::new(true, false);
+    drop(policy);
+    crate::security_events::record(
+        crate::security_events::EventKind::ExposureChange,
+        "offline",
+        "policy-updated",
+        "offline=true; allow_lan_p2p=false; cause=strict-offline",
+    );
 }
 
 // -----------------------------------------------------------------------------
@@ -318,6 +367,7 @@ mod tests {
     fn sniff_report() -> SniffReport {
         SniffReport {
             format: Some("safetensors".into()),
+            format_version: None,
             trust: Some(nexus_detect::sniff::Trust::Derived),
             safety_class: Some(SafetyClass::S0),
             default_action: None,

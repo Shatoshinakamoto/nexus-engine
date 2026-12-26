@@ -26,6 +26,7 @@ pub const USAGE: &str = "usage:
   nexus-bench verify PATH... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N]
                     [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
+  nexus-bench sheet PATH... --out FILE [--model KEY] [--target ID=N[,ID=N]] [--require-pq]
   nexus-bench cite FILE [--require-pq]
   nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                     [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--readme FILE --out FILE] [--require-pq]
@@ -75,10 +76,10 @@ pub const USAGE: &str = "usage:
 PATH is a file or a folder (its *.json files, not its sub-folders).
 Commands that score results also read job and part records: the shards of one job then count as one run. With --admitted
 (keys you trust) results that at least two of these keys contradict are left out.
-Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
+Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
 take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
-[--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+[--reviews FILE]... --reviews-trust TRUST [--reviewed-only]: several reviewers' lists, your own trusted
 reviewer keys and quorums (docs/files/bench-review-trust.md).
 An option that a command does not take, an option without its value or given twice, and a wrong number of arguments
 stop the tool with exit code 2 before any file is read. Write ./-name for a file whose name starts with a dash.";
@@ -169,6 +170,12 @@ pub const COMMANDS: &[Command] = &[
             "--tolerance",
             "--require-pq",
         ],
+    ),
+    reading(
+        "sheet",
+        1,
+        MANY,
+        &["--out", "--model", "--target", "--require-pq"],
     ),
     reading("cite", 1, 1, &["--require-pq"]),
     reading(

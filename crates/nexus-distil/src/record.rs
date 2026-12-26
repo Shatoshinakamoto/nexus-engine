@@ -1,7 +1,9 @@
 // =============================================================================
 // File: crates/nexus-distil/src/record.rs
 // Purpose: the signed records of distillation and LoRA jobs (plan section 5, row DST-4): a plan (why this teacher),
-//          a result (what training did, kept or dropped), a check (another peer measured it again) and a LoRA job.
+//          a result (what training did, kept or dropped), a check (another peer measured it again), a LoRA job, and what
+//          follows a job: claim, result and verdict (`claim`), the comparison with a second provider (`replay`),
+//          and what an adapter did to benchmark scores (`effect`).
 //          Each record names the signer's previous one, so every signer has one hash chain (see `ledger`).
 // Inputs / trust boundaries: record bytes from peers (UNTRUSTED). Nothing is used before size, canonical form,
 //          shape and signature pass.
@@ -28,11 +30,14 @@ use nexus_bench::registry::{id_ok, Registry};
 use nexus_pq_sign::hybrid::{self, Policy, Presented};
 
 use crate::answers::clearly_more;
+use crate::claim::{LoraClaim, LoraResult, LoraVerdict};
+use crate::effect::Effect;
 use nexus_pq_sign::mldsa::PqSigningKey;
 use nexus_share::canonical::canonical;
 use nexus_share::cid::{Cid, CODEC_RAW};
 
 use crate::licence::{decide, Duty, Scope, Side};
+use crate::replay::LoraReplay;
 use crate::select::{findings, proves, Evidence, Rule};
 use crate::service::LoraJob;
 
@@ -292,6 +297,16 @@ pub enum Body {
     Result(Outcome),
     Check(Check),
     Job(LoraJob),
+    /// A provider takes a job.
+    Claim(LoraClaim),
+    /// What the provider's training did.
+    Trained(LoraResult),
+    /// The requester's own measurement of it.
+    Verdict(LoraVerdict),
+    /// The requester compared two providers' adapters for the same training.
+    Replay(LoraReplay),
+    /// Benchmark scores without and with an adapter.
+    Effect(Effect),
 }
 
 /// Plan record format and signature domain.
@@ -302,6 +317,16 @@ pub const RESULT_FORMAT: &str = "nexus-distil-result-v1";
 pub const CHECK_FORMAT: &str = "nexus-distil-check-v1";
 /// LoRA job record format and signature domain.
 pub const JOB_FORMAT: &str = "nexus-lora-job-v1";
+/// LoRA claim record format and signature domain.
+pub const CLAIM_FORMAT: &str = "nexus-lora-claim-v1";
+/// LoRA result record format and signature domain.
+pub const TRAINED_FORMAT: &str = "nexus-lora-result-v1";
+/// LoRA verdict record format and signature domain.
+pub const VERDICT_FORMAT: &str = "nexus-lora-verdict-v1";
+/// LoRA replay record format and signature domain.
+pub const REPLAY_FORMAT: &str = "nexus-lora-replay-v1";
+/// Effect record format and signature domain.
+pub const EFFECT_FORMAT: &str = "nexus-distil-effect-v1";
 
 /// A record as written: `format`, `chain`, `body`, `sig`.
 #[derive(Serialize, Deserialize)]
@@ -339,7 +364,7 @@ pub fn gate(before_micro: i64, after_micro: i64, answers: Option<&Answers>) -> b
         && (i128::from(before_micro) - i128::from(after_micro)) * 1000
             >= i128::from(before_micro) * i128::from(MIN_LOSS_GAIN_PERMILLE)
         && answers.is_none_or(|a| match (a.wins, a.losses) {
-            (Some(wins), Some(losses)) => !clearly_more(losses, wins),
+            (Some(wins), Some(losses)) => !clearly_more(losses.into(), wins.into()),
             _ => a.after >= a.before,
         })
 }
@@ -360,15 +385,15 @@ pub(crate) fn text_ok(s: &str, max: usize) -> bool {
     (1..=max).contains(&n) && s.trim() == s && !s.chars().any(char::is_control)
 }
 
-fn code_ok(s: &str) -> bool {
+pub(crate) fn code_ok(s: &str) -> bool {
     (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
 }
 
-fn ensure(ok: bool, code: &str) -> Result<(), String> {
+pub(crate) fn ensure(ok: bool, code: &str) -> Result<(), String> {
     ok.then_some(()).ok_or_else(|| code.to_string())
 }
 
-fn answers_ok(a: Option<&Answers>) -> bool {
+pub(crate) fn answers_ok(a: Option<&Answers>) -> bool {
     a.is_none_or(|a| {
         a.n > 0
             && a.before <= a.n
@@ -388,7 +413,7 @@ fn answers_ok(a: Option<&Answers>) -> bool {
     })
 }
 
-fn loss_ok(v: i64) -> bool {
+pub(crate) fn loss_ok(v: i64) -> bool {
     (0..=MAX_LOSS_MICRO).contains(&v)
 }
 
@@ -549,6 +574,11 @@ impl Body {
             Body::Result(_) => RESULT_FORMAT,
             Body::Check(_) => CHECK_FORMAT,
             Body::Job(_) => JOB_FORMAT,
+            Body::Claim(_) => CLAIM_FORMAT,
+            Body::Trained(_) => TRAINED_FORMAT,
+            Body::Verdict(_) => VERDICT_FORMAT,
+            Body::Replay(_) => REPLAY_FORMAT,
+            Body::Effect(_) => EFFECT_FORMAT,
         }
     }
 
@@ -561,6 +591,11 @@ impl Body {
             }
             Body::Check(b) => b.check(),
             Body::Job(b) => b.check(),
+            Body::Claim(b) => b.check(),
+            Body::Trained(b) => b.check(),
+            Body::Verdict(b) => b.check(),
+            Body::Replay(b) => b.check(),
+            Body::Effect(b) => b.check(),
         }
     }
 
@@ -570,6 +605,11 @@ impl Body {
             Body::Result(b) => value(b),
             Body::Check(b) => value(b),
             Body::Job(b) => value(b),
+            Body::Claim(b) => value(b),
+            Body::Trained(b) => value(b),
+            Body::Verdict(b) => value(b),
+            Body::Replay(b) => value(b),
+            Body::Effect(b) => value(b),
         }
     }
 
@@ -579,6 +619,11 @@ impl Body {
             RESULT_FORMAT => typed(v).map(Body::Result),
             CHECK_FORMAT => typed(v).map(Body::Check),
             JOB_FORMAT => typed(v).map(Body::Job),
+            CLAIM_FORMAT => typed(v).map(Body::Claim),
+            TRAINED_FORMAT => typed(v).map(Body::Trained),
+            VERDICT_FORMAT => typed(v).map(Body::Verdict),
+            REPLAY_FORMAT => typed(v).map(Body::Replay),
+            EFFECT_FORMAT => typed(v).map(Body::Effect),
             _ => Err("unknown_format".into()),
         }
     }
@@ -920,8 +965,82 @@ pub(crate) mod tests {
             hardware: "second test cpu".into(),
         };
         put("check", Body::Check(c), link(0, None), 8, None);
-        let open_job = job(DataClass::Public, Placement::Open);
-        let j = put("job-open", Body::Job(open_job), link(2, Some(r)), 9, None);
+        let mut open_job = job(DataClass::Public, Placement::Open);
+        let j = put(
+            "job-open",
+            Body::Job(open_job.clone()),
+            link(2, Some(r)),
+            9,
+            None,
+        );
+        // What follows a job (LTS-3, LTS-4): claimed and trained by key 5, judged by the requester's key 4.
+        open_job.data.heldout_rows = Some(2);
+        let asked = put("job-heldout", Body::Job(open_job), link(0, None), 4, None);
+        let claimed = put(
+            "claim",
+            Body::Claim(LoraClaim {
+                job_cid: asked.clone(),
+                data_key: cid("data key"),
+                valid_until: "2026-12-22T20:00:00Z".into(),
+                host_card: None,
+            }),
+            link(0, None),
+            5,
+            None,
+        );
+        let loss = Some(crate::claim::Loss {
+            before_micro: 2_000_000,
+            after_micro: 1_500_000,
+        });
+        let trained = LoraResult {
+            job_cid: asked.clone(),
+            claim_cid: claimed.clone(),
+            loss,
+            kept: true,
+            reason: "kept".into(),
+            adapter_cid: Some(cid("adapter")),
+            receipt_cid: Some(cid("receipt")),
+            data_wiped: true,
+            hardware: "test cpu".into(),
+            wall_ms: 1000,
+        };
+        let did = put(
+            "trained",
+            Body::Trained(trained.clone()),
+            link(1, Some(claimed)),
+            5,
+            None,
+        );
+        let failed = LoraResult {
+            loss: None,
+            kept: false,
+            reason: "time_limit".into(),
+            adapter_cid: None,
+            receipt_cid: None,
+            ..trained
+        };
+        put(
+            "trained-failed",
+            Body::Trained(failed),
+            link(2, Some(did.clone())),
+            5,
+            None,
+        );
+        let verdict = LoraVerdict {
+            result_cid: did.clone(),
+            heldout_rows: 40,
+            loss,
+            answers: None,
+            accepted: true,
+            reason: "accepted".into(),
+        };
+        let word = put(
+            "verdict",
+            Body::Verdict(verdict),
+            link(1, Some(asked)),
+            4,
+            None,
+        );
         let local = job(DataClass::Private, Placement::Local);
         put("job-local", Body::Job(local), link(3, Some(j)), 9, None);
         put("plan-hybrid", Body::Plan(plan), link(0, None), 7, Some(&pq));
@@ -938,7 +1057,23 @@ pub(crate) mod tests {
             plan_cid: p.clone(),
             run: paired,
         };
-        put("result-paired", Body::Result(o), link(0, None), 6, None);
+        let own = put("result-paired", Body::Result(o), link(0, None), 6, None);
+        // Two machines did the same training (LTS-7); benchmarks without and with an adapter (DST-8).
+        let replay = crate::replay::LoraReplay {
+            result_cid: did,
+            second_cid: cid("second result"),
+            same_weights: false,
+            distance_micro: 3_100,
+            agrees: true,
+        };
+        put("replay", Body::Replay(replay), link(2, Some(word)), 4, None);
+        put(
+            "effect",
+            Body::Effect(crate::effect::tests::sample()),
+            link(1, Some(own)),
+            6,
+            None,
+        );
         if let Some(dir) = std::env::var_os("NEXUS_DISTIL_VECTORS") {
             for (name, bytes) in files {
                 std::fs::write(

@@ -79,7 +79,8 @@ Why this is safe against the obvious attacks:
 | Forge Ed25519 (future quantum computer) and add an own ML-DSA key | Passes Ed25519-only trust lists; refused `peer_not_trusted` when the node pins ML-DSA keys (`trusted_pq_keys`). |
 
 Key id = first 16 hex characters of SHA-256 of the public key (Ed25519 `key_id`; v2 also reports `pq_key_id` the same
-way for the ML-DSA-65 key). Pins in `trusted_pq_keys` use the **full** SHA-256 (64 hex) of the ML-DSA-65 public key.
+way for the ML-DSA-65 key). Pins in `trusted_pq_keys` (network training) and `--trusted-pq-key` (`update verify`) use the
+**full** SHA-256 (64 hex) of the ML-DSA-65 public key, printed as `pq_key_sha256`.
 
 Size: v2 adds about 10.5 KB of header (hex of a 1,952-byte key and a 3,309-byte signature); the 512 KiB header cap still
 fits 1024 targets.
@@ -93,7 +94,7 @@ On the network an `.nxu` may travel compressed inside a `.nxz` wrapper: [`nxz-fo
 `body_hash_mismatch`, `wrong_base`, `target_not_allowed`, `tensor_set_mismatch`, `shape_mismatch`, `dtype_not_allowed`,
 `non_finite`, `value_too_large`, `norm_too_large`, `base_unreadable`, `dp_required` (only when the verify policy sets
 `max_dp_epsilon`: the update must claim `dp_epsilon_milli` at or below it and a non-zero `clip_norm_milli`; NT-06),
-`pq_required` (only when the verify policy sets `require_pq` or `trusted_pq_keys` and the file is v1; NTI-91).
+`pq_required` (only when the verify policy sets `require_pq` or `trusted_pq_keys`, or the environment sets `NEXUS_REQUIRE_PQ`, and the file is v1; NTI-91).
 
 ## Example manifest (placeholders)
 
@@ -105,7 +106,7 @@ v2 adds `"pq_alg":"ml-dsa-65","pq_peer":"<3904 hex>","pq_sig":"<6618 hex>"` (sor
 
 ## Misconfiguration risks
 
-- Turning on `require_pq` before every peer signs v2 shuts those peers out (`pq_required`); turn it on once they have
+- Turning on `require_pq` or `NEXUS_REQUIRE_PQ` before every peer signs v2 shuts those peers out (`pq_required`); turn it on once they have
   upgraded. Leaving it off keeps classical-only (v1) files accepted, which a quantum-capable forger could abuse.
 - Signing with `--classical` (v1) gives up the post-quantum signature; use it only for peers older than NTI-91.
 

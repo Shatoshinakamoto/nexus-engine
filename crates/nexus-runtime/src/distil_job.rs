@@ -15,6 +15,8 @@
 //!  - CWE-59: input links refused, the output is never overwritten. NIST SI-7: signed and self-verified update.
 //!  - CWE-209 / CWE-532: errors name line numbers and fixed texts, never row content.
 //!  - NIST SC-5: the stop hook is polled between lessons and steps. CPU only; no GPU device is created.
+//!  - CWE-693: the question and the text of every lesson pass the content check of the chat routes. A refused row is
+//!    left out and counted, so the student never learns from it.
 //!
 //! Dependencies: `lora_train` (trainer), `lora_overlay`, `nxu` (sign, verify, write), `nexus-distil` (gate, overlap).
 
@@ -34,6 +36,7 @@ use crate::lora_train::{
     TrainExample, TrainMode, MAX_DATA_BYTES, MAX_DATA_ROWS, MAX_FIELD_BYTES, MAX_TRAIN_SEQ,
     MAX_TRAIN_STEPS,
 };
+use crate::media_stream_gate::LocalTextGate;
 use crate::nxu;
 use crate::sampler::GenParams;
 use crate::tokenizer::ChatMessageInput;
@@ -170,6 +173,8 @@ pub struct DistilReport {
     pub answers_dropped: u64,
     /// Rows left out because they were longer than `max_seq`.
     pub too_long: u64,
+    /// Rows left out because the content check refused the question or the text to learn.
+    pub refused: u64,
     pub first_loss: f64,
     pub last_loss: f64,
     pub teacher_seconds: f64,
@@ -183,18 +188,22 @@ pub struct DistilReport {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Row {
-    prompt: String,
+pub(crate) struct Row {
+    pub(crate) prompt: String,
     #[serde(default)]
-    answer: Option<String>,
+    pub(crate) answer: Option<String>,
 }
 
 /// Reads JSONL rows.
 ///
 /// # Security
 /// Links refused, size and row caps, exact fields; an error names the line, never its text (CWE-59, CWE-400, CWE-209).
-fn read_rows(path: &Path, max: usize, need_answer: bool) -> Result<Vec<Row>, String> {
-    let text = read_text(path, MAX_DATA_BYTES)?;
+pub(crate) fn read_rows(path: &Path, max: usize, need_answer: bool) -> Result<Vec<Row>, String> {
+    parse_rows(&read_text(path, MAX_DATA_BYTES)?, max, need_answer)
+}
+
+/// [`read_rows`] on text that is already in memory.
+pub(crate) fn parse_rows(text: &str, max: usize, need_answer: bool) -> Result<Vec<Row>, String> {
     let mut out = Vec::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
@@ -220,7 +229,7 @@ fn read_rows(path: &Path, max: usize, need_answer: bool) -> Result<Vec<Row>, Str
     Ok(out)
 }
 
-fn read_text(path: &Path, max: u64) -> Result<String, String> {
+pub(crate) fn read_text(path: &Path, max: u64) -> Result<String, String> {
     let m = std::fs::symlink_metadata(path).map_err(|_| "a data file cannot be read")?;
     if !m.is_file() || m.len() > max {
         return Err("a data file is a link, not a file, or too large".into());
@@ -379,7 +388,7 @@ fn answer(engine: &NexusEngine, prompt: &str, max_new: usize) -> Result<Option<S
 
 /// Whether `engine` answers each of `rows` right, row by row. The order is the rows' order, so two calls on the same
 /// rows can be compared pairwise (DST-14).
-fn rows_right(
+pub(crate) fn rows_right(
     engine: &NexusEngine,
     rows: &[Row],
     max_new: usize,
@@ -403,9 +412,18 @@ fn same_vocabulary(a: &NexusEngine, b: &NexusEngine) -> bool {
     n > 0 && a[..n] == b[..n]
 }
 
-fn micro(v: f64) -> i64 {
+pub(crate) fn micro(v: f64) -> i64 {
     // Float to integer casts saturate; the caller has checked that the loss is finite.
     (v * 1e6).round() as i64
+}
+
+/// The hardware line of a signed result: enough to compare times, nothing that names the machine (CWE-200).
+pub(crate) fn hardware() -> String {
+    format!(
+        "{} cpu, {} threads",
+        std::env::consts::ARCH,
+        std::thread::available_parallelism().map_or(1, usize::from)
+    )
 }
 
 /// Leaves out rows that repeat a benchmark item or a held-out prompt.
@@ -455,9 +473,11 @@ struct Lessons {
     list: Vec<Lesson>,
     answers_dropped: u64,
     too_long: u64,
+    refused: u64,
 }
 
 /// Lets the teacher prepare up to `want` lessons in file order.
+#[allow(clippy::too_many_arguments)] // one internal caller; the arguments are the parts of one job
 fn prepare(
     teacher: &NexusEngine,
     student: &NexusEngine,
@@ -465,6 +485,7 @@ fn prepare(
     want: usize,
     mode: Mode,
     s: &DistilSettings,
+    text_gate: &LocalTextGate,
     stop: &dyn Fn() -> Option<&'static str>,
     progress: &dyn Fn(&str, usize, usize),
 ) -> Result<Lessons, String> {
@@ -476,6 +497,7 @@ fn prepare(
         list: Vec::new(),
         answers_dropped: 0,
         too_long: 0,
+        refused: 0,
     };
     let mut cache = 0;
     for r in rows {
@@ -484,6 +506,11 @@ fn prepare(
         }
         if let Some(why) = stop() {
             return Err(why.into());
+        }
+        // SECURITY: before the teacher sees it (CWE-693).
+        if text_gate.check_prompt(&r.prompt).is_err() {
+            out.refused += 1;
+            continue;
         }
         let own;
         let text = match (s.text, &r.answer) {
@@ -503,6 +530,11 @@ fn prepare(
                 }
             },
         };
+        // SECURITY: the text to learn, from the teacher or from the file.
+        if text_gate.check_output(text).is_err() {
+            out.refused += 1;
+            continue;
+        }
         let ex = match chat_example(student, &r.prompt, text) {
             Ok(ex) if ex.ids.len() <= s.max_seq => ex,
             _ => {
@@ -614,6 +646,7 @@ pub fn distil_job(
         s.steps.saturating_mul(batch),
         mode,
         s,
+        &LocalTextGate::for_command(job.teacher, "distil"),
         stop,
         progress,
     )?;
@@ -797,11 +830,7 @@ pub fn distil_job(
         adapter_cid,
         overlap_checked: benchmark.is_some(),
         rows_removed,
-        hardware: format!(
-            "{} cpu, {} threads",
-            std::env::consts::ARCH,
-            std::thread::available_parallelism().map_or(1, usize::from)
-        ),
+        hardware: hardware(),
         wall_ms: t0.elapsed().as_millis() as u64,
     };
     // A report the ledger would refuse is a bug here, not something to hand on.
@@ -813,6 +842,7 @@ pub fn distil_job(
         update_id,
         answers_dropped: lessons.answers_dropped,
         too_long: lessons.too_long,
+        refused: lessons.refused,
         first_loss,
         last_loss,
         teacher_seconds,

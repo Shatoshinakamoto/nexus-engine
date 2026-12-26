@@ -43,8 +43,7 @@ them on, and each page says so.
 ## The "Run against my engine" boxes
 
 Some steps have a box that sends the request to your own NEXUS. That works only when you open this site from your own
-computer, because NEXUS answers web pages from `localhost` and refuses all others. Get the repository and start the site
-there:
+computer, because NEXUS lets only web pages from `localhost` read its answers. Get the repository and start the site there:
 
 ```sh
 node site/tools/serve.mjs --port 8080      # same security headers as the public site

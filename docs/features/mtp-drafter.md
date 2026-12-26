@@ -14,7 +14,7 @@ dropped the MTP block at load. Three parts change that:
 | Part | Switch | Default | What it gives |
 |---|---|---|---|
 | Step 1: batched forward for Gated DeltaNet and the Qwen3.5 output gate | none (exact) | **on** | Prompts run through the shared-weight batched pass. 709-token prompt: 30.7 s -> 11.2 s (2.74x), same bits |
-| Step 2a: recurrent rollback for drafting | `NEXUS_SPEC_RECURRENT=1` | off | Prompt lookup, suffix and MTP drafters work on Qwen3.5 with the same output |
+| Step 2a: recurrent rollback for drafting | `NEXUS_SPEC_RECURRENT=1` | off | Prompt lookup, suffix and MTP drafters work on Qwen3.5 with the same output. `NEXUS_SPECULATIVE=early-exit` does not: prompt lookup drafts instead, and the log says so once |
 | Step 2b: MTP self-drafter | `NEXUS_SPECULATIVE=mtp` | off | The model's own MTP block drafts; 91 % of single guesses accepted on the test prompt |
 | BSL-3: chance-binned draft windows | `NEXUS_SPEC_POLICY=chance` (with `mtp`) | off | Each round drafts only as many guesses as pay off, from each guess's stated chance and the measured costs; stops drafting where drafting cannot win |
 

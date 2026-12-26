@@ -1,0 +1,1 @@
+the commands of .github/workflows/ci.yml, job by job

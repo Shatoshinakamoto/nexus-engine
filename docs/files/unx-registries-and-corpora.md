@@ -73,3 +73,20 @@ All three files are strict UTF-8 JSON with LF line endings and `"schema_version"
 - **Silent container compatibility break (`CWE-436`, `UNX-INV-01`/`02`).** Blindly regenerating `unx-golden-containers.json` with `NEXUS_WRITE_GOLDEN_CORPUS=1` after an accidental struct-field or alignment change masks wire-format regressions that break existing user `.nexus` and `.nxm` files.
 - **Unvalidated paths or weights in the corpus (`CWE-22`, `CWE-502`, `UNX-SR-01`/`04`).** Adding relative `..` components in `rfilename` or committing raw `.pt`/`.pkl` binaries into git reintroduces path-traversal or local deserialisation hazards. `tests/test_unx_p0_registries.py` rejects `..`, absolute paths, and invalid SHA-256 strings.
 - **Unanchored task tags (`CWE-20`).** Accepting arbitrary task strings outside `unx-hf-tasks.json` (`tasks` + `nx_extensions`) breaks downstream capability routing and Hub export alignment.
+
+## 5. Test history of the golden container test
+
+`golden_container_corpus_matches_byte_for_byte` failed in two archived runs of 2026-12-08:
+[`2026-12-08_044500Z_doc07-visible-changes_f5d52e9`](../../HistoryTest/runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9/RUN.md) and
+[`2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`](../../HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9/RUN.md). Both runs
+say that the test failed the same way without the change they were checking.
+
+- **What failed:** the test counted the tensors of the `SafeTensors-NX` file and found 3 where it expected 2.
+- **Why:** since 2026-12-07 the writer fills the gap before a tensor with a tensor of zeros named `__nx_pad_<n>__`, so that
+  every real tensor starts on a 4096-byte page. The test counted the filler as a real one.
+- **What was changed on 2026-12-19:** the test counts real tensors only, and the expected values of `golden-nxm-v2-8-segment`
+  were written again, because the segment that holds the `SafeTensors-NX` file grew from 4176 to 8208 bytes. The other
+  entries stayed as they were.
+- **Since then it passes,** for example in
+  [`2026-12-19_231153Z_ci-local-replay_9561cb7`](../../HistoryTest/runs/2026-12-19_231153Z_ci-local-replay_9561cb7/RUN.md) and
+  [`2026-12-22_122735Z_ci-clippy_bbbf458`](../../HistoryTest/runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md).

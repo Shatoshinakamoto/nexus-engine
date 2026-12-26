@@ -1,76 +1,90 @@
 ---
-title: "Streaming chat window"
-description: "A chat page that reads Server-Sent Events from /v1/chat/completions with fetch() and a ReadableStream, keeps the conversation, and can stop mid-answer."
+title: Streaming chat window
+description: A finished chat page with its whole source. It shows the answer while the model writes, keeps the conversation, and can stop in the middle.
 group: Web pages that call the engine
 order: 20
+status: partial
+status_note: Tested in Chromium on Linux against the runtime with a small model (archived run) and again, with stops and errors, on a fresh build. Windows, Mac and other browsers were not tried.
+ref: docs/features/nexus-runtime.md, docs/features/real-media-production.md
 ---
 # Streaming chat window
 
-A complete chat window: words are shown as the runtime releases them, the conversation is kept and resent each turn
-(the OpenAI chat format), and **Stop** aborts the request, which also stops generation on the server.
+:::plain In plain English
+A small chat window for your own computer. The answer grows while the model still writes, as if you watched somebody
+type. You can ask a second question that refers to the first, and stop an answer that goes the wrong way. It is one HTML
+file, one JavaScript file and one style file, without any library.
+:::
 
-[Open the page](../examples/apps/chat-stream/) · tutorial: [Stream answers into a web page](../tutorials/streaming-chat.html)
+[The page](../examples/apps/chat-stream/) opens here too, but it gets no answers on a public website. Start it from your own
+computer. The tutorial [Stream answers into a web page](../tutorials/streaming-chat.html) explains the parts one by one.
+
+## How to start it
+
+1. Start the runtime with a model: [Start the NEXUS runtime](../tutorials/run-the-runtime.html).
+2. With the source code, go to the folder of the page. Without it, copy the source below into `index.html` and `app.js`
+   in an empty folder, and save [style.css](../examples/apps/chat-stream/style.css) beside them.
+3. Start a small web server there (on Windows, `py` in place of `python3`):
+
+```sh
+cd site/examples/apps/chat-stream
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+4. Open `http://127.0.0.1:8080/`, choose a chat model in the list **Model** and press **Send**.
 
 ## What happened when we ran it
 
-Two turns against `qwen2.5-0.5b-instruct-q4_k_m`, driven in Chromium:
+A test script held a conversation of two questions in Chromium with the model Qwen2.5 0.5B, on a cloud computer with four
+processor cores ([the run](repo:HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md)):
 
-| Turn | Status line the page showed |
+| Question | What the line below the chat said |
 |---|---|
-| "Give me three tips for writing clear error messages." | Finished (stop) · first words after 4431 ms · 4 events in 7.8 s |
-| "Now say the first tip again in five words." | Finished (stop) · first words after 4301 ms · 2 events in 4.3 s |
+| "Give me three tips for writing clear error messages." | Finished (stop) · first words after 3656 ms · 4 events in 6.9 s. |
+| "Now say the first tip again in five words." | Finished (stop) · first words after 3652 ms · 2 events in 3.7 s. |
 
-The model's second answer was `"Use clear, concise, error messages."`, which shows the page really resent the
-conversation: the model could only know "the first tip" from the earlier turns.
+The second answer was "Use clear, concise, error messages." The page had sent the first question and answer along, so the
+model knew which tip was meant.
 
-:::note Why only 2 to 4 events?
-The runtime does not send every token the moment it is made. Streamed text first passes its content gate
-(`crates/nexus-runtime/src/media_stream_gate.rs`): every 160 bytes of new text the most recent 4000 characters are
-checked, and only text more than 96 bytes behind the checked point is released. The rest is checked again and
-released at the end. So a short answer often arrives as one or two events, and a long answer arrives in pieces of
-about 160 bytes. This is a security choice (W5-F6: a stream cannot be used to get around the output check), not a
-bug in the page.
-:::
+Later we also tried this in Chromium on Linux:
 
-Recorded from the runtime (one SSE event per `data:` line):
+- **Stop** in the middle of a long story: the text so far stayed, and the runtime stopped writing too.
+- A runtime that was switched off in the middle of an answer: "Could not reach the runtime. ..."
+- A conversation too long for the model: "The runtime could not finish this answer. ..."
 
-```gen transcript id=chat-stream
+## How it works
+
+```mermaid alt="The page sends the conversation, cuts the arriving bytes into events, shows each piece and keeps the answer for the next question"
+flowchart LR
+  A["Send the last 20 messages"] --> B["Collect the bytes"]
+  B --> C["Cut off a complete event"]
+  C --> D["Add its text to the page"]
+  D -->|"more to come"| B
+  D -->|"finished"| E["Keep the answer for the next question"]
 ```
 
-## The page
+- **Pieces, not single words.** The runtime checks about 160 letters at a time before it sends them, so a short answer
+  comes in one piece. [Why](../tutorials/streaming-chat.html).
+- **Why not `EventSource`?** That is the browser's ready-made reader for such streams, but it cannot send a question
+  along. So the page reads the stream itself.
+- **Stop** closes the connection. The runtime notices that and stops writing.
+- **Safety.** The page talks only to your own computer (CWE-918), shows answers as plain text (CWE-79) and stores nothing.
+
+## The source
 
 ```gen source path=site/examples/apps/chat-stream/index.html lang=html
 ```
 
-## The JavaScript
-
 ```gen source path=site/examples/apps/chat-stream/app.js lang=javascript
 ```
 
-## How the stream is read
+:::honest What it does not do
+- After a reload the conversation is gone.
+- Only the last 20 messages are sent. The model does not know what was said before them.
+- `Finished (length)` means that the answer was cut at **Max new tokens**.
+- It gives up after five minutes and then says `Stopped.`
+- A stop by the content check was not tried in a browser.
+- Tried only in Chromium on Linux.
+:::
 
-```mermaid alt="Reading Server-Sent Events with fetch"
-flowchart LR
-    A[fetch POST stream:true] --> B[res.body.getReader]
-    B --> C{read chunk}
-    C -->|bytes| D[TextDecoder stream:true]
-    D --> E[append to buffer]
-    E --> F{buffer has a blank line?}
-    F -->|yes| G[cut one event]
-    G --> H{line starts with data:}
-    H -->|"[DONE]"| C
-    H -->|JSON| I["choices[0].delta.content -> text node"]
-    I --> F
-    F -->|no| C
-    C -->|done| J[push the answer to history]
-```
-
-Three details that matter:
-
-1. **Why not `EventSource`?** It can only send `GET`. A chat request is a `POST` with a JSON body, so the page reads
-   the response body stream itself.
-2. **Events can be split across network chunks.** A chunk can end in the middle of an event, or of a multi-byte
-   character. `TextDecoder` with `{stream: true}` keeps partial characters; the buffer keeps partial events until
-   the blank line that ends them arrives.
-3. **Stopping.** `AbortController.abort()` closes the connection. The runtime notices the closed channel and stops
-   generating, so no work is wasted.
+Next: [Search notes by meaning](semantic-search.html), or the same stream in
+[a Python script](stream-chat-python.html).

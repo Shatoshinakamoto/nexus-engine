@@ -67,7 +67,7 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorial[] = [
     steps: [
       "Open Models › On this computer and filter by format or task group.",
       "Start NEXUS Runtime and click Fit & Card on a model file to run Live fit check.",
-      "Switch to Backends & Stores to inspect available engines and UNX taxonomy tags.",
+      "Switch to Backends & Stores to see the engines, and the formats and capabilities the runtime knows.",
     ],
   },
   {
@@ -106,12 +106,12 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorial[] = [
   {
     id: "tut-quorums",
     title: "6. Quorum Deliberation & Safeguards Policy Dry-Run",
-    goal: "Simulate a veto vote on a custom quorum topology and test safeguards without mutating rules.",
+    goal: "Simulate a veto vote on a custom quorum topology and see what a stored safeguard rule answers, without changing a switch.",
     targetView: "runtime",
     steps: [
       "Open Runtime › Quorums, switch between Clean and Adversarial presets, and click Simulate a vote.",
       "Open Quorum designer & .nxquorum.json to customize seat weights or VETO powers.",
-      "Switch to Safeguards and run the Dry-Run Policy Evaluator to preview an nxguard_ receipt.",
+      "Switch to Safeguards and run the Dry-Run Policy Evaluator to see the answer and its nxguard_ receipt. The answer blocks nothing by itself.",
     ],
   },
   {

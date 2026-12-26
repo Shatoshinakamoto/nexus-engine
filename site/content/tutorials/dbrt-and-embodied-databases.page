@@ -1,64 +1,157 @@
 ---
-title: .dbrt Database Containers & Embodied Memory
-description: Pack models and knowledge into 4 KiB-aligned .dbrt containers, route queries with calibrated confidence margins, run nexus-embodb cognitive faculties, and sync signed lessons across peers.
+title: Pack a model as .dbrt and give a model its own notes
+description: Turn a small model into a .dbrt file in which every table has its own fingerprint, look inside, damage it on purpose, and let a model answer from a little database of notes that you fill yourself.
 group: Run and shape models
 order: 42
+status: partial
+status_note: Every step ran on a Linux cloud computer with a build of the current source and again with the public download. The programs nexus-catdb and nexus-embodb, the desktop screens, Windows and Mac were not tried for this page.
+ref: docs/features/dbrt-container.md, docs/commands/nexus-ollama-dbrt.md, docs/features/catdb-context.md, docs/features/embodied-databases.md
+lab: dbrt-architecture, embodied-databases, catdb-and-site-learning
 ---
-# .dbrt Database Containers & Embodied Memory
-
-This tutorial walks through the **`.dbrt` database-runtime architecture** (`DBA-1`..`DBA-11`), **`.nxm` v2 `SEG 4`/`SEG 5` carriers**, **`nexus-embodb`** embodied intelligence faculties (`EMB-1`..`EMB-34`), and **`share.lessons`** peer swarm synchronization (`LRN-9b`).
+# Pack a model as .dbrt and give a model its own notes
 
 :::plain In plain English
-Instead of loading one giant opaque weights file and a flat text prompt, `.dbrt` stores tensors and knowledge partitions in 4 KiB-aligned, SHA-256-verified extents. Confident queries hit only the exact hot partition or `top-k` MoE experts; uncertain queries fall back cleanly to the full store so recall never silently drops.
+A database keeps things in labelled drawers, so you can check one without emptying the cupboard. This page
+uses the idea twice. First you pack a model into a **.dbrt** file, where every table of numbers has its own drawer and
+fingerprint. Then you fill a small database with your own notes, and a model answers a question that it could not
+answer before.
 :::
 
-## 1. Inspect `.dbrt` architecture in the Visual Lab
+## What you need
 
-Before running commands, open the interactive 3D visualizers to see how extents, partitions, and embodied databases fit together:
-
-- [`.dbrt` Architecture, Partitions & Sparse MoE](../lab/dbrt-architecture.html)
-- [Embodied Intelligence Databases (`EMB-1..34`)](../lab/embodied-databases.html)
-- [Category Database & Site Learning (`catdb`)](../lab/catdb-and-site-learning.html)
-
-## 2. Convert a model to `.dbrt` via the runtime
+- The programs in a folder `bin` and the small Qwen model in `~/models`, from [Start the NEXUS runtime](run-the-runtime.html).
+- For steps 1 to 3 a very small story model (1.2 MB). On Windows write `curl.exe`:
 
 ```sh
-# Convert a local GGUF or SafeTensors model into a .dbrt container
-curl -s http://127.0.0.1:11436/v1/nexus/jobs/convert \
-  -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" \
-  -d '{
-    "source": "/path/to/qwen2.5-0.5b.gguf",
-    "output_name": "qwen2.5-0.5b.dbrt",
-    "policy": "q8_0"
-  }'
+curl -L -o stories260K.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
 ```
 
-The runtime compiles the model under the **`UNX-QA-12` fidelity threshold gate**, hashes every 4 KiB-aligned extent with SHA-256, and writes a verifiable `.dbrt` container.
+| Part | State | How to use it |
+|---|---|---|
+| `.dbrt` for models | Ready | Commands of `nexus-ollama`, or **Models › Model Workshop**, step **Convert**, field **Output** |
+| Notes for a model (**category database**) | Off by default | Step 4, or **Category database** there |
+| Databases for programs that act on their own | Off by default | Step 6, or **Tools › Toolkits › Embodied memory** |
+| A tree of note categories as `.dbrt` | Program only in the source code | `nexus-catdb export-dbrt`. It holds word counts, no model |
+| Split notes, single experts from a `.dbrt`, `.dbrt` parts in a `.nxm` | Library code only | Nothing uses them yet |
 
-## 3. Query embodied intelligence faculties (`nexus-embodb`)
+::::step Pack and look inside
+```sh
+./bin/nexus-ollama dbrt-pack stories260K.gguf --output stories.dbrt
+./bin/nexus-ollama dbrt-verify stories.dbrt
+```
 
-`nexus-embodb` exposes 34 cognitive faculties—including episodic/prospective memory (`EMB-19`), blind AES-256-GCM fact vault (`EMB-17`), document twins (`EMB-25`), and explainability traces (`EMB-34`):
+```text
+{ "family": "llama", "file_size_bytes": 1265664, "format": 2, ...,
+  "source": {"format": "gguf-direct", "quant_policy": "q8_0"}, "tensors": 48, "verified": true }
+```
+
+All 48 tables fit their fingerprints. `./bin/nexus-ollama inspect stories.dbrt` lists them.
+::::
+
+::::step Use it, and turn it back
+```sh
+./bin/nexus-runtime run stories.dbrt --prompt "Once upon a time" --max-tokens 40
+./bin/nexus-ollama dbrt-unpack stories.dbrt --output stories.nexus
+```
+
+```text
+, there was a little girl named Lily. She loved to play outside in the park. One day, she saw a big, red ball.
+```
+
+A `.dbrt` in your models folder also works in the server.
+::::
+
+::::step Damage it on purpose
+On Linux or macOS, these lines change one byte in a copy:
 
 ```sh
-# Check blind vault rules (values are never exposed to the model)
-nexus-embodb vault-check --db ./state/embodb.sqlite
-
-# List active sagas, prospective reminders, and preference constraints
-nexus-embodb explain --db ./state/embodb.sqlite --limit 10
+cp stories.dbrt damaged.dbrt
+printf 'X' | dd of=damaged.dbrt bs=1 seek=600000 conv=notrunc
+./bin/nexus-runtime run damaged.dbrt --prompt "Once upon a time"
 ```
 
-## 4. Opt-in signed public snapshots (`DBA-11`) & `share.lessons` (`LRN-9b`)
-
-When you enable public read-only snapshots, `catdb_snapshot_routes.rs` automatically strips `lessons/*` and raw research notes and signs every manifest with Ed25519:
-
-```sh
-# Fetch the signed snapshot manifest from a local runtime
-curl -s http://127.0.0.1:11436/v1/nexus/catdb/snapshot/manifest
+```text
+error: ... digest mismatch for dbrt tensor 'layers.1.mlp.down_proj.weight': expected 8bf65ba9..., got e92111...
 ```
 
-:::secure Security invariants
-- Every `.dbrt` extent is verified against its SHA-256 digest before mmap paging (`CWE-345`).
-- Public snapshots exclude private `lessons/*` and enforce per-IP rate limits and bounded HTTP `Range` (`CWE-400`).
-- `share.lessons` bundles are scrubbed for secrets and verified against trusted Ed25519 peer keys before import.
+The program names the wrong table and does not start the model. A plain GGUF file has no such check. The fingerprint
+does not prove who made the file.
+::::
+
+::::step Make a database for notes
+Start the server: `./bin/nexus-runtime serve --models-dir ~/models`. In a second window, switch the feature on, make
+a database `notes` and write two facts into it:
+
+:::tabs
+```sh title="Linux or macOS"
+A=http://127.0.0.1:11436/v1/nexus/catdb
+curl $A/config -H "Content-Type: application/json" -d '{"enabled": true}'
+curl $A/op -H "Content-Type: application/json" -d '{"op": "create", "db": "notes"}'
+curl $A/op -H "Content-Type: application/json" -d '{"op": "teach", "db": "notes", "category": "office/oslo",
+  "source": "handbook", "text": "The Oslo office opens at 07:30. On Fridays it closes at 16:30."}'
+curl $A/op -H "Content-Type: application/json" -d '{"op": "teach", "db": "notes", "category": "office/lisbon",
+  "source": "handbook", "text": "The Lisbon office is open from 08:00 to 19:00."}'
+```
+```powershell title="Windows (PowerShell)"
+$A = "http://127.0.0.1:11436/v1/nexus/catdb"
+function Send($to, $text) { Invoke-RestMethod "$A/$to" -Method Post -ContentType "application/json" -Body $text }
+Send config '{"enabled": true}'
+Send op '{"op": "create", "db": "notes"}'
+Send op '{"op": "teach", "db": "notes", "category": "office/oslo", "source": "handbook", "text": "The Oslo office opens at 07:30. On Fridays it closes at 16:30."}'
+# The Lisbon note goes in the same way.
+```
 :::
+
+The database is one file in the hidden folder `.nexus-catdb` of your models folder. The model itself does not change.
+If you use a `NEXUS_MANAGEMENT_TOKEN`, add `-H "Authorization: Bearer <your token>"`.
+::::
+
+::::step Ask with and without the notes
+On Windows use these fields in the lines of [Your first chat request](first-chat.html).
+
+```sh
+curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m", "nexus_catdb": "notes", "temperature": 0, "max_tokens": 40,
+  "messages": [{"role": "user", "content": "When does the Oslo office close on Fridays?"}]
+}'
+```
+
+| Request | Answer of the model |
+|---|---|
+| Without the field `nexus_catdb` | "As an AI language model, I don't have access to real-time information ..." |
+| With it | "According to the information provided, the Oslo office closes at 16:30 on Fridays." |
+
+The runtime finds the best categories by counting words and puts their notes before your question. To see them, send
+`{"op": "context", "db": "notes", "prompt": "..."}` to the address `op`. `{"op": "forget", "db": "notes", "passage_id": 1}`
+removes one note.
+::::
+
+::::step Databases for agents
+An **agent** is a program that works through several steps with a model. NEXUS has small databases for it, called
+**embodied** because they stand for abilities. The simplest is a to-do list in a file. On Windows set
+`$A` to this address, then use `Send config` and `Send tool`:
+
+```sh
+E=http://127.0.0.1:11436/v1/nexus/embodb
+curl $E/config -H "Content-Type: application/json" -d '{"enabled": true, "allow_write": true}'
+curl $E/tool -H "Content-Type: application/json" -d '{"name": "task_add", "arguments": {"title": "Save the report"}}'
+curl $E/tool -H "Content-Type: application/json" -d '{"name": "task_status", "arguments": {}}'
+```
+
+```text
+{"result":{"checklist":"○ Save the report\n","progress":{"blocked":0,"done":0,"failed":0,"pending":1,"running":0}}}
+```
+
+`curl $E/tools` lists all tools. They only remember: none clicks, types or starts a program.
+::::
+
+:::honest What does not work, and what was not tried
+- **The search compares words.** A question in other words may find the wrong note, and a small model can misread the
+  right one.
+- **Read texts from strangers before you teach them.** Every note can reach the model.
+- **A normal chat does not use the notes by itself**, unless you bind a database to a model and set `auto_bound`.
+- **A `.dbrt` is not smaller** than a `.nexus` file.
+- The PowerShell lines ran on Linux only.
+:::
+
+Next: [what each file format is for](../learn/file-formats.html), or [watch how a `.dbrt` is built](../lab/dbrt-architecture.html).
