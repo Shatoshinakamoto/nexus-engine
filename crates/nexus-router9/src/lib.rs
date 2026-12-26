@@ -22,6 +22,7 @@
 pub mod bench;
 pub mod config;
 pub mod gemini;
+pub mod litellm_catalog;
 pub mod ollama;
 pub mod orchestra;
 pub mod p2p;

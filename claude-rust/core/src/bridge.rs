@@ -637,6 +637,36 @@ impl Bridge {
                 })
                 .await
             }
+            // UIX-03 (Section A-9, CCR-3): generic native file/folder picker backed by OS dialog; rejects symlinks
+            // and control characters before returning chosen absolute paths to the renderer (CWE-22, CWE-59).
+            "dialog.pickFile" | "dialog.pickFolder" => {
+                let folder = method == "dialog.pickFolder";
+                let Some(chosen) = d.approvals.dialog().pick_paths(folder).await else {
+                    return Ok(json!({ "ok": true, "cancelled": true, "paths": [] }));
+                };
+                let mut paths = Vec::new();
+                for path in chosen.into_iter().take(64) {
+                    let meta = match std::fs::symlink_metadata(&path) {
+                        Ok(m) => m,
+                        Err(_) => continue,
+                    };
+                    if meta.file_type().is_symlink() {
+                        continue;
+                    }
+                    if folder && !meta.is_dir() {
+                        continue;
+                    }
+                    if !folder && !meta.is_file() {
+                        continue;
+                    }
+                    if let Some(s) = path.to_str() {
+                        if !s.is_empty() && !s.chars().any(char::is_control) {
+                            paths.push(s.to_string());
+                        }
+                    }
+                }
+                Ok(json!({ "ok": true, "cancelled": false, "paths": paths }))
+            }
 
             "catalog.search" => {
                 let allowed = d.config.get().privacy.allow_catalog_search;

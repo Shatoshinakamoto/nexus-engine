@@ -1687,6 +1687,10 @@ export function createMockBridge(): Bridge {
         return { ok: true, pullId };
       },
     },
+    dialog: {
+      pickFile: () => delay({ ok: true as const, cancelled: false, paths: ["~/models/demo-model.gguf"] }, 100),
+      pickFolder: () => delay({ ok: true as const, cancelled: false, paths: ["~/models"] }, 100),
+    },
     catalog: {
       async search(source, query) {
         // DR-28: a search sends the typed words to huggingface.co, so it is refused while Offline Mode is on.

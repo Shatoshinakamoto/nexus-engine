@@ -32,6 +32,8 @@
     clippy::large_enum_variant
 )]
 
+/// ABLT-03 (Section A-5): format-agnostic model-variant adapter specs, re-quantization warnings, and activation capture.
+pub mod ablation_adapter;
 pub mod adapter_library;
 pub mod adapter_lifecycle;
 pub mod adapters;
@@ -74,6 +76,8 @@ pub mod ocr;
 pub(crate) mod ocr_trocr_model;
 /// KNOW-02 (Section A-8): license-gated open-knowledge catalog search and ingestion planning.
 pub mod open_knowledge;
+/// KNOW-04 (Section A-8): management-token-gated HTTP routes for bundled OpenKnowledge catalog and SQL checks.
+pub mod open_knowledge_routes;
 pub mod openbot_nubobot_staff;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;

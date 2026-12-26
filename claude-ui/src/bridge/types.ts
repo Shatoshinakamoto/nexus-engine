@@ -1027,6 +1027,11 @@ export interface Bridge extends HubBridgeParts {
     /** Opens the native "Browse files" (several model files) or "Browse folder" (recursive) dialog. */
     pick(mode: "files" | "folder"): Promise<IntakeResult>;
   };
+  /** UIX-03 (CCR-3): generic OS file/folder pickers returning non-symlink local paths. */
+  dialog: {
+    pickFile(): Promise<{ ok: true; cancelled: boolean; paths: string[] }>;
+    pickFolder(): Promise<{ ok: true; cancelled: boolean; paths: string[] }>;
+  };
   catalog: {
     search(source: CatalogSource, query: string): Promise<{ ok: boolean; items: CatalogItem[]; error?: string }>;
   };
