@@ -3017,6 +3017,43 @@ fn index_on(port: u16, path: &str, needle: &str) -> u32 {
     find(&r, needle)
 }
 
+/// NTI-133: a page the model opened by its address (from the site map, not by a link of the start page) is replayed on
+/// the next run of the same task: the scout still looks around, finds that address again, and the model only answers.
+#[test]
+fn nti133_an_address_from_the_site_map_is_replayed() {
+    let (port, _) = site();
+    let mut mem = RouteMemory::memory().unwrap();
+    let mut run = |replies: Vec<&'static str>| {
+        let mut planner = Recorder(replies, Vec::new());
+        run_task_with_memory(
+            &mut session(port),
+            &mut planner,
+            &mut approve_all(),
+            "In which city is the job at the careers page?",
+            Some(&url(port, "/")),
+            &cfg(12),
+            Some(&mut mem),
+        )
+        .unwrap()
+    };
+    let done = "{\"action\":\"done\",\"answer\":\"Berlin\"}";
+    let first = run(vec!["{\"action\":\"navigate\",\"url\":\"/careers\"}", done]);
+    assert_eq!((first.model_calls, first.replayed), (2, 0));
+    assert!(!first.scouted.is_empty());
+    let again = run(vec![done]);
+    assert_eq!(
+        (again.stop.as_str(), again.answer.as_deref()),
+        ("done", Some("Berlin"))
+    );
+    assert_eq!(
+        (again.model_calls, again.replayed),
+        (1, 1),
+        "{:?}",
+        again.steps
+    );
+    assert!(again.steps[0].url.ends_with("/careers"));
+}
+
 #[test]
 fn route_memory_walks_a_known_route_without_the_model() {
     let (port, _posts) = site();

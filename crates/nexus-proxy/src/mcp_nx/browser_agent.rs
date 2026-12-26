@@ -1510,7 +1510,7 @@ pub fn normalize_url(url: &str) -> Option<String> {
 }
 
 /// `scheme://host[:port]` of a normalized address.
-fn origin_of(norm: &str) -> &str {
+pub(super) fn origin_of(norm: &str) -> &str {
     let after = norm.find("://").map_or(0, |i| i + 3);
     let end = norm[after..].find('/').map_or(norm.len(), |i| after + i);
     &norm[..end]
@@ -2814,8 +2814,8 @@ pub fn run_task_with_memory(
         notes.see(&state, None);
         // NTI-134: once, before the first step, the agent reads a few same-site pages itself (task words, then
         // menus) and keeps a small site map for the prompts. Only when the agent opened the start page itself
-        // (no page state of the person can be lost), with the guards on, and when no remembered route exists
-        // (NTI-77 replays that route without the model).
+        // (no page state of the person can be lost), with the guards on, and when no remembered route starts
+        // here (NTI-77 replays that route without the model).
         if !scout_tried {
             scout_tried = true;
             let mut topic = super::browser_scout::topic_words(&task);
@@ -2830,10 +2830,19 @@ pub fn run_task_with_memory(
                 .max_seconds
                 .saturating_sub(started.elapsed().as_secs());
             let budget = Duration::from_secs(SCOUT_SECONDS.min(left / 5));
+            // NTI-133: a remembered answer page alone is no reason to skip the scout. It is skipped only when the first
+            // step toward that page can be replayed from here; otherwise the scout finds the address to replay.
+            let route_known = memory
+                .as_deref()
+                .zip(goal.as_deref())
+                .is_some_and(|(m, goal)| {
+                    m.state_id(&state)
+                        .is_some_and(|from| m.next_step(&from, goal, &state, &pages.seen).is_some())
+                });
             if guards
                 && !cfg.scout_off
                 && start_url.is_some()
-                && goal.is_none()
+                && !route_known
                 && !topic.is_empty()
                 && !budget.is_zero()
             {
@@ -2871,7 +2880,7 @@ pub fn run_task_with_memory(
         ) {
             if run.report.replayed >= super::browser_memory::MAX_REPLAYS {
                 replay_on = false;
-            } else if let Some(step) = mem.next_step(from, goal, &state) {
+            } else if let Some(step) = mem.next_step(from, goal, &state, &pages.seen) {
                 let shown = display(&run.secrets.clean_action(&step.action), &state);
                 let began = Instant::now();
                 let (mut outcome, approval, _) = match run.act(&state, &step.action) {
