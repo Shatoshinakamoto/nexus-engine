@@ -96,6 +96,13 @@ was corrected was compared with the code first.
 ### Security
 - `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
 
+## 2026-12-26 - Kept prompts are not reused across tenants
+
+### Fixed
+- A runtime used with `x-nexus-tenant` or `x-nexus-workspace` headers reused kept prompts across them, which shows in the
+  answer time. The first such request now ends the default reuse until restart
+  ([rules](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model)).
+
 ## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
 
 ### Added
