@@ -2325,6 +2325,30 @@ impl CoordStore {
         self.update(|c, now| apply(c, who, action, p, now))
     }
 
+    /// SHP-11: makes delivered messages of a thread unread again, because the person chose to send a held turn again.
+    /// Not an action: no model and no window payload reaches it. Returns how many messages still exist.
+    pub fn redeliver(&self, thread: &str, ids: &[String]) -> R<usize> {
+        self.update(|c, _| {
+            let mut n = 0;
+            for m in c
+                .messages
+                .iter_mut()
+                .filter(|m| m.to == thread && ids.contains(&m.id))
+            {
+                m.delivered_at = None;
+                n += 1;
+            }
+            if n == 0 {
+                return Err(
+                    "The messages of that turn are gone. Drop it, or write to the thread again."
+                        .into(),
+                );
+            }
+            Ok(n)
+        })
+        .map(|(n, _)| n)
+    }
+
     /// Delivers a thread's new messages (and releases expired leases). Cheap when there is nothing new: it only
     /// reads the file and does not write. This is the "wake" a thread gets with every tool result.
     pub fn take_inbox(&self, thread: &str) -> R<Vec<Message>> {

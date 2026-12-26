@@ -1,3 +1,14 @@
+## 2026-12-26 — Interrupted turns are held for review instead of being sent a second time (SHP-11)
+- **Type:** hardening (new feature with its controls, and two fixes)
+- **CVE / CWE / advisory:** none; CWE-694 (double sending), CWE-362 and CWE-667 (one program per session), CWE-636, CWE-532, CWE-538, CWE-276, CWE-22, CWE-59, CWE-400, CWE-150; NIST AC-3, AC-6, AU-2, SC-28, SI-17; OWASP LLM06
+- **Severity:** not scored; no reported vulnerability
+- **Affected:** `claude-rust/core/src/{turn_journal,agent_cli,agent_tools,coord,coord_runner,schedule,terminal_bridge}.rs`, `nexus`, `nexus-develop`, `claude-ui` Agents & swarm
+- **What changed:** an owner-only journal per session is written to disk before each send. An open entry after a crash is held; only the person sends again or drops it. The scheduler no longer repeats a run that died, and the background runner no longer loses the messages of a failed turn.
+- **Why it is secure now:** no code path retries an open entry, `--resume` refuses while one is held, and a call that cannot be recorded is not made. The journal holds no prompt text; command lines are redacted. In the desktop, going on with a run needs a yes in the native dialog and a model is refused.
+- **Residual risk:** whether an uncertain call arrived cannot be known; file changes and the person's own checks are not recorded; redaction is best effort.
+- **Dependencies:** none added.
+- **Verification:** RUNLINK.
+
 ## 2026-12-26 — The test rail runs only what the person typed, and keeps cleaned, redacted results (SHP-8)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none; CWE-862 and CWE-78 (agents), CWE-150, CWE-117, CWE-1007, CWE-79 (output), CWE-532, CWE-276 (files), CWE-22, CWE-59, CWE-400, CWE-770, CWE-1333, CWE-404; NIST AC-3, AC-6, SC-28; OWASP LLM06

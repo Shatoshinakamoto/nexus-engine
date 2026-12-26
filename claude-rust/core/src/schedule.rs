@@ -285,6 +285,13 @@ impl ScheduleStore {
         let due: Vec<Schedule> = self.load()?.into_iter().filter(|s| s.due(now)).collect();
         let mut ran = Vec::new();
         for s in due {
+            // SHP-11: the next time is saved BEFORE the run. A run that dies half-way is held for review; the next tick of
+            // cron must not start the same task again by itself.
+            let mut all = self.load()?;
+            let Some(cur) = all.iter_mut().find(|x| x.id == s.id) else { continue };
+            let missed = now.saturating_sub(cur.next_at) / cur.every_secs;
+            cur.next_at += (missed + 1) * cur.every_secs;
+            self.save(&all)?;
             let rec = run(&s);
             let mut all = self.load()?;
             if let Some(cur) = all.iter_mut().find(|x| x.id == s.id) {
@@ -293,8 +300,6 @@ impl ScheduleStore {
                     let extra = cur.runs.len() - MAX_RUNS;
                     cur.runs.drain(..extra);
                 }
-                let missed = now.saturating_sub(cur.next_at) / cur.every_secs;
-                cur.next_at += (missed + 1) * cur.every_secs;
                 self.save(&all)?;
                 ran.push(s.id.clone());
             }

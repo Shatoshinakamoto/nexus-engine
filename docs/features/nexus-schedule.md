@@ -21,7 +21,8 @@ you to answer later.
 - Each run is a normal `nexus` session (saved; resumable with `nexus --resume SESSION`) with an **unattended
   approver**. The run record keeps time, session id, finished, steps, the questions answered no (≤ 50), and errors;
   the last 50 runs are kept.
-- The next run time moves forward by whole intervals: missed runs are not stacked.
+- The next run time moves forward by whole intervals: missed runs are not stacked. It is saved before the run starts, so a
+  run that dies is not repeated; it is held for review ([durable turns](durable-turns.md)).
 - `list`, `log ID`, `pause ID`, `resume ID`, `rm ID`.
 
 ## 3. How it is secure

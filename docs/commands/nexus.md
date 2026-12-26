@@ -49,6 +49,7 @@ Sessions (CLI-8):
 ```
 nexus --resume ID [options] ["MORE INSTRUCTIONS"]
 nexus sessions [list | show ID | compact ID | rm ID] [--nexus-data-dir=PATH]
+nexus sessions held [--json] | resend ID [options] | drop ID   # SHP-11: turns held after a crash
 ```
 
 Every run is saved as a session, unless you pass `--no-save`. It is saved after each step, in
@@ -399,6 +400,25 @@ answered no and listed in `log`. `add --every 30m|2h|1d --endpoint URL --model N
 ```bash
 nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan "update REPORT.md"
 nexus schedule run-due     # from cron: */10 * * * *
+```
+
+## Held turns (SHP-11)
+
+When a program dies in the middle of a turn, the turn is held for review and never sent again by itself. Details:
+[features/durable-turns.md](../features/durable-turns.md).
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus sessions held [--json]` | Lists held turns: turn id, session or thread id, `not sent` or `dispatch uncertain`, origin, what it was, attached files. Removes journals older than 30 days that hold nothing | Shows hash and length of a prompt, never its text |
+| `nexus sessions resend ID [options]` | ID is a turn, session or thread id. A session goes on as with `--resume`, and the run options above may follow. A thread gets its messages back as unread | This is your yes to a possible second sending |
+| `nexus sessions drop ID` | Closes what is held under ID | Sends nothing |
+
+`nexus --resume ID` stops with exit code 2 while the session holds a turn or another program uses it. Exit codes: 0 done, 2 not
+possible; `resend` of a session ends with the code of the run.
+
+```bash
+nexus sessions held --json | jq -r '.held[] | select(.uncertain) | .what'
+nexus sessions resend 0123456789abcdef --max-steps 5
 ```
 
 ## `nexus rail` (SHP-8)

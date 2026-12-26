@@ -9,7 +9,7 @@
  */
 
 import { normalizeRepo } from "../lib/develop";
-import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, NoteFormat, RoutingPolicy } from "./develop-types";
+import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, HeldTurn, NoteFormat, RoutingPolicy } from "./develop-types";
 
 const NOTE_FORMATS: readonly NoteFormat[] = ["markdown", "code", "text", "json", "mermaid", "csv"];
 
@@ -253,6 +253,12 @@ export function bypassRefusal(argv: string[]): string | null {
 }
 
 /** The demo's develop.act (a subset of the shell's rules). */
+/** SHP-11: what the preview holds for review. */
+let mockHeld: HeldTurn[] = [
+  { id: "tn_00000000000000a1", session: "0123456789abcdef", uncertain: true, origin: "person", kind: "command", what: 'the command ["make","deploy"]', title: "Prepare the release", files: [], changed: 1_800_000_000 },
+  { id: "tn_00000000000000a2", session: "th_0000000000000001", uncertain: false, origin: "message", kind: "model", what: "a question to the model (0 bytes)", title: "Docs worker", files: [], changed: 1_800_000_000 },
+];
+
 export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>, as?: "person" | "model"): DevelopActResult {
   const x = b();
   const model = as === "model";
@@ -311,6 +317,15 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         if (f.ports[fid]) f.ports[fid].enabled = false;
         return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
     }
+  }
+  // SHP-11: one held run and one held thread turn to look at in the browser preview; each can be decided once.
+  if (action === "turnsHeld" || action === "turnsDrop" || action === "turnsResend") {
+    if (model) return fail("Only the person can do that.");
+    if (action === "turnsHeld") return { ok: true, value: { held: mockHeld } } as unknown as DevelopActResult;
+    const hit = mockHeld.filter((h) => h.id === p.id || h.session === p.id);
+    if (!hit.length) return fail("Nothing is held under that id.");
+    mockHeld = mockHeld.filter((h) => !hit.includes(h));
+    return { ok: true, value: action === "turnsDrop" ? { dropped: hit.length } : { resent: hit.length } } as unknown as DevelopActResult;
   }
   // SHP-8: a finished rail to look at in the browser preview; person only, as in the shell.
   if (action === "railGet") {

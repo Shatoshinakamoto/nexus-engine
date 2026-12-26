@@ -86,7 +86,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.3 Sessions that survive
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-11 | B | E | **Durable turns.** Journal each agent turn and queue (prompt, attachment paths, origin) before dispatch; after a crash everything recovered is **held for review**, with `dispatch_uncertain` set when a send may already have happened. Fits held tool calls (NTI-86) | [ ] |
+| SHP-11 | B | E | **Durable turns.** Journal each agent turn and queue (prompt, attachment paths, origin) before dispatch; after a crash everything recovered is **held for review**, with `dispatch_uncertain` set when a send may already have happened. Fits held tool calls (NTI-86) | [~] E built 2026-12-26 (`turn_journal.rs`, `nexus sessions held, resend, drop`, card "Held for review", `docs/features/durable-turns.md`); open: PC check SHP-PC-E11 |
 | SHP-12 | C | E | **Session daemon.** Move Develop work loops and `nexus` agent sessions into a per-user daemon (`supervisor.rs` grows a session role) so closing the desktop does not stop agents; the desktop and IDE become clients | [ ] |
 | SHP-13 | B | E, I | **Event stream with cursors.** `INSTANCE:SEQ` cursors and `wait` commands over the coord / Develop stores so scripts and agents never poll (matches the owner's no-poll rule) | [ ] |
 
@@ -250,6 +250,8 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   take-over, an emergency stop that also works when the message store is full, and old `coord.json` files unchanged.
 * 2026-12-26: SHP-8 engine half built (`claude-rust/core/src/rail.rs`, `nexus rail run|list|show`, side panel "Test rail"
   in Develop chats): own parsers for cargo, go, pytest, `node --test`, vitest and jest; an agent cannot start a rail.
+* 2026-12-26: SHP-11 built (`claude-rust/core/src/turn_journal.rs`): `nexus` runs, scheduled runs and `nexus-develop runner`
+  write each turn down before it is sent; tests kill the real programs between "sent" and "answered". The IDE half is FQK-26.
 
 ## 7. PC checks
 
@@ -314,3 +316,7 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * SHP-PC-E8: test rail on Windows (nexus-engine). Not run yet. `nexus rail run -- cargo test -p claude-rust-core --lib rail`
   in a terminal with the Test rail panel open: tests appear live, the exit code is cargo's (`echo %ERRORLEVEL%`), Ctrl+C
   ends both, and closing the terminal window leaves no test program running. Then `nexus rail run -- npx.cmd vitest run`.
+* SHP-PC-E11: durable turns on Windows (nexus-engine). Not run yet. Start `nexus` on a slow local model, end it in the Task
+  Manager while it waits for the answer: `nexus sessions held` must say "dispatch uncertain", the card "Held for review"
+  must show it, "Send again" must ask in the native dialog and go on without a console window, and `cargo test -p
+  claude-rust-core --test shp11_durable_turns` must pass.

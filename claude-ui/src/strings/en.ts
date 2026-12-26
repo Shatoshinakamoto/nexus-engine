@@ -17,6 +17,24 @@
  * together with the code that used it (the check script enforces that nothing is left unused).
  */
 export const EN_STRINGS = {
+  // SHP-11: turns held after a crash (components/develop/HeldTurns.tsx).
+  "held.drop": "Drop",
+  "held.dropped": "Dropped. Nothing was sent.",
+  "held.failed": "That did not work. Nothing was sent.",
+  "held.files": "Attached: {files}",
+  "held.notSent": "Not sent",
+  "held.origin.message": "background thread",
+  "held.origin.person": "your run",
+  "held.origin.schedule": "scheduled task",
+  "held.resend": "Send again",
+  "held.resentRun": "The run goes on without a terminal. Its questions are answered no.",
+  "held.resentThread": "The messages are unread again. The thread answers when it runs.",
+  "held.runHint": "To answer questions yourself, use a terminal: nexus sessions held",
+  "held.subtitle": "These were on their way when their program stopped. Nothing is sent again until you say so.",
+  "held.threadHint": "Goes back to the thread as unread messages.",
+  "held.title": "Held for review",
+  "held.uncertain": "May have been sent",
+  "held.uncertainHint": "Check the effect first: sending it again could do it twice.",
   // SHP-8: the Test rail side panel (components/develop/TestRailPanel.tsx).
   "rail.counts": "{passed} passed, {failed} failed, {skipped} skipped",
   "rail.emptyBody": "Start your tests in a terminal like this and they show up here while they run:",

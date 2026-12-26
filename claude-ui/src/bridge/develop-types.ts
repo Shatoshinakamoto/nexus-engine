@@ -224,7 +224,28 @@ export type DevelopAction =
   | "cliWorkerApply"
   | "cliWorkerDiscard"
   // SHP-8: the Test rail panel (claude-rust core/src/terminal_bridge.rs); read-only, person only.
-  | "railGet";
+  | "railGet"
+  // SHP-11: turns held after a crash (claude-rust core/src/terminal_bridge.rs); person only.
+  | "turnsHeld"
+  | "turnsDrop"
+  | "turnsResend";
+
+/** SHP-11: one turn that was on its way when its program died (turnsHeld). */
+export interface HeldTurn {
+  id: string;
+  /** The `nexus` session (16 hex) or the background thread (`th_...`). */
+  session: string;
+  /** True when it may have gone out, so sending it again could do it twice. */
+  uncertain: boolean;
+  origin: "person" | "message" | "schedule";
+  kind: "model" | "command" | "tool" | "actions";
+  /** What was open, in words. */
+  what: string;
+  title: string;
+  files: string[];
+  /** Seconds since 1970. */
+  changed: number;
+}
 
 /** SHP-8: one test line of a rail; `count` is above 1 when the runner gave only a number. */
 export interface RailTest {

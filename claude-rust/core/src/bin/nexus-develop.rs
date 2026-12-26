@@ -1196,6 +1196,8 @@ fn runner_cmd(cstore: &CoordStore, root: &std::path::Path, more: &[&str]) -> Exi
     }
     let mut r = Runner::new(list);
     r.show_answer = more.contains(&"--show-answer");
+    // SHP-11: turns that die half-way are held for review (nexus sessions held).
+    r.journal = Some(claude_rust_core::turn_journal::TurnStore::new(root));
     let res = if more.contains(&"--once") {
         r.run_once(cstore, &mut m, &mut io::stderr()).map(|_| ())
     } else {

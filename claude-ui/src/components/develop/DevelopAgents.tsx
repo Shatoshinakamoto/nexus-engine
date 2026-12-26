@@ -18,6 +18,7 @@ import { Skeleton } from "../ui";
 // NTI-56: the imported agent roster, below the orchestration overview.
 const AgentLibrary = lazy(() => import("./AgentLibrary"));
 // NTI-88: token and cost usage of saved nexus runs.
+const HeldTurns = lazy(() => import("./HeldTurns"));
 const UsagePanel = lazy(() => import("./UsagePanel"));
 // A2A desktop entries: allow-listed outside agents (opt-in; core/src/a2a_bridge.rs).
 const OutsideAgents = lazy(() => import("./OutsideAgents"));
@@ -93,6 +94,9 @@ export default function DevelopAgents(props: DevPanelProps) {
     </Suspense>
     <Suspense fallback={<Skeleton lines={3} />}>
       <OutsideAgents />
+    </Suspense>
+    <Suspense fallback={null}>
+      <HeldTurns />
     </Suspense>
     <Suspense fallback={<Skeleton lines={3} />}>
       <UsagePanel />

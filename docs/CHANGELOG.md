@@ -1,3 +1,20 @@
+## 2026-12-26 - A turn that a crash interrupts is held for you and never sent twice by itself (SHP-11)
+
+### Added
+- A journal of turns ([page](features/durable-turns.md)): each model call, command and changing tool call of a `nexus` run,
+  a scheduled run or a background thread is written down before it is sent.
+- `nexus sessions held`, `nexus sessions resend ID` and `nexus sessions drop ID`.
+- **Develop › Agents & swarm**: the card "Held for review" with "Send again" and "Drop".
+
+### Changed
+- `nexus --resume ID` stops while the session holds a turn, or while another program uses the session.
+- A new session is saved before its first question, so a run that dies in it can go on.
+
+### Fixed
+- `nexus schedule`: a run that died was started again by the next tick. The next time is now saved before the run.
+- `nexus-develop runner`: messages of a turn that failed were lost without a word. The turn is now held.
+- Evidence: RUNLINK.
+
 ## 2026-12-26 - See your tests live beside the command that runs them (SHP-8)
 
 ### Added
