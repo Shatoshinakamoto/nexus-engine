@@ -22,7 +22,7 @@ use crate::arch::{
     packed_experts, ArchitectureConfig, AudioSpec, LayerDescriptor, LayerKind, VisionSpec,
 };
 use crate::error::{fmt_err, Error, Result};
-use crate::gguf::GgufFile;
+use crate::gguf::{GgufFile, GgufTensorInfo};
 use crate::native_weights::NativeWeights;
 use crate::nexus_format::{
     ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusManifest,
@@ -31,8 +31,9 @@ use crate::nexus_format::{
 use crate::ollama::{
     discover_models_dir, list_ollama_models, resolve_ollama_model, verify_file_sha256,
 };
-use crate::quant::{dequantize, f32_to_f16, quantize_q4_0, quantize_q8_0, GgmlType};
-use crate::safetensors::SafetensorsModel;
+use crate::quant::GgmlType;
+use crate::repack::{write_all, Sums, Weights};
+use crate::safetensors::{SafetensorsModel, SafetensorsTensorInfo};
 use nexus_ternary_kernels::GroupedTernaryMatrix;
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -901,19 +902,44 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
                 continue;
             }
         }
-        let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
-        let weights_f32 = st.read_tensor_f32_by_info(info)?;
-        let encoded = encode_tensor(&canon_name, role_str, &info.shape, &weights_f32, opts)?;
-        tally.encoded(
-            canon_name.clone(),
-            &info.dtype,
-            &encoded,
-            info.num_elements,
-            info.byte_len as u64,
-        );
-        sink.push(canon_name, info.shape.clone(), encoded)?;
+        let mut decoded = Vec::new();
+        let rewrite = Rewrite {
+            name: canon_name,
+            role: layer_role.map(|(_, r)| r),
+            shape: info.shape.clone(),
+            weights: safetensors_weights(st, info, &mut decoded)?,
+            stored_bytes: info.byte_len as u64,
+        };
+        push_rewritten(vec![rewrite], &info.dtype, opts, &mut tally, sink)?;
     }
     Ok((architecture, layers, tokenizer, tally))
+}
+
+/// The weights of a safetensors tensor: as they are stored when GGML has the same type, otherwise decoded into
+/// `decoded` (unsigned bytes and the pre-quantised groups of `prequant.rs`).
+fn safetensors_weights<'a>(
+    st: &'a SafetensorsModel,
+    info: &SafetensorsTensorInfo,
+    decoded: &'a mut Vec<f32>,
+) -> Result<Weights<'a>> {
+    let ty = match info.dtype.as_str() {
+        "F32" => GgmlType::F32,
+        "F16" => GgmlType::F16,
+        "BF16" => GgmlType::BF16,
+        "F64" => GgmlType::F64,
+        "I8" => GgmlType::I8,
+        "I16" => GgmlType::I16,
+        "I32" => GgmlType::I32,
+        _ => {
+            *decoded = st.read_tensor_f32_by_info(info)?;
+            return Ok(Weights::Numbers(decoded));
+        }
+    };
+    Ok(Weights::Stored {
+        ty,
+        bytes: st.tensor_bytes(info)?,
+        count: info.num_elements,
+    })
 }
 
 /// Automatically detects the source type (`.gguf`, `.safetensors` file/dir, Ollama store
@@ -1125,6 +1151,11 @@ pub(crate) trait TensorSink {
     /// Stores an encoded tensor under `name`.
     fn push(&mut self, name: String, shape: Vec<usize>, enc: EncodedTensor) -> Result<()>;
 
+    /// Whether [`TensorSink::borrow`] can ever return `true`.
+    fn borrows(&self) -> bool {
+        false
+    }
+
     /// Offers a source tensor that the engine can run as it is (`dtype` comes from [`NativeWeights::dtype_for`]).
     /// `source` is the source file index (0 = model file or first shard, 1 = vision projector, or shard index),
     /// `offset` its byte offset in that file. Returns `true` when the sink keeps a zero-copy reference; the
@@ -1154,6 +1185,90 @@ impl TensorSink for NexusPayloadStaging {
         )
         .map(|_| ())
     }
+}
+
+/// Most weights that are encoded together (BML-10): enough for all threads of a large computer, and at most 272 MiB of
+/// `Q8_0` that is not with the sink yet.
+const MOST_WAITING: usize = 256 << 20;
+
+/// A tensor that the engine cannot use as it is stored.
+struct Rewrite<'a> {
+    name: String,
+    role: Option<String>,
+    shape: Vec<usize>,
+    weights: Weights<'a>,
+    /// Its share of the source file, for the report.
+    stored_bytes: u64,
+}
+
+impl<'a> Rewrite<'a> {
+    /// A whole tensor of a GGUF file under a new name.
+    fn gguf(
+        gguf: &'a GgufFile,
+        info: &GgufTensorInfo,
+        name: String,
+        role: Option<String>,
+    ) -> Result<Self> {
+        Ok(Self {
+            name,
+            role,
+            shape: info.row_major_shape.clone(),
+            weights: gguf_weights(gguf, info)?,
+            stored_bytes: info.byte_len as u64,
+        })
+    }
+}
+
+/// The weights of a GGUF tensor as they are stored.
+fn gguf_weights<'a>(gguf: &'a GgufFile, info: &GgufTensorInfo) -> Result<Weights<'a>> {
+    Ok(Weights::Stored {
+        ty: info.ggml_type()?,
+        bytes: gguf.tensor_bytes(info)?,
+        count: info.num_elements,
+    })
+}
+
+/// Writes `tensors` in the format that `opts` asks for and hands them to the sink in their order. All threads work on
+/// all of them together (`repack.rs`).
+fn push_rewritten<S: TensorSink>(
+    tensors: Vec<Rewrite<'_>>,
+    source_dtype: &str,
+    opts: &CompileOptions,
+    tally: &mut ConversionTally,
+    sink: &mut S,
+) -> Result<()> {
+    let orders: Vec<_> = tensors
+        .iter()
+        .map(|t| {
+            let to = target_dtype(&t.name, t.role.as_deref(), &t.shape, opts.policy);
+            (t.weights, to)
+        })
+        .collect();
+    let encoded = if orders
+        .iter()
+        .any(|(_, to)| *to == NexusTensorDtype::Ternary2BitGrouped)
+    {
+        // Ternary weights are grouped over a whole row and stored apart from their scales, so they are not cut into
+        // chunks. One tensor after the other keeps only one of them in memory as numbers.
+        tensors
+            .iter()
+            .zip(&orders)
+            .map(|(t, &(weights, to))| encode_as(to, &t.shape, weights, opts))
+            .collect::<Result<_>>()?
+    } else {
+        write_all(&orders)?
+    };
+    for (t, encoded) in tensors.into_iter().zip(encoded) {
+        tally.encoded(
+            t.name.clone(),
+            source_dtype,
+            &encoded,
+            t.weights.count(),
+            t.stored_bytes,
+        );
+        sink.push(t.name, t.shape, encoded)?;
+    }
+    Ok(())
 }
 
 /// Per-conversion counters and the honest fidelity report.
@@ -1332,26 +1447,24 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     info.name
                 ));
             }
-            for e in 0..experts {
-                let (canon, role) = crate::arch::expert_bias_name(layer, suffix, e);
-                let slice = &all[e * rows..(e + 1) * rows];
-                let encoded = encode_tensor(&canon, Some(&role), &[rows], slice, opts)?;
-                tally.encoded(
-                    canon.clone(),
-                    &info.dtype_name,
-                    &encoded,
-                    rows,
-                    (info.byte_len / experts) as u64,
-                );
-                sink.push(canon, vec![rows], encoded)?;
-            }
+            let biases = all.chunks_exact(rows.max(1)).enumerate().map(|(e, one)| {
+                let (name, role) = crate::arch::expert_bias_name(layer, suffix, e);
+                Rewrite {
+                    name,
+                    role: Some(role),
+                    shape: vec![rows],
+                    weights: Weights::Numbers(one),
+                    stored_bytes: (info.byte_len / experts) as u64,
+                }
+            });
+            push_rewritten(biases.collect(), &info.dtype_name, opts, &mut tally, sink)?;
             continue;
         }
         // Fused Q/K/V and gate/up tensors (Phi-3/4, MA-22) are split by rows into the separate tensors the graph runs.
         if let Some(parts) =
             crate::arch::fused_parts(&info.name, &info.row_major_shape, geometry.as_ref())?
         {
-            let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
+            let weights = gguf_weights(gguf, info)?;
             let cols: usize = info
                 .row_major_shape
                 .iter()
@@ -1359,8 +1472,9 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 .product::<usize>()
                 .max(1);
             let src_share = (info.byte_len as u64) / (parts.len() as u64).max(1);
+            let mut rewrites = Vec::with_capacity(parts.len());
             for p in parts {
-                // SECURITY: checked row range inside the dequantised tensor (CWE-125, CWE-190).
+                // SECURITY: checked row range inside the tensor (CWE-125, CWE-190).
                 let start = p
                     .row_start
                     .checked_mul(cols)
@@ -1368,24 +1482,23 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 let end = (p.row_start + p.rows)
                     .checked_mul(cols)
                     .ok_or_else(|| Error::Format("fused split end overflow".into()))?;
-                let slice = weights_f32
-                    .get(start..end)
-                    .ok_or_else(|| Error::Format(format!("fused split outside '{}'", info.name)))?;
-                let shape: Vec<usize> = if info.row_major_shape.len() == 1 {
-                    vec![p.rows]
-                } else {
-                    vec![p.rows, cols]
-                };
-                let encoded = encode_tensor(&p.canon, Some(&p.role), &shape, slice, opts)?;
-                tally.encoded(
-                    p.canon.clone(),
-                    &info.dtype_name,
-                    &encoded,
-                    slice.len(),
-                    src_share,
-                );
-                sink.push(p.canon, shape, encoded)?;
+                if end > weights.count() {
+                    return fmt_err(format!("fused split outside '{}'", info.name));
+                }
+                rewrites.push(Rewrite {
+                    name: p.canon,
+                    role: Some(p.role),
+                    shape: if info.row_major_shape.len() == 1 {
+                        vec![p.rows]
+                    } else {
+                        vec![p.rows, cols]
+                    },
+                    // Rows are whole blocks in every GGUF type, so a run of rows can be cut out as it is stored.
+                    weights: weights.part(start..end)?,
+                    stored_bytes: src_share,
+                });
             }
+            push_rewritten(rewrites, &info.dtype_name, opts, &mut tally, sink)?;
             continue;
         }
         if let Some(packed) = packed_experts(&info.name, &info.row_major_shape)? {
@@ -1419,6 +1532,9 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     info.name
                 ));
             }
+            // Each part is a block-aligned run of rows, so a type the engine runs is used in place.
+            let in_place = native.dtype_for(ty).filter(|_| sink.borrows());
+            let mut waiting = Vec::new();
             for expert in 0..packed.experts {
                 for (pi, suffix) in parts.iter().enumerate() {
                     let start = expert
@@ -1430,8 +1546,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                         .ok_or_else(|| Error::Format("packed expert end overflow".into()))?;
                     let (canon_name, role) = packed.part_name_and_role(expert, suffix);
                     let shape = [part_rows, packed.cols];
-                    // Each part is a block-aligned run of rows, so a type the engine runs is used in place.
-                    if let Some(dt) = native.dtype_for(ty) {
+                    if let Some(dt) = in_place {
                         if sink.borrow(
                             &canon_name,
                             &shape,
@@ -1447,19 +1562,25 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     let raw = source_bytes.get(start..end).ok_or_else(|| {
                         Error::Format("packed expert outside tensor payload".into())
                     })?;
-                    let weights_f32 = dequantize(ty, raw, part_elems)?;
-                    let encoded =
-                        encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
-                    tally.encoded(
-                        canon_name.clone(),
-                        &info.dtype_name,
-                        &encoded,
-                        part_elems,
-                        part_bytes as u64,
-                    );
-                    sink.push(canon_name, shape.to_vec(), encoded)?;
+                    waiting.push(Rewrite {
+                        name: canon_name,
+                        role: Some(role),
+                        shape: shape.to_vec(),
+                        weights: Weights::Stored {
+                            ty,
+                            bytes: raw,
+                            count: part_elems,
+                        },
+                        stored_bytes: part_bytes as u64,
+                    });
+                    // Next to experts that are used in place nothing waits, because the sink wants its tensors in order.
+                    if in_place.is_some() || waiting.len() >= MOST_WAITING / part_elems.max(1) {
+                        let waiting = std::mem::take(&mut waiting);
+                        push_rewritten(waiting, &info.dtype_name, opts, &mut tally, sink)?;
+                    }
                 }
             }
+            push_rewritten(waiting, &info.dtype_name, opts, &mut tally, sink)?;
             continue;
         }
         let (mut canon_name, layer_role) = canonicalize_tensor_name(&info.name);
@@ -1481,23 +1602,9 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 continue;
             }
         }
-        let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
-        let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
-        let encoded = encode_tensor(
-            &canon_name,
-            role_str,
-            &info.row_major_shape,
-            &weights_f32,
-            opts,
-        )?;
-        tally.encoded(
-            canon_name.clone(),
-            &info.dtype_name,
-            &encoded,
-            info.num_elements,
-            info.byte_len as u64,
-        );
-        sink.push(canon_name, info.row_major_shape.clone(), encoded)?;
+        let role = layer_role.map(|(_, r)| r);
+        let rewrite = Rewrite::gguf(gguf, info, canon_name, role)?;
+        push_rewritten(vec![rewrite], &info.dtype_name, opts, &mut tally, sink)?;
     }
 
     // BSL-4 step 2b (opt-in `NEXUS_MTP=1`): the first `nextn` block as `mtp.*` tensors for the MTP self-drafter. Only
@@ -1528,16 +1635,8 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     continue;
                 }
             }
-            let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
-            let encoded = encode_tensor(&name, None, &info.row_major_shape, &weights_f32, opts)?;
-            tally.encoded(
-                name.clone(),
-                &info.dtype_name,
-                &encoded,
-                info.num_elements,
-                info.byte_len as u64,
-            );
-            sink.push(name, info.row_major_shape.clone(), encoded)?;
+            let rewrite = Rewrite::gguf(gguf, info, name, None)?;
+            push_rewritten(vec![rewrite], &info.dtype_name, opts, &mut tally, sink)?;
         }
     }
 
@@ -1575,16 +1674,8 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     continue;
                 }
             }
-            let data = mm.read_tensor_f32_by_info(info)?;
-            let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
-            tally.encoded(
-                info.name.clone(),
-                &info.dtype_name,
-                &encoded,
-                info.num_elements,
-                info.byte_len as u64,
-            );
-            sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
+            let rewrite = Rewrite::gguf(mm, info, info.name.clone(), None)?;
+            push_rewritten(vec![rewrite], &info.dtype_name, &f16, &mut tally, sink)?;
         }
     }
     Ok((architecture, layers, tokenizer, tally))
@@ -1682,16 +1773,8 @@ fn emit_encoder_gguf<S: TensorSink>(
                 continue;
             }
         }
-        let data = gguf.read_tensor_f32_by_info(info)?;
-        let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
-        tally.encoded(
-            info.name.clone(),
-            &info.dtype_name,
-            &encoded,
-            info.num_elements,
-            info.byte_len as u64,
-        );
-        sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
+        let rewrite = Rewrite::gguf(gguf, info, info.name.clone(), None)?;
+        push_rewritten(vec![rewrite], &info.dtype_name, &f16, &mut tally, sink)?;
     }
     Ok((architecture, layers, tokenizer, tally))
 }
@@ -1719,6 +1802,11 @@ pub struct EncodedTensor {
     pub mse: f64,
 }
 
+/// Writes a tensor in the format that `opts` asks for. `canon_name` and `role` decide whether the tensor is one that
+/// must keep more precision, such as a norm.
+///
+/// # Errors
+/// A number of weights that does not fit the format or the shape.
 pub fn encode_tensor(
     canon_name: &str,
     role: Option<&str>,
@@ -1726,6 +1814,17 @@ pub fn encode_tensor(
     weights_f32: &[f32],
     opts: &CompileOptions,
 ) -> Result<EncodedTensor> {
+    let to = target_dtype(canon_name, role, shape, opts.policy);
+    encode_as(to, shape, Weights::Numbers(weights_f32), opts)
+}
+
+/// The format for a tensor under `policy`.
+fn target_dtype(
+    canon_name: &str,
+    role: Option<&str>,
+    shape: &[usize],
+    policy: QuantPolicy,
+) -> NexusTensorDtype {
     let is_2d = shape.len() == 2 && shape[0] > 0 && shape[1] > 0;
     let sensitive = is_sensitive_tensor(canon_name, role);
     let keep_f32 = shape.len() <= 1
@@ -1736,7 +1835,7 @@ pub fn encode_tensor(
         || canon_name.contains("ssm.conv1d")
         || canon_name.contains("ssm.dt_proj");
 
-    let target_dtype = match opts.policy {
+    match policy {
         QuantPolicy::TernaryHybrid => {
             if is_2d && !sensitive {
                 NexusTensorDtype::Ternary2BitGrouped
@@ -1779,127 +1878,40 @@ pub fn encode_tensor(
                 NexusTensorDtype::F16
             }
         }
-    };
-
-    match target_dtype {
-        NexusTensorDtype::Ternary2BitGrouped => {
-            let rows = shape[0];
-            let cols = shape[1];
-            let eff_group = opts.group_size.max(1).min(cols);
-            let gm = GroupedTernaryMatrix::quantize(rows, cols, eff_group, weights_f32)?;
-            let recon = gm.dequantize();
-            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
-            let (bytes, scales_byte_len) = gm.to_payload_bytes();
-            Ok(EncodedTensor {
-                dtype: NexusTensorDtype::Ternary2BitGrouped,
-                bytes,
-                group_size: Some(eff_group),
-                scales_byte_len: Some(scales_byte_len),
-                cosine_similarity,
-                mse,
-            })
-        }
-        NexusTensorDtype::Q8_0 => {
-            let bytes = quantize_q8_0(weights_f32)?;
-            let recon = dequantize(GgmlType::Q8_0, &bytes, weights_f32.len())?;
-            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
-            Ok(EncodedTensor {
-                dtype: NexusTensorDtype::Q8_0,
-                bytes,
-                group_size: None,
-                scales_byte_len: None,
-                cosine_similarity,
-                mse,
-            })
-        }
-        NexusTensorDtype::Q4_0 => {
-            let bytes = quantize_q4_0(weights_f32)?;
-            let recon = dequantize(GgmlType::Q4_0, &bytes, weights_f32.len())?;
-            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
-            Ok(EncodedTensor {
-                dtype: NexusTensorDtype::Q4_0,
-                bytes,
-                group_size: None,
-                scales_byte_len: None,
-                cosine_similarity,
-                mse,
-            })
-        }
-        NexusTensorDtype::F16 => {
-            let mut bytes = Vec::with_capacity(weights_f32.len() * 2);
-            for &v in weights_f32 {
-                bytes.extend_from_slice(&f32_to_f16(v).to_le_bytes());
-            }
-            let recon = dequantize(GgmlType::F16, &bytes, weights_f32.len())?;
-            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
-            Ok(EncodedTensor {
-                dtype: NexusTensorDtype::F16,
-                bytes,
-                group_size: None,
-                scales_byte_len: None,
-                cosine_similarity,
-                mse,
-            })
-        }
-        NexusTensorDtype::F32 => {
-            let mut bytes = Vec::with_capacity(weights_f32.len() * 4);
-            for &v in weights_f32 {
-                bytes.extend_from_slice(&v.to_le_bytes());
-            }
-            Ok(EncodedTensor {
-                dtype: NexusTensorDtype::F32,
-                bytes,
-                group_size: None,
-                scales_byte_len: None,
-                cosine_similarity: 1.0,
-                mse: 0.0,
-            })
-        }
-        // NFL-2: these are only ever borrowed in place from a GGUF, never chosen as an encode target above.
-        NexusTensorDtype::Q4_K
-        | NexusTensorDtype::Q5_K
-        | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16
-        | NexusTensorDtype::LowBit(_) => Err(Error::Unsupported(format!(
-            "{} is not an encode target",
-            target_dtype.as_str()
-        ))),
     }
 }
 
-/// Computes honest cosine similarity and MSE between original and reconstructed tensors.
-///
-/// # Security
-/// Guards against zero-norm vectors (`CWE-369`): two all-zero vectors have similarity `1.0`, MSE `0.0`.
-fn compute_fidelity(orig: &[f32], recon: &[f32]) -> (f64, f64) {
-    if orig.is_empty() || orig.len() != recon.len() {
-        return (1.0, 0.0);
+/// Writes one tensor in format `to`.
+fn encode_as(
+    to: NexusTensorDtype,
+    shape: &[usize],
+    weights: Weights<'_>,
+    opts: &CompileOptions,
+) -> Result<EncodedTensor> {
+    if to != NexusTensorDtype::Ternary2BitGrouped {
+        let mut one = write_all(&[(weights, to)])?;
+        return one
+            .pop()
+            .ok_or_else(|| Error::Format("no tensor was written".into()));
     }
-    let mut dot = 0.0f64;
-    let mut norm_a = 0.0f64;
-    let mut norm_b = 0.0f64;
-    let mut se = 0.0f64;
-
-    for (&a, &b) in orig.iter().zip(recon.iter()) {
-        let af = a as f64;
-        let bf = b as f64;
-        dot += af * bf;
-        norm_a += af * af;
-        norm_b += bf * bf;
-        let diff = af - bf;
-        se += diff * diff;
-    }
-
-    let mse = se / (orig.len() as f64);
-    let denom = norm_a.sqrt() * norm_b.sqrt();
-    let cos = if denom > 0.0 {
-        (dot / denom).clamp(-1.0, 1.0)
-    } else if norm_a == 0.0 && norm_b == 0.0 {
-        1.0
-    } else {
-        0.0
+    let mut decoded = Vec::new();
+    let weights = weights.decode(&mut decoded)?;
+    // `target_dtype` picks ternary for matrices only.
+    let &[rows, cols] = shape else {
+        return fmt_err("a ternary tensor must have two dimensions");
     };
-    (cos, mse)
+    let eff_group = opts.group_size.max(1).min(cols);
+    let gm = GroupedTernaryMatrix::quantize(rows, cols, eff_group, weights)?;
+    let (cosine_similarity, mse) = Sums::compare(weights, &gm.dequantize());
+    let (bytes, scales_byte_len) = gm.to_payload_bytes();
+    Ok(EncodedTensor {
+        dtype: to,
+        bytes,
+        group_size: Some(eff_group),
+        scales_byte_len: Some(scales_byte_len),
+        cosine_similarity,
+        mse,
+    })
 }
 
 #[allow(clippy::too_many_arguments)]

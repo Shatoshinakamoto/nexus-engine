@@ -825,11 +825,15 @@ impl TensorSink for DirectSink {
         });
         self.owned.push(DirectRegion {
             start,
-            data: DirectRegionData::owned_from(&enc.bytes),
+            data: DirectRegionData::from_vec(enc.bytes),
         });
         self.next = align_up(start + len);
         self.owned_total = total;
         Ok(())
+    }
+
+    fn borrows(&self) -> bool {
+        self.zero_copy
     }
 
     fn borrow(

@@ -990,9 +990,21 @@ pub enum DirectRegionData {
     /// A RAM buffer holding tensors transcoded at load. Backed by `u64` words so the bytes are 8-byte aligned and
     /// F32 / F16 views never fail their alignment check.
     Owned { words: Box<[u64]>, len: usize },
+    /// The same, in the buffer that the tensor was written to. Only [`DirectRegionData::from_vec`] makes these, after
+    /// it has checked that the bytes are 8-byte aligned.
+    Kept(Vec<u8>),
 }
 
 impl DirectRegionData {
+    /// Keeps `bytes` without a copy when they are 8-byte aligned, which they are with every usual allocator.
+    pub fn from_vec(bytes: Vec<u8>) -> Self {
+        if bytes.as_ptr().cast::<u64>().is_aligned() {
+            Self::Kept(bytes)
+        } else {
+            Self::owned_from(&bytes)
+        }
+    }
+
     /// Copies `bytes` into an 8-byte aligned owned buffer.
     pub fn owned_from(bytes: &[u8]) -> Self {
         let mut words = vec![0u64; bytes.len().div_ceil(8)].into_boxed_slice();
@@ -1009,6 +1021,7 @@ impl DirectRegionData {
         match self {
             Self::Mapped(m) => m,
             Self::Owned { words, len } => &bytemuck_bytes(words)[..*len],
+            Self::Kept(bytes) => bytes,
         }
     }
 }
@@ -1326,7 +1339,7 @@ impl NexusFile {
             Backing::Mapped(_) => 0,
             Backing::Regions(rs) => rs
                 .iter()
-                .filter(|r| matches!(r.data, DirectRegionData::Owned { .. }))
+                .filter(|r| !matches!(r.data, DirectRegionData::Mapped(_)))
                 .map(|r| r.data.bytes().len() as u64)
                 .sum(),
         }

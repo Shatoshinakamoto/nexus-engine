@@ -49,6 +49,7 @@ pub mod iq_dequant;
 pub mod memory_limit;
 pub mod moe_engram_converter;
 pub mod paging_guard;
+mod repack;
 pub mod resource_monitor;
 pub mod stall_probe;
 pub mod storage_guard;
