@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9192566cce7fd4e0a7f996e967916cac519c96ed36ee52992c9f997ec109cee4",
+   "size": 1680
+  },
+  "command.txt": {
+   "sha256": "79568e57942278cda23351774edba1a6fcb6dc50b14f933b3f5ccdaaf5a18316",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "948878f58ff4303fe0c6b927602c822912d5e42daa59582ce46896a671b00443",
+   "size": 134
+  },
+  "logs/fqk-ide-run2-part4.txt": {
+   "sha256": "7e3b5e796a4cb46b504fe1140c2c92fb540b6406a4bd9d9433814c0bdcb2306f",
+   "size": 3082
+  },
+  "logs/fqk-ide-run2-part5.txt": {
+   "sha256": "56781dab31d97bcdae608f8678d67946b3b5317c1fb405d03114e32f7554da14",
+   "size": 21864
+  },
+  "results/summary.txt": {
+   "sha256": "edac1fa4c09f99f13276e6f6845d4351be99602873cdb4435698abf01f0fc383",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee17e2c534f1abcd63435893f763c983e5ba0dbcf4aefe817032371dce5d3de9",
+  "run_id": "2026-12-26_150906Z_claude-rust_dd4477c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T15:09:06Z",
+  "commit": "dd4477cc90fba7e9607d11859c45742ceeb5fcd8",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:09:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_150906Z_claude-rust_dd4477c-2",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 219,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "FocusQueue and Kairos-IDE concepts plan",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Command line for outside agents, secret list, share packages and category database on Windows",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

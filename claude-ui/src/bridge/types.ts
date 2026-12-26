@@ -1308,5 +1308,51 @@ export interface Bridge extends HubBridgeParts {
     /** Person-only: append `nexus-audit-*.sarif` to the folder's .gitignore (QAH-16). Only appends. */
     gitignore(id: string): Promise<AuditGitignore | AuditFail>;
   };
+  /**
+   * "Choose your IDE" (plan FQK-3, FQK-4). Every change, and the first start of a program, asks the person in a system
+   * pop-up. The page names an IDE from a fixed list and never sends a path.
+   */
+  ide: {
+    /** Looks at files only; "Check again" calls it too. */
+    get(): Promise<IdeReply>;
+    select(id: IdeId): Promise<IdeReply>;
+    setShowOther(show: boolean): Promise<IdeReply>;
+    /** "file": the system file dialog; "usual": back to the place where the installer puts the program. */
+    pickPath(mode: "file" | "usual"): Promise<IdeReply>;
+    /** Starts our own IDE. `ended`: the program ended by itself right away without an error. */
+    open(id: IdeId): Promise<{ ok: true; ended: boolean } | IdeFail>;
+  };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }
+
+export type IdeId = "nexus-p2p-ide" | "kairos";
+
+/** One tile, as claude-rust core/src/ide_choice.rs answers it. */
+export interface IdeTile {
+  id: IdeId;
+  chosen: boolean;
+  canChoose: boolean;
+  state: "found" | "notFound" | "unsafe" | "commandFound" | "unknown";
+  /** A fixed sentence when `state` is "unsafe". */
+  reason: string | null;
+  /** The place NEXUS looked at. */
+  path: string | null;
+  /** True when the person chose that place. */
+  picked: boolean;
+  canOpen: boolean;
+}
+
+export interface IdeStatus {
+  chosen: IdeId;
+  /** The stored choice could not be read; the default is in use. */
+  damaged: boolean;
+  /** NEXUS runs with administrator rights, so Open is off. */
+  admin: boolean;
+  /** Only in builds made for testing: the switch for other IDEs exists. */
+  othersAllowed: boolean;
+  showOther: boolean;
+  tiles: IdeTile[];
+}
+
+export type IdeFail = { ok: false; error: string; code?: ErrorCode; declined?: boolean };
+export type IdeReply = { ok: true; status: IdeStatus } | IdeFail;

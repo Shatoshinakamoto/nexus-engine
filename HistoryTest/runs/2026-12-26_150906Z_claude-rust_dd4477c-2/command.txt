@@ -1,0 +1,2 @@
+cargo test --locked -p claude-rust-core --test develop_channel_cli
+cargo test --locked --no-fail-fast -p nexus-redact -p nexus-share -p nexus-catdb

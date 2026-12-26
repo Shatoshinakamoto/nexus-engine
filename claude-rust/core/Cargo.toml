@@ -22,6 +22,11 @@ publish.workspace = true
 name = "claude_rust_core"
 path = "src/lib.rs"
 
+[features]
+# Shows the switch "Show other IDEs (experimental)" (plan FQK-4). Not a default feature: public releases are built
+# without it until the four conditions in section 4.2 of the plan are met (NIST SP 800-53 CM-7). Test builds only.
+experimental-external-ide = []
+
 [dependencies]
 serde.workspace = true
 nexus-codescan.workspace = true
@@ -55,6 +60,11 @@ libc.workspace = true
 [target.'cfg(windows)'.dependencies]
 # CTRL_BREAK_EVENT for a graceful stop of a service in its own process group.
 windows-sys.workspace = true
+
+# A test program that plays the IDE under another name, so it needs its own `main` (plan FQK-3).
+[[test]]
+name = "fqk_ide_start"
+harness = false
 
 [dev-dependencies]
 # Tests run async code on the same runtime as the app.

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b41b6ba20aa329d250a61d20d87bc18c298d523e0c396b117b34f1a8f4fa948",
+   "size": 1637
+  },
+  "command.txt": {
+   "sha256": "75f0da04a66d3f99bcae7131499f91d11445f21a12eec0d45d2773276f3263c9",
+   "size": 69
+  },
+  "environment.md": {
+   "sha256": "04797c5a7bb814ae388b0d2ed4091a472149a5200e64e37167f72c4f6699ee74",
+   "size": 128
+  },
+  "logs/ci3-smoke.log": {
+   "sha256": "85fc5493710a3a32983acb5bd066e5fd322cbc60c7c0af9dafeb7f08774563af",
+   "size": 17150
+  },
+  "logs/ci3-ui.log": {
+   "sha256": "26f50db3a536af583b057635a63b68255b1da66ca1f226b96e729937a46fd031",
+   "size": 166822
+  },
+  "results/summary.txt": {
+   "sha256": "ff05a419b2dc3aa729677fd4c6f066791a19819066168d08d1a0a8312f915da6",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "787dffbe37793e90c026f38be53cae31ad0e2b792ebe5e1fc7cd2d64b41cb052",
+  "run_id": "2026-12-26_152115Z_claude-rust_28b1a30"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T15:21:15Z",
+  "commit": "28b1a304b2d8ab5c969e70715aa18c9247bf1da5",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:21:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_152115Z_claude-ui_28b1a30",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1085,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "FocusQueue and Kairos-IDE concepts plan",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Window: type check, unit tests, build and the browser test",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

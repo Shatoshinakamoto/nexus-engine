@@ -1,0 +1,11 @@
+id: 2026-12-26_150906Z_claude-rust_dd4477c
+verdict: partial
+verdict_reason: not recorded
+passed: 726
+failed: 17
+skipped: 4
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: dd4477cc90fba7e9607d11859c45742ceeb5fcd8
+machine: pc
