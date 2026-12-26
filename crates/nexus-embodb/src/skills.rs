@@ -16,11 +16,15 @@
 //!   never written to the skill file; skills store `{param}` slots instead.
 //! - Only proven routes become skills (no skill from a single lucky try), and every step is checked against
 //!   the expected screen before the next one is handed out: a skill cannot "keep clicking" on the wrong screen.
+//! - Text that was typed on a screen of the route is never left out without a word ([`Typing`]): a skill that presses the
+//!   button without the text would do something else than what was shown (OWASP LLM06).
+//! - A peer's skill with a step that sends, pays, publishes, deletes or touches credentials (ENW-12,
+//!   [`crate::irreversible`]) is neither imported nor handed out (OWASP LLM06).
 //! - Bounds (CWE-400, CWE-770): name 1..64 allow-listed characters, <= 64 steps, <= 16 parameters, argument
 //!   <= 4 KiB, <= 10,000 skills, <= 256 open runs per library.
 //! - Every SQL value bound (CWE-89). Export digest is SHA-256 over canonical JSON; import refuses a mismatch.
 //!
-//! Dependencies: rusqlite, serde, serde_json, crate::{atlas, store}.
+//! Dependencies: rusqlite, serde, serde_json, crate::{atlas, irreversible, store}.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -29,6 +33,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::atlas::{Action, Atlas};
+use crate::irreversible::target_irreversible;
 use crate::store::{now_ms, open_db, open_memory, random_token, sha256_hex, sq, EmbError};
 
 /// `meta.kind` of a skill library file (`.nxskill` database).
@@ -136,6 +141,57 @@ pub struct Skill {
     pub intent: Option<String>,
 }
 
+/// What a compile does with text that was typed on a screen of the route without changing the screen. Whether such a
+/// step belongs to the skill cannot be read from the atlas, and a skill that presses "Send" without the address is worse
+/// than none, so nothing is decided silently.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Typing {
+    /// Refuse with `typing_left_out`: the person decides.
+    #[default]
+    Ask,
+    /// Put it into the skill, on its screen, in the order in which it was first recorded (a step that a pack brought
+    /// first keeps the place it got there); each gets a parameter. Text that opened another screen, from which a step
+    /// led back (a list of suggestions), cannot be put in: it is named in [`Compiled::left_out`].
+    Include,
+    /// Leave it out and name it in [`Compiled::left_out`].
+    Skip,
+}
+
+impl Typing {
+    /// The choice named `word`: `include` or `skip`; none = [`Typing::Ask`].
+    ///
+    /// Errors: `bad_typing` for any other word (CWE-20).
+    pub fn parse(word: Option<&str>) -> Result<Self, EmbError> {
+        match word {
+            None => Ok(Typing::Ask),
+            Some("include") => Ok(Typing::Include),
+            Some("skip") => Ok(Typing::Skip),
+            Some(_) => Err(EmbError("bad_typing")),
+        }
+    }
+}
+
+/// A step that worked on a screen of the route and is not in the skill: one that left the screen as it was, or typed text
+/// that opened a screen beside the route.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct LeftOut {
+    pub state: String,
+    pub action: Action,
+    /// The screen that the text opened, for example a list of suggestions; absent when the screen stayed as it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
+/// A skill that was just compiled, and what it does not do.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Compiled {
+    #[serde(flatten)]
+    pub skill: Skill,
+    /// The first [`MAX_STEPS`] steps that were left out; absent when there were none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub left_out: Vec<LeftOut>,
+}
+
 /// What the agent must do next in a run.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct NextStep {
@@ -178,7 +234,32 @@ pub struct SkillLibrary {
     runs: HashMap<String, Run>,
 }
 
-fn check_name(n: &str) -> Result<(), EmbError> {
+/// What this machine did with success on screen `from` beside a route's own step `own`: the steps that left the screen as
+/// it was, with their counts ([`Atlas::local_loops`]), and the texts that opened another screen for a moment
+/// ([`Atlas::local_typing_detours`]). An action that is `own`, or that stayed on the screen at another time, is not named
+/// twice.
+#[allow(clippy::type_complexity)]
+fn beside(
+    atlas: &Atlas,
+    from: &str,
+    own: &Action,
+) -> Result<(Vec<(Action, i64, i64)>, Vec<(Action, String)>), EmbError> {
+    let mut loops = atlas.local_loops(from)?;
+    loops.retain(|(a, ..)| a != own);
+    let mut detours = atlas.local_typing_detours(from)?;
+    detours.retain(|(a, _)| a != own && !loops.iter().any(|(l, ..)| l == a));
+    Ok((loops, detours))
+}
+
+/// Whether text was typed on screen `from` that a route with the step `own` there does not hold: [`Typing::Ask`]
+/// refuses then.
+pub(crate) fn text_beside(atlas: &Atlas, from: &str, own: &Action) -> Result<bool, EmbError> {
+    let (loops, detours) = beside(atlas, from, own)?;
+    Ok(!detours.is_empty() || loops.iter().any(|(a, ..)| a.kind == "type"))
+}
+
+/// Skill names: 1..64 of `A-Z a-z 0-9 . _ -`. Errors: `bad_name`.
+pub(crate) fn check_name(n: &str) -> Result<(), EmbError> {
     let ok = !n.is_empty()
         && n.len() <= 64
         && n.chars()
@@ -213,8 +294,15 @@ impl SkillLibrary {
 
     /// Imports a skill from a peer pack and remembers that it came from a peer, so it is never re-shared.
     ///
-    /// Errors: as [`SkillLibrary::import`].
+    /// Errors: as [`SkillLibrary::import`]; `irreversible_step` when a step sends, pays, publishes, deletes or touches
+    /// credentials (ENW-12): it would be replayed here without the person ever having done it (OWASP LLM06).
     pub fn import_peer(&self, atlas: &Atlas, v: &serde_json::Value) -> Result<String, EmbError> {
+        // SECURITY: read before anything is stored, so a refused skill leaves nothing behind.
+        let body = parse_skill_body(v.get("skill").ok_or(EmbError("bad_export"))?)?;
+        let mut targets = body.steps.iter().map(|s| s.action.target.as_str());
+        if targets.any(target_irreversible) {
+            return Err(EmbError("irreversible_step"));
+        }
         let name = self.import(atlas, v)?;
         self.con
             .execute(
@@ -249,10 +337,11 @@ impl SkillLibrary {
     /// Compiles the most reliable proven route `from` -> `goal` in `atlas` into skill `name`.
     ///
     /// Every edge of the route must have at least `min_successes` (1..=1000) successes and reliability >= 0.5.
-    /// `type` steps get parameters `text_1`, `text_2`, ... in order.
+    /// `type` steps get parameters `text_1`, `text_2`, ... in order. Text that was typed beside the route is asked about
+    /// ([`Typing::Ask`]); [`SkillLibrary::compile_with`] takes the answer.
     ///
     /// Errors: `bad_name`, `skill_exists`, `no_route`, `not_proven` (an edge is below the bar), `too_long`,
-    /// `already_there`, `too_many_skills`, `bad_min`.
+    /// `already_there`, `too_many_skills`, `bad_min`, `typing_left_out`.
     pub fn compile(
         &self,
         atlas: &Atlas,
@@ -275,6 +364,31 @@ impl SkillLibrary {
         min_successes: i64,
         intent: Option<&str>,
     ) -> Result<Skill, EmbError> {
+        self.compile_with(atlas, name, from, goal, min_successes, intent, Typing::Ask)
+            .map(|c| c.skill)
+    }
+
+    /// [`SkillLibrary::compile_tagged`] with the person's choice for text that was typed on a screen of the route and
+    /// that the route itself does not hold ([`Typing`]). The answer names what the skill leaves out.
+    ///
+    /// # Security
+    /// Only successes this machine measured itself count as proof ([`Atlas::local_edge_counts`]), for typed text as for
+    /// every other step, so a skill that is exported under this machine's key never rests on a peer's claim (EMB-15,
+    /// CWE-345).
+    ///
+    /// Errors: as `compile_tagged`; `typing_left_out` only with [`Typing::Ask`]; `not_proven` also for typed text that
+    /// is to be put in and was not done often enough or failed more often than it worked.
+    #[allow(clippy::too_many_arguments)]
+    pub fn compile_with(
+        &self,
+        atlas: &Atlas,
+        name: &str,
+        from: &str,
+        goal: &str,
+        min_successes: i64,
+        intent: Option<&str>,
+        typing: Typing,
+    ) -> Result<Compiled, EmbError> {
         check_name(name)?;
         // SECURITY: allow-listed intent words only (CWE-20).
         check_intent(intent)?;
@@ -298,15 +412,50 @@ impl SkillLibrary {
         if route.steps.len() > MAX_STEPS {
             return Err(EmbError("too_long"));
         }
+        // The route with the typed text that belongs before each of its steps: (from, action, to).
+        let (mut way, mut left_out) = (Vec::new(), Vec::new());
+        for s in &route.steps {
+            // SECURITY: a skill that would go on without the text is never made without a word (OWASP LLM06).
+            if typing == Typing::Ask && text_beside(atlas, &s.from, &s.action)? {
+                return Err(EmbError("typing_left_out"));
+            }
+            let (loops, detours) = beside(atlas, &s.from, &s.action)?;
+            for (action, to) in detours {
+                if left_out.len() < MAX_STEPS {
+                    left_out.push(LeftOut {
+                        state: s.from.clone(),
+                        action,
+                        to: Some(to),
+                    });
+                }
+            }
+            for (action, ok, fail) in loops {
+                match (action.kind == "type", typing) {
+                    // The rule of the route itself: reliability of at least 0.5.
+                    (true, Typing::Include) if ok < fail => return Err(EmbError("not_proven")),
+                    (true, Typing::Include) => way.push((&s.from, action, &s.from)),
+                    _ if left_out.len() < MAX_STEPS => left_out.push(LeftOut {
+                        state: s.from.clone(),
+                        action,
+                        to: None,
+                    }),
+                    _ => {}
+                }
+            }
+            way.push((&s.from, s.action.clone(), &s.to));
+        }
+        if way.len() > MAX_STEPS {
+            return Err(EmbError("too_long"));
+        }
         let mut steps = Vec::new();
         let mut params_v = Vec::new();
-        for s in &route.steps {
+        for (step_from, action, step_to) in way {
             // SECURITY/quality: chunk only what has been seen to work locally on this machine (NXDB-101).
-            let (ok, _) = atlas.local_edge_counts(&s.from, &s.action, &s.to)?;
+            let (ok, _) = atlas.local_edge_counts(step_from, &action, step_to)?;
             if ok < min_successes {
                 return Err(EmbError("not_proven"));
             }
-            let param = if s.action.kind == "type" {
+            let param = if action.kind == "type" {
                 if params_v.len() >= MAX_PARAMS {
                     return Err(EmbError("too_long"));
                 }
@@ -317,9 +466,9 @@ impl SkillLibrary {
                 None
             };
             steps.push(SkillStep {
-                expect_from: s.from.clone(),
-                action: s.action.clone(),
-                expect_to: s.to.clone(),
+                expect_from: step_from.clone(),
+                action,
+                expect_to: step_to.clone(),
                 param,
             });
         }
@@ -337,7 +486,7 @@ impl SkillLibrary {
             intent: intent.map(str::to_string),
         };
         self.insert(&skill)?;
-        Ok(skill)
+        Ok(Compiled { skill, left_out })
     }
 
     fn insert(&self, s: &Skill) -> Result<(), EmbError> {
@@ -486,7 +635,9 @@ impl SkillLibrary {
     /// Starts a run of `name` from the screen `current`, with values for the skill's parameters.
     ///
     /// Errors: `unknown_skill`, `wrong_start` (precondition: the agent must be on the start screen),
-    /// `missing_argument`, `bad_argument` (unknown name, > 4 KiB, or a NUL byte), `too_many_runs`.
+    /// `missing_argument`, `bad_argument` (unknown name, > 4 KiB, or a NUL byte), `too_many_runs`, `irreversible_step`
+    /// (a peer's skill with a step that sends, pays, publishes, deletes or touches credentials; see
+    /// [`SkillLibrary::begin_on`], which also looks at the screen map).
     pub fn begin(
         &mut self,
         name: &str,
@@ -494,6 +645,12 @@ impl SkillLibrary {
         args: HashMap<String, String>,
     ) -> Result<NextStep, EmbError> {
         let skill = self.get(name)?.ok_or(EmbError("unknown_skill"))?;
+        // SECURITY: ENW-12 also for what an older version stored before imports refused it (OWASP LLM06). The skill
+        // stays in the library and can be read or forgotten, but is never handed out step by step.
+        let mut targets = skill.steps.iter().map(|s| s.action.target.as_str());
+        if targets.any(target_irreversible) && self.is_peer(name)? {
+            return Err(EmbError("irreversible_step"));
+        }
         if current != skill.start_state {
             return Err(EmbError("wrong_start"));
         }
@@ -517,6 +674,26 @@ impl SkillLibrary {
         let next = Self::step_of(&id, &run);
         self.runs.insert(id, run);
         Ok(next)
+    }
+
+    /// [`SkillLibrary::begin`] for a caller that has the screen map at hand: it also refuses a skill that was compiled
+    /// here (by an older version) over a step which only a peer has shown and which cannot be taken back.
+    ///
+    /// Errors: as `begin`; `irreversible_step` also for such a step ([`Atlas::step_blocked`]).
+    pub fn begin_on(
+        &mut self,
+        atlas: &Atlas,
+        name: &str,
+        current: &str,
+        args: HashMap<String, String>,
+    ) -> Result<NextStep, EmbError> {
+        for s in &self.get(name)?.ok_or(EmbError("unknown_skill"))?.steps {
+            // SECURITY: a peer's word is not this machine's experience (CWE-345, OWASP LLM06).
+            if atlas.step_blocked(&s.expect_from, &s.action, &s.expect_to)? {
+                return Err(EmbError("irreversible_step"));
+            }
+        }
+        self.begin(name, current, args)
     }
 
     fn step_of(id: &str, run: &Run) -> NextStep {

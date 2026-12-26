@@ -182,8 +182,8 @@ fn defs() -> Vec<ToolDef> {
             description: "Proven multi-step routes between labelled screens of an app that could become skills.",
             input: schema(json!({"app": app, "min_successes": {"type": "integer", "minimum": 1, "maximum": 1000}}), &["app"]) },
         ToolDef { name: "skill_compile", write: true, faculty: "skills",
-            description: "Compile the proven route from one screen state to another into a named skill (every step must have succeeded at least min_successes times).",
-            input: schema(json!({"name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "from": state, "goal": state, "min_successes": {"type": "integer", "minimum": 1, "maximum": 1000}}), &["name", "from", "goal"]) },
+            description: "Compile the proven route from one screen state to another into a named skill (every step must have succeeded at least min_successes times). typing_left_out: text was typed on a screen of the route that the route does not hold; typing=include puts it into the skill, skip leaves it out. left_out names steps the skill does not do; one with `to` is typed text that opened that other screen, which no skill can hold: tell the person.",
+            input: schema(json!({"name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "from": state, "goal": state, "min_successes": {"type": "integer", "minimum": 1, "maximum": 1000}, "typing": {"type": "string", "enum": ["include", "skip"]}}), &["name", "from", "goal"]) },
         ToolDef { name: "skill_begin", write: true, faculty: "skills",
             description: "Start a skill from the current screen state; returns the first action (and text to type, from args). Report the screen after each action with skill_observe. Replay step by step in the executor; do not paste whole skills into a prompt (small models skip ahead).",
             input: schema(json!({"name": {"type": "string", "maxLength": 64}, "current": state, "args": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 4096}}}), &["name", "current"]) },
@@ -667,14 +667,24 @@ impl Server {
                     self.skills.as_ref().ok_or(EmbError("not_configured"))?,
                     self.atlas.as_ref().ok_or(EmbError("not_configured"))?,
                 );
-                let k = lib.compile(
+                let made = lib.compile_with(
                     a,
                     req_s("name")?,
                     req_s("from")?,
                     req_s("goal")?,
                     i("min_successes").unwrap_or(3),
+                    None,
+                    // SECURITY: without the caller's choice, typed text beside the route is a refusal (LLM06).
+                    crate::skills::Typing::parse(s("typing"))?,
                 )?;
-                Ok(json!({"name": k.name, "steps": k.steps.len(), "params": k.params}))
+                let k = made.skill;
+                let mut answer =
+                    json!({"name": k.name, "steps": k.steps.len(), "params": k.params});
+                if !made.left_out.is_empty() {
+                    answer["left_out"] =
+                        serde_json::to_value(made.left_out).map_err(|_| EmbError("encode"))?;
+                }
+                Ok(answer)
             }
             "skill_begin" => {
                 let mut map = std::collections::HashMap::new();
@@ -690,10 +700,14 @@ impl Server {
                     );
                 }
                 let lib = self.skills.as_mut().ok_or(EmbError("not_configured"))?;
-                Ok(
-                    serde_json::to_value(lib.begin(req_s("name")?, req_s("current")?, map)?)
-                        .unwrap_or(Value::Null),
-                )
+                let (name, current) = (req_s("name")?, req_s("current")?);
+                // With a screen map at hand its peer marks are looked at too (ENW-12). A server without one has
+                // compiled no skill of its own, and `begin` refuses a peer's.
+                let next = match self.atlas.as_ref() {
+                    Some(a) => lib.begin_on(a, name, current, map)?,
+                    None => lib.begin(name, current, map)?,
+                };
+                Ok(serde_json::to_value(next).unwrap_or(Value::Null))
             }
             "skill_observe" => {
                 let a = self.atlas.as_ref().ok_or(EmbError("not_configured"))?;

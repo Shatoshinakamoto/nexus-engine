@@ -13,8 +13,10 @@
 //! Security tests: OWASP LLM06 (excessive agency), CWE-345 (a peer's word is not this machine's evidence), CWE-20.
 
 use nexus_embodb::atlas::{Action, Atlas, UiNode};
+use nexus_embodb::demo_capture::{DemoCapture, DemoStepInput};
+use nexus_embodb::mcp::Server;
 use nexus_embodb::pack::{self, Pack};
-use nexus_embodb::skills::SkillLibrary;
+use nexus_embodb::skills::{RunStatus, SkillLibrary, Typing};
 use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
 use std::collections::HashMap;
@@ -143,8 +145,12 @@ fn a_peers_step_that_sends_is_left_out_of_the_map() {
         None,
     )
     .unwrap();
-    // The rest of the map is taken: the way to the message window is known.
-    assert_eq!(rep.atlas.unwrap().states_added, 3);
+    // The rest of the map is taken: the way to the message window is known. What was left out is said.
+    let got = rep.atlas.unwrap();
+    assert_eq!(
+        (got.states_added, got.edges_added, got.edges_refused),
+        (3, 1, 1)
+    );
     assert!(b.plan(&ids[0], &ids[1], 0.2).unwrap().is_some());
     assert_eq!(b.plan(&ids[0], &ids[2], 0.2).unwrap(), None);
     assert!(b.affordances(&ids[1]).unwrap().is_empty());
@@ -198,6 +204,28 @@ fn own_steps_that_send_are_not_shared() {
     let p = pack::export(Some(&a), None, &["mail".to_string()], false, &key(), None).unwrap();
     assert!(p.segments["atlas"].contains("button:New"));
     assert!(!p.segments["atlas"].contains("button:Send"));
+}
+
+/// A step that opens another program: a pack of one program alone does not hold that screen, and an import refuses a pack
+/// that names a screen which it does not hold.
+#[test]
+fn a_pack_of_one_program_can_be_taken_in() {
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    let web = a.observe_tree("web", &screen("Page", &[])).unwrap().id;
+    a.record(&ids[0], &act("click", "button:New"), &ids[1], true)
+        .unwrap();
+    a.record(&ids[1], &act("open", "app:web"), &web, true)
+        .unwrap();
+    let k = key();
+    let trusted = [pack::public_key_hex(&k)];
+    for (apps, edges) in [(vec!["mail"], 1), (vec!["mail", "web"], 2)] {
+        let apps: Vec<String> = apps.into_iter().map(String::from).collect();
+        let p = pack::export(Some(&a), None, &apps, false, &k, None).unwrap();
+        let b = Atlas::memory().unwrap();
+        let got = pack::import(&p, &trusted, None, Some(&b), None, None).unwrap();
+        assert_eq!(got.atlas.unwrap().edges_added, edges);
+    }
 }
 
 #[test]
@@ -258,4 +286,224 @@ fn a_route_past_typed_text_is_not_compiled_without_a_word() {
         "typing_left_out"
     );
     assert!(lib.get("mail-it").unwrap().is_none());
+}
+
+/// A skill compiled here by an older version over a step that only a peer had shown: it stays, and it is not handed out
+/// until this machine has done the step itself.
+#[test]
+fn an_own_skill_over_a_peers_step_waits_for_the_first_own_try() {
+    let dir = scratch("mine");
+    let path = dir.join("atlas.db");
+    let ids = mail(&Atlas::open(&path).unwrap());
+    let con = rusqlite::Connection::open(&path).unwrap();
+    for table in [
+        "INSERT INTO edges(from_id, action, to_id, ok, fail, last_ms) VALUES(?1, ?2, ?3, 3, 0, 1)",
+        "INSERT INTO peer_edges(from_id, action, to_id) VALUES(?1, ?2, ?3)",
+    ] {
+        con.execute(table, [&ids[1], "click|button:Send", &ids[2]])
+            .unwrap();
+    }
+    drop(con);
+    let a = Atlas::open(&path).unwrap();
+    let mut lib = SkillLibrary::memory().unwrap();
+    lib.import(&a, &peer_skill(&ids)).unwrap();
+    let begin = |lib: &mut SkillLibrary| lib.begin_on(&a, "mail-it", &ids[0], HashMap::new());
+    assert_eq!(begin(&mut lib).unwrap_err().0, "irreversible_step");
+    a.record(&ids[1], &act("click", "button:Send"), &ids[2], true)
+        .unwrap();
+    assert_eq!(begin(&mut lib).unwrap().of, 2);
+    assert_eq!(
+        lib.begin_on(&a, "nobody", &ids[0], HashMap::new())
+            .unwrap_err()
+            .0,
+        "unknown_skill"
+    );
+    drop(a);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The steps of the mail form, three times: two fields and a box on the message window, in the order of the form.
+fn form(a: &Atlas) -> (Vec<String>, [Action; 3]) {
+    let ids = mail(a);
+    let fields = [
+        act("type", "edit:To"),
+        act("type", "edit:Subject"),
+        act("click", "checkbox:Copy to me"),
+    ];
+    for _ in 0..3 {
+        a.record(&ids[0], &act("click", "button:New"), &ids[1], true)
+            .unwrap();
+        for f in &fields {
+            a.record(&ids[1], f, &ids[1], true).unwrap();
+        }
+        a.record(&ids[1], &act("click", "button:Send"), &ids[2], true)
+            .unwrap();
+        // On the last screen: after the skill, so it is no matter here.
+        a.record(&ids[2], &act("type", "edit:Search"), &ids[2], true)
+            .unwrap();
+    }
+    (ids, fields)
+}
+
+#[test]
+fn typed_text_is_put_in_or_named_as_told() {
+    let a = Atlas::memory().unwrap();
+    let (ids, [to, subject, tick]) = form(&a);
+    let mut lib = SkillLibrary::memory().unwrap();
+    let c = lib
+        .compile_with(&a, "mail", &ids[0], &ids[2], 3, None, Typing::Include)
+        .unwrap();
+    let targets: Vec<&str> = c
+        .skill
+        .steps
+        .iter()
+        .map(|s| s.action.target.as_str())
+        .collect();
+    assert_eq!(
+        targets,
+        ["button:New", "edit:To", "edit:Subject", "button:Send"]
+    );
+    assert_eq!(c.skill.params, ["text_1", "text_2"]);
+    let out = serde_json::to_value(&c).unwrap();
+    assert_eq!(out["name"], "mail");
+    assert_eq!(
+        out["left_out"],
+        serde_json::json!([{"state": ids[1], "action": tick}])
+    );
+
+    // The run asks for both texts and hands them out before it presses "Send".
+    let one = HashMap::from([("text_1".to_string(), "ann".to_string())]);
+    assert_eq!(
+        lib.begin("mail", &ids[0], one).unwrap_err().0,
+        "missing_argument"
+    );
+    let both = [("text_1", "ann"), ("text_2", "Lunch")];
+    let both = both
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .into_iter();
+    let run = lib.begin("mail", &ids[0], both.collect()).unwrap().run;
+    let typed: Vec<Option<String>> = (0..3)
+        .map(|_| match lib.observe(&a, &run, &ids[1]).unwrap() {
+            RunStatus::Next(n) => n.text,
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(typed, [Some("ann".into()), Some("Lunch".into()), None]);
+
+    // Left out on request: said, not silent.
+    let c = lib
+        .compile_with(&a, "bare", &ids[0], &ids[2], 3, None, Typing::Skip)
+        .unwrap();
+    assert_eq!(c.skill.steps.len(), 2);
+    let named: Vec<&Action> = c.left_out.iter().map(|l| &l.action).collect();
+    assert_eq!(named, [&to, &subject, &tick]);
+
+    // Text that was typed less often than asked for is no proof either.
+    a.record(&ids[1], &act("type", "edit:Bcc"), &ids[1], true)
+        .unwrap();
+    let more = lib.compile_with(&a, "more", &ids[0], &ids[2], 3, None, Typing::Include);
+    assert_eq!(more.unwrap_err().0, "not_proven");
+    assert_eq!(Typing::parse(Some("maybe")).unwrap_err().0, "bad_typing");
+}
+
+#[test]
+fn text_that_opens_a_list_for_a_moment_is_named_too() {
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    let list = a
+        .observe_tree("mail", &screen("Suggestions", &["Ann"]))
+        .unwrap()
+        .id;
+    let to = act("type", "edit:To");
+    for _ in 0..3 {
+        a.record(&ids[0], &act("click", "button:New"), &ids[1], true)
+            .unwrap();
+        a.record(&ids[1], &to, &list, true).unwrap();
+        a.record(&list, &act("click", "button:Ann"), &ids[1], true)
+            .unwrap();
+        a.record(&ids[1], &act("click", "button:Send"), &ids[2], true)
+            .unwrap();
+    }
+    let lib = SkillLibrary::memory().unwrap();
+    let make =
+        |name: &str, goal: &str, typing| lib.compile_with(&a, name, &ids[0], goal, 3, None, typing);
+    assert_eq!(
+        make("mail", &ids[2], Typing::Ask).unwrap_err().0,
+        "typing_left_out"
+    );
+    for (name, typing) in [("all", Typing::Include), ("bare", Typing::Skip)] {
+        let left = serde_json::to_value(make(name, &ids[2], typing).unwrap()).unwrap();
+        assert_eq!(
+            left["left_out"],
+            serde_json::json!([{"state": ids[1], "action": to, "to": list}])
+        );
+    }
+    // Up to the list, the typing is the route's own step: nothing is left out, and it is typed once.
+    let c = make("list", &list, Typing::Ask).unwrap();
+    assert_eq!((c.skill.params.len(), c.left_out.len()), (1, 0));
+}
+
+#[test]
+fn a_demo_asks_about_text_that_it_does_not_hold_and_counts_once() {
+    let a = Atlas::memory().unwrap();
+    let ids = mail(&a);
+    a.record(&ids[1], &act("type", "edit:Note"), &ids[1], true)
+        .unwrap();
+    let step = |from: usize, target: &str, to: usize| DemoStepInput {
+        from_state: ids[from].clone(),
+        action: act("click", target),
+        to_state: ids[to].clone(),
+        typed_input: None,
+    };
+    let steps = [step(0, "button:New", 1), step(1, "button:Send", 2)];
+    let demo = DemoCapture::memory().unwrap();
+    demo.record_demo("d1", "mail", true, &steps, None).unwrap();
+    let lib = SkillLibrary::memory().unwrap();
+    let tried = || {
+        a.edge_counts(&ids[0], &act("click", "button:New"), &ids[1])
+            .unwrap()
+    };
+    let refused = demo.compile_to_skill("d1", "mail-it", &a, &lib);
+    assert_eq!(refused.unwrap_err().0, "typing_left_out");
+    assert_eq!(tried(), (0, 0), "a refused compile counts nothing");
+    let c = demo
+        .compile_to_skill_with("d1", "mail-it", &a, &lib, Typing::Skip)
+        .unwrap();
+    assert_eq!((c.skill.steps.len(), c.left_out.len()), (2, 1));
+    let again = demo.compile_to_skill_with("d1", "mail-it", &a, &lib, Typing::Skip);
+    assert_eq!(again.unwrap_err().0, "skill_exists");
+    assert_eq!(tried(), (1, 0));
+}
+
+/// The same questions and answers through the tools a model calls.
+#[test]
+fn the_tools_ask_and_name_what_is_left_out() {
+    let a = Atlas::memory().unwrap();
+    let (ids, _) = form(&a);
+    let mut s = Server {
+        atlas: Some(a),
+        skills: Some(SkillLibrary::memory().unwrap()),
+        allow_write: true,
+        ..Default::default()
+    };
+    let mut call = |tool: &str, args: serde_json::Value| s.call(tool, args.as_object().unwrap());
+    let args = |typing: Option<&str>| {
+        let mut v = serde_json::json!({"name": "mail", "from": ids[0], "goal": ids[2]});
+        if let Some(t) = typing {
+            v["typing"] = t.into();
+        }
+        v
+    };
+    for (typing, code) in [(None, "typing_left_out"), (Some("maybe"), "bad_typing")] {
+        assert_eq!(call("skill_compile", args(typing)).unwrap_err().0, code);
+    }
+    let made = call("skill_compile", args(Some("skip"))).unwrap();
+    assert_eq!(made["steps"], 2);
+    assert_eq!(made["left_out"].as_array().unwrap().len(), 3);
+    let next = call(
+        "skill_begin",
+        serde_json::json!({"name": "mail", "current": ids[0]}),
+    )
+    .unwrap();
+    assert_eq!(next["action"]["target"], "button:New");
 }
