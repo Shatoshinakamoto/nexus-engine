@@ -30,3 +30,9 @@ crates/nexus-p2p-core/** text eol=lf
 third_party/fast-anything/** -text
 third_party/agency-agents/** -text
 crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf
+
+# The audit catalogue is compiled into nexus-audit and refused when its SHA-256 differs from the pin; the kernel patches of
+# the laboratory test only apply with LF. With core.autocrlf=true a Windows checkout rewrote the same catalogue in
+# nexus-p2p-network and its check failed (CI on windows-latest, 2026-12-26).
+crates/nexus-audit/catalog/** -text
+crates/nexus-audit/tests/data/** -text
