@@ -2118,6 +2118,8 @@ pub const P2P_ROUTES: &[&str] = &[
     "/nexus/p2p/swarm/generate",
     "/api/version",
     "/api/tags",
+    // Model facts only (family, context length, capabilities, licence report); no path and no owner state (CWE-200).
+    "/api/show",
     "/api/chat",
     "/api/generate",
     "/api/pull",

@@ -300,11 +300,13 @@ its steps were used up, and it typed "on" into a tick box, was told "ok", and se
 2. **Pages of one list stand together.** Next to an extracted text the model also sees what the other pages of the same
    list, or other items of the same kind, said: `/stores?page=1` and `/stores?page=2` are one list, `/product/12` and
    `/product/13` are one kind. At most 4 pages and 1,200 characters; when not everything fits, lines with the task's
-   words come first. Menu lines are left out.
+   words come first. Menu lines are left out, and so are links to the other pages of the same list ("Next page", "2"):
+   with them in the text the 7B counted five stores where four were listed.
 3. **One last question instead of an empty end.** When a run has to stop without an answer, because its steps or its
    minutes are used up or three steps in a row failed, the model gets one more question: the task, the last steps, how
    often data was sent, and the text of the pages it opened (at most 3,000 characters, lines with the task's words
-   first). It can only answer; no reply to this question opens, clicks or sends anything. The report then has
+   first). The model first writes down each single thing the task asks about (`list`), then the answer; that made it
+   count right. Only the answer is used. It can only answer; no reply to this question opens, clicks or sends anything. The report then has
    `late_answer: true`, `stop` keeps the real reason, `nexus-browse` still ends with exit code 3, and the desktop, the
    terminal and an agent that asked for the run all say that the run did **not** finish.
 4. **It stops in time to ask.** A run that read pages only stops when one more model call as slow as the slowest one
@@ -312,7 +314,9 @@ its steps were used up, and it typed "on" into a tick box, was told "ok", and se
 5. **Clearer outcomes for the model.** A step that moved to another page names it (`ok (opened /stores?page=2)`).
    Typing into a tick box, a radio button or a button changes nothing and says so ("nothing was changed: [3] is a
    checkbox, now unchecked; click [3] to change it"). After an approved form went out, the step says that the data was
-   sent and must not be sent again.
+   sent and must not be sent again; the next prompt also ends with that fact.
+6. **Opened links are marked.** A link to a page this run opened ends with "(already opened)", like a visited link in a
+   browser.
 
 All of it belongs to the loop guards: `AgentConfig::guards_off` (Rust, for comparisons) turns it off with them.
 

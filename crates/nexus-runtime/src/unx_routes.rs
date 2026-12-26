@@ -227,6 +227,23 @@ pub async fn handle_api_show(
     else {
         return err_resp(StatusCode::BAD_REQUEST, "missing 'model' or 'name'");
     };
+    // Ollama and LM Studio references ("qwen2.5:0.5b", "publisher/repo/file.gguf") name a listed model by its label,
+    // as the chat routes accept them. SECURITY: the label is compared with that listing only, never opened (CWE-22).
+    let listed = if raw_name.len() <= 512 && raw_name.contains([':', '/']) {
+        let (dir, label) = (state.models_dir.clone(), raw_name.to_string());
+        tokio::task::spawn_blocking(move || {
+            crate::direct_load::list_direct_models(&dir)
+                .into_iter()
+                .find(|m| m.label == label)
+                .map(|m| m.name)
+        })
+        .await
+        .ok()
+        .flatten()
+    } else {
+        None
+    };
+    let raw_name = listed.as_deref().unwrap_or(raw_name);
     let clean = match validate_model_name(raw_name) {
         Ok(c) => c,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),

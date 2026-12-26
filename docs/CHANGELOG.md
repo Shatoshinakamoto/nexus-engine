@@ -19,7 +19,10 @@
 
 ### Changed
 - A step that moved to another page names the page; typing into a tick box says that nothing changed and what to click;
-  after an approved form went out the step says that the data was sent.
+  after an approved form went out the step and the end of the next prompt say that the data was sent. Links to pages the
+  run already opened are marked.
+- The runtime's P2P-AI profile serves `POST /api/show` (model details for the node, behind its token; it answered 404
+  before), and `/api/show` accepts the names of listed Ollama and LM Studio models such as `qwen2.5:0.5b`.
 - A failed page load of the agent no longer ends the run (`NTI-155`): the tab goes back to the page it was on.
 
 ### Fixed
