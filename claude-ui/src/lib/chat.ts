@@ -15,6 +15,7 @@ import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types
 import { cleanSpan, mergeSpans, spansByTurn, trimSpans, type EpiSpan } from "./confidence";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
+import { cleanLimit } from "./usageLimit";
 import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation, type NxdbSources } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
@@ -325,7 +326,7 @@ export async function sendRemote(
     options.temperature !== undefined ? { temperature: options.temperature } : undefined,
   );
   if (!r.ok) {
-    patchTurn(convId, assistantTurn.id, { streaming: false, error: (r as { declined?: boolean }).declined ? "Not sent: you declined sending this chat to the connection." : r.error });
+    patchTurn(convId, assistantTurn.id, { streaming: false, error: (r as { declined?: boolean }).declined ? "Not sent: you declined sending this chat to the connection." : r.error, limit: cleanLimit(r.limit) });
     return false;
   }
   patchTurn(convId, assistantTurn.id, {
@@ -637,7 +638,7 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
       break;
     }
     case "error":
-      patchTurn(target.conv, target.turn, { streaming: false, error: event.error, injectMode: null });
+      patchTurn(target.conv, target.turn, { streaming: false, error: event.error, limit: cleanLimit(event.limit), injectMode: null });
       live.delete(event.streamId);
       toast("danger", "The reply stopped", event.error);
       persist(bridge);

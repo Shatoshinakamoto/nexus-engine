@@ -68,7 +68,8 @@ None added.
 
 - Ctrl+C during a model call also leaves a held turn, since the question may have arrived.
 - "Dispatch uncertain" says what is unknown. NEXUS cannot ask the model server or a tool whether it got the call.
-- An error returned by the call counts as finished (`failed`), also a timeout after sending. For background threads an
+- An error returned by the call counts as finished (`failed`), also a timeout after sending. One exception: a provider's
+  usage limit puts the question back to "not sent" ([SHP-15](usage-limit-switch.md)). For background threads an
   error keeps the turn held, because their messages are already taken.
 - File changes are not in the journal; each one is written whole. Look at `git diff`. An answer that arrived but was not
   worked through is asked for again when you go on.

@@ -28,8 +28,8 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use crate::coord::{self, Coord, CoordStore, Who};
-use crate::turn_journal::{self, Journal, Origin, State, TurnStore, What};
 use crate::event_log::{EventLog, Filter};
+use crate::turn_journal::{self, Journal, Origin, State, TurnStore, What};
 use crate::work_loop::Model;
 
 /// Actions a runner-driven thread may take (crate::coord still checks each one).
@@ -275,8 +275,17 @@ impl Runner {
         if let Some(x) = &mut turn {
             x.sent(&inbox, &user)?;
         }
-        // An error leaves the turn held: its messages are taken, and the endpoint may have got them.
-        let answer = model.chat(RUNNER_SYSTEM, &user)?;
+        // An error leaves the turn held: its messages are taken, and the endpoint may have got them. SHP-15: a provider
+        // whose usage limit is reached answered nothing, so the turn is held as not sent.
+        let answer = match model.chat(RUNNER_SYSTEM, &user) {
+            Ok(a) => a,
+            Err(e) => {
+                if let (Some(x), Some(l)) = (&mut turn, model.limit()) {
+                    x.journal.mark_limited(&x.id, l)?;
+                }
+                return Err(e);
+            }
+        };
         if let Some(x) = &mut turn {
             x.applying(&answer)?;
         }

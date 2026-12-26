@@ -1524,8 +1524,9 @@ pub fn compact(model: &mut dyn Model, state: &mut AgentState, keep: usize) -> bo
     let text: String = text.chars().take(MAX_TRANSCRIPT_CHARS).collect();
     let summary = match model.chat_slot("compact", COMPACT_SYSTEM, &text) {
         Ok(s) if !s.trim().is_empty() => s,
-        // SHP-14: a budget ended the calls: the steps stay whole for the run that goes on later.
-        Err(_) if model.stopped().is_some() => return false,
+        // SHP-14: a budget ended the calls: the steps stay whole for the run that goes on later. SHP-15: so does a
+        // provider's usage limit.
+        Err(_) if model.stopped().is_some() || model.limit().is_some() => return false,
         _ => state.steps[..cut]
             .iter()
             .map(|(a, _)| parse_action(a).map_or("(no action)".to_string(), |x| format!("{x:?}").chars().take(120).collect()))
@@ -1678,12 +1679,18 @@ pub fn run_state_guarded(
         rep.model_calls += 1;
         rep.prompt_chars += conv.iter().map(|(_, t)| t.len() as u64).sum::<u64>() + system.len() as u64;
         // The same slot each step: a runtime that keeps the KV (warm) reuses the shared conversation prefix.
-        let answer = match model.chat_turns("agent", &system, &conv) {
+        // SHP-15: when the compaction above met the provider's usage limit, the same provider is not asked again.
+        let asked = match model.limit() {
+            Some(l) => Err(l.message()),
+            None => model.chat_turns("agent", &system, &conv),
+        };
+        let answer = match asked {
             Ok(a) => a,
             Err(e) => {
                 rep.seconds = base_secs + t0.elapsed().as_secs_f64();
                 // SHP-14: a used-up or paused budget is a clean end: this step did not happen, the rest is saved.
-                let Some(why) = model.stopped() else { return Err(e) };
+                // SHP-15: so is a provider's usage limit; the journal holds the question for the person's decision.
+                let Some(why) = model.stopped().or_else(|| model.limit().map(|l| l.message())) else { return Err(e) };
                 rep.steps -= 1;
                 rep.model_calls -= 1;
                 let _ = writeln!(log, "stopped: {why}");

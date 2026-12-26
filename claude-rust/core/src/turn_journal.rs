@@ -22,6 +22,9 @@
 //!   skipped; an entry with missing parts counts as uncertain, never as finished.
 //! - Bounded: file size, entries kept, text length, files listed (CWE-400, CWE-770); old finished journals are removed.
 //!
+//! SHP-15: a question that the provider refused because its usage limit is reached goes back to `not sent` with the
+//! limit's code (crate::usage_limit), so the person can send it again later or go on with another model.
+//!
 //! Limits: file changes of `nexus` are atomic and are not journalled; look at the project's git diff. The person's own
 //! check (`--check`) can be repeated and is not journalled either.
 //!
@@ -37,6 +40,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{json, Value};
 
+use crate::usage_limit::UsageLimit;
 use crate::work_loop::{Model, Sent};
 
 /// Largest journal read back.
@@ -148,6 +152,9 @@ pub struct Entry {
     /// Seconds since 1970: queued, and last change.
     pub at: u64,
     pub changed: u64,
+    /// SHP-15: the provider refused the question because its usage limit is reached; the wait it named counts from
+    /// `changed`.
+    pub limit: Option<UsageLimit>,
 }
 
 impl Entry {
@@ -158,6 +165,7 @@ impl Entry {
 
     pub fn to_json(&self) -> Value {
         json!({
+            "limit": self.limit.map(|l| json!({"code": l.code, "until": l.retry_after.map(|s| self.changed.saturating_add(s))})),
             "id": self.id, "session": self.key, "state": self.state.name(), "uncertain": self.uncertain(), "origin": self.origin,
             "kind": self.what.kind, "sha256": self.what.sha256, "bytes": self.what.bytes, "text": self.what.text,
             "files": self.what.files, "messages": self.what.refs, "at": self.at, "changed": self.changed,
@@ -170,7 +178,14 @@ impl Entry {
             "command" => format!("the command {}", self.what.text),
             "tool" => format!("the tool call {}", self.what.text),
             "actions" => format!("the actions of an answer ({})", self.what.text),
-            _ => format!("a question to the model ({} bytes)", self.what.bytes),
+            _ => match self.limit {
+                Some(l) => format!(
+                    "a question to the model ({} bytes). {}",
+                    self.what.bytes,
+                    l.message()
+                ),
+                None => format!("a question to the model ({} bytes)", self.what.bytes),
+            },
         }
     }
 }
@@ -421,7 +436,7 @@ impl TurnStore {
 
 /// The first line of an entry (also used to write a compacted journal, where it carries the last state).
 fn line(e: &Entry) -> String {
-    json!({"t": e.id, "s": e.state.name(), "at": e.at, "ch": e.changed, "o": e.origin, "k": e.what.kind, "sha": e.what.sha256,
+    json!({"lim": e.limit.map(|l| l.code), "ret": e.limit.and_then(|l| l.retry_after), "t": e.id, "s": e.state.name(), "at": e.at, "ch": e.changed, "o": e.origin, "k": e.what.kind, "sha": e.what.sha256,
         "len": e.what.bytes, "text": e.what.text, "files": e.what.files, "refs": e.what.refs})
     .to_string()
 }
@@ -462,11 +477,21 @@ fn parse(key: &str, text: &str) -> Vec<Entry> {
                 what: What::default(),
                 at: time,
                 changed: time,
+                limit: None,
             });
             out.len() - 1
         });
         let e = &mut out[i];
         e.state = state;
+        // SECURITY: a code outside the closed list is dropped, so the file cannot put text in front of the person.
+        e.limit = v["lim"]
+            .as_str()
+            .and_then(crate::usage_limit::known)
+            .filter(|_| state == State::Queued)
+            .map(|code| UsageLimit {
+                code,
+                retry_after: v["ret"].as_u64(),
+            });
         e.changed = v["ch"].as_u64().unwrap_or(time);
         if let Some(x) = s("o", 16) {
             e.origin = x;
@@ -547,6 +572,7 @@ impl Journal {
             what,
             at,
             changed: at,
+            limit: None,
         };
         self.append(&serde_json::from_str(&line(&e)).unwrap_or(Value::Null))?;
         Ok(id)
@@ -555,6 +581,11 @@ impl Journal {
     /// Records a change of state.
     pub fn mark(&mut self, id: &str, to: State) -> Result<(), String> {
         self.append(&json!({"t": id, "s": to.name(), "at": now()}))
+    }
+
+    /// SHP-15: the provider refused the question unanswered: it is `not sent` again, and held for the person.
+    pub fn mark_limited(&mut self, id: &str, l: UsageLimit) -> Result<(), String> {
+        self.append(&json!({"t": id, "s": State::Queued.name(), "at": now(), "lim": l.code, "ret": l.retry_after}))
     }
 
     /// Like [`Journal::mark`] with `Sent`, for a turn whose prompt was not known when it was queued.
@@ -635,12 +666,16 @@ pub fn step<T>(kind: &str, text: &str, f: impl FnOnce() -> Result<T, String>) ->
             text: text.into(),
             ..Default::default()
         },
-        f,
+        || (f(), None),
     )
 }
 
-fn record<T>(mut what: What, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    let Some(j) = active() else { return f() };
+/// `f` also says whether a provider's usage limit refused the call; that entry is held as `not sent`.
+fn record<T>(
+    mut what: What,
+    f: impl FnOnce() -> (Result<T, String>, Option<UsageLimit>),
+) -> Result<T, String> {
+    let Some(j) = active() else { return f().0 };
     let id = {
         let mut j = j.borrow_mut();
         if what.kind == "model" {
@@ -650,16 +685,13 @@ fn record<T>(mut what: What, f: impl FnOnce() -> Result<T, String>) -> Result<T,
         j.mark(&id, State::Sent)?;
         id
     };
-    let r = f();
+    let (r, limit) = f();
     // If this line cannot be written, the entry stays open and is reviewed: the careful side.
-    let _ = j.borrow_mut().mark(
-        &id,
-        if r.is_ok() {
-            State::Answered
-        } else {
-            State::Failed
-        },
-    );
+    let _ = match (&r, limit) {
+        (Ok(_), _) => j.borrow_mut().mark(&id, State::Answered),
+        (Err(_), Some(l)) => j.borrow_mut().mark_limited(&id, l),
+        (Err(_), None) => j.borrow_mut().mark(&id, State::Failed),
+    };
     r
 }
 
@@ -676,15 +708,28 @@ impl Recorded<'_> {
             ..Default::default()
         }
     }
+
+    /// One recorded question, with the limit the model reports about it.
+    fn ask(
+        &mut self,
+        what: What,
+        send: impl FnOnce(&mut dyn Model) -> Result<String, String>,
+    ) -> Result<String, String> {
+        record(what, || {
+            let r = send(&mut *self.0);
+            let limit = r.is_err().then(|| self.0.limit()).flatten();
+            (r, limit)
+        })
+    }
 }
 
 impl Model for Recorded<'_> {
     fn chat(&mut self, system: &str, user: &str) -> Result<String, String> {
-        record(Self::what(&[system, user]), || self.0.chat(system, user))
+        self.ask(Self::what(&[system, user]), |m| m.chat(system, user))
     }
     fn chat_slot(&mut self, slot: &str, system: &str, user: &str) -> Result<String, String> {
-        record(Self::what(&[system, user]), || {
-            self.0.chat_slot(slot, system, user)
+        self.ask(Self::what(&[system, user]), |m| {
+            m.chat_slot(slot, system, user)
         })
     }
     fn chat_sample(
@@ -695,8 +740,8 @@ impl Model for Recorded<'_> {
         temperature: f32,
         seed: u64,
     ) -> Result<String, String> {
-        record(Self::what(&[system, user]), || {
-            self.0.chat_sample(slot, system, user, temperature, seed)
+        self.ask(Self::what(&[system, user]), |m| {
+            m.chat_sample(slot, system, user, temperature, seed)
         })
     }
     fn chat_turns(
@@ -707,9 +752,7 @@ impl Model for Recorded<'_> {
     ) -> Result<String, String> {
         let mut parts = vec![system];
         parts.extend(turns.iter().flat_map(|(r, t)| [r.as_str(), t.as_str()]));
-        record(Self::what(&parts), || {
-            self.0.chat_turns(slot, system, turns)
-        })
+        self.ask(Self::what(&parts), |m| m.chat_turns(slot, system, turns))
     }
     fn usage(&self) -> (u64, u64) {
         self.0.usage()
@@ -729,6 +772,9 @@ impl Model for Recorded<'_> {
     }
     fn stopped(&self) -> Option<String> {
         self.0.stopped()
+    }
+    fn limit(&self) -> Option<UsageLimit> {
+        self.0.limit()
     }
 }
 

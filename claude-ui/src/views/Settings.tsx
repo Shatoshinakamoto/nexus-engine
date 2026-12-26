@@ -38,6 +38,7 @@ import {
 } from "../lib/layoutPrefs";
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
+import { DemoCard } from "../components/DemoMode";
 import { SettingsShare } from "../components/SettingsShare";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkHfMirror, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
@@ -1332,6 +1333,7 @@ function Advanced({ config, onRunSetup }: SectionProps & { onRunSetup: () => voi
       >
         <p className="small muted">Nothing changes until you finish the steps; closing them keeps your settings as they are.</p>
       </Card>
+      <DemoCard />
       <Card title="Files and folders">
         {info.data ? (
           <KeyValues

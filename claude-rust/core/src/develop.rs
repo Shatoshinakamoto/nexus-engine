@@ -548,6 +548,11 @@ const PERSON_ONLY: [&str; 5] = [
     "boardImport",
 ];
 
+/// True for board actions only the person may take (compared with crate::command_catalog).
+pub fn is_person_only(action: &str) -> bool {
+    PERSON_ONLY.contains(&action)
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Validation helpers.
 // ---------------------------------------------------------------------------------------------------------------

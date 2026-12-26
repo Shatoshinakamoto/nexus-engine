@@ -10,6 +10,11 @@
 //!   nexus-develop channel allow NAME [--actions=a,b] | revoke NAME | list
 //!                                                  the person's switch for channels (crate::develop_channel)
 //!   nexus-develop actions                          list the actions
+//!   nexus-develop commands [--area A] [--json]     every command, its arguments and where it is (crate::command_catalog,
+//!                                                  SHP-22); --file prints the desktop's copy of the table
+//!   nexus-develop needs-you ...                    what waits for the person (crate::needs_you, SHP-19)
+//!   nexus-develop mods ...                         UI mods that are data only (crate::ui_mods, SHP-21)
+//!   nexus-develop automation ...                   approved automations with limits (crate::automations, SHP-20)
 //!   nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
 //!                                                  NTI-82: compare the folder with the project's acceptance lines
 //!                                                  and add a "Left: ..." item for each item not built (read only)
@@ -74,6 +79,7 @@ use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use claude_rust_core::command_catalog as catalog;
 use claude_rust_core::coord::{self, CoordStore, Who};
 use claude_rust_core::develop::{self, Actor, DevelopStore};
 use claude_rust_core::develop_channel::{self as channel, Channels};
@@ -107,14 +113,38 @@ fn default_data_dir() -> Option<PathBuf> {
     base.is_absolute().then(|| base.join(BUNDLE))
 }
 
-/// The help text. docs/commands/nexus-develop.md explains every option in full; keep both in step.
-fn usage() -> &'static str {
-    r#"nexus-develop: the NEXUS Develop board from a terminal or an MCP client
+/// The help text with the action names of the command catalog (SHP-22), so a new action is in it by itself.
+/// docs/commands/nexus-develop.md explains every option in full; keep both in step.
+fn usage() -> String {
+    use claude_rust_core::command_catalog::{of, Area};
+    let list = |area: Area| {
+        let mut out = String::new();
+        let mut width = usize::MAX;
+        for c in of(area) {
+            if width.saturating_add(c.id.len() + 2) > 110 {
+                out.push_str("\n  ");
+                width = 2;
+            }
+            out.push_str(c.id);
+            out.push(' ');
+            width += c.id.len() + 1;
+        }
+        out
+    };
+    format!(
+        "{USAGE}\nactions of act:{}\n\nactions of coord act:{}\n",
+        list(Area::Board),
+        list(Area::Coord)
+    )
+}
+
+const USAGE: &str = r#"nexus-develop: the NEXUS Develop board from a terminal or an MCP client
 
 usage:
   nexus-develop show [--project ID] [--json]
   nexus-develop act ACTION 'JSON'          one board action as the person (- reads the JSON from stdin)
   nexus-develop actions                    list the board actions
+  nexus-develop commands [--area board|coord|window|guards|program] [--json]   every command, its arguments, and where it is
   nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
   nexus-develop mcp [--read-only] [--thread=ID | --channel=NAME]
   nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list
@@ -129,6 +159,9 @@ usage:
   nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)
   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
   nexus-develop queue offer|list|run|land|withdraw ...   (nexus-develop queue prints its options)
+  nexus-develop needs-you [--project ID] [--all] [--json] | answer KEY (NUMBER|TEXT) | snooze KEY [--for 2h] | wake KEY
+  nexus-develop mods [list [--json]] | folder | example | check FILE | on NAME | off NAME
+  nexus-develop automation list|show|log|example|add|update|approve|run|run-due|pause|resume|rm|dismiss|nudge ...   (nexus-develop automation prints its options)
   nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]
   nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']
   nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]
@@ -159,8 +192,7 @@ use the board from any IDE or terminal:
   2. For writes, use --thread=ID (a thread from `nexus-develop show --json`), or `channel allow NAME` and --channel=NAME.
 
 exit codes: 0 ok, 1 refused or failed, 2 wrong usage
-"#
-}
+"#;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -246,11 +278,12 @@ fn main() -> ExitCode {
     let chans = Channels::new(&root.join("develop"));
     match rest.as_slice() {
         ["actions"] => {
-            for a in develop::ACTIONS {
-                println!("{a}");
+            for c in catalog::of(catalog::Area::Board) {
+                println!("{}", c.id);
             }
             ExitCode::SUCCESS
         }
+        ["commands", more @ ..] => ExitCode::from(catalog::cli(more, &mut io::stdout(), &mut io::stderr())),
         ["show", more @ ..] => show(&store, more),
         ["converge", more @ ..] => converge_cmd(&store, more),
         ["act", action, payload] => {
@@ -315,6 +348,14 @@ fn main() -> ExitCode {
                 more.extend(["--thread", t]);
             }
             ExitCode::from(claude_rust_core::merge_queue_cli::cli(&more, &store, &mut io::stdout(), &mut io::stderr()))
+        }
+        ["needs-you", more @ ..] => ExitCode::from(claude_rust_core::needs_you::cli(more, &root, &mut io::stdout(), &mut io::stderr())),
+        ["mods", more @ ..] => ExitCode::from(claude_rust_core::ui_mods::cli(more, &root, &mut io::stdin().lock(), &mut io::stdout(), &mut io::stderr())),
+        // SHP-20: crate::automations.
+        ["automation", more @ ..] => {
+            let stdin = io::stdin();
+            let tty = io::IsTerminal::is_terminal(&stdin);
+            ExitCode::from(claude_rust_core::automations_cli::cli(more, &root, &mut stdin.lock(), tty, &mut io::stdout(), &mut io::stderr()))
         }
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
         ["overlap", more @ ..] => ExitCode::from(claude_rust_core::trees_cli::overlap_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
@@ -518,11 +559,7 @@ fn read_board(store: &DevelopStore, args: &Value, per_project: usize, full_allow
 fn tools(bound: bool, read_only: bool) -> Value {
     let mut list = board_tools(read_only);
     if bound {
-        let model_actions: Vec<&str> = coord::ACTIONS
-            .iter()
-            .copied()
-            .filter(|a| !coord::is_person_only(a))
-            .collect();
+        let model_actions = catalog::mcp_actions("coord_act");
         if let Some(a) = list.as_array_mut() {
             a.push(json!({
                 "name": "coord_read",
@@ -580,16 +617,7 @@ fn tools(bound: bool, read_only: bool) -> Value {
 
 /// The board tools.
 fn board_tools(read_only: bool) -> Value {
-    let model_actions: Vec<&str> = develop::ACTIONS
-        .iter()
-        .copied()
-        .filter(|a| {
-            !matches!(
-                *a,
-                "projectRemove" | "routingSet" | "activityClear" | "checkRevoke" | "boardImport"
-            )
-        })
-        .collect();
+    let model_actions = catalog::mcp_actions("develop_act");
     let mut arr = vec![json!({
         "name": "develop_read",
         "description": "Read the NEXUS Develop board: projects, threads, notes, plan/todo/goal/roadmap items, checks and credits. Default is a short summary; budgetTokens limits its size, full=true gives JSON.",

@@ -66,6 +66,15 @@ pub(crate) fn parse_completion(text: &str) -> Option<Value> {
     }))
 }
 
+/// SHP-15: the typed answer for a used-up plan or credit, so the chat can offer "switch and share the context" or
+/// "stay". Nothing else changes: no other connection is tried (NIST AC-4).
+fn refused_by_limit(status: u16, text: &str) -> Option<Value> {
+    let l = crate::usage_limit::from_reply(status, None, text.as_bytes())?;
+    let mut v = rc_bad(l.message());
+    v["limit"] = json!({ "code": l.code, "retryAfter": l.retry_after });
+    Some(v)
+}
+
 impl Bridge {
     /// `connections.complete {id, model, messages, options?}`.
     pub(super) async fn connections_complete(&self, p: &Value) -> Result<Value, BridgeError> {
@@ -143,6 +152,7 @@ impl Bridge {
                 }
                 None => rc_bad("The service answered, but not with an OpenAI-style chat answer."),
             },
+            Ok(r) if refused_by_limit(r.status, &r.text).is_some() => refused_by_limit(r.status, &r.text).unwrap_or_default(),
             Ok(r) if r.status == 401 || r.status == 403 => rc_bad("The service refused the key."),
             Ok(r) if r.status == 429 => rc_bad("The service is rate-limiting; try again shortly."),
             Ok(r) => rc_bad(format!("The service answered with HTTP {}.", r.status)),
@@ -185,5 +195,16 @@ mod tests {
         assert_eq!(a["content"], "Hello");
         assert_eq!(a["usage"]["promptTokens"], 3);
         assert!(parse_completion("{}").is_none());
+    }
+
+    /// SHP-15: a used-up plan is typed; a plain rate limit and a refused key keep their own sentences.
+    #[test]
+    fn only_a_usage_limit_is_typed() {
+        let v = refused_by_limit(429, r#"{"error":{"code":"insufficient_quota","message":"<b>pay</b>"}}"#).unwrap();
+        assert_eq!(v["ok"], false);
+        assert_eq!(v["limit"]["code"], "insufficient_quota");
+        assert!(!v["error"].as_str().unwrap().contains("pay"), "the provider's text is not shown");
+        assert!(refused_by_limit(429, r#"{"error":{"code":"rate_limit_exceeded"}}"#).is_none());
+        assert!(refused_by_limit(403, "{}").is_none());
     }
 }

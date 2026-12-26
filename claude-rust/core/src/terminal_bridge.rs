@@ -58,17 +58,36 @@ impl Bridge {
             .unwrap_or_default();
         let id = match field(p, "id") {
             None | Some(Value::Null) => None,
-            Some(Value::String(s)) if s.len() <= 64 => Some(s.clone()),
+            Some(Value::String(s)) if s.len() <= 200 => Some(s.clone()),
             Some(_) => return Ok(bad_request("Not an id.")),
         };
         if action == "turnsResend" {
-            return self.turns_resend(data, id.unwrap_or_default()).await;
+            return self.turns_resend(data, id.unwrap_or_default(), None).await;
+        }
+        if action == "turnsSwitch" {
+            let to = match SwitchTo::parse(p) {
+                Ok(t) => t,
+                Err(e) => return Ok(bad_request(e)),
+            };
+            return self
+                .turns_resend(data, id.unwrap_or_default(), Some(to))
+                .await;
         }
         let action = action.to_string();
+        let all = field(p, "all").and_then(Value::as_bool).unwrap_or(false);
+        let secs = field(p, "secs").and_then(Value::as_u64);
         let r = blocking(move || {
             Ok(match action.as_str() {
                 "railGet" => rail_get(&RailStore::new(&data), id.as_deref()),
                 "turnsHeld" => Ok(turns_held(&data)),
+                // SHP-19: the list over all projects; its answers are the stores' own actions.
+                "needsYou" => Ok(crate::needs_you::list(&data, None, all)),
+                "needsYouSnooze" => {
+                    crate::needs_you::snooze(&data, id.as_deref().unwrap_or(""), secs)
+                        .map(|()| json!({ "snoozed": id }))
+                }
+                "needsYouWake" => crate::needs_you::wake(&data, id.as_deref().unwrap_or(""))
+                    .map(|()| json!({ "awake": id })),
                 "turnsDrop" => TurnStore::new(&data)
                     .drop_held(id.as_deref().unwrap_or(""))
                     .map(|n| json!({ "dropped": n })),
@@ -83,19 +102,76 @@ impl Bridge {
     }
 }
 
+/// SHP-15: where a run goes on after its provider's usage limit.
+#[derive(Clone, Debug, PartialEq)]
+struct SwitchTo {
+    endpoint: String,
+    model: String,
+    /// Name of the environment variable with the key of the new endpoint; empty = no key.
+    key_env: String,
+}
+
+impl SwitchTo {
+    /// Checks `{endpoint, model, keyEnv}` (untrusted, from the window).
+    ///
+    /// SECURITY: sizes and characters here, the address rule (https, or http on this computer; CWE-319) with the same
+    /// function the program uses, before the person is asked.
+    fn parse(p: &Value) -> Result<Self, String> {
+        let text = |k: &str, max: usize| -> Result<String, String> {
+            match field(p, k) {
+                None | Some(Value::Null) => Ok(String::new()),
+                Some(Value::String(s)) if s.len() <= max && !s.chars().any(char::is_control) => {
+                    Ok(s.trim().to_string())
+                }
+                Some(_) => Err(format!("{k} is not usable.")),
+            }
+        };
+        let to = Self {
+            endpoint: text("endpoint", 500)?,
+            model: text("model", 200)?,
+            key_env: text("keyEnv", 64)?,
+        };
+        if to.endpoint.is_empty() || to.model.is_empty() {
+            return Err("Name the endpoint and the model to go on with.".into());
+        }
+        if to.endpoint.contains('@') {
+            // SECURITY: no name or password inside the address: it would be shown, saved and logged (CWE-522).
+            return Err("The endpoint must not contain a name or password.".into());
+        }
+        if !to.key_env.is_empty() && !crate::usage_limit::is_env_name(&to.key_env) {
+            return Err("The key is named by an environment variable (A-Z, 0-9 and _).".into());
+        }
+        Ok(to)
+    }
+}
+
 impl Bridge {
     /// `turnsResend {id}`: the person's yes to send a held turn again. A background thread gets its messages back; a
     /// `nexus` session goes on in a new `nexus sessions resend` process after the native dialog.
+    ///
+    /// `turnsSwitch {id, endpoint, model, keyEnv}` (SHP-15) is the same with `to`: `nexus sessions switch`, only for a
+    /// session whose held turns were all refused by the provider's usage limit.
     async fn turns_resend(
         &self,
         data: std::path::PathBuf,
         id: String,
+        to: Option<SwitchTo>,
     ) -> Result<Value, BridgeError> {
         let d = data.clone();
+        let check = to.clone();
         let found = blocking(move || {
             let turns = TurnStore::new(&d);
             Ok(turns.find(&id).and_then(|held| {
                 let key = held[0].key.clone();
+                if let Some(to) = &check {
+                    if !is_session_id(&key) {
+                        return Err("A background thread goes on when its runner is started with the other model.".into());
+                    }
+                    if turns.find(&key)?.iter().any(|e| e.limit.is_none()) {
+                        return Err("This session does not wait for a usage limit.".into());
+                    }
+                    crate::work_loop::HttpModel::new(&to.endpoint, &to.model, None, 64)?;
+                }
                 if is_session_id(&key) {
                     let (m, _) = SessionStore::new(d.join("cli").join("sessions")).load(&key)?;
                     return Ok((key, held, Some(m)));
@@ -114,7 +190,8 @@ impl Bridge {
         };
         let Some(bin) = super::fast_bridge::find_program("nexus", self.bundled_bin()) else {
             return Ok(bad_request(format!(
-                "The nexus program was not found. In a terminal: nexus sessions resend {key}"
+                "The nexus program was not found. In a terminal: nexus sessions {} {key}",
+                if to.is_some() { "switch" } else { "resend" }
             )));
         };
         let line = |s: &str| crate::describe::quote(s, crate::describe::FULL);
@@ -127,6 +204,28 @@ impl Bridge {
             format!("Model: {} at {}", line(&m.model), line(&m.endpoint)),
             format!("Mode: {}", line(&m.mode)),
         ];
+        if let Some(to) = &to {
+            detail.insert(
+                3,
+                format!(
+                    "Goes on with: {} at {}",
+                    line(&to.model),
+                    line(&to.endpoint)
+                ),
+            );
+            detail.insert(4, "The new address gets the whole saved context: the task, the steps and what files and commands said.".into());
+            detail.insert(
+                5,
+                if to.key_env.is_empty() {
+                    "The key of the old address is not sent there.".into()
+                } else {
+                    format!(
+                        "Its key comes from the environment variable {}.",
+                        line(&to.key_env)
+                    )
+                },
+            );
+        }
         for e in &held {
             let how = if e.uncertain() {
                 "May have gone out already"
@@ -143,12 +242,30 @@ impl Bridge {
         }
         detail.push("It runs without a terminal: every question is answered no, and no command of the model runs.".into());
         let req = ApprovalRequest {
-            action: "develop.turnsResend".into(),
+            action: if to.is_some() {
+                "develop.turnsSwitch"
+            } else {
+                "develop.turnsResend"
+            }
+            .into(),
             target: key.clone(),
-            title: "Send this turn again and go on with the run?".into(),
+            title: if to.is_some() {
+                "Go on with another model and share the context with it?"
+            } else {
+                "Send this turn again and go on with the run?"
+            }
+            .into(),
             detail,
-            body: json!({ "session": key, "turns": held.iter().map(|e| e.id.clone()).collect::<Vec<_>>() }),
-            allow_label: Some("Send again".into()),
+            body: json!({ "session": key, "turns": held.iter().map(|e| e.id.clone()).collect::<Vec<_>>(),
+                "endpoint": to.as_ref().map(|t| &t.endpoint), "model": to.as_ref().map(|t| &t.model) }),
+            allow_label: Some(
+                if to.is_some() {
+                    "Switch and share"
+                } else {
+                    "Send again"
+                }
+                .into(),
+            ),
         };
         // SECURITY: deny by default; only the person's click in the native dialog goes on (CWE-862, NIST AC-3).
         let answer = self.deps.approvals.request(&req).await?;
@@ -162,7 +279,7 @@ impl Bridge {
         #[cfg(windows)]
         cmd.creation_flags(crate::spawn::background_service_creation_flags());
         let child = cmd
-            .args(["sessions", "resend", &key])
+            .args(switch_line(&key, to.as_ref()))
             .arg(format!("--nexus-data-dir={}", data.display()))
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -179,6 +296,24 @@ impl Bridge {
             )),
         }
     }
+}
+
+/// The arguments of the `nexus` program that goes on with a held session.
+fn switch_line(key: &str, to: Option<&SwitchTo>) -> Vec<String> {
+    let verb = if to.is_some() { "switch" } else { "resend" };
+    let mut a = vec!["sessions".to_string(), verb.into(), key.into()];
+    if let Some(t) = to {
+        a.extend([
+            "--endpoint".into(),
+            t.endpoint.clone(),
+            "--model".into(),
+            t.model.clone(),
+        ]);
+        if !t.key_env.is_empty() {
+            a.extend(["--key-env".into(), t.key_env.clone()]);
+        }
+    }
+    a
 }
 
 /// Everything held, each with a title the person knows: the session's task or the thread's name.
@@ -236,4 +371,47 @@ fn rail_get(store: &RailStore, id: Option<&str>) -> Result<Value, String> {
         }
     };
     Ok(json!({ "runs": runs, "run": run }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn where_a_limited_run_goes_on_is_checked() {
+        let ok = SwitchTo::parse(
+            &json!({"endpoint": " https://two.example ", "model": "m", "keyEnv": "TWO_KEY"}),
+        )
+        .unwrap();
+        assert_eq!(
+            switch_line("0123456789abcdef", Some(&ok)),
+            [
+                "sessions",
+                "switch",
+                "0123456789abcdef",
+                "--endpoint",
+                "https://two.example",
+                "--model",
+                "m",
+                "--key-env",
+                "TWO_KEY"
+            ]
+        );
+        assert_eq!(
+            switch_line("0123456789abcdef", None),
+            ["sessions", "resend", "0123456789abcdef"]
+        );
+        for bad in [
+            json!({}),
+            json!({"endpoint": "https://two.example"}),
+            json!({"endpoint": "", "model": "m"}),
+            json!({"endpoint": 1, "model": "m"}),
+            json!({"endpoint": "https://user:pw@two.example", "model": "m"}),
+            json!({"endpoint": "https://two.example", "model": "a\nb"}),
+            json!({"endpoint": "x".repeat(501), "model": "m"}),
+            json!({"endpoint": "https://two.example", "model": "m", "keyEnv": "sk-a real key"}),
+        ] {
+            assert!(SwitchTo::parse(&bad).is_err(), "{bad}");
+        }
+    }
 }

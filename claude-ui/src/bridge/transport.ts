@@ -15,6 +15,7 @@
  * Dependencies: @tauri-apps/api (loaded only inside the Tauri shell).
  */
 
+import { demoState } from "../lib/demoMode";
 import type { Bridge, BridgeEvent } from "./types";
 import type { HubSearchOpts } from "./hub-types";
 import { BRIDGE_METHODS, type BridgeMethod } from "./methods";
@@ -282,6 +283,10 @@ declare global {
 
 /** Picks the shell transport, or the mock bridge in a plain browser (preview, screenshots, UI tests). */
 export async function detectBridge(): Promise<Bridge> {
+  // SHP-23. SECURITY: in demo mode the shell's bridge is not even loaded, and a demo without its wall does not start.
+  const demo = demoState();
+  if (demo === "failed") throw new Error("demo mode could not start");
+  if (demo !== "off") return (await import("./demoBridge")).createDemoBridge(demo === "on");
   if (typeof window !== "undefined" && window.__TAURI_INTERNALS__) {
     const { invoke } = await import("@tauri-apps/api/core");
     const { listen } = await import("@tauri-apps/api/event");

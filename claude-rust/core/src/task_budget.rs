@@ -796,6 +796,9 @@ impl Model for BudgetedModel<'_> {
     fn stopped(&self) -> Option<String> {
         self.stopped.clone()
     }
+    fn limit(&self) -> Option<crate::usage_limit::UsageLimit> {
+        self.inner.limit()
+    }
     fn ready(&mut self) -> R<()> {
         if self.held.is_none() {
             let who = self.who.clone();

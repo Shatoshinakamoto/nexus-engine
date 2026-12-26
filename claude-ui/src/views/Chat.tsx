@@ -20,6 +20,7 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
 import { keepWarmEnabled } from "../lib/layoutPrefs";
+import UsageLimitNote from "../components/UsageLimitNote";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
@@ -581,6 +582,8 @@ export function ChatView() {
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
 
   const lastUserPrompt = conv ? [...conv.turns].reverse().find((t) => t.role === "user")?.content ?? "" : "";
+  // SHP-15: the newest message, when the provider refused it because of its usage limit.
+  const limited = conv?.turns.length && conv.turns[conv.turns.length - 1].limit ? conv.turns[conv.turns.length - 1] : null;
   const latestAssistantId = conv ? [...conv.turns].reverse().find((t) => t.role === "assistant")?.id ?? null : null;
   const savingsSeries = useMemo(() => (conv?.turns ?? []).filter((t) => t.role === "assistant").map((t) => t.receipt?.tokensSaved ?? 0), [conv?.turns]);
 
@@ -758,6 +761,20 @@ export function ChatView() {
                 />
               ))
             )}
+            {/* SHP-15: the provider's usage limit: another model gets the chat so far, or the person stays. */}
+            {limited?.limit && conv ? (
+              <UsageLimitNote
+                key={limited.id}
+                limit={limited.limit}
+                current={conv.model}
+                models={modelOptions}
+                busy={streaming}
+                onSwitch={(m) => {
+                  setConversationModel(conv.id, m);
+                  void retryLast(bridge, conv.id);
+                }}
+              />
+            ) : null}
           </div>
         </div>
 

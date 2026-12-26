@@ -39,6 +39,7 @@ use serde_json::{json, Value};
 use crate::coord::{self, CoordStore, Who};
 use crate::develop::{self, Actor, DevelopStore};
 use crate::fsutil::write_file_atomic;
+use crate::usage_limit::UsageLimit;
 use crate::path_locks::{PathLocks, TurnLocks, Who as LockHolder};
 
 /// Most items one plan may hold.
@@ -104,6 +105,11 @@ pub trait Model {
     /// SHP-14: why the last request failed, as far as it matters for a budget. Unknown unless the model can tell.
     fn last_send(&self) -> Sent {
         Sent::Unknown
+    }
+    /// SHP-15: set when the last request was refused because the provider's usage limit is reached. The caller then saves
+    /// and ends well, and the person decides where to go on.
+    fn limit(&self) -> Option<UsageLimit> {
+        None
     }
     /// SHP-14: the longest time one request may take from now on; None = the model's own limit.
     fn limit_call(&mut self, _max: Option<Duration>) {}
@@ -1716,6 +1722,8 @@ pub struct HttpModel {
     /// SHP-14: what became of the last request, and the time limit a budget gives each one.
     last_send: Sent,
     call_limit: Option<Duration>,
+    /// SHP-15: the provider's typed usage limit, from the last request.
+    usage_limit: Option<UsageLimit>,
 }
 
 impl HttpModel {
@@ -1764,6 +1772,7 @@ impl HttpModel {
             completion_tokens: 0,
             last_send: Sent::Unknown,
             call_limit: None,
+            usage_limit: None,
         })
     }
 }
@@ -1791,6 +1800,10 @@ impl Model for HttpModel {
 
     fn last_send(&self) -> Sent {
         self.last_send
+    }
+
+    fn limit(&self) -> Option<UsageLimit> {
+        self.usage_limit
     }
 
     fn limit_call(&mut self, max: Option<Duration>) {
@@ -1844,7 +1857,8 @@ impl HttpModel {
             req = req.timeout(t);
         }
         self.last_send = Sent::Unknown;
-        let sent = &mut self.last_send;
+        self.usage_limit = None;
+        let (sent, over) = (&mut self.last_send, &mut self.usage_limit);
         let v: Value = self.rt.block_on(async {
             let r = req.send().await.map_err(|e| {
                 if e.is_connect() {
@@ -1856,7 +1870,9 @@ impl HttpModel {
                 if r.status().is_client_error() {
                     *sent = Sent::Refused;
                 }
-                return Err(format!("The model endpoint said {}.", r.status()));
+                let (why, limit) = crate::usage_limit::refused(r).await;
+                *over = limit;
+                return Err(why);
             }
             let bytes = r
                 .bytes()

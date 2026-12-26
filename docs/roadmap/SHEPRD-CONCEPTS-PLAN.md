@@ -94,7 +94,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
 | SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core `agent_turn.rs`, tested against a fake gateway; tokens estimated); E built 2026-12-26 (`nexus`, `work`, `runner`, nested runs on one ledger, `nexus-develop budget`, Budgets card); Missions, plain chat, T, engine schedules and window chats, Windows (SHP-PC-E14) open |
-| SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [ ] |
+| SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [~] E built 2026-12-26 (`usage_limit.rs`, `nexus sessions switch`, Held for review, a note in both chats); open: the proxy drops the provider's code, PC check SHP-PC-E15 |
 | SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [ ] |
 
 ### 4.5 Fleet and machines
@@ -102,15 +102,15 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues); E built 2026-12-26 (`coord.rs` classes, take-over, emergency stop, `nexus-develop coord queue`, Coordinator panel); open: PC check SHP-PC-E17, leases across machines |
 | SHP-18 | B | E, I, N | **Teleport a worktree** (unpushed commits + uncommitted changes, secret-scanned) to another machine over `nexus-swarm`; **smart dispatch** picks the machine from free capacity (dev-orchestrator slots) | [ ] |
-| SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [ ] |
+| SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [~] E built 2026-12-26 for this computer (`needs_you.rs`, `nexus-develop needs-you`, first card of Agents & swarm, status bar); open: C, rows of other machines, notifications of the system, PC check SHP-PC-E19 |
 
 ### 4.6 Programmable and inspectable
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-20 | B | E, T | **Capped automations.** Declarative steps (pull, run check, start agent with prompt) with required token and time caps, approval bound to the SHA-256 of the script revision (same idea as Develop checks), last 50 run records, secret-filtered logs. Start declarative (TOML/JSON, no interpreter); an embedded sandboxed language only if declarative proves too small (owner decision) | [ ] |
-| SHP-21 | C | E | **Declarative UI mods.** A folder of JSON describing status items, side panels and palette commands, drawn in the app theme; no code runs; size caps. Same panel JSON as SHP-8 rails | [ ] |
-| SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [ ] |
-| SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [ ] |
+| SHP-20 | B | E, T | **Capped automations.** Declarative steps (pull, run check, start agent with prompt) with required token and time caps, approval bound to the SHA-256 of the script revision (same idea as Develop checks), last 50 run records, secret-filtered logs. Start declarative (TOML/JSON, no interpreter); an embedded sandboxed language only if declarative proves too small (owner decision) | [~] E built 2026-12-26 (`automations.rs`, `nexus-develop automation`, Automations card; JSON, a nudge or a missed run only asks); open: T, PC check SHP-PC-E20, a timer of the app itself |
+| SHP-21 | C | E | **Declarative UI mods.** A folder of JSON describing status items, side panels and palette commands, drawn in the app theme; no code runs; size caps. Same panel JSON as SHP-8 rails | [~] E built 2026-12-26 (`ui_mods.rs`, `nexus-develop mods`, UI mods card in Develop › Settings, status bar, side panels, palette; off by default, on for one SHA-256); open: PC check SHP-PC-E21 |
+| SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [~] E built 2026-12-26 (`command_catalog.rs`, `nexus-develop commands`, MCP action lists, palette section Develop with forms); open: PC check SHP-PC-E22, the commands of `nexus` itself |
+| SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [~] E built 2026-12-26 (`claude-ui/src/{lib/demoMode.ts,bridge/demoBridge.ts}`, Settings, palette, `?demo` for a click-through); open: I, T, the harnesses of the PC and the public site use it, PC check SHP-PC-E23 |
 | SHP-24 | B | E | **Local merge queue for many threads.** Threads *offer* commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's "prove CI locally before push" rule | [~] E built 2026-12-26 (`nexus-develop queue`, MCP `merge_queue`, Merge queue card; one approved check per group, halving, Land by compare-and-swap, never pushes); open: Windows (SHP-PC-14) |
 | SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [ ] |
 
@@ -270,6 +270,24 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   Plan > Plans of agents). Page: [overlap reports](../features/overlap-reports.md).
 * 2026-12-26: SHP-9 engine half built (`claude-rust/core/src/rewind_fork.rs`, `nexus sessions prompts, rewind, fork`, Develop
   chat and Develop > Plan > Runs of nexus). Page: [rewind and fork](../features/rewind-and-fork.md).
+* 2026-12-26: SHP-22 built in nexus-engine (`claude-rust/core/src/command_catalog.rs`): one table feeds the help text, the
+  MCP action lists and the command palette; tests fail when one of them misses an action without a reason. Page:
+  [command catalog](../features/command-catalog.md).
+* 2026-12-26: SHP-20 engine half built (`claude-rust/core/src/automations.rs`): JSON definitions with required limits, an
+  approval of the SHA-256, one budget for each run, queue class automation; a nudge and a missed run (FQK-32) only ask.
+  Page: [automations](../features/automations.md).
+* 2026-12-26: SHP-15 built in nexus-engine (`claude-rust/core/src/usage_limit.rs`): a provider's typed usage limit holds the
+  question as not sent; the person switches with the saved context or stays. The old key never goes to the new address.
+  Page: [usage limit](../features/usage-limit-switch.md).
+* 2026-12-26: SHP-19 built in nexus-engine for this computer (`claude-rust/core/src/needs_you.rs`): one list over all
+  projects, answers in the row, a snooze that ends with a question, notifications with a number only. Other machines can
+  add rows through the `Source` interface. Page: [needs you](../features/needs-you.md).
+* 2026-12-26: SHP-21 built in nexus-engine (`claude-rust/core/src/ui_mods.rs`): a mod is one JSON file with status items,
+  side panels and palette commands. It names catalog commands only, and a changed file is off again. Page:
+  [UI mods](../features/ui-mods.md).
+* 2026-12-26: SHP-23 built in nexus-engine (`claude-ui/src/lib/demoMode.ts`): the desktop on a scripted fake backend, with a
+  label on every screen and a journal of what each click would have done. Storage is memory and connections are refused.
+  Page: [demo mode](../features/demo-mode.md).
 
 ## 7. PC checks
 
@@ -362,3 +380,22 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   with a space: offer three commits (one conflicts, one breaks the check), Run and Land from the card. The dialog must say
   that there is no sandbox. Also: a file longer than 260 characters; Land while a changed file is open in an editor; a
   check that never ends (its child programs must be gone too); a second run at the same time (refused).
+* SHP-PC-E22: command palette on Windows (nexus-engine, SHP-22). Not run yet. Ctrl+K, type "goal", fill in the form with a
+  project and a title, Run: the item is in Develop > Plan. Then "Run a check": Develop > Checks opens.
+* SHP-PC-E20: automations on Windows (nexus-engine, SHP-20). Not run yet. In a clone with `core.autocrlf=true`: add a
+  definition with pull and a check, approve it in the window (the dialog lists each step), Run now, close the window: the
+  run ends and its log shows. Then `nexus-develop automation approve` in a terminal and in a pipe (refused), and
+  `run-due` from Task Scheduler. Unknown there: replacing `automations.json` while the window reads it.
+* SHP-PC-E15: usage limit on Windows (nexus-engine, SHP-15). Not run yet. `cargo test -p claude-rust-core --test
+  shp15_usage_limit`; in the desktop with a Connection whose credit is used up: the note under the answer, switch to a
+  local model, the chat goes on. Held for review: switch a run; the dialog names both addresses.
+* SHP-PC-E19: needs you on Windows (nexus-engine, SHP-19). Not run yet. `cargo test -p claude-rust-core --test
+  shp19_needs_you`; let a thread ask a question while Develop is closed: the status bar counts it and the message has no
+  text; answer it in the row; snooze the thread and ask again: it is back.
+* SHP-PC-E21: UI mods on Windows (nexus-engine, SHP-21). Not run yet. `cargo test -p claude-rust-core --test
+  shp21_ui_mods`; `nexus-develop mods example` into the folder of `nexus-develop mods folder`; switch it on in Develop ›
+  Settings: the dialog names the real commands; look at the status bar, the side panel and the palette; change the file:
+  it is off again.
+* SHP-PC-E23: demo mode on Windows (nexus-engine, SHP-23). Not run yet. Settings, "Start the demo": the label is on every
+  screen, stopping the proxy leaves the real one running, the journal lists it; leave: the real chats and settings are
+  as before.

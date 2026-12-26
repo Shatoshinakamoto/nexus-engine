@@ -52,6 +52,66 @@
   end-to-end and documentation checks ([`2026-12-26_182752Z_e2e_64beeaf`](../HistoryTest/runs/2026-12-26_182752Z_e2e_64beeaf/RUN.md)), format and lint
   ([`2026-12-26_182939Z_lint_64beeaf`](../HistoryTest/runs/2026-12-26_182939Z_lint_64beeaf/RUN.md)): all passed.
 
+## 2026-12-26 — Demo mode is walled off from real stores and the network (SHP-23)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-451, CWE-532, CWE-200, CWE-770, CWE-636; NIST SP 800-53 SC-7, AC-4
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-ui/src/{lib/demoMode.ts,bridge/demoStart.ts,bridge/demoBridge.ts,bridge/transport.ts,components/DemoMode.tsx}`
+- **What changed:** the preview's fake backend can run inside the desktop shell when the person starts the demo.
+- **Why it is secure now:** the shell's bridge is not loaded in that page. localStorage is a memory object and fetch, sockets and window.open are refused (SC-7). When the wall cannot be built, the app does not start (CWE-636). The label shows only on the fake backend (CWE-451). Keys and saved chats are not in the journal (CWE-532).
+- **Residual risk:** the shell's own channel object stays in the page and is not used; the wall covers this app's code, not code injected into the page.
+- **Verification:** @RUN@. Windows: not run yet.
+
+## 2026-12-26 — UI mods are data and name catalog commands only (SHP-21)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-94, CWE-79, CWE-749, CWE-451, CWE-1007, CWE-345, CWE-59, CWE-22, CWE-400, CWE-362; NIST SP 800-53 AC-3, AC-6, CM-5
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-rust/core/src/{ui_mods.rs,ui_mods_bridge.rs}`, `claude-ui/src/{components/UiMods.tsx,lib/uiMods.ts}`
+- **What changed:** a file from outside can add texts and buttons to the window.
+- **Why it is secure now:** the format is closed and bounded and has no code, HTML, link or style (CWE-94, CWE-79). A button opens the form or panel of a catalog command and gives no right (CWE-749, AC-3). On is bound to the SHA-256 of the file (CM-5).
+- **Residual risk:** a mod can give a command a misleading label. The dialog, the tooltip and the form name the real command.
+- **Verification:** @RUN@. Windows: not run yet.
+
+## 2026-12-26 — One list of what needs the person, without new rights (SHP-19)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-150, CWE-362, CWE-390, CWE-770; NIST SP 800-53 AC-3, AC-6, AC-11; OWASP LLM06
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-rust/core/src/{needs_you.rs,terminal_bridge.rs}`, `claude-ui/src/{components/develop/NeedsYou.tsx,lib/needsYou.ts,layout/StatusBar.tsx}`
+- **What changed:** open questions of all stores are shown together and can be answered there.
+- **Why it is secure now:** an answer is the existing action of the store that asked, with its own checks and dialogs (AC-3). Agents can look but not answer (AC-6). Notifications carry a number only (AC-11, CWE-200).
+- **Residual risk:** the refusal for agents rests on environment variables that a program started without a sandbox could remove.
+- **Verification:** @RUN@. Windows: not run yet.
+
+## 2026-12-26 — A usage limit is typed, and a key stays with its provider (SHP-15)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-522, CWE-694, CWE-20, CWE-150, CWE-400, CWE-367; NIST SP 800-53 AC-3, AC-4, AC-6; OWASP LLM01, LLM06
+- **Severity:** not scored; one small gap was closed (see below).
+- **Affected:** `claude-rust/core/src/{usage_limit.rs,work_loop.rs,agent_stream.rs,turn_journal.rs,agent_cli.rs,coord_runner.rs,terminal_bridge.rs,chat.rs,remote_chat_bridge.rs}`, `claude-rust/core/src/bin/nexus.rs`, `claude-ui/src/components/{UsageLimitNote.tsx,develop/HeldTurns.tsx}`
+- **What changed:** a refused question with a known usage-limit code is held as not sent. Only the person can send it to another model. Gap closed: `sessions resend ID --no-save` sent a held turn without recording the decision, so it could be sent again.
+- **Why it is secure now:** a closed list of codes decides, not the provider's text (CWE-20). `NEXUS_API_KEY` goes only to the address the session had (CWE-522). The held turns are checked again under the session's lock (CWE-367, CWE-694).
+- **Residual risk:** the new provider sees the whole saved context; the person is told before.
+- **Verification:** @RUN@. Windows: not run yet.
+
+## 2026-12-26 — Automations run only as approved, within required limits (SHP-20)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-862, CWE-367, CWE-345, CWE-770, CWE-94, CWE-532, CWE-362; NIST SP 800-53 AC-3, AC-6, CM-5, SC-7; OWASP LLM06, LLM10
+- **Severity:** not scored; no weakness was fixed.
+- **Affected:** `claude-rust/core/src/{automations.rs,automations_cli.rs,automations_bridge.rs,event_log.rs}`, `claude-ui/src/components/develop/AutomationsCard.tsx`
+- **What changed:** a person can plan pull, check and agent steps. The approval is the SHA-256 of the definition, asked in a terminal or a native dialog. Every run has its own budget and a clock. Agents and scripts can only leave a question.
+- **Why it is secure now:** there is no interpreter, so the text that is approved is all that can happen. The hash is compared again under the store's lock when a run starts, a check needs its own approval, and nobody answers yes for the person (AC-3, CM-5).
+- **Residual risk:** an approved check is a program without a sandbox. The refusal for agents rests on environment variables that a program started without a sandbox could remove; approving still needs a terminal. Another program of the same user can edit the store file.
+- **Verification:** @RUN@. Windows: not run yet.
+
+## 2026-12-26 — One table of commands, compared with the rights of the stores (SHP-22)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-749, CWE-915, CWE-79, CWE-20; NIST SP 800-53 AC-3, AC-6
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-rust/core/src/{command_catalog.rs,develop.rs}`, `claude-rust/core/src/bin/nexus-develop.rs`, `claude-ui/src/{lib/commandCatalog.ts,components/CommandForm.tsx,layout/CommandPalette.tsx}`
+- **What changed:** the actions that a model is not offered over MCP were listed a second time in the MCP server, beside the list of the store. Both now come from one table, and a test compares the table with the rights that the stores enforce. The palette can start board and coordinator commands through a form.
+- **Why it is secure now:** the table gives no right; the stores and the bridge check every call as before (AC-3). The palette and the forms accept only names and fields of the table (CWE-749, CWE-915).
+- **Residual risk:** the form acts as the person, so somebody at the unlocked desktop can use it like the buttons.
+- **Verification:** @RUN@
+
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-862, CWE-522, CWE-346, CWE-613, CWE-451; NIST SP 800-53 AC-5, AC-3

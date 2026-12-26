@@ -27,7 +27,8 @@ use claude_rust_core::guards_cli;
 use claude_rust_core::task_budget::with_budget;
 use claude_rust_core::trees_cli;
 use claude_rust_core::turn_journal::{self, Entry, Origin, State, TurnStore};
-use claude_rust_core::work_loop::HttpModel;
+use claude_rust_core::usage_limit;
+use claude_rust_core::work_loop::{HttpModel, Model};
 
 /// The desktop app's bundle id: its data folder holds the Develop board (same rule as nexus-develop).
 const BUNDLE: &str = "dev.nexusengine.nexus-desktop";
@@ -54,6 +55,8 @@ fn usage() -> &'static str {
     \x20                                          go back to before a prompt, or try another way in a new worktree\n\
     \x20 nexus sessions held [--json] | resend ID [options] | drop ID   turns that were on their way when a program died;\n\
      \x20                         nothing is sent again until you say so\n\
+     \x20 nexus sessions switch ID --endpoint URL --model NAME [--key-env VAR] [options]   go on with another model after\n\
+     \x20                         \"usage limit reached\": it gets the saved context; to stay, use resend later\n\
      \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
@@ -129,6 +132,8 @@ fn usage() -> &'static str {
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
      \n\
+     \x20 --key-env VAR           with `sessions switch`: the environment variable with the key of the new endpoint;\n\
+     \x20                         NEXUS_API_KEY is never sent to another endpoint than the session's own\n\
      environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n\
      \x20            NEXUS_TOOLS_KEY  bearer key for the --tools proxy, if it needs one\n\
      \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video, if it has one\n\
@@ -178,6 +183,9 @@ fn sessions_cmd(store: &SessionStore, turns: &TurnStore, rest: &[String], develo
                     }
                 }
                 println!("send again: nexus sessions resend ID   leave it: nexus sessions drop ID");
+                if held.iter().any(|e| e.limit.is_some()) {
+                    println!("{SWITCH_HINT}");
+                }
             }
             ExitCode::SUCCESS
         }
@@ -215,7 +223,7 @@ fn sessions_cmd(store: &SessionStore, turns: &TurnStore, rest: &[String], develo
             }
             ExitCode::SUCCESS
         }
-        _ => fail("sessions takes list, show ID, prompts ID, rewind ID, fork ID, compact ID, rm ID, held, resend ID or drop ID"),
+        _ => fail("sessions takes list, show ID, prompts ID, rewind ID, fork ID, compact ID, rm ID, held, resend ID, switch ID or drop ID"),
     }
 }
 
@@ -241,6 +249,43 @@ fn resend_args(turns: &TurnStore, data_dir: &std::path::Path, rest: &[String]) -
     let mut args = vec!["--resume".to_string(), key];
     args.extend(rest[1..].iter().cloned());
     Ok(Some(args))
+}
+
+/// SHP-15: how to go on elsewhere, for the places that show a held usage limit.
+const SWITCH_HINT: &str = "switch and share the context with another model: nexus sessions switch ID --endpoint URL --model NAME [--key-env VAR]";
+
+/// SHP-15 `nexus sessions switch ID --endpoint URL --model NAME [--key-env VAR] [run options]`: the person's yes to go on
+/// with another model after the provider's usage limit. Returns the arguments of that run and the `--key-env` name.
+///
+/// SECURITY: only for a session whose held turns were all refused unanswered. A turn that may have gone out is decided
+/// on its own first, so switching can never do something twice (CWE-694). An agent cannot switch: a program that a
+/// budgeted run started is refused (NIST AC-6).
+fn switch_args(turns: &TurnStore, rest: &[String]) -> Result<(Vec<String>, Option<String>), String> {
+    if claude_rust_core::task_budget::is_child() {
+        return Err("only the person can switch the model of a run".into());
+    }
+    let id = rest.first().ok_or("switch needs an id from `nexus sessions held`")?;
+    let found = turns.find(id)?;
+    let key = found[0].key.clone();
+    if !agent_cli::is_session_id(&key) {
+        return Err(format!("{key} is a background thread: start its runner with the other --endpoint and --model, then: nexus sessions resend {key}"));
+    }
+    if turns.find(&key)?.iter().any(|e| e.limit.is_none()) {
+        return Err(format!("this session does not wait for a usage limit; decide with: nexus sessions resend {key}   or: nexus sessions drop {key}"));
+    }
+    let (mut args, mut key_env) = (vec!["--resume".to_string(), key], None);
+    let mut it = rest[1..].iter();
+    while let Some(a) = it.next() {
+        if a == "--key-env" {
+            key_env = Some(it.next().ok_or("--key-env needs a value")?.clone());
+        } else {
+            args.push(a.clone());
+        }
+    }
+    if !["--endpoint", "--model"].iter().all(|k| args.iter().any(|a| a == k)) {
+        return Err("switch needs --endpoint and --model: where to go on".into());
+    }
+    Ok((args, key_env))
 }
 
 /// CLI-5 `nexus image|music|voice|video "PROMPT" [options]`: one file from a prompt on the native runtime, with its
@@ -1472,6 +1517,8 @@ fn main() -> ExitCode {
     let sessions = data_dir.as_ref().map(|d| SessionStore::new(d.join("cli").join("sessions")));
     let turns = data_dir.as_ref().map(|d| TurnStore::new(d));
     let mut resending = false;
+    // SHP-15: set for `sessions switch`; holds the name given with --key-env.
+    let mut switching: Option<Option<String>> = None;
     if args.first().map(String::as_str) == Some("sessions") {
         let Some(st) = &sessions else { return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH") };
         let mut rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
@@ -1481,18 +1528,30 @@ fn main() -> ExitCode {
             let more: Vec<&str> = rest[1..].iter().map(String::as_str).collect();
             return ExitCode::from(trees_cli::sessions_run(sub, &more, d, &mut io::stdout(), &mut io::stderr()));
         }
-        if rest.first().map(String::as_str) != Some("resend") {
+        let verb = rest.first().cloned().unwrap_or_default();
+        if verb != "resend" && verb != "switch" {
             return sessions_cmd(st, tj, &rest, Some(&d.join("develop")));
         }
         rest.remove(0);
-        // SHP-11: a held `nexus` turn goes on as `--resume`, with the person's yes that `--resume` alone does not have.
-        match resend_args(tj, d, &rest) {
-            Ok(None) => return ExitCode::SUCCESS,
-            Ok(Some(a)) => {
-                args = a;
-                resending = true;
+        if verb == "switch" {
+            match switch_args(tj, &rest) {
+                Ok((a, key_env)) => {
+                    args = a;
+                    resending = true;
+                    switching = Some(key_env);
+                }
+                Err(e) => return fail(&e),
             }
-            Err(e) => return fail(&e),
+        } else {
+            // SHP-11: a held `nexus` turn goes on as `--resume`, with the person's yes that `--resume` alone does not have.
+            match resend_args(tj, d, &rest) {
+                Ok(None) => return ExitCode::SUCCESS,
+                Ok(Some(a)) => {
+                    args = a;
+                    resending = true;
+                }
+                Err(e) => return fail(&e),
+            }
         }
     }
     // NTI-55: `nexus team list|show|deploy` turns The Agency's runbooks into team templates.
@@ -1661,7 +1720,20 @@ fn main() -> ExitCode {
         (None, _) => None,
     };
     // SECURITY: the key only from the environment (CWE-214); never printed or saved in a session.
-    let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+    let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+    let key = match &switching {
+        None => env("NEXUS_API_KEY"),
+        // SECURITY: the old provider's key does not go to the new one (CWE-522); see usage_limit::key_for.
+        Some(name) => match usage_limit::key_for(meta.as_ref().map_or("", |m| &m.endpoint), &endpoint, name.as_deref(), &env) {
+            Ok(k) => k,
+            Err(e) => return fail(&e),
+        },
+    };
+    if switching.is_some() {
+        eprintln!("switched to {} at {}; it gets the saved context of this session{}", claude_rust_core::rail::clean(&model, 200), claude_rust_core::rail::clean(&endpoint, 200),
+            if key.is_none() { " (no key is sent; name one with --key-env VAR)" } else { "" });
+    }
+    let live_key = key.clone();
     let mut m = match HttpModel::new(&endpoint, &model, key, max_tokens as u32) {
         Ok(m) => m,
         Err(e) => return fail(&e),
@@ -1749,6 +1821,10 @@ fn main() -> ExitCode {
         eprintln!("budget {budget_id} (see: nexus-develop budget show {budget_id})");
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    if resending && no_save {
+        // Without the session its journal could not say that the held turn was decided (CWE-694).
+        return fail("--no-save cannot be used with sessions resend or switch");
+    }
     // SHP-9: the session as it is before this prompt, so that the person can go back to it (`nexus sessions rewind`).
     let task_before = meta.as_ref().map(|m| m.task.clone()).unwrap_or_default();
     let session = if no_save {
@@ -1783,12 +1859,19 @@ fn main() -> ExitCode {
                     }
                     return fail(&format!("send again and go on: nexus sessions resend {0}   leave it: nexus sessions drop {0}", m.id));
                 }
+                // SECURITY: looked at again under the lock, so a turn decided or added meanwhile is not taken along (CWE-367).
+                if switching.is_some() && (held.is_empty() || held.iter().any(|e| e.limit.is_none())) {
+                    return fail("this session does not wait for a usage limit any more; see: nexus sessions held");
+                }
                 if resending {
                     let ids: Vec<String> = held.iter().map(|e| e.id.clone()).collect();
                     if let Err(e) = j.resolve(&ids, State::Resent) {
                         return fail(&e);
                     }
-                    state.steps.push(turn_journal::note_for_model(&held));
+                    // SHP-15: a turn that a usage limit refused has nothing half-done to warn about.
+                    if held.iter().any(|e| e.limit.is_none()) {
+                        state.steps.push(turn_journal::note_for_model(&held));
+                    }
                 }
                 Some(j)
             }
@@ -1847,22 +1930,23 @@ fn main() -> ExitCode {
             return Err("--live needs a terminal".into());
         }
         let lines = claude_rust_core::agent_stream::Lines::stdin();
-        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
-        let mut sm = match claude_rust_core::agent_stream::StreamModel::new(&endpoint, &model, key, max_tokens as u32, &lines) {
+        let mut sm = match claude_rust_core::agent_stream::StreamModel::new(&endpoint, &model, live_key, max_tokens as u32, &lines) {
             Ok(x) => x,
             Err(e) => return Err(e),
         };
         let mut ap = claude_rust_core::agent_stream::LineApprover { lines: &lines };
         with_budget(&mut sm, purse.as_ref(), "nexus", max_tokens, |m| {
-            agent_cli::run_state_guarded(&spec, m, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard)
+            let r = agent_cli::run_state_guarded(&spec, m, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard);
+            (r, m.limit())
         })
     } else {
         with_budget(&mut m, purse.as_ref(), "nexus", max_tokens, |m| {
-            agent_cli::run_state_guarded(&spec, m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard)
+            let r = agent_cli::run_state_guarded(&spec, m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard);
+            (r, m.limit())
         })
     });
-    let (outcome, stopped) = match outcome {
-        Ok((r, why)) => (r, why),
+    let (outcome, limit, stopped) = match outcome {
+        Ok(((r, limit), why)) => (r, limit, why),
         Err(e) => return fail(&e),
     };
     match outcome {
@@ -1873,6 +1957,14 @@ fn main() -> ExitCode {
             }
             if let (Some(why), Some((_, m))) = (&stopped, &session) {
                 eprintln!("nexus: {why}\nThen go on with: nexus --resume {} --budget {budget_id}", m.id);
+            }
+            // SHP-15: the person's two choices. Nothing is sent and nothing switches until one of them is typed.
+            if let Some(l) = &limit {
+                out["usageLimit"] = serde_json::json!({ "code": l.code, "retryAfter": l.retry_after });
+                eprintln!("nexus: {}", l.message());
+                if let Some((_, m)) = &session {
+                    eprintln!("Switch and share the context with another model: nexus sessions switch {0} --endpoint URL --model NAME [--key-env VAR]\nStay and send this turn again later: nexus sessions resend {0}", m.id);
+                }
             }
             if let Some((_, m)) = &session {
                 out["session"] = serde_json::json!(m.id);

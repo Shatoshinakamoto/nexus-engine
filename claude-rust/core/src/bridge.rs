@@ -2210,6 +2210,12 @@ mod fast_bridge;
 // SHP-8 / SHP-11: what the terminal program `nexus` left for the window; remove with its match arm in develop_bridge.
 #[path = "terminal_bridge.rs"]
 mod terminal_bridge;
+// SHP-20: the Automations card; remove with its match arm in develop_bridge.
+#[path = "automations_bridge.rs"]
+mod automations_bridge;
+// SHP-21: UI mods; remove with its match arm in develop_bridge.
+#[path = "ui_mods_bridge.rs"]
+mod ui_mods_bridge;
 // NTI-112: the Develop "Hand to a CLI worker" card; remove with its match arm in develop_bridge.
 #[path = "cli_worker_bridge.rs"]
 mod cli_worker_bridge;

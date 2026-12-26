@@ -6,6 +6,8 @@
  *          shell). No component here reads or writes secrets.
  */
 
+import { DemoBanner } from "../components/DemoMode";
+import { demoOn } from "../lib/demoMode";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, Dialog, Dot, Drawer, Field, Segmented, Select } from "../components/ui";
@@ -359,7 +361,9 @@ export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat:
       </a>
       <Sidebar />
       <div className="main">
-        {bridge.kind === "mock" ? (
+        {demoOn() ? (
+          <DemoBanner />
+        ) : bridge.kind === "mock" ? (
           <div className="demo-banner" role="note">
             <Icon name="info" size={14} /> Demo data: this is the browser preview. Open NEXUS Desktop to manage real services.
           </div>

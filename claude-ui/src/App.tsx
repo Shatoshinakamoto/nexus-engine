@@ -21,6 +21,8 @@ import { HubStrip } from "./layout/HubStrip";
 import { Skeleton } from "./components/ui";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
+import { DemoBanner } from "./components/DemoMode";
+import { demoOn } from "./lib/demoMode";
 import { isAddMcpLink } from "./lib/deepLink";
 
 // Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
@@ -47,6 +49,8 @@ const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ 
 // VIEWS entries to drop the feature.
 const DevelopView = lazy(() => import("./views/Develop").then((m) => ({ default: m.DevelopView })));
 const IdeView = lazy(() => import("./views/IdeChooser").then((m) => ({ default: m.IdeChooserView })));
+// SHP-22: the form of a command that was picked in the palette.
+const CommandForm = lazy(() => import("./components/CommandForm"));
 const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
 const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
 // The first-run wizard is shown once, so it loads only when needed.
@@ -189,9 +193,13 @@ export function App() {
   // events above keep flowing, so service and download updates still reach the store.
   if (setupDone === false || (setupOpen && setupDone !== undefined)) {
     return (
-      <Suspense fallback={<Skeleton lines={6} />}>
-        <SetupWizard />
-      </Suspense>
+      <>
+        {/* SHP-23: the wizard has no Shell, and the demo needs its label everywhere. */}
+        {demoOn() ? <DemoBanner /> : null}
+        <Suspense fallback={<Skeleton lines={6} />}>
+          <SetupWizard />
+        </Suspense>
+      </>
     );
   }
 
@@ -216,6 +224,9 @@ export function App() {
         </ErrorBoundary>
       </Shell>
       <CommandPalette onNewChat={onNewChat} onTheme={onTheme} />
+      <Suspense fallback={null}>
+        <CommandForm />
+      </Suspense>
     </>
   );
 }

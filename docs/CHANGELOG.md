@@ -41,6 +41,65 @@
 ### Fixed
 - On Windows a virus scanner or another reader could make replacing a ledger or outbox file fail for a moment ("the outbox cannot be written"). The replacement is now tried again for about half a second.
 
+## 2026-12-26 - Demo mode with a journal (SHP-23)
+
+### Added
+- "Start the demo" in Settings and in the command palette loads the window on a scripted fake backend
+  ([page](features/demo-mode.md)). Every screen has the label "Demo mode", and a journal lists what each click would have
+  done. Nothing is saved, started or sent.
+- A click-through in a browser can use `?demo`, or `?demo=still` for screens that do not change by themselves.
+
+## 2026-12-26 - UI mods without code (SHP-21)
+
+### Added
+- A JSON file in the `mods` folder adds status items, side panels of a chat and palette commands
+  ([page](features/ui-mods.md)). It can only name commands of the command catalog; the window opens their form or panel and
+  you press the button.
+- `nexus-develop mods` (list, folder, example, check, on, off) and a card in Develop › Settings. Every mod is off until you
+  switch it on, and off again when its file changes.
+
+## 2026-12-26 - Needs you: what waits, what runs, what is done (SHP-19)
+
+### Added
+- One list over all projects of this computer in Develop › Agents & swarm and as `nexus-develop needs-you`
+  ([page](features/needs-you.md)). Decisions, questions, held turns, automations and suggested rules are answered in the
+  row. A busy chat can be snoozed until it asks something new.
+- The status bar shows how many things need you. The notification has a number and no text.
+
+## 2026-12-26 - Usage limit: switch and share the context, or stay (SHP-15)
+
+### Added
+- When a provider says with a known code that your quota or credit is used up, a `nexus` run ends cleanly and its question
+  is held as not sent ([page](features/usage-limit-switch.md)). `nexus sessions switch ID --endpoint URL --model NAME`
+  goes on with another model and the saved context; `resend` stays with the same one. Nothing switches by itself.
+- The same choice in the desktop: in Develop › Held for review, and under the answer in a chat over a saved Connection.
+
+### Security
+- The key of the old endpoint is not sent to the new one. `--key-env VAR` names the variable with the new key.
+- `nexus sessions resend` refuses `--no-save`: without the session the held turn could be sent a second time.
+
+## 2026-12-26 - Automations with a token and a time limit (SHP-20)
+
+### Added
+- `nexus-develop automation ...` and Develop › Agents & swarm › Automations ([page](features/automations.md)): a list of
+  steps in JSON: pull the project, run an approved check, start an agent with a prompt. Both limits are required, each run
+  has a budget of its own, and only the text you approved runs. The last 50 runs are kept with a redacted log.
+- A plan (`every`) with `automation run-due` from a timer. A missed run is not made up for; you are asked once.
+- `automation nudge ID` lets an agent or a script ask you for a run. It never starts one.
+- The event file has a store `automation`; `events list --store automation` shows its changes.
+
+## 2026-12-26 - One command catalog for Develop (SHP-22)
+
+### Added
+- `nexus-develop commands [--area A] [--json]` ([page](features/command-catalog.md)) lists every Develop, Coordinator and
+  guard-rail command with its arguments, who may use it, and where it is in the terminal, over MCP and in the desktop.
+- The command palette of the desktop (Ctrl+K) has all of them in a section Develop. Board and coordinator commands open a
+  form; the others open their panel.
+
+### Changed
+- The action lists of `nexus-develop --help` and of the MCP tools `develop_act` and `coord_act` are made from the same
+  table. Tests fail when an action is missing in one place without a reason. Who may do what has not changed.
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

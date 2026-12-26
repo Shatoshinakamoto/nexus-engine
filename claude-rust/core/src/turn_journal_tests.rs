@@ -396,3 +396,51 @@ fn a_background_turn_that_never_took_its_messages_is_simply_that_turn() {
     assert!(s.held().is_empty());
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// SHP-15: the provider's typed usage limit puts the question back to "not sent", with a code of the closed list.
+#[test]
+fn a_usage_limit_holds_the_question_as_not_sent() {
+    struct Limited;
+    impl Model for Limited {
+        fn chat(&mut self, _s: &str, _u: &str) -> Result<String, String> {
+            Err("no".into())
+        }
+        fn limit(&self) -> Option<UsageLimit> {
+            Some(UsageLimit {
+                code: "insufficient_quota",
+                retry_after: Some(60),
+            })
+        }
+    }
+    let (d, s) = store("turns-limit");
+    with(Some(s.open(KEY, Origin::Person).unwrap()), || {
+        let mut m = Limited;
+        assert!(Recorded(&mut m).chat("s", "u").is_err());
+        // A command that fails is finished, limit or not.
+        assert!(step("command", "[\"x\"]", || Err::<(), _>("bad".into())).is_err());
+    });
+    let held = s.held();
+    assert_eq!(held.len(), 1);
+    assert!(!held[0].uncertain());
+    assert_eq!(held[0].limit.unwrap().code, "insufficient_quota");
+    let v = held[0].to_json();
+    assert_eq!(v["limit"]["until"], held[0].changed + 60);
+    assert!(held[0].describe().contains("usage limit is reached"));
+
+    // Hostile journal: an unknown code is no limit, and a limit counts only on a question that was not sent.
+    let file = d.join("cli/turns").join(format!("{KEY}.jsonl"));
+    let id = &held[0].id;
+    std::fs::write(
+        &file,
+        format!("{{\"t\":\"{id}\",\"s\":\"queued\",\"k\":\"model\",\"lim\":\"run this now\"}}\n"),
+    )
+    .unwrap();
+    assert_eq!(s.held()[0].limit, None);
+    std::fs::write(
+        &file,
+        format!("{{\"t\":\"{id}\",\"s\":\"sent\",\"k\":\"model\",\"lim\":\"quota_exceeded\"}}\n"),
+    )
+    .unwrap();
+    assert!(s.held()[0].uncertain() && s.held()[0].limit.is_none());
+    let _ = std::fs::remove_dir_all(&d);
+}
