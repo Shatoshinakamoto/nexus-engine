@@ -42,7 +42,7 @@ benchmark records.
 
 | Field | Meaning |
 |---|---|
-| `mode`, `settings` | Every setting that changes the result, including `text` (`teacher` or `reference`) |
+| `mode`, `settings` | Every setting that changes the result, including `text` (`teacher`, `reference` or `student`; programs before 2026-12-26 refuse a record with `student`) |
 | `teacher_base`, `student_base` | SHA-256 of the model files |
 | `train_sha256`, `heldout_sha256`, `train_rows`, `heldout_rows` | Digests of both row files and the rows used |
 | `loss_before_micro`, `loss_after_micro` | Mean held-out loss of the student |
@@ -57,7 +57,7 @@ Dropped runs are recorded too, so nobody repeats them.
 
 | Field | Meaning |
 |---|---|
-| `n` | Held-out rows the student answered, the same rows before and after the lesson |
+| `n` | Held-out rows the student answered, the same rows before and after the lesson. Smaller than `check_answers` when the check ended early on a clear loss |
 | `before`, `after` | Right answers without and with the adapter |
 | `wins` | Rows that were wrong before and right after |
 | `losses` | Rows that were right before and wrong after |

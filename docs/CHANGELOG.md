@@ -1,3 +1,14 @@
+## 2026-12-26 - Lessons survive a restart, check their answers, and share their records between machines (DST-9, DST-16, DST-17)
+
+### Added
+- `nexus-runtime distil --checkpoint DIR`: a run that was cut off by a restart goes on when the same command is given again, and ends with the same adapter bit for bit. At most 25 training steps are repeated ([how](commands/distil.md#going-on-after-a-restart)). `dst_long_lesson.py --continue` does the same for the long lesson and refuses a changed pass rule.
+- Training records travel between your machines without a gateway: swarm switch `share_distil`, off by default, and **Share training records** in NEXUS Desktop. A machine takes only records of signers it believes ([page](features/training-record-swarm.md)).
+- `distil --text student`: the student writes the answer itself and learns the teacher's word probabilities on it.
+
+### Changed
+- **`check_answers` is 100 by default, it was 0.** Every lesson, also one that starts by itself, now asks the student 100 held-out questions before and after, and is dropped when it lost clearly more answers than it gained. The questions are asked in blocks and the check ends as soon as harm is clear. A lesson takes longer for it; `0` brings the old behaviour back. Reason: a lesson that was kept by its loss alone had made maths answers worse ([numbers](features/autonomous-distillation.md#measured)).
+
+
 ## 2026-12-26 - Lessons between models inside the server, LoRA jobs for other machines from the desktop, a second machine checks a job, benchmarks before and after, sharing an adapter (DST-7, DST-8, LTS-5, LTS-7, LTS-8)
 
 ### Added

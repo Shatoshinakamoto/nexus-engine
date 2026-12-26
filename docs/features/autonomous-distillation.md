@@ -43,6 +43,7 @@ flowchart LR
 | Benchmark scores without and with the adapter | `effect.rs` |
 | LoRA job record and data rule | `service.rs` |
 | Training and the keep-or-drop gate | `crates/nexus-runtime/src/distil_job.rs` |
+| Going on after a restart | `distil_resume.rs`, `adamw.rs` in the same crate |
 | One autonomous step | `crates/nexus-runtime/src/distil_auto.rs` |
 | Steps inside the server, routes | `crates/nexus-runtime/src/lessons.rs` |
 | Records between machines | `swarm.rs`, `crates/nexus-runtime/src/distil_swarm.rs` ([page](training-record-swarm.md)) |
@@ -58,10 +59,10 @@ bigger ones.
 
 **Keep or drop.** An adapter is kept when three checks hold, the cheap ones first. The student's loss on rows it never saw
 falls by at least 1 %. The adapter passes this node's own verifier, which allows no weight matrix to change by more than
-5 %. And the student's own answers, when they are checked, are not clearly worse: the same held-out questions are asked
+5 %. And the student's own answers are not clearly worse: the same held-out questions (100 unless you change it) are asked
 without and with the adapter, only answers that changed count, and the lesson is dropped when the lost answers are clearly
 more than the gained ones (the Wilson 95 % bound of the proof above, in whole numbers). One answer more or less never
-decides. The report also says whether the answers are proven `better`, by the rule that chooses a teacher. **Kept is not
+decides. The questions come in up to five blocks and the check ends as soon as harm is clear. The report also says whether the answers are proven `better`, by the rule that chooses a teacher. **Kept is not
 proven better:** with few questions most lessons end as `no_clear_difference`.
 
 **Before and after.** A lower loss on unseen rows is not yet a better model. `nexus-distil effect` compares public
@@ -92,6 +93,7 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 | Using up the machine | Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them ([growth limits](growth-limits.md)); no GPU use. The daily minutes count every lesson from its start, model loading included, also one that was stopped, failed or killed ([details](../commands/distil-auto.md#limits)) | NIST SC-5, AC-3 |
 | A window or web page that starts training or changes its limits | Changing needs the management token, and in NEXUS Desktop a system dialog. HTTP can change the level and ask for one step; models, folders and limits are in the file only | CWE-862, CWE-915, NIST AC-3, AC-6 |
 | A server that trains when it should answer | A lesson waits between two training steps while requests run; one training at a time; after an error no new try on the same day | CWE-400, NIST SC-5 |
+| Work of another job, or a damaged file, in the folder of a run that goes on after a restart | The folder names its job by SHA-256 and every part carries a hash; the folder is private to the user ([details](../commands/distil.md#going-on-after-a-restart)) | CWE-345, CWE-354, CWE-732 |
 | Leaking training data | A LoRA job with `private` data is only valid for the own machine | CWE-200, NIST AC-4 |
 
 Formal compliance with a named standard needs an assessment.

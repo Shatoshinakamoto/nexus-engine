@@ -171,7 +171,9 @@ worked that way, and the gate now follows it.
   `wins` (wrong before, right after) and `losses` (right before, wrong after).
 - **Dropped** when the losses are clearly more than the wins: `losses > wins` and
   `(losses - wins)² × 10000 > 38416 × (losses + wins)`, the Wilson 95 % bound above one half in whole numbers. Four losses
-  against none are clear, three are not. A lesson without effect is dropped in fewer than 5 of 100 runs.
+  against none are clear, three are not. Asked once at the end, a lesson without effect is dropped in fewer than 5 of 100
+  runs. Since DST-16 the rows are asked in up to five blocks and the check ends at the first clear loss; looking five times
+  raises this to about 7 of 100 (simulation).
 - **Proven better** by the rule of 3.2 with the local numbers: at least 100 rows, at least 6 changed answers, a gain of at
   least 2 points, wins clearly more than losses. Everything between is `no_clear_difference`: kept when loss and size
   allow it, and not counted as an improvement.
@@ -210,7 +212,9 @@ Three signed records, canonical integer-only JSON, Ed25519 with optional ML-DSA-
 - **Failures are recorded too.** Dropped runs are results with `kept: false`, so nobody repeats them.
 - **Who trains** uses the NBS claim rule (lowest rendezvous rank among admitted keys) and the NBS signed draw decides which
   results are re-checked, so a trainer cannot predict its checks.
-- **Transport** is the CSH block exchange plus a gossip topic; gateways may relay and the receipt log may witness.
+- **Transport** (DST-9, built 2026-12-26) is the swarm session of the community exchange: machines that find each other ask for
+  the records they lack ([page](../features/training-record-swarm.md)). There is no gossip topic. Gateways may relay and the
+  receipt log may witness.
 - The `.nxu` format does not change. Its field set is exact, so records are sidecars, like `.nxr`.
 
 **Honest limit.** A chain shows what a signer said and that it was not changed later. It cannot show that a signer
@@ -364,7 +368,7 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-6 | engine | Overlap check of training prompts against benchmark items | 5 | done |
 | DST-7 | engine | Autonomy loop with levels, idle and power gate, growth caps, job route and desktop card | 3, 4, 5, 6 | done 2026-12-26: `nexus-runtime distil-auto` with levels `off`, `suggest`, `local`, power gate, daily budget and growth caps; the same steps inside `nexus-runtime serve` while it is idle, route `/v1/nexus/training/lessons`, card in NEXUS Desktop |
 | DST-8 | engine | Benchmark the student before and after on the taught axis and one other; link the records to the result. The record after training names the adapter's content id and its base, so that it can never raise the score of the plain model | 5, NBS-4 | done 2026-12-26: `nexus-distil effect` signs `nexus-distil-effect-v1`, `audit --effect` recomputes it, and the README of a shared adapter shows it ([how](../commands/nexus-distil.md#before-and-after); gate [`dst_effect_real.sh`](../commands/dst-effect-real.md)). Run by hand; `distil-auto` does not start benchmarks yet |
-| DST-9 | engine | Gossip and block exchange of records (tell the CSH thread first) | 4, NBS-34 | open |
+| DST-9 | engine | Exchange of records between machines without a gateway | 4, NBS-34 | done 2026-12-26: swarm request types 52 and 53, switch `share_distil` (off), only records of believed signers are taken, status in the desktop card ([page](../features/training-record-swarm.md)). It moves records. A LoRA job for a stranger still goes over a gateway's training board. Not tried between two networks yet |
 | DST-10 | P2P | Go verifier with shared vectors; gateway as optional relay; demand per task class from `climb_best.go` | 4 | done 2026-12-26: the Go verifier `VerifyDistilRecord` reads the records of this crate (shared vectors, 2026-12-22); the training board of the gateway, off by default, passes signed ledger records on, and `GET /v1/training/demand` says which task classes lack a good model (nexus-p2p-network, `docs/features/training-board.md`); `distil-auto` orders its lessons by it ([how](../commands/distil-auto.md#what-a-gateway-is-asked-for-most)) |
 | DST-11 | Private, IDE | Head witness; lineage view | 9 | open |
 | DST-12 | engine | Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain | 5 | open |
@@ -372,6 +376,7 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-14 | engine, P2P | Answer check that compares the same held-out answers row by row and drops only on a clear loss, as the choice of the teacher does (4.1) | 5 | done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the same whole-number rule in the Go reader. The long lesson that shows whether answers improve is a PC check (section 13) |
 | DST-15 | engine | Lessons that build on each other. Today every lesson starts from the plain student and a kept adapter stays switched off, so the 5 % size cap of one adapter is also the most a student can ever learn. A second lesson would start from the student with its kept adapters; the cap, the answer check and the lineage then have to count the whole chain, not the last step. Build only when a long lesson (DST-PC-1) shows a gain worth chaining | 5, 8, 14 | open |
 | DST-16 | engine | Lessons that make answers better. The first kept lesson that public benchmarks judged (DST-8, 2026-12-26) lost 13 points at the taught skill, although its loss fell by 14 %: it learned the short wording of the rows (`--text reference`). Measure the same lesson with the teacher's own checked answers, then settle the default text, the held-out loss (today against the rows' own answers) and how many answers a lesson has to be checked on before it is kept | 4.1, 8, 14 | open |
+| DST-17 | engine | A lesson that goes on after a restart. The long lesson was cut off twice (12 h slot, step 970 on 22 December and step 530 on 26 December, both by a restart of the PC) and started from zero each time | 5 | done 2026-12-26 for `nexus-runtime distil --checkpoint` and `dst_long_lesson.py --continue` ([how](../commands/distil.md#going-on-after-a-restart)): the same adapter bit for bit as without the cut. Not used by `distil-auto` yet: there a lesson that the daily minutes stop still starts again |
 | LTS-1 | engine | `nexus-lora-job-v1` record with the data class and placement rule | 4 | done |
 | LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | done 2026-12-22: `nexus-distil data-key`, `data-seal`, `data-open`, `data-wipe` ([feature page](../features/lora-data-handover.md)). Follow-ups, not blocking LTS-3: an outside review of the package format before the open network carries data that matters; a P-256 suite with the FIPS build of the library; the file and permission rules on Windows were checked on 2026-12-26 (LTS-PC-1, passed) |
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2 | done 2026-12-26: `nexus-runtime lora-provider`, off by default ([feature page](../features/lora-training-service.md)). It works on folders; the network transport is LTS-6. Not offered yet: graphics cards, jobs with a teacher |

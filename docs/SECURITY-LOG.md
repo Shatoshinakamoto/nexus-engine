@@ -1,3 +1,15 @@
+## 2026-12-26 — Training records from other machines are checked before the ledger takes them, and saved training work counts only for its own job (DST-9, DST-17)
+- **Type:** hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-345 (records of strangers, work of another job), CWE-354 (damaged files), CWE-400 (record counts, sizes and rates), CWE-200 / CWE-732 (training text on disk), CWE-59, CWE-362; NIST SP 800-53 AC-3, AU-10, SC-5, SI-7
+- **Severity:** not scored; no released weakness is fixed.
+- **Affected:** `crates/nexus-distil/src/swarm.rs`, `crates/nexus-swarm/src/{community,discovery,settings}.rs`, `crates/nexus-runtime/src/{distil_swarm,distil_resume,adamw,distil_job,lora_train,share_node,swarm_node,swarm_api}.rs`, `scripts/real/dst_long_lesson.py`
+- **What changed:** (1) With the switch `share_distil` a machine offers and takes signed training records on the community session. (2) `distil --checkpoint` keeps finished lessons, answers and the training state in a folder.
+- **Why it is secure now:** (1) off by default; only records of signers in `believe` are taken, every signature and chain is checked by the ledger itself, and sizes and counts are capped ([limits](features/training-record-swarm.md)). (2) The folder names its job by a SHA-256 over settings, program version, models and rows, and another job is refused. Every part carries a SHA-256, a half-written one is made again, links are refused, a new folder is private to the user, and a lock keeps a second run out.
+- **Accepted risks:** the checkpoint folder holds training text in the clear until it is deleted; `dst_long_lesson.py` deletes it, `distil` does not. Its hashes find damage and not a forger: whoever can write there can decide the result, like somebody who can change the row files. A shared record cannot be withdrawn.
+- **Dependencies:** none added or raised. The optimiser step is now in `adamw.rs`, because `candle` keeps its averages private; it computes the same numbers.
+- **Verification:** VERIFICATION
+
+
 ## 2026-12-26 — A changed training is found by a second machine, an adapter leaves only on a second yes, data leaves only for the machine on the screen, and the server trains only after a yes (LTS-5, LTS-7, LTS-8, DST-7, DST-8)
 - **Type:** hardening (new features with their controls)
 - **CVE / CWE / advisory:** none; CWE-345 (training that was not as ordered; scores under a false name), CWE-330 (a draw nobody can foresee), CWE-862 (only the one who ordered a job judges or shares its adapter), CWE-636 (a disputed adapter counts for nobody and is not shared), CWE-200 (training text inside an adapter), CWE-73 / CWE-59 / CWE-367 (files); NIST SP 800-53 AC-4, AU-10, SI-7
