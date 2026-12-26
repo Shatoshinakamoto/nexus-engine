@@ -1,0 +1,11 @@
+id: 2026-12-26_191132Z_claude-rust_33ff8a7
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 346
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 1
+duration_s: 295.9
+commit: 33ff8a7820e6731eea4bf8d07a49f51f4a103c88
+machine: cloud

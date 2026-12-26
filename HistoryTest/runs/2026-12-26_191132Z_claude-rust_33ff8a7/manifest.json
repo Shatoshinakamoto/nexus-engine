@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12ae877c6406219c4f6e710eb4c417cbef5b1c8cedf90dc38305e54540e69aea",
+   "size": 1583
+  },
+  "artifacts/replay.sh": {
+   "sha256": "5e47f8e4879847b60a76b979f67d8882e3349bfbc440645d03d5e2225dcd3f7e",
+   "size": 3440
+  },
+  "artifacts/replay2.sh": {
+   "sha256": "c24a9b3afc7e21d3c0284fee713a46348bba5fd33243a909d8892545f532a13b",
+   "size": 1702
+  },
+  "command.txt": {
+   "sha256": "52efbe464200794596ac2497187654ccdc4179be109ed290302e1bc571544b0c",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "26eedc6663c40c17b23cf3eed04c3a832470e1105580ea2a22e4a577e401defd",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "439fef05d8588f3e9fb89dd9ba900259f965279f0404089bf12bc5187c75e452",
+   "size": 405206
+  },
+  "results/summary.txt": {
+   "sha256": "b32aa06bcda5e403ff2e96cbae75bb56eff613a35aab547331f11b2d6ea73b7a",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "33ff8a7820e6731eea4bf8d07a49f51f4a103c88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T19:11:32Z",
+  "dirty": false,
+  "duration_s": 295.9,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_191132Z_claude-rust_33ff8a7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 346,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sheprd rows of both waves (17 rows) joined with main (#592): local replay of the GitHub jobs",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
