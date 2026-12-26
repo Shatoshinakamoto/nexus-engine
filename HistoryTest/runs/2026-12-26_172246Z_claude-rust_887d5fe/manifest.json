@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce2656196b91f0f7862b386fba68ac2970996705b7f9e396be8e952177de5962",
+   "size": 1506
+  },
+  "artifacts/replay2.sh": {
+   "sha256": "c24a9b3afc7e21d3c0284fee713a46348bba5fd33243a909d8892545f532a13b",
+   "size": 1702
+  },
+  "command.txt": {
+   "sha256": "42ff514ca1117beed5b0efdc3f3b5654b86babf9817d15d569903ee1d295f82a",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "7c8c92e3537215cd6af4d5906663b76e478efaec899cf753b4a50d778eda8ef7",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "10bd97e5bb336acb6eee04ec274b5f05b7ca1119d70bf3bf4c71d1925ee284bd",
+   "size": 339179
+  },
+  "results/summary.txt": {
+   "sha256": "9e059490884880225ad0a5f5ce48807953a01d6da3b1076d42fc26365989f88b",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "78c8e9326145e65d7cb8d7cb4e84da28a76cc89e00d20ae7f855921702db0d60",
+  "run_id": "2026-12-26_164041Z_site_1b4a4da"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "887d5fe9069082ad84e85979ebd7ef3d09af387a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:22:46Z",
+  "dirty": false,
+  "duration_s": 346.0,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_172246Z_claude-rust_887d5fe",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 338,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Joined Sheprd engine rows: full local replay after merging main",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

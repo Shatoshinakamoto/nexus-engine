@@ -82,11 +82,11 @@ const budgets = (list: TaskBudget[], error?: string) => renderToStaticMarkup(cre
 test("a budget shows used and limit, who spent it, and the fitting buttons", () => {
   const html = budgets([budget()]);
   for (const s of ["1,200 of 1,200 turns", "900 of 5,000 tokens", "(40 estimated)", "used up", "Login form: 3", ">Pause<", ">Extend<"]) assert.ok(html.includes(s), s);
-  assert.ok(!html.includes("seconds of model time") && !html.includes(">Resume<"));
+  assert.ok(!html.includes("seconds of model time") && !html.includes(">Resume budget<"));
   const paused = budgets([budget({ state: "paused", label: "<b>x</b>" })]);
-  assert.ok(paused.includes(">Resume<") && !paused.includes(">Pause<") && !paused.includes("<b>x"));
+  assert.ok(paused.includes(">Resume budget<") && !paused.includes(">Pause<") && !paused.includes("<b>x"));
   const closed = budgets([budget({ state: "closed" })]);
-  assert.ok(!closed.includes(">Resume<") && !closed.includes(">Extend<"));
+  assert.ok(!closed.includes(">Resume budget<") && !closed.includes(">Extend<"));
   assert.ok(budgets([]).includes("No budgets yet."));
   const bad = budgets([], "The budget ledger is damaged.");
   assert.ok(bad.includes("damaged") && !bad.includes("No budgets yet."));
