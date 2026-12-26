@@ -1546,7 +1546,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UIX-26 | A list of routes and where a person reaches each, checked by a test
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:89 | source-claims-done | independently-verified=no | status=done 2026-12-26: [list](../files/route-screens.md), `claude-ui/tests/route-screens.test.ts`
 [ ] UIX-27 | Walk through every screen with keyboard only and a screen reader (goes on from `UIX-06`)
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:90 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: a [keyboard walk](../commands/keyboard-walk.md) goes through every screen of NEXUS Desktop and its findings are fixed. Open: a screen re
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:90 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: a [keyboard walk](../commands/keyboard-walk.md) goes through every screen of NEXUS Desktop and its findings are fixed. The same walk now
 [ ] UIX-30 | The rules of section 1 in the P2P-AI desktop app and the gateway's admin page
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:91 | source-unchecked | independently-verified=no | status=[ ] desktop app, web page and the admin page of both gateways built 2026-12-26, draft PR 818
 [ ] UIX-31 | The same in the IDE: missions, agent workspace, orchestrator, repository memory
