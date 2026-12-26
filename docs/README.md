@@ -240,7 +240,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/fourth-mode-swarm-sweeps.md`](./features/fourth-mode-swarm-sweeps.md) | Fourth mode Domains I-II (2026-12-07): slice core, sweep engine, sweep/carve routes, grid rows CAP-561..977; what a grid tick means; 285 CAP ids. |
 | [`docs/features/mesh-egress.md`](./features/mesh-egress.md) | One wire-side secret check for every outbound peer text path (mesh rows, ledger exports, public diagnostics). |
 | [`docs/features/fourth-mode-ring-ipc.md`](./features/fourth-mode-ring-ipc.md) | CAP-435 memory-mapped ring IPC between proxy, runtime and the Node mcp-gateway (opt-in, POSIX). |
-| [`docs/features/domain-xi-live.md`](./features/domain-xi-live.md) | Fourth mode Domain XI rows reached by the running runtime, each behind a switch (CAP-415, 434, 437). |
+| [`docs/features/domain-xi-live.md`](./features/domain-xi-live.md) | Fourth mode Domain XI rows reached by the running runtime, each behind a switch (CAP-415, 425, 434, 437). |
 | [`docs/features/fourth-mode-xi-deep.md`](./features/fourth-mode-xi-deep.md) | Fourth mode Domain XI deep grid CAP-11861..12860 (2026-12-08): five engines, independent verifiers, 960 ids. |
 | [`docs/features/fourth-mode-gpu-column.md`](./features/fourth-mode-gpu-column.md) | Fourth mode deep-grid column 16 (GPU host-visible co-execution, 2026-12-12): shared module, PC-only #[ignore]d cells. |
 | [`docs/features/fourth-mode-typed-output-provenance.md`](./features/fourth-mode-typed-output-provenance.md) | Fourth mode Domains IX–X (2026-12-07): compute traps, COPY_SPAN gate, signed proof receipts, provenance ledgers, custom trap + verification oracle routes (CAP-542/548), binary-frame / gate / lineage / canary profiles. |

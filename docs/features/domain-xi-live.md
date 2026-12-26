@@ -7,6 +7,7 @@ switch is off by default: without it the runtime behaves as before.
 
 | Row | What it does | Switch |
 |---|---|---|
+| CAP-425 | The proxy's packing size follows the question: 250 words for a short one, up to 2,000 for work over several files | `NEXUS_PACK_AUTO_BUDGET=1` (proxy) |
 | CAP-434 | Adds one line with the operating system, shell, path separator, time zone, locale and local time to chat requests | `NEXUS_ENV_CONTEXT=1` |
 | CAP-437 | A long last message ("material, blank line, question") is cut to the lines the question is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
 | CAP-415 | A long history keeps the last 3 turns, tagged facts and the older lines the last message is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
@@ -56,6 +57,18 @@ not an independent check.
 
 Folding trades a little accuracy on requests that already fit (7 of 8 against 8 of 8) for speed,
 and answers requests that were refused before. That is why it stays a switch.
+
+CAP-425, proxy in front of the runtime, same model, one run of `scripts/real/measure_pack_budget.py`
+([run](../../HistoryTest/runs/2026-12-26_233338Z_proxy_457c450/RUN.md)):
+
+| Cases (6 each) | Off: right, prompt tokens, seconds | On: right, prompt tokens, seconds |
+|---|---|---|
+| Short sum after a long chat | 4, 1338, 3 | 3, 722, 1 |
+| Code stated about 400 words back | 6, 1289, 9 | 6, 691, 4 |
+| Code stated about 1,200 words back, asked as multi-file work | 4, 1349, 12 | 6, 2493, 26 |
+
+The sums are within what this small model gets wrong by chance. A short question about something
+further back than about 250 words may lose it: that was not measured here.
 
 ## How it is secure
 
