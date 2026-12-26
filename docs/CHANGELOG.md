@@ -30,7 +30,41 @@
 - The test `dp_training_learns_and_signs_its_epsilon` failed by chance in about 1 run of 16. Its settings and its limit now
   come from 600 measured runs, and it also shows that noise alone does not pass. The noise in the shipped code is unchanged.
 
-RUNS
+### Tests
+- Gate with a real model: `HistoryTest/runs/2026-12-26_134434Z_lora-service_b736f35` (pass; the loss fell, the answers did not get better).
+- `nexus-runtime`, whole package: `HistoryTest/runs/2026-12-26_142417Z_runtime_e692ed2` (3,642 passed, 19 failed: the test
+  machine's disk was nearly full and five tests lacked their models). Those programs again with space and models:
+  `HistoryTest/runs/2026-12-26_144923Z_runtime_1f7120b` (102 passed) and `HistoryTest/runs/2026-12-26_145318Z_runtime_6bc547f` (5 passed).
+- `nexus-distil`: `HistoryTest/runs/2026-12-26_142415Z_distil_e692ed2` (86 passed), and on Windows
+  `HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447` (74 passed). Privacy training, 600 measured runs:
+  `HistoryTest/runs/2026-12-26_125713Z_lora-dp_d22ddcc` (pass).
+
+## 2026-12-26 - One check for who may call the local services, in front of every route
+
+### Added
+- [Who may call the local services](features/local-request-gate.md): `nexus-proxy`, `nexus-runtime` and `nexus-router9`
+  ask two questions about every request before a route sees it. Does it come from a program or page of this computer?
+  And, when you set `NEXUS_MANAGEMENT_TOKEN`, does it carry that token? A new route is covered without a list.
+- `NEXUS_ALLOWED_HOSTS`: more names of this computer, for a reverse proxy or a tunnel that you run.
+- Tests that read the routes of each program from its source and call every one of them.
+
+### Changed
+- `nexus-proxy` with `NEXUS_MANAGEMENT_TOKEN` set: every route needs the token, but for the model calls of the Ollama
+  and OpenAI APIs and the routes with a secret of their own. Before, only some routes looked at it. For
+  `nexus agent --tools`, put it in `NEXUS_TOOLS_KEY`.
+- `nexus-runtime` with a token set: every write needs it, but for model calls and calculations that store nothing.
+  New among them are `/v1/nexus/documents/*`, `/v1/nexus/auto-configure`, `/v1/nexus/governor/config`,
+  `/v1/nexus/slices/configure`, `/v1/nexus/dialects`, `/v1/nexus/capabilities/execute` and `/v1/nexus/speech/reports`.
+- `nexus-router9 --host` with an address other than loopback needs `NEXUS_MANAGEMENT_TOKEN` as well as
+  `NEXUS_ROUTER9_KEY`.
+- NEXUS Desktop sends the saved key `nexus_workflow_token` with every call to the proxy, not only with the shared
+  workflow jobs. Services that the app starts itself have no token, so nothing changes there.
+
+### Fixed
+- [`nexus-router9`](commands/nexus-router9.md): the page said that `/api/providers` needs the token. It is the built-in
+  provider list and is open.
+
+Run: [`2026-12-26_145558Z_runtime_d87a3c4`](../HistoryTest/runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md)
 
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 

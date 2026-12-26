@@ -202,4 +202,4 @@ a missing yes, private data and the old package after a key change were refused.
 | [2026-12-22_184755Z_distil_117a282](../../HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md) | The gate above | pass |
 | [2026-12-22_184809Z_distil_117a282](../../HistoryTest/runs/2026-12-22_184809Z_distil_117a282/RUN.md) | Lock, format, lint, 67 unit tests (13 of them for the hand-over) and 7 tests of the real program, roadmap checks | pass |
 
-Not checked yet: Windows (plan check LTS-PC-1).
+Windows: 74 of 74 tests passed on the owner's PC on 2026-12-26 (plan check LTS-PC-1, `HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447`).

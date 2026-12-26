@@ -170,4 +170,13 @@ far more questions ([sample sizes](../commands/nexus-distil.md)) and a longer tr
 
 ## 9. Test evidence
 
-EVIDENCE
+| Run | What it shows | Result |
+|---|---|---|
+| [`2026-12-26_134434Z_lora-service_b736f35`](../../HistoryTest/runs/2026-12-26_134434Z_lora-service_b736f35/RUN.md) | The whole service with a real model, one requester and two provider machines (section 8) | pass |
+| [`2026-12-26_142417Z_runtime_e692ed2`](../../HistoryTest/runs/2026-12-26_142417Z_runtime_e692ed2/RUN.md) | The whole `nexus-runtime` package, with `tests/lora_service.rs` (6 passed) | 3,642 passed, 19 failed: 14 at the free-space guard of a nearly full test machine, 5 without their downloaded models |
+| [`2026-12-26_144923Z_runtime_1f7120b`](../../HistoryTest/runs/2026-12-26_144923Z_runtime_1f7120b/RUN.md) | The 7 test programs with those 14 tests again, with free space | 102 passed, 0 failed |
+| [`2026-12-26_145318Z_runtime_6bc547f`](../../HistoryTest/runs/2026-12-26_145318Z_runtime_6bc547f/RUN.md) | The 5 real-model tests again, with their models | 5 passed, 0 failed |
+| [`2026-12-26_142415Z_distil_e692ed2`](../../HistoryTest/runs/2026-12-26_142415Z_distil_e692ed2/RUN.md) | The `nexus-distil` package: claims, choice, offers, hand-over, records | 86 passed, 0 failed |
+| [`2026-12-26_134000Z_distil_fcc3447`](../../HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447/RUN.md) | The `nexus-distil` package on the owner's Windows PC, one state earlier (before the offer for a training board) | 74 passed, 0 failed |
+
+Marked invalid: [`2026-12-26_135908Z_runtime_b736f35`](../../HistoryTest/runs/2026-12-26_135908Z_runtime_b736f35/RUN.md). The disk was full while the tests were built; no test ran.
