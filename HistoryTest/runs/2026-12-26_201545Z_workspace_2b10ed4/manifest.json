@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79eb4a7d291f1b1e656e7868c54ee0039697e637eda64681b6cc65880f1228c9",
+   "size": 1640
+  },
+  "artifacts/ws-tests.sh": {
+   "sha256": "47580b5f51a5108d447040fb695772d112ea91d67e58373b2352c1b7e847cba5",
+   "size": 2007
+  },
+  "command.txt": {
+   "sha256": "9ed19dfc1b2fdbf3de5a94160531119752d234b8e8e1bb8d4dd4fc5c3357b99b",
+   "size": 22
+  },
+  "environment.md": {
+   "sha256": "3f1e69b4a94d6d9095c6da4ee80ee8a60a5630552312ee3dc1100a4df3b2320f",
+   "size": 128
+  },
+  "logs/ws-rest.log": {
+   "sha256": "acb4d1d5fb7e3d91e5a88049f734e633fe6848374934f2a34e58228a4bf218ef",
+   "size": 213294
+  },
+  "results/summary.txt": {
+   "sha256": "86c5b6ed674d6b4f77bac23f9df45f714362bdf5b55d6926605f1eef39c4d336",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f7c21903104736727c9602d12828d2d0cce4ff5422f0fe22f42ee0455c392a6",
+  "run_id": "2026-12-26_191028Z_ci_083ad2e"
+ },
+ "run": {
+  "area": "workspace",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "2026-12-26T20:15:45Z",
+  "commit": "2b10ed4d0030b0796bb2a355c2f74e2c89fbc74f",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:15:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_201545Z_workspace_2b10ed4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2600,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo test --workspace, all packages but nexus-runtime",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

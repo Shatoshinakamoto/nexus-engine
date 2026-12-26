@@ -2929,3 +2929,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_190946Z_desktop_083ad2e,2026-12-26T19:09:46Z,desktop,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,909,0,2,Desktop window tests after the merge with #592
 2026-12-26_191027Z_desktop_083ad2e,2026-12-26T19:10:27Z,desktop,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,445,0,0,The window in a real browser after the merge with #592
 2026-12-26_191028Z_ci_083ad2e,2026-12-26T19:10:28Z,ci,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,344,0,6,The quick checks of the Actions run after the merge with #592
+2026-12-26_201545Z_runtime_2b10ed4,2026-12-26T20:15:45Z,runtime,2b10ed4,claude/project-thread-1v2ag8,cloud container,partial,3731,27,,"cargo test -p nexus-runtime, all of it, in five parts"
+2026-12-26_201545Z_workspace_2b10ed4,2026-12-26T20:15:45Z,workspace,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,2600,0,,"cargo test --workspace, all packages but nexus-runtime"
+2026-12-26_201546Z_ci-steps_2b10ed4,2026-12-26T20:15:46Z,ci-steps,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,,,,"Web packages, Python suite, gateway integration, workflow schema, old desktop crates"
+2026-12-26_201546Z_runtime_2b10ed4,2026-12-26T20:15:46Z,runtime,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,105,0,,"The seven runtime test programs again, with 19 GB of free disk"
