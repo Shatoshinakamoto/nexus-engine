@@ -98,13 +98,13 @@ ci: run E2E tiers in a matrix
 
 Use the PR template. A PR is ready when:
 
-- [ ] `cargo test --workspace` passes
-- [ ] `npm test` passes
-- [ ] `python3 tests/e2e/run_e2e.py --validate-suite` passes
-- [ ] affected E2E tiers pass
-- [ ] docs updated (feature + command + changelog when behaviour changes)
-- [ ] no secrets, no generated artifacts, no `antigravity` paths
-- [ ] CI is green
+- `cargo test --workspace` passes
+- `npm test` passes
+- `python3 tests/e2e/run_e2e.py --validate-suite` passes
+- affected E2E tiers pass
+- docs updated (feature + command + changelog when behaviour changes)
+- no secrets, no generated artifacts, no `antigravity` paths
+- CI is green
 
 ## 8. Security issues
 

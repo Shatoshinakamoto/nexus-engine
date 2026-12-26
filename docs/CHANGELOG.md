@@ -23,6 +23,11 @@
 - The proxy's note for such a run says "read-only run policy" instead of "sandbox policy". The field `sandboxed` is unchanged.
 - Windows: the PyTorch converter, the document converter and the two `nxdb` writers get a new AppContainer for each run
   ([SECURITY-LOG.md](SECURITY-LOG.md)).
+- The old design pages of November (`docs/track2`, the cross-project research page, the format plan) say for each step what is
+  built, which newer row carries it, or that it is open. A step that another row carries is no longer counted twice, and the
+  boxes of the pull request form and the contributor list are no longer counted as work: 867 rows need work or a look, 958
+  before. Nothing was built for this. What stays open there: a test desktop for programs that use the screen, the comparison
+  with existing agents, the event experiment, and the four-model run ([totals](roadmap/MASTER-ROADMAP-TOTALS.txt)).
 - [Bug list of the real runs](qa/real-run/bug-ledger.md): every open row was checked against the code. Nine were already
   repaired and say so now.
 

@@ -32,6 +32,7 @@ CAP = Path('docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md')
 CAP_TEXT = CAP.with_suffix('.txt')
 PRUNE = {'HistoryTest', '.git', 'node_modules', 'target', 'build', 'dist', '.venv', '__pycache__'}
 LINK = re.compile(r'\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)')
+PR_FORM = Path('.github/PULL_REQUEST_TEMPLATE.md')
 CHECK = re.compile(r'^\s*(?:[-*+]\s+|\d+[.)]\s+)\[([ xX])\]\s+(.+)$')
 BULLET = re.compile(r'^\s*(?:[-*+]\s+|\d+[.)]\s+)(?!\[([ xX])\]\s)(.+)$')
 UNX_ROW = re.compile(r'^\|\s*`(UNX-[A-Z]+-\d+)`\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*)\|\s*$')
@@ -255,7 +256,7 @@ def source_kind(path: Path) -> str:
     name = path.as_posix()
     if name.startswith('OldDeprecated_') or name.startswith('deprecated/'):
         return 'Historical/deprecated checkboxes'
-    if name in {'.github/PULL_REQUEST_TEMPLATE.md', 'CONTRIBUTING.md'}:
+    if name == 'CONTRIBUTING.md':
         return 'Contributor template checkboxes'
     if name in {'RELEASE_CHECKLIST.md', 'docs/RELEASE-VALIDATION.md'}:
         return 'Release checkboxes'
@@ -294,6 +295,9 @@ def unx_state(detail: str) -> tuple[str, str]:
 def extract(root: Path, paths: list[Path]) -> list[Item]:
     items = []
     for p in paths:
+        # The boxes of the pull request form are ticked in each pull request, never in this file: not work.
+        if p == PR_FORM:
+            continue
         text = (root / p).read_text(encoding='utf-8', errors='replace')
         heading = ''
         in_section = False
@@ -491,7 +495,8 @@ SCOPE AND COUNTING
 {len(paths)} reachable local Markdown documents traced recursively from
 {MASTER.as_posix()}; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
-included, including release, contributor and historical lists (labeled).
+included, including release, contributor and historical lists (labeled),
+except the form for pull requests, whose boxes are ticked in each pull request.
 Also included: all UNX section-3 task rows, the task rows of the registered
 feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI, MDC, ALR, WFR, CSH, NBS and others; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
