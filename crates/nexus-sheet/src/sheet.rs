@@ -118,7 +118,7 @@ fn d(line: usize, col: usize, msg: impl Into<String>, help: Option<&str>) -> Dia
     }
 }
 
-fn valid_name(s: &str) -> bool {
+pub(crate) fn valid_name(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 64
         && s.starts_with(|c: char| c.is_alphabetic() || c == '_')
@@ -174,7 +174,7 @@ fn literal(text: &str, col: &Column) -> Result<Value, String> {
 }
 
 /// Splits a Markdown table row into trimmed cells, honouring `\|` escapes.
-fn split_row(line: &str) -> Vec<String> {
+pub(crate) fn split_row(line: &str) -> Vec<String> {
     let inner = line.trim().trim_start_matches('|');
     let inner = inner.strip_suffix('|').unwrap_or(inner);
     let mut cells = vec![String::new()];
@@ -685,7 +685,8 @@ impl Book {
         }
     }
 
-    fn sheet_index(&self, name: &str) -> Option<usize> {
+    /// Position of the sheet called `name`.
+    pub fn sheet_index(&self, name: &str) -> Option<usize> {
         self.sheets.iter().position(|s| s.name == name)
     }
 
@@ -1073,21 +1074,53 @@ pub fn md_cell(s: &str) -> String {
         .replace(['\n', '\r'], " ")
 }
 
+/// How numbers are written in tables and reports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Style {
+    /// Rounded decimals, `21.3 ± 1.8 tok/s`.
+    #[default]
+    Plain,
+    /// Exact fractions.
+    Exact,
+    /// Rounded decimals with the uncertainty in the last digits, `21.3(18) tok/s`.
+    Concise,
+}
+
+impl Style {
+    /// Writes one value in this style.
+    pub fn write(self, v: &Value) -> String {
+        match (self, v) {
+            (Style::Concise, Value::Num(n)) => value::format_concise(n),
+            _ => value::format_value(v, self == Style::Exact),
+        }
+    }
+}
+
 /// Writes every sheet as a Markdown table of calculated values (`#ERROR` where a cell failed).
-pub fn print(book: &mut Book, exact: bool) -> String {
+pub fn print(book: &mut Book, style: Style) -> String {
     let mut out = String::new();
     for si in 0..book.sheets.len() {
+        out.push_str(&format!("sheet {}\n\n", book.sheets[si].name));
+        out.push_str(&print_table(book, si, style));
+        out.push('\n');
+    }
+    out
+}
+
+/// Writes one sheet (by index) as a Markdown table, without its name.
+pub fn print_table(book: &mut Book, si: usize, style: Style) -> String {
+    let mut out = String::new();
+    {
         let cols: Vec<Vec<Result<Value, String>>> = (0..book.sheets[si].cols.len())
             .map(|ci| book.column(si, ci))
             .collect();
         let s = &book.sheets[si];
-        out.push_str(&format!("sheet {}\n\n", s.name));
         let mut grid: Vec<Vec<String>> = vec![s.cols.iter().map(|c| c.name.clone()).collect()];
         for ri in 0..s.rows.len() {
             grid.push(
                 cols.iter()
                     .map(|c| match &c[ri] {
-                        Ok(v) => md_cell(&value::format_value(v, exact)),
+                        Ok(v) => md_cell(&style.write(v)),
                         Err(_) => "#ERROR".to_string(),
                     })
                     .collect(),
@@ -1114,7 +1147,6 @@ pub fn print(book: &mut Book, exact: bool) -> String {
                 out.push_str(&format!("| {} |\n", dashes.join(" | ")));
             }
         }
-        out.push('\n');
     }
     out
 }
