@@ -21,6 +21,11 @@ nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
 nexus-develop [--nexus-data-dir=PATH] --thread=ID coord context
 nexus-develop [--nexus-data-dir=PATH] coord export --project ID --to DIR [--privacy public|private]
 nexus-develop [--nexus-data-dir=PATH] coord import --project ID --from DIR
+nexus-develop [--nexus-data-dir=PATH] locks show [--folder DIR] [--json]
+nexus-develop [--nexus-data-dir=PATH] locks claim [--folder DIR] [--minutes N] [--wait SECONDS] PATH...
+nexus-develop [--nexus-data-dir=PATH] locks release [--folder DIR] [PATH...]
+nexus-develop [--nexus-data-dir=PATH] locks unlock [--folder DIR] LOCK | --holder ID | --all
+nexus-develop [--nexus-data-dir=PATH] locks reset [--folder DIR]
 nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
 nexus-develop docs changes --base=REV [--write] [--json]
 nexus-develop docs memory-verify DIR
@@ -78,6 +83,27 @@ the board lives in your own data folder.
 **Environment variables read:** `HOME`, `XDG_DATA_HOME` (Linux), `APPDATA` (Windows), only to find the default data
 folder. **Exit codes:** `0` ok, `1` refused or failed (message on stderr), `2` usage error.
 **Output:** `show` prints text or JSON; `act` prints `{"ok":true,"value":…,"rev":N}`; `mcp` prints JSON-RPC lines.
+
+## `locks`: which agent changes which path (SHP-1)
+
+Agents ask for a path before they change it; see [agent path locks](../features/agent-path-locks.md). The locks are an
+agreement between agents, not protection. These commands act as **you**. Models use the MCP tool `path_locks`, which
+exists only on a server started with `--thread=ID` and acts only for that thread.
+
+| Command or option | Argument | Default | What it does | Security |
+|---|---|---|---|---|
+| `locks show` | – | – | Who holds which path until when, and who waits. | Read-only. |
+| `locks claim PATH...` | 1 to 32 paths in the folder; `.` is the whole folder | – | Locks the paths for you: all or none. | Agents leave them alone; other programs do not ask. |
+| `locks release [PATH...]` | your paths | all of yours | Gives them back. | Only your own locks. |
+| `locks unlock LOCK` | the `lk_...` id from `show` | – | Takes one lock away from its holder. | That agent may still be working on the file. Noted in the audit log (NIST AU-2). |
+| `locks unlock --holder ID` / `--all` | `th_...`, `run_...` or `person` | – | Takes all locks of one holder, or all locks of the folder, away; their places in line too. | As above. |
+| `locks reset` | – | – | Moves the lock table aside as `.damaged.json` and starts an empty one. For a table that cannot be read. | Takes every lock of that folder away, also from a readable table. |
+| `--folder DIR` | folder | the current folder | Which project folder. | Must exist. |
+| `--minutes N` | 1-60 | 15 | When your lock ends. | Bounded. |
+| `--wait SECONDS` | 1-3600 | do not wait | Waits in line that long. A wait that can never end is refused at once. | Bounded. |
+| `--json` | flag | text | The table as JSON. | – |
+
+Exit codes: `0` done, `1` refused (the path is taken, a bad path, a damaged table), `2` wrong use.
 
 ## `docs`: the documenter and summaries
 
