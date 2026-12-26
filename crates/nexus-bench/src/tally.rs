@@ -17,8 +17,8 @@
 //! Local verdicts and reputation tally (NBS-33).
 //!
 //! **Votes.** A vote on a result `P` is a re-run by another key for a known job whose model and benchmark `P` has:
-//! the same model, benchmark, benchmark version and item set with the same number of item scores. Two records can
-//! say that a result is such a re-run:
+//! the same model, benchmark, benchmark version, item set and settings with the same number of item scores. Two
+//! records can say that a result is such a re-run:
 //!
 //! - a part record (`nexus-bench-part-v1`, NBS-36) with role `verify` or `tiebreak` whose `checks` names `P`. In a
 //!   job of several shards `P` must have its own primary part record for the same shard. The re-run can't be older
@@ -161,13 +161,18 @@ fn items(r: &HostResult) -> &[i64] {
     &r.result.record.item_scores_micro
 }
 
-/// Whether `q` is a run of the same items of the same test as `p`. Another number of items is another selection.
+/// Whether `q` is a run of the same items of the same test as `p`, with the same settings. Another number of items or
+/// another seed is another selection.
+///
+/// Security: a run with other settings may honestly score other items right, so it is no evidence against `p`
+/// (CWE-345). `p` then stays unchecked instead of being rejected.
 fn same_test(p: &HostResult, q: &HostResult) -> bool {
     let (p, q) = (&p.result.record, &q.result.record);
     q.model_cid == p.model_cid
         && q.benchmark == p.benchmark
         && q.benchmark_version == p.benchmark_version
         && q.data_sha256 == p.data_sha256
+        && q.config == p.config
         && q.item_scores_micro.len() == p.item_scores_micro.len()
 }
 

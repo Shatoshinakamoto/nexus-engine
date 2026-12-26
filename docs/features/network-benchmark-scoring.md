@@ -282,12 +282,14 @@ Rules:
 works them out from the records it holds, its own list of admitted keys and its own tolerance (default 950 of 1000
 items equal), so two peers with the same records and settings reach the same answer.
 
-A *vote* on a result is a re-run by another key: its own result for the same model, benchmark version, item set and
-number of items, for a known job. Either a part record with role `verify` or `tiebreak` says so (for any job; with
-several shards the checked result must have a part record for the same shard), or, for one-shard jobs, a claim with that
-role that names the result, when the re-run was made inside the claim's time. A `verify` vote must carry a winning draw. The result's producer and the job's submitter never vote, a key votes once per result, only admitted
-keys vote, and tiebreak votes count only when a verify re-run disagreed. At most 32 verify and 32 tiebreak re-runs
-count per result (the earliest claims).
+A *vote* on a result is a re-run by another key: its own result for the same model, benchmark version, item set,
+settings and number of items, for a known job. A run with other settings, or with another seed and so other items, is
+no vote: it may honestly differ. Either a part record with role `verify` or `tiebreak` says that a result is a re-run
+(for any job; with several shards the checked result must have a part record for the same shard), or, for one-shard
+jobs, a claim with that role that names the result, when the re-run was made inside the claim's time. A `verify` vote
+must carry a winning draw. The result's producer and the job's submitter never vote, a key votes once per result, only
+admitted keys vote, and tiebreak votes count only when a verify re-run disagreed. At most 32 verify and 32 tiebreak
+re-runs count per result (the earliest claims).
 
 | Verdict | When |
 |---|---|

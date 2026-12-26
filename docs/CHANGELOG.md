@@ -16,6 +16,8 @@
 ### Fixed
 - `nexus-bench irt fit` and `quality` treated different shards of equal size as runs of the same questions. With part
   records they use complete jobs instead.
+- `nexus-bench queue tally` counted a re-run made with other settings, or with another seed and so other questions, as a
+  vote against an honest result. Such a run is no vote now ([security log](SECURITY-LOG.md)).
 
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 

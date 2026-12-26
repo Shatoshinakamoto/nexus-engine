@@ -277,6 +277,13 @@ fn verdicts() -> Value {
     };
     let early = result(3, "mmlu-pro", &[1, 1, 0, 1], "2026-12-26T08:50:00Z");
     let short = result(3, "mmlu-pro", &[1, 1, 0], later);
+    let settings = |f: &dyn Fn(&mut RunConfig)| -> String {
+        let mut r: ResultRecord = serde_json::from_str(&other(3)).unwrap();
+        r.sig = None;
+        f(&mut r.config);
+        text(r.sign(&key(3), None).unwrap())
+    };
+    let (other_seed, five_shots) = (settings(&|c| c.seed = 7), settings(&|c| c.shots = 5));
     let (again, again2) = (other(3), same(3));
     // name, job, trusted keys, re-runs
     type Case<'c> = (&'c str, &'c str, Vec<String>, Vec<(String, String)>);
@@ -396,6 +403,18 @@ fn verdicts() -> Value {
             &a,
             trusted.clone(),
             vec![verify(3, short)],
+        ),
+        (
+            "a check of items that another seed chose",
+            &a,
+            trusted.clone(),
+            vec![verify(3, other_seed)],
+        ),
+        (
+            "a check with other settings",
+            &a,
+            trusted.clone(),
+            vec![verify(3, five_shots)],
         ),
         (
             "one key votes twice",

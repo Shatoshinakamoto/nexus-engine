@@ -1,3 +1,14 @@
+## 2026-12-26 — Re-runs with other settings can no longer vote a benchmark result out
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345 (whose run counts as evidence)
+- **Severity:** not scored; the tally only reports, nothing acts on it yet.
+- **Affected:** `nexus-bench queue tally` (`crates/nexus-bench/src/tally.rs`) since 2026-12-22
+- **What changed:** a re-run counted for or against a result when model, benchmark, version, item data and number of items were equal. The settings were not compared, and the seed among them decides which items a shortened run answers. Now the settings must be equal too.
+- **Why it is secure now:** two honest providers that use another seed answer other questions. Before, their runs could reject an honest result and strike its producer. Now such runs are no vote, and the result stays unchecked.
+- **Residual risk:** a provider can name settings that nobody else uses, so nobody can check its result. It then never counts as confirmed.
+- **Dependencies:** none added.
+- **Verification:** `cargo test -p nexus-bench`; the cases "a check of items that another seed chose" and "a check with other settings" in `crates/nexus-bench/tests/data/part-vectors.json`.
+
 ## 2026-12-26 — A shard of a benchmark job counts only when its own producer signed for it
 - **Type:** hardening (new record with its controls)
 - **CVE / CWE / advisory:** none; CWE-345 (whose statement counts), CWE-347 (signature checked first), CWE-20 (sizes, values and settings must fit), CWE-400 (limits and work per record); NIST SP 800-53 SI-7, SI-10, AU-10, SC-5
