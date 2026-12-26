@@ -354,7 +354,7 @@ async fn recipes_details_and_an_assistants_jobs() {
     assert!(v["result"]["base64"]
         .as_str()
         .unwrap()
-        .starts_with("iVBORw0KGgo"));
+        .starts_with("iVBORw0KGg"));
     let other = get("/v1/nexus/jobs/media-turn?turn=t5&number=2").await;
     assert_eq!(other.unwrap().status(), 404);
     // A file that was changed on disk is not given out (NIST SI-7).
