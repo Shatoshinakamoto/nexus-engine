@@ -397,7 +397,15 @@ The plan route says when this may help: `may_make_room` in its answer is true wh
 loaded. NEXUS Desktop then lets a person start a size that does not fit beside what is loaded; the runtime makes room or
 refuses. It is a hint only, because nobody knows beforehand how much an engine gives back.
 
-@@E6@@
+**Measured** (4-core cloud machine with 15.7 GiB, engine before and after this change, hook on, real models, one run each):
+
+| What was used just before | Free memory | The next request: Sana-Sprint, 1,024 x 1,024, 2 steps | Before | Now |
+|---|---|---|---|---|
+| a picture with SD-Turbo | 9.7 GiB | needs about 7.8 GiB, over the hard wall of 8.9 GiB with its margin | **503**, also the second time | **made in 64 s** with loading; the next one in 27 s |
+| a chat with Gemma 2 2B, and other programs hold 2 GiB | 8.9 and 9.1 GiB | the same | (not run) | **503** by default; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` **made in 57 s**, the next one in 29 s |
+
+The memory in use after the picture was 6.5 to 6.6 GiB, so the machine never held both. The cost: the dropped engine or chat model
+loads again at its next request (the first SD-Turbo picture here took 35 s with loading, the first chat 12 to 22 s).
 
 **Found on the way and fixed:** the release of idle engines (`OGEC-7`, on by default) never covered two engines, SDXL
 and InstructPix2Pix. Once used, they stayed in memory until the runtime was restarted. Both now follow

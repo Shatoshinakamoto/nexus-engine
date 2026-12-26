@@ -124,7 +124,7 @@ resource use).
 | LTX-E3 | A | E | **Proof frontier.** Per machine and engine bucket, keep the job shapes that finished cleanly as a Pareto frontier (machine-local file, mode 0600, bounded). A job at or under a proven point is "measured here". An epoch number drops old proofs when an engine changes | [x] built and tested: proofs, failures, recovery of killed attempts (section 6.2); filled by real pictures through the hook of LTX-E30 (section 6.3); separate proofs per kernel set since LTX-E32 |
 | LTX-E4 | A | E | **Staged time estimate.** Load + steps x (fixed + per cell) + decode per cell, each stage corrected separately from this machine's finished jobs, never by one global factor. One number for the planner and the job record | [x] built (section 6.2). Its gain is measured on a second machine (section 6.5): 8.3 % mean error with one factor per stage, 20.4 % with one for everything, 64.4 % without |
 | LTX-E5 | B | E | **Measured-cell harness.** A script runs real jobs under a hard memory cap and binary-searches the limit, records peak memory and stage times, and writes `registry/media-cells.json`; the compatibility page is generated from it | [~] first version: `scripts/real/media_plan_cells.py` and the probe measure a grid, hold cells back for checking and fit the law. The memory cap, the search for the limit and the registry file are open (section 6.2) |
-| LTX-E6 | B | E | **Evict and retry once.** On an allocation failure in a media engine, unload idle residents (RTM-9), retry one rung lower on the ladder, never loop | [ ] |
+| LTX-E6 | B | E | **Evict and retry once.** On an allocation failure in a media engine, unload idle residents (RTM-9), retry one rung lower on the ladder, never loop | [x] built 2026-12-26 with the opt-in hook of LTX-E30, as room made once before a refusal: a picture that was refused is now made (section 6.6) |
 | LTX-E7 | B | D | Studio shows the plan: sizes and frame counts that do not fit are greyed out with the reason and the numbers; a memory meter; a question before a Brave job | [x] built 2026-12-26, with `NEXUS_MEDIA_PLAN_ROUTE=1` on the runtime: sizes with needed and free memory and the time, greyed out with the numbers, a question for a tight one; no frame counts, because the planner has no law for the clip engines yet ([page](../features/studio-recipes.md)) |
 | LTX-E8 | C | E | Join the frontier with `nexus-fit`: proven model loads and context sizes for language models | [ ] |
 
@@ -141,7 +141,7 @@ resource use).
 |---|---|---|---|---|
 | LTX-E12 | B | E | **Recipes as data.** `registry/media-recipes.json` with a schema: id, mode, engine, adapter, trigger phrase, strength range, required inputs, devices, licence id. Adapters are fetched on first use behind the licence gate | [~] built 2026-12-26 as opt-in `NEXUS_MEDIA_STUDIO=1`: file, schema, lists with licences and what is missing ([page](../features/media-recipes.md)). Left: fetching with one click |
 | LTX-D1 | B | D | Studio home becomes a tool gallery: one entry per recipe, quick search, deep link `nexus://studio/<tool>` (allow-listed like `nexus://add_mcp`) | [x] built 2026-12-26 with the switch of LTX-E12: gallery, search, form, jobs with results, `nexus://studio/<recipe>` ([page](../features/studio-recipes.md)) |
-| LTX-E13 | B | E | **Prompt rewrite with rules.** Off, auto or manual; local model by default; trigger phrase kept and re-checked; no second rewrite; same seed gives the same rewrite; a failure uses the typed prompt. The content gate checks the typed **and** the rewritten prompt | [ ] |
+| LTX-E13 | B | E | **Prompt rewrite with rules.** Off, auto or manual; local model by default; trigger phrase kept and re-checked; no second rewrite; same seed gives the same rewrite; a failure uses the typed prompt. The content gate checks the typed **and** the rewritten prompt | [x] built, measured and **left out** 2026-12-26: with a 2B chat model pictures match the request less (section 6.6). To be tried again only with a better model and a gain on the same 48 prompts |
 | LTX-E14 | B | E | **Assistant as a queue client.** Job numbers per turn, stable ids with input equality so a retry returns the first job, a cap per turn, dependent jobs wait for their source; tools state what they cannot do | [x] built 2026-12-26 with the switch of LTX-E12: `nexus --media URL` and `POST /v1/nexus/jobs/media-turn` ([page](../features/media-assistant-queue.md)) |
 | LTX-E15 | C | E | An adapter that does not match the model is **reported**, never skipped silently (check `image_lora.rs` first) | [x] built 2026-12-26: an adapter with layers the engine cannot apply is refused with their number, and the answer names what was applied |
 | LTX-D2 | C | D | Assets page over the output registry: path-free ids, thumbnails, "ask about this" | [ ] |
@@ -404,7 +404,7 @@ until somebody needs its spelling. Step 2 (Z-Image, FLUX.1, SD3 for bigger machi
 | LTX-T5 | C | T | Refusals with numbers in the Model Registry ("needs 15.8 GB, this machine has 12.0 GB") | [ ] |
 | LTX-T6 | C | T | Approvals page reachable from a paired phone | [ ] |
 
-Totals: 60 rows (LTX-E 34, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 18 done, 5 partial, 37 open (2026-12-26).
+Totals: 60 rows (LTX-E 34, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 18 done, 5 partial, 37 open (2026-12-26). One of the 18, LTX-E13, is closed because the measurement spoke against it.
 
 ## 5. Decisions taken (owner standing rule: go with the recommended option)
 
@@ -611,6 +611,35 @@ own report (31 % to 7 % with one factor per stage) is confirmed in kind.
 PC with two small model servers, which does not matter for a merge tool.
 
 **Evidence.** `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
+
+### 6.6 LTX-E6 and LTX-E13, measured (2026-12-26)
+
+**LTX-E6, room before a refusal: kept.** After one SD-Turbo picture the old engine refused a 1,024-pixel Sana-Sprint picture, every
+time. The new one drops the idle SD-Turbo and makes it in 64 s with loading. With a chat model in the way it still refuses by
+default, and makes the picture in 57 s when the operator allows unloading chat models. Numbers and limits:
+[section 2m of the planner's page](../features/media-job-planner.md).
+
+**LTX-E13, details for a short prompt: left out.** 48 typed prompts (objects, animals, places, scenes with counts), SD-Turbo at
+512 pixels in 2 steps, seed 1, Gemma 2 2B as the chat model. Every picture is scored with CLIP ViT-B/32 against the **typed**
+prompt, because the question is whether it shows better what the person asked for. Same prompt and seed are compared in pairs;
+the intervals are bootstrap 95 % intervals of the mean difference.
+
+| Prompt sent to the picture model | CLIP score | Difference to the typed prompt | Better | Worse |
+|---|---|---|---|---|
+| as typed | 0.318 | | | |
+| with the chat model's words behind it | 0.310 | **-0.007** (-0.013 to -0.002) | 18 | 30 |
+| with the same fixed words behind every prompt ("soft natural light, sharp focus, detailed, photograph") | 0.312 | **-0.006** (-0.011 to -0.002) | 22 | 26 |
+
+* Both ways lose a little, and the interval leaves zero out. In the pictures, an astronaut on a horse becomes a soldier in armour and
+  a bear on a swing sits in the grass: the added words take attention from the typed ones.
+* It also costs 3 to 7 s of a chat model per prompt, and the memory of that model. So it loses on accuracy, speed and resource use.
+* A free rewrite ("improve this prompt") was read, not measured in pictures: with the usual instruction the small model put people
+  into 14 of the first 15 prompts ("John paints a red apple on a wooden table") and lost a count ("three candles" became "Sarah,
+  candles"). A stricter instruction stopped that in the 48 answers read; its pictures were not made.
+* **Limits.** One picture model, one chat model, one seed, one score. CLIP measures how well a picture fits the words, not how
+  pretty it is. The code was taken out before the pull request; prompts, answers, scores and scripts are in the run.
+
+**Evidence.** `HistoryTest/runs/@@RUN@@`.
 
 ## 7. PC checks
 

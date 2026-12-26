@@ -14,7 +14,8 @@
   long it takes; a size that does not fit is greyed out, a tight one asks first ([page](features/studio-recipes.md)).
 - **Room before a refusal** (LTX-E6): with `NEXUS_MEDIA_PLAN_HOOK=1` a picture that does not fit makes the runtime drop idle
   picture, music and speech engines first and ask the planner again; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` also idle chat
-  models. Each step runs once per request ([section 2m](features/media-job-planner.md)).
+  models. Each step runs once per request. Measured: a 1,024-pixel picture that was refused after another engine had been
+  used is now made, in 64 s with loading ([section 2m](features/media-job-planner.md)).
 - Licence ids `ltx-2-community` and `ltx-2x-community`, names from model cards (`aliases`), and a sentence about revenue and
   user limits (`notice`) that NEXUS Desktop shows before a licence is ticked or a model is downloaded (LTX-E26).
 
@@ -32,6 +33,10 @@
   never read as a plain licence any more.
 - SDXL and InstructPix2Pix stayed in memory until the runtime was restarted. They are now released after
   `NEXUS_GEN_IDLE_SECS` like the other engines.
+
+### Not added
+- **Words from a chat model behind a short picture prompt** (LTX-E13) were built, measured and taken out again: pictures matched
+  the request less, not more ([numbers](roadmap/LTX-CONCEPTS-PLAN.md)).
 
 Run: `@@RUN@@`. Security log: [2026-12-26](SECURITY-LOG.md).
 
