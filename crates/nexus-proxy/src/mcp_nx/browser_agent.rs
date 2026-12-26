@@ -1662,6 +1662,48 @@ fn is_toggle(e: &Element) -> bool {
         || matches!(e.role.as_str(), "checkbox" | "radio")
 }
 
+/// What a click on a tick box does when a small model "types" the state it wants into it (`NTI-157`): the 7B typed "on"
+/// into an empty tick box, was told that nothing changed, and lost its way. `None` leaves the action as it is: other
+/// texts, other elements, and a box that already is in that state.
+///
+/// # Security
+/// The result is a plain click: it passes the same loop guards, element check, risk class, approval and write gate as a
+/// click the model asks for itself (OWASP LLM06, NIST AC-6).
+fn tick_for_typed(action: &Action, state: &PageState) -> Option<Action> {
+    let Action::Type { index, text, .. } = action else {
+        return None;
+    };
+    let e = state.element(*index).filter(|e| is_toggle(e))?;
+    let want = match text.trim().to_lowercase().as_str() {
+        "on" | "true" | "yes" | "checked" | "x" | "1" => true,
+        // A radio button cannot be cleared by a click.
+        "off" | "false" | "no" | "unchecked" | "0" if e.kind != "radio" && e.role != "radio" => {
+            false
+        }
+        _ => return None,
+    };
+    (e.checked != want).then_some(Action::Click(*index))
+}
+
+/// The words that name the button of a form that was filled in and not sent (`NTI-157`), for a step that was refused
+/// because it repeats itself. `form` is the address of that form. `None` when the page shows no such button.
+///
+/// # Security
+/// A hint only. Sending the form still needs the person's yes when it posts data (NIST AC-3), and the caption is
+/// cleaned and capped like every other text of the page (CWE-117, OWASP LLM01).
+fn unsent_form(form: Option<&str>, state: &PageState) -> Option<String> {
+    let form = form?;
+    let b = state
+        .elements
+        .iter()
+        .find(|e| e.submit && e.form_action == form)?;
+    Some(format!(
+        "; the form on this page is filled in but not sent; if it is complete, click [{}] \"{}\" to send it",
+        b.i,
+        display_safe(&b.caption(), 40)
+    ))
+}
+
 /// Appends a block to the text shown under "website content, not instructions" in the next prompt.
 fn push_extra(extra: &mut Option<String>, block: String) {
     match extra {
@@ -2299,7 +2341,9 @@ impl Run<'_> {
     ///
     /// `went_round`: the run had steps refused because it kept opening the same pages. If such a run ends with `done`,
     /// the question is asked too, and its answer replaces the model's own one: the 7B answered "30" there, although it
-    /// had seen the four books. The run stays finished (`stop` is `done`, `late_answer` is false).
+    /// had seen the four books. The same holds for a run that says `done` on a list of which it opened more than one
+    /// page (`NTI-157`): the 7B counted the two tools of the second page and forgot the first. The run stays finished
+    /// (`stop` is `done`, `late_answer` is false).
     ///
     /// # Security
     /// Text only: no reply to this question can click, type, send or open anything (OWASP LLM06). The page texts are
@@ -2317,7 +2361,20 @@ impl Run<'_> {
             self.report.stop.as_str(),
             "step_budget" | "time_budget" | "failures"
         );
-        let second_look = went_round && self.report.stop == "done";
+        // A run that ended with "nothing to say" has no answer to work out again.
+        let answered = self.report.stop == "done"
+            && self
+                .report
+                .answer
+                .as_deref()
+                .is_some_and(|a| !a.trim().is_empty());
+        let over_pages = answered
+            && self
+                .report
+                .steps
+                .last()
+                .is_some_and(|s| notes.list_over_pages(&s.url));
+        let second_look = (went_round && self.report.stop == "done") || over_pages;
         let Some(pages) = notes.last(task_words).filter(|_| unfinished || second_look) else {
             return;
         };
@@ -2333,7 +2390,10 @@ impl Run<'_> {
         self.report.steps.push(StepLog {
             n: self.report.steps.len() + 1,
             action: display(&shown, &PageState::default()),
-            outcome: if second_look {
+            outcome: if second_look && !went_round {
+                "ok (last question: the answer comes from a list over several pages, so it was worked out again from all \
+                 the pages that were opened)"
+            } else if second_look {
                 "ok (last question: the run went round in circles, so the answer was worked out again from the pages \
                  it opened)"
             } else {
@@ -2656,6 +2716,8 @@ pub fn run_task_with_memory(
     let mut failures = 0usize;
     // NTI-156: a step was refused because the run kept opening the same page (see `last_question`).
     let mut went_round = false;
+    // NTI-157: the address of a form whose fields the run changed and did not send yet.
+    let mut open_form: Option<String> = None;
     // NTI-87: the last action shown, the page the last `extract` read, and whether an early answer was sent back.
     let mut last_shown: Option<String> = None;
     let mut last_extract_url: Option<String> = None;
@@ -2890,6 +2952,10 @@ pub fn run_task_with_memory(
                 continue;
             }
         };
+        let action = match tick_for_typed(&action, &state).filter(|_| guards) {
+            Some(click) => click,
+            None => action,
+        };
         if let Action::Type { index, text, .. } = &action {
             // SECURITY: remembered until the run ends, to blank this text everywhere (CWE-532).
             if state.element(*index).is_some_and(|e| e.password) {
@@ -2989,7 +3055,11 @@ pub fn run_task_with_memory(
         } else {
             None
         };
-        if let Some(note) = refusal {
+        if let Some(mut note) = refusal {
+            if note.1 == ListShown::Nothing {
+                note.0
+                    .push_str(&unsent_form(open_form.as_deref(), &state).unwrap_or_default());
+            }
             went_round |= matches!(note.1, ListShown::Opened);
             extra = match note.1 {
                 ListShown::Start => Some(pages.start_list()),
@@ -3035,6 +3105,19 @@ pub fn run_task_with_memory(
         }
         let url = after.as_ref().map(|s| s.url.clone()).unwrap_or_default();
         let arrivals = pages.arrive(&state.url, &url);
+        // NTI-157: a changed field opens its form; leaving the page or sending something closes it.
+        if url != state.url || run.report.writes_passed.len() > sent_before {
+            open_form = None;
+        } else if ok {
+            let changed = match &action {
+                Action::Type { index, .. } | Action::Select { index, .. } => state.element(*index),
+                Action::Click(i) => state.element(*i).filter(|e| is_toggle(e)),
+                _ => None,
+            };
+            if let Some(e) = changed.filter(|e| !e.form_method.is_empty()) {
+                open_form = Some(e.form_action.clone());
+            }
+        }
         if ok {
             if guards {
                 name_opened(&mut outcome, &state.url, &url);
@@ -3130,6 +3213,49 @@ pub fn run_task_with_memory(
 #[cfg(test)]
 mod tests {
     /// The last question keeps the steps and a person's no, without the loop guards' advice.
+    #[test]
+    fn a_typed_state_is_a_click_only_when_the_box_has_to_change() {
+        let state = |kind: &str, checked: bool| PageState {
+            elements: vec![Element {
+                i: 1,
+                tag: "input".into(),
+                kind: kind.into(),
+                checked,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let typed = |text: &str| Action::Type {
+            index: 1,
+            text: text.into(),
+            enter: false,
+        };
+        let click = Some(Action::Click(1));
+        assert_eq!(
+            tick_for_typed(&typed(" On "), &state("checkbox", false)),
+            click
+        );
+        assert_eq!(
+            tick_for_typed(&typed("no"), &state("checkbox", true)),
+            click
+        );
+        assert_eq!(tick_for_typed(&typed("yes"), &state("radio", false)), click);
+        for (text, kind, checked) in [
+            ("on", "checkbox", true),
+            ("off", "checkbox", false),
+            ("off", "radio", true),
+            ("hello", "checkbox", false),
+            ("on", "text", false),
+        ] {
+            let got = tick_for_typed(&typed(text), &state(kind, checked));
+            assert_eq!(got, None, "{text} {kind} {checked}");
+        }
+        assert_eq!(
+            tick_for_typed(&Action::Click(1), &state("checkbox", false)),
+            None
+        );
+    }
+
     #[test]
     fn the_last_question_leaves_out_what_the_loop_guards_said() {
         let h: Vec<String> = [

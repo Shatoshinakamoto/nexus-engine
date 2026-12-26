@@ -250,6 +250,17 @@ impl PageNotes {
         ))
     }
 
+    /// True when the agent opened other pages of the list that the page at `address` belongs to ("/stores?page=1" for
+    /// "/stores?page=2"). Two items of one kind ("/product/12", "/product/13") are not one list.
+    pub fn list_over_pages(&self, address: &str) -> bool {
+        normalize_url(address).is_some_and(|here| {
+            let list = list_address(&here);
+            self.pages
+                .iter()
+                .any(|n| n.url != here && list_address(&n.url) == list)
+        })
+    }
+
     /// What the opened pages said, for the last question of a run, in the order they were read. `None` when the agent
     /// saw no page text.
     ///
@@ -321,6 +332,23 @@ mod tests {
             !same("/stores?page=1", "/press?page=1") && !same("/q?tag=a&page=1", "/q?tag=b&page=1")
         );
         assert!(!same("/stores/porto", "/stores/lisbon") && !same("/stores", "/stores?page=all"));
+    }
+
+    #[test]
+    fn a_list_over_several_opened_pages_is_known() {
+        let mut n = PageNotes::default();
+        n.see(&page("/stores", "Stores", "a"), None);
+        assert!(!n.list_over_pages(&format!("{SITE}/stores")));
+        n.see(&page("/stores?page=2", "Stores", "b"), None);
+        assert!(n.list_over_pages(&format!("{SITE}/stores")));
+        assert!(n.list_over_pages(&format!("{SITE}/stores?page=2")));
+        // Items of one kind, other pages and no address are not a list.
+        n.see(&page("/product/12", "Mug", "c"), None);
+        n.see(&page("/product/13", "Cup", "d"), None);
+        for other in ["/product/13", "/", "/stores/3"] {
+            assert!(!n.list_over_pages(&format!("{SITE}{other}")), "{other}");
+        }
+        assert!(!n.list_over_pages(""));
     }
 
     #[test]

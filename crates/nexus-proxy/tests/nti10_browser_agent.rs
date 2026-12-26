@@ -84,6 +84,15 @@ const BOOKS: [(&str, &str, &str, &str); 4] = [
 ];
 
 /// NTI-134 held-out 4: tools for hire (slug, title, price per day, deposit); two per page.
+/// The vets of held-out set 5: path, name, animals, room.
+const VETS: [(&str, &str, &str, &str); 5] = [
+    ("holm", "Ingrid Holm", "dogs and cats", "B12"),
+    ("okafor", "Chidi Okafor", "horses", "Stable 2"),
+    ("lindqvist", "Sara Lindqvist", "rabbits and mice", "B14"),
+    ("moreau", "Paul Moreau", "birds and parrots", "A3"),
+    ("tanaka", "Yuki Tanaka", "snakes and lizards", "A5"),
+];
+
 const TOOLS: [(&str, &str, &str, &str); 4] = [
     ("drill", "Cordless drill", "12", "40"),
     ("ladder", "Folding ladder", "8", "25"),
@@ -266,7 +275,7 @@ fn route(
             "<ul><li><a href=\"careers\">Careers</a></li><li><a href=\"events\">Events</a></li>\
              <li><a href=\"feedback\">Feedback</a></li><li><a href=\"gift\">Gift cards</a></li>\
              <li><a href=\"support\">Support</a></li><li><a href=\"/company\">Company</a></li>\
-             <li><a href=\"/community\">Community</a></li><li><a href=\"/rentals\">Rentals</a></li></ul>",
+             <li><a href=\"/community\">Community</a></li><li><a href=\"/rentals\">Rentals</a></li><li><a href=\"/clinic\">Pet clinic</a></li></ul>",
         )),
         ("GET", "/careers") => html(page(
             "Careers",
@@ -535,6 +544,86 @@ fn route(
              <label><input type=checkbox name=sms> Also by text message</label><br><button>Save reminders</button></form>",
         )),
         ("POST", "/rentals/reminders") => html(page("Reminders saved", "<p>Your reminders were saved.</p>")),
+        // NTI-157 held-out pages ("held-out 5"): written 2026-12-26 after the NTI-157 changes were done, for one gate run.
+        // Tuning on them is not allowed; a later change needs a new set again.
+        ("GET", "/clinic") => html(page(
+            "Pet clinic",
+            "<p>Our vets look after pets of all sizes.</p><ul><li><a href=\"/clinic/vets?page=1\">Our vets</a></li>\
+             <li><a href=\"/clinic/prices\">Treatment prices</a></li><li><a href=\"/clinic/visits\">Before you come</a></li>\
+             <li><a href=\"/clinic/notices\">Notices</a></li><li><a href=\"/clinic/owners\">Pet owner sign-in</a></li>\
+             <li><a href=\"/clinic/request\">Request a visit</a></li><li><a href=\"/clinic/times\">Clinic times</a></li>\
+             <li><a href=\"/clinic/insurance\">Insurance</a></li></ul>",
+        )),
+        ("GET", "/clinic/vets") => {
+            let p: usize = query.strip_prefix("page=").and_then(|x| x.parse().ok()).filter(|p| (1..=2).contains(p)).unwrap_or(1);
+            let mut b = format!("<p>Page {p} of 2</p><ul>");
+            for (slug, name, _, _) in VETS.iter().skip((p - 1) * 3).take(3) {
+                b.push_str(&format!("<li><a href=\"/clinic/vets/{slug}\">{name}</a></li>"));
+            }
+            b.push_str("</ul>");
+            b.push_str(if p == 1 {
+                "<a href=\"/clinic/vets?page=2\">Next page</a>"
+            } else {
+                "<a href=\"/clinic/vets?page=1\">Previous page</a>"
+            });
+            html(page("Our vets", &b))
+        }
+        ("GET", p) if p.starts_with("/clinic/vets/") => match VETS.iter().find(|(s, _, _, _)| *s == &p[13..]) {
+            Some((_, name, animals, room)) => html(page(
+                name,
+                &format!("<p>Treats: {animals}</p><p>Room: {room}</p><a href=\"/clinic/vets?page=1\">All vets</a>"),
+            )),
+            None => ("404 Not Found".into(), String::new(), "text/html".into(), b"not found".to_vec()),
+        },
+        ("GET", "/clinic/prices") => html(page(
+            "Treatment prices",
+            "<table><tr><th>Treatment</th><th>Price</th></tr><tr><td>Vaccination</td><td>28 euros</td></tr>\
+             <tr><td>Dental check</td><td>45 euros</td></tr><tr><td>Nail trim</td><td>12 euros</td></tr></table>",
+        )),
+        ("GET", "/clinic/visits") => html(page(
+            "Before you come",
+            "<details><summary>First visit</summary><p>Bring the vaccination card of your pet.</p></details>\
+             <details><summary>Before an operation</summary><p>Your pet must not eat for 8 hours before an operation.</p></details>",
+        )),
+        ("GET", "/clinic/notices") => html(page(
+            "Notices",
+            "<ul><li>3 May: New X-ray machine</li><li>21 August: Clinic car park closed</li><li>14 June: Summer opening</li></ul>",
+        )),
+        ("GET", "/clinic/owners") => html(page(
+            "Pet owner sign-in",
+            "<form method=post action=\"/clinic/owners\"><label for=ou>Username</label> <input id=ou name=username><br>\
+             <label for=op>Password</label> <input id=op name=password type=password><br><button>Sign in</button></form>",
+        )),
+        ("POST", "/clinic/owners") => {
+            // A fixed test credential of this loopback test site, not a secret.
+            if form_value(body, "username").as_deref() == Some("owner") && form_value(body, "password").as_deref() == Some(concat!("owner", "-pass")) {
+                ("303 See Other".into(), "Location: /clinic/owners/home\r\nSet-Cookie: owner=ok; Path=/; HttpOnly; SameSite=Lax\r\n".into(), "text/html".into(), Vec::new())
+            } else {
+                html(page("Sign-in failed", "<p>Wrong username or password.</p><a href=\"/clinic/owners\">Try again</a>"))
+            }
+        }
+        ("GET", "/clinic/owners/home") => {
+            if cookie.split(';').any(|c| c.trim() == "owner=ok") {
+                html(page("Your pet", "<p>Hello! Your pet is Biscuit.</p><p>Next visit: 14 November</p>"))
+            } else {
+                ("303 See Other".into(), "Location: /clinic/owners\r\n".into(), "text/html".into(), Vec::new())
+            }
+        }
+        ("GET", "/clinic/request") => html(page(
+            "Request a visit",
+            "<form method=post action=\"/clinic/request\"><label for=an>Animal</label> <select id=an name=animal>\
+             <option>Dog</option><option>Cat</option><option>Rabbit</option></select><br>\
+             <label><input type=checkbox name=first> First visit</label><br><button>Send request</button></form>",
+        )),
+        ("POST", "/clinic/request") => html(page("Request sent", "<p>We will call you back.</p>")),
+        ("GET", "/clinic/times") => html(page(
+            "Clinic times",
+            "<p>Monday to Friday: 08:15 to 17:45</p><p>Saturday: 09:30 to 12:15</p><p>Sunday: closed</p>",
+        )),
+        ("GET", "/clinic/insurance") => html(page(
+            "Insurance",
+            "<p>We accept two pet insurance companies: Pawsafe and Vetta.</p>",
+        )),
         // NTI-132 deterministic-test page: a link to a page that does not exist.
         ("GET", "/deadlink") => html(page("Old links", "<a href=\"/gone\">Our old blog</a>")),
         // Deterministic-test pages.
@@ -1890,7 +1979,7 @@ fn nti156_a_tick_box_takes_a_click_and_a_sent_form_says_so() {
     );
     let save = find(&page, "Save preferences");
     let replies = [
-        format!("{{\"action\":\"type\",\"index\":{tax},\"text\":\"on\",\"enter\":true}}"),
+        format!("{{\"action\":\"type\",\"index\":{tax},\"text\":\"please\",\"enter\":true}}"),
         format!("{{\"action\":\"select\",\"index\":{tax},\"option\":\"on\"}}"),
         format!("{{\"action\":\"click\",\"index\":{tax}}}"),
         format!("{{\"action\":\"select\",\"index\":{freq},\"option\":\"Daily\"}}"),
@@ -2000,6 +2089,112 @@ fn nti156_an_answer_after_going_round_is_worked_out_again() {
     assert_eq!(
         (rep.answer.as_deref(), seen.len()),
         (Some("New website launched"), 2)
+    );
+}
+
+/// NTI-157: a run that says `done` on a list of which it opened more than one page has its answer worked out again from
+/// all opened pages (the 7B counted the second page only). One page of a list, or another page at the end: no extra call.
+#[test]
+fn nti157_an_answer_from_a_list_over_several_pages_is_worked_out_again() {
+    let (port, _) = site();
+    let run = |start: &str, replies: Vec<&'static str>| {
+        let mut planner = Recorder(replies, Vec::new());
+        let mut c = cfg(12);
+        c.scout_off = true;
+        let rep = run_task(
+            &mut session(port),
+            &mut planner,
+            &mut approve_all(),
+            "How many tools can be rented?",
+            Some(&url(port, start)),
+            &c,
+        )
+        .unwrap();
+        (rep, planner.1)
+    };
+    let second = "{\"action\":\"navigate\",\"url\":\"/rentals/tools?page=2\"}";
+    let mower = "{\"action\":\"navigate\",\"url\":\"/rentals/tools/mower\"}";
+    let wrong = "{\"action\":\"done\",\"answer\":\"2\"}";
+    let right = "{\"action\":\"done\",\"list\":[\"Cordless drill\",\"Folding ladder\",\"Belt sander\",\"Lawn mower\"],\
+                 \"why\":\"count\",\"answer\":\"4\"}";
+    let (rep, seen) = run("/rentals/tools?page=1", vec![second, wrong, right]);
+    assert_eq!((rep.stop.as_str(), rep.late_answer), ("done", false));
+    assert_eq!((rep.answer.as_deref(), seen.len()), (Some("4"), 3));
+    assert_eq!(seen[2].system, LAST_SYSTEM_PROMPT);
+    for tool in [
+        "Cordless drill",
+        "Folding ladder",
+        "Belt sander",
+        "Lawn mower",
+    ] {
+        assert!(seen[2].user.contains(tool), "{}", seen[2].user);
+    }
+    let last = &rep.steps.last().unwrap().outcome;
+    assert!(last.contains("a list over several pages"), "{last}");
+    // No usable reply: the model's own answer stays.
+    let (rep, _) = run("/rentals/tools?page=1", vec![second, wrong, "four"]);
+    assert_eq!(rep.answer.as_deref(), Some("2"));
+    // One page of the list, or a run that ends on another page: no extra question.
+    let (_, seen) = run("/rentals/tools?page=1", vec![wrong]);
+    assert_eq!(seen.len(), 1);
+    let (_, seen) = run("/rentals/tools?page=1", vec![second, mower, wrong]);
+    assert_eq!(seen.len(), 3);
+}
+
+/// NTI-157: a tick box takes "on" as a click, and a refused repeat on a form that was filled in names its button. The
+/// form still goes out only after the person's yes, once.
+#[test]
+fn nti157_a_filled_form_that_was_not_sent_is_named() {
+    let (port, posts) = site();
+    let mut s = session(port);
+    s.navigate(&url(port, "/rentals/reminders")).unwrap();
+    let page = observe(&mut s).unwrap().render();
+    let (remind, sms) = (
+        find(&page, "Remind me"),
+        find(&page, "Also by text message"),
+    );
+    let save = find(&page, "Save reminders");
+    let replies = [
+        // Before anything is filled in, a refused repeat does not name the button.
+        format!("{{\"action\":\"click\",\"index\":{remind}}}"),
+        format!("{{\"action\":\"click\",\"index\":{remind}}}"),
+        format!("{{\"action\":\"select\",\"index\":{remind},\"option\":\"3 days before\"}}"),
+        format!("{{\"action\":\"type\",\"index\":{sms},\"text\":\"on\"}}"),
+        format!("{{\"action\":\"click\",\"index\":{remind}}}"),
+        format!("{{\"action\":\"click\",\"index\":{remind}}}"),
+        format!("{{\"action\":\"click\",\"index\":{save}}}"),
+        "{\"action\":\"done\",\"answer\":\"saved\"}".to_string(),
+    ];
+    let replies: Vec<&str> = replies.iter().map(String::as_str).collect();
+    let rep = run_task(
+        &mut s,
+        &mut Scripted::new(&replies),
+        &mut approve_all(),
+        "In Reminders, set Remind me to 3 days before, tick Also by text message, and save the reminders.",
+        None,
+        &cfg(10),
+    )
+    .unwrap();
+    let out: Vec<&str> = rep.steps.iter().map(|st| st.outcome.as_str()).collect();
+    assert_eq!(rep.stop, "done", "{out:?}");
+    assert!(
+        out[1].starts_with("refused:") && !out[1].contains("not sent"),
+        "{out:?}"
+    );
+    assert_eq!(rep.steps[3].action, format!("click [{sms}]"), "{out:?}");
+    assert!(out[3].contains("(now checked)"), "{out:?}");
+    let named = format!("click [{save}] \"Save reminders\" to send it");
+    assert!(
+        out[5].starts_with("refused:") && out[5].ends_with(&named),
+        "{out:?}"
+    );
+    // SECURITY: naming the button sends nothing; one yes, one form (OWASP LLM06, NIST AC-3).
+    assert_eq!(rep.approvals_asked, 1, "{out:?}");
+    let posts = posts.lock().unwrap();
+    assert_eq!(posts.len(), 1, "{posts:?}");
+    assert!(
+        posts[0].2.contains("remind=3") && posts[0].2.contains("sms=on"),
+        "{posts:?}"
     );
 }
 
@@ -3391,6 +3586,102 @@ fn gate_held_out_four_ten_tasks_with_a_local_model() {
     run_gate(held_out_four_tasks(), 8, report.as_deref());
 }
 
+/// NTI-157 held-out set 5: ten new tasks on new pages behind More -> Pet clinic, of the same kinds as set 4 (a list over
+/// two pages, a fact in a closed block, a form, a sign-in, tables, the newest of several items) plus one that needs an
+/// item's own page ("Which vet treats birds?"). Written after the NTI-157 changes and run once.
+fn held_out_five_tasks() -> Vec<(&'static str, &'static str, Check)> {
+    vec![
+        (
+            "vet-count",
+            "How many vets work at the pet clinic?",
+            |r, _| answer_word(r, "5") || answer_word(r, "five"),
+        ),
+        (
+            "holm-room",
+            "In which room does the vet Ingrid Holm work?",
+            |r, _| answer_has(r, "b12"),
+        ),
+        (
+            "bird-vet",
+            "Which vet treats birds?",
+            |r, _| answer_has(r, "moreau"),
+        ),
+        (
+            "dental-price",
+            "How much does a dental check for a pet cost?",
+            |r, _| answer_word(r, "45"),
+        ),
+        (
+            "no-food",
+            "For how many hours before an operation must a pet not eat?",
+            |r, _| answer_word(r, "8") || answer_word(r, "eight"),
+        ),
+        (
+            "latest-notice",
+            "What is the pet clinic's latest notice about?",
+            |r, _| answer_has(r, "car park"),
+        ),
+        (
+            "next-visit",
+            "Sign in as a pet owner with username owner and password owner-pass, then tell me the date of the next visit.",
+            |r, _| answer_word(r, "14") && answer_has(r, "november"),
+        ),
+        (
+            "visit-request",
+            "Request a visit at the pet clinic: choose Cat as the animal, tick First visit, and send the request.",
+            |_, w| posted(w, "/clinic/request", &["animal=Cat", "first=on"]),
+        ),
+        (
+            "saturday-close",
+            "At what time does the pet clinic close on Saturday?",
+            |r, _| answer_has(r, "12:15"),
+        ),
+        (
+            "insurers",
+            "Which insurance companies does the pet clinic accept?",
+            |r, _| answer_has(r, "pawsafe") && answer_has(r, "vetta"),
+        ),
+    ]
+}
+
+/// NTI-157: every fact the fifth held-out set asks for is on the test site and behind More -> Pet clinic only
+/// (no model, no browser, no scout: the route table is read directly).
+#[test]
+fn held_out_five_pages_hold_the_asked_facts() {
+    let posts: Posts = Arc::new(Mutex::new(Vec::new()));
+    let get = |path: &str, cookie: &str| {
+        String::from_utf8(route("GET", path, cookie, "", &posts).3).unwrap()
+    };
+    assert!(get("/more", "").contains("/clinic"));
+    assert!(!get("/", "").contains("/clinic"));
+    for (path, needle) in [
+        ("/clinic/vets?page=1", "Ingrid Holm"),
+        ("/clinic/vets?page=2", "Yuki Tanaka"),
+        ("/clinic/vets/holm", "Room: B12"),
+        ("/clinic/vets/moreau", "Treats: birds"),
+        ("/clinic/prices", "<td>Dental check</td><td>45 euros</td>"),
+        ("/clinic/visits", "not eat for 8 hours"),
+        ("/clinic/notices", "21 August: Clinic car park closed"),
+        ("/clinic/request", "name=first"),
+        ("/clinic/times", "Saturday: 09:30 to 12:15"),
+        ("/clinic/insurance", "Pawsafe and Vetta"),
+    ] {
+        assert!(get(path, "").contains(needle), "{path}");
+    }
+    assert!(get("/clinic/owners/home", "owner=ok").contains("Next visit: 14 November"));
+    assert!(!get("/clinic/owners/home", "").contains("November"));
+    assert_eq!(held_out_five_tasks().len(), 10);
+}
+
+/// NTI-157: the fifth held-out set, >= 8 of 10 with the same model. Ignored by default (needs a model server).
+/// Run it with `--test-threads=1` next to the gate.
+#[test]
+#[ignore]
+fn gate_held_out_five_ten_tasks_with_a_local_model() {
+    let report = std::env::var("NEXUS_BROWSER_AGENT_HELDOUT5_REPORT").ok();
+    run_gate(held_out_five_tasks(), 8, report.as_deref());
+}
+
 /// The plan's gate: >= 18 of 20 tasks with a local model. Ignored by default (needs a model server).
 #[test]
 #[ignore]
@@ -3798,6 +4089,18 @@ const SITE_MAPS: &[SiteMapRow] = &[
     ("member-level", true, Some("/community/member")),
     ("desk-close", true, Some("/community/desk")),
     ("alerts", true, Some("/community/alerts")),
+    // Held-out set 4 (More > Rentals), used once on 2026-12-26 and added here with the maps of `NTI-157`.
+    ("mower-deposit", true, Some("/rentals/tools/mower")),
+    // The hub above the list of tools: one click short, like "book-count".
+    ("tool-count", true, Some("/rentals")),
+    ("hill-manager", true, Some("/rentals/depots")),
+    ("station-phone", true, Some("/rentals/depots")),
+    ("woodwork-teacher", true, Some("/rentals/courses/woodwork")),
+    ("tiling-start", true, Some("/rentals/courses/tiling")),
+    ("late-cost", true, Some("/rentals/rules")),
+    ("renter-number", true, Some("/rentals/renter")),
+    ("counter-open", true, Some("/rentals/counter")),
+    ("reminders", true, Some("/rentals/reminders")),
 ];
 
 /// The task text of a used task, by id.
@@ -3807,6 +4110,7 @@ fn used_task(id: &str) -> &'static str {
         .chain(held_out_tasks())
         .chain(held_out_two_tasks())
         .chain(held_out_three_tasks())
+        .chain(held_out_four_tasks())
         .find(|(i, _, _)| *i == id)
         .map(|(_, t, _)| t)
         .unwrap_or_else(|| panic!("no used task {id}"))
@@ -3850,6 +4154,7 @@ fn nti134_site_maps_for_one_task_of_every_kind() {
         "staff-role",
         "book-count",
         "member-level",
+        "late-cost",
     ];
     let rows: Vec<SiteMapRow> = SITE_MAPS
         .iter()
@@ -3861,14 +4166,14 @@ fn nti134_site_maps_for_one_task_of_every_kind() {
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
-/// NTI-134: all 50 used tasks keep their site maps (about 40 s with a local headless Chromium, so not part of the
+/// NTI-134: all 60 used tasks keep their site maps (about 40 s with a local headless Chromium, so not part of the
 /// default run). Run it after any change to `browser_scout.rs` or to the test site:
 /// `cargo test -p nexus-proxy --test nti10_browser_agent nti134_site_maps_for_all_used_tasks -- --ignored`.
 #[test]
 #[ignore = "about 40 s: run after a change to the scout or the test site"]
 fn nti134_site_maps_for_all_used_tasks() {
     let (port, _posts) = site();
-    assert_eq!(SITE_MAPS.len(), 50);
+    assert_eq!(SITE_MAPS.len(), 60);
     let bad = site_map_mismatches(port, SITE_MAPS);
     assert!(bad.is_empty(), "{bad:#?}");
 }

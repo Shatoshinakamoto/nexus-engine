@@ -43,6 +43,8 @@ pub const MAX_MATCH_LINES: usize = 5;
 pub const MAX_MENU_LINES: usize = 6;
 /// Largest block shown to the model, in characters.
 pub const MAX_BLOCK_CHARS: usize = 1_000;
+/// How many pages of one folder are read before another folder has its turn ([`SiteMap::next_unread`]).
+pub const SECTION_TURN: usize = 3;
 /// Most task words used for matching (the match sets are 16-bit masks).
 pub const MAX_TOPIC_WORDS: usize = 12;
 /// How many prompts of one run may carry the "best match not opened yet" hint ([`best_hint`]). A hint the model
@@ -175,6 +177,10 @@ pub fn stem(word: &str) -> String {
     } else if w.len() > 3 && ends(&w, "s") && !ends(&w, "ss") {
         w.truncate(w.len() - 1);
     }
+    // "rental(s)" -> "rent", "renewal" -> "renew", "arrival" -> "arriv": they meet "rented", "renew" and "arrive".
+    if !cut && w.len() > 5 && ends(&w, "al") {
+        w.truncate(w.len() - 2);
+    }
     // "store" -> "stor", "close" -> "clos", "prize" -> "priz": so "stores", "closed" and "pricing" meet them.
     if w.len() > 4 && w[w.len() - 1] == 'e' {
         w.pop();
@@ -235,6 +241,24 @@ pub fn topic_mask(topic: &[String], text: &str) -> u16 {
         }
     }
     mask
+}
+
+/// The address without its query and last part: "http://x.test/product/" for "http://x.test/product/mug?a=1".
+fn folder(url: &str) -> &str {
+    let path = url.split('?').next().unwrap_or(url);
+    path.rfind('/').map_or(path, |i| &path[..=i])
+}
+
+/// The topic words of the sentence of `text` that carries most of them, as a mask like [`topic_mask`]; 0 when no
+/// sentence carries two. A sentence is a line, cut at ". ", "? " and "! ", so a long paragraph is not one sentence.
+/// For ranking only: the sentence itself is never kept or shown (OWASP LLM01).
+pub fn together(topic: &[String], text: &str) -> u16 {
+    text.lines()
+        .flat_map(|l| l.split_inclusive(['.', '?', '!']))
+        .map(|sentence| topic_mask(topic, sentence))
+        .filter(|m| m.count_ones() >= 2)
+        .max_by_key(|m| m.count_ones())
+        .unwrap_or(0)
 }
 
 /// True for a query string a scout may follow: at most three `key=value` pairs, every key a paging or view
@@ -334,6 +358,8 @@ pub struct Node {
     pub own: u16,
     /// Topic words in the page text, once read.
     pub text: u16,
+    /// Topic words that stand together in one sentence of the page text, when at least two do ([`together`]).
+    pub near: u16,
     /// The page's title once read (cleaned, capped).
     pub title: String,
     /// Captions of the links on the page, once read (for the menu lines).
@@ -420,6 +446,7 @@ impl SiteMap {
             lineage,
             own,
             text: 0,
+            near: 0,
             title: String::new(),
             children: Vec::new(),
             read: false,
@@ -434,9 +461,26 @@ impl SiteMap {
     /// document order: a site with large menus must not use up the whole budget before the start page's own
     /// links were read (the page a task needs is often one click away), and a site with many plain links must
     /// not keep the scout out of its menus. Links deeper than [`MAX_DEPTH`] are never picked.
+    ///
+    /// Behind the start page's own links the sections of a site take turns as well ([`SECTION_TURN`]): each time that
+    /// many pages of one folder were read, the rest of it waits like links one level deeper. A shop with hundreds of `/product/...` pages would
+    /// otherwise use up the page limit before the page with the shop's rules is read (`NTI-157`).
     pub fn next_unread(&self) -> Option<usize> {
-        let menus_read = self.nodes.iter().filter(|n| n.read && n.hub).count();
-        let plain_read = self.nodes.iter().filter(|n| n.read && !n.hub).count();
+        let mut read_in: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+        for n in self.nodes.iter().filter(|n| n.read && n.depth > 1) {
+            *read_in.entry(folder(&n.url)).or_default() += 1;
+        }
+        // Pages right under the site's address ("/terms", "/gift") are all different: no turns there.
+        let turn = |n: &Node| match n.depth {
+            0 | 1 => 0,
+            _ if folder(&n.url).matches('/').count() <= 3 => 0,
+            _ => read_in.get(folder(&n.url)).copied().unwrap_or(0) / SECTION_TURN,
+        };
+        // A link further down that stands on no menu ("Lisbon" in a list of stores) is no plain link of the start page.
+        // It waits with the menus, shallowest first, so it does not go before a section that was not opened yet.
+        let inner = |n: &Node| n.hub || n.depth > 1;
+        let menus_read = self.nodes.iter().filter(|n| n.read && inner(n)).count();
+        let plain_read = self.nodes.iter().filter(|n| n.read && !inner(n)).count();
         // The kind that was read less often goes next; a menu goes first.
         let menu_turn = menus_read <= plain_read;
         self.nodes
@@ -447,7 +491,8 @@ impl SiteMap {
                 (
                     std::cmp::Reverse(n.score()),
                     std::cmp::Reverse(n.lineage),
-                    n.hub != menu_turn,
+                    inner(n) != menu_turn,
+                    n.depth + turn(n),
                     n.depth,
                     n.order,
                 )
@@ -471,6 +516,19 @@ impl SiteMap {
         n.title = display_safe(&st.title, 60);
         n.own |= topic_mask(topic, &n.title);
         n.text = topic_mask(topic, &st.text) | full_text.map_or(0, |t| topic_mask(topic, t));
+        // The caption of a link says what another page holds, so it is no sentence of this one: "Tomato soup" in a list
+        // of recipes must not put the list level with the recipe.
+        let links: std::collections::HashSet<String> = st
+            .elements
+            .iter()
+            .filter(|e| e.tag == "a")
+            .map(|e| e.caption().trim().to_string())
+            .collect();
+        let own_words = |text: &str| {
+            let kept: Vec<&str> = text.lines().filter(|l| !links.contains(l.trim())).collect();
+            together(topic, &kept.join("\n"))
+        };
+        n.near = own_words(&st.text) | full_text.map_or(0, own_words);
         n.menu = link_heavy(st);
         let mut kids: Vec<String> = Vec::new();
         for e in st
@@ -526,7 +584,8 @@ impl SiteMap {
     /// The best matches, best first, as `(node, weight)`: read pages and known links that carry a topic word.
     /// A word that few read pages carry counts more than one most pages carry, and a word in a page's own name
     /// (link caption or title) counts double a word in its text, so the page a menu points to ranks above the
-    /// menu that lists it. With equal weight a read page goes before a link that was only seen, then the page
+    /// menu that lists it. A word that stands in one sentence with another task word counts one and a half times: "A
+    /// late return costs 5 euros per day" on "Rental rules" says more than the name "Tools for hire". With equal weight a read page goes before a link that was only seen, then the page
     /// nearer the start.
     pub fn matches(&self, topic: &[String]) -> Vec<(usize, u64)> {
         let read = self.pages_read().max(1) as f64;
@@ -550,10 +609,14 @@ impl SiteMap {
                     .iter()
                     .enumerate()
                     .map(|(bit, w)| {
-                        if n.own & (1 << bit) != 0 {
+                        let has = |mask: u16| mask & (1 << bit) != 0;
+                        // Name 4, together in one sentence 3, elsewhere in the text 2.
+                        if has(n.own) {
+                            4 * w
+                        } else if has(n.near) {
+                            3 * w
+                        } else if has(n.text) {
                             2 * w
-                        } else if n.text & (1 << bit) != 0 {
-                            *w
                         } else {
                             0
                         }
@@ -1270,7 +1333,7 @@ mod tests {
         }
         assert_eq!(
             order,
-            ["Warranty", "Careers", "Events", "Team", "Gifts", "Terms"]
+            ["Warranty", "Team", "Careers", "Terms", "Events", "Gifts"]
         );
     }
 
@@ -1324,6 +1387,89 @@ mod tests {
         assert_eq!(
             order,
             vec!["More", "Products", "Careers", "Contact", "Events", "Team"]
+        );
+    }
+
+    #[test]
+    fn the_sections_of_a_large_site_take_turns() {
+        // 40 products behind "Products" and a rules page two menus down: the products do not use up the page limit.
+        let topic = topic_words("What does a late return cost?");
+        let at = |p: String| format!("http://x.test/{p}");
+        let mut m = SiteMap::default();
+        let add =
+            |m: &mut SiteMap, p: String, name: &str, up: Option<usize>, d: usize, k: usize| {
+                m.add(at(p), name, up, d, k, d > 1, &topic).unwrap()
+            };
+        let shop = add(&mut m, "products".into(), "Products", None, 1, 0);
+        let more = add(&mut m, "more".into(), "More", None, 1, 1);
+        for i in [shop, more] {
+            m.nodes[i].read = true;
+        }
+        for k in 0..40 {
+            add(
+                &mut m,
+                format!("product/item-{k}"),
+                "Item",
+                Some(shop),
+                2,
+                k,
+            );
+        }
+        let hire = add(&mut m, "hire".into(), "Hire", Some(more), 2, 90);
+        for k in 0..4 {
+            add(&mut m, format!("hire/p{k}"), "Info", Some(hire), 3, k);
+        }
+        let mut order = Vec::new();
+        while let Some(i) = m.next_unread() {
+            m.nodes[i].read = true;
+            order.push(m.nodes[i].url.clone());
+        }
+        let place = |p: &str| order.iter().position(|u| u.ends_with(p)).unwrap();
+        assert!(place("/hire") < 5, "{order:?}");
+        assert!(place("/hire/p3") < 14, "{order:?}");
+        assert_eq!(order.len(), 45, "nothing is left out, only later");
+    }
+
+    #[test]
+    fn words_that_stand_in_one_sentence_count_more() {
+        let topic = topic_words("How much does a late return of a rented tool cost per day?");
+        assert_eq!(topic, ["late", "return", "rent", "tool", "cost"]);
+        let one = together(
+            &topic,
+            "Opening hours\nA late return costs 5 euros per day.",
+        );
+        assert_eq!(one, 0b10011);
+        // One word a sentence, or none: nothing stands together, also on one long line.
+        assert_eq!(
+            together(&topic, "We rent. Our tools! Any cost? Late\nreturn"),
+            0
+        );
+        assert_eq!(together(&topic, ""), 0);
+        // The rules page wins over a page that is named after one common word.
+        let mut m = SiteMap::default();
+        let mut add = |path: &str, title: &str, text: &str| {
+            let i = m
+                .add(
+                    format!("http://x.test{path}"),
+                    title,
+                    None,
+                    2,
+                    0,
+                    true,
+                    &topic,
+                )
+                .unwrap();
+            m.read_page(i, &page(title, text, &[]), None, &topic);
+            i
+        };
+        add("/tools", "Tools for hire", "Rent tools by the day.");
+        add("/faq", "FAQ", "The return window is 14 days.");
+        let rules = add("/rules", "Rules", "A late return costs 5 euros per day.");
+        assert_eq!(m.matches(&topic)[0].0, rules);
+        let block = m.render(&topic).unwrap();
+        assert!(
+            !block.contains("5 euros"),
+            "page text is never shown: {block}"
         );
     }
 
