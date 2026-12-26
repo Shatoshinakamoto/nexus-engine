@@ -280,7 +280,7 @@ impl Bridge {
         }
         let store = self.develop_store();
         let p2 = project.clone();
-        let r = blocking(move || Ok(store.update(|b, now| develop::set_bypass(b, &p2, minutes, now)))).await?;
+        let r = blocking(move || Ok(store.update_as(Actor::Person, "bypassSet", &p2, |b, now| develop::set_bypass(b, &p2, minutes, now)))).await?;
         self.audit(NewAuditEntry {
             action: "develop.bypassSet".into(),
             target: utf16_prefix(&project, 200),
@@ -308,7 +308,7 @@ impl Bridge {
         let store = self.develop_store();
         let id2 = id.clone();
         let r = blocking(move || {
-            Ok(store.update(|b, now| {
+            Ok(store.update_as(Actor::Model, "checkApprove", &id2, |b, now| {
                 let c = b.checks.iter().find(|c| c.id == id2).ok_or("No such check.")?;
                 // SECURITY: re-check the window under the lock (it may have closed since; CWE-367).
                 if !develop::bypass_active(b, &c.project_id, now) {
@@ -445,7 +445,7 @@ impl Bridge {
         let store = self.develop_store();
         let (id2, d2) = (id.clone(), digest.clone());
         let r = blocking(move || {
-            Ok(store.update(|b, now| {
+            Ok(store.update_as(Actor::Person, "checkApprove", &id2, |b, now| {
                 let c = b
                     .checks
                     .iter_mut()
@@ -598,7 +598,7 @@ impl Bridge {
         let store = self.develop_store();
         let (id2, run2) = (id.clone(), run.clone());
         let r = blocking(move || {
-            Ok(store.update(|b, _| {
+            Ok(store.update_as(if by_model { Actor::Model } else { Actor::Person }, "checkRun", &id2, |b, _| {
                 let c = b
                     .checks
                     .iter_mut()
@@ -1122,7 +1122,9 @@ impl Bridge {
         .await?;
         let store = self.develop_store();
         let r = blocking(move || {
-            Ok(store.update(|b, now| {
+            // (the project id is taken out of the closure's way first)
+            let pj = project.clone();
+            Ok(store.update_as(Actor::Person, "importWorkflows", &pj, |b, now| {
                 let mut added = 0usize;
                 for (file, step, cmd) in &found {
                     let (argv, _) = develop::workflow_argv(cmd);

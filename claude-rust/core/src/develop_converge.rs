@@ -485,7 +485,7 @@ pub fn converge(store: &DevelopStore, actor: Actor, project: &str, root: &Path, 
     };
     let adds_any = !opt.dry_run && !left.is_empty();
     let (left_rows, rev) = if adds_any {
-        store.update(write)?
+        store.update_as(actor, "converge", project, write)?
     } else {
         let mut copy = b.clone();
         (write(&mut copy, develop::now_ms())?, b.rev)

@@ -46,6 +46,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 use crate::audit::sha256_hex_bytes;
+use crate::event_log::{ids_in, Draft, EventLog};
 use crate::fsutil::{ensure_private_dir, read_text_capped, write_file_atomic};
 use crate::rng::random_hex;
 
@@ -2010,13 +2011,43 @@ impl DevelopStore {
         exclusive_lock(&self.dir, "board.lock", "The Develop board is busy. Try again in a moment.")
     }
 
-    /// Runs `change` on the freshly read board under the lock and saves it when it succeeds.
+    /// Runs `change` on the freshly read board under the lock and saves it when it succeeds. The change shows up in
+    /// the event file (crate::event_log) as a plain `update`; use [`DevelopStore::update_as`] when the action and the
+    /// record are known.
     pub fn update<T>(&self, change: impl FnOnce(&mut Board, f64) -> R<T>) -> R<(T, u64)> {
+        self.update_as(Actor::Person, "update", "", change)
+    }
+
+    /// [`DevelopStore::update`] for a named action on the record `id` (its project is looked up for the event).
+    pub fn update_as<T>(
+        &self,
+        actor: Actor,
+        action: &str,
+        id: &str,
+        change: impl FnOnce(&mut Board, f64) -> R<T>,
+    ) -> R<(T, u64)> {
+        self.update_told(|b, now| {
+            let project = project_of(b, id).unwrap_or_default();
+            let out = change(b, now)?;
+            Ok((
+                out,
+                Draft {
+                    action: action.to_string(),
+                    project,
+                    who: actor.as_str().to_string(),
+                    ids: vec![id.to_string()],
+                },
+            ))
+        })
+    }
+
+    /// The one place a board change is saved and told: `change` returns its result and the event about it.
+    fn update_told<T>(&self, change: impl FnOnce(&mut Board, f64) -> R<(T, Draft)>) -> R<(T, u64)> {
         let _turn = self.turn.lock().unwrap_or_else(|e| e.into_inner());
         let _lock = self.lock()?;
         let mut b = self.load()?;
         let now = now_ms();
-        let out = change(&mut b, now)?;
+        let (out, told) = change(&mut b, now)?;
         b.rev += 1;
         let text = serde_json::to_vec_pretty(&b)
             .map_err(|_| bad("The Develop board could not be saved."))?;
@@ -2025,13 +2056,51 @@ impl DevelopStore {
         }
         write_file_atomic(&self.file(), &text)
             .map_err(|_| bad("The Develop board could not be saved."))?;
+        // SHP-13: told while the lock is held, so revisions reach the event file in order; it cannot fail the change.
+        EventLog::new(&self.dir).append("board", Some(b.rev), &[told]);
         Ok((out, b.rev))
     }
 
     /// One allow-listed action.
     pub fn act(&self, actor: Actor, action: &str, p: &Value) -> R<(Value, u64)> {
-        self.update(|b, now| apply(b, actor, action, p, now))
+        self.act_as(actor, None, action, p)
     }
+
+    /// [`DevelopStore::act`] by a model bound to `thread`, so the event names the thread. The thread changes nothing
+    /// about what the actor may do.
+    pub fn act_as(&self, actor: Actor, thread: Option<&str>, action: &str, p: &Value) -> R<(Value, u64)> {
+        self.update_told(|b, now| {
+            // SECURITY: the project comes from the record that `id` names; the payload's `projectId` counts only when
+            // the action names no known record, so a caller cannot file an event under another project (CWE-639).
+            let named = p.get("id").and_then(Value::as_str).unwrap_or("");
+            let before = project_of(b, named);
+            let v = apply(b, actor, action, p, now)?;
+            let made = v.get("id").and_then(Value::as_str).unwrap_or("");
+            let project = before
+                .or_else(|| project_of(b, made))
+                .or_else(|| p.get("projectId").and_then(Value::as_str).filter(|s| is_id(s)).map(str::to_string))
+                .unwrap_or_default();
+            let mut ids = Vec::new();
+            ids_in(p, &["id", "threadId", "threadIds", "parentId"], &mut ids);
+            ids_in(&v, &["id"], &mut ids);
+            let who = thread.unwrap_or(actor.as_str()).to_string();
+            Ok((v, Draft { action: action.to_string(), project, who, ids }))
+        })
+    }
+}
+
+/// The project a board record belongs to (a project's own id counts), or None for an unknown id.
+pub fn project_of(b: &Board, id: &str) -> Option<String> {
+    if !is_id(id) {
+        return None;
+    }
+    let records = b.threads.iter().map(|x| (&x.id, &x.project_id));
+    let records = records.chain(b.items.iter().map(|x| (&x.id, &x.project_id)));
+    let records = records.chain(b.notes.iter().map(|x| (&x.id, &x.project_id)));
+    let records = records.chain(b.checks.iter().map(|x| (&x.id, &x.project_id)));
+    let records = records.chain(b.credits.iter().map(|x| (&x.id, &x.project_id)));
+    let mut all = b.projects.iter().map(|x| (&x.id, &x.id)).chain(records);
+    all.find(|(i, _)| *i == id).map(|(_, p)| p.clone())
 }
 
 /// The board, or one project's part of it, as JSON for the window, a model or a terminal.

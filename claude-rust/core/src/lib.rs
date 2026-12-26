@@ -75,6 +75,8 @@ pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
 pub mod develop;
+/// SHP-13: event file with cursors over the Develop stores (nobody polls).
+pub mod event_log;
 // NTI-82: Develop board "Converge" (compare the attached folder with acceptance lines, add what is left).
 pub mod agent_auto;
 pub mod agent_cli;

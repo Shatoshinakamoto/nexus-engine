@@ -1456,7 +1456,7 @@ pub fn run(
             digest: digest.clone(),
             output_tail: tail.clone(),
         };
-        dstore.update(|b, now| {
+        dstore.update_as(develop::Actor::Person, "checkRun", &check.id, |b, now| {
             run.at = now;
             if let Some(c) = b.checks.iter_mut().find(|c| c.id == check.id) {
                 if develop::check_digest(&c.argv, &c.workdir) == run.digest {

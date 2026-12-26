@@ -56,6 +56,7 @@ use serde_json::{json, Value};
 
 use crate::audit::sha256_hex_bytes;
 use crate::develop::{exclusive_lock, is_id, now_ms, text};
+use crate::event_log::{ids_in, Draft, EventLog};
 use crate::fsutil::{read_text_capped, write_file_atomic};
 use crate::rng::random_hex;
 
@@ -87,6 +88,8 @@ pub const DEFAULT_LEASE_SECS: u64 = 3_600;
 pub const MAX_LEASE_SECS: u64 = 24 * 3_600;
 /// How many times later, lighter waiters may go ahead of a waiting head before the head blocks backfill.
 pub const MAX_BACKFILL_SKIPS: u32 = 3;
+/// Most `message` events one change tells about (crate::event_log); a directive reaches many threads at once.
+const MAX_EVENTS_PER_CHANGE: usize = MAX_ROLES;
 /// Delivered messages older than this are pruned when the store is full.
 const PRUNE_AFTER_MS: f64 = 7.0 * 24.0 * 3_600_000.0;
 
@@ -1937,8 +1940,17 @@ impl CoordStore {
         Ok(c)
     }
 
-    /// Runs `change` on the freshly read store under the lock and saves it when it succeeds.
+    /// Runs `change` on the freshly read store under the lock and saves it when it succeeds. The event file
+    /// (crate::event_log) gets a plain `update` event, plus one `message` event per new message.
     pub fn update<T>(&self, change: impl FnOnce(&mut Coord, f64) -> R<T>) -> R<(T, u64)> {
+        self.update_told(|c, now| {
+            let out = change(c, now)?;
+            Ok((out, Draft { action: "update".into(), who: "person".into(), ..Default::default() }))
+        })
+    }
+
+    /// The one place a coordinator change is saved and told: `change` returns its result and the event about it.
+    fn update_told<T>(&self, change: impl FnOnce(&mut Coord, f64) -> R<(T, Draft)>) -> R<(T, u64)> {
         let _turn = self.turn.lock().unwrap_or_else(|e| e.into_inner());
         let _lock = exclusive_lock(
             &self.dir,
@@ -1947,7 +1959,8 @@ impl CoordStore {
         )?;
         let mut c = self.load()?;
         let now = now_ms();
-        let out = change(&mut c, now)?;
+        let last = c.messages.last().map(|m| m.id.clone());
+        let (out, told) = change(&mut c, now)?;
         c.rev += 1;
         let bytes = serde_json::to_vec_pretty(&c)
             .map_err(|_| "The coordinator file could not be saved.".to_string())?;
@@ -1956,11 +1969,39 @@ impl CoordStore {
         }
         write_file_atomic(&self.file(), &bytes)
             .map_err(|_| "The coordinator file could not be saved.".to_string())?;
+        // SHP-13: told while the lock is held, so revisions reach the event file in order; it cannot fail the change.
+        let mut events = vec![told];
+        // New messages sit at the end. Each gets its own event with its receiver, so a waiting thread wakes up
+        // whatever caused the message (a send, a release, a lease that ran out, the merge queue).
+        let new = c.messages.iter().rev().take_while(|m| Some(&m.id) != last.as_ref() && m.at == now);
+        let mut new: Vec<&Message> = new.take(MAX_EVENTS_PER_CHANGE).collect();
+        new.reverse();
+        events.extend(new.iter().map(|m| Draft {
+            action: "message".into(),
+            project: m.project_id.clone(),
+            who: m.from.clone(),
+            ids: [&m.id, &m.to, &m.from].into_iter().filter(|x| is_id(x)).cloned().collect(),
+        }));
+        EventLog::new(&self.dir).append("coord", Some(c.rev), &events);
         Ok((out, c.rev))
     }
 
     pub fn act(&self, who: &Who, action: &str, p: &Value) -> R<(Value, u64)> {
-        self.update(|c, now| apply(c, who, action, p, now))
+        self.update_told(|c, now| {
+            let before = event_project(c, who, p);
+            let v = apply(c, who, action, p, now)?;
+            let project = before
+                .or_else(|| event_project(c, who, p))
+                .or_else(|| p.get("projectId").and_then(Value::as_str).filter(|s| is_id(s)).map(str::to_string))
+                .unwrap_or_default();
+            let mut ids = Vec::new();
+            if let Who::Model { thread } = who {
+                ids.push(thread.clone());
+            }
+            ids_in(p, &["id", "threadId", "from", "to", "resourceId", "messageId"], &mut ids);
+            ids_in(&v, &["id", "threadId", "to"], &mut ids);
+            Ok((v, Draft { action: action.to_string(), project, who: who.label(), ids }))
+        })
     }
 
     /// Delivers a thread's new messages (and releases expired leases). Cheap when there is nothing new: it only
@@ -1975,12 +2016,31 @@ impl CoordStore {
         if unread_count(&c, thread) == 0 && !expired {
             return Ok(Vec::new());
         }
-        self.update(|c, now| {
+        self.update_told(|c, now| {
             sweep(c, now)?;
-            Ok(deliver(c, thread, now))
+            let got = deliver(c, thread, now);
+            let project = role_of(c, thread).map(|r| r.project_id.clone()).unwrap_or_default();
+            let ids = vec![thread.to_string()];
+            Ok((got, Draft { action: "inbox".into(), project, who: thread.to_string(), ids }))
         })
         .map(|(m, _)| m)
     }
+}
+
+/// The project a coordinator change belongs to, from the records it names, not from what the caller claims.
+/// Security: a model always counts for its own thread's project (NIST AC-4, CWE-639).
+fn event_project(c: &Coord, who: &Who, p: &Value) -> Option<String> {
+    let at = |t: &str| role_of(c, t).map(|r| r.project_id.clone());
+    if let Who::Model { thread } = who {
+        return at(thread);
+    }
+    let id = |k: &str| p.get(k).and_then(Value::as_str).unwrap_or("");
+    at(id("threadId"))
+        .or_else(|| at(id("from")))
+        .or_else(|| c.resources.iter().find(|r| r.id == id("resourceId") || r.id == id("id")).map(|r| r.project_id.clone()))
+        .or_else(|| c.messages.iter().find(|m| m.id == id("messageId")).map(|m| m.project_id.clone()))
+        .or_else(|| c.decisions.iter().find(|d| d.id == id("id")).map(|d| d.project_id.clone()))
+        .or_else(|| c.rules.iter().find(|r| r.id == id("id")).map(|r| r.project_id.clone()))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2295,7 +2355,10 @@ pub fn import_memory(c: &mut Coord, project: &str, dir: &Path, now: f64) -> R<Va
 impl CoordStore {
     /// Imports a verified memory folder into a project, under the store's lock.
     pub fn import_memory(&self, project: &str, dir: &Path) -> R<Value> {
-        self.update(|c, now| import_memory(c, project, dir, now))
+        self.update_told(|c, now| {
+            let v = import_memory(c, project, dir, now)?;
+            Ok((v, Draft { action: "memoryImport".into(), project: project.into(), who: "person".into(), ids: vec![] }))
+        })
             .map(|(v, _)| v)
     }
 }
