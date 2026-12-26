@@ -558,7 +558,7 @@ impl Queues {
                 if project.is_none_or(|p| p == q.project_id) {
                     // A runner that stopped in the middle left "testing" behind; without its lock nobody tests.
                     if q.offers.iter().any(|o| o.state == "testing")
-                        && self.run_lock(&k, false).is_ok()
+                        && self.run_lock(&k, 200).is_ok()
                     {
                         for o in q.offers.iter_mut().filter(|o| o.state == "testing") {
                             o.state = "waiting".into();
@@ -605,15 +605,15 @@ impl Queues {
     }
 
     /// The runner's lock. Held for a whole run or landing; the kernel frees it when the process stops.
-    /// `patient` tries for a second: a list that looks whether somebody runs, or a program that another thread is just
+    /// It tries for `patience_ms`: a list that looks whether somebody runs, or a program that another thread is just
     /// starting (it holds copies of our open files until it begins), has the lock for a moment only.
-    fn run_lock(&self, key: &str, patient: bool) -> R<File> {
+    fn run_lock(&self, key: &str, patience_ms: u64) -> R<File> {
         let dir = self.folder(key);
         ensure_private_dir(&dir)
             .map_err(|_| "The queue folder could not be created.".to_string())?;
         let f = open_append_private(&dir.join("run.lock"))
             .map_err(|_| "The queue lock could not be opened.".to_string())?;
-        let until = Instant::now() + Duration::from_millis(if patient { 1_000 } else { 0 });
+        let until = Instant::now() + Duration::from_millis(patience_ms);
         while f.try_lock().is_err() {
             if Instant::now() >= until {
                 return Err("Another run is working on this queue. Wait for it to end.".into());
@@ -634,7 +634,7 @@ impl Queues {
     ) -> R<RunReport> {
         let key = key_of(repo);
         let before = self.of_repo(repo)?;
-        let _run = self.run_lock(&key, true)?;
+        let _run = self.run_lock(&key, 1_000)?;
         let folder = self.folder(&key);
         // A crash in an earlier run left files and "testing" offers behind.
         remove_tree(&folder.join("work"))?;
@@ -812,7 +812,7 @@ impl Queues {
     pub fn land(&self, repo: &Repo, target: Option<&str>, shown: Option<&str>) -> R<Landed> {
         let key = key_of(repo);
         let q = self.of_repo(repo)?;
-        let _run = self.run_lock(&key, true)?;
+        let _run = self.run_lock(&key, 1_000)?;
         let q = self.load(&key)?.unwrap_or(q);
         let f = match target {
             Some(t) => q.futures.iter().find(|f| f.target == t),

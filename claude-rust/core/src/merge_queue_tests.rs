@@ -426,7 +426,7 @@ fn a_second_runner_is_refused_and_a_crash_is_cleaned_up() {
     f.repo.branch("ok", &[("ok", "x\n")]);
     let id = f.offer(None, "ok");
     let key = key_of(&f.open());
-    let held = f.q().run_lock(&key, true).unwrap();
+    let held = f.q().run_lock(&key, 1_000).unwrap();
     assert!(f.try_run(4).unwrap_err().contains("Another run"));
     assert!(f
         .q()
@@ -442,7 +442,11 @@ fn a_second_runner_is_refused_and_a_crash_is_cleaned_up() {
         .unwrap();
     assert_eq!(f.get(&id).state, "testing");
     drop(held);
-    assert_eq!(f.get(&id).state, "waiting", "nobody tests it");
+    // Another test may start a program right now; it holds a copy of the lock until it begins.
+    let until = Instant::now() + Duration::from_secs(5);
+    while f.get(&id).state != "waiting" {
+        assert!(Instant::now() < until, "nobody tests it");
+    }
     let work = f.q().folder(&key).join("work");
     fs::create_dir_all(&work).unwrap();
     fs::write(work.join("bad-left-over"), "x").unwrap();
