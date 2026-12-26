@@ -1,0 +1,16 @@
+group: unit; commit: dd6b0e860e7e96e6d45e0d6578b3bb82d206eca9; changed or untracked files: 0
+started: 2026-12-26T12:42:27Z
+................................................................................................s...................................s........................................................................................................sOK toolkits=21 quorums=8
+.sFAIL :: quorum 'community_ultralight_edge_duo' sets auto_enable; third-party quorums require operator review
+FAIL :: toolkit 'filesystem' arg '; whoami' contains forbidden shell metacharacters
+FAIL :: mcp-toolkits.json matched prohibited credential/private-key pattern 'gh[pousr]_[A-Za-z0-9_]{20,}'
+FAIL :: duplicate JSON object key 'schema_version'
+FAIL :: community-quorums.json contains forbidden hidden/bidi Unicode U+202E at char offset 555
+................................................................ss...................................
+----------------------------------------------------------------------
+Ran 341 tests in 30.070s
+
+OK (skipped=6)
+exit 0 (30 s): python3 -m unittest discover -s tests -p test_*.py
+finished: 2026-12-26T12:42:57Z
+group unit: commands passed: 1; failed: 0

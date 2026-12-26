@@ -1515,6 +1515,12 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   57 of 57, 311 unit tests), `2026-12-22_180042Z_sites2-browser_5abb68b` (133 of 133),
   `2026-12-22_190408Z_sites2-browser_178f0dc` (fail: 130 of 133, the download note no longer fitted a phone),
   `2026-12-22_190757Z_sites2-browser_dc64a43` (145 of 145 with the new jump checks).
+- Test runs of 2026-12-26: with the note above the button, `2026-12-26_123049Z_sites2-browser_ad672e2` (148 of 148) and
+  `2026-12-26_123243Z_sites2-merge-checks_ad672e2` (17 of 17 commands); after the merge of `main` at `fcc34471` and the
+  corrected desktop page, `2026-12-26_123855Z_sites2-browser_b1c5837` (148 of 148) and
+  `2026-12-26_124227Z_sites2-merge-checks_dd6b0e8` (partial: 17 of 18 commands; a docs page from `main` was in no index).
+- `docs/security/runtime-flags-settings-inventory.md`, which came with pull request 579, is linked from
+  `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` and from `docs/README.md`. No index named it, so `scripts/docs-tests.py` failed.
 - Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
   `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
 

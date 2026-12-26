@@ -1,0 +1,63 @@
+group: docs; commit: ad672e23131f0a06f61145263c38bc7e4540c7f9; changed or untracked files: 0
+started: 2026-12-26T12:32:43Z
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+exit 0 (9 s): python3 scripts/docs-tests.py
+==============================================================================
+NEXUS ENGINE — OPAQUE-BOX E2E SUITE VALIDATION SUMMARY
+==============================================================================
+  Tier 1 (Feature Coverage)           : 100 tests (min >= 100)
+  Tier 2 (Boundary, Corner & Security): 100 tests (min >= 100)
+  Tier 3 (Cross-Feature Combinations) :  22 tests (min >=  20)
+  Tier 4 (Real-World Scenarios)       :  12 tests (min >=  10)
+------------------------------------------------------------------------------
+  TOTAL REGISTERED E2E TESTS          : 234 tests (min >= 230)
+==============================================================================
+Feature  | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Total
+-------------------------------------------------------
+  F-01   |    5   |    5   |    2   |    2   |   14
+  F-02   |    5   |    5   |    1   |    2   |   13
+  F-03   |    5   |    5   |   14   |   11   |   35
+  F-04   |    5   |    5   |   12   |   10   |   32
+  F-05   |    5   |    5   |    8   |   10   |   28
+  F-06   |    5   |    5   |    5   |    7   |   22
+  F-07   |    5   |    5   |    1   |    1   |   12
+  F-08   |    5   |    5   |    3   |    5   |   18
+  F-09   |    5   |    5   |    2   |    2   |   14
+  F-10   |    5   |    5   |    4   |    3   |   17
+  F-11   |    5   |    5   |    4   |    4   |   18
+  F-12   |    5   |    5   |    5   |    6   |   21
+  F-13   |    5   |    5   |    5   |    6   |   21
+  F-14   |    5   |    5   |    6   |    8   |   24
+  F-15   |    5   |    5   |    1   |    1   |   12
+  F-16   |    5   |    5   |    6   |    5   |   21
+  F-17   |    5   |    5   |    2   |    4   |   16
+  F-18   |    5   |    5   |    2   |    2   |   14
+  F-19   |    5   |    5   |    2   |    3   |   15
+  F-20   |    5   |    5   |    3   |    2   |   15
+==============================================================================
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+exit 0 (1 s): python3 tests/e2e/run_e2e.py --validate-suite
+PASS: 761 reachable Markdown documents, 140767 source entries
+exit 0 (3 s): python3 -I scripts/master-roadmap-inventory.py --check
+OK   38 features, 565 routes (68 proxy + 497 runtime), 13 CLI commands covered.
+exit 0 (7 s): python3 scripts/coverage-audit.py --check
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
+exit 0 (0 s): python3 scripts/verify-fourth-mode-checklist.py
+mend: 0 tracked file(s) with conflict markers
+exit 0 (3 s): python3 -I scripts/mend_conflicts.py --check
+local HTTP check: 30 uses in 15 files, all reviewed
+exit 0 (3 s): python3 -I scripts/check_local_http.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 2.556s
+
+OK
+exit 0 (2 s): python3 -m unittest tests.test_check_local_http
+exit 0 (1 s): python3 -m compileall -q tests/e2e research/weight-compiler scripts
+finished: 2026-12-26T12:33:12Z
+group docs: commands passed: 9; failed: 0

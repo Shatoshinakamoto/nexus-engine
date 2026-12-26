@@ -137,6 +137,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
 - [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
 - [Security and source audit 2026-12-05 (AUD-NEX ids, open findings checklist)](../security/audit-2026-12-05.md)
+- [Runtime flags and settings: which ones the desktop app covers, and which stay with the operator (`CCR-2`)](../security/runtime-flags-settings-inventory.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 

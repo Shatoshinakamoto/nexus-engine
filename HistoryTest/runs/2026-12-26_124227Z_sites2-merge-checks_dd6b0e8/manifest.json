@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d8bdbda58019ec9daf8d027aca79a0c704dae8df313b47493c33d4772862bd12",
+   "size": 4159
+  },
+  "artifacts/checks.sh": {
+   "sha256": "997ddae6e8a3e4b43efbc813740441ba140e927a9a8414737a668a3033f3e594",
+   "size": 3284
+  },
+  "command.txt": {
+   "sha256": "37729a0af1cbc47bd8f5751d8c9bea96bff26339e6218d5b86e46333e674339f",
+   "size": 1101
+  },
+  "environment.md": {
+   "sha256": "4b56a817c2878417965d1dd73d8b4b2e90931324d93d9dd6321d104a4f383569",
+   "size": 138
+  },
+  "logs/rec/docs.log": {
+   "sha256": "882af02651ab4186fadd9f47426131fd128ec114f2c7fa592ac0cad7ed4237c2",
+   "size": 3590
+  },
+  "logs/rec/site.log": {
+   "sha256": "94f77b62b7aaaa66145797722d8fbb5782a3fc828109e727efd93c8d12cf5ad7",
+   "size": 4358
+  },
+  "logs/rec/unit.log": {
+   "sha256": "2232bfdd005d16180279ac04a1b9c96a148f7ae1af87e831fec686152b3f5ed5",
+   "size": 1187
+  },
+  "logs/rec/venv.log": {
+   "sha256": "4aca290d06329c4edfe187c2a2655d1ae057f11df6a30c2be94d628c2dd07b22",
+   "size": 2623
+  },
+  "results/summary.txt": {
+   "sha256": "ae7b0eebbf9f9e517b9c62f39bb99e89d872eab003926da560afbe596d1020ef",
+   "size": 386
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e38b7b96b010b264d93f1945bcca46086561de158bd3cbe395182f84999aed15",
+  "run_id": "2026-12-26_123855Z_sites2-browser_b1c5837"
+ },
+ "run": {
+  "area": "sites2-merge-checks",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-26T12:44:18Z",
+  "commit": "dd6b0e860e7e96e6d45e0d6578b3bb82d206eca9",
+  "count_unit": "",
+  "date_utc": "2026-12-26T12:42:27Z",
+  "dirty": false,
+  "duration_s": 31.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_124227Z_sites2-merge-checks_dd6b0e8",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: every quick check after the merge of main at fcc34471 (218 commits); one docs page from main was not i",
+  "verdict": "partial",
+  "verdict_reason": "Every check of the prototype and every step taken from GitHub Actions passed; one repository docs check failed because of a page from main."
+ },
+ "schema": 1
+}

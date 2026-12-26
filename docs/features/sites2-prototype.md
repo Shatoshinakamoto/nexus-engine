@@ -285,14 +285,15 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
 
 ## 8. Test evidence
 
-All runs were made on 2026-12-22 in the cloud container, on the files added with this page. The first six rows
-are the runs made when the site was built; the rows marked "Follow-up" were made after `vercel.json` gained
+The runs were made in the cloud container on 2026-12-22, and the rows marked "Second day" on 2026-12-26, on the
+files added with this page. The first six rows are the runs made when the site was built; the rows marked
+"Follow-up" were made after `vercel.json` gained
 `git.deploymentEnabled: false`; the rows marked "After a merge" were made when `main` was merged into the
 branch, up to the merge of `main` at `a4f105ab`. One of those failed and found a fault in the prototype, which
 the row after it shows fixed. Later merges are checked with the same commands and archived under the area
 `sites2-merge-checks` (listed in the generated index in [`HistoryTest/README.md`](../../HistoryTest/README.md));
 they get a row here only when they find something. The rows marked "Corrected statements" belong to the comparison
-of the pages with the source later that day. Past runs are never rewritten, so all of them are kept.
+of the pages with the source later on the first day. Past runs are never rewritten, so all of them are kept.
 
 | What | Result | Run |
 |---|---|---|
@@ -315,6 +316,9 @@ of the pages with the source later that day. Past runs are never rewritten, so a
 | Corrected statements: the browser suite, which now also clicks every download button on a laptop and a phone screen | pass: 133 of 133 | [`2026-12-22_180042Z_sites2-browser_5abb68b`](../../HistoryTest/runs/2026-12-22_180042Z_sites2-browser_5abb68b/RUN.md) |
 | Corrected statements, second round (which computers the download is for, how long a picture takes): the same browser suite. **It found a fault:** the longer note under the download button ended 12 px below a 390 px phone's screen, because every jump to a section left too much empty space above it | fail: 130 of 133 | [`2026-12-22_190408Z_sites2-browser_178f0dc`](../../HistoryTest/runs/2026-12-22_190408Z_sites2-browser_178f0dc/RUN.md) |
 | After the fix (sections start just below the header bar, shorter words): the browser suite with 12 more checks, for every jump on every page and for the note on two more screen sizes | pass: 145 of 145 | [`2026-12-22_190757Z_sites2-browser_dc64a43`](../../HistoryTest/runs/2026-12-22_190757Z_sites2-browser_dc64a43/RUN.md) |
+| Second day: the browser suite with the note above the download button, so that a screen too small for both shows the note first | pass: 148 of 148 | [`2026-12-26_123049Z_sites2-browser_ad672e2`](../../HistoryTest/runs/2026-12-26_123049Z_sites2-browser_ad672e2/RUN.md) |
+| Second day, after the merge of `main` at `fcc34471` (218 commits) and the corrected desktop page: the browser suite again | pass: 148 of 148 | [`2026-12-26_123855Z_sites2-browser_b1c5837`](../../HistoryTest/runs/2026-12-26_123855Z_sites2-browser_b1c5837/RUN.md) |
+| Second day, the same state: every quick check, now with the workflow-v1 schema check that GitHub Actions gained | partial: 17 of 18 commands; 12,949 single checks in `check.mjs`, `test-check.mjs` 61 of 61. The docs index check found a page from `main` that no index named; it is linked since | [`2026-12-26_124227Z_sites2-merge-checks_dd6b0e8`](../../HistoryTest/runs/2026-12-26_124227Z_sites2-merge-checks_dd6b0e8/RUN.md) |
 
 Not tested: a deployment on the host (none was made), real phones and tablets (sizes were emulated in Chromium
 only), Firefox and Safari, and a screen reader session with a person. These are listed in section 6.

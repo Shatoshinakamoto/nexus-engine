@@ -1,0 +1,36 @@
+group: venv; commit: ad672e23131f0a06f61145263c38bc7e4540c7f9; changed or untracked files: 0
+started: 2026-12-26T12:32:43Z
+python: Python 3.13.18
+numpy         2.5.5
+safetensors   0.8.0
+scikit-learn  1.10.0
+scipy         1.18.1
+test_describe_reports_quantizability (__main__.ReaderTests.test_describe_reports_quantizability) ... ok
+test_f32_and_f16_dequantise_exactly (__main__.ReaderTests.test_f32_and_f16_dequantise_exactly) ... ok
+test_parses_header_metadata_and_tensor_table (__main__.ReaderTests.test_parses_header_metadata_and_tensor_table) ... ok
+test_q4_0_nibble_order (__main__.ReaderTests.test_q4_0_nibble_order) ... ok
+test_q4_k_superblock_layout (__main__.ReaderTests.test_q4_k_superblock_layout) ... ok
+test_q8_0_block_scaling (__main__.ReaderTests.test_q8_0_block_scaling) ... ok
+test_rejects_non_gguf_and_truncated_files (__main__.ReaderTests.test_rejects_non_gguf_and_truncated_files) ... ok
+test_unsupported_type_is_explicit (__main__.ReaderTests.test_unsupported_type_is_explicit) ... ok
+test_absmean_thresholds_match_the_definition (__main__.TernaryTests.test_absmean_thresholds_match_the_definition) ... ok
+test_convert_file_reports_sparsity_and_skips (__main__.TernaryTests.test_convert_file_reports_sparsity_and_skips) ... ok
+test_fidelity_is_one_for_a_perfect_match (__main__.TernaryTests.test_fidelity_is_one_for_a_perfect_match) ... ok
+test_pack_unpack_round_trip (__main__.TernaryTests.test_pack_unpack_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK
+exit 0 (0 s): /tmp/s2venv/bin/python research/converter/test_gguf_reader.py
+test_json_input_writes_finite_manifest_and_optional_reports (__main__.CompileWeightsCliTests.test_json_input_writes_finite_manifest_and_optional_reports) ... ok
+test_non_finite_json_weights_fail_closed (__main__.CompileWeightsCliTests.test_non_finite_json_weights_fail_closed) ... ok
+test_safetensors_input_compiles_without_calibration (__main__.CompileWeightsCliTests.test_safetensors_input_compiles_without_calibration) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.129s
+
+OK
+exit 0 (4 s): /tmp/s2venv/bin/python research/weight-compiler/test_compile_weights.py
+finished: 2026-12-26T12:32:49Z
+group venv: commands passed: 2; failed: 0

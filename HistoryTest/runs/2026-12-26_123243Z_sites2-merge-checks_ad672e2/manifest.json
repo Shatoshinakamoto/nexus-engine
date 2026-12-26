@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "591b3f9c9072327c54a8ae57d00b99a00bd51db71da0a8c035bd44cf81056830",
+   "size": 3568
+  },
+  "artifacts/checks.sh": {
+   "sha256": "db6991029cf541f89fc44fdaf0f777f3cb7f566dadd77d5fd8fcc8c6f665278b",
+   "size": 3095
+  },
+  "command.txt": {
+   "sha256": "24573a38f8fdb482fe58cc74dfad29b30d836feecbb2a85c98b535a5521c5c75",
+   "size": 1033
+  },
+  "environment.md": {
+   "sha256": "9ba33d382ff99c6345f81e629c1e95759e299a7e2046a817dead57b36d116778",
+   "size": 138
+  },
+  "logs/rec/docs.log": {
+   "sha256": "bf6ce4be214866f59887e48343da5ffba85fc19c5bc7605a0a2491ad6fbb6883",
+   "size": 3483
+  },
+  "logs/rec/site.log": {
+   "sha256": "6e57d85f259cd5cd10f7376c6ff6c86899af898aa6172fa25afe5e0ce5f91456",
+   "size": 4359
+  },
+  "logs/rec/unit.log": {
+   "sha256": "1aeffeca7bbe394683bf6ee5e7fd7df365e90dab7cc7b98d599586ec71adee03",
+   "size": 1157
+  },
+  "logs/rec/venv.log": {
+   "sha256": "5026a9f4737b50a4b5b006ceef4caf8773455de033f81b3bfda1fbf3d8882876",
+   "size": 2309
+  },
+  "results/summary.txt": {
+   "sha256": "17c47a6a8754f5e2f5bc34f3396e24ac40c59c674bdd7085e7b62b330562f31c",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e38b7b96b010b264d93f1945bcca46086561de158bd3cbe395182f84999aed15",
+  "run_id": "2026-12-26_123855Z_sites2-browser_b1c5837"
+ },
+ "run": {
+  "area": "sites2-merge-checks",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-26T12:44:18Z",
+  "commit": "ad672e23131f0a06f61145263c38bc7e4540c7f9",
+  "count_unit": "",
+  "date_utc": "2026-12-26T12:32:43Z",
+  "dirty": false,
+  "duration_s": 35.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_123243Z_sites2-merge-checks_ad672e2",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: every quick check with the note about the alpha above the download button, before main was merged agai",
+  "verdict": "pass",
+  "verdict_reason": "All seventeen commands exited 0."
+ },
+ "schema": 1
+}
