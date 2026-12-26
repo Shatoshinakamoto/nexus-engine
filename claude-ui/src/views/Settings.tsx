@@ -24,6 +24,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
+import { ModelPicker, formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import {
   dynamicPeerScalingEnabled,
@@ -37,7 +38,9 @@ import {
   setKeepWarmEnabled,
   setMcpContainmentBackend,
   setMcpRouteMode,
+  showsAdvanced,
   useAppearanceExtras,
+  useLayoutPrefs,
   type AccentId,
   type UiScale,
 } from "../lib/layoutPrefs";
@@ -293,6 +296,7 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
   const [url, setUrl] = useState("http://127.0.0.1:8080");
   const [modelsText, setModelsText] = useState("");
   const [err, setErr] = useState("");
+  const { specs: localModels } = useLocalModelSpecs([proxyUp]);
 
   const addEngine = () => {
     const models = modelsText.split(",").map((s) => s.trim()).filter(Boolean);
@@ -344,7 +348,25 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
           <Input id="alr2-url" placeholder="http://127.0.0.1:8080" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} />
         </Field>
         <Field label="Models (comma-separated)" htmlFor="alr2-models">
-          <Input id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} />
+          <div className="stack" style={{ gap: 4 }}>
+            {localModels.length ? (
+              <Select
+                aria-label="Add discovered local model to engine"
+                value=""
+                onChange={(e) => {
+                  const picked = e.target.value.trim();
+                  if (!picked) return;
+                  const cur = modelsText.split(",").map((s) => s.trim()).filter(Boolean);
+                  if (!cur.includes(picked)) setModelsText(cur.length ? `${cur.join(", ")}, ${picked}` : picked);
+                }}
+                options={[
+                  { value: "", label: "Add a discovered local model…" },
+                  ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
+                ]}
+              />
+            ) : null}
+            <Input id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} />
+          </div>
         </Field>
       </div>
       <div className="row" style={{ gap: 8, alignItems: "center" }}>
@@ -617,6 +639,14 @@ function Chat({ config, update }: SectionProps) {
   const proxyUp = useApp((s) => s.services.some((x) => x.id === "proxy" && (x.state === "running" || x.state === "external")));
   const tags = useAsync(() => asLoad(bridge.proxy.call<{ models: { name: string }[] }>("tags")), [proxyUp]);
   const names = tags.data?.models.map((m) => m.name) ?? [];
+  const { specs: localModels } = useLocalModelSpecs([proxyUp]);
+  const chatSpecs = useMemo(() => {
+    const byId = new Map(localModels.map((s) => [s.id, s]));
+    for (const n of names) {
+      if (!byId.has(n)) byId.set(n, { id: n, label: n, source: "ollama", sizeBytes: 0, isDirect: false });
+    }
+    return [...byId.values()];
+  }, [localModels, names]);
   const chat = config.chat;
   const set = (patch: Partial<typeof chat>) => update((c) => ({ ...c, chat: { ...c.chat, ...patch } }));
   const [clearing, setClearing] = useState(false);
@@ -629,12 +659,17 @@ function Chat({ config, update }: SectionProps) {
     <div className="stack">
       <Card title="Chat">
         <div className="stack">
-          <Field label="Default model" htmlFor="chat-model" hint={names.length ? "From the models Ollama has installed." : "Type a model name, for example llama3.2. Start the proxy to pick from installed models."}>
-            {names.length ? (
-              <Select id="chat-model" value={chat.defaultModel} onChange={(e) => set({ defaultModel: e.target.value })} options={[{ value: "", label: "Ask each time" }, ...names.map((n) => ({ value: n, label: n })), ...(chat.defaultModel && !names.includes(chat.defaultModel) ? [{ value: chat.defaultModel, label: `${chat.defaultModel} (not installed)` }] : [])]} />
-            ) : (
-              <Input id="chat-model" value={chat.defaultModel} maxLength={256} spellCheck={false} onChange={(e) => set({ defaultModel: e.target.value.trim() })} />
-            )}
+          <Field label="Default model" htmlFor="chat-model" hint={chatSpecs.length ? "Pick a discovered local model or switch to manual entry." : "Pick a model once discovered or enter a model name manually."}>
+            <ModelPicker
+              id="chat-model"
+              ariaLabel="Default chat model"
+              value={chat.defaultModel}
+              onChange={(v) => set({ defaultModel: v.trim().slice(0, 256) })}
+              specs={chatSpecs}
+              allowEmpty
+              emptyLabel="Ask each time"
+              placeholder="llama3.2"
+            />
           </Field>
           <Field label={`Temperature: ${chat.temperature.toFixed(2)}`} htmlFor="chat-temp" hint="Lower is more predictable, higher is more varied. 0 to 2.">
             <input id="chat-temp" className="range" type="range" min={0} max={2} step={0.05} value={chat.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} />
@@ -1408,8 +1443,12 @@ function SaveBar({ saved, draft, onDiscard, onSaved }: { saved: DesktopConfig; d
   );
 }
 
+const SIMPLE_SECTIONS: ReadonlySet<SectionId> = new Set(["services", "models", "chat", "privacy", "appearance", "backup"]);
+
 export function SettingsView() {
   const saved = useApp((s) => s.config);
+  const layout = useLayoutPrefs();
+  const [showAll, setShowAll] = useState(() => showsAdvanced(layout.displayMode));
   const [draft, setDraft] = useState<DesktopConfig | null>(null);
   const [section, setSection] = useState<SectionId>("services");
   // Bumped on Save and Discard so sections with local text state (arguments, folders) start fresh.
@@ -1440,14 +1479,26 @@ export function SettingsView() {
       />
     ),
   };
+  const visibleSections = showAll ? SECTIONS : SECTIONS.filter((s) => SIMPLE_SECTIONS.has(s.id) || s.id === section);
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
 
   return (
     <Page title="Settings" description="Changes stay a draft until you save them.">
       <div className="side-layout">
         <nav className="side-nav" aria-label="Settings sections">
+          <div style={{ marginBottom: 8 }}>
+            <Segmented<"simple" | "all">
+              label="Settings detail level"
+              value={showAll ? "all" : "simple"}
+              onChange={(v) => setShowAll(v === "all")}
+              options={[
+                { value: "simple", label: "Simple" },
+                { value: "all", label: "All" },
+              ]}
+            />
+          </div>
           <ul className="unstyled stack" style={{ gap: 2 }}>
-            {SECTIONS.map((s) => (
+            {visibleSections.map((s) => (
               <li key={s.id}>
                 <button type="button" className="side-link" aria-current={s.id === section ? "page" : undefined} onClick={() => setSection(s.id)}>
                   {s.label}

@@ -1,0 +1,19 @@
+{
+  "schema": "nexus-upstream-pin/v1",
+  "name": "decepticon",
+  "description": "Decepticon: Apache-2.0 multi-agent security assessment reference (specialist sub-agent playbooks, Rules-of-Engagement gating, unified operator workspace UX). Read-only pin; no upstream code vendored.",
+  "repository": "https://github.com/BitterSecurity/Decepticon",
+  "branch": "main",
+  "licence": "Apache-2.0",
+  "commit": "6eb878657f917593e1316ff3c9bf08b20948a1e5",
+  "commit_date": "2026-12-26",
+  "checked_on": "2026-12-26",
+  "licence_files": {
+    "LICENSE": "74a1b4f3a7a3eaf7d284275c223cfc7d16a08a03e0775351daf0a246a6a4791d"
+  },
+  "isolation": {
+    "vendored": false,
+    "linked_or_compiled": false,
+    "rule": "Read-only design pin. If any Apache-2.0 code is ever reused, preserve LICENSE and NOTICE. NEXUS keeps its own mandatory RoE and human-approval gates (mcp_nx::guardrail, mcp_nx::engagement)."
+  }
+}

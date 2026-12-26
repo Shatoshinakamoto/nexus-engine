@@ -1,0 +1,20 @@
+{
+  "schema": "nexus-upstream-pin/v1",
+  "name": "litellm",
+  "description": "LiteLLM: unified OpenAI-compatible gateway and model router reference. Tracked read-only for design concepts (virtual keys, spend caps, cooldown/fallback routing, Model Hub UX). NEVER copy or vendor litellm/enterprise/ (proprietary license).",
+  "repository": "https://github.com/BerriAI/litellm",
+  "branch": "main",
+  "licence": "MIT (core only; litellm/enterprise/ excluded under proprietary license)",
+  "copyright": "Copyright (c) 2023 Berri AI",
+  "commit": "b8ae733ab3436c45b72f7d714e0ce576af125e04",
+  "commit_date": "2026-12-26",
+  "checked_on": "2026-12-26",
+  "licence_files": {
+    "LICENSE": "4a5f5d029fb0fa6410cc3d416093d1f41571f0911f04b518088a54ea335bab30"
+  },
+  "isolation": {
+    "vendored": false,
+    "linked_or_compiled": false,
+    "rule": "Read-only architecture and API-schema reference. Core outside litellm/enterprise/ is MIT; litellm/enterprise/ is proprietary and must NEVER be copied, translated, or vendored into NEXUS."
+  }
+}

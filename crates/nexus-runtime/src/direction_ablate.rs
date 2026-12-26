@@ -17,13 +17,15 @@
 
 //! Closed-form orthogonal direction projection for local open-weight model variants (`ABLT-01`).
 
+use crate::modification_record::{build_modification_record, ModificationKind, ModificationRecord};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// Maximum projection scaling factor allowed (`1.0` = exact orthogonal removal).
 pub const MAX_PROJECTION_STRENGTH: f32 = 1.5;
 
 /// Which axis of a row-major `[rows, cols]` matrix writes into the residual stream.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProjectionAxis {
     /// Residual stream corresponds to `rows` (typical output-writer matrices like `o_proj`, `down_proj` stored `[out, in]`).
     OutputRows,
@@ -32,7 +34,7 @@ pub enum ProjectionAxis {
 }
 
 /// Summary diagnostics emitted after projecting out a unit direction.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionStats {
     /// Maximum `|dot|` along the removed direction before projection.
     pub max_align_before: f32,
@@ -255,6 +257,69 @@ pub fn project_out_direction(
     })
 }
 
+/// Provenance envelope written alongside any locally produced direction-projected variant (`ABLT-02`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AblationProvenance {
+    pub record: ModificationRecord,
+    pub layer_start: usize,
+    pub layer_end: usize,
+    pub strength: f32,
+    pub axis: ProjectionAxis,
+    pub preserve_norm: bool,
+    pub source_license: String,
+    /// Always `true`: direction projection never modifies the immutable `NTI-154` safety core.
+    pub nti154_core_intact: bool,
+    pub stats: ProjectionStats,
+}
+
+/// Constructs and validates an [`AblationProvenance`] record for a newly written variant.
+#[allow(clippy::too_many_arguments)]
+pub fn build_ablation_provenance(
+    output_digest: &str,
+    base_digest: &str,
+    contrast_dataset_digest: &str,
+    layer_start: usize,
+    layer_end: usize,
+    strength: f32,
+    axis: ProjectionAxis,
+    preserve_norm: bool,
+    source_license: &str,
+    stats: ProjectionStats,
+    tool_version: &str,
+) -> Result<AblationProvenance, String> {
+    if layer_start >= layer_end {
+        return Err("ablation-layer-range-invalid".into());
+    }
+    if !strength.is_finite() || !(0.0..=MAX_PROJECTION_STRENGTH).contains(&strength) {
+        return Err("ablation-strength-invalid".into());
+    }
+    if output_digest == base_digest {
+        return Err("ablation-must-not-overwrite-source-digest".into());
+    }
+    if source_license.trim().is_empty() {
+        return Err("ablation-source-license-required".into());
+    }
+    let record = build_modification_record(
+        output_digest,
+        ModificationKind::FineTune,
+        base_digest,
+        &[contrast_dataset_digest.to_string()],
+        "nexus-direction-ablate",
+        tool_version,
+    )?;
+    Ok(AblationProvenance {
+        record,
+        layer_start,
+        layer_end,
+        strength,
+        axis,
+        preserve_norm,
+        source_license: source_license.trim().to_string(),
+        nti154_core_intact: true,
+        stats,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -345,5 +410,48 @@ mod tests {
             ),
             Err(AblateError::InvalidStrength)
         );
+    }
+
+    #[test]
+    fn ablation_provenance_records_digests_and_intact_core() {
+        let base = "a".repeat(64);
+        let out = "b".repeat(64);
+        let ds = "c".repeat(64);
+        let stats = ProjectionStats {
+            max_align_before: 1.0,
+            max_align_after: 0.0,
+            max_abs_delta: 0.2,
+            mean_abs_delta: 0.1,
+        };
+        let prov = build_ablation_provenance(
+            &out,
+            &base,
+            &ds,
+            4,
+            16,
+            1.0,
+            ProjectionAxis::OutputRows,
+            true,
+            "Apache-2.0",
+            stats,
+            "0.1.0",
+        )
+        .unwrap();
+        assert!(prov.nti154_core_intact);
+        assert_eq!(prov.record.tool_id, "nexus-direction-ablate");
+        assert!(build_ablation_provenance(
+            &base,
+            &base,
+            &ds,
+            4,
+            16,
+            1.0,
+            ProjectionAxis::OutputRows,
+            true,
+            "Apache-2.0",
+            stats,
+            "0.1.0",
+        )
+        .is_err());
     }
 }

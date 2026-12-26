@@ -203,6 +203,118 @@ pub fn build_ingest_plan(
     }
 }
 
+/// Imports `- [Title](https://...)` entries from `ebookfoundation/free-programming-books`
+/// Markdown lists (`KNOW-03`).
+///
+/// The index itself is `CC-BY-4.0`, while individual linked third-party books carry their own
+/// licences, so imported entries are marked `verify-per-file` (`license_verified: false`,
+/// `commercial_ok: false`) and stay blocked from auto-training until per-book verification.
+/// Non-`https://` links (including `http://` and `javascript:`) are silently skipped (`CWE-20`).
+pub fn import_fpb_markdown(markdown: &str, category: &str) -> Vec<KnowledgeSource> {
+    let cat = category.trim().to_ascii_lowercase();
+    let mut section_kw: Vec<String> = Vec::new();
+    let mut out = Vec::new();
+    let mut seen_urls = std::collections::HashSet::new();
+
+    for raw_line in markdown.lines() {
+        if out.len() >= MAX_CATALOG_SOURCES {
+            break;
+        }
+        let line = raw_line.trim();
+        if let Some(rest) = line.strip_prefix("### ") {
+            let kw = slug_token(rest);
+            if !kw.is_empty() {
+                if section_kw.len() >= 2 {
+                    section_kw.truncate(1);
+                }
+                section_kw.push(kw);
+            }
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("## ") {
+            section_kw.clear();
+            let kw = slug_token(rest);
+            if !kw.is_empty() {
+                section_kw.push(kw);
+            }
+            continue;
+        }
+        let Some(item) = line.strip_prefix("* ").or_else(|| line.strip_prefix("- ")) else {
+            continue;
+        };
+        let Some((title, url)) = parse_md_link(item) else {
+            continue;
+        };
+        if !url.starts_with("https://")
+            || url.contains(char::is_whitespace)
+            || !seen_urls.insert(url.to_string())
+        {
+            continue;
+        }
+        let id = format!("fpb-{}-{:08x}", slug_token(title), fnv1a_32(url.as_bytes()));
+        let mut keywords = vec![cat.clone()];
+        keywords.extend(section_kw.iter().cloned());
+        keywords.retain(|k| !k.is_empty());
+        keywords.dedup();
+        out.push(KnowledgeSource {
+            id,
+            title: title.trim().to_string(),
+            url: url.trim().to_string(),
+            format: "linked-book".to_string(),
+            category: cat.clone(),
+            keywords,
+            license: "verify-per-file".to_string(),
+            license_verified: false,
+            commercial_ok: false,
+            notes: "Imported from ebookfoundation/free-programming-books (index CC-BY-4.0); verify individual book licence before training or redistribution.".to_string(),
+        });
+    }
+    out
+}
+
+fn parse_md_link(item: &str) -> Option<(&str, &str)> {
+    let rest = item.strip_prefix('[')?;
+    let close_bracket = rest.find("](")?;
+    let title = &rest[..close_bracket];
+    if title.trim().is_empty() {
+        return None;
+    }
+    let after = &rest[close_bracket + 2..];
+    let close_paren = after.find(')')?;
+    let url = after[..close_paren].trim();
+    if url.is_empty() {
+        return None;
+    }
+    Some((title.trim(), url))
+}
+
+fn slug_token(s: &str) -> String {
+    let mut out = String::new();
+    let mut last_dash = false;
+    for ch in s.chars() {
+        if out.len() >= 40 {
+            break;
+        }
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            last_dash = false;
+        } else if !last_dash && !out.is_empty() {
+            out.push('-');
+            last_dash = true;
+        }
+    }
+    out.trim_end_matches('-').to_string()
+}
+
+fn fnv1a_32(bytes: &[u8]) -> u32 {
+    let mut hash = 0x811c_9dc5u32;
+    for &b in bytes {
+        hash ^= b as u32;
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    hash
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,5 +382,34 @@ mod tests {
             parse_catalog(&bad),
             Err(CatalogError::InsecureUrl(_))
         ));
+    }
+
+    #[test]
+    fn fpb_markdown_importer_enforces_https_and_attribution() {
+        let sample = "\
+## Rust
+### Systems
+* [The Rust Programming Language](https://doc.rust-lang.org/book/)
+- [Insecure HTTP Book](http://example.com/book.pdf)
+- [Bad Scheme](javascript:alert(1))
+* [The Rust Programming Language](https://doc.rust-lang.org/book/)
+";
+        let imported = import_fpb_markdown(sample, "programming");
+        assert_eq!(imported.len(), 1);
+        let s = &imported[0];
+        assert!(s.id.starts_with("fpb-the-rust-programming-language-"));
+        assert_eq!(s.license, "verify-per-file");
+        assert!(!s.license_verified && !s.commercial_ok);
+        assert!(s.notes.contains("CC-BY-4.0"));
+        assert!(s.keywords.contains(&"rust".to_string()));
+        assert!(s.keywords.contains(&"systems".to_string()));
+        assert_eq!(
+            check_license(
+                s,
+                LicensePolicy::default(),
+                IngestDestination::PrepareTrainingJsonl
+            ),
+            Some("license_unverified")
+        );
     }
 }
