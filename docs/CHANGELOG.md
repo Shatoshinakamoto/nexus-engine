@@ -10,7 +10,7 @@
 
 ### Measured
 - Qwen2.5-7B-Instruct on 4 cloud CPU cores: a fifth set of ten unseen tasks behind two menus, run once, **8 of 10**
-  (gate: 8, met; [run](../HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9/RUN.md)); the 20 local tasks @@RES20 ([run](../@@RUN20/RUN.md)). The two
+  (gate: 8, met; [run](../HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9/RUN.md)); the 20 local tasks: **20 of 20** ([run](../HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9/RUN.md)). The two
   misses are plan row `NTI-158`.
 
 ## 2026-12-26 - Browser agent: finds pages behind menus, remembers what it read, and an agent in chat can ask for a run (NTI-134, NTI-155, NTI-156, NTI-110)

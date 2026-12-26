@@ -85,7 +85,7 @@ per task. The first line used a 1.5B model, all others Qwen2.5 7B in a 4-bit fil
 | Third set of 10 new tasks | [0 of 10](repo:HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md) |
 | The 20 practice tasks, now that it looks around first | [20 of 20](repo:HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22/RUN.md) |
 | Fourth set of 10 new tasks | [7 of 10](repo:HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22/RUN.md) |
-| The 20 practice tasks after three more fixes | [@@N20 of 20](repo:@@RUN20/RUN.md) |
+| The 20 practice tasks after three more fixes | [20 of 20](repo:HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9/RUN.md) |
 | Fifth set of 10 new tasks | [8 of 10](repo:HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9/RUN.md) |
 
 The 20 of 20 is the best number and the least useful one, because the agent had been improved on those same tasks. The new

@@ -2039,7 +2039,7 @@ fn nti156_an_answer_after_going_round_is_worked_out_again() {
     let wrong = "{\"action\":\"done\",\"answer\":\"New website launched\"}";
     let right = "{\"action\":\"done\",\"list\":[\"Shop opens in Lyon - 12 September\"],\"why\":\"pick the latest date\",\
                  \"answer\":\"Shop opens in Lyon\"}";
-    let run = |replies: Vec<&'static str>| {
+    let run_with = |task: &str, replies: Vec<&'static str>| {
         let mut planner = Recorder(replies, Vec::new());
         let mut c = cfg(12);
         c.scout_off = true;
@@ -2047,13 +2047,14 @@ fn nti156_an_answer_after_going_round_is_worked_out_again() {
             &mut session(port),
             &mut planner,
             &mut approve_all(),
-            "What is the title of the newest press release?",
+            task,
             Some(&url(port, "/company/press")),
             &c,
         )
         .unwrap();
         (rep, planner.1)
     };
+    let run = |replies| run_with("What is the title of the newest press release?", replies);
     // The press page is open at the start: the third way back to it is one too many.
     let round = [lyon, press, lyon, press, lyon, press];
     let with = |more: &[&'static str]| {
@@ -2084,8 +2085,11 @@ fn nti156_an_answer_after_going_round_is_worked_out_again() {
     // No usable reply: the model's own answer stays.
     let (rep, _) = run(with(&[wrong, "Lyon"]));
     assert_eq!(rep.answer.as_deref(), Some("New website launched"));
-    // Nothing was refused: no extra question.
-    let (rep, seen) = run(vec![lyon, wrong]);
+    // Nothing was refused, and no "newest" in the task (NTI-158): no extra question.
+    let (rep, seen) = run_with(
+        "Which press release is about the website?",
+        vec![lyon, wrong],
+    );
     assert_eq!(
         (rep.answer.as_deref(), seen.len()),
         (Some("New website launched"), 2)
@@ -4141,12 +4145,12 @@ const SITE_MAPS: &[SiteMapRow] = &[
     ("counter-open", true, Some("/rentals/counter")),
     ("reminders", true, Some("/rentals/reminders")),
     // The fifth unseen set (NTI-157), used once on 2026-12-26.
-    ("vet-count", true, Some("/clinic/vets?page=1")),
+    ("vet-count", true, Some("/clinic")),
     ("holm-room", true, Some("/clinic/vets/holm")),
     ("bird-vet", true, Some("/clinic/vets/moreau")),
     ("dental-price", true, Some("/clinic/prices")),
     ("no-food", true, Some("/clinic/visits")),
-    ("latest-notice", true, Some("/clinic/notices")),
+    ("latest-notice", true, Some("/clinic")),
     ("next-visit", true, Some("/clinic/owners")),
     ("visit-request", true, Some("/clinic/request")),
     ("saturday-close", true, Some("/clinic/times")),

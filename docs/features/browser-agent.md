@@ -597,7 +597,7 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22` | `NTI-134` fourth held-out set (10 new tasks behind two menus), run once | **fail, 7/10** (needs 8), 43 model calls |
 | `HistoryTest/runs/2026-12-26_200843Z_browser-agent-gate_fc83fa9` | `NTI-157`: the three misses of the fourth set again (development data) | pass, 3/3 |
 | `HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9` | `NTI-157` fifth held-out set (10 new tasks behind two menus), run once | **pass, 8/10** (needs 8), 44 model calls |
-| `@@RUN20` | `NTI-157`: the 20-task gate with the same program | @@RES20 |
+| `HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9` | `NTI-157`: the 20-task gate with the same program | **pass, 20/20** (needs 18), 89 model calls |
 | `HistoryTest/runs/2026-12-26_183423Z_browser-agent_61e999a` | Whole `nexus-proxy` suite with real headless Chromium: scout, page notes, message boxes, agents' requests | pass, 684 (18 ignored: they need a model or outside programs) |
 | `HistoryTest/runs/2026-12-26_183424Z_claude-desktop_61e999a` | `NTI-110` the whole way with the real programs: an agent asks, the person starts, one form allowed, one refused, exactly one POST; whole desktop core and window suites | pass; no click-through in a window |
 
