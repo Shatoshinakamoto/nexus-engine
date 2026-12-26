@@ -9,6 +9,12 @@
   existed since NXDB-96 was built but nothing called it.
 - `crates/nexus-embodb/tests/pack_v2.rs`: `a_segment_written_as_a_bare_list_is_refused` rewrites a pack's recipes
   segment as bare JSON lists, re-hashes and re-signs the head, and expects `bad_pack`.
+- `nexus-runtime merge-probe --distillation-id ID` (NXDB-78): writes the content id of the `nexus-distil` record whose
+  training made the model into every evidence record of the run, so the lineage of a built model names the signed
+  record its data came from. The id is allow-listed (1 to 128 of `[A-Za-z0-9:._-]`) before it reaches the evidence
+  file. `merge_probe::probe_and_record_composed_merge_from` is the library call; the old
+  `probe_and_record_composed_merge` keeps its signature and passes `None`. Until now `EvidenceRec.distillation_id`
+  was written by nobody but unit tests.
 
 ### Changed
 - `crates/nexus-embodb` reads every pack text with `nexus_nxdb::named_json::read` instead of `serde_json`

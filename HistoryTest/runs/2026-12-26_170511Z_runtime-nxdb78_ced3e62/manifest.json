@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d83a1da9818b669752db77c52147f45b1112b2f8ea54deb9a0b63f44d59794da",
+   "size": 1988
+  },
+  "command.txt": {
+   "sha256": "4173e2ce8f71f81acd2dd7926007fef7b037821052e39e26f602dc48256134cc",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "82798345f58dc3ed450c5aa7d544aaa6cf4739bfe7a8de3dd392af796a22925e",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "fa3e0cc33f774f31d38ff09d843bdec2640667b7b3ab535c2c22fc2c813fabcc",
+   "size": 3462
+  },
+  "results/summary.txt": {
+   "sha256": "95a370a09c6f22735fd4274384162ca359ba337cba0fcf004d4350ee96f00ba5",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5193bd2c79169ef902d8226b830cbb9e3a201389b2a5c5888d1267e547f7d1a7",
+  "run_id": "2026-12-26_170451Z_runtime-nxdb78_ced3e62"
+ },
+ "run": {
+  "area": "runtime-nxdb78",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ced3e6297d30369edd5be8497cfb5aadf9dc9eb6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:05:11Z",
+  "dirty": true,
+  "duration_s": 274.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_170511Z_runtime-nxdb78_ced3e62",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude Opus 5 (thread: build NXDB and embodied AI databases)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-78: merge-probe writes the distillation record id into the lineage evidence (recorder ran the test itself)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

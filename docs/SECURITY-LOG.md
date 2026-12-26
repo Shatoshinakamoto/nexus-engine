@@ -8,6 +8,27 @@
 - **Residual risk:** a `#[serde(tag = ...)]` enum is buffered by serde before the strict reader sees it, so a struct inside such an enum needs a second strict read. No pack text in this crate holds one today; a new one must follow the note in the feature page.
 - **Verification:** `cargo test --offline -p nexus-embodb` 86 passed, 0 failed, including the new `a_segment_written_as_a_bare_list_is_refused`; with the old parser restored in `pack_v2.rs` that test fails, so the gap was real here. Archived in [`HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447`](../HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447/RUN.md). `gitleaks detect --no-git --source HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447`: no leaks.
 
+## 2026-12-26 - The distillation id in merge evidence is allow-listed before it is written (NXDB-78)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (improper input validation), CWE-117 (improper output neutralization for
+  logs), CWE-1025 (comparison using wrong factors, for the honesty part)
+- **Severity:** no CVSS; operator-supplied value written into a record other programs read. KEV: no.
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`merge-probe`), `crates/nexus-runtime/src/merge_probe.rs`,
+  `docs/commands/merge-probe.md`
+- **What changed:** `merge-probe` can now name the `nexus-distil` record whose training made the model
+  (`--distillation-id`), which NXDB-78 asked for and which nothing wrote before. The id is checked against an
+  allow-list (1 to 128 characters of `[A-Za-z0-9:._-]`) before it reaches `EvidenceRec.distillation_id`, and the
+  command refuses with exit code 1 otherwise. `probe_and_record_composed_merge` keeps its old signature and writes
+  `None`, so no existing caller changes behaviour.
+- **Why it is secure now:** the evidence file is read by other programs and by auditors, so a value that could carry
+  a newline or control character could split or forge a record (CWE-117); an allow-list at the trust boundary is the
+  control NIST SI-10 asks for, and the record itself stays signed, so the id is a pointer and never a proof
+  (NIST SA-10, CM-3). The docs say plainly that the command cannot check the record exists.
+- **Verification:** `cargo test --offline -p nexus-runtime --lib merge_probe` (the test asserts every record carries
+  the id the caller gave and none carries one when the caller gives nothing), `cargo check --offline --locked
+  -p nexus-runtime --bins`, `python3 -I scripts/coverage-audit.py --check`, `python3 -I
+  scripts/master-roadmap-check.py`, archived in `HistoryTest/runs/`.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

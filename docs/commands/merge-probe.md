@@ -14,7 +14,7 @@ takes an hour.
 
 ```
 nexus-runtime merge-probe --composed DIR --source DIR [--source DIR]... --held-out FILE.json
-                          [--max-stop-tokens N]
+                          [--max-stop-tokens N] [--distillation-id ID]
 ```
 
 **Privileges.** Any ordinary user, with read access to the model folders and write access to the composed folder (the
@@ -29,6 +29,7 @@ untrusted input, and writes only inside the folder it was given.
 | `--source` | folder, repeatable, at least one | A source model folder, in the order the lineage names its sources. Each is measured on the same text. | Read-only; a source is never written to. |
 | `--held-out` | path to JSON, required | `{"held_out": [[1,2,3], ...], "stop_prompt": [1,2]}`: token ids of text the model has not seen, and the prompt for the stop check. At most 16 MiB. | Read under a size cap and parsed with unknown fields refused (CWE-400, CWE-20). |
 | `--max-stop-tokens` | integer, 64 | How many tokens greedy decoding may produce from `stop_prompt` before the model counts as not stopping. | Bounds the work of one run, so a model that never stops cannot hold the command for ever (CWE-400, CWE-835). |
+| `--distillation-id` | word, optional | NXDB-78: the content id of the distillation record (`nexus-distil` `Entry.cid`) whose training made this model. It is written into every evidence record of the run, so an auditor can walk from the model to the signed record of the data and the gate that kept it. Left out, the records carry no id. | Allow-listed before it is written: 1 to 128 characters of `[A-Za-z0-9:._-]`, so nothing can smuggle a newline or a control character into the evidence file that other programs read (CWE-20, CWE-117). The command does not check that the record exists; it records what the caller says. |
 
 Token ids, not text: the ids must be the ones of the composed model's own tokenizer, so that output and sources are
 asked exactly the same thing.
@@ -59,6 +60,14 @@ Two sources, with a longer stop check:
 nexus-runtime merge-probe --composed ~/models/merged.nxdbm \
     --source ~/models/base.nxdbm --source ~/models/instruct.nxdbm \
     --held-out ~/held-out/wiki-2k.json --max-stop-tokens 128
+
+Naming the distillation the model came from (NXDB-78), so the evidence says where its training data was recorded:
+
+```bash
+nexus-runtime merge-probe --composed ~/models/grown \
+    --source ~/models/base --held-out ~/held-out/wiki-2k.json \
+    --distillation-id bafkrei...  # the Entry.cid of the nexus-distil record
+```
 ```
 
 In a script, so that a bad merge stops the pipeline:
@@ -84,6 +93,9 @@ Both keys are required, both lists must hold at least one entry, and no other ke
 not been trained or merged on: text it has seen makes every model look good.
 
 ## Troubleshooting
+
+`--distillation-id must be 1..=128 of [A-Za-z0-9:._-]`: the id was empty, too long, or held a character that may not
+go into the evidence file. Pass the record's content id as `nexus-distil` prints it.
 
 | Message | Why | What to do |
 |---|---|---|

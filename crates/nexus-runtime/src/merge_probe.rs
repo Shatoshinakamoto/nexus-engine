@@ -211,7 +211,17 @@ pub fn evaluate_engine_sanity(
     })
 }
 
-fn sanity_to_evidence(subject: &str, m: &SanityMetrics) -> Result<Vec<EvidenceRec>> {
+/// Builds the two evidence records of one subject.
+///
+/// `distillation_id` is the content id of the distillation record (`nexus-distil` `Entry::cid`) whose training made
+/// this model, when the caller knows it: NXDB-78 asks that a built model's evidence name the distillation it came
+/// from, so an auditor can walk from the model to the signed record of the data and the gate that kept it. `None`
+/// where the merge had no distillation behind it.
+fn sanity_to_evidence(
+    subject: &str,
+    m: &SanityMetrics,
+    distillation_id: Option<&str>,
+) -> Result<Vec<EvidenceRec>> {
     let payload = serde_json::to_vec(&(subject, m))
         .map_err(|_| RuntimeError::Format("failed to serialize merge sanity evidence".into()))?;
     let digest = hex::encode(Sha256::digest(&payload));
@@ -224,7 +234,7 @@ fn sanity_to_evidence(subject: &str, m: &SanityMetrics) -> Result<Vec<EvidenceRe
             benchmark: BENCHMARK_HELDOUT_SANITY.into(),
             score: m.loss_health_score,
             items: 1000,
-            distillation_id: None,
+            distillation_id: distillation_id.map(str::to_string),
         },
         EvidenceRec {
             kind: "merge-sanity-probe".into(),
@@ -234,7 +244,7 @@ fn sanity_to_evidence(subject: &str, m: &SanityMetrics) -> Result<Vec<EvidenceRe
             benchmark: BENCHMARK_STOP_CHECK.into(),
             score: u32::from(m.stopped_cleanly && !m.repeated_loop),
             items: 1,
-            distillation_id: None,
+            distillation_id: distillation_id.map(str::to_string),
         },
     ])
 }
@@ -248,6 +258,30 @@ pub fn probe_and_record_composed_merge(
     stop_prompt: &[u32],
     max_stop_tokens: usize,
 ) -> Result<MergeSanityReport> {
+    probe_and_record_composed_merge_from(
+        composed_dir,
+        source_dirs,
+        held_out_seqs,
+        stop_prompt,
+        max_stop_tokens,
+        None,
+    )
+}
+
+/// [`probe_and_record_composed_merge`] with the distillation record the training came from (NXDB-78).
+///
+/// `distillation_id` is written into every evidence record this run attaches, so the lineage of a model built after
+/// a distillation names that signed record. The id must be one word of at most 128 characters (the lineage reader
+/// refuses anything else, CWE-20); it is the caller's to supply, and nothing here checks that the record exists.
+#[allow(clippy::too_many_arguments)]
+pub fn probe_and_record_composed_merge_from(
+    composed_dir: &Path,
+    source_dirs: &[&Path],
+    held_out_seqs: &[Vec<u32>],
+    stop_prompt: &[u32],
+    max_stop_tokens: usize,
+    distillation_id: Option<&str>,
+) -> Result<MergeSanityReport> {
     let opts = direct_opts_verified();
     let out_file = open_nxdb_composed(composed_dir, source_dirs, &opts)?;
     let out_engine = NexusEngine::from_direct_file(out_file, None)?;
@@ -255,12 +289,12 @@ pub fn probe_and_record_composed_merge(
         evaluate_engine_sanity(&out_engine, held_out_seqs, stop_prompt, max_stop_tokens)?;
 
     let mut source_metrics = Vec::with_capacity(source_dirs.len());
-    let mut records = sanity_to_evidence("output", &output_metrics)?;
+    let mut records = sanity_to_evidence("output", &output_metrics, distillation_id)?;
     for (idx, src) in source_dirs.iter().enumerate() {
         let src_file = open_nxdb_model(src, &opts)?;
         let src_engine = NexusEngine::from_direct_file(src_file, None)?;
         let m = evaluate_engine_sanity(&src_engine, held_out_seqs, stop_prompt, max_stop_tokens)?;
-        records.extend(sanity_to_evidence(&format!("source:{idx}"), &m)?);
+        records.extend(sanity_to_evidence(&format!("source:{idx}"), &m, distillation_id)?);
         source_metrics.push(m);
     }
 
@@ -356,8 +390,15 @@ mod tests {
             repeated_loop: true,
             stop_generated_tokens: 8,
         };
-        let mut recs = sanity_to_evidence("output", &degraded).unwrap();
-        recs.extend(sanity_to_evidence("source:0", &rep.sources[0]).unwrap());
+        // NXDB-78: the id the caller gave is written into every record, so the lineage of a model built after a
+        // distillation names that signed record.
+        let mut recs = sanity_to_evidence("output", &degraded, Some("dst-20261226-01")).unwrap();
+        recs.extend(sanity_to_evidence("source:0", &rep.sources[0], Some("dst-20261226-01")).unwrap());
+        assert!(recs.iter().all(|r| r.distillation_id.as_deref() == Some("dst-20261226-01")));
+        assert!(sanity_to_evidence("output", &degraded, None)
+            .unwrap()
+            .iter()
+            .all(|r| r.distillation_id.is_none()));
         attach_evidence(&composed, &recs).unwrap();
         let cmp = read_lineage(&composed).unwrap().evaluate_evidence();
         assert!(cmp.regressed_below_best_source);

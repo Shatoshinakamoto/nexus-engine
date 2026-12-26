@@ -568,6 +568,11 @@ enum Commands {
         /// How many tokens the stop check may generate before the model counts as not stopping.
         #[arg(long, default_value_t = 64)]
         max_stop_tokens: usize,
+        /// NXDB-78: the content id of the distillation record (`nexus-distil`) whose training made this model, when
+        /// there was one. It is written into every evidence record, so an auditor can walk from the model to the
+        /// signed record of the data and the gate. One word, at most 128 characters.
+        #[arg(long)]
+        distillation_id: Option<String>,
     },
 
     /// Detect the licence of a model file, a model folder, a `.nxm` composite
@@ -4104,6 +4109,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             sources,
             held_out,
             max_stop_tokens,
+            distillation_id,
         } => {
             use nexus_runtime::RuntimeError;
             // SECURITY: the held-out file is operator input; it is read under a size cap and parsed strictly, so a
@@ -4135,13 +4141,28 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             if sources.is_empty() {
                 return Err(RuntimeError::Format("give at least one --source".into()));
             }
+            // SECURITY: the id goes into a signed-at-rest evidence file that other programs read, so it is
+            // allow-listed here as the lineage reader allow-lists it: one word, no spaces, at most 128 characters
+            // (CWE-20, CWE-117).
+            if let Some(d) = distillation_id.as_deref() {
+                let word = !d.is_empty()
+                    && d.len() <= 128
+                    && d.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b":._-".contains(&b));
+                if !word {
+                    return Err(RuntimeError::Format(
+                        "--distillation-id must be 1..=128 of [A-Za-z0-9:._-]".into(),
+                    ));
+                }
+            }
             let src: Vec<&std::path::Path> = sources.iter().map(PathBuf::as_path).collect();
-            let report = nexus_runtime::merge_probe::probe_and_record_composed_merge(
+            let report = nexus_runtime::merge_probe::probe_and_record_composed_merge_from(
                 &composed,
                 &src,
                 &input.held_out,
                 &input.stop_prompt,
                 max_stop_tokens,
+                distillation_id.as_deref(),
             )?;
             println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
             if !report.passed {

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9ded787d6309744dbc341c1b7bb1dfe48e68ad661dbf665bfe3db941e278556d",
+   "size": 2354
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "cd28f3ae64bee8c836b52d032e800dcaf2a78190e0691b5ea9c97e5d3cd69205",
+   "size": 204
+  },
+  "logs/eng-test.log": {
+   "sha256": "56b646f816b68fb4dbea816031d782e3676440741d8fef7090fb1397eef904e7",
+   "size": 15983
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "ba5dabd345a5784bd5ac3b78791e6b1996ab00fd3128a4e4163d74c2b8cc1eef",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c51d0ef8498eef09f769f8a55a5d8fa5fae39495f86403301b45bcb3f96cf991",
+  "run_id": "2026-12-26_153047Z_embodb-packs_fcc3447"
+ },
+ "run": {
+  "area": "runtime-nxdb78",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ced3e6297d30369edd5be8497cfb5aadf9dc9eb6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:04:51Z",
+  "dirty": true,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_170451Z_runtime-nxdb78_ced3e62",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude Opus 5 (thread: build NXDB and embodied AI databases)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-78: merge-probe writes the distillation record id into the lineage evidence",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
