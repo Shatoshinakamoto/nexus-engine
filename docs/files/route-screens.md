@@ -10,7 +10,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 
 | Reached | Routes |
 |---|---|
-| On a screen | 233 |
+| On a screen | 237 |
 | A screen uses another route for the same thing | 66 |
 | For other programs | 110 |
 | For developers | 112 |
@@ -40,7 +40,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /nexus/state/summary` | proxy | Home, Memory |
 | `GET /nexus/tools` | proxy | Tools, Workflows |
 | `GET /nexus/tools/route` | proxy | a page shows the same facts through another route |
-| `GET /v1/models` | proxy | Api, Chat, Help, Home, Models, Router, RuntimeRetrieval, Settings, Setup, Swarm |
+| `GET /v1/models` | proxy | Api, Chat, Help, Home, ModelWorkshop, Models, Router, RuntimeRetrieval, Settings, Setup, Swarm |
 | `GET /v1/nexus/artifacts/:id/exists` | proxy | a page shows the same facts through another route |
 | `GET /v1/nexus/artifacts/:id/slice` | proxy | a page shows the same facts through another route |
 | `GET /v1/nexus/engines` | proxy | Settings |
@@ -135,7 +135,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /nexus/p2p/swarm` | runtime | a page shows the same facts through another route |
 | `GET /system` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /v1/assistants/:id` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
-| `GET /v1/models` | runtime | Api, Chat, Help, Home, Models, Router, RuntimeRetrieval, Settings, Setup, Swarm |
+| `GET /v1/models` | runtime | Api, Chat, Help, Home, ModelWorkshop, Models, Router, RuntimeRetrieval, Settings, Setup, Swarm |
 | `GET /v1/nexus/adapters` | runtime | ModelWorkshop |
 | `GET /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `GET /v1/nexus/adapters/generations` | runtime | ModelWorkshop, Swarm |
@@ -288,6 +288,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/telemetry/stream` | runtime | a live stream; the pages read the same facts page by page |
 | `GET /v1/nexus/tools/review` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/tools/review/licence/:tool_id` | runtime | a check of a proof, a record or a release, for tests and audits |
+| `GET /v1/nexus/training/lessons` | runtime | ModelWorkshop |
+| `GET /v1/nexus/training/orders` | runtime | Develop, Runtime, Settings, Setup, Tools, Workflows |
 | `GET /v1/nexus/training/passive` | runtime | ModelWorkshop |
 | `GET /v1/nexus/training/runs` | runtime | ModelWorkshop |
 | `GET /v1/nexus/uacl/policy` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
@@ -629,6 +631,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/telemetry/firing/capture` | runtime | RuntimeFiring |
 | `POST /v1/nexus/tokens/count` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/nexus/tools/review` | runtime | a check of a proof, a record or a release, for tests and audits |
+| `POST /v1/nexus/training/lessons` | runtime | ModelWorkshop |
+| `POST /v1/nexus/training/orders` | runtime | Develop, Runtime, Settings, Setup, Tools, Workflows |
 | `POST /v1/nexus/training/passive` | runtime | ModelWorkshop |
 | `POST /v1/nexus/tune-for-device` | runtime | Runtime |
 | `POST /v1/nexus/tuner/profile` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |

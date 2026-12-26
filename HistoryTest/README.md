@@ -168,20 +168,38 @@ runs.
 | 2026-12-26 18:53:51 | e2e | `0f35106` | pass | [End-to-end tiers 3 and 4, root npm tests](runs/2026-12-26_185351Z_e2e_0f35106/RUN.md) |
 | 2026-12-26 18:52:56 | e2e | `0f35106` | pass | [End-to-end tiers 1 and 2](runs/2026-12-26_185256Z_e2e_0f35106/RUN.md) |
 | 2026-12-26 18:37:15 | runtime | `0f35106` | pass | [Runtime and proxy after merging main](runs/2026-12-26_183715Z_runtime_0f35106/RUN.md) |
+| 2026-12-26 18:36:10 | scan | `c10647e` | pass | [Secret scan of the engine batch, public test key ignored](runs/2026-12-26_183610Z_scan_c10647e/RUN.md) |
+| 2026-12-26 18:35:09 | scan | `c10647e` | fail | [Secret scan of the engine batch](runs/2026-12-26_183509Z_scan_c10647e/RUN.md) |
 | 2026-12-26 18:35:04 | claude-rust | `0f35106` | pass | [NEXUS Desktop CI job](runs/2026-12-26_183504Z_claude-rust_0f35106/RUN.md) |
 | 2026-12-26 18:33:21 | claude-ui | `0f35106` | pass | [Keyboard walk](runs/2026-12-26_183321Z_claude-ui_0f35106/RUN.md) |
 | 2026-12-26 18:32:17 | claude-ui | `0f35106` | pass | [Browser test, four parts](runs/2026-12-26_183217Z_claude-ui_0f35106/RUN.md) |
 | 2026-12-26 18:31:44 | claude-ui | `0f35106` | pass | [Interface tests](runs/2026-12-26_183144Z_claude-ui_0f35106/RUN.md) |
+| 2026-12-26 18:29:39 | lint | `64beeaf` | pass | [Format and clippy for the whole workspace](runs/2026-12-26_182939Z_lint_64beeaf/RUN.md) |
+| 2026-12-26 18:27:52 | e2e | `64beeaf` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_182752Z_e2e_64beeaf/RUN.md) |
+| 2026-12-26 18:23:24 | desktop | `64beeaf` | pass | [NEXUS Desktop: where to train a LoRA adapter (LTS-8)](runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md) |
+| 2026-12-26 18:13:28 | lora-service | `64beeaf` | pass | [nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand](runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) |
+| 2026-12-26 18:08:08 | distil | `64beeaf` | pass | [Distillation and LoRA records with the gateway's demand](runs/2026-12-26_180808Z_distil_64beeaf/RUN.md) |
 | 2026-12-26 18:01:52 | runtime | `a6430bb` | pass | [runtime_integration again with enough free disk](runs/2026-12-26_180152Z_runtime_a6430bb/RUN.md) |
 | 2026-12-26 17:59:14 | runtime | `a6430bb` | pass | [The two runtime test files that stopped for lack of disk, again](runs/2026-12-26_175914Z_runtime_a6430bb/RUN.md) |
 | 2026-12-26 17:57:47 | e2e | `a6430bb` | pass | [End-to-end tiers 1 and 2](runs/2026-12-26_175747Z_e2e_a6430bb/RUN.md) |
 | 2026-12-26 17:56:58 | claude-rust | `a6430bb` | pass | [NEXUS Desktop CI job](runs/2026-12-26_175658Z_claude-rust_a6430bb/RUN.md) |
 | 2026-12-26 17:55:40 | claude-ui | `a6430bb` | pass | [Browser test, four parts](runs/2026-12-26_175540Z_claude-ui_a6430bb/RUN.md) |
 | 2026-12-26 17:55:00 | claude-ui | `a6430bb` | pass | [Interface unit tests](runs/2026-12-26_175500Z_claude-ui_a6430bb/RUN.md) |
+| 2026-12-26 17:43:33 | lora-service | `d615c74` | invalid | [INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a](runs/2026-12-26_174333Z_lora-service_d615c74/RUN.md) |
+| 2026-12-26 17:43:18 | distil | `d615c74` | pass | [Distillation and LoRA records: one release for the command and the desktop](runs/2026-12-26_174318Z_distil_d615c74/RUN.md) |
 | 2026-12-26 17:37:15 | runtime | `b398c9f` | fail | [Runtime and proxy after merging main](runs/2026-12-26_173715Z_runtime_b398c9f/RUN.md) |
 | 2026-12-26 17:35:11 | claude-rust | `b398c9f` | pass | [NEXUS Desktop CI job](runs/2026-12-26_173511Z_claude-rust_b398c9f/RUN.md) |
 | 2026-12-26 17:34:06 | claude-ui | `b398c9f` | pass | [NEXUS Desktop in the browser: projects, photos, memory](runs/2026-12-26_173406Z_claude-ui_b398c9f/RUN.md) |
 | 2026-12-26 17:33:34 | claude-ui | `b398c9f` | pass | [Interface: unit tests](runs/2026-12-26_173334Z_claude-ui_b398c9f/RUN.md) |
+| 2026-12-26 17:22:44 | lora-service | `e98924c` | pass | [nexus-runtime: lessons inside the server, second provider, compared adapters](runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) |
+| 2026-12-26 17:18:42 | lint | `e98924c` | pass | [Format and clippy for the whole workspace](runs/2026-12-26_171842Z_lint_e98924c/RUN.md) |
+| 2026-12-26 17:16:15 | desktop | `e98924c` | pass | [NEXUS Desktop: card Lessons between your models](runs/2026-12-26_171615Z_desktop_e98924c/RUN.md) |
+| 2026-12-26 17:14:09 | lora-service | `e98924c` | invalid | [INVALID (The system stopped the compiler (signal 9, out of memory: two compilers of about 5 GB each beside a running benchmark). No test ran. Repeated with one compiler at a time: 2026-12-26_172244Z_l](runs/2026-12-26_171409Z_lora-service_e98924c/RUN.md) |
+| 2026-12-26 17:13:45 | e2e | `e98924c` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_171345Z_e2e_e98924c/RUN.md) |
+| 2026-12-26 17:13:43 | distil | `e98924c` | pass | [Distillation and LoRA records: repeat, effect, share](runs/2026-12-26_171343Z_distil_e98924c/RUN.md) |
+| 2026-12-26 17:06:54 | e2e | `2421b5a` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_170654Z_e2e_2421b5a/RUN.md) |
+| 2026-12-26 17:01:59 | distil | `2421b5a` | pass | [Distillation and LoRA records: repeat, effect, share](runs/2026-12-26_170159Z_distil_2421b5a/RUN.md) |
+| 2026-12-26 17:01:59 | desktop | `2421b5a` | pass | [NEXUS Desktop: card Lessons between your models](runs/2026-12-26_170159Z_desktop_2421b5a/RUN.md) |
 | 2026-12-26 17:00:50 | claude-desktop | `1b55740` | pass | [Desktop core, page, packaging and browser checks of the large safety-claims branch](runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md) |
 | 2026-12-26 17:00:49 | engine | `1b55740` | pass | [Engine, proxy and repository checks of the large safety-claims branch](runs/2026-12-26_170049Z_engine_1b55740/RUN.md) |
 | 2026-12-26 16:48:25 | e2e | `fdc75c2` | pass | [End-to-end tiers 1 and 2 after merging main](runs/2026-12-26_164825Z_e2e_fdc75c2/RUN.md) |
@@ -189,6 +207,7 @@ runs.
 | 2026-12-26 16:44:34 | claude-rust | `938731b` | pass | [Desktop CI job](runs/2026-12-26_164434Z_claude-rust_938731b/RUN.md) |
 | 2026-12-26 16:43:38 | claude-ui | `938731b` | pass | [Interface: browser test, all four parts](runs/2026-12-26_164338Z_claude-ui_938731b/RUN.md) |
 | 2026-12-26 16:43:12 | claude-ui | `938731b` | pass | [Interface: unit tests](runs/2026-12-26_164312Z_claude-ui_938731b/RUN.md) |
+| 2026-12-26 16:42:20 | distil-effect | `64beeaf` | pass | [Public benchmarks without and with the adapter of the kept pilot lesson: worse at maths](runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md) |
 | 2026-12-26 16:40:41 | site | `1b4a4da` | pass | [Whole engine site at desktop and phone size, final content of the large site pull request](runs/2026-12-26_164041Z_site_1b4a4da/RUN.md) |
 | 2026-12-26 16:39:21 | e2e | `1b4a4da` | pass | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_163921Z_e2e_1b4a4da/RUN.md) |
 | 2026-12-26 16:27:23 | claude-rust | `070f007` | pass | [NEXUS Desktop checks of ci.yml, merged with the IDE chooser](runs/2026-12-26_162723Z_claude-rust_070f007/RUN.md) |

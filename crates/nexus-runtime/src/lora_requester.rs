@@ -221,7 +221,7 @@ pub fn accept(
 }
 
 /// The held-out rows, none of which may be in the data that was sent.
-fn unseen(sent: &str, heldout: &Path) -> Result<Vec<Row>, String> {
+pub(crate) fn unseen(sent: &str, heldout: &Path) -> Result<Vec<Row>, String> {
     let held = read_rows(heldout, MAX_HELDOUT, true)?;
     let mut prompts = Items::default();
     for r in parse_rows(sent, MAX_DATA_ROWS, true)? {

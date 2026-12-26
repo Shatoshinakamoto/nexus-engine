@@ -173,6 +173,36 @@ pub fn decide(teacher: Side<'_>, student: Side<'_>, operator_ok: bool) -> Decisi
     }
 }
 
+/// What the licence of a base model asks of a LoRA adapter that was trained on it without a teacher, when its owner
+/// publishes the adapter under that same licence.
+///
+/// # Security
+/// An unknown licence is a no (CWE-636), and so is one that forbids offering the model to others.
+pub fn own_adapter(base: &str) -> Decision {
+    let side = Side::weights(base);
+    let mut d = decide(side, side, true);
+    // SECURITY: looked up on its own, because `decide` names only the first limit and "non-commercial" would hide this
+    // one (CWE-636).
+    let no_host = flags(base).is_some_and(|f| f.contains("no-host"));
+    match d.reason {
+        "teacher_licence_unknown" => d.reason = "base_licence_unknown",
+        _ if no_host => {
+            d.scope = Scope::LocalOnly;
+            d.reason = "no_host";
+        }
+        // These two limits guard one model's terms against another's. Here both are the same licence, which the
+        // adapter keeps; the duties still say so.
+        "non_commercial" | "teacher_same_licence" => {
+            d.scope = Scope::Shareable;
+            d.reason = "ok";
+        }
+        _ => {}
+    }
+    // There is no teacher; the base's own restrictions are in `CarryUseRestrictions`.
+    d.duties.retain(|x| *x != Duty::PassTeacherTermsOn);
+    d
+}
+
 /// Whether a student with these duties may be published under `name`.
 pub fn name_ok(duties: &[Duty], name: &str) -> bool {
     !duties.contains(&Duty::NameStartsWithLlama) || name.starts_with("Llama")
