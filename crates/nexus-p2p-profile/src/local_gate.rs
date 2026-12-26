@@ -58,7 +58,9 @@ impl LocalGateRefusal {
 
     fn message(self) -> &'static str {
         match self {
-            Self::ForeignHost => "request with a non-local Host refused",
+            Self::ForeignHost => {
+                "request with a non-local Host refused; if the name is yours, add it to NEXUS_ALLOWED_HOSTS"
+            }
             Self::ForeignOrigin => "cross-origin request refused",
         }
     }
@@ -105,9 +107,20 @@ fn is_local_name(name: &str, extra: &[String]) -> bool {
         || extra.contains(&name)
 }
 
+/// The names under which Docker and Podman containers of this computer reach it. A model program in a container (a chat
+/// page such as Open WebUI) sends one of them as `Host`.
+/// SECURITY: `.internal` is reserved for private networks, so no site of the internet can have such a name; the two are
+/// compared as a whole, and they are no allowed `Origin` (CWE-350).
+const CONTAINER_HOST_NAMES: [&str; 2] = ["host.docker.internal", "host.containers.internal"];
+
 /// Checks whether a `Host` header value names this computer, with or without a port.
 pub fn is_local_host(host: &str, extra: &[String]) -> bool {
-    host_name(host.trim()).is_some_and(|n| is_local_name(n, extra))
+    host_name(host.trim()).is_some_and(|n| {
+        is_local_name(n, extra)
+            || CONTAINER_HOST_NAMES
+                .iter()
+                .any(|c| n.eq_ignore_ascii_case(c))
+    })
 }
 
 /// Checks whether an `Origin` header value is a page of this computer: `http(s)://` with a local name, or the
@@ -325,6 +338,8 @@ mod tests {
             "[::1]",
             "[::1]:11436",
             "tauri.localhost",
+            "host.docker.internal:11435",
+            "host.containers.internal",
         ] {
             assert!(is_local_host(ok, &[]), "{ok}");
         }

@@ -1,3 +1,14 @@
+## 2026-12-26 — Local services refuse requests of web pages on every route, and the management token covers every change
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-350, CWE-346, CWE-352, CWE-1385, CWE-306, CWE-444; NIST SP 800-53 AC-3, SC-7, AU-2
+- **Severity:** own estimate, not an official score: CVSS 3.1 7.1 (AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:L). It needs a page that the person has open while a service runs. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** builds before this change of `nexus-proxy`, `nexus-runtime` and `nexus-router9` (`crates/nexus-proxy/src/server.rs`, `crates/nexus-runtime/src/server.rs`, `crates/nexus-router9/src/{server.rs,bin/nexus-router9.rs}`); `claude-rust/core/src/bridge.rs` for the saved token.
+- **What changed:** the checks were made route by route, and routes were missed. Now one shared file, `crates/nexus-p2p-profile/src/local_gate.rs`, checks `Host` and `Origin` in a layer around all routes of the three programs. With `NEXUS_MANAGEMENT_TOKEN` set, the proxy asks for it on every route and the runtime on every write, except for short lists of open routes. `nexus-router9` does not listen on a network address without the token, because its settings had no other check.
+- **Why it is secure now:** deny by default (NIST AC-3): a route is covered because it exists. A browser sets `Host` and `Origin` itself, so a page cannot choose them. Names are compared as a whole, and an unreadable setting opens nothing (CWE-942). Refusals are logged without text of the caller, at most one line a minute (CWE-117, CWE-779).
+- **Residual risk:** without a token every program of this computer may call, as before. A plain `GET` with a foreign `Origin` is still answered; the browser keeps the answer from the page. A name in `NEXUS_ALLOWED_HOSTS` is trusted like `localhost`. This entry describes controls and is no claim of compliance.
+- **Dependencies:** none added; `nexus-router9` now uses the workspace crate `nexus-p2p-profile`.
+- **Verification:** three tests call every route in the source of each program with a foreign `Host`, a foreign `Origin` and without the token. The proxy test failed before the change. RUNLINK
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)
