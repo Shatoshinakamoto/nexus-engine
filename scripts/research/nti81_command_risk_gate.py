@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-81 measured gate: do NEXUS's command checks catch destructive commands without bothering everyday ones?
+"""Measured gate: do NEXUS's command checks catch destructive commands without bothering everyday ones?
 
 Purpose (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md, row NTI-81; feature page docs/features/command-risk.md):
 replays two labelled command sets through the real Rust checks (claude-rust-core `command_risk`,
@@ -420,8 +420,8 @@ def run_gate(args, rows, gstack_expected, fixture_sha, history, history_files, r
     os.remove(cases_path)
     print(json.dumps({k: v for k, v in summary.items() if k != "gstack"}, indent=1))
     print("gate:", "PASS" if summary["gate"]["pass"] else "FAIL")
-    print("gate NTI-85:", "PASS" if summary["gate_nti85"]["pass"] else "FAIL")
-    print("gate NTI-95:", "PASS" if summary["gate_nti95"]["pass"] else "FAIL")
+    print("gate, folder known:", "PASS" if summary["gate_nti85"]["pass"] else "FAIL")
+    print("gate, clean-tree check:", "PASS" if summary["gate_nti95"]["pass"] else "FAIL")
     # Exit status follows the NTI-81 rule (unchanged); the NTI-85 verdict is in summary.json and printed above.
     return 0 if summary["gate"]["pass"] else 1
 

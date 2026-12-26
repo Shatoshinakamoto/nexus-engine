@@ -49,6 +49,9 @@ These are the gate levels. Except for `tau`, the number is the share that is **k
 | `profile` | Like `sffn`, with an own level for each layer, taken from a measured profile |
 | `keep=0.9`, `tau=0.1`, `ekeep=0.5`, `lpred=0.75` | Research levels. `keep` skips whole blocks of 32 and hurts quality badly. `tau` (0 to 4) skips blocks far below the average, which are few. `ekeep` only measures quality and saves no time. `lpred` guesses the weak neurons and guessed badly |
 
+The documents also name `tpred`, a level with trained predictors. No model has them. On the main branch since 26 December 2026
+`tpred` is refused with that reason, before that it was accepted and did nothing.
+
 ## How it works, step by step
 
 1. For each word, the runtime compares the inputs of the multiplication by size and keeps the largest share.
@@ -143,8 +146,9 @@ nexus-runtime nxn inspect --model model.nexus
 - It is not made for long prompts. With the gate or expert mass on, the feed-forward part of a prompt is calculated one
   word piece at a time, without the grouping that normally speeds this up.
 - It is not a copy of a brain. The name describes the idea of quiet neurons and nothing more.
-- It does not make a model smaller. The second copy of the weights needs **more** memory, and it stays until the model
-  is unloaded, also after you switch the gate off.
+- It does not make a model smaller. The second copy of the weights needs **more** memory. On the main branch since
+  26 December 2026 it is given back when you switch the gate off, and built again when you switch it on, which makes the
+  first words slower. In the public download it stays until the model is unloaded.
 - The perplexity texts were short, from about 200 to 1,024 word pieces. Test with your own questions.
 - No archived run covers `sffn`, `sdown` or `pred` for an ordinary model on Windows.
 :::

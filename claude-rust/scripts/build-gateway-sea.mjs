@@ -60,12 +60,15 @@ export function buildGatewaySea(folder) {
   const script = join(folder, "gateway.js");
   // SECURITY: the input must be a regular file, not a link (CWE-59).
   if (!existsSync(script) || !lstatSync(script).isFile()) fail(`${script} is missing or not a regular file`);
-  // SECURITY: an official Node.js release of a version that can run the gateway (node:sqlite needs 22.13).
+  // SECURITY: an official Node.js release of a version that can run the gateway (node:sqlite works without a flag from 22.13,
+  // 23.4 and 24.0 on; the same rule as `node_runs_gateway` in claude-rust/core/src/supervisor.rs).
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (process.release.name !== "node" || !String(process.release.sourceUrl ?? "").startsWith("https://nodejs.org/")) {
     fail("run this with an official Node.js release from nodejs.org; its binary becomes the gateway's runtime");
   }
-  if (major < 22 || (major === 22 && minor < 13)) fail(`Node.js ${process.versions.node} is too old; 22.13 or newer is needed`);
+  if (major < 22 || (major === 22 && minor < 13) || (major === 23 && minor < 4)) {
+    fail(`Node.js ${process.versions.node} cannot run the gateway; 22.13 or newer in the 22 line, or 23.4 or newer, is needed`);
+  }
 
   const name = process.platform === "win32" ? "nexus-gateway.exe" : "nexus-gateway";
   const out = join(folder, name);

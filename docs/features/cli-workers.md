@@ -94,7 +94,7 @@ the checks run without a sandbox (the dialog and the card warn); Claude Code is 
 
 1. Install the tool you want (for example `npm install -g @qwen-code/qwen-code`) so its program is on PATH.
 2. Start the NEXUS runtime on Home. For `/v1/messages` and `/v1/responses` enable the dialects
-   (`POST /v1/nexus/dialects`), and set `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1` for tools that ask for more than 4,096
+   (`POST /v1/nexus/dialects`, with the management token when the runtime has one), and set `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1` for tools that ask for more than 4,096
    reply tokens (see [nexus-runtime](nexus-runtime.md), NTI-100).
 3. Develop › Plan · Todos · Goals · Roadmap › **Hand to a CLI worker**: pick the folder, the item, the tool, the local
    model, the budget and the time limit, then **Run worker** and answer the dialog.

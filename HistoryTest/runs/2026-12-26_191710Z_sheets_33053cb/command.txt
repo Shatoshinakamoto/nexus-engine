@@ -1,0 +1,1 @@
+cargo fmt/clippy; cargo test per package; npm test; cli_golden.py --only nexus

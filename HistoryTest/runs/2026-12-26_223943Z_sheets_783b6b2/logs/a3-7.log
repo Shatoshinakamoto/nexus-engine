@@ -1,0 +1,297 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 43.05s
+     Running tests/qwen2_audio_real.rs (target/debug/build/nexus-runtime/386d76f7a61b004a/out/qwen2_audio_real-386d76f7a61b004a)
+
+running 1 test
+test qwen2_audio_matches_reference_and_listens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/qwen35_native.rs (target/debug/build/nexus-runtime/207ca43286c83598/out/qwen35_native-207ca43286c83598)
+
+running 3 tests
+test logits_match_the_reference ... ok
+test qwen35_answers_natively ... ok
+test recurrent_state_resets_and_matches_a_fresh_state ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/qwen35_synthetic.rs (target/debug/build/nexus-runtime/39e7c62596aea58c/out/qwen35_synthetic-39e7c62596aea58c)
+
+running 4 tests
+test the_recurrent_state_carries_context ... ok
+test compiled_and_direct_loads_agree ... ok
+test layers_convert_and_the_nextn_block_is_left_out ... ok
+test fused_and_separate_layouts_give_identical_logits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/qwen35_token_trace.rs (target/debug/build/nexus-runtime/91bf34c024ee78c9/out/qwen35_token_trace-91bf34c024ee78c9)
+
+running 1 test
+test qwen35_greedy_chat_trace ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_merge_quant.rs (target/debug/build/nexus-runtime/85f757243d01d87c/out/real_merge_quant-85f757243d01d87c)
+
+running 7 tests
+test rr_w3_010_q8_0_meets_registry_threshold ... ok
+test rr_w3_013_ternary_hybrid_verdict_matches_measurement ... ok
+test rr_w3_012_f16_near_lossless ... ok
+test rr_w3_011_q4_0_meets_registry_threshold ... ok
+test rr_w3_020_quantization_is_bitwise_reproducible ... ok
+test rr_w3_030_lora_merge_equals_runtime_adapter ... ok
+test rr_w3_040_corrupted_output_fails_gate ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/request_gate.rs (target/debug/build/nexus-runtime/d6b8821239e8846d/out/request_gate-d6b8821239e8846d)
+
+running 1 test
+test no_route_answers_a_web_page_or_a_write_without_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.41s
+
+     Running tests/rerank_real.rs (target/debug/build/nexus-runtime/afaaab3aecc15ec8/out/rerank_real-afaaab3aecc15ec8)
+
+running 1 test
+test cross_encoder_reranks_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/residency_budget.rs (target/debug/build/nexus-runtime/9ddfe747cfd7b185/out/residency_budget-9ddfe747cfd7b185)
+
+running 3 tests
+test models_that_fit_stay_loaded_and_alternate_without_reload ... ok
+test a_model_in_use_or_pinned_is_never_unloaded ... ok
+test over_budget_unloads_least_recently_used_idle_model ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/rtm2_fit_facts_formats.rs (target/debug/build/nexus-runtime/9e410b2b674a7149/out/rtm2_fit_facts_formats-9e410b2b674a7149)
+
+running 3 tests
+test unreadable_files_are_refused_with_the_base_name_only ... ok
+test nexus_file_facts_equal_its_manifest_and_the_gguf_source ... ok
+test safetensors_resident_bytes_equal_the_direct_loader ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rtm4_nxm_model_card.rs (target/debug/build/nexus-runtime/d7e4baff383964d9/out/rtm4_nxm_model_card-d7e4baff383964d9)
+
+running 3 tests
+test embedded_card_round_trips_and_feeds_fit_facts ... ok
+test compile_refuses_non_cards_and_plain_nxm_has_no_card ... ok
+test signed_card_verifies_and_an_edited_one_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/rtm6_width_costs.rs (target/debug/build/nexus-runtime/50b5837c2c5b7e1f/out/rtm6_width_costs-50b5837c2c5b7e1f)
+
+running 1 test
+test sessions_share_measured_width_costs_and_output_is_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/sandbox_refusals.rs (target/debug/build/nexus-runtime/e154d099b7232576/out/sandbox_refusals-e154d099b7232576)
+
+running 9 tests
+test probe_child ... ok
+test a_program_with_the_parser_profile_is_confined_from_its_start ... ok
+test the_converter_child_changes_nothing ... ok
+test the_gpu_helper_has_no_way_to_the_network ... ok
+test the_imprisoned_parser_reaches_nothing ... ok
+test the_read_only_helper_changes_nothing ... ok
+test the_store_writer_keeps_its_refusals ... ok
+test the_imprisoned_parser_can_still_work ... ok
+test without_a_sandbox_the_attempts_work ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/saved_speculation.rs (target/debug/build/nexus-runtime/f63c53326d61d04a/out/saved_speculation-f63c53326d61d04a)
+
+running 1 test
+test the_saved_setting_drafts_unless_the_environment_decides ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/saved_threads.rs (target/debug/build/nexus-runtime/d96c3dfcbbe737a3/out/saved_threads-d96c3dfcbbe737a3)
+
+running 1 test
+test a_saved_thread_count_is_used_when_the_start_gives_none ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sd_multistep_real.rs (target/debug/build/nexus-runtime/384b1f26d301fd5b/out/sd_multistep_real-384b1f26d301fd5b)
+
+running 2 tests
+test skip_hook_reuses_the_previous_prediction ... ok
+test sd21_base_multistep_real ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/share_community_lab.rs (target/debug/build/nexus-runtime/3081c46533d1b0d7/out/share_community_lab-3081c46533d1b0d7)
+
+running 3 tests
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/share_hub_lab.rs (target/debug/build/nexus-runtime/44b729e37cc29ba6/out/share_hub_lab-44b729e37cc29ba6)
+
+running 4 tests
+test settings_keep_the_key_private_and_tied_to_its_address ... ok
+test publish_lists_and_uploads ... ok
+test fetch_installs_only_what_was_signed ... ok
+test sync_pages_verifies_and_obeys_revocations ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/share_ipfs_lab.rs (target/debug/build/nexus-runtime/1432ef9504d0828b/out/share_ipfs_lab-1432ef9504d0828b)
+
+running 3 tests
+test live_routing_and_trustless_car ... ignored, live public IPFS (network); run with --ignored
+test pin_sends_token_to_pinning_service_and_car_to_kubo ... ok
+test fetch_refuses_tampered_car_then_installs_from_honest_gateway ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/share_use_http.rs (target/debug/build/nexus-runtime/5d053e08aff874ef/out/share_use_http-5d053e08aff874ef)
+
+running 5 tests
+test a_quorum_is_saved_in_the_list_and_a_skill_in_its_folder ... ok
+test an_adapter_changes_the_answers_like_a_merged_model_until_it_is_stopped ... ok
+test a_model_answers_under_its_community_name_and_takes_adapters ... ok
+test a_withdrawn_item_can_only_be_stopped_and_removed ... ok
+test what_does_not_fit_or_is_not_allowed_is_refused_and_changes_nothing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+
+     Running tests/sitelearn_http.rs (target/debug/build/nexus-runtime/586f5581dfb3aa31/out/sitelearn_http-586f5581dfb3aa31)
+
+running 1 test
+test site_learning_routes_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
+
+     Running tests/sitelearn_swarm_lab.rs (target/debug/build/nexus-runtime/712a32482d319fa6/out/sitelearn_swarm_lab-712a32482d319fa6)
+
+running 1 test
+test a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.38s
+
+     Running tests/storage_reports_route.rs (target/debug/build/nexus-runtime/cb035f6f7d4a6d05/out/storage_reports_route-cb035f6f7d4a6d05)
+
+running 1 test
+test storage_reports_are_management_guarded_and_drive_reading_is_opt_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/strict_offline_switch.rs (target/debug/build/nexus-runtime/2070c5fe6d6b0541/out/strict_offline_switch-2070c5fe6d6b0541)
+
+running 2 tests
+test the_strict_profile_locks_offline_mode_and_a_recorded_switch_does_not ... ok
+test strict_offline_acts_at_once_survives_a_restart_and_leaves_offline_mode_on ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/swa_reclaim.rs (target/debug/build/nexus-runtime/4303edf81ee2f2b9/out/swa_reclaim-4303edf81ee2f2b9)
+
+running 2 tests
+test deep_rewind_fails_closed ... ok
+test reclaim_keeps_every_bit_and_frees_pages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/swarm_profile_lab.rs (target/debug/build/nexus-runtime/210829990d0c8e9a/out/swarm_profile_lab-210829990d0c8e9a)
+
+running 3 tests
+test profiles_need_their_own_switch ... ok
+test an_update_only_peer_cannot_read_profiles ... ok
+test shared_profiles_are_used_only_when_signed_by_a_trusted_key_for_the_loaded_base ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/swarm_real_model.rs (target/debug/build/nexus-runtime/5050853cc05c9634/out/swarm_real_model-5050853cc05c9634)
+
+running 1 test
+test real_gguf_is_shared_directly_and_through_a_relay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/swarm_routes.rs (target/debug/build/nexus-runtime/d60aab1db6225c5e/out/swarm_routes-d60aab1db6225c5e)
+
+running 3 tests
+test swarm_cli_needs_accept_and_creates_identity_with_tight_permissions ... ok
+test swarm_routes_are_off_by_default_need_consent_and_token_and_kill ... ok
+test swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/swarm_shard_ring_lab.rs (target/debug/build/nexus-runtime/eb9035c08e407ef8/out/swarm_shard_ring_lab-eb9035c08e407ef8)
+
+running 4 tests
+test malformed_expert_calls_are_refused ... ok
+test expert_sharded_stages_match_one_node_and_ask_only_needed_peers ... ok
+test ring_scheduler_interleaves_sessions_and_keeps_their_tokens ... ok
+test several_trainers_of_one_slice_combine_robustly_per_target ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+
+     Running tests/swarm_stage_lab.rs (target/debug/build/nexus-runtime/18c2c9afe81e5366/out/swarm_stage_lab-18c2c9afe81e5366)
+
+running 16 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+test grant_fixes_the_stage_peer_and_refuses_outsiders ... ok
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+test real_gguf_gated_split_matches_one_gated_node ... ok
+test real_gguf_profile_gated_split_matches_one_profiled_node ... ok
+test real_gguf_split_across_two_nodes_matches_local ... ok
+test real_model_split_lora_training_matches_one_node ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+test several_sessions_share_a_stage_peer ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test profile_gated_split_matches_one_profiled_node ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+test split_lora_training_matches_one_node ... ok
+test a_slow_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+     Running tests/sweep_routes_http.rs (target/debug/build/nexus-runtime/35fc064b15f8bfdd/out/sweep_routes_http-35fc064b15f8bfdd)
+
+running 1 test
+test sweep_routes_cover_stream_sources_extras_and_model_defaults ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.73s
+

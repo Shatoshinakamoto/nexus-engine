@@ -30,7 +30,7 @@ export default {
   title: 'Reusing the start of a prompt',
   summary: 'A chat sends its whole history with every new question. The runtime keeps the finished work for the last prompts in pages of 16 tokens. When a new prompt starts with the same tokens, it takes those pages and reads only the rest.',
   status: 'on',
-  statusNote: 'On for the runtime server. Off with the p2p-ai profile and with NEXUS_BATCHING=1. NEXUS_PREFIX_CACHE sets the number of kept prompts, and NEXUS_PREFIX_CACHE=0 turns it off.',
+  statusNote: 'On for the runtime server. Off with the p2p-ai profile, with NEXUS_BATCHING=1 and with --ephemeral-zero-retention. NEXUS_PREFIX_CACHE sets the number of kept prompts, and NEXUS_PREFIX_CACHE=0 turns it off.',
   sources: [
     { path: 'crates/nexus-runtime/src/engine.rs', symbols: ['PrefixCache', 'lookup_aligned', 'insert_aligned', 'evict', 'KV_PAGE_TOKENS', 'PREFIX_CACHE_DEFAULT_ENTRIES', 'PREFIX_CACHE_DEFAULT_MIB', 'server_prefix_cache_default'] },
     { path: 'crates/nexus-runtime/src/server.rs', symbols: ['enable_prefix_cache', 'server_prefix_cache_default'] },

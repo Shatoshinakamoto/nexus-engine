@@ -188,6 +188,18 @@ function renderKvTable(tbody, pairs) {
 
 /* ---------------------------------------------------------------- 1-3. Five Runtime GET Probes */
 
+/**
+ * Request headers with the management token, when the reader typed one.
+ * SECURITY: the token is read into memory only for this one request, goes to the checked loopback address only, and is
+ * never stored, shown or put into a URL (CWE-312, CWE-598).
+ * @param {Record<string,string>} base headers that are sent in any case
+ * @returns {Record<string,string>}
+ */
+function withToken(base = {}) {
+  const tok = $('mgmtToken').value.trim();
+  return tok ? { ...base, Authorization: `Bearer ${tok}` } : base;
+}
+
 /** Queries /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings, and /v1/nexus/swarm/status. */
 async function inspectAllRuntimeEndpoints() {
   const connEl = $('connStatus');
@@ -205,7 +217,8 @@ async function inspectAllRuntimeEndpoints() {
   const [verRes, tagsRes, dlRes, retRes, swarmRes] = await Promise.allSettled([
     requestJson(`${base}/api/version`),
     requestJson(`${base}/api/tags`),
-    requestJson(`${base}/v1/nexus/direct-load`),
+    // This answer names folders of the computer, so a runtime with a management token asks for it (CWE-200).
+    requestJson(`${base}/v1/nexus/direct-load`, { headers: withToken() }),
     requestJson(`${base}/v1/nexus/retrieval/settings`),
     requestJson(`${base}/v1/nexus/swarm/status`),
   ]);
@@ -422,10 +435,7 @@ $('runTune').addEventListener('click', async () => {
     body.preferred_mode = modeRaw;
   }
 
-  const headers = { 'Content-Type': 'application/json' };
-  // SECURITY: token is read into memory only for the request header and never stored or printed (CWE-312).
-  const tok = $('mgmtToken').value.trim();
-  if (tok) headers.Authorization = `Bearer ${tok}`;
+  const headers = withToken({ 'Content-Type': 'application/json' });
 
   $('runTune').disabled = true;
   say(statusEl, `Posting roofline preflight (${modelSizeB}B @ ${targetTps} tok/s, ${ramGb} GB RAM budget)…`);

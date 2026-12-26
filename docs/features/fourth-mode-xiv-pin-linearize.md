@@ -86,16 +86,16 @@ a follow-up.
 ```bash
 # Pin cells 0-1 and 4 of a model file (DRAM), list, unpin.
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-  -d '{"pin_id":"law","file":"model.nxm","domain":"law","cells":[[0,1],[4,4]]}' http://127.0.0.1:11434/v1/nexus/slices/pin
+  -d '{"pin_id":"law","file":"model.nxm","domain":"law","cells":[[0,1],[4,4]]}' http://127.0.0.1:11436/v1/nexus/slices/pin
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"list"}' http://127.0.0.1:11434/v1/nexus/slices/pin
+  -d '{"action":"list"}' http://127.0.0.1:11436/v1/nexus/slices/pin
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"unpin","pin_id":"law"}' http://127.0.0.1:11434/v1/nexus/slices/pin
+  -d '{"action":"unpin","pin_id":"law"}' http://127.0.0.1:11436/v1/nexus/slices/pin
 
 # Linearise layers 0 and 1 of a HF folder in the models folder.
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
   -d '{"source":"my-llama","out":"my-llama-ssm.safetensors","layers":[0,1],"calib_seqs":16,"seq_len":48,"seed":7}' \
-  http://127.0.0.1:11434/v1/nexus/convert/linearize-ssm
+  http://127.0.0.1:11436/v1/nexus/convert/linearize-ssm
 ```
 
 Body fields of `linearize-ssm`: `source`, `out` (required), `layers` (default all, at most 64), `feature`
@@ -104,7 +104,7 @@ Body fields of `linearize-ssm`: `source`, `out` (required), `layers` (default al
 
 | Env var | Default | Effect |
 |---|---|---|
-| `NEXUS_PIN_MAX_BYTES` | 268435456 | Global cap on pinned bytes (4096 .. 17179869184; other values ignored). |
+| `NEXUS_PIN_MAX_BYTES` | 268435456 | Global cap on pinned bytes, or a size with its unit such as `512MiB` (4096 .. 17179869184; other values ignored). |
 
 ## 5. Dependencies
 

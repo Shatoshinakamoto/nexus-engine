@@ -10,6 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { DEMO_SHEET, mockSheetsCalc } from "./mockSheets";
 import { mockRosterGet } from "./mockRoster";
 import { createMediaRulesDemo } from "./mockMediaRules";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
@@ -151,6 +152,7 @@ const demoWorkspace = {
     ["README.md", "# Demo project\n\nA tiny project used by the NEXUS Desktop preview.\n"],
     ["src/main.py", "def greet(name):\n    # TODO: say more\n    return f\"Hello, {name}\"\n\nprint(greet(\"NEXUS\"))\n"],
     ["src/config.toml", "[app]\nname = \"demo\"\nport = 8080\n"],
+    ["bench/runs.nxs", DEMO_SHEET],
   ]),
 };
 /**
@@ -867,6 +869,20 @@ export function createMockBridge(): Bridge {
       case "networkTrainingGet":
         // Honest preview (mock audit rule): no runtime, so no swarm, no loop and no model takes part.
         return ok({ ok: true, loop_enabled: false, tick_seconds: 30, swarm_running: false, models: [] });
+      case "lessonsGet":
+        // Honest preview: no runtime, so lessons were never set up and nothing ran.
+        return ok({ ok: true, configured: false, level: "off", loop_enabled: false, running: null, recent: [] });
+      case "lessonsSet":
+        return { ok: false, error: "Lessons train real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
+      case "loraOrders":
+        // Honest preview: no runtime, so there is no folder, no key and no job.
+        return ok({ ok: true, available: false, orders: [] });
+      case "loraOrderKey":
+      case "loraOrderNew":
+      case "loraOrderRelease":
+      case "loraOrderCheck":
+      case "loraOrderForget":
+        return { ok: false, error: "LoRA jobs sign and send real files; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "generationsGet":
         return ok({ models: [] });
       case "catdbConfig":
@@ -1573,20 +1589,12 @@ export function createMockBridge(): Bridge {
         });
       }
       case "quorumsSave": {
-        const def = (b ?? {}) as { id?: string; name?: string; description?: string; voting_rule?: string; quorum_threshold?: number; tags?: string[]; seats?: unknown[] };
-        const id = String(def.id ?? `custom-${hex(3)}`);
+        const def = (b ?? {}) as { id?: string; members?: unknown[] };
+        // The runtime refuses a body without members, so the demo does too.
+        if (!Array.isArray(def.members)) return err("missing field `members`", "E_UPSTREAM", 422);
+        const id = String(def.id ?? "");
         const existingIdx = rt.quorums.quorums.findIndex((q) => q.id === id);
-        const entry = {
-          id,
-          name: def.name ?? id,
-          description: def.description ?? "Custom user quorum policy",
-          voting_rule: def.voting_rule ?? "weighted_consensus",
-          quorum_threshold: Number(def.quorum_threshold ?? 0.67),
-          is_builtin: false,
-          is_community: false,
-          tags: Array.isArray(def.tags) ? def.tags : ["custom"],
-          seats: Array.isArray(def.seats) && def.seats.length > 0 ? def.seats : [{ seat_id: "architect", role: "Architect", weight: 1, veto_power: false, min_confidence: 0.6 }],
-        };
+        const entry = { name: id, description: "", author: "Local Operator", version: "1.0.0", voting_rule: "weighted_consensus", pass_threshold: 0.67, min_concurrency_m: 2, tags: [], ...def, id, is_builtin: false, is_community: false };
         if (existingIdx >= 0) (rt.quorums.quorums as unknown[])[existingIdx] = entry;
         else (rt.quorums.quorums as unknown[]).push(entry);
         return ok({ ok: true, persisted: true, count: rt.quorums.quorums.length, quorum: entry });
@@ -2295,6 +2303,11 @@ export function createMockBridge(): Bridge {
       },
       async act(id, projectId, action, payload) {
         return delay(mockDocsAct(id, projectId, action, payload ?? {}));
+      },
+    },
+    sheets: {
+      async calc(text, edit) {
+        return delay(mockSheetsCalc(text, edit));
       },
     },
     quality: {

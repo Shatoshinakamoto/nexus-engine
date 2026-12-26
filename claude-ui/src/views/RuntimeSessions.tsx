@@ -3,8 +3,8 @@
  * Purpose: Runtime → Sessions tab (RCR-13, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md): live view of how the native
  *          runtime shares each loaded model between chats: one lane per request slot (busy or free), KV cache pages
  *          in use, fragmentation, injections and preemptions. Refreshes every two seconds.
- * Inputs: `ps` through the bridge (the proxy passes the native runtime's `/api/ps` through; in Ollama mode there are
- *         no serving counters and the tab says so).
+ * Inputs: `ps` through the bridge, which is the proxy's `/api/ps` (the models of the runtime and of Ollama). Only
+ *         models of the runtime carry serving counters (`nexus_serving`); without any the tab shows its empty state.
  * Security: read-only (no settings are changed here, so no sensitive action); the reply is parsed by lib/sessions.ts
  *           (type checks and clamps, CWE-20); text is rendered by React only (CWE-79).
  * Dependencies: React, the shared component kit, lib/sessions.ts.

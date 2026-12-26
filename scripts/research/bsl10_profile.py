@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bsl10_profile.py — BSL-10: build an expert profile from a MoE routing trace.
+"""bsl10_profile.py — build an expert profile from a MoE routing trace.
 
 Purpose
     `nexus-runtime` writes a routing trace when `NEXUS_EXPERT_TRACE=<new file>` is set (one line per routing step:

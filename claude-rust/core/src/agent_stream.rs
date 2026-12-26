@@ -186,7 +186,7 @@ impl<'a> StreamModel<'a> {
         })
         .map_err(|e| e.to_string())?;
         Ok(Self {
-            base: base.trim_end_matches('/').to_string(),
+            base: crate::work_loop::server_base(base).to_string(),
             model: model.to_string(),
             key,
             max_tokens: max_tokens.clamp(64, 8192),

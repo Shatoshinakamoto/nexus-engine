@@ -779,7 +779,7 @@ pub fn runtime_counter(endpoint: &str, model: &str, key: Option<String>) -> Resu
     {
         return Err("--tokenizer takes a model name: letters, digits, '.', '_' and '-', at most 128.".into());
     }
-    let route = format!("{}/v1/nexus/tokens/count", url.as_str().trim_end_matches('/'));
+    let route = format!("{}/v1/nexus/tokens/count", crate::work_loop::server_base(url.as_str()));
     // SECURITY: a server on this computer: no proxy and no redirects (CWE-200, CWE-601).
     let client = crate::local_http::client_for(&url, |b| {
         b.timeout(std::time::Duration::from_secs(600)).connect_timeout(std::time::Duration::from_secs(20))

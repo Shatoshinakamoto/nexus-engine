@@ -33,7 +33,8 @@ use crate::executor::{
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
 use crate::workflows::{
-    execute_workflow_pipeline_tuned, next_workflow_run_id, WorkflowRequest, WorkflowResponse,
+    execute_workflow_pipeline_tuned, next_workflow_run_id, step_node_status, WorkflowRequest,
+    WorkflowResponse,
 };
 
 /// Checks an operator token without accepting caller-supplied tenant identity as authentication.
@@ -112,28 +113,61 @@ pub struct WorkflowScope<'a> {
     pub policy_snapshot_id: Option<&'a str>,
 }
 
-fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<StatusCode> {
+/// Why a workflow-v1 route turned a caller away. Each reason has its own text, so that a caller whose token lacks a
+/// tenant is not sent looking for a web page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refusal {
+    /// No token, or none that is known and in force.
+    Token,
+    /// The request comes from a web page of another origin (CWE-346).
+    Origin,
+    /// The token is known, but its entry does not allow this tenant, owner, project or policy snapshot (CWE-863).
+    Scope,
+}
+
+impl Refusal {
+    fn status(self) -> StatusCode {
+        match self {
+            Refusal::Token => StatusCode::UNAUTHORIZED,
+            Refusal::Origin | Refusal::Scope => StatusCode::FORBIDDEN,
+        }
+    }
+
+    /// SECURITY: says which kind of check failed, never which of the caller's values or what would be allowed (CWE-209).
+    fn message(self) -> &'static str {
+        match self {
+            Refusal::Token => "management token required",
+            Refusal::Origin => "cross-origin workflow ingress refused",
+            Refusal::Scope => {
+                "this token is not allowed for that tenant, owner, project or policy snapshot"
+            }
+        }
+    }
+}
+
+impl IntoResponse for Refusal {
+    fn into_response(self) -> Response {
+        (
+            self.status(),
+            Json(serde_json::json!({"error": self.message()})),
+        )
+            .into_response()
+    }
+}
+
+fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<Refusal> {
     if !has_management_token(headers, expected) {
-        return Some(StatusCode::UNAUTHORIZED);
+        return Some(Refusal::Token);
     }
     if let Some(origin) = headers.get(header::ORIGIN) {
         if !origin
             .to_str()
             .is_ok_and(crate::server::is_allowed_localhost_origin)
         {
-            return Some(StatusCode::FORBIDDEN);
+            return Some(Refusal::Origin);
         }
     }
     None
-}
-
-fn operator_auth_failure(status: StatusCode) -> Response {
-    let message = if status == StatusCode::FORBIDDEN {
-        "cross-origin workflow ingress refused"
-    } else {
-        "management token required"
-    };
-    (status, Json(serde_json::json!({"error": message}))).into_response()
 }
 
 #[derive(Debug, Deserialize)]
@@ -162,13 +196,13 @@ pub async fn workflow_contract_submit_handler(
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
     let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
     // Pre-check token/origin/revocation/expiry before reading body; tenant/owner/project/policy binding is checked after parsing.
-    if let Err(status) = authorize_workflow_scope(
+    if let Err(refusal) = authorize_workflow_scope(
         &headers,
         &expected,
         principals.as_deref(),
         WorkflowScope::default(),
     ) {
-        return operator_auth_failure(status);
+        return refusal.into_response();
     }
     let content_type = headers
         .get(header::CONTENT_TYPE)
@@ -212,7 +246,7 @@ pub async fn workflow_contract_submit_handler(
         )
             .into_response();
     }
-    if let Err(status) = authorize_workflow_scope(
+    if let Err(refusal) = authorize_workflow_scope(
         &headers,
         &expected,
         principals.as_deref(),
@@ -223,7 +257,7 @@ pub async fn workflow_contract_submit_handler(
             policy_snapshot_id: Some(&job.policy_snapshot_id),
         },
     ) {
-        return operator_auth_failure(status);
+        return refusal.into_response();
     }
     // SECURITY: a count that cannot be read counts as "full", so the quota never opens on an error (CWE-636).
     if state
@@ -614,8 +648,8 @@ pub async fn workflow_leases_expire_handler(
     headers: HeaderMap,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
-        return operator_auth_failure(status);
+    if let Some(refusal) = operator_auth_error(&headers, &expected) {
+        return refusal.into_response();
     }
     let now_ms = current_epoch_ms();
     match state.store.expire_stale_workflow_leases(now_ms) {
@@ -687,13 +721,13 @@ pub fn authorize_workflow_scope(
     management_token: &str,
     principals_json: Option<&str>,
     scope: WorkflowScope<'_>,
-) -> Result<WorkflowCaller, StatusCode> {
+) -> Result<WorkflowCaller, Refusal> {
     if let Some(origin) = headers.get(header::ORIGIN) {
         if !origin
             .to_str()
             .is_ok_and(crate::server::is_allowed_localhost_origin)
         {
-            return Err(StatusCode::FORBIDDEN);
+            return Err(Refusal::Origin);
         }
     }
     if has_management_token(headers, management_token) {
@@ -705,10 +739,10 @@ pub fn authorize_workflow_scope(
     let supplied = extract_token(headers);
     let raw = principals_json.map(str::trim).unwrap_or("");
     if supplied.is_empty() || raw.is_empty() {
-        return Err(StatusCode::UNAUTHORIZED);
+        return Err(Refusal::Token);
     }
     let Ok(principals) = serde_json::from_str::<Vec<WorkflowPrincipal>>(raw) else {
-        return Err(StatusCode::UNAUTHORIZED);
+        return Err(Refusal::Token);
     };
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -719,7 +753,7 @@ pub fn authorize_workflow_scope(
     let matched = principals
         .iter()
         .find(|p| workflow_principal_matches(p, supplied, now_ms))
-        .ok_or(StatusCode::UNAUTHORIZED)?;
+        .ok_or(Refusal::Token)?;
     let listed_or_open = |list: &[String], wanted: Option<&str>| {
         list.is_empty() || wanted.is_none_or(|w| list.iter().any(|x| x == w))
     };
@@ -730,7 +764,7 @@ pub fn authorize_workflow_scope(
         && listed_or_open(&matched.projects, scope.project_id)
         && listed_or_open(&matched.policy_snapshots, scope.policy_snapshot_id);
     if !allowed {
-        return Err(StatusCode::FORBIDDEN);
+        return Err(Refusal::Scope);
     }
     Ok(WorkflowCaller {
         name: matched.principal.clone(),
@@ -782,7 +816,7 @@ fn authorize_job_route(
     let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
     let check = |scope: WorkflowScope<'_>| {
         authorize_workflow_scope(headers, &expected, principals.as_deref(), scope)
-            .map_err(operator_auth_failure)
+            .map_err(Refusal::into_response)
     };
     check(WorkflowScope {
         tenant_id: expected_tenant,
@@ -799,7 +833,7 @@ fn authorize_job_route(
         })?
         .ok_or_else(job_not_found)?;
     if expected_tenant.is_some_and(|t| t != job.tenant_id) {
-        return Err(operator_auth_failure(StatusCode::FORBIDDEN));
+        return Err(Refusal::Scope.into_response());
     }
     let caller = check(WorkflowScope {
         tenant_id: Some(&job.tenant_id),
@@ -1043,8 +1077,8 @@ pub async fn workflow_artifacts_purge_handler(
     headers: HeaderMap,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
-        return operator_auth_failure(status);
+    if let Some(refusal) = operator_auth_error(&headers, &expected) {
+        return refusal.into_response();
     }
     let now_ms = match current_unix_ms() {
         Ok(t) => t,
@@ -1367,18 +1401,11 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
         // run is paused there. The step's result carries the approval id; the caller sends the remaining steps again
         // with it.
         let held = step_resp.error.as_deref() == Some(APPROVAL_REQUIRED);
-        let status = if step_resp.success {
-            "completed"
-        } else if held {
-            "pending"
-        } else {
-            "failed"
-        };
         if let Err(store_err) = state.store.upsert_task_node(&TaskNode {
             id: format!("wf-node-{workflow_run_id}-{idx}"),
             session_id: session_id.clone(),
             node_type: "ToolCall".to_string(),
-            status: status.to_string(),
+            status: step_node_status(&step_resp).to_string(),
             summary: format!("Workflow step {idx}: {} ({})", tool_name, step_resp.summary),
             provenance_id: step_resp.raw_artifact_id.clone(),
         }) {
@@ -1441,7 +1468,7 @@ mod workflow_ingress_auth_tests {
         );
         assert_eq!(
             operator_auth_error(&headers, "secret"),
-            Some(StatusCode::FORBIDDEN)
+            Some(Refusal::Origin)
         );
     }
 
@@ -1494,7 +1521,7 @@ mod workflow_ingress_auth_tests {
         ] {
             assert_eq!(
                 ask("tok-alice", Some(principals), foreign),
-                Err(StatusCode::FORBIDDEN),
+                Err(Refusal::Scope),
                 "{foreign:?}"
             );
         }
@@ -1502,14 +1529,17 @@ mod workflow_ingress_auth_tests {
         for token in ["", "nope", "tok-fake", "tok-old"] {
             assert_eq!(
                 ask(token, Some(principals), own),
-                Err(StatusCode::UNAUTHORIZED),
+                Err(Refusal::Token),
                 "{token}"
             );
         }
+        assert_eq!(ask("tok-alice", Some("{bad"), own), Err(Refusal::Token));
+        // Each reason has its own text; a foreign tenant is not called a foreign web page.
         assert_eq!(
-            ask("tok-alice", Some("{bad"), own),
-            Err(StatusCode::UNAUTHORIZED)
+            [Refusal::Token, Refusal::Origin, Refusal::Scope].map(|r| r.status().as_u16()),
+            [401, 403, 403]
         );
+        assert!(!Refusal::Scope.message().contains("origin"));
         // The operator gets in with and without a list, also when the list cannot be read.
         for list in [None, Some(principals), Some("{bad")] {
             assert_eq!(ask("tok-op", list, own), Ok(true), "{list:?}");

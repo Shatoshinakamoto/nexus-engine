@@ -21,7 +21,7 @@ npm run contrast
 
 **Privileges.** An ordinary user. No root, no network once `npm ci` has installed the pinned packages. The dev and
 preview servers bind to 127.0.0.1 only and fail when their port is taken (`strictPort`), so they are never reachable
-from other machines and never move to a surprise port. Node.js 22.5 or newer.
+from other machines and never move to a surprise port. Node.js 22.13 or newer (in the 23 line 23.4 or newer).
 
 ## Scripts
 

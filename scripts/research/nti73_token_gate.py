@@ -23,7 +23,7 @@
 #   - Bounded answer sizes when reading HTTP bodies (CWE-400).
 # Dependencies: Python 3 standard library only.
 # =============================================================================
-"""NTI-73 gate: exact token counts versus the runtime's own prompt token count."""
+"""Gate: exact token counts versus the runtime's own prompt token count."""
 
 import argparse
 import json
