@@ -23,7 +23,7 @@ own computer.
 | Part of the page | What it is | What it needs |
 |---|---|---|
 | Tool search | The same search that the proxy uses to choose tool names for a chat | The proxy, connected to a tool gateway |
-| Guessed words | **A preview.** Real guessing is off until you start the runtime with `NEXUS_SPECULATIVE=prompt-lookup` | The runtime |
+| Guessed words | **A preview.** Real guessing is off until you [switch it on](../tutorials/speculative-decoding-and-batching.html) | The runtime |
 | Device advice | **A calculation**, no speed test | The runtime |
 | Settings now | What the runtime found on your computer, and its settings | The runtime |
 
@@ -118,7 +118,9 @@ still `mamba_hybrid`, which suits only models built that way.
 
 :::honest What it does not do
 - The tool search was tried with four tools only.
-- Some settings that it shows, such as `threads`, are stored but not used: [which ones count](../learn/configuration-master-guide.html).
+- Some settings that it shows, such as `kv_cache_dtype` and `batch_size`, are stored but not used. On the main branch since
+  26 December 2026 the runtime names them itself, and `threads` counts from the next start:
+  [which ones count](../learn/configuration-master-guide.html).
 :::
 
 Next: [How models call tools](../learn/tool-calls.html), or [Look at your running runtime](runtime-inspector.html).

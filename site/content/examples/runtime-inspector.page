@@ -75,8 +75,10 @@ files either: the way of running that it recommends may not fit the model you ha
 - The page sends all five questions at the same time. If one fails, the others are still shown.
 - The calculator always sends `"apply": false`. Without that word nothing would change either. Only `"apply": true` would
   store the recommendation in the runtime.
-- If you started the runtime with a `NEXUS_MANAGEMENT_TOKEN`, only the calculator needs it. The page keeps it in memory and
-  does not store it (CWE-312).
+- If you started the runtime with a `NEXUS_MANAGEMENT_TOKEN`, type it into the token field first. The calculator needs it,
+  and since 26 December 2026 the main branch also wants it for **Direct load**, because that answer names folders of your
+  computer (CWE-200). Without it this one part shows an error and the other four still work. The page keeps the token in
+  memory and does not store it (CWE-312).
 - It talks only to your own computer (CWE-918) and shows all answers as plain text (CWE-79).
 
 ## The source

@@ -35,9 +35,9 @@ check passes.
 | Sandbox for commands | On where one is found (`--sandbox auto`) | Linux: install bubblewrap. `--sandbox on` refuses every command where there is none, so on Windows it refuses them all |
 | Network for sandboxed commands | Off. Without a sandbox nothing can switch it off | `--allow-net` |
 | Saved sessions | On | `--no-save` turns saving off, `--resume ID` continues one |
-| MCP tools | Off | `--tools URL` of a NEXUS proxy. Every call asks you |
+| MCP tools | Off | `--tools URL` of a NEXUS proxy. Every call asks you. A call that the proxy or its gateway holds is shown as waiting, with its number, and is sent again only after your next yes |
 | `nexus explain` | On, uses no model | `--summarize --model NAME` adds sentences from a model |
-| `nexus run-code` | On where a sandbox is found. On Windows it uses a sandbox of its own, which has no archived run yet | Runs one code block from a chat after your yes |
+| `nexus run-code` | On where a sandbox is found. On Windows it uses a sandbox of its own, whose present form has not run there yet | Runs one code block from a chat after your yes |
 | Windows | Barely tested: no archived run of asking and editing in a terminal | Works without a switch, but the agent's commands get no file or network isolation |
 
 ## How a run goes
@@ -126,8 +126,10 @@ All but the last line ran on Linux cloud computers.
   [`run-code` refused there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). The newest source runs
   Python and JavaScript blocks in an **AppContainer**, a closed box that Windows builds around one program. By its
   design a block has no network there without `--allow-net`, cannot open your own files, gets an empty folder to write
-  in, cannot start other programs and gets at most 1 GiB of memory. Python packages you installed are missing, and
-  shell blocks are refused. No archived Windows run covers this box yet.
+  in, cannot start other programs and gets at most 1 GiB of memory. Each block gets a new box, deleted afterwards.
+  Python packages you installed are missing, and shell blocks are refused. When Python or Node.js is missing, you hear
+  it before the question. The version before, with one box for all blocks, [held in two tries by hand](repo:docs/SECURITY-LOG.md)
+  on a Windows 11 PC on 26 December 2026. The present one has not run there yet, and no archived run covers either.
 - **The Mac sandbox** has not been tried on a real Mac. It does not make `.git` read-only.
 - **Without bubblewrap** on Linux, `--sandbox auto` runs commands with no isolation. The question and each result say so.
 - **Saved sessions** hold file contents. Remove one with `nexus sessions rm ID`.

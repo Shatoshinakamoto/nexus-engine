@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -61,8 +61,9 @@ button <strong>Logs</strong> shows what it printed.</li>
 <li><strong>Open Activity, then Service output.</strong> Here you find the lines of all programs together. <strong>Problems</strong> hides the
 normal output. What stays is the error output of the programs and the app's own notes about starts, stops and crashes.
 The app also keeps the lines in the folder <code>logs</code> of its data folder. <strong>Help</strong>, <strong>About</strong> shows where that is.</li>
-<li><strong>In a terminal, read the last line</strong>, not the first. The runtime prints <code>listening on ...</code> a moment before it takes the
-port. If it cannot have the port, the error stands below.</li>
+<li><strong>In a terminal, read the last line</strong>, not the first. The runtime prints <code>listening on ...</code> once it has its port. If this
+line is missing, the error stands in its place. (The public download prints the line a moment earlier, so there an
+error can still follow.)</li>
 <li><strong>Ask the programs whether they run:</strong></li>
 </ol>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/health        <span class="hljs-comment"># the proxy</span>
@@ -93,8 +94,16 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 <td>The server leaves out, without a message: files in another folder, links to a place outside the folder, GGUF files whose content is not GGUF, and models in several parts with a part missing. Or direct loading is off</td>
 </tr>
 <tr>
+<td><code>no listed model has this name</code> (400)</td>
+<td>You named a file by its path, and it is not in the list. Use a name from <code>/v1/models</code></td>
+</tr>
+<tr>
+<td><code>Strict Offline Mode is on, so Offline Mode stays on</code> (409)</td>
+<td>A request to go online while <a href="desktop-cogentic-and-safeguards.html">Strict Offline Mode</a> is on. Switch that off first</td>
+</tr>
+<tr>
 <td><code>... direct loading is turned off</code></td>
-<td>GGUF and safetensors files need it. Remove <code>NEXUS_DIRECT_LOAD=0</code>, or switch it on in the desktop. See <a href="direct-loading.html">Direct loading</a></td>
+<td>GGUF and safetensors files need it. It is on at first, so somebody switched it off. Remove <code>NEXUS_DIRECT_LOAD=0</code>, or switch it on in the desktop. See <a href="direct-loading.html">Direct loading</a></td>
 </tr>
 <tr>
 <td><code>tensor '...' range [...] exceeds file size ...</code></td>
@@ -125,7 +134,7 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 <td>The text is longer than this model can take</td>
 </tr>
 <tr>
-<td><code>this is an embedding model ... and cannot chat</code> *</td>
+<td><code>this is an embedding model ... and cannot chat</code></td>
 <td>Such a model turns text into numbers for <a href="search-by-meaning.html">searching</a>. Choose another one for chats</td>
 </tr>
 <tr>
@@ -165,6 +174,53 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 </tr>
 </tbody>
 </table></div>
+<p>When a model learns from another one, or <a href="training-on-other-computers.html">another computer trains for you</a> (main branch since 26 December 2026):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>disk-floor: the output drive reached its free-space floor</code></td>
+<td>Less than 16 GiB of the drive are free. Make room, a lower growth limit does not help. An automatic lesson may find out only at its end and is lost</td>
+</tr>
+<tr>
+<td><code>switched_off</code> or <code>not_set_up</code> (409)</td>
+<td>The file <code>distil-auto.json</code> says <code>off</code>, or there is none. See <a href="distillation.html">Distillation</a></td>
+</tr>
+<tr>
+<td><code>training_already_running</code> (409)</td>
+<td>Only one training runs at a time. Wait for its end</td>
+</tr>
+<tr>
+<td><code>ledger_in_use</code></td>
+<td>Another program works on the same record folder. Try again later</td>
+</tr>
+<tr>
+<td><code>release_needs_yes</code>, <code>leak_needs_yes</code></td>
+<td>On purpose: data or an add-on would leave your computer. Read who could see it, then add <code>--release-yes</code> or <code>--leak-yes</code></td>
+</tr>
+<tr>
+<td><code>no_claim_holds</code></td>
+<td>No offer fits the job. Look at <code>refused</code> for the reason. If it is empty, give the folder that holds <code>claim.json</code> itself, not the one above it</td>
+</tr>
+<tr>
+<td><code>trained_it_before</code></td>
+<td>This machine already did the same training. Choose another, or add <code>--again</code></td>
+</tr>
+<tr>
+<td><code>norm_too_large</code></td>
+<td>The training changed the model too much. Use a lower learning rate or fewer steps</td>
+</tr>
+<tr>
+<td><code>daily_budget_spent</code></td>
+<td>The minutes of the day are used, or the rest is too short for the hours of the job. Wait for the next day (UTC), or raise <code>max_minutes_per_day</code></td>
+</tr>
+</tbody>
+</table></div>
 <p><code>version `GLIBC_2.43' not found</code> belongs to the public download on older Linux systems. The
 <a href="../tutorials/run-the-runtime.html">tutorial for the runtime</a> tells you what to do.</p>
 <h2 id="messages-of-the-proxy">Messages of the proxy</h2>
@@ -177,7 +233,7 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 </thead>
 <tbody>
 <tr>
-<td><code>Upstream Ollama unreachable</code>, <code>Ollama model catalog service unavailable</code> or <code>Upstream OpenAI chat endpoint unreachable</code> (502)</td>
+<td><code>Upstream Ollama unreachable</code>, <code>Ollama model catalog service unavailable</code>, <code>Upstream model catalog service unavailable</code> or <code>Upstream OpenAI chat endpoint unreachable</code> (502)</td>
 <td>Nobody answers behind the proxy. Start Ollama, or start the proxy with <code>--runtime-url http://127.0.0.1:11436</code> and see that the runtime runs. The message names Ollama even when it is the runtime that is missing or the model name is wrong</td>
 </tr>
 <tr>
@@ -190,7 +246,11 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 </tr>
 <tr>
 <td><code>Upstream ollama_url must target loopback</code></td>
-<td>Ollama is on another computer. This needs <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. Use an address with https, otherwise your chats travel through the network in readable form</td>
+<td>Ollama is on another computer. This needs <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. Use an address with https</td>
+</tr>
+<tr>
+<td><code>invalid --registered-engines: an entry holds a token</code></td>
+<td>Other users of the computer can read the options of a program. Replace the token at the engine, and put the list into the variable <code>NEXUS_REGISTERED_ENGINES</code></td>
 </tr>
 <tr>
 <td><code>binds only to loopback</code> (runtime too)</td>
@@ -201,12 +261,15 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 <p>If the runtime starts after the proxy, wait a moment. The proxy asks for the list of models again after 5 seconds.
 Do not use <code>--mock-ollama</code> as a cure: with it the proxy gives made-up answers for tests.</p>
 <h2 id="messages-of-the-desktop-app">Messages of the desktop app</h2>
-<p>These three were looked up in the code.</p>
+<p>These four were looked up in the code.</p>
 <ul>
 <li><code>... is not running. Start it on Home first.</code> Go to Home and press <strong>Start</strong> on that card.</li>
 <li><code>Ollama is not running. Start Ollama, then try again.</code> NEXUS cannot start it for you.</li>
 <li><code>This call is no longer waiting (it ran out of time or was answered).</code> You answered a question about a tool too late. Let the
 model ask again.</li>
+<li><code>Shared folders must be full paths (not the top of a drive) without . or .. parts.</code> Give a local connector one folder. On
+Windows, a saved connector with a whole drive or a whole network share is gone from the list since 26 December 2026. Add it
+again with one folder.</li>
 </ul>
 <h2 id="a-report-you-can-hand-to-others">A report you can hand to others</h2>
 <p>In the desktop open <strong>Help</strong>, then <strong>About</strong>, and press <strong>Save diagnostics</strong>. The app writes one file into the folder
@@ -220,7 +283,7 @@ model ask again.</li>
 </thead>
 <tbody>
 <tr>
-<td>Versions of the app and its programs, system and processor type</td>
+<td>Versions of the app (with the commit it was built from) and of its programs, system and processor type</td>
 <td>Chats, prompts, memories, results of tools</td>
 </tr>
 <tr>
@@ -228,8 +291,8 @@ model ask again.</li>
 <td>Keys, only whether the key store works</td>
 </tr>
 <tr>
-<td>Your settings, with the start commands of your tool servers</td>
-<td>Values of the variables of tool servers, a system prompt of your own</td>
+<td>Your settings</td>
+<td>A system prompt of your own</td>
 </tr>
 <tr>
 <td>The last 500 lines that each program printed, whatever they say</td>
@@ -287,8 +350,6 @@ and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryT
 <ul>
 <li><strong>No program finds the cause for you.</strong> You read the messages yourself.</li>
 <li><strong>Without the desktop app no error log is saved.</strong> Runtime and proxy then only print to their window.</li>
-<li><strong>Treat the log as readable for other programs on your computer.</strong> <code>NEXUS_MANAGEMENT_TOKEN</code> closes only the way through
-the runtime, not the file.</li>
 <li><strong>The 16-character code is no secret.</strong> Whoever guesses the model's name can compute it and compare.</li>
 <li><strong>Windows shows other texts for system errors</strong>, for example <code>os error 10048</code> for a port that is taken.</li>
 </ul>

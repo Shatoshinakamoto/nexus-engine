@@ -28,10 +28,10 @@ A model can only read plain text, but most papers and reports are Word files, PD
 | Operating system | Office files, PDF, EPUB | HTML, JSON, Markdown, plain text |
 |---|---|---|
 | Linux on 64-bit Intel or AMD processors | Yes, in the isolated helper | Yes |
-| Windows | In the newest source, in a box of its own. No archived run yet. Scanned PDFs are refused | Yes |
+| Windows | On the main branch since 25 December 2026, in a box of its own. Tried by hand only. Scanned PDFs are refused | Yes |
 | macOS, and Linux on ARM | Refused | Yes |
 
-HTML and JSON go through NEXUS's own small converter, and Markdown and plain text are used as they are. On Linux the helper needs a protection called seccomp. On Windows it runs in an **AppContainer**, a closed box that Windows builds around one program. Where the protection is missing, NEXUS refuses the file instead of opening it without protection. The answer says that the converter is not available, for example `docconv-unavailable:platform`. On a Mac, save the document as HTML or text first. The Windows, macOS and ARM rows come from reading the code. No archived run covers them.
+HTML and JSON go through NEXUS's own small converter, and Markdown and plain text are used as they are. On Linux the helper needs a protection called seccomp. On Windows it runs in an **AppContainer**, a closed box that Windows builds around one program. Where the protection is missing, NEXUS refuses the file instead of opening it without protection. The answer says that the converter is not available, for example `docconv-unavailable:platform`. On a Mac, save the document as HTML or text first. The macOS and ARM rows come from reading the code. For Windows, [one conversion by hand](doc:docs/features/document-conversion.md) is noted. No archived run covers any of the three.
 
 ## What is on and what is off
 
@@ -77,7 +77,7 @@ All of these ran in a Linux cloud container.
 
 :::secure How it is kept safe
 - The parser runs in its own process with a memory limit and a time limit. It gets an empty environment, on Windows a few fixed values. On Linux it first receives the document. Then it gives up every system call it does not need, so it can no longer open a file, start a program or use the network, and only then does it parse (CWE-250, NIST `SC-39`). A test program [tried 81 such calls inside each helper](doc:docs/files/helper-sandbox-calls.md).
-- On Windows the AppContainer gives the parser no network and no access to your own folders, and it cannot start another program. A helper that finds itself outside such a box refuses the file.
+- On Windows the AppContainer gives the parser no network and no access to your own folders. It cannot start another program and gets at most 512 MiB of memory. A helper that finds itself outside such a box refuses the file. `nexus-catdb` gives every document a new temporary folder there and removes it afterwards (CWE-377).
 - Tesseract runs in a second, weaker lock: it has no network and cannot change files, but it can still read them.
 - A helper that is not locked in is refused, never used anyway (CWE-636).
 - Input and output sizes are capped (CWE-400), and control characters are removed from the text (CWE-150, CWE-117).
@@ -86,7 +86,7 @@ All of these ran in a Linux cloud container.
 :::
 
 :::honest What does not work yet
-- No isolated conversion on macOS or on Linux with an ARM processor. The Windows version is in the source, but no archived run shows how it does on a real PC. The helper is not part of the installers. You build it yourself.
+- No isolated conversion on macOS or on Linux with an ARM processor. The Windows version has no archived run on a real PC. The helper is not part of the installers, so you build it yourself. Without it the desktop app refuses to teach an office file or PDF and says why.
 - A citation means the facts of the sentence stand in the passage. It does not prove the passage is right. Numbers are compared as text, so a `5` also counts as found inside `150`.
 - For front matter NEXUS checks only that a name, title, organisation or date stands in the text. The role can still be wrong, and type and language are not checked. The model sees only the first 3,000 characters; the document rules that fill gaps also read the last 1,500.
 - Native OCR reads one column of printed text, up to 64 lines per page, and writes capitals. It does not read handwriting.

@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html" aria-current="page">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -125,7 +125,8 @@ the runtime.</p>
 <li>The gateway passes a chat on in the form in which it came. The desktop app writes in Ollama's form (<code>/api/chat</code>). A program
 that only understands the OpenAI form can be asked through the gateway's address <code>/v1/chat/completions</code>, not from the desktop chat.</li>
 <li>Only programs on the same computer are accepted, unless you allow others with <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>.</li>
-<li>If a program needs a password, use the variable. Other users of the computer may be able to read a command line.</li>
+<li>If a program needs a password (<code>token</code> in its entry), put the list into the variable <code>NEXUS_REGISTERED_ENGINES</code>. Other
+users of the computer may be able to read a command line, so the gateway refuses to start with a password there (CWE-214).</li>
 <li>We tried this with a second NEXUS runtime on Linux. We have no archived run with a program of another maker.</li>
 </ul>
 <h2 id="how-the-runtime-calculates">How the runtime calculates</h2>
@@ -333,7 +334,7 @@ No archived run used an NVIDIA card.</p>
 <tr>
 <td>Speech from text, one of two ways</td>
 <td>Piper, which you install</td>
-<td>The runtime starts it without network access. It refuses on Windows and Mac, because it can set that lock only on Linux (x86-64)</td>
+<td>The runtime starts it without network access. It can set that lock only on Linux (x86-64), so Piper is not used on Windows and Mac. On the main branch since 26 December 2026 the built-in voice then answers, if you have one, with a note in the header <code>x-nexus-speech-note</code>. Before that the call failed</td>
 </tr>
 <tr>
 <td>Speaking in a given voice</td>
@@ -344,8 +345,9 @@ No archived run used an NVIDIA card.</p>
 </table></div>
 <aside class="callout honest"><p class="callout-title">What does not work</p><div class="callout-body">
 <ul>
-<li><strong>No chat on a graphics card.</strong> Some screens show a &quot;GPU offload&quot; percentage or a placement plan. These are plans; no
-work moves.</li>
+<li><strong>No chat on a graphics card.</strong> The desktop page <strong>Runtime › GPU</strong> shows a plan for the layers of a model. It is only for
+information. Since NEXUS cannot tell which card draws your screen, the plan now keeps every layer on the processor. The
+percentage <code>gpu_offload_pct</code> in the runtime's settings is saved and not used.</li>
 <li><strong>Not every model.</strong> BitNet as GGUF and Qwen3-Next are refused. ONNX files are recognised, not calculated.</li>
 <li><strong>Few questions were asked.</strong> Most family checks used one to three simple questions. They show that the
 calculation works, not that the model is good.</li>
