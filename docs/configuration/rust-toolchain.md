@@ -55,7 +55,8 @@ No value in this file is a secret, and none comes from the environment or a secr
 
 | Where | How Rust gets there | Follows the pin |
 |---|---|---|
-| CI jobs `rust` and `e2e` in `ci.yml`, and `release.yml` (Linux, macOS, Windows) | The step `dtolnay/rust-toolchain@stable` installs the newest stable release and sets `CARGO_INCREMENTAL=0`. Every `cargo` call then runs inside the checkout, so rustup takes the release from this file and downloads it first when it is not the installed one. | yes |
+| [`release.yml`](release-workflow.md) (Linux, macOS, Windows) and [`workflow-v1-smoke-once.yml`](workflow-v1-smoke-workflow.md) | `rustup toolchain install` without a name installs the release of this file. | yes |
+| CI jobs `rust` and `e2e` in `ci.yml` | The step `dtolnay/rust-toolchain@stable` installs the newest stable release and sets `CARGO_INCREMENTAL=0`. Every `cargo` call then runs inside the checkout, so rustup takes the release from this file and downloads it first when it is not the installed one. | yes |
 | CI job `desktop` in `ci.yml`, and `claude-desktop.yml` | No install step. The runner's own rustup follows this file. | yes |
 | CI job `fuzz` in `ci.yml` | The two fuzz steps set `RUSTUP_TOOLCHAIN: nightly`, because `cargo fuzz` needs options that only the nightly compiler has. `cargo install cargo-fuzz` in that job runs without the variable and uses the pin. | no, on purpose, for the fuzz steps only |
 | The owner's PC and every machine with rustup | Any `cargo` call in the checkout: `make lint`, `make test`, `scripts/windows/run-rust-validation.ps1` and so on. | yes |
@@ -63,7 +64,7 @@ No value in this file is a secret, and none comes from the environment or a secr
 | `Dockerfile` (engine image) and `deploy/nexus-stuns/Containerfile` (STUN server image) | The build starts from the official image `rust:1.100.1-bookworm`, pinned by digest, which brings this release. The first step of the build compares its compiler with this file and stops when they differ. | yes, by hand: change the tag and the digest together with the pin. `rust_toolchain.py check` and CI fail when somebody forgets. |
 | The CI of the `nexus-database` repository itself | Its workflow names its own release (1.97.0 on 2026-12-22). | no, separate repository |
 
-The install step in the workflows still says `stable`. That release is installed but not used for builds in the
+The install step of the jobs `rust` and `e2e` still says `stable`. That release is installed but not used for builds in the
 checkout; the step stays because it also sets `CARGO_INCREMENTAL=0` and makes sure rustup is present. Passing the
 pinned version to that step is a change to the workflow file, which the owner reviews
 ([CI workflow page](./ci-workflow.md), "Changing it safely").
@@ -204,7 +205,7 @@ profile = "minimal"
 - **The freshness check knows only the date of the newest release.** A point release restarts its day count. The
   second rule (two feature releases behind is stale) bounds this: a pin can be reported as merely "behind" for one
   release cycle, about six weeks, at most.
-- **The install step in the workflows still names `stable`**, and `dtolnay/rust-toolchain@stable` is a branch of a
+- **The install step of the jobs `rust` and `e2e` in `ci.yml` still names `stable`**, and `dtolnay/rust-toolchain@stable` is a branch of a
   third-party action, not a commit (see the [CI workflow page](./ci-workflow.md), Known risks).
 - **`cargo +name`, `RUSTUP_TOOLCHAIN` and `rustup override set` go around the pin.** `rust_toolchain.py check`
   shows the last two as a mismatch when it is run the same way as the build.

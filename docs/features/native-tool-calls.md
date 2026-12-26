@@ -129,8 +129,8 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
 
 - Voxtral Mini 3B is weak at tools in either form (1/5 with the generic block and 1/5 with Mistral's own tokens
   under its real renderer); the Mistral token path is kept because it is the model's own format.
-- gpt-oss 20B with the native Harmony tools is covered by unit tests only; it is too large for the cloud box and
-  waits for a PC run (PRC-19b).
+- gpt-oss 20B with the native Harmony tools does not fit in the cloud box. It was measured once on the PC (PRC-19b,
+  section 8): every call and every answer was right, in one run of five tasks.
 - **Llama 3.2 3B trade-off.** With its native form it calls far more reliably, but it also answers some plain
   questions with call-shaped text (section 8). The old generic block never did that, and instead refused most
   calls ("I can't access real-time data"). The wording was chosen on this one model; 3.1 8B and 3.3 70B use the
@@ -160,11 +160,15 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
 - PRC-19 (2026-12-22), cloud box, CPU, release build of this change, `tool_loop_bench.py` (calls right / loop
   answers right). PC figures are the 2026-12-22 run on engine `3a67b478b`, before the change.
 
-  | Model | PC before | Cloud after |
-  |---|---|---|
-  | Mistral 7B Instruct v0.3 Q4_K_M | 4/5, 1/3 | 5/5, 4/4 |
-  | Llama 3.2 3B Instruct Q4_K_M | 3/5, 2/2 | 5/5, 3/4 |
-  | gpt-oss 20B | 1/5, 1/1 | not run (too large); unit tests only, PRC-19b |
+  | Model | PC before | Cloud after | PC after (PRC-19b, engine `5e7e037e5`) |
+  |---|---|---|---|
+  | Mistral 7B Instruct v0.3 Q4_K_M | 4/5, 1/3 | 5/5, 4/4 | 5/5, 4/4 |
+  | Llama 3.2 3B Instruct Q4_K_M | 3/5, 2/2 | 5/5, 3/4 | 5/5, 3/4 |
+  | gpt-oss 20B | 1/5, 1/1 | not run (too large) | 5/5, 4/4 |
+
+  The PC run also asked ten plain questions with the tools on offer. No answer of Mistral or Llama was a call written as
+  text. Llama made a real call that nobody needed in 3 of 10, Mistral in 1 of 10; gpt-oss was not asked. Run
+  [`2026-12-22_162618Z_runtime-tools-pc_5e7e037`](../../HistoryTest/runs/2026-12-22_162618Z_runtime-tools-pc_5e7e037/RUN.md).
 
   Llama 3.2 3B on seven further questions that were not used to choose the wording (3 need a tool, 4 do not):
   native form 2/3 calls, 2/4 plain answers, 2/2 answers from a result; old generic block 1/3, 4/4, 1/1. On the

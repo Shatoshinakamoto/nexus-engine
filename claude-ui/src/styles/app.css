@@ -101,6 +101,14 @@ kbd,
   overflow: hidden;
 }
 
+/* The part of the sidebar with the entries (layout/Shell.tsx). */
+.nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .brand {
   display: flex;
   align-items: center;

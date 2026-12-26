@@ -1,0 +1,11 @@
+id: 2026-12-22_162619Z_distill-items-pc_87f2796
+verdict: pass
+verdict_reason: The Windows line-ending fault is fixed.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 87f27965e23042d68b8033306024a608f086f090
+machine: pc

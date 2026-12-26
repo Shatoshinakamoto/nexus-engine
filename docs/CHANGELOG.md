@@ -1,3 +1,46 @@
+## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
+
+### Added
+- `scripts/check_glibc.py` ([page](commands/check-glibc.md)): stops a release when a Linux program needs a newer glibc than
+  the promised 2.39. Tests: `tests/test_check_glibc.py`.
+- Manuals for [`release.yml`](configuration/release-workflow.md) and
+  [`workflow-v1-smoke-once.yml`](configuration/workflow-v1-smoke-workflow.md).
+- Five runs of the PC test pass of 2026-12-22 are archived. They close PRC-19b, PRC-27b, PRC-62b and SHP-PC-N1.
+- Roadmap rows [PRC-75 to PRC-77](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): signals of a sandboxed helper, speech and voice
+  helpers with a real program, and a suggestion in the first-run setup.
+- [List of engine modules that nothing uses yet](qa/unused-modules-2026-12-26.md), with row PRC-78: several rows say
+  "built" because of a module that no program, route or page calls.
+
+### Changed
+- `release.yml`: Linux programs are built on Ubuntu 24.04. Only the publishing job may write, actions are pinned to commits,
+  crates come from the lock file, nothing comes from a cache, and a release gets a `SHA256SUMS.txt`.
+- p521 0.14.1 in the C2PA checker and Vite 6.4.6 in the retired desktop frontend, both because of published faults
+  ([SECURITY-LOG.md](SECURITY-LOG.md)).
+- `workflow-v1-smoke-once.yml` is started by hand only. `ci.yml` tests the same crates on every pull request.
+
+### Fixed
+- The Linux programs of `v0.1.0-alpha.4` need glibc 2.43 and start only on the newest systems, because GitHub moved
+  `ubuntu-latest` to Ubuntu 26.04. The next release has the repaired files; published ones are unchanged.
+- NEXUS Desktop: the sidebar was cut off below "Fourth mode" in the default window size, so Activity, Help and Settings
+  could not be reached with the mouse. Its entries scroll now. The page test checks that the mouse wheel reaches
+  every entry; it had missed the fault, because a scripted click also scrolls what a person cannot scroll.
+- `claude-desktop.yml` could not build: its three jobs did not fetch nexus-database, which the engine needs.
+- The scheduled smoke check failed every time, because it also checked the format of nexus-database.
+- The federation tests gave MariaDB 20 seconds and Postgres 10 seconds to start, too little on a busy CI machine. They wait
+  up to 120 seconds, try another port when the server ends by itself, and show the end of its log.
+
+## 2026-12-26 - The generated roadmap check list is 1 MB instead of 63 MB
+
+### Changed
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` folds the checked rows of the 16 documents with more than 1,000 rows into one
+  line each, with their number and a SHA-256. Open and partly done rows are all still listed, the totals are the same, and
+  `--check` still fails for each change. The file was over the size at which GitHub warns (50 MB) and would have reached the
+  one at which it refuses a push (100 MB).
+
+### Added
+- `scripts/master-roadmap-inventory.py --full FILE` writes the list with every row
+  ([command page](commands/master-roadmap-inventory.md)).
+
 ## 2026-12-26 - Public site: 22 guides written again from the code
 
 ### Added

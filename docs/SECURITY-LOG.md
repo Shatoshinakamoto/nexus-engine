@@ -1,3 +1,31 @@
+## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)
+- **Severity:** Vite: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N, rated critical, KEV listed yes, EPSS not
+  looked up. p521: the advisory has no score; KEV no.
+- **Affected:** `scripts/real/c2pa_verify` (p521 0.14.0), `deprecated/desktop-rust/frontend` (Vite 5.4). Neither is shipped.
+- **What changed:** p521 0.14.1 with ecdsa 0.17.1; Vite `^6.4.6`, because no 5.x version has the repair.
+- **Why it is secure now:** the repaired versions have no advisory on OSV.dev on 2026-12-26. The exposure was small: the
+  checker only verifies and holds no private key, and the Vite fault needs a development server that is open to a network.
+- **Verification:** `cargo build --locked` of the checker; `vite build` of the frontend with 6.4.6 and `npm audit`: 0
+  vulnerabilities. `npm run build` there stops at a type error in `src/App.tsx` that has nothing to do with Vite
+  and is left, because that app is retired. Still open without a repaired version: rsa 0.9.10 (RUSTSEC-2023-0071).
+
+## 2026-12-26 — The release workflow builds with a read-only token, pinned actions and no cache
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-829, CWE-494, CWE-522, CWE-636; NIST SP 800-53 AC-6; NIST SP 800-161 SR-3; SLSA
+- **Severity:** own assessment: medium for the supply chain, no known misuse. No CVE, so no EPSS; KEV no.
+- **Affected:** `.github/workflows/release.yml`, `workflow-v1-smoke-once.yml`, `claude-desktop.yml`
+- **What changed:** every build job of a release had a token that could change releases, while it ran build scripts of
+  third-party crates. Actions were named by movable tags, crates could be newer than the lock file, and a cache filled by
+  other runs was used. Now only the publishing job may write, and it runs no code of a crate. Actions are pinned to full
+  commit ids, `--locked` is set, the cache is gone, and no token stays on disk. `scripts/check_glibc.py` stops a release
+  whose Linux files need more than glibc 2.39, also when it cannot judge a file.
+- **Why it is secure now:** a bad build script can no longer change a release, and what is built is what was reviewed. Not
+  covered: the files are not signed, and nexus-database is taken from its `main`.
+- **Verification:** `tests/test_check_glibc.py`, and the runs named in
+  [the manual](configuration/release-workflow.md#tests). OSV.dev on 2026-12-26: no advisory for the pinned versions.
+
 ## 2026-12-26 — Local services refuse requests of web pages on every route, and the management token covers every change
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-350, CWE-346, CWE-352, CWE-1385, CWE-306, CWE-444; NIST SP 800-53 AC-3, SC-7, AU-2

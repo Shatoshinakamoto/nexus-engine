@@ -1,0 +1,11 @@
+id: 2026-12-22_162621Z_fleet-log-pc_0bc2a85
+verdict: pass
+verdict_reason: No operation lost. Not run: a network drive, p2preach as the reader.
+passed: 28
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0bc2a85177b13d6c36f821ea5cb041f0dd4f0722
+machine: pc

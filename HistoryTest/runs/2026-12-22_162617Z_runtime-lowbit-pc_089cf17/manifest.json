@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d9fc3496fcf5d0bbb29ff308ab8ba521099d45e99dba1207aa578fe43eb412c",
+   "size": 2115
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "552ac15483be410cc5dd492492a38ed2d01f52dedf0bfe1432c0600216ef517f",
+   "size": 138
+  },
+  "logs/bml-pc1.txt": {
+   "sha256": "f33f2cde72d06151d217ad0fc853a655091e86e04ed3cbaf75da84e9fba85528",
+   "size": 1722
+  },
+  "logs/bml-pc1b.txt": {
+   "sha256": "96baa6478fd3ed83a467136814d192d2a599f58906369c0af44425b1429550c2",
+   "size": 1840
+  },
+  "results/summary.txt": {
+   "sha256": "95b16579fac0ffd72694d5160d7016ee98ce8ed3d143b3c5c04b44973264e57b",
+   "size": 360
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "runtime-lowbit-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T13:47:21Z",
+  "commit": "089cf17af19530a1ff790d2e6f2f084be595c7ef",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:26:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_162617Z_runtime-lowbit-pc_089cf17",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass, row BML-PC-1",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-PC-1 rerun: IQ3_XS and Q2_K, native against default",
+  "verdict": "pass",
+  "verdict_reason": "Native is faster than default in every round and uses about a third of the memory; its first token is still later."
+ },
+ "schema": 1
+}

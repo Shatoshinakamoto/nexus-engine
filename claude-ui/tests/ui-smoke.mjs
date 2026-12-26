@@ -140,6 +140,23 @@ async function run(theme) {
     await axe(page, `[${theme}] ${view}`);
   }
 
+  // The whole menu can be reached with the mouse wheel, and its footer stays. Playwright's own click cannot show a fault
+  // here: it also scrolls a box that a person cannot scroll (overflow: hidden cut off Settings until 2026-12-26).
+  const menu = page.getByRole("navigation", { name: "Main" });
+  const hit = (name) =>
+    menu.getByRole("button", { name, exact: false }).last().evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+  await menu.hover();
+  await page.mouse.wheel(0, -100_000);
+  await page.waitForTimeout(200);
+  const atTop = [await hit("Home"), await hit("Collapse")];
+  await page.mouse.wheel(0, 100_000);
+  await page.waitForTimeout(200);
+  const atEnd = [await hit("Activity"), await hit("Help"), await hit("Settings"), await hit("Collapse")];
+  check(`[${theme}] the mouse wheel reaches every entry of the menu`, [...atTop, ...atEnd].every(Boolean), `top ${atTop}, end ${atEnd}`);
+
   // Chat: a streamed demo reply arrives.
   await openView(page, "Chat");
   const composer = page.getByRole("textbox").last();
@@ -608,7 +625,7 @@ async function developPalette(browser, theme) {
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
   // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
   // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
-  await page.getByRole("tab", { name: /^Work · Plan · Ideas/ }).click();
+  await page.getByRole("tab", { name: /^Work · / }).click();
   await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
   const range = page.getByLabel("Commit range");
   await range.waitFor({ timeout: 5000 });

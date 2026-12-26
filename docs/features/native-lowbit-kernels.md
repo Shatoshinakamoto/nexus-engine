@@ -140,7 +140,8 @@ Model: Qwen2.5-Coder-1.5B-Instruct in `IQ3_XS` and `Q2_K` (bartowski GGUFs). "Co
 
 Ryzen 5900X, Windows 11, engine `089cf17a`, quiet machine, 128 greedy tokens, two rounds (both shown). The output of
 every run is byte for byte the output of the first PC run at `9cc0d4cb8`. The numbers
-come from the PC test pass of 2026-12-22; its run folder is linked here when the pass is archived.
+come from the PC test pass of 2026-12-22, run
+[`162617Z`](../../HistoryTest/runs/2026-12-22_162617Z_runtime-lowbit-pc_089cf17/RUN.md).
 
 | | Copy (Q8_0) | In place | In place against the copy |
 |---|---|---|---|

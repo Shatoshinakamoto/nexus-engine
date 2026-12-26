@@ -65,11 +65,13 @@ gh workflow run ci.yml --ref my-branch   # needs write access; or Actions > CI >
 Since 2026-12-22 the Rust release is pinned in one place, [`rust-toolchain.toml`](rust-toolchain.md) (1.100.1 on
 that day). No job names a version of its own:
 
-- `rust`, `e2e` and `release.yml` still run the step `dtolnay/rust-toolchain@stable`. It installs the newest stable
+- `rust` and `e2e` still run the step `dtolnay/rust-toolchain@stable`. It installs the newest stable
   release and sets `CARGO_INCREMENTAL=0`, but every `cargo` call runs inside the checkout, where rustup takes the
   release from `rust-toolchain.toml` and downloads it first if needed. If that download fails, the step fails; no
   other compiler is used.
 - `desktop` has no install step. The runner's rustup follows the same file.
+- [`release.yml`](release-workflow.md) and [`workflow-v1-smoke-once.yml`](workflow-v1-smoke-workflow.md) run
+  `rustup toolchain install` without a name, which installs the release of the same file.
 - `fuzz` sets `RUSTUP_TOOLCHAIN: nightly` on its two fuzz steps, on purpose: `cargo fuzz` needs the nightly compiler.
 - `container-smoke` builds with the Rust of the builder image in `Dockerfile`. That image is the official one of the
   pinned release, by digest; a step at the start of the build stops it when the image brings another compiler. A test in

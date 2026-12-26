@@ -1,0 +1,4 @@
+NXDB-51: output pctestgguf.nxdbm; type picker disabled with an explanation; My Models shows 469 MB; models in data/models listed without modelRoots.
+PRC-27b: signed profile loads and shows 24 layers, mean keep 0.80 / 0.77, measured on 102 tokens; gate stays off; without a profile a clear refusal.
+PRC-62b: records went 2 to 3 without a click in about 6 s; the turn-on text says prompts and answers are not recorded.
+Small finds: after an outside runtime goes away the Home card has no Start button; hub download, folder check and signing confirmations show raw request text; the app drops NEXUS_SHARE_HUB_KEY from the runtime it starts.

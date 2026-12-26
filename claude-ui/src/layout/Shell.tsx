@@ -75,42 +75,46 @@ function Sidebar() {
       </div>
       {/* X5 option A: the switch sits above both menus, so one click returns to the other. */}
       <WorkspaceSwitch />
-      {workspace === "p2p" ? <P2pMenu /> : null}
-      {workspace === "p2p" ? null : groups.map((g) => {
-        const items = visible.filter((n) => n.group === g);
-        if (items.length === 0) return null;
-        return (
-          <div key={g}>
-            <div className="nav-group-label">{g}</div>
-            {items.map((n) => {
-              const index = visible.indexOf(n) + 1;
-              return (
-                <button
-                  key={n.id}
-                  type="button"
-                  className="nav-item"
-                  aria-current={view === n.id ? "page" : undefined}
-                  title={collapsed ? n.label : `${n.description}${index <= 9 ? ` (Ctrl+${index})` : ""}`}
-                  onClick={() => navigate(n.id)}
-                >
-                  <Icon name={n.icon} />
-                  <span className="nav-label">{n.label}</span>
-                  {n.badge ? (
-                    <span className="nav-badge">
-                      <Badge tone={n.badge === "Planned" ? "neutral" : "warn"}>{n.badge === "Planned" ? "Soon" : "Exp"}</Badge>
-                    </span>
-                  ) : null}
-                  {n.id === "activity" && auditCount > 0 ? (
-                    <span className="nav-badge">
-                      <Badge tone="accent">{auditCount}</Badge>
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        );
-      })}
+      {/* The entries scroll by themselves; brand, switch and footer stay. All entries need more height than the
+          default window has, so without this the last ones (Settings) could not be reached with the mouse. */}
+      <div className="nav-scroll">
+        {workspace === "p2p" ? <P2pMenu /> : null}
+        {workspace === "p2p" ? null : groups.map((g) => {
+          const items = visible.filter((n) => n.group === g);
+          if (items.length === 0) return null;
+          return (
+            <div key={g}>
+              <div className="nav-group-label">{g}</div>
+              {items.map((n) => {
+                const index = visible.indexOf(n) + 1;
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    className="nav-item"
+                    aria-current={view === n.id ? "page" : undefined}
+                    title={collapsed ? n.label : `${n.description}${index <= 9 ? ` (Ctrl+${index})` : ""}`}
+                    onClick={() => navigate(n.id)}
+                  >
+                    <Icon name={n.icon} />
+                    <span className="nav-label">{n.label}</span>
+                    {n.badge ? (
+                      <span className="nav-badge">
+                        <Badge tone={n.badge === "Planned" ? "neutral" : "warn"}>{n.badge === "Planned" ? "Soon" : "Exp"}</Badge>
+                      </span>
+                    ) : null}
+                    {n.id === "activity" && auditCount > 0 ? (
+                      <span className="nav-badge">
+                        <Badge tone="accent">{auditCount}</Badge>
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
       <div className="sidebar-footer">
         <button type="button" className="mode-ribbon" onClick={() => navigate("settings")} title="Active model mode and quality tier (Settings › Engine tuning)">
           <span className="truncate">{activeMode}</span>
