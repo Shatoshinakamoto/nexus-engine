@@ -1,3 +1,35 @@
+## 2026-12-26 - Open library: search, download and learn public books, papers and datasets with their licences
+
+### Added
+- Crate `nexus-library` and command [`nexus-library`](commands/nexus-library.md) ([feature](features/open-library.md),
+  plan [KNOW-13..27](roadmap/OPEN-LIBRARY-PLAN.md)): live search of Internet Archive, arXiv, Hugging Face datasets,
+  Zenodo, GitHub, Europe PMC and Project Gutenberg (offline catalogue); each result says what its licence allows
+  (download, keep, pass on, teach); paced downloads with robots.txt for files, checksums and a provenance record;
+  teaching into catdb; automatic "find and train" rules; read-only queries to the published Ensembl and UCSC MySQL
+  servers.
+- Terms record `registry/open-library-terms-v1.json` ([page](files/open-library-terms.md)): access kind, hosts, pace,
+  terms page and date read for every source, checked on 2026-12-26.
+- Runtime routes `/v1/nexus/library/{config,sources,items,op}` (off by default, refused in offline mode;
+  [`library.json`](configuration/library-json.md)) and the desktop Library card in Model Workshop, knowledge step.
+- "Download all" skips a file the source refuses and keeps the rest (records list it under `skipped`); found in the
+  live run when Europe PMC answered 403 to its HTML rendering.
+- `nexus-sitelearn` fetch purposes `Api` and `Data` (JSON/XML/CSV answers; raw file bytes with the document cap).
+
+### Changed
+- Open-knowledge catalogue (`registry/open-knowledge-sources-v1.json`): the nine OpenStax entries are CC BY-NC-SA 4.0
+  as their repository LICENSE files say (read 2026-12-26), so they need the non-commercial switch. S2ORC, RedPajama,
+  Dolma, FineWeb-2, Common Pile, DCLM, both Ensembl entries and the Internet Archive public-domain query no longer
+  show their code or website licence as the content's licence: they are `verify-per-file` and the code licence is in
+  the new `tool_licence` field. Link lists carry `licence_scope: "list"`. New optional fields: `licence_scope`,
+  `content_licence`, `tool_licence`, `licence_recorded`.
+- Open-knowledge licence rule (runtime and desktop): a link list never passes the training rule on its own licence
+  (`list_licence_only`). Importers refuse a file over their limits with an error instead of cutting it short
+  silently (`import_fpb_markdown` now returns a `Result`). The read-only SQL check uses the library's gate, so
+  `EXPLAIN ANALYZE`, `SLEEP` and the other denied words are refused, and the desktop's offline preview follows the
+  same rule (`checkReadonlySql`). New page [open-knowledge](features/open-knowledge.md).
+- The Open-knowledge card no longer says "verified sources" or "Queue … Index into Knowledge DB": it says how many
+  sources have a licence recorded and that its button makes a list only.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

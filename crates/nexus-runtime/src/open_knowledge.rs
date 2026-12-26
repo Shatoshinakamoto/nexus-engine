@@ -69,7 +69,11 @@ pub struct OpenKnowledgeCatalog {
 }
 
 /// One catalog entry with explicit licence and provenance metadata.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// `license` is always the licence that gates use: for a code repository or a link list it is the licence of the
+/// texts or data themselves (often `verify-per-file`), never the repository's own code licence (KNOW-14,
+/// 2026-12-26). The optional fields say what a recorded licence covers and when it was read.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KnowledgeSource {
     pub id: String,
     pub title: String,
@@ -80,6 +84,19 @@ pub struct KnowledgeSource {
     pub license: String,
     pub license_verified: bool,
     pub commercial_ok: bool,
+    /// What `license` covers: `content` (the works themselves) or `list` (only the list of links; each linked
+    /// work has its own licence, given in `content_licence`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licence_scope: Option<String>,
+    /// For `list` entries: the licence of the linked works (usually `verify-per-file`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_licence: Option<String>,
+    /// Licence of the code repository or website that describes the content, shown for information only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_licence: Option<String>,
+    /// Date (YYYY-MM-DD) the licence was read from the source; absent when it was not re-checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licence_recorded: Option<String>,
     pub notes: String,
 }
 
@@ -99,6 +116,8 @@ pub enum CatalogError {
     BadCsv,
     WrongSchema,
     TooManySources,
+    /// A manifest row (1-based count of non-empty rows) is longer than `MAX_DATASET_MANIFEST_LINE_BYTES`.
+    LineTooLong(usize),
     InsecureUrl(String),
 }
 
@@ -108,7 +127,14 @@ impl fmt::Display for CatalogError {
             Self::BadJson => write!(f, "invalid open-knowledge catalog JSON"),
             Self::BadCsv => write!(f, "invalid open-knowledge dataset manifest CSV"),
             Self::WrongSchema => write!(f, "unexpected catalog schema"),
-            Self::TooManySources => write!(f, "catalog exceeds max source count"),
+            Self::TooManySources => write!(
+                f,
+                "catalog exceeds the limit ({MAX_CATALOG_SOURCES} sources, {MAX_DATASET_MANIFEST_ROWS} manifest rows); nothing was imported"
+            ),
+            Self::LineTooLong(row) => write!(
+                f,
+                "manifest row {row} is longer than {MAX_DATASET_MANIFEST_LINE_BYTES} bytes; nothing was imported"
+            ),
             Self::InsecureUrl(id) => write!(f, "source '{id}' must use https://"),
         }
     }
@@ -148,6 +174,13 @@ pub fn check_license(
         && (upper.contains("-ND") || upper.contains("NODERIVS"))
     {
         return Some("no_derivatives");
+    }
+    // A link list's licence covers the list (titles and links), not the books or files it points to, so a list
+    // never passes the training rule on its own licence: each linked item needs its own check (CWE-1059 honesty).
+    if destination == IngestDestination::PrepareTrainingJsonl
+        && src.licence_scope.as_deref() == Some("list")
+    {
+        return Some("list_licence_only");
     }
     let needs_verified =
         policy.require_verified_license || destination == IngestDestination::PrepareTrainingJsonl;
@@ -241,6 +274,9 @@ pub fn export_ingest_manifest_jsonl(catalog: &OpenKnowledgeCatalog, plan: &Inges
             "license": src.license,
             "license_verified": src.license_verified,
             "commercial_ok": src.commercial_ok,
+            "licence_scope": src.licence_scope.as_deref().unwrap_or("content"),
+            "content_licence": src.content_licence,
+            "licence_recorded": src.licence_recorded,
             "destination": plan.destination,
             "require_confirmation": plan.require_confirmation,
         });
@@ -254,7 +290,13 @@ pub fn export_ingest_manifest_jsonl(catalog: &OpenKnowledgeCatalog, plan: &Inges
 ///
 /// Linked third-party books carry their own licences, so imported entries are marked
 /// `verify-per-file` (`license_verified: false`, `commercial_ok: false`).
-pub fn import_fpb_markdown(markdown: &str, category: &str) -> Vec<KnowledgeSource> {
+///
+/// # Errors
+/// `TooManySources` when the list holds more than `MAX_CATALOG_SOURCES` entries (nothing is imported then).
+pub fn import_fpb_markdown(
+    markdown: &str,
+    category: &str,
+) -> Result<Vec<KnowledgeSource>, CatalogError> {
     let cat = category.trim().to_ascii_lowercase();
     let mut section_kw: Vec<String> = Vec::new();
     let mut out = Vec::new();
@@ -262,7 +304,7 @@ pub fn import_fpb_markdown(markdown: &str, category: &str) -> Vec<KnowledgeSourc
 
     for raw_line in markdown.lines() {
         if out.len() >= MAX_CATALOG_SOURCES {
-            break;
+            return Err(CatalogError::TooManySources);
         }
         let line = raw_line.trim();
         if let Some(rest) = line.strip_prefix("### ") {
@@ -312,9 +354,10 @@ pub fn import_fpb_markdown(markdown: &str, category: &str) -> Vec<KnowledgeSourc
             license_verified: false,
             commercial_ok: false,
             notes: "Imported from EbookFoundation Markdown catalog (index CC-BY-4.0 / CC0-1.0); verify individual book licence before training or redistribution.".to_string(),
+            ..Default::default()
         });
     }
-    out
+    Ok(out)
 }
 
 /// Imports entries from `EbookFoundation/free-programming-books-search` `fpb.json`
@@ -349,7 +392,7 @@ pub fn import_fpb_json(
                 for sec in sections {
                     collect_fpb_section(sec, gtype, lang_code, &mut seen_urls, &mut out);
                     if out.len() >= MAX_CATALOG_SOURCES {
-                        return Ok(out);
+                        return Err(CatalogError::TooManySources);
                     }
                 }
             }
@@ -419,6 +462,7 @@ fn collect_fpb_section(
                 notes: format!(
                     "Imported from EbookFoundation fpb.json (CC-BY-4.0 index).{note_suffix} Verify individual book licence before training."
                 ),
+                ..Default::default()
             });
         }
     }
@@ -446,7 +490,7 @@ pub fn import_otl_json(json: &str) -> Result<Vec<KnowledgeSource>, CatalogError>
     let mut out = Vec::new();
     for item in items {
         if out.len() >= MAX_CATALOG_SOURCES {
-            break;
+            return Err(CatalogError::TooManySources);
         }
         let id_num = item.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
         let title = item
@@ -520,6 +564,7 @@ pub fn import_otl_json(json: &str) -> Result<Vec<KnowledgeSource>, CatalogError>
             notes: format!(
                 "Open Textbook Library #{id_num} (ISBN {isbn}, OTL license '{raw_lic}')."
             ),
+            ..Default::default()
         });
     }
     Ok(out)
@@ -557,7 +602,7 @@ pub fn import_html_anchor_catalog(
     let mut rest = html;
     while let Some(idx) = rest.find("href=\"") {
         if out.len() >= MAX_CATALOG_SOURCES {
-            break;
+            return Err(CatalogError::TooManySources);
         }
         let after = &rest[idx + 6..];
         let Some(end_q) = after.find('"') else {
@@ -597,6 +642,7 @@ pub fn import_html_anchor_catalog(
             license_verified: false,
             commercial_ok: false,
             notes: "Imported from HTML anchor catalog; per-file copyright verification required before training or redistribution.".to_string(),
+            ..Default::default()
         });
     }
     Ok(out)
@@ -620,7 +666,7 @@ pub fn import_internet_archive_json(
     let mut out = Vec::new();
     for doc in docs {
         if out.len() >= MAX_CATALOG_SOURCES {
-            break;
+            return Err(CatalogError::TooManySources);
         }
         let ident = doc
             .get("identifier")
@@ -675,6 +721,7 @@ pub fn import_internet_archive_json(
             license_verified: verified,
             commercial_ok,
             notes: format!("Internet Archive item '{ident}' (licenseurl: '{lic_url}')."),
+            ..Default::default()
         });
     }
     Ok(out)
@@ -703,8 +750,11 @@ pub fn import_dataset_manifest_jsonl(
             continue;
         }
         rows += 1;
-        if rows > MAX_DATASET_MANIFEST_ROWS || line.len() > MAX_DATASET_MANIFEST_LINE_BYTES {
-            break;
+        if rows > MAX_DATASET_MANIFEST_ROWS {
+            return Err(CatalogError::TooManySources);
+        }
+        if line.len() > MAX_DATASET_MANIFEST_LINE_BYTES {
+            return Err(CatalogError::LineTooLong(rows));
         }
         let row: serde_json::Value =
             serde_json::from_str(line).map_err(|_| CatalogError::BadJson)?;
@@ -793,6 +843,11 @@ pub fn import_dataset_manifest_jsonl(
             .map(str::trim)
             .filter(|v| !v.is_empty())
             .unwrap_or("Imported from a user-selected JSONL manifest; verify the item rights and provenance before training or redistribution.");
+        // SECURITY/honesty: a manifest larger than the cap is refused as a whole instead of cut short without a
+        // word (the person would think every row was imported; CWE-770 bound kept).
+        if out.len() >= MAX_CATALOG_SOURCES {
+            return Err(CatalogError::TooManySources);
+        }
         out.push(KnowledgeSource {
             id: id.to_string(),
             title: title.to_string(),
@@ -804,10 +859,8 @@ pub fn import_dataset_manifest_jsonl(
             license_verified: verified,
             commercial_ok,
             notes: notes.to_string(),
+            ..Default::default()
         });
-        if out.len() >= MAX_CATALOG_SOURCES {
-            break;
-        }
     }
     Ok(out)
 }
@@ -935,82 +988,16 @@ fn parse_bounded_csv_records(csv: &str) -> Result<Vec<Vec<String>>, CatalogError
 
 /// Validates that a SQL query targeting a public read-only database (`Ensembl`, `UCSC`,
 /// `RNAcentral`, `DuckDB httpfs`, `BigQuery`) is strictly a single read-only statement
-/// (`SELECT`, `SHOW`, `DESCRIBE`, `DESC`, `EXPLAIN`, or `WITH ... SELECT`) with no
-/// stacked statements, comments smuggled as bypasses, or mutating/file-IO keywords (`CWE-89`, `CWE-400`).
+/// (`SELECT`, `SHOW`, `DESCRIBE`, `DESC`, `EXPLAIN`, or `WITH ... SELECT`).
+///
+/// One trailing `;` is dropped, then the query goes through the open library's gate
+/// (`nexus_library::sql_gate::check`), so this check and the library's public SQL client follow one rule: no
+/// stacked statements, no comments, nothing that writes, locks, sleeps, reads files or runs the query through
+/// `ANALYZE` (`EXPLAIN ANALYZE` executes it) (`CWE-89`, `CWE-400`).
 pub fn validate_readonly_sql_query(sql: &str) -> Result<String, &'static str> {
-    let trimmed = sql.trim().trim_end_matches(';').trim();
-    if trimmed.is_empty() || trimmed.len() > 8_192 {
-        return Err("sql_length_out_of_range");
-    }
-    if trimmed
-        .chars()
-        .any(|c| c == '\0' || (c.is_control() && c != '\n' && c != '\r' && c != '\t'))
-    {
-        return Err("sql_control_char");
-    }
-    if trimmed.contains(';')
-        || trimmed.contains("--")
-        || trimmed.contains("/*")
-        || trimmed.contains("*/")
-    {
-        return Err("sql_stacked_or_comment_refused");
-    }
-    let upper = trimmed.to_ascii_uppercase();
-    let first = upper.split_whitespace().next().unwrap_or("");
-    if !matches!(
-        first,
-        "SELECT" | "SHOW" | "DESCRIBE" | "DESC" | "EXPLAIN" | "WITH"
-    ) {
-        return Err("sql_not_readonly_verb");
-    }
-    for banned in [
-        "INSERT",
-        "UPDATE",
-        "DELETE",
-        "DROP",
-        "ALTER",
-        "CREATE",
-        "TRUNCATE",
-        "REPLACE",
-        "GRANT",
-        "REVOKE",
-        "ATTACH",
-        "DETACH",
-        "PRAGMA",
-        "COPY",
-        "CALL",
-        "EXEC",
-        "EXECUTE",
-        "LOAD_FILE",
-        "OUTFILE",
-        "DUMPFILE",
-        "INTO",
-        "SET",
-        "USE",
-    ] {
-        if contains_sql_word(&upper, banned) {
-            return Err("sql_banned_keyword");
-        }
-    }
-    Ok(trimmed.to_string())
-}
-
-fn contains_sql_word(upper: &str, word: &str) -> bool {
-    let mut start = 0;
-    while let Some(pos) = upper[start..].find(word) {
-        let abs = start + pos;
-        let end = abs + word.len();
-        let left_ok = abs == 0
-            || !upper.as_bytes()[abs - 1].is_ascii_alphanumeric()
-                && upper.as_bytes()[abs - 1] != b'_';
-        let right_ok = end == upper.len()
-            || !upper.as_bytes()[end].is_ascii_alphanumeric() && upper.as_bytes()[end] != b'_';
-        if left_ok && right_ok {
-            return true;
-        }
-        start = end;
-    }
-    false
+    let trimmed = sql.trim();
+    let trimmed = trimmed.strip_suffix(';').unwrap_or(trimmed).trim();
+    nexus_library::sql_gate::check(trimmed)
 }
 
 /// Imports public repository search hits from Codeberg's Forgejo/Gitea REST v1 API
@@ -1033,7 +1020,7 @@ pub fn import_codeberg_repos_json(
     let mut seen = HashSet::new();
     for repo in data {
         if out.len() >= MAX_CATALOG_SOURCES {
-            break;
+            return Err(CatalogError::TooManySources);
         }
         if repo
             .get("private")
@@ -1098,6 +1085,7 @@ pub fn import_codeberg_repos_json(
             } else {
                 format!("Codeberg: {desc}")
             },
+            ..Default::default()
         });
     }
     Ok(out)
@@ -1236,25 +1224,59 @@ mod tests {
             false,
         );
         assert!(plan.require_confirmation);
-        assert_eq!(
-            plan.accepted_ids,
-            vec![
-                "ebookfoundation-free-programming-books",
-                "openstax-calculus-bundle"
-            ]
-        );
+        // OpenStax's repository LICENSE is CC BY-NC-SA 4.0 (read 2026-12-26), so it needs the non-commercial switch.
+        // Free Programming Books is a link list: its CC BY licence covers the list, not the linked books.
+        assert!(plan.accepted_ids.is_empty(), "{:?}", plan.accepted_ids);
+        assert!(plan.refused.contains(&(
+            "ebookfoundation-free-programming-books".into(),
+            "list_licence_only".into()
+        )));
         assert!(plan.refused.contains(&(
             "umn-computer-org-asm-1e".into(),
             "non_commercial_only".into()
         )));
         assert!(plan.refused.contains(&(
+            "openstax-calculus-bundle".into(),
+            "non_commercial_only".into()
+        )));
+        let calc = cat
+            .sources
+            .iter()
+            .find(|s| s.id == "openstax-calculus-bundle")
+            .unwrap();
+        assert_eq!(calc.license, "CC-BY-NC-SA-4.0");
+        assert_eq!(calc.licence_recorded.as_deref(), Some("2026-12-26"));
+        // A code repository's licence is not the content's: these corpora stay verify-per-file.
+        for id in [
+            "s2orc-semantic-scholar",
+            "redpajama-open-corpus",
+            "internet-archive-public-domain",
+        ] {
+            let s = cat.sources.iter().find(|s| s.id == id).unwrap();
+            assert_eq!(s.license, "verify-per-file", "{id}");
+            assert!(!s.license_verified && !s.commercial_ok, "{id}");
+        }
+        assert!(plan.refused.contains(&(
             "justinhartman-ui-ux-design-library".into(),
             "license_unverified".into()
         )));
 
-        let jsonl = export_ingest_manifest_jsonl(&cat, &plan);
-        assert_eq!(jsonl.lines().count(), 2);
-        assert!(jsonl.contains("openstax-calculus-bundle"));
+        // A list may still be put on a download list; the manifest then says its licence covers the list only.
+        let list_plan = build_ingest_plan(
+            &cat,
+            &[
+                "ebookfoundation-free-programming-books",
+                "justinhartman-ui-ux-design-library",
+            ],
+            IngestDestination::DownloadOnly,
+            LicensePolicy::default(),
+            false,
+        );
+        let jsonl = export_ingest_manifest_jsonl(&cat, &list_plan);
+        assert_eq!(jsonl.lines().count(), 1);
+        assert!(jsonl.contains("ebookfoundation-free-programming-books"));
+        // The manifest says the licence covers the list, not the linked books.
+        assert!(jsonl.contains(r#""licence_scope":"list""#));
         assert!(!jsonl.contains("justinhartman-ui-ux-design-library"));
 
         let plan_nc = build_ingest_plan(
@@ -1293,7 +1315,7 @@ mod tests {
 - [Insecure HTTP Book](http://example.com/book.pdf)
 - [Bad Scheme](javascript:alert(1))
 ";
-        let imported = import_fpb_markdown(sample_md, "programming");
+        let imported = import_fpb_markdown(sample_md, "programming").unwrap();
         assert_eq!(imported.len(), 1);
         assert_eq!(imported[0].format, "html");
         assert_eq!(imported[0].license, "verify-per-file");
@@ -1438,6 +1460,34 @@ mod tests {
         );
     }
 
+    /// Over-limit manifests are refused as a whole instead of being cut short silently (review finding 2026-12-26).
+    #[test]
+    fn manifest_limits_refuse_instead_of_truncating() {
+        let ok_row = r#"{"id":"a","url":"https://example.test/a.jsonl","license":"CC0-1.0"}"#;
+        let long = format!(
+            "{ok_row}\n{{\"id\":\"b\",\"url\":\"https://example.test/b\",\"notes\":\"{}\"}}",
+            "x".repeat(MAX_DATASET_MANIFEST_LINE_BYTES)
+        );
+        assert!(matches!(
+            import_dataset_manifest_jsonl(&long, "data"),
+            Err(CatalogError::LineTooLong(2))
+        ));
+        let many: String = (0..=MAX_CATALOG_SOURCES)
+            .map(|i| format!("{{\"id\":\"r{i}\",\"url\":\"https://example.test/{i}\"}}\n"))
+            .collect();
+        assert!(matches!(
+            import_dataset_manifest_jsonl(&many, "data"),
+            Err(CatalogError::TooManySources)
+        ));
+        let exact: String = (0..MAX_CATALOG_SOURCES)
+            .map(|i| format!("{{\"id\":\"r{i}\",\"url\":\"https://example.test/{i}\"}}\n"))
+            .collect();
+        assert_eq!(
+            import_dataset_manifest_jsonl(&exact, "data").unwrap().len(),
+            MAX_CATALOG_SOURCES
+        );
+    }
+
     #[test]
     fn readonly_sql_gate_and_codeberg_importer_fail_closed() {
         assert!(validate_readonly_sql_query("SELECT gene_id FROM genes LIMIT 10").is_ok());
@@ -1446,6 +1496,10 @@ mod tests {
         assert!(validate_readonly_sql_query("SELECT 1; DELETE FROM genes").is_err());
         assert!(validate_readonly_sql_query("SELECT * INTO OUTFILE '/tmp/x' FROM genes").is_err());
         assert!(validate_readonly_sql_query("SELECT 1 -- bypass").is_err());
+        // EXPLAIN ANALYZE runs the query, so it is not read-only (review finding 2026-12-26).
+        assert!(validate_readonly_sql_query("EXPLAIN ANALYZE SELECT 1").is_err());
+        assert!(validate_readonly_sql_query("SELECT SLEEP(100)").is_err());
+        assert!(validate_readonly_sql_query("EXPLAIN SELECT name FROM ontology").is_ok());
 
         let cb = r#"{
           "data": [

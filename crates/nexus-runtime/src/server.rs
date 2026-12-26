@@ -1510,6 +1510,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/mesh/",
     // SECURITY: category database listings show taught categories and passage counts (catdb, CWE-200).
     "/v1/nexus/catdb/",
+    // SECURITY: the open library's settings and the owner's downloaded items (KNOW-21, CWE-200).
+    "/v1/nexus/library/",
     // SECURITY: NXDB store listings show private store folders; the context preview reads them (NXDB-39, CWE-200).
     "/v1/nexus/nxdb/",
     // SECURITY: embodied databases show plans, app maps, skills and competence (EMB-13, CWE-200).
@@ -1607,6 +1609,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: category database config, teach/forget and research cache writes change what chats are given
     // as context (catdb, CWE-306).
     "/v1/nexus/catdb/",
+    // SECURITY: open library searches, downloads and teaching reach the network and write files (KNOW-21, CWE-306).
+    "/v1/nexus/library/",
     // SECURITY: NXDB config registers store folders and switches chat context on (NXDB-39, CWE-306).
     "/v1/nexus/nxdb/",
     // SECURITY: UACL Master Gateway opt-in, JARVIS turns, privacy broker drafts, and OpenBot staff
@@ -2915,6 +2919,24 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/open-knowledge/sql-check",
             post(crate::open_knowledge_routes::handle_sql_check),
+        )
+        // KNOW-15..21 (Section A-8): opt-in open library (library_routes.rs, docs/features/open-library.md).
+        .route(
+            "/v1/nexus/library/config",
+            get(crate::library_routes::handle_config_get)
+                .post(crate::library_routes::handle_config_post),
+        )
+        .route(
+            "/v1/nexus/library/sources",
+            get(crate::library_routes::handle_sources),
+        )
+        .route(
+            "/v1/nexus/library/items",
+            get(crate::library_routes::handle_items),
+        )
+        .route(
+            "/v1/nexus/library/op",
+            post(crate::library_routes::handle_op),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(

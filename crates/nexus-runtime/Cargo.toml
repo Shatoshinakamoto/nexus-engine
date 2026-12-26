@@ -63,6 +63,10 @@ nexus-catdb.workspace = true
 nexus-embodb.workspace = true
 # Opt-in site learning into catdb (SSRF-guarded polite crawler, per-site refresh windows): docs/features/site-learning.md
 nexus-sitelearn.workspace = true
+# Open library (KNOW-15..21, library_routes.rs): live search of public books, papers and datasets with licences,
+# polite downloads, teaching into catdb. Off until library.json enables it. Built WITHOUT `public-sql`, so the runtime
+# carries no MySQL client (public SQL stays in the `nexus-library` CLI). No new third-party crates.
+nexus-library.workspace = true
 # NXDB-50/60: native .nxdb model schema (standalone model folders). Path dep via workspace binding.
 nexus-nxdb.workspace = true
 # P2P-AI split-model stage protocol (ADR-038 E4): `nexus-runtime stage worker|head`. Workspace crate.

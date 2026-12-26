@@ -74,6 +74,8 @@ pub mod farm_placement;
 pub mod fullstack_ecosystem_routes;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
+/// KNOW-15..21 (Section A-8): opt-in open library routes (live search, licence-gated downloads, learn into catdb).
+pub mod library_routes;
 pub mod northpole_colibri_v2;
 /// MDC-3 / CCR-1: opt-in NUMA-aware worker-pool planner and P/E-core foreground isolation policy.
 pub mod numa_pools;

@@ -1051,6 +1051,31 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        "libraryConfigSet" => {
+            let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+            let nc = b.get("non_commercial").and_then(Value::as_bool).unwrap_or(false);
+            let sa = b.get("accept_share_alike").and_then(Value::as_bool).unwrap_or(false);
+            req(
+                act,
+                body,
+                if on { "on".into() } else { "off".into() },
+                if on { "Turn on the open library?".into() } else { "Turn off the open library?".into() },
+                vec![
+                    "The open library searches public sources (Internet Archive, arXiv, Hugging Face, Zenodo, GitHub, Europe PMC, Project Gutenberg) when you ask, downloads the files you pick and keeps them on this computer, at each source's published pace.".into(),
+                    if nc || sa {
+                        format!(
+                            "You also say{}{}: items under such licences may then be taught.",
+                            if nc { " your use is non-commercial" } else { "" },
+                            if sa { if nc { " and you accept share-alike duties" } else { " you accept share-alike duties" } } else { "" }
+                        )
+                    } else {
+                        "Items whose licence forbids it are never downloaded or taught.".into()
+                    },
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
         "embodbConfigSet" => {
             let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
             let write = b.get("allow_write").and_then(Value::as_bool).unwrap_or(false);

@@ -45,6 +45,9 @@ members = [
     # Opt-in site learning: polite, SSRF-guarded crawl of a user-requested site into a catdb, with per-site
     # refresh windows and a background updater: docs/features/site-learning.md
     "crates/nexus-sitelearn",
+    # Open library: live search of public books, papers and datasets with licence and terms, polite downloads,
+    # learning into catdb, automatic rules, read-only public SQL (KNOW-13..23): docs/features/open-library.md
+    "crates/nexus-library",
     # Opt-in fourth mode OS primitives (O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors): docs/features/fourth-mode-hw-primitives.md
     "crates/nexus-fm-sys",
     # Opt-in fourth mode CAP-396 zero-knowledge audit disclosure (Groth16 / BLS12-381): docs/features/zk-audit-disclosure.md
@@ -109,6 +112,8 @@ nexus-share = { path = "crates/nexus-share" }
 nexus-bench = { path = "crates/nexus-bench" }
 nexus-distil = { path = "crates/nexus-distil" }
 nexus-sitelearn = { path = "crates/nexus-sitelearn" }
+# default-features off: members opt into `public-sql` (MySQL client) explicitly.
+nexus-library = { path = "crates/nexus-library", default-features = false }
 nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }
 nexus-p2pg = { path = "crates/nexus-p2pg" }

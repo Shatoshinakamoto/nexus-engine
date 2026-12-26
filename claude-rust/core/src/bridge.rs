@@ -98,7 +98,7 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 10] = [
+const LONG_ACTIONS: [&str; 11] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -110,6 +110,8 @@ const LONG_ACTIONS: [&str; 10] = [
     "runtime.nxuUnpack",
     // NTI-107: a notebook answer waits for the local model (the runtime gives it at most 110 s).
     "runtime.catdbOp",
+    // KNOW-21: a library search or download waits for the source's pacing (arXiv: one call each 3 s) and the file.
+    "runtime.libraryOp",
     // CSH-46/48: the adapter a model used before is checked again, which can mean reading a large model file. The
     // runtime finishes the work also when the answer comes too late.
     "runtime.shareStopUse",

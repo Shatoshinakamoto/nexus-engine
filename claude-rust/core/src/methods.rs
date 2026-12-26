@@ -235,7 +235,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 195] = [
+pub const RUNTIME_ACTIONS: [&str; 200] = [
     "health",
     "models",
     "safeguardsGet",
@@ -432,6 +432,12 @@ pub const RUNTIME_ACTIONS: [&str; 195] = [
     "catdbConfigSet",
     "catdbList",
     "catdbOp",
+    // Open library (docs/features/open-library.md, KNOW-21): switches, sources, items, operations.
+    "libraryConfig",
+    "libraryConfigSet",
+    "librarySources",
+    "libraryItems",
+    "libraryOp",
     // Site learning into catdb (docs/features/site-learning.md): list, window settings, operations.
     "sitesList",
     "sitesSettingsSet",
@@ -486,7 +492,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 76] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -574,6 +580,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
     "generationsSet",
     // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
     "catdbConfigSet",
+    // Open library: turning it on lets the runtime search and download from public sources on request.
+    "libraryConfigSet",
     // Site learning: turning it on (or raising its pace) lets the runtime fetch web pages in the background.
     "sitesSettingsSet",
     // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
