@@ -237,6 +237,7 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
             <Field label="Shared folder" htmlFor="local-folder" hint="Optional. A full path the program may read and change; {folder} in the command line is replaced by it.">
               <PathPicker
                 id="local-folder"
+                folder
                 value={form.folder}
                 suggestions={items.flatMap((c) => c.folders.map((f) => ({ value: f, label: `${c.name} — ${f}` })))}
                 suggestionsLabel="Known shared folder"

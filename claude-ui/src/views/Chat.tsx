@@ -25,6 +25,7 @@ import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
 import { keepWarmEnabled } from "../lib/layoutPrefs";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { addonsFor, readAddons } from "../lib/chatAddons";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
@@ -471,6 +472,16 @@ export function ChatView() {
     return { ok: true as const, data: nxdbChoices(r.ok ? r.data : null) };
   }, [proxyState]);
 
+  // UIX-23: the add-ons in memory for the model of this chat; the picker shows only when there is one.
+  const addonList = useAsync(async () => {
+    const r = await bridge.runtime.call("adapterLibrary");
+    return { ok: true as const, data: r.ok ? readAddons(r.data) : [] };
+  }, [proxyState, conv?.id]);
+  const [addon, setAddon] = useState("");
+  const addons = useMemo(() => addonsFor(addonList.data ?? [], selectedModel), [addonList.data, selectedModel]);
+  // An add-on belongs to one model, and is chosen for one chat.
+  useEffect(() => setAddon(""), [conv?.id, selectedModel]);
+
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
     if (conv?.model) names.add(conv.model);
@@ -574,6 +585,8 @@ export function ChatView() {
     ...basics,
     confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
     nxdbStore: nxdbStore && (nxdbStores.data?.names ?? []).includes(nxdbStore) ? nxdbStore : undefined,
+    // One that left memory with its model is still sent: the refusal says so, instead of an answer without it.
+    adapter: addon || undefined,
   });
 
   // A finished message is not drawn again (MemoMessage), so its buttons read the settings of now through this.
@@ -916,6 +929,16 @@ export function ChatView() {
                   // NXDB-PC-26: a fixed width (the shared .select style is width 100 %), so Send / Stop stay in view.
                   style={{ width: 190, maxWidth: "30%", flex: "0 0 auto" }}
                   options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
+                />
+              ) : null}
+              {addons.length > 0 || addon ? (
+                <Select
+                  aria-label="Add-on"
+                  title="Answer this chat with an add-on of the model (Models › Model Workshop › Train LoRA)"
+                  value={addon}
+                  onChange={(e) => setAddon(e.target.value)}
+                  style={{ width: 190, maxWidth: "30%", flex: "0 0 auto" }}
+                  options={[{ value: "", label: "No add-on" }, ...addons.map((a) => ({ value: a.id, label: a.name })), ...(addon && !addons.some((a) => a.id === addon) ? [{ value: addon, label: "Not in memory any more" }] : [])]}
                 />
               ) : null}
               <span style={{ flex: 1 }} />

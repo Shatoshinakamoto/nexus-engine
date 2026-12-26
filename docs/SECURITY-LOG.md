@@ -1,3 +1,13 @@
+## 2026-12-26 — An add-on for a chat is a verified digest, and a conversion below the quality limit is kept only on request
+- **Type:** hardening (controls of a new feature)
+- **CVE / CWE / advisory:** none. CWE-345 (foreign or changed add-on), CWE-20 (id of an add-on), CWE-754 (silently ignored choice), CWE-200 and CWE-117 (names in a list), CWE-22 (picked paths)
+- **Severity:** not scored; no known weakness is fixed.
+- **Affected:** `crates/nexus-runtime/src/{adapter_library,serving}.rs`, `crates/nexus-runtime/src/server/desktop_routes.rs`, `crates/nexus-proxy/src/routes/chat.rs`, `claude-rust/core/src/{chat,endpoints,methods,describe}.rs`, `claude-ui/src/{lib,components,views}`. No new dependency.
+- **What changed:** three actions for the library of add-ons reach the window; adding one asks in the system's dialog. A chat may name an add-on. A conversion may carry a stricter limit or the wish to keep a result below it.
+- **Why it is secure now:** the runtime checks signature and base model before an add-on enters the library (NIST SP 800-53 SI-7). Shell and proxy accept 64 hexadecimal digits only (SI-10), and the proxy refuses the field for Ollama. Lists show the file name without its folder. The runtime decides about the quality; keeping a held result is asked in the dialog and written in the record of the conversion (AU-2). Browse returns only what the person picked in the system's window.
+- **Residual risk:** the quality limits are first estimates. An add-on can change what a model says; only its origin is checked.
+- **Verification:** `chat-addons`, `workshop-real-jobs`, `endpoints` in `claude-ui/tests`; `claude-rust/core`, `nexus-proxy` and `nexus-runtime` tests with hostile ids; browser test with the real Content-Security-Policy and axe-core. Runs: RUNS_HERE.
+
 ## 2026-12-26 — A person's own agents grant nothing, and a task keeps the instructions that were shown
 - **Type:** hardening (controls of a new feature)
 - **CVE / CWE / advisory:** none. CWE-862 (a page that starts an agent), CWE-367 (an agent changed after its task was allowed), CWE-451 (hidden instructions), CWE-636, CWE-915, CWE-20, CWE-22, CWE-732; OWASP LLM01 and LLM06

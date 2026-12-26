@@ -460,11 +460,22 @@ pub(super) async fn handle_adapter_library_post(
         Err(e) => return refuse(e),
     };
     let (projections, bytes) = (overlay.len(), overlay.bytes());
+    // The name people know it by: the file, or the output of the training job (UIX-23). Only the name, never the path.
+    let file = match (req.job_id.as_deref(), req.path.as_deref()) {
+        (Some(id), _) => job_update_file(&state.models_dir, id.trim()).ok(),
+        (None, p) => p.map(PathBuf::from),
+    };
+    let name = file
+        .map(|f| crate::adapter_library::shown_name(&f))
+        .unwrap_or_default();
     match engine.register_library_adapter(overlay) {
-        Ok(id) => Json(serde_json::json!({
-            "ok": true, "model": req.model, "update_id": id, "projections": projections, "bytes": bytes
-        }))
-        .into_response(),
+        Ok(id) => {
+            engine.name_library_adapter(&id, &name);
+            Json(serde_json::json!({
+                "ok": true, "model": req.model, "update_id": id, "name": name, "projections": projections, "bytes": bytes
+            }))
+            .into_response()
+        }
         Err(e) => refuse(e.to_string()),
     }
 }
@@ -500,7 +511,7 @@ pub(super) async fn handle_adapter_library_get(
             let ads: Vec<_> = e
                 .library_adapters()
                 .into_iter()
-                .map(|(id, n, b)| serde_json::json!({ "update_id": id, "projections": n, "bytes": b }))
+                .map(|(id, n, b)| serde_json::json!({ "name": e.library_adapter_name(&id), "update_id": id, "projections": n, "bytes": b }))
                 .collect();
             let total: usize = e.library_adapters().iter().map(|a| a.2).sum();
             serde_json::json!({ "model": name, "adapters": ads, "bytes": total })

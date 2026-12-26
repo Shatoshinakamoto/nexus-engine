@@ -20,6 +20,7 @@ import { toast, useApp } from "../lib/store";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Card, CodeBlock, Field, Input, KeyValues, Segmented, Select, fmtBytes, fmtCompact } from "./ui";
 import { NeedsService } from "./NeedsService";
+import { PathPicker } from "./PathPicker";
 import { NumberInput } from "./pickers";
 import { BLENDS, memoryMib, numberChoices } from "../lib/pickers";
 
@@ -124,21 +125,11 @@ interface Plan {
   first_slices: { group: string; bytes: number }[];
 }
 
-/** A text field for a GGUF path with a picker of the GGUF models already found on this computer. */
+/** A GGUF path: a model already found on this computer, a file from the Browse window, or a typed path. */
 function GgufField({ label, value, onChange, models, id }: { label: string; value: string; onChange: (v: string) => void; models: PathModel[]; id: string }) {
   return (
     <Field label={label} htmlFor={id} hint="Full path of a .gguf (for a split model, its first shard ...-00001-of-0000N.gguf)">
-      <div className="stack" style={{ gap: 4 }}>
-        {models.length ? (
-          <Select
-            aria-label={`${label} from local models`}
-            value={models.some((m) => m.path === value) ? value : ""}
-            onChange={(e) => onChange(e.target.value)}
-            options={[{ value: "", label: "Pick a local GGUF model…" }, ...models.map((m) => ({ value: m.path, label: m.name }))]}
-          />
-        ) : null}
-        <Input id={id} placeholder="/models/DeepSeek-V3-Q4_0-00001-of-00009.gguf" value={value} onChange={(e) => onChange(e.target.value)} />
-      </div>
+      <PathPicker id={id} placeholder="/models/DeepSeek-V3-Q4_0-00001-of-00009.gguf" value={value} onChange={onChange} suggestions={models.map((m) => ({ value: m.path, label: m.name }))} suggestionsLabel={`${label} from local models`} />
     </Field>
   );
 }

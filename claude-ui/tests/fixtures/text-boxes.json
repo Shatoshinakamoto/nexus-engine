@@ -2,7 +2,6 @@
   "components/AbliterationCard.tsx ablt-out": "name",
   "components/AddFromLink.tsx Add to NEXUS link": "address",
   "components/BigModelTools.tsx big-out": "name",
-  "components/BigModelTools.tsx id": "picker",
   "components/BrowserAgent.tsx browse-sites": "address",
   "components/BrowserAgent.tsx browse-start": "address",
   "components/CategoryDatabase.tsx Prompt to route": "words",

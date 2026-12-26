@@ -615,6 +615,10 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         ),
         "adaptersList" => EndpointCall::get("/v1/nexus/adapters"),
         "adapterSet" => EndpointCall::post("/v1/nexus/adapters", Value::Object(pick_keys(&o, &["model", "job_id", "path"]))),
+        // UIX-23: add-ons a chat can choose. The runtime verifies each one against the model first (CWE-345).
+        "adapterLibrary" => EndpointCall::get("/v1/nexus/adapters/library"),
+        "adapterLibraryAdd" => EndpointCall::post("/v1/nexus/adapters/library", Value::Object(pick_keys(&o, &["model", "job_id", "path"]))),
+        "adapterLibraryRemove" => EndpointCall::post("/v1/nexus/adapters/library/remove", Value::Object(pick_keys(&o, &["model", "update_id"]))),
         "updateInspect" => EndpointCall::post("/v1/nexus/updates/inspect", Value::Object(pick_keys(&o, &["job_id", "path"]))),
         // Model growth and passive training (owner 2026-11-30). SECURITY: only the documented keys are forwarded
         // (CWE-915); the runtime checks every path, digests inputs, needs `confirmed` and applies growth limits.

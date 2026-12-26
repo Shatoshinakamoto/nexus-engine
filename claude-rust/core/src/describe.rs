@@ -933,7 +933,11 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             quote_value(nullish_or(b.get("output_name"), Some(&s("model"))), 80),
             "Start a model conversion job?".into(),
             vec![
-                "Converts a local model inside the runtime models directory and writes the output bundle.".into(),
+                if b.get("accept_low_fidelity") == Some(&Value::Bool(true)) {
+                    "Converts a local model and keeps the result even when its quality is below the limit. The record of the conversion says so.".into()
+                } else {
+                    "Converts a local model inside the runtime models directory and writes the output bundle.".into()
+                },
                 format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
             ],
             "Start conversion",
@@ -1341,6 +1345,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if removing { "Remove adapter" } else { "Install adapter" },
             )
         }
+        "adapterLibraryAdd" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+            "Add this add-on, so chats with the model can choose it?".into(),
+            vec![
+                "Nothing changes until you choose it in a chat. The runtime verifies the signature and the model it was made for first, and loads the model.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Add",
+        ),
         "quorumsSave" => req(
             act,
             body,

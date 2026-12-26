@@ -479,6 +479,10 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   adaptersList: () => ({ method: "GET", path: "/v1/nexus/adapters" }),
   // SECURITY: the runtime verifies the `.nxu` against the exact base before it can change any answer (CWE-345).
   adapterSet: (b) => ({ method: "POST", path: "/v1/nexus/adapters", body: pick(obj(b), ["model", "job_id", "path"]) }),
+  // UIX-23: add-ons a chat can choose. The runtime verifies each one against the model first (CWE-345).
+  adapterLibrary: () => ({ method: "GET", path: "/v1/nexus/adapters/library" }),
+  adapterLibraryAdd: (b) => ({ method: "POST", path: "/v1/nexus/adapters/library", body: pick(obj(b), ["model", "job_id", "path"]) }),
+  adapterLibraryRemove: (b) => ({ method: "POST", path: "/v1/nexus/adapters/library/remove", body: pick(obj(b), ["model", "update_id"]) }),
   updateInspect: (b) => ({ method: "POST", path: "/v1/nexus/updates/inspect", body: pick(obj(b), ["job_id", "path"]) }),
   // Model growth (owner 2026-11-30). SECURITY: the runtime checks every path (absolute, no "..", no link, GGUF
   // only), digests the plan's models, needs `confirmed` and applies the growth limits (CWE-22, CWE-400).

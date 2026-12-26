@@ -1729,6 +1729,22 @@ impl NexusEngine {
         removed
     }
 
+    /// Gives a library adapter the name that lists show ([`crate::adapter_library::shown_name`]).
+    pub fn name_library_adapter(&self, id: &str, name: &str) {
+        self.adapter_library
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .set_name(id, name);
+    }
+
+    /// The shown name of a library adapter, or an empty text.
+    pub fn library_adapter_name(&self, id: &str) -> String {
+        self.adapter_library
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .name(id)
+    }
+
     /// `(id, projections, bytes)` of every library adapter.
     pub fn library_adapters(&self) -> Vec<(String, usize, usize)> {
         self.adapter_library

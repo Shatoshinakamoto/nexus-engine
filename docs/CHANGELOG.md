@@ -1,3 +1,19 @@
+## 2026-12-26 - NEXUS Desktop: add-ons in a chat, quality limits, Browse on every file box, keyboard
+
+### Added
+- Model Workshop › Train LoRA: a library of add-ons for each model, and in Chat a choice beside the message box ([page](features/chat-add-ons-and-quality-limits.md), `UIX-23`, in part). The list of the runtime has a `name` for each add-on.
+- Model Workshop › Convert: the quality limit is shown and can be stricter. A result below it is not saved, with the numbers and "Keep it anyway" (`UIX-20`, in part).
+- [Keyboard walk](commands/keyboard-walk.md): a test that goes through every screen with the Tab key (`UIX-27`, in part).
+
+### Changed
+- The proxy refuses `nexus_adapter` for a model that Ollama serves, instead of answering without the add-on.
+- The help under Convert › Output is about the chosen output only.
+
+### Fixed
+- File and folder boxes in the Workshop, NXDB stores, chat folders and connectors had no Browse button.
+- The keyboard focus could not be seen on cards and filled buttons, nor in the high-contrast mode of Windows. Hidden file inputs took a stop.
+- A screen with an open tab in Develop had two main areas. Switches were smaller than 24 pixels. The steps of the Workshop ran out of a narrow window.
+
 ## 2026-12-26 - NEXUS Desktop: your own agents, and tasks that run once
 
 ### Added

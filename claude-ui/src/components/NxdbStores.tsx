@@ -279,6 +279,7 @@ export function NxdbStores({ models }: { models: LocalModel[] }) {
         <Field label="Store folder" htmlFor="nxdb-path" hint="Full path of the folder holding router.nxdbp; it is only read">
           <PathPicker
             id="nxdb-path"
+            folder
             value={path}
             placeholder="/home/you/stores/wiki"
             suggestions={list.stores.map((s) => ({ value: s.path, label: `${s.name} — ${s.path}` }))}

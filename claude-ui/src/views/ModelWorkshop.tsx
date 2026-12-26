@@ -35,6 +35,7 @@
  */
 import { BigModelTools } from "../components/BigModelTools";
 import { AdapterGenerations } from "../components/NetworkTraining";
+import { ChatAddons } from "../components/ChatAddons";
 import { dpLabel, loraDpFields } from "../lib/networkTraining";
 import { powerText, waitingText } from "../lib/passiveTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
@@ -46,7 +47,7 @@ import { PathPicker } from "../components/PathPicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
 import { NeedsService } from "../components/NeedsService";
-import { ComboInput, NumberInput } from "../components/pickers";
+import { AddFolder, ComboInput, NumberInput } from "../components/pickers";
 import { MODEL_LICENCES, memoryMib, numberChoices } from "../lib/pickers";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
 import { useBridge } from "../lib/bridge-context";
@@ -56,8 +57,11 @@ import { toast, useApp, useAsync } from "../lib/store";
 import {
   CONVERT_POLICIES,
   FUSE_ALGORITHMS,
+  QUALITY_LIMITS,
   composeSpec,
   convertRequest,
+  heldConversion,
+  type HeldConversion,
   isNexusContainerFormat,
   type ConvertContainer,
   fuseRequest,
@@ -130,12 +134,24 @@ function submittedJobId(data: Record<string, unknown>): string | null {
  * (chat, vision, training); `.nxm` v2.1 is the composite bundle (signed directory, linked components); `.dbrt` is the
  * database-runtime container (per-tensor extents and digests, readable by the dbrt tools; 2026-12-07). */
 
+/** What the chosen output is for; only the chosen one is shown. */
+const CONTAINER_HINTS: Record<ConvertContainer, string> = {
+  "nexus-v1": "Runs in the native NEXUS runtime: chat, vision, embeddings and LoRA training. The best choice for most people.",
+  "nxm-v2": "One model with a SHA-256 checksum for each part. It runs in the runtime too, and it is not signed. To put several parts into one .nxm v2.1 file, use Bundle .nxm.",
+  dbrt: "The database-runtime container, with one hashed extent per tensor. It runs in the runtime like .nexus.",
+  nxdb: "Stores a GGUF's tensors unchanged in hashed partitions that the runtime reads by key (GGUF sources only). Converted back, tensors that NEXUS cannot run as stored (for example Q4_K_M) are packed again, so the file can be larger than the source.",
+};
+
 /** One model in the conversion queue and how far it got. */
 interface QueueItem {
   model: LocalModel;
   state: "waiting" | "running" | "completed" | "failed" | "cancelled" | "refused";
   output?: string;
   error?: string;
+  /** UIX-20: the person keeps the result although its quality is below the limit. */
+  keepAnyway?: boolean;
+  /** The choices it was converted with, so "keep it anyway" repeats the same conversion. */
+  used?: { policy: ConvertPolicy; container: ConvertContainer; quality: string };
 }
 
 /** A safe output base name from a model name: letters, digits, . _ - only, at most 48 characters. */
@@ -162,6 +178,7 @@ function Convert({ models }: { models: LocalModel[] }) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [container, setContainer] = useState<ConvertContainer>("nexus-v1");
   const [policy, setPolicy] = useState<ConvertPolicy>("q8_0");
+  const [quality, setQuality] = useState("");
   const [running, setRunning] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const job = useJobPoll(jobId);
@@ -176,18 +193,19 @@ function Convert({ models }: { models: LocalModel[] }) {
     const k = items.findIndex((i) => i.state === "waiting");
     if (k < 0) return false;
     const item = items[k];
+    const used = item.used ?? { policy, container, quality };
     // The output name carries the quantisation only when the policy re-packs the weights. A NEXUS container is
     // repacked as it is, and an NXDB model folder stores a GGUF's tensors byte for byte, so neither is named after a
     // policy (PC finding 2026-12-22, NXDB-51: a Q4_K_M import was named `-q8_0.nxdbm`).
-    const out = isNexusContainerFormat(item.model.format) || container === "nxdb" ? outputBase(item.model.name) : `${outputBase(item.model.name)}-${policy}`;
+    const out = isNexusContainerFormat(item.model.format) || used.container === "nxdb" ? outputBase(item.model.name) : `${outputBase(item.model.name)}-${used.policy}`;
     let body: Record<string, unknown>;
     try {
-      body = convertRequest(item.model.path, out, policy, container);
+      body = convertRequest(item.model.path, out, used.policy, used.container, { min: used.quality ? Number(used.quality) : undefined, keepAnyway: item.keepAnyway });
     } catch (e) {
       setQueue((q) => q.map((x, i) => (i === k ? { ...x, state: "refused", error: e instanceof Error ? e.message : String(e) } : x)));
       return startNext(items.map((x, i) => (i === k ? { ...x, state: "refused" } : x)));
     }
-    setQueue((q) => q.map((x, i) => (i === k ? { ...x, state: "running", output: String(body.output_name) } : x)));
+    setQueue((q) => q.map((x, i) => (i === k ? { ...x, state: "running", output: String(body.output_name), used } : x)));
     const r = await bridge.runtime.call<Record<string, unknown>>("modelsConvert", body);
     if (r.ok && submittedJobId(r.data)) {
       setJobId(submittedJobId(r.data));
@@ -217,6 +235,14 @@ function Convert({ models }: { models: LocalModel[] }) {
     const more = await startNext(queue);
     if (!more) setRunning(false);
   };
+  /** UIX-20: converts one held model again and keeps the result; the runtime writes that choice in the conversion's record. */
+  const keepAnyway = async (path: string) => {
+    const next = queue.map((q) => (q.model.path === path ? { ...q, state: "waiting" as const, error: undefined, keepAnyway: true } : q));
+    setQueue(next);
+    setRunning(true);
+    if (!(await startNext(next))) setRunning(false);
+  };
+  const limit = QUALITY_LIMITS[policy];
   const waiting = queue.filter((q) => q.state === "waiting").length;
   const tone = (s: QueueItem["state"]) => (s === "completed" ? "ok" : s === "running" ? "info" : s === "waiting" ? "neutral" : "danger");
 
@@ -227,21 +253,30 @@ function Convert({ models }: { models: LocalModel[] }) {
         <Select id="ws-model" value="" onChange={(e) => { const m = usable.find((x) => x.path === e.target.value); if (m) add([m]); }} options={[{ value: "", label: usable.length ? "Choose a model…" : "No local models found" }, ...usable.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
       <div className="grid cols-2">
-        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm (v2) holds one model with a SHA-256 checksum for each part; it runs in the runtime too and it is not signed. To put several parts into one .nxm v2.1 file, use Bundle .nxm; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. An NXDB model folder stores a GGUF's tensors unchanged in hashed partitions that the runtime reads by key (GGUF sources only). A .nexus, .nxm or .dbrt model is repacked into another format with its weights unchanged. Converting an NXDB model folder back copies the tensors NEXUS can run as stored; the rest (for example Q4_K_M) are re-packed with the quantisation you pick (q8_0 by default), so the file can be larger than the source.">
+        <Field label="Output" htmlFor="ws-container" hint={CONTAINER_HINTS[container]}>
           <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2 (one model)" }, { value: "dbrt", label: ".dbrt database runtime" }, { value: "nxdb", label: "NXDB model folder" }]} />
         </Field>
         <Field label="Quantisation" htmlFor="ws-policy" hint={container === "nxdb" ? "Not used for an NXDB model folder: the GGUF's tensors are stored exactly as they are." : "Used for GGUF, SafeTensors, PyTorch and Ollama sources, and for the tensors of an NXDB model folder that NEXUS cannot run as stored. Repacking a .nexus, .nxm or .dbrt model keeps its weights as they are."}>
-          <Select id="ws-policy" value={policy} disabled={container === "nxdb"} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />
+          <Select id="ws-policy" value={policy} disabled={container === "nxdb"} onChange={(e) => { setPolicy(e.target.value as ConvertPolicy); setQuality(""); }} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />
+        </Field>
+        <Field label="Quality limit" htmlFor="ws-quality" hint="How alike the weights must stay; 1 is the same. A result below the limit is not saved unless you say so. The normal limits are first estimates: they stop a badly damaged result, and do not measure how good the answers are.">
+          <Select
+            id="ws-quality"
+            value={quality}
+            disabled={container === "nxdb"}
+            onChange={(e) => setQuality(e.target.value)}
+            options={[{ value: "", label: limit === null ? "Normal (no limit for this one)" : `Normal (${limit})` }, ...["0.99", "0.995", "0.999", "0.9999"].filter((v) => limit === null || Number(v) > limit).map((v) => ({ value: v, label: `Stricter: ${v}` }))]}
+          />
         </Field>
       </div>
       {queue.length ? (
         <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0, gap: 4 }} aria-label="Conversion queue">
           {queue.map((q) => (
-            <li key={q.model.path} className="row" style={{ gap: 8, alignItems: "center" }}>
-              <Badge tone={tone(q.state)}>{q.state}</Badge>
-              <span title={q.model.path} style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{q.model.name}</span>
+            <li key={q.model.path} className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <Badge tone={heldConversion(q.error) ? "warn" : tone(q.state)}>{heldConversion(q.error) ? "not saved" : q.state}</Badge>
+              <span title={q.model.path} style={{ flex: "1 1 180px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{q.model.name}</span>
               {q.output ? <span className="small muted">{`→ ${q.output}`}</span> : null}
-              {q.error ? <span className="small" style={{ color: "var(--danger)" }}>{q.error}</span> : null}
+              {heldConversion(q.error) ? <HeldNote held={heldConversion(q.error)!} name={q.model.name} disabled={running} onKeep={() => void keepAnyway(q.model.path)} /> : q.error ? <span className="small" style={{ color: "var(--danger)" }}>{q.error}</span> : null}
               {q.state === "waiting" && !running ? <Button size="sm" variant="ghost" icon="x" label={`Remove ${q.model.name}`} onClick={() => setQueue(queue.filter((x) => x.model.path !== q.model.path))} /> : null}
             </li>
           ))}
@@ -262,6 +297,16 @@ function Convert({ models }: { models: LocalModel[] }) {
       )}
       {jobId ? <JobStatus record={job.record} result={job.result} label="Current conversion" /> : null}
     </Card>
+  );
+}
+
+/** UIX-20: a conversion that the quality check held, in plain words, with the choice to keep it. */
+function HeldNote({ held, name, disabled, onKeep }: { held: HeldConversion; name: string; disabled: boolean; onKeep: () => void }) {
+  return (
+    <>
+      <span className="small">{held.measured === null ? `The quality could not be measured (limit ${held.limit}).` : `Quality ${held.measured}, below the limit of ${held.limit}.`} Nothing was saved.</span>
+      <Button size="sm" disabled={disabled} aria-label={`Keep it anyway: ${name}`} title="Converts it again and saves the result. The record of the conversion says that you kept it." onClick={onKeep}>Keep it anyway</Button>
+    </>
   );
 }
 
@@ -729,6 +774,7 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   const [jobId, setJobId] = useState<string | null>(null);
   const [inspect, setInspect] = useState<Record<string, unknown> | null>(null);
   const [adapters, setAdapters] = useState<{ model: string; adapter: string | null }[]>([]);
+  const [addonsAdded, setAddonsAdded] = useState(0);
   const job = useJobPoll(jobId);
   const chosen = model || nexus[0]?.path || "";
   const ROLES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"];
@@ -817,9 +863,20 @@ function TrainLora({ models }: { models: LocalModel[] }) {
     }
   };
 
+  /** UIX-23: keeps the result beside the model, so a chat can choose it; other chats stay as they are. */
+  const keepForChats = async () => {
+    const name = nexusName(chosen);
+    const r = await bridge.runtime.call("adapterLibraryAdd", { model: name, job_id: jobId });
+    if (r.ok) {
+      toast("ok", "Add-on added", `Choose it in a chat with ${name}.`);
+      setAddonsAdded((n) => n + 1);
+    } else if (!r.declined) toast("danger", "The add-on was not added", r.error);
+  };
+
   const report = (job.result?.report ?? null) as Record<string, unknown> | null;
   const gate = (job.result?.gate ?? null) as { verdict?: string; reason?: string | null } | null;
   return (
+    <>
     <Card title="Train LoRA" subtitle="Train a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
       <NeedsService to="train" />
       <div className="grid cols-2">
@@ -906,7 +963,8 @@ function TrainLora({ models }: { models: LocalModel[] }) {
           </div>
           <div className="row" style={{ gap: 8 }}>
             <Button icon="search" variant="ghost" onClick={() => void doInspect()}>Inspect update</Button>
-            <Button icon="check" disabled={gate?.verdict !== "pass"} onClick={() => void setAdapter(true)}>Use in chat</Button>
+            <Button icon="check" disabled={gate?.verdict !== "pass"} onClick={() => void keepForChats()}>Offer in chats</Button>
+            <Button variant="ghost" disabled={gate?.verdict !== "pass"} onClick={() => void setAdapter(true)}>Use in every chat</Button>
           </div>
         </div>
       ) : null}
@@ -923,6 +981,8 @@ function TrainLora({ models }: { models: LocalModel[] }) {
         ))}
       </div>
     </Card>
+    <ChatAddons models={models} version={addonsAdded} />
+    </>
   );
 }
 
@@ -1055,6 +1115,7 @@ function Grow({ models }: { models: LocalModel[] }) {
         <div className="grid cols-2">
           <Field label="Also scan these files or folders" hint="Full paths, one per line; the runtime's models folder is always scanned (folders four levels deep, links not followed)">
             <TextArea aria-label="Grow scan paths" rows={2} spellCheck={false} value={scanPaths} onChange={(e) => setScanPaths(e.target.value)} />
+            <AddFolder value={scanPaths} onChange={setScanPaths} />
           </Field>
           <Field label="Target size (billions of parameters)" hint="How many experts reach it is shown per group; 0 for none">
             <NumberInput aria-label="Grow target size" value={targetB} onChange={(e) => setTargetB(e.target.value)} min={0} step={1} choices={numberChoices([7,14,30,70,120], "B")} />
@@ -1317,7 +1378,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
         <strong className="small">Combine updates</strong>
         <div className="grid cols-2">
           <Field label="Inbox folder (optional)" hint="Its .nxu files are added (not its subfolders); links are left out">
-            <PathPicker ariaLabel="Updates inbox folder" placeholder="/home/you/updates/inbox" value={form.inbox} onChange={(v) => set("inbox", v)} />
+            <PathPicker folder ariaLabel="Updates inbox folder" placeholder="/home/you/updates/inbox" value={form.inbox} onChange={(v) => set("inbox", v)} />
           </Field>
           <Field label="Your own update (optional)" hint="Updates pointing away from it count for nothing">
             <PathPicker ariaLabel="Reference update" placeholder="/home/you/updates/mine.nxu" value={form.reference} onChange={(v) => set("reference", v)} />

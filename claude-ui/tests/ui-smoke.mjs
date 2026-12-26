@@ -403,6 +403,32 @@ async function run(theme) {
   check(`[${theme}] the memory limit is set`, await shows(page.getByText("8 GB for all loaded models together")));
   await axe(page, `[${theme}] Runtime › Memory for models`);
 
+  // UIX-20: a conversion below the quality limit is not saved, says so, and can be kept.
+  await openView(page, "Models");
+  await page.getByRole("tab", { name: "Model Workshop" }).click();
+  await page.locator("#ws-model").selectOption({ index: 1 });
+  await page.locator("#ws-policy").selectOption("ternary-all");
+  await page.getByRole("button", { name: "Convert", exact: true }).last().click();
+  const keep = page.getByRole("button", { name: /^Keep it anyway: / });
+  check(`[${theme}] a conversion below the quality limit is not saved and says why`, (await shows(page.getByText("Quality 0.912, below the limit of 0.97."))) && (await shows(keep)));
+  await axe(page, `[${theme}] Model Workshop › Convert, held`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-convert-held.png`) });
+  await keep.click();
+  check(`[${theme}] "Keep it anyway" converts it again and keeps it`, await shows(page.getByLabel("Conversion queue").getByText("completed")));
+
+  // UIX-23: the add-ons of a model are listed in the Workshop and chosen in a chat.
+  await page.getByRole("button", { name: "Train LoRA" }).click();
+  check(`[${theme}] the Workshop lists the add-ons for chats`, await shows(page.getByRole("button", { name: "Remove Friendly tone (demo)" })));
+  await axe(page, `[${theme}] Model Workshop › Add-ons for chats`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-add-ons.png`), fullPage: true });
+  // UIX-07: a file box is filled from the Browse window; typing stays possible.
+  await page.getByRole("button", { name: "Browse… LoRA training data" }).click();
+  check(`[${theme}] Browse fills a file box`, await shows(page.getByLabel("LoRA training data", { exact: true }).and(page.locator('[value*="demo-model"]'))));
+  await openView(page, "Chat");
+  await page.getByLabel("Add-on", { exact: true }).selectOption({ label: "Friendly tone (demo)" });
+  check(`[${theme}] a chat can choose an add-on of its model`, (await page.getByLabel("Add-on", { exact: true }).inputValue()).length === 64);
+  await axe(page, `[${theme}] Chat › Add-on`);
+
   // UIX-24: a template runs as a small form, without the builder.
   await openView(page, "Workflows");
   await page.getByRole("tab", { name: /Templates/ }).click();

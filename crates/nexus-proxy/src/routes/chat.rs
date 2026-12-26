@@ -376,6 +376,8 @@ fn check_think_budget(
     // NXDB-PC-20: a picked NXDB store or category database is checked at the same forward sites.
     check_context_store(obj, upstream, "nexus_nxdb")?;
     check_context_store(obj, upstream, "nexus_catdb")?;
+    // UIX-23: an add-on picked for this chat is checked at the same forward sites.
+    check_adapter(obj, upstream)?;
     // BML-11: the thinking cap follows the same rule as the minimum (type, range, runtime-served models only).
     let min = think_field(obj, upstream, "nexus_min_think_tokens")?;
     let max = think_field(obj, upstream, "nexus_max_think_tokens")?;
@@ -470,6 +472,13 @@ pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option
 fn store_refusal(body: &[u8]) -> Option<String> {
     let v: Value = serde_json::from_slice(body).ok()?;
     let msg = v.get("error")?.get("message")?.as_str()?;
+    // UIX-23: the runtime's fixed sentence for an add-on that left memory together with its model.
+    if msg.contains("nexus_adapter is not in this model's adapter library") {
+        return Some(
+            "this add-on is not in memory for this model any more; add it again under Add-ons for chats"
+                .to_string(),
+        );
+    }
     [("nxdb: ", "NXDB store"), ("catdb: ", "category database")]
         .into_iter()
         .find_map(|(mark, what)| {
@@ -482,6 +491,37 @@ fn store_refusal(body: &[u8]) -> Option<String> {
             (!code.is_empty() && code.len() <= 48)
                 .then(|| format!("the {what} was refused: {code}"))
         })
+}
+
+/// UIX-23: `nexus_adapter` (an add-on of the model for this one request) must be an update digest, 64 lower-case
+/// hexadecimal digits, and needs a model the NEXUS runtime serves: Ollama does not know the field, so it is refused
+/// instead of silently ignored.
+///
+/// Security: strict allow-list at the proxy boundary (CWE-20); honest refusal instead of a silent no-op (CWE-754).
+fn check_adapter(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
+    match obj.get("nexus_adapter") {
+        None | Some(Value::Null) => Ok(()),
+        Some(Value::String(id))
+            if id.len() == 64
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) =>
+        {
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                Ok(())
+            } else {
+                Err(ProxyError::BadRequest(
+                    "nexus_adapter needs a model the NEXUS runtime serves".to_string(),
+                ))
+            }
+        }
+        Some(_) => Err(ProxyError::BadRequest(
+            "nexus_adapter must be an update digest (64 hexadecimal digits)".to_string(),
+        )),
+    }
 }
 
 /// NXDB-PC-20 finding 2 (2026-12-21): `field` (`nexus_nxdb`, an NXDB store, or `nexus_catdb`, a category database; the
@@ -2468,6 +2508,35 @@ mod tests {
             None
         );
         assert_eq!(store_refusal(b"not json"), None);
+    }
+
+    /// UIX-23: an add-on is named by its digest only, is refused for a model that Ollama serves, and one that is not in
+    /// memory any more is said in plain words.
+    #[test]
+    fn an_add_on_is_checked_refused_for_ollama_and_explained() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_adapter": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        let id = "ab".repeat(32);
+        assert!(check_think_budget(&body(json!(id)), &rt).is_ok());
+        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        assert!(check_think_budget(&body(json!(id)), &ol).is_err());
+        for bad in [json!("AB".repeat(32)), json!("../x"), json!(""), json!(1)] {
+            assert!(
+                check_think_budget(&body(bad.clone()), &rt).is_err(),
+                "{bad}"
+            );
+        }
+        let gone = br#"{"error":{"message":"invalid input: nexus_adapter is not in this model's adapter library (POST /v1/nexus/adapters/library)"}}"#;
+        assert!(store_refusal(gone)
+            .unwrap()
+            .contains("not in memory for this model any more"));
     }
 
     /// NXDB-PC-20, catdb on `/api/chat` (2026-12-22): both context fields take a store name only and are refused for a

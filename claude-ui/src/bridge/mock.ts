@@ -608,6 +608,8 @@ export function createMockBridge(): Bridge {
   const community = createCommunityDemo(rt.quorums.quorums);
   const peers: Record<string, unknown>[] = [];
   const demoJobs = new Map<string, string>();
+  /** Demo conversions that the quality check held, with the sentence of the runtime (UIX-20). */
+  const demoHeld = new Map<string, string>();
   const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
 
   async function runtimeCall(action: RuntimeAction, body: unknown): Promise<CallResult> {
@@ -857,6 +859,11 @@ export function createMockBridge(): Bridge {
       }
       case "adaptersList":
         return ok({ models: [] });
+      case "adapterLibrary":
+        // One example, so the picker in Chat can be seen; adding one needs a real model.
+        return ok({ models: [{ model: "llama3.2:latest", adapters: [{ update_id: "0a".repeat(32), name: "Friendly tone (demo)", projections: 48, bytes: 6_300_000 }], bytes: 6_300_000 }] });
+      case "adapterLibraryRemove":
+        return ok({ ok: true });
       case "passiveGet":
         // Honest preview: no runtime, so no policy (the page says how to turn passive training on).
         return ok({ ok: true, scheduler: { loop_enabled: false, running: false }, policy: null, models: [] });
@@ -924,6 +931,7 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "Growing models and passive training run on real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "loraTrain":
       case "adapterSet":
+      case "adapterLibraryAdd":
       case "updateInspect":
       case "updateVerify":
       case "aggregateStart":
@@ -1521,9 +1529,13 @@ export function createMockBridge(): Bridge {
       }
       case "modelsConvert": {
         const outName = String(b.output_name ?? "converted-model").replace(/[^A-Za-z0-9._-]/g, "-");
+        const convertId = `job_${hex(12)}`;
+        // "ternary-all" shows what a held conversion looks like; the sentence is fidelity_gate.rs `evaluate`.
+        if (b.policy === "ternary-all" && b.accept_low_fidelity !== true)
+          demoHeld.set(convertId, "the conversion measured a mean cosine similarity of 0.9120, below the 0.9700 threshold for policy 'ternary-all'; the output was not committed. Re-run with accept_low_fidelity=true to accept it (the acceptance is recorded in the lineage ledger).");
         return ok({
           job: {
-            id: `job_${hex(12)}`,
+            id: convertId,
             kind: "convert",
             status: "completed",
             target: outName,
@@ -1548,7 +1560,7 @@ export function createMockBridge(): Bridge {
       }
       case "jobGet": {
         const id = String(b.job_id ?? "");
-        return ok({ id, state: "completed", error: null });
+        return ok({ id, state: demoHeld.has(id) ? "failed" : "completed", error: demoHeld.get(id) ?? null });
       }
       case "jobResult": {
         const name = demoJobs.get(String(b.job_id ?? "")) ?? "fused-model";

@@ -250,7 +250,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 210] = [
+pub const RUNTIME_ACTIONS: [&str; 213] = [
     "health",
     "models",
     "safeguardsGet",
@@ -321,6 +321,9 @@ pub const RUNTIME_ACTIONS: [&str; 210] = [
     "loraTrain",
     "adaptersList",
     "adapterSet",
+    "adapterLibrary",
+    "adapterLibraryAdd",
+    "adapterLibraryRemove",
     "updateInspect",
     // Desktop parity (owner 2026-11-30): model growth (scan, grow job) and passive training.
     "growScan",
@@ -518,7 +521,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 79] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 80] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -562,6 +565,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 79] = [
     "directLoadSet",
     "loraTrain",
     "adapterSet",
+    "adapterLibraryAdd",
     "growStart",
     "passiveSet",
     "aggregateStart",

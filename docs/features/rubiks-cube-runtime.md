@@ -252,7 +252,7 @@ curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "n
   "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- `GET /v1/nexus/adapters/library` lists each loaded model's adapters with their sizes; `POST
+- `GET /v1/nexus/adapters/library` lists each loaded model's adapters with their names and sizes; `POST
   /v1/nexus/adapters/library/remove` `{model, update_id}` removes one (running requests finish with it). These three
   are management routes (token, same-origin).
 - The Ollama-shaped `/api/chat` and `/api/generate` take the same `nexus_adapter` field, streamed or not

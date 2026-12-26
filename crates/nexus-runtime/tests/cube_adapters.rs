@@ -433,6 +433,9 @@ async fn chat_requests_choose_a_library_adapter() {
         .await
         .unwrap();
     assert_eq!(listed["models"][0]["adapters"][0]["update_id"], id.as_str());
+    // UIX-23: the list shows the file's name, never its folder.
+    let name = nxu.file_stem().unwrap().to_str().unwrap();
+    assert_eq!(listed["models"][0]["adapters"][0]["name"], name);
 
     let text = |v: &serde_json::Value| {
         v["choices"][0]["message"]["content"]

@@ -225,6 +225,9 @@ export const RUNTIME_ACTIONS = [
   "loraTrain",
   "adaptersList",
   "adapterSet",
+  "adapterLibrary",
+  "adapterLibraryAdd",
+  "adapterLibraryRemove",
   "updateInspect",
   // Desktop parity (owner 2026-11-30): model growth (scan, grow job) and passive training.
   "growScan",
@@ -474,6 +477,7 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // Training uses the machine for a long time and installing an adapter changes every answer of a model.
   "loraTrain",
   "adapterSet",
+  "adapterLibraryAdd",
   // A grow writes a large new model; passive training uses the machine while it is idle.
   "growStart",
   "passiveSet",
@@ -601,6 +605,8 @@ export interface ChatRequest {
    * (`nexus_nxdb`). A name only, `[a-z0-9_-]{1,48}`; the shell refuses anything else.
    */
   nxdbStore?: string;
+  /** UIX-23: an add-on of the model for this reply (`nexus_adapter`): the 64-digit id of a library entry. */
+  adapter?: string;
 }
 
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */

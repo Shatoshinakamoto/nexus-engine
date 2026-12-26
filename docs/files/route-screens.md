@@ -10,11 +10,11 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 
 | Reached | Routes |
 |---|---|
-| On a screen | 230 |
+| On a screen | 233 |
 | A screen uses another route for the same thing | 66 |
 | For other programs | 110 |
 | For developers | 112 |
-| Open: a screen is planned | 117 |
+| Open: a screen is planned | 114 |
 
 | Route | Service | Screen, or why there is none |
 |---|---|---|
@@ -137,9 +137,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/assistants/:id` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /v1/models` | runtime | Api, Chat, Help, Home, Models, Router, RuntimeRetrieval, Settings, Setup, Swarm |
 | `GET /v1/nexus/adapters` | runtime | ModelWorkshop |
-| `GET /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `GET /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `GET /v1/nexus/adapters/generations` | runtime | ModelWorkshop, Swarm |
-| `GET /v1/nexus/adapters/library` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `GET /v1/nexus/adapters/library` | runtime | Chat, ModelWorkshop |
 | `GET /v1/nexus/api/surface` | runtime | Api |
 | `GET /v1/nexus/atlas/map` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/audio/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
@@ -214,7 +214,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/models/manifest` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/network/training` | runtime | ModelWorkshop, Swarm |
 | `GET /v1/nexus/neuro` | runtime | RuntimeNeuro |
-| `GET /v1/nexus/notify/poll` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `GET /v1/nexus/notify/poll` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `GET /v1/nexus/nxdb/config` | runtime | ModelWorkshop |
 | `GET /v1/nexus/nxdb/list` | runtime | Chat, ModelWorkshop |
 | `GET /v1/nexus/offline` | runtime | Models, Settings |
@@ -324,17 +324,17 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/images/generations` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/messages` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/nexus/adapters` | runtime | ModelWorkshop |
-| `POST /v1/nexus/adapters/bind` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/adapters/bindings/remove` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/bind` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/bindings/remove` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `POST /v1/nexus/adapters/generations` | runtime | ModelWorkshop, Swarm |
-| `POST /v1/nexus/adapters/library` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/adapters/library/remove` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/adapters/merge` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/adapters/validate` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/library` | runtime | Chat, ModelWorkshop |
+| `POST /v1/nexus/adapters/library/remove` | runtime | ModelWorkshop |
+| `POST /v1/nexus/adapters/merge` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/validate` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `POST /v1/nexus/audio/generate` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/audio/generate/stream` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
-| `POST /v1/nexus/audio/vad` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/audio/vad` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `POST /v1/nexus/audio/voice-clone` | runtime | open, UIX-38: speak with a model, copy a voice with consent, and ask about a picture |
 | `POST /v1/nexus/authors/:author/inject` | runtime | open, UIX-38: not decided yet |
 | `POST /v1/nexus/auto-configure` | runtime | Runtime |
@@ -479,8 +479,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/models/verify-merkle` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/network/training` | runtime | ModelWorkshop, Swarm |
 | `POST /v1/nexus/neuro/set` | runtime | RuntimeNeuro |
-| `POST /v1/nexus/notify/devices` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/notify/revoke` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/notify/devices` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
+| `POST /v1/nexus/notify/revoke` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `POST /v1/nexus/nxdb/config` | runtime | ModelWorkshop |
 | `POST /v1/nexus/nxdb/context` | runtime | ModelWorkshop |
 | `POST /v1/nexus/nxdb/lessons/op` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
@@ -561,10 +561,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/sessions/:id/undo` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `POST /v1/nexus/shutdown` | runtime | the app itself uses it when it starts, stops or asks |
 | `POST /v1/nexus/skills/approve` | runtime | RuntimePublishPreview |
-| `POST /v1/nexus/skills/compose` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/skills/export` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/skills/import` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
-| `POST /v1/nexus/skills/inspect` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/skills/compose` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
+| `POST /v1/nexus/skills/export` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
+| `POST /v1/nexus/skills/import` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
+| `POST /v1/nexus/skills/inspect` | runtime | open, UIX-23: skills, joining or checking add-on files, devices to notify and speech detection |
 | `POST /v1/nexus/skills/preview` | runtime | RuntimePublishPreview |
 | `POST /v1/nexus/slices/configure` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/slices/pin` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |

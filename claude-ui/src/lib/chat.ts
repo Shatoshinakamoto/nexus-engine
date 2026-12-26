@@ -237,6 +237,7 @@ export interface SendOptions {
   thinkTokens?: number;
   confidence?: boolean;
   nxdbStore?: string;
+  adapter?: string;
 }
 
 /** Sends `text` in conversation `convId`; returns the stream id or null when the shell refused. */
@@ -290,6 +291,8 @@ export async function sendMessage(
     ...(options.confidence ? { confidence: true } : {}),
     // NXDB-PC-20: the NXDB store picked for this chat (the shell checks the name; the runtime adds its context).
     ...(options.nxdbStore ? { nxdbStore: options.nxdbStore } : {}),
+    // UIX-23: the add-on picked for this chat (the shell checks its id, the runtime its library).
+    ...(options.adapter ? { adapter: options.adapter } : {}),
   });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });

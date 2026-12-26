@@ -217,7 +217,7 @@
   },
   {
     "kind": "open",
-    "why": "skills, the adapter library, devices to notify and speech detection",
+    "why": "skills, joining or checking add-on files, devices to notify and speech detection",
     "row": "UIX-23",
     "routes": [
       "/v1/nexus/skills/*",

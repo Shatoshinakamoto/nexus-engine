@@ -741,8 +741,9 @@ kbd {
 
 .switch {
   position: relative;
-  width: 36px;
-  height: 20px;
+  width: 40px;
+  /* 24 px is the smallest target size of WCAG 2.2 (2.5.8). */
+  height: 24px;
   flex: none;
   border-radius: var(--r-full);
   border: 0;
@@ -757,8 +758,8 @@ kbd {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -811,6 +812,9 @@ kbd {
 
 .segmented {
   display: inline-flex;
+  /* Many choices go on a second line instead of out of the window. */
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 2px;
   border-radius: var(--r-md);
   background: var(--bg-sunken);
