@@ -24,8 +24,7 @@
 - **Develop**: the chat side panel "Test rail" shows the running tests, failures with their reasons first.
 
 ### Security
-- Only you can start a rail. Commands of an agent and approved checks are refused, and they now carry the environment
-  variable `NEXUS_AGENT_RUN=1`.
+- Only you can start a rail. An agent's command cannot, and it now carries the environment variable `NEXUS_AGENT_RUN=1`.
 - Evidence: RUNLINK.
 
 ## 2026-12-26 - Person first on shared resources: take over, stop everyone, resume (SHP-17)

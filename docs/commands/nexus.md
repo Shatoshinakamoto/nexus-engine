@@ -439,7 +439,7 @@ Details: [features/test-rail.md](../features/test-rail.md). No special rights ne
 | `--json` | flag | off | `list` and `show` as JSON | Holds redacted test output |
 | `--nexus-data-dir=PATH` | absolute path | this user's | Where runs are kept (`PATH/rail/`, owner-only) | Do not point it into a shared folder |
 
-Environment: `NEXUS_AGENT_RUN` (set by NEXUS for agents' commands and approved checks) makes `run` refuse. Exit code of
+Environment: `NEXUS_AGENT_RUN` (set by NEXUS for agents' commands) makes `run` refuse. Exit code of
 `run`: the command's own, 128 + signal number when a signal ended it, 127 when it could not start (or an agent asked), 2 for wrong
 usage. `list` and `show`: 0, 1 (no such run), 2.
 

@@ -38,7 +38,7 @@ flowchart LR
 
 | Threat | Control | Standard |
 |---|---|---|
-| An agent uses the rail to run something without a question | `nexus rail` is refused as an agent's command and in Bypass (`develop::program_refusal`), and `nexus rail run` refuses when `NEXUS_AGENT_RUN` is set, which every command of an agent or approved check gets | CWE-862, NIST AC-6, OWASP LLM06 |
+| An agent uses the rail to run something without a question | `nexus rail` is refused as an agent's command and in Bypass (`develop::program_refusal`), and `nexus rail run` refuses when `NEXUS_AGENT_RUN` is set, which every command of an agent gets | CWE-862, NIST AC-6, OWASP LLM06 |
 | Shell injection | Argument list, no shell | CWE-78, ASVS V5 |
 | Test output that moves the cursor, hides text or poses as the app | The state file and rail lines hold cleaned text: no escape sequences, control or direction characters; the desktop shows text only | CWE-150, CWE-117, CWE-1007, CWE-79 |
 | Keys printed by a test end up on disk | Command, names, reasons and last lines are redacted before saving; files are owner-only in the data folder, never in the project | CWE-532, CWE-276, NIST SC-28 |

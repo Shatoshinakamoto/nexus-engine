@@ -14,7 +14,7 @@
 //! - Only the person starts a rail. There is no question, because the person typed the command; so an agent may not
 //!   start one, or it would be a way around the agent's approvals and its shell refusal (CWE-78, CWE-862, NIST AC-6,
 //!   OWASP LLM06): [`agent_refusal`] refuses the argv in crate::develop::program_refusal, and [`run`] refuses when
-//!   [`AGENT_ENV`] is set, which work_loop sets for every program it starts.
+//!   [`AGENT_ENV`] is set, which work_loop sets for every command of an agent.
 //! - No shell: argv goes to the program as a list (CWE-78). Environment and folder are the person's own, unchanged.
 //! - Everything shown on a rail line or saved is stripped of escape sequences, control and bidi characters (CWE-150,
 //!   CWE-117, CWE-1007) and secrets are redacted before they are saved (crate::redact, CWE-532). Redaction is best
@@ -43,7 +43,7 @@ use serde_json::{json, Value};
 
 use crate::redact::redact;
 
-/// Set (to `1`) for every program an agent or an approved check starts; a rail refuses to run when it is there.
+/// Set (to `1`) for every command an agent runs (work_loop::run_agent_command); a rail refuses to run when it is there.
 pub const AGENT_ENV: &str = "NEXUS_AGENT_RUN";
 /// Runs kept; older ones are removed when a new one starts.
 pub const MAX_RUNS: usize = 20;
@@ -1712,7 +1712,7 @@ fn usage() -> &'static str {
      \n\
      The command gets your keyboard, folder and environment; its output passes through unchanged and the exit code is its\n\
      own. It sees a pipe, not a terminal, so some runners drop their colours. Only a person starts a rail: an agent's\n\
-     command and an approved check are refused.\n"
+     command is refused.\n"
 }
 
 /// `nexus rail ...`. Returns the exit code: the command's own for `run`; else 0, 1 (failed) or 2 (wrong usage).

@@ -1156,7 +1156,7 @@ fn do_run(
     let c = CheckSpec { id: String::new(), argv, workdir: String::new(), timeout_secs: spec.command_timeout_secs };
     // SHP-11: written down before it starts, so a crash cannot hide that it may have run.
     let shown = serde_json::to_string(asked_argv).unwrap_or_default();
-    let (ok, code, tail) = crate::turn_journal::step("command", &shown, || work_loop::run_command(root, &c, job))?;
+    let (ok, code, tail) = crate::turn_journal::step("command", &shown, || work_loop::run_agent_command(root, &c, job))?;
     rep.commands_run += 1;
     if ok {
         rep.commands_passed += 1;
@@ -2203,6 +2203,18 @@ mod tests {
         assert!(rep.refused.is_empty(), "{:?}", rep.refused);
         let b = store.load().unwrap();
         assert!(b.items.iter().any(|i| i.title == "add mode()" && i.project_id == pid));
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    /// SHP-8: a command of the model carries the marker that `nexus rail` refuses, inside the sandbox too.
+    #[cfg(unix)]
+    #[test]
+    fn commands_of_the_model_carry_the_agent_marker() {
+        let r = tmp();
+        let line = format!("RUN: [\"printenv\",\"{}\"]", crate::rail::AGENT_ENV);
+        let mut m = Script(vec![line, "DONE: ok".into()], vec![]);
+        let rep = run(&spec(&r, Mode::Ask), &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert_eq!((rep.commands_run, rep.commands_passed), (1, 1), "{:?}", m.1.last());
         let _ = std::fs::remove_dir_all(&r);
     }
 
