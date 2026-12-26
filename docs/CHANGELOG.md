@@ -324,6 +324,58 @@ Runs: RUNLINK-ENGINE, RUNLINK-DESKTOP
 - Embodied-memory packs: skill steps and actions must be objects, unknown action fields are refused, and the command
   line can check a pack with the default policy.
 
+## 2026-12-26 - Public site: 22 guides written again from the code
+
+### Added
+- Guide "Workflows and missions" (`site/content/learn/workflows.page`): chained tool calls, missions with checks, macros, and
+  the job records under `/v1/nexus/workflows`, with what is not there yet. Every command was run against a real proxy
+  ([run](../HistoryTest/runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md)). The home page links it instead of
+  explaining the operator routes.
+
+### Changed
+- 21 older guides are written again in plain words from the code of 26 December: what each part does, whether it is on, how
+  to switch it on, what was measured and what does not work yet. A second reader checked each one against the code.
+- `site/tools/ecosystem.mjs`: `unlinkUnlisted` takes the link off repositories that are not on the list of public ones; the
+  same file is used on all four NEXUS sites ([files/site-ecosystem.md](files/site-ecosystem.md)).
+- `tests/test_image_build_commands.py`: the image job of the CI has its own test. It must check the build folder first and
+  then build through Compose; a plain build command in that file must still pass the folder (CWE-427).
+
+### Tested
+- The end-to-end job of the CI was run on a cloud machine: suite check, Track 2 tests and all four tiers, 234 of 234
+  ([run](../HistoryTest/runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md)).
+- Every page was opened in Chromium at desktop and phone size
+  ([run](../HistoryTest/runs/2026-12-26_130632Z_site_e4d55fb/RUN.md)). The guides, the home page and the lists have no
+  problem ([run](../HistoryTest/runs/2026-12-26_131103Z_site_e4d55fb/RUN.md)); 15 older Visual Labs have labels that
+  overlap on a phone, and one drawing does not run. They are replaced next.
+
+## 2026-12-22 - A browser check for the documentation sites
+
+### Added
+- `site/tools/browse.mjs`: opens every page of the site in Chromium, at desktop and at phone size, and reports errors, files
+  that do not load, pages wider than the screen, pictures without a description, layout marks left in the text, Visual Labs
+  that do not run or whose labels overlap, and a search, menu or theme button that does nothing. With `--live` it looks at a
+  public site. Command page: [`commands/site-browse.md`](commands/site-browse.md). Tests: `site/tools/browse.test.mjs`.
+
+### Changed
+- `site/tools/serve.mjs` is now also a module, follows the named parts of redirects (`:path*`), and hides everything
+  that `site/.vercelignore` keeps off the public site. It is the same file in the four repositories that publish a site.
+
+### Fixed
+- Found by the new check: five example apps (`fullstack-console`, `router-and-tuner`, `runtime-inspector`, `sweep` and the
+  shared layout of the others) were wider than a phone screen, and a formula in
+  `docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md` was shown as source text.
+
+## 2026-12-22 - The image job builds through Docker Compose
+
+### Changed
+- `.github/workflows/ci.yml`, job "Container build & health smoke test": it builds the image with `docker compose build`,
+  as the README tells people to do it, and first checks that `docker-compose.yml` names the `nexus-database` folder. Before,
+  only this job passed the folder by hand, so the gap in the compose file was never seen.
+- The credits page of the site has a row for Kairos-IDE: plans only, nothing of it is built, no code copied.
+
+### Fixed
+- `site/tools/check-pages.mjs` no longer takes the licence name `AGPL-3.0` for a plan row.
+
 ## 2026-12-26 - One check for who may call the local services, in front of every route
 
 ### Added

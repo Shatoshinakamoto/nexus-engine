@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connectome and JEPA Model Integration Plan · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Connectome and JEPA Model Integration Plan">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">58</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html">Community sharing hub</a></li><li><a href="../../reference/roadmap/connectome-jepa-implementation-plan.html" aria-current="page">Connectome and JEPA Model Integration Plan</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/focusqueue-kairos-concepts-plan.html">FocusQueue and Kairos-IDE concepts for NEXUS, P2P-AI-IDE and Ta…</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/ltx-concepts-plan.html">LTX Desktop and Lightricks concepts for NEXUS, P2P-AI-IDE and T…</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li><li><a href="../../reference/roadmap/workflow-v1-runtime-plan.html">Workflow-v1 distributed runtime plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Connectome and JEPA Model Integration Plan</span></p>
+<article class="content prose">
+<h1 id="connectome-and-jepa-model-integration-plan">Connectome and JEPA Model Integration Plan</h1>
+<p><strong>Owner:</strong> NEXUS model/runtime with arena research support; NEXUS P2P owns remote worker execution.
+<strong>Status:</strong> research survey and initial contracts committed 2026-12-23; model adapters and P2P inference are not implemented.
+<strong>Primary design:</strong> <a href="../research/connectome-and-jepa-world-models.html">Connectome-Inspired Models and JEPA World Models in NEXUS</a>.</p>
+<h2 id="principles">Principles</h2>
+<ul>
+<li>Build on existing NNSR, OGEC, NXM v2.1, .nxn/.nxu, DBRT, NXDB and network-training implementations. Do not create competing runtimes or formats.</li>
+<li>Local/offline inference is a first-class profile; remote discovery and federated training are optional.</li>
+<li>Reproduce small published baselines before designing a new architecture.</li>
+<li>Keep raw private data local by default. Treat all model predictions and updates as untrusted.</li>
+<li>No model output can grant permission or directly actuate a device.</li>
+<li>Mark work complete only with reproducible native runs, quality/performance comparisons, artifact digests and adversarial tests.</li>
+</ul>
+<h2 id="work-items">Work items</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Work</th>
+<th>Status</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CWM-01</td>
+<td>Survey ConnectomeGPT, FlyWire/Male CNS, BrainGFM, I-JEPA, V-JEPA 2/2.1, JEPA-WMs, RoboJEPA and Lensemble; record licenses/provenance gates.</td>
+<td>[x] initial survey</td>
+<td>Candidate source links and explicit limits documented; exact revisions/licenses still need pinning before import.</td>
+</tr>
+<tr>
+<td>CWM-02</td>
+<td>Define world-model profile schema and example.</td>
+<td>[~]</td>
+<td>Schema and non-deployable fixture added. Run JSON Schema validation in CI; replace fixture placeholders only with verified metadata.</td>
+</tr>
+<tr>
+<td>CWM-03</td>
+<td>Build offline JEPA encoder/predictor adapter.</td>
+<td>[ ]</td>
+<td>CPU smoke test, optional GPU test, no network/remote-code path, bounded inputs and measured latency/memory.</td>
+</tr>
+<tr>
+<td>CWM-04</td>
+<td>Reproduce Generational Connectome GPT learned/random/no-connectome controls.</td>
+<td>[ ]</td>
+<td>Matched dataset/tokenizer/compute, held-out evaluation, parameter/latency/memory and quality results.</td>
+</tr>
+<tr>
+<td>CWM-05</td>
+<td>Package specialist profiles and weights through NXM v2.1; reuse .nxn profile semantics where appropriate.</td>
+<td>[ ]</td>
+<td>Signed component manifest, loader compatibility, tamper/unknown-component/round-trip tests.</td>
+</tr>
+<tr>
+<td>CWM-06</td>
+<td>NXDB observation/episode/graph lineage integration.</td>
+<td>[ ]</td>
+<td>Tenant-local records, retention, content digests, export consent and replay tests.</td>
+</tr>
+<tr>
+<td>CWM-07</td>
+<td>P2P whole-request inference worker support.</td>
+<td>[ ]</td>
+<td>Capability advertisement, lease validation, worker-local resource/egress policy, Docker and multi-host tests.</td>
+</tr>
+<tr>
+<td>CWM-08</td>
+<td>Federated adapter experiment using existing NT/.nxu pipeline.</td>
+<td>[ ]</td>
+<td>Signed experiment manifest, base digest, update bounds, poison/replay tests, privacy accounting and held-out promotion gate.</td>
+</tr>
+<tr>
+<td>CWM-09</td>
+<td>Embodied simulation integration.</td>
+<td>[ ]</td>
+<td>JEPA prediction evaluated in fixed simulator; deterministic controller, bounded action space, watchdog and independent verification.</td>
+</tr>
+<tr>
+<td>CWM-10</td>
+<td>Public model catalog and desktop model workshop integration.</td>
+<td>[ ]</td>
+<td>License visibility, source digest, local/remote residency, capability metadata and truthful unsupported states.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="current-implementation-evidence">Current implementation evidence</h2>
+<ul>
+<li>NEXUS Engine: profile schema at registry/schemas/world-model-profile-v1.schema.json and a clearly non-deployable fixture at registry/examples/world-model-profile-v1/jepa-video-profile.example.json.</li>
+<li>NEXUS Engine: Rust workflow-v1 typed contract validator at crates/nexus-proxy/src/workflow_contract.rs; validates identifiers, budgets, artifacts, metadata and dependency DAGs.</li>
+<li>NXDB: durable workflow ledger primitives at crates/nexus-store/src/workflow.rs provide atomic run/task creation, tenant-scoped compare-and-swap state transitions and append-only sequenced event replay. This is persistence infrastructure, not yet connected to HTTP dispatch or worker leases.</li>
+<li>P2P: Go workflow contract validator and duplicate-JSON-key rejection are implemented, but gateway dispatch and node execution wiring remain open.</li>
+</ul>
+<h2 id="next-execution-order">Next execution order</h2>
+<ol>
+<li>Validate the new world-model JSON Schema and fixture in repository CI; pin exact upstream model revisions and license records.</li>
+<li>Run focused Rust tests for nexus-proxy workflow_contract and nexus-store workflow ledger; fix compile/test failures before adding routes.</li>
+<li>Add durable task-attempt and lease operations with tenant/worker binding, expiry, stale-attempt rejection and atomic claim semantics.</li>
+<li>Wire authenticated workflow creation, status and event replay routes; retain existing sequential /nexus/workflows/execute behavior until parity and authorization tests pass.</li>
+<li>Connect Go gateway/node to the same contract and durable lifecycle.</li>
+<li>Build frozen local JEPA adapter and connectome baseline reproducer before any federated model updates.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md"><code>docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/community-sharing-hub-plan.html"><span>Previous</span>Community sharing hub</a><a class="pager-next" href="../../reference/roadmap/coordinator-workflows-plan.html"><span>Next</span>Coordinator workflows plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#principles">Principles</a></li><li class="toc-l2"><a href="#work-items">Work items</a></li><li class="toc-l2"><a href="#current-implementation-evidence">Current implementation evidence</a></li><li class="toc-l2"><a href="#next-execution-order">Next execution order</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

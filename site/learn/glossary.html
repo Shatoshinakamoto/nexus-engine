@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glossary · NEXUS Engine</title>
-<meta name="description" content="Plain-English meanings of the words used across the NEXUS site, with links to where each is explained in depth.">
+<meta name="description" content="The words used on this site in alphabetical order, each explained in one or two plain sentences, with a link to a guide that uses it.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Glossary">
-<meta property="og:description" content="Plain-English meanings of the words used across the NEXUS site, with links to where each is explained in depth.">
+<meta property="og:description" content="The words used on this site in alphabetical order, each explained in one or two plain sentences, with a link to a guide that uses it.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="learn" data-notoc>
+<body data-root="../" data-section="learn">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -32,188 +32,499 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html" aria-current="page">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html" aria-current="page">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Start here</span><span class="sep">/</span><span>Glossary</span></p>
 <article class="content prose">
 <h1 id="glossary">Glossary</h1>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Every trade has its own words. This page is the small dictionary for this site. You do not have to read it from top to
+bottom: look up a word when you meet it. Words in <code>this type</code> are file endings, settings or commands that you can type.</p>
+</div></aside>
+<p>If you read only six entries, take <strong>model</strong>, <strong>token</strong>, <strong>context window</strong>, <strong>quantisation</strong>, <strong>runtime</strong> and <strong>proxy</strong>.</p>
+<h2 id="a-to-c">A to C</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Term</th>
 <th>Plain meaning</th>
-<th>More</th>
+<th>Read more</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>Abliteration</td>
+<td>Changing the numbers of a model so that it no longer refuses. NEXUS Desktop only shows a plan for this and changes no model</td>
+<td><a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a></td>
+</tr>
+<tr>
 <td>Activation</td>
-<td>A number a layer passes to the next layer; most are tiny at any moment</td>
-<td><a href="neuro-synaptic.html">Neuro-Synaptic gate</a></td>
+<td>A number that one layer of a model passes on to the next while it works</td>
+<td><a href="../lab/neuro-synaptic.html">Neuro-Synaptic lab</a></td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>A model that works in several steps and uses tools, instead of giving one answer</td>
+<td><a href="terminal-agent.html">Terminal agent</a></td>
+</tr>
+<tr>
+<td>Airlock</td>
+<td>The part of the proxy that stores a long tool result and gives the model only a short summary. The model can then ask for the piece it needs</td>
+<td><a href="tool-calls.html">Tool calls</a></td>
+</tr>
+<tr>
+<td>API</td>
+<td>The agreed form in which one program asks another for something. NEXUS understands the forms of OpenAI and Ollama</td>
+<td><a href="../api/runtime.html">HTTP API</a></td>
+</tr>
+<tr>
+<td>Archived run</td>
+<td>A test whose description and results are kept in the folder <code>HistoryTest/runs</code> of the source code. The numbers on this site link to such runs</td>
+<td><a href="benchmark-scores.html">Benchmark scores</a></td>
+</tr>
+<tr>
+<td>Batching</td>
+<td>Answering several questions in the same round of work instead of one after the other. Off until you start the runtime with <code>--max-sessions</code> or <code>NEXUS_BATCHING=1</code></td>
+<td><a href="../tutorials/speculative-decoding-and-batching.html">Batching tutorial</a></td>
+</tr>
+<tr>
+<td>Benchmark</td>
+<td>A fixed set of tasks that makes two models or two settings comparable</td>
+<td><a href="benchmark-scores.html">Benchmark scores</a></td>
 </tr>
 <tr>
 <td>BM25</td>
-<td>A classic formula that scores how well a piece of text matches a question's words</td>
+<td>A classic formula that scores how well a text fits the words of a question. It compares words, not meaning</td>
 <td><a href="sweep-modes.html">Sweeps</a></td>
 </tr>
 <tr>
-<td>Composite (<code>.nxm</code> v2.1)</td>
-<td>One signed file that bundles several models (text, vision, audio) or links big files in place</td>
+<td>Bundle</td>
+<td>One <code>.nxm</code> file that holds or links several model parts. It can carry a signature</td>
 <td><a href="file-formats.html">File formats</a></td>
 </tr>
 <tr>
+<td><code>catdb</code></td>
+<td>A NEXUS database of knowledge, sorted by topic. A chat can get fitting passages from it</td>
+<td><a href="memory-and-learning.html">Memory and learning</a></td>
+</tr>
+<tr>
+<td>Checkpoint</td>
+<td>A saved state: of a model during training, or of a task that can be continued later</td>
+<td><a href="rubiks-cube-runtime.html">Rubik's Cube runtime</a></td>
+</tr>
+<tr>
 <td>Content gate</td>
-<td>The check every prompt and every answer passes; streamed answers are checked before release</td>
+<td>A check of prompts and answers in the runtime. Its rule against sexual content about minors cannot be switched off. Streamed text is checked before it is sent</td>
 <td><a href="../tutorials/streaming-chat.html">Streaming</a></td>
 </tr>
 <tr>
 <td>Context window</td>
-<td>How many tokens a model can consider at once</td>
-<td><a href="sweep-modes.html">Sweeps</a></td>
+<td>How many tokens a model can look at at once. What does not fit, it does not see</td>
+<td><a href="../tutorials/first-chat.html">First chat</a></td>
 </tr>
 <tr>
 <td>CORS</td>
-<td>The browser rule that decides which web pages may read a server's answers; NEXUS allows only pages from your own computer</td>
+<td>A rule in web browsers that decides which pages may read the answers of a server</td>
 <td><a href="../tutorials/web-page-hello.html">First web page</a></td>
 </tr>
 <tr>
+<td>Crate</td>
+<td>A piece of a program in the language Rust that other programs can use</td>
+<td><a href="full-stack-architecture.html">Engineers' map</a></td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>A public list of typical programming mistakes, each with a number. A CWE number on this site names the mistake that a protection is made against</td>
+<td><a href="sandbox-and-mcp-security.html">Sandbox guide</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="d-to-k">D to K</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain meaning</th>
+<th>Read more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.dbrt</code></td>
+<td>A NEXUS model file laid out like a database, with a fingerprint for every tensor</td>
+<td><a href="file-formats.html">File formats</a></td>
+</tr>
+<tr>
+<td>Differential privacy</td>
+<td>Training with added noise, so that nobody can tell well from the result whether one particular record was in the data</td>
+<td><a href="model-production-growth-and-dp.html">Making new models</a></td>
+</tr>
+<tr>
 <td>Direct loading</td>
-<td>Running GGUF, safetensors, Ollama or LM Studio models without converting them</td>
+<td>Running GGUF, safetensors, Ollama or LM Studio files without converting them first. On by default</td>
 <td><a href="direct-loading.html">Direct loading</a></td>
+</tr>
+<tr>
+<td>Distillation</td>
+<td>A stronger model, the teacher, produces lessons from which a weaker one learns</td>
+<td><a href="distillation.html">Distillation</a></td>
 </tr>
 <tr>
 <td>Embedding</td>
-<td>A list of numbers standing for the meaning of a text</td>
+<td>A list of numbers that stands for the meaning of a text. Similar texts get similar lists</td>
 <td><a href="../tutorials/semantic-search.html">Semantic search</a></td>
 </tr>
 <tr>
+<td><code>embodb</code></td>
+<td>NEXUS databases for agents: screens they have seen, tasks, code and more. Off by default</td>
+<td><a href="../lab/embodied-databases.html">Embodied databases lab</a></td>
+</tr>
+<tr>
+<td>Environment variable</td>
+<td>A named value that you set in the terminal before you start a program, such as <code>NEXUS_DB_PATH</code></td>
+<td><a href="configuration-master-guide.html">Settings</a></td>
+</tr>
+<tr>
+<td>Failure memory</td>
+<td>The proxy's list of tool calls that failed. It stops a model from repeating the same broken call in the same conversation. The list is empty again when the proxy restarts</td>
+<td><a href="../lab/packer-memory-and-safeguards.html">Failure memory lab</a></td>
+</tr>
+<tr>
+<td>Fine-tuning</td>
+<td>Training a finished model a little more, for one purpose. In NEXUS the result is a LoRA</td>
+<td><a href="../tutorials/model-workshop-lora-and-fusion.html">Model workshop</a></td>
+</tr>
+<tr>
+<td>Fingerprint</td>
+<td>A short value computed from a file, usually SHA-256. If one byte changes, the fingerprint changes. Also called hash or checksum</td>
+<td><a href="big-models.html">Models bigger than your memory</a></td>
+</tr>
+<tr>
 <td>GGUF</td>
-<td>A common single-file model format from the llama.cpp project</td>
+<td>A common file format for models, made by the llama.cpp project. Ollama and LM Studio use it too</td>
 <td><a href="direct-loading.html">Direct loading</a></td>
 </tr>
 <tr>
+<td>glibc</td>
+<td>The basic library that most Linux programs need. A program made for a newer version does not start on an older Linux</td>
+<td><a href="engine.html">How NEXUS fits together</a></td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>The graphics card. It can compute much faster than the main processor, but has its own, often smaller, memory (VRAM)</td>
+<td><a href="full-stack-architecture.html">Engineers' map</a></td>
+</tr>
+<tr>
 <td>Grounded answer</td>
-<td>An answer whose quoted evidence was found in the text the model was shown</td>
+<td>In a sweep: an answer whose quote was found word for word in the text that the model was shown</td>
 <td><a href="sweep-modes.html">Sweeps</a></td>
 </tr>
 <tr>
 <td>Injection</td>
-<td>Adding a message to an answer that is still being written</td>
-<td><a href="mid-prompt-injection.html">Mid-prompt injection</a></td>
+<td>Here: adding a message while the model is still answering. In security texts, &quot;prompt injection&quot; is something else: hidden orders in a text that the model reads</td>
+<td><a href="mid-prompt-injection.html">Adding a message</a></td>
+</tr>
+<tr>
+<td>JSON</td>
+<td>A simple text form for data, with names and values in braces. Requests and settings files use it</td>
+<td><a href="../tutorials/first-chat.html">First chat</a></td>
 </tr>
 <tr>
 <td>KV cache</td>
-<td>The memory of keys and values for every token a model has read, so it never reads them twice</td>
-<td><a href="mid-prompt-injection.html">Mid-prompt injection</a></td>
+<td>The notes a model keeps about every token it has read, so that it need not read them again. It grows with the chat</td>
+<td><a href="low-bit-and-experts.html">Less memory</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="l-to-n">L to N</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain meaning</th>
+<th>Read more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer</td>
+<td>One of the many equal steps through which a model sends each token</td>
+<td><a href="rubiks-cube-runtime.html">Rubik's Cube runtime</a></td>
+</tr>
+<tr>
+<td>Lesson</td>
+<td>An error message together with its known fix, kept in a <code>catdb</code>. Off by default</td>
+<td><a href="memory-and-learning.html">Memory and learning</a></td>
+</tr>
+<tr>
+<td>Loopback</td>
+<td>The address <code>127.0.0.1</code>: a computer talking to itself. Other computers cannot reach it</td>
+<td><a href="engine.html">How NEXUS fits together</a></td>
 </tr>
 <tr>
 <td>LoRA</td>
-<td>A small add-on that changes a model's behaviour by adding a low-rank matrix to some weights</td>
+<td>A small add-on that changes how a model answers. The model file itself stays as it is</td>
 <td><a href="network-training.html">Network training</a></td>
 </tr>
 <tr>
 <td>Management token</td>
-<td>An optional secret (<code>NEXUS_MANAGEMENT_TOKEN</code>); when set, routes that change settings or read job records require it</td>
-<td><a href="engine.html">How NEXUS fits together</a></td>
+<td>A secret that you may set in <code>NEXUS_MANAGEMENT_TOKEN</code>. The management routes of the runtime, and some routes of the proxy, then ask for it</td>
+<td><a href="configuration-master-guide.html">Settings</a></td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>Model Context Protocol, an open standard for offering tools to a model</td>
+<td><a href="tool-calls.html">Tool calls</a></td>
+</tr>
+<tr>
+<td>MCP gateway</td>
+<td>The NEXUS program that starts tool servers and lets through only the tools you allowed</td>
+<td><a href="tool-calls.html">Tool calls</a></td>
 </tr>
 <tr>
 <td>Memory map</td>
-<td>Letting the operating system load parts of a file into memory only when they are touched</td>
-<td><a href="big-models.html">Big models</a></td>
+<td>Reading a file as if it were memory. The computer fetches only the parts that are touched</td>
+<td><a href="../tutorials/direct-native-formats.html">Native formats tutorial</a></td>
 </tr>
 <tr>
-<td>MoE (mixture of experts)</td>
-<td>A model where each token uses only a few of many &quot;expert&quot; sub-networks</td>
-<td><a href="big-models.html">Big models</a></td>
+<td>Mixture of experts (MoE)</td>
+<td>A model with many small sub-networks, called experts. For each token it uses only a few of them</td>
+<td><a href="low-bit-and-experts.html">Less memory</a></td>
+</tr>
+<tr>
+<td>Model</td>
+<td>A file full of numbers that a program uses to continue a text, or to work with pictures and sound</td>
+<td><a href="file-formats.html">File formats</a></td>
 </tr>
 <tr>
 <td>NDJSON</td>
-<td>One JSON object per line; the Ollama streaming format</td>
+<td>One JSON object per line. Ollama streams its answers in this form</td>
 <td><a href="../tutorials/mid-prompt-injection.html">Injection tutorial</a></td>
 </tr>
 <tr>
 <td><code>.nexus</code></td>
-<td>NEXUS's single-model file: a 64-byte header, a manifest with a SHA-256, then tensors</td>
+<td>NEXUS's own file for one model. Starts fast and notices damaged bytes</td>
 <td><a href="file-formats.html">File formats</a></td>
 </tr>
 <tr>
-<td><code>.nxu</code></td>
-<td>A signed update (a LoRA delta) for one exact base model</td>
-<td><a href="network-training.html">Network training</a></td>
+<td>NXDB</td>
+<td>The database format of NEXUS. It can hold passages of text, or a model in many checked pieces</td>
+<td><a href="file-formats.html">File formats</a></td>
 </tr>
 <tr>
-<td>Perplexity</td>
-<td>How surprised a model is by real text; lower is better</td>
+<td><code>.nxm</code></td>
+<td>A NEXUS file for one model or, in version 2.1, for a bundle of parts</td>
+<td><a href="file-formats.html">File formats</a></td>
+</tr>
+<tr>
+<td><code>.nxn</code></td>
+<td>A measured note on how much work one model may skip. It contains no weights</td>
 <td><a href="neuro-synaptic.html">Neuro-Synaptic gate</a></td>
 </tr>
 <tr>
-<td>Prefill</td>
-<td>Reading the prompt into the KV cache before the first new token</td>
-<td><a href="mid-prompt-injection.html">Mid-prompt injection</a></td>
+<td><code>.nxu</code></td>
+<td>A signed LoRA that fits one exact model</td>
+<td><a href="network-training.html">Network training</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="o-to-r">O to R</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain meaning</th>
+<th>Read more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Offline Mode</td>
+<td>A switch of the runtime. While it is on, the runtime refuses its own searches and downloads on the internet. It is on again after every start of the runtime</td>
+<td><a href="desktop-cogentic-and-safeguards.html">NEXUS Desktop</a></td>
 </tr>
 <tr>
-<td>Proxy</td>
-<td>The NEXUS program on port 11435 that packs prompts and routes requests</td>
-<td><a href="engine.html">How NEXUS fits together</a></td>
-</tr>
-<tr>
-<td>Quantisation</td>
-<td>Storing weights with fewer bits (q8_0: about 8.5 bits, q4_0: 4.5 bits)</td>
+<td>Ollama</td>
+<td>Another program that runs models on your computer. NEXUS can use its files and pass questions on to it</td>
 <td><a href="direct-loading.html">Direct loading</a></td>
 </tr>
 <tr>
+<td>Parameter</td>
+<td>One of the numbers in a model, also called weight. &quot;8B&quot; in a name means about eight billion of them</td>
+<td><a href="low-bit-and-experts.html">Less memory</a></td>
+</tr>
+<tr>
+<td>Peer</td>
+<td>Another computer that runs NEXUS and talks to yours directly</td>
+<td><a href="peer-swarm.html">Peer swarm</a></td>
+</tr>
+<tr>
+<td>Perplexity</td>
+<td>How surprised a model is by real text. Lower is better</td>
+<td><a href="neuro-synaptic.html">Neuro-Synaptic gate</a></td>
+</tr>
+<tr>
+<td>Port</td>
+<td>A number after the address that says which program is meant, like a room number: <code>11436</code> is the runtime</td>
+<td><a href="engine.html">How NEXUS fits together</a></td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Reading the question before the first word of the answer appears. Long texts make it slow</td>
+<td><a href="../tutorials/first-chat.html">First chat</a></td>
+</tr>
+<tr>
+<td>Prompt</td>
+<td>The text that you give a model, including instructions and earlier messages</td>
+<td><a href="../tutorials/first-chat.html">First chat</a></td>
+</tr>
+<tr>
+<td>Provenance</td>
+<td>A note on where something came from. NEXUS can put a signed mark into pictures and sound that a model made</td>
+<td><a href="../tutorials/quorums-cogentic-and-provenance.html">Provenance tutorial</a></td>
+</tr>
+<tr>
+<td>Proxy</td>
+<td>The NEXUS program on port 11435. It shortens long chats, offers tools and passes the question on to the runtime, to Ollama or to a program that you named</td>
+<td><a href="engine.html">How NEXUS fits together</a></td>
+</tr>
+<tr>
+<td>Quantisation (quantization)</td>
+<td>Storing the numbers of a model with fewer bits. The file gets smaller and the answers can get a little worse. <code>Q8_0</code> needs 8.5 bits for each number, <code>Q4_0</code> needs 4.5</td>
+<td><a href="low-bit-and-experts.html">Less memory</a></td>
+</tr>
+<tr>
+<td>Quorum</td>
+<td>A vote of several reviewers by a fixed rule</td>
+<td><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorum tutorial</a></td>
+</tr>
+<tr>
+<td>Rubik's Cube runtime</td>
+<td>A way to run a model in blocks of layers, so that a question can be paused between two blocks</td>
+<td><a href="rubiks-cube-runtime.html">Rubik's Cube runtime</a></td>
+</tr>
+<tr>
 <td>Runtime</td>
-<td>The NEXUS program on port 11436 that runs models</td>
+<td>The NEXUS program on port 11436 that loads models and writes answers</td>
 <td><a href="../tutorials/run-the-runtime.html">Start the runtime</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s-to-z">S to Z</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain meaning</th>
+<th>Read more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>safetensors</td>
+<td>A file format that holds only numbers and no program code. Models on Hugging Face often use it</td>
+<td><a href="file-formats.html">File formats</a></td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>A cage for a program: it may touch only a few files and functions. How strong it is depends on the operating system</td>
+<td><a href="sandbox-and-mcp-security.html">Sandbox guide</a></td>
+</tr>
+<tr>
+<td>seccomp</td>
+<td>A filter in Linux that forbids a program certain requests to the system. The sandbox guide calls it the filter. It is one part of a sandbox, not a whole one</td>
+<td><a href="sandbox-and-mcp-security.html">Sandbox guide</a></td>
+</tr>
+<tr>
+<td>Signature</td>
+<td>A value that only the owner of a secret key can make and everybody can check. It shows who made a file and that nobody changed it</td>
+<td><a href="community-hub.html">Community hub</a></td>
 </tr>
 <tr>
 <td>Slice</td>
-<td>A piece of a model file (or a document) handled on its own</td>
-<td><a href="big-models.html">Big models</a>, <a href="sweep-modes.html">Sweeps</a></td>
+<td>A piece of a model file, or of a long document, that is handled by itself</td>
+<td><a href="big-models.html">Models bigger than your memory</a></td>
 </tr>
 <tr>
-<td>SSE (Server-Sent Events)</td>
-<td><code>data:</code> lines over one HTTP response; the OpenAI streaming format</td>
+<td>Speculative decoding</td>
+<td>Guessing several tokens cheaply and letting the model check them in one step. This can save time</td>
+<td><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding tutorial</a></td>
+</tr>
+<tr>
+<td>SSE</td>
+<td>Server-Sent Events: an answer that arrives piece by piece in lines that begin with <code>data:</code></td>
 <td><a href="../tutorials/streaming-chat.html">Streaming</a></td>
 </tr>
 <tr>
 <td>STUN</td>
-<td>A protocol that tells a computer its public internet address</td>
+<td>A way for a computer to learn its own public internet address</td>
 <td><a href="peer-swarm.html">Peer swarm</a></td>
 </tr>
 <tr>
 <td>Swarm</td>
-<td>Several NEXUS nodes sharing verified slices of the same file</td>
+<td>Computers that share pieces of the same model with each other. Off by default</td>
 <td><a href="peer-swarm.html">Peer swarm</a></td>
 </tr>
 <tr>
-<td>Token</td>
-<td>A piece of text (a word or part of one) that a model reads or writes</td>
+<td>Sweep</td>
+<td>Reading a long document in several rounds, each with other pieces, until the answer is found</td>
+<td><a href="sweep-modes.html">Sweeps</a></td>
+</tr>
+<tr>
+<td>Temperature</td>
+<td>How much chance plays a part in the choice of the next word. With 0 the model always takes the most likely one</td>
 <td><a href="../tutorials/first-chat.html">First chat</a></td>
 </tr>
 <tr>
+<td>Tensor</td>
+<td>One table of numbers inside a model</td>
+<td><a href="file-formats.html">File formats</a></td>
+</tr>
+<tr>
+<td>Ternary</td>
+<td>Weights that can only be -1, 0 or +1. Very small, but the model must be made for it</td>
+<td><a href="../lab/ternary-absmean-kernels.html">Ternary lab</a></td>
+</tr>
+<tr>
+<td>Token</td>
+<td>A piece of text, a word or part of a word. Models read and write tokens</td>
+<td><a href="../tutorials/first-chat.html">First chat</a></td>
+</tr>
+<tr>
+<td>Tokenizer</td>
+<td>The table that cuts a text into tokens and joins them again. Each model has its own</td>
+<td><a href="../tutorials/semantic-search.html">Semantic search</a></td>
+</tr>
+<tr>
+<td>Tool call</td>
+<td>A model's written wish to use a tool. A program decides whether it runs</td>
+<td><a href="tool-calls.html">Tool calls</a></td>
+</tr>
+<tr>
 <td>Transcoding</td>
-<td>Converting tensors to a type the kernels run (Q8_0 by default) in RAM when a model loads</td>
-<td><a href="direct-loading.html">Direct loading</a></td>
+<td>Rewriting parts of a model into another number format while it loads. The file stays unchanged</td>
+<td><a href="../lab/direct-loading.html">Direct loading lab</a></td>
 </tr>
 </tbody>
 </table></div>
+<p>A word is missing? The <a href="index.html">list of guides</a> may have a page about it. The code behind the terms is in the
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener noreferrer" class="src-link">repository</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/engine.html"><span>Previous</span>How NEXUS fits together</a><a class="pager-next" href="../learn/mathematical-foundations.html"><span>Next</span>Mathematical foundations of NEXUS Engine</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/engine.html"><span>Previous</span>How NEXUS fits together</a><a class="pager-next" href="../learn/mathematical-foundations.html"><span>Next</span>The formulas the runtime really computes</a></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#a-to-c">A to C</a></li><li class="toc-l2"><a href="#d-to-k">D to K</a></li><li class="toc-l2"><a href="#l-to-n">L to N</a></li><li class="toc-l2"><a href="#o-to-r">O to R</a></li><li class="toc-l2"><a href="#s-to-z">S to Z</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

@@ -133,9 +133,9 @@ The `.nexus-ir` specification acts as a zero-copy mapping layer over `.gguf` and
 
 NEXUS converts standard floating-point model weights into low-bit representation graphs tailored for commodity hardware.
 
-* **Absmean Quantization:** Quantizes linear transformation matrices to ternary states (\$W \\in {-1, 0, \+1}\$) using symmetric scaling factors:
+* **Absmean Quantization:** Quantizes linear transformation matrices to ternary states ($W \in \{-1, 0, +1\}$) using symmetric scaling factors:
 
-\$\$\\alpha \= \\frac{1}{N} \\sum\_{i,j} \|W\_{ij}\|, \\quad \\tilde{W} \= \\text{Clip}\\left(\\text{Round}\\left(\\frac{W}{\\alpha}\\right), \-1, \+1\\right)\$\$
+$$\alpha = \frac{1}{N} \sum_{i,j} |W_{ij}|, \quad \tilde{W} = \text{Clip}\left(\text{Round}\left(\frac{W}{\alpha}\right), -1, +1\right)$$
 
 * **Bit Packing & Zero-Point Skipping:** Packs ternary values into 2-bit physical storage formats (4 values per byte). Kernel execution loops drop zero-value multiplications, executing weight matrices entirely via low-power bitwise masking and integer accumulation steps.
 
