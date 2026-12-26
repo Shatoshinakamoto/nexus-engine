@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/ogec_barge.rs
 // Purpose: OGEC-5 of docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: the

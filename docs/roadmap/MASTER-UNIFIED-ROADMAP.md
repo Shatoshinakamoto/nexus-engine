@@ -23,6 +23,7 @@ records early findings. The inventory counts source entries across linked plans,
 and historical work; a source-checked box is not independent proof of implementation. Regenerate or
 check it with `python3 -I scripts/master-roadmap-inventory.py [--check]`. The checked rows of long documents are one line
 each in the list; `--full FILE` writes every row ([command page](../commands/master-roadmap-inventory.md)).
+Engine modules that nothing uses yet are found by [`unused-modules.py`](../commands/unused-modules.md).
 
 
 ## Implementation status (2026-11-26)

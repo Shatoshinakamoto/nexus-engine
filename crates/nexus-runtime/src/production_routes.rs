@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/production_routes.rs
 // Purpose: Production routes (`UNX-API-16`, P9): submit a job from a

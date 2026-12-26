@@ -287,6 +287,7 @@ Delivered: stage failover, slow-peer re-placement and shared stage peers built w
 Delivered: profile sharing, gated stages and per-state `profile=<id>` gates built; real Qwen3-0.6B split equals one profiled node. Source: `docs/roadmap/PEER-SWARM-PLAN.md:179`.
 
 - [x] PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages). Built 2026-12-12 (stage type 44, `ExpertOffload`, `swarm_experts`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
+  Not connected yet (PRC-80): only the test uses it.
 - [ ] PRC-35b (PC) expert shards of a real MoE model across two real machines (`PEER-SWARM-PLAN.md` section 8a item 14)
 
 ## SWM-18
@@ -300,6 +301,7 @@ Delivered: gate prompts are refused before any peer is dialed, answers are check
 Delivered: training stages (type 43) built; split loss and peer adapters equal one node on real Qwen2.5-0.5B and Qwen3-0.6B. Source: `docs/roadmap/PEER-SWARM-PLAN.md:181`.
 
 - [x] PRC-37 (BUILD) robust per-target aggregation of several trainers. Built 2026-12-12 (`swarm_train_agg::aggregate_slice`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
+  Not connected yet (PRC-80): only the test uses it.
 - [ ] PRC-37b (PC) several trainers on separate machines share signed slice `.nxu` and one combines them (section 8a item 15)
 
 ## RCR-2
@@ -561,10 +563,11 @@ Found while the sandboxes were made stricter and the release files were repaired
 
 ## Modules that nothing calls (added 2026-12-26)
 
-- [ ] PRC-78 (BUILD) connect the 53 engine modules that no program, route or page uses, or mark them as research in their
-  header and roadmap row: [list](../qa/unused-modules-2026-12-26.md). Their rows (RTM-13, RTM-15, RCR-9, MDC-3, MDC-15, ALR-3,
-  NTI-111, NTI-144, ABLT-03, ABLT-05 and others) say "built", but a person cannot use them. Do them with the rows they
-  belong to. Done when the list is empty or every module left says that it is research.
+- [x] PRC-78 (BUILD, done 2026-12-26) every engine module that no program, route or page uses says so in its header, and
+  `scripts/unused-modules.py --check` in CI refuses a new one without that line: 65 modules,
+  [list](../qa/unused-modules-2026-12-26.md). Their roadmap rows no longer say "done" without that remark.
+- [ ] PRC-80 (BUILD) connect those 65 modules, each with the row it belongs to: a route, a page or a caller, and a test
+  through that way. Then remove the line from the header. `python3 -I scripts/unused-modules.py` prints what is left.
 - [ ] PRC-79 (PC) Windows: the helper programs with a new AppContainer for each run. Type-checked and linted for Windows
   in the cloud; not run yet. `cargo test -p nexus-runtime --lib sandbox_windows` with `NXDB_BIN` set to an `nxdb.exe`, one
   PyTorch conversion, one `nexus-docconv` conversion, and one pack import into a running embodied memory.

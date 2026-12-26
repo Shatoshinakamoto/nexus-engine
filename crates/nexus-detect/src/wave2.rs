@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-detect/src/wave2.rs
 // Purpose: The wave-2 format readers of page 02 section 7 (`UNX-FMT-10`):

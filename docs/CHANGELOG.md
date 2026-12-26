@@ -3,6 +3,9 @@
 ### Added
 - `nexus-runtime` opens the `.nexus` text model packed in a `.nxm` v2.1 composite, in place (`RRB-013`,
   [page](features/unx-composite-and-production.md)).
+- `scripts/unused-modules.py` finds engine modules that no program, route or page uses; CI refuses a new one that does not
+  say so. 65 modules are marked, and rows RTM-17 and NTI-17 are "partial" again ([command page](commands/unused-modules.md),
+  PRC-78, PRC-80).
 - NEXUS Desktop, first-run setup: an app that you built yourself suggests the engine built in the same checkout, and the
   checkout can be chosen in a folder dialog (PRC-77). Nothing in that folder runs before you confirm its exact path.
 - PC results of 2026-12-26 are archived in `HistoryTest/`.
