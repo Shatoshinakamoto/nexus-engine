@@ -94,7 +94,7 @@ impl Default for DirectLoadSettings {
 
 /// True when `path` starts with two slashes or backslashes: a network folder (`\\host\share`, `//host/share`) or a
 /// Windows device path (`\\?\`, `\\.\`). Decided on the text alone, the same way on every system.
-fn is_network_path(path: &str) -> bool {
+pub(crate) fn is_network_path(path: &str) -> bool {
     let mut first = path.trim_start().chars();
     let slash = |c: Option<char>| matches!(c, Some('/' | '\\'));
     slash(first.next()) && slash(first.next())

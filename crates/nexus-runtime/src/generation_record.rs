@@ -89,8 +89,8 @@ pub fn provenance_decision() -> ProvenanceMarking {
         profile: "c2pa-2.4-content-credentials".to_string(),
         implicit_layer: "embedded metadata manifest (JSON), machine-readable, must survive export - the layered shape the EU Code of Practice requires and the China/India implicit-label duties demand".to_string(),
         explicit_label: "deployer setting, default on for photoreal people content (EU 50(4)); the flag travels in the record, it is not decided silently".to_string(),
-        strip_feature: "none ships: enabling the modification, hiding or removal of provenance markers is its own violation (India IT Rules amendment; China platform verification duty; page-08 8.1 gate 2)".to_string(),
-        merge_with_modification_record: "separate: the UNX-D16 EU AI Act modification record (production.rs) and this generation record stay separate records, cross-referenced by content digest only (the merge decision page-08 leaves to this row)".to_string(),
+        strip_feature: "none ships: enabling the modification, hiding or removal of provenance markers is its own violation (India IT Rules amendment; China platform verification duty)".to_string(),
+        merge_with_modification_record: "separate: the EU AI Act modification record (production.rs) and this generation record stay separate records, cross-referenced by content digest only".to_string(),
     }
 }
 
@@ -318,7 +318,7 @@ pub fn contract_json(store: &GenerationRecordStore) -> serde_json::Value {
             "generated_at": "ISO 8601 UTC (YYYY-MM-DDTHH:MM:SSZ)",
             "explicit_label": "{required, surface, reason} - the deployer setting (EU 50(4))",
             "edit_assist": "true for assistive edits not substantially changing the input: NOT marked as generated (EU 50(2) exception; claiming both is refused)",
-            "consent_ids": "the UNX-SEC-07 consent ids (ids only; UNX-SR-22)",
+            "consent_ids": "the ids of the consent records (ids only)",
         },
         "provenance_decision": {
             "profile": decision.profile,
@@ -327,16 +327,16 @@ pub fn contract_json(store: &GenerationRecordStore) -> serde_json::Value {
             "strip_feature": decision.strip_feature,
             "merge_with_modification_record": decision.merge_with_modification_record,
         },
-        "layered_marking": "machine-readable provenance by default (the metadata layer must survive export) plus the explicit-label surface as a deployer setting (page-08 8.1 gate 1)",
-        "speech_connection": "the UNX-RUN-06 speech tasks declare this record for their outputs (review F-G33: the record format and speech in P4, so synthetic speech never ships unrecorded)",
-        "p5_boundary": "image and video specifics (visible corner marks, signed C2PA manifests, detection interop) stay with P5 per the F-G33 split",
+        "layered_marking": "machine-readable provenance by default (the metadata layer must survive export) plus the explicit-label surface as a deployer setting",
+        "speech_connection": "the speech tasks declare this record for their outputs, so that synthetic speech is recorded too",
+        "p5_boundary": "image and video specifics (visible corner marks, signed C2PA manifests, detection interop) are not part of this record",
         "caps": {
             "max_records": MAX_RECORDS,
             "max_model_digests": MAX_MODEL_DIGESTS,
             "max_pipeline_steps": MAX_PIPELINE_STEPS,
             "max_settings_bytes": MAX_SETTINGS_BYTES,
         },
-        "store": { "count": store.len(), "empty_means": "no media output has been produced yet (the backend is user-installed, UNX-D6); every future output records here" },
+        "store": { "count": store.len(), "empty_means": "no media output has been produced yet (the backend is user-installed); every future output records here" },
     })
 }
 
@@ -461,11 +461,14 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("none ships"));
-        assert!(contract["p5_boundary"].as_str().unwrap().contains("P5"));
+        assert!(contract["p5_boundary"]
+            .as_str()
+            .unwrap()
+            .contains("not part of this record"));
         assert!(contract["speech_connection"]
             .as_str()
             .unwrap()
-            .contains("F-G33"));
+            .contains("speech tasks declare this record"));
         assert!(contract["layered_marking"]
             .as_str()
             .unwrap()

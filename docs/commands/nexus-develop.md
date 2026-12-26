@@ -52,7 +52,7 @@ the board lives in your own data folder.
 | `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
 | `coord import` | `--project ID --from DIR` | – | Learns from another project's export: verifies the folder first, then adds each topic note as a read-only `imp-<name>` memory note. | Any verification problem refuses the whole folder; notes are another project's data, shown as imported. |
 | `coord export` | `--project ID --to DIR [--privacy public\|private]` | privacy `private` | Writes the project's memory to `DIR` in the shared `docs/project-memory/` layout plus `manifest.json` (SHA-256 per file). | `DIR` must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Review before committing a `public` export. |
-| `work` | `--project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME` | – | The local-model work loop (`CWF-10`, `crate::work_loop`): the model plans up to 6 board items as coordinator, worker threads (1-4) write one item each in a fresh context, the approved check decides, failures go back. When no project file changed since a round the check already judged (SHA-256 over every file, skipping .git/target/node_modules/__pycache__/.venv), that result is replayed instead of running the check again and the workers are told nothing changed (arena AR-15). `PYTHONDONTWRITEBYTECODE=1` is set for the check so stale bytecode never judges a rewritten file. Prints a JSON report (`editsApplied`, `checksReplayed` among the counts); exit 0 when the check passed. | Runs **only** the check you approved in Develop (its argv + work folder digest must match), without a shell, environment cleared except PATH/HOME/LANG. Model files are written only to the item's paths inside `DIR`, never to the check's own files, never through links. `--endpoint` must be https or http on 127.0.0.1/localhost; a key comes only from `NEXUS_WORK_API_KEY`. |
+| `work` | `--project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME` | – | The local-model work loop (`CWF-10`, `crate::work_loop`): the model plans up to 6 board items, worker threads (1-4) write one item each in a fresh context, the approved check decides, failures go back. The run adds its threads to the project's board (one for the run, one per worker below it) and closes them when it ends; the project's coordinator stays the one you chose. When no project file changed since a round the check already judged (SHA-256 over every file, skipping .git/target/node_modules/__pycache__/.venv), that result is replayed instead of running the check again and the workers are told nothing changed (arena AR-15). `PYTHONDONTWRITEBYTECODE=1` is set for the check so stale bytecode never judges a rewritten file. Prints a JSON report (`editsApplied`, `checksReplayed` among the counts); exit 0 when the check passed. | Runs **only** the check you approved in Develop (its argv + work folder digest must match), without a shell, environment cleared except PATH/HOME/LANG. Model files are written only to the item's paths inside `DIR`, never to the check's own files, never through links. `--endpoint` must be https or http on 127.0.0.1/localhost; a key comes only from `NEXUS_WORK_API_KEY`. |
 | `work --workers N` | 1-4 | 2 | Worker threads (items are handed out in turn). | Bounded. |
 | `work --rounds N` | 1-5 | 3 | Check rounds; after a failure the check output (as data) goes to every worker. | Bounded. |
 | `work --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
@@ -258,13 +258,28 @@ nexus-develop $D coord export --project pj_0123456789abcdef --to /home/me/repo/d
 # 1. the person adds and approves the check in Develop (or: act checkAdd, then approve in the window)
 # 2. serve a local model on this computer
 nexus-runtime serve --models-dir ~/models --port 11500 &
-# 3. run the loop: coordinator + 2 workers, up to 3 check rounds
+# 3. run the loop: one planning thread + 2 workers, up to 3 check rounds
 nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
   --goal "Write calc.py and strutil.py so check.py passes." --endpoint http://127.0.0.1:11500 --model coder15
 # accuracy over speed (ACC-1): up to 4 answers per failing item, first one the check passes wins
 nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
   --goal "Fix the failing tests." --endpoint http://127.0.0.1:11500 --model coder15 --candidates 4
 ```
+
+**What you see in Develop.** Each run adds threads to the project: `Work loop: <first line of the goal>`, which plans
+and hands out the items, and one thread per worker below it. Each board item names the thread that did it. When the
+check passed, the threads and items are `done`. When the last round failed, or the run stopped with an error, the
+threads are `waiting` and the items `blocked`, so nothing looks as if somebody still worked on it. These threads hold no
+chat messages: the run's messages are in the coordinator store and the files are in your project folder. Archive
+them like any other thread.
+
+**Roles.** The threads of a run register as workers. The report's `coordinator` field names the run's own thread; it is
+not the project's coordinator. A run never takes that role from the chat you gave it to (NIST AC-6). Earlier versions
+did: the chat became a worker and the finished run stayed the coordinator. If that happened in your project, give the
+role back once: `nexus-develop coord act roleSet '{"projectId":"pj_…","threadId":"th_…","role":"coordinator"}'`.
+
+**Limit.** A run that is stopped from outside (Ctrl+C, a closed terminal, a power cut) cannot close its threads: they stay
+`active` until you set another state in Develop.
 
 ### Background thread runner (`runner`, CWF-14)
 

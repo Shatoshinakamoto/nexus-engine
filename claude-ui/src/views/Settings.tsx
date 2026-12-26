@@ -44,21 +44,28 @@ import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn, runtimeArgs } from "../shared/launch";
 import {
+  BENCH_KEY_FLAG,
+  BENCH_RESULTS_FLAG,
   EPHEMERAL_FLAG,
   P2P_CONTROL_FLAG,
+  SHARE_DATASETS_FLAG,
   cpuThreadsFromArgs,
   hasRuntimeFlag,
   maxSessionsFromArgs,
+  parseBenchKey,
+  parseBenchResults,
   parseCpuThreads,
   parseMaxSessions,
   parseRamBudget,
   ramBudgetFromArgs,
+  textOptionFromArgs,
   withCpuThreads,
   withMaxSessions,
   withRamBudget,
   withRuntimeFlag,
+  withTextOption,
 } from "../lib/runtimeLoad";
-import { registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
+import { ROUTER9_FLAG, registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -228,6 +235,64 @@ function RuntimeCpuThreads({ args, onChange }: { args: string[]; onChange: (next
   );
 }
 
+/**
+ * What "Score on this computer" (Swarm page) needs: this computer's public benchmark key and the folder with its signed
+ * results. They are start options of the runtime (`--bench-pick-key`, `--bench-pick-results`), because the shell never
+ * passes on the NEXUS_ variables of its own environment.
+ * Security: both are checked while typing and again by the runtime (CWE-20, CWE-73); the key is public, no secret; every
+ * change of the arguments is confirmed before it is saved.
+ */
+function RuntimeBenchPick({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const [key, setKey] = useState(() => textOptionFromArgs(args, BENCH_KEY_FLAG));
+  const [folder, setFolder] = useState(() => textOptionFromArgs(args, BENCH_RESULTS_FLAG));
+  const checkedKey = parseBenchKey(key);
+  const checkedFolder = parseBenchResults(folder);
+  const half = checkedKey.ok && checkedFolder.ok && (checkedKey.value === "") !== (checkedFolder.value === "");
+  return (
+    <div className="stack">
+      <div className="grid cols-2">
+        <Field
+          label="Public benchmark key"
+          htmlFor="runtime-bench-key"
+          hint="For Swarm › Score on this computer. The key that signs your benchmark results: nexus-bench sign-result prints it as key. Empty: off."
+        >
+          <Input
+            id="runtime-bench-key"
+            className="mono"
+            placeholder="64 characters"
+            maxLength={64}
+            spellCheck={false}
+            value={key}
+            onChange={(e) => {
+              setKey(e.target.value);
+              const p = parseBenchKey(e.target.value);
+              if (p.ok) onChange(withTextOption(args, BENCH_KEY_FLAG, p.value));
+            }}
+          />
+          {!checkedKey.ok ? <span className="small" style={{ color: "var(--danger)" }}>{checkedKey.error}</span> : null}
+        </Field>
+        <Field label="Folder with your signed results" htmlFor="runtime-bench-results" hint="The full path. The runtime reads the result files directly in it and uses only those that this key signed.">
+          <Input
+            id="runtime-bench-results"
+            className="mono"
+            placeholder="/data/results or C:\results"
+            maxLength={480}
+            spellCheck={false}
+            value={folder}
+            onChange={(e) => {
+              setFolder(e.target.value);
+              const p = parseBenchResults(e.target.value);
+              if (p.ok) onChange(withTextOption(args, BENCH_RESULTS_FLAG, p.value));
+            }}
+          />
+          {!checkedFolder.ok ? <span className="small" style={{ color: "var(--danger)" }}>{checkedFolder.error}</span> : null}
+        </Field>
+      </div>
+      {half ? <Callout tone="warn">Scoring on this computer needs both the key and the folder. They apply at the next start.</Callout> : null}
+    </div>
+  );
+}
+
 function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
   const bridge = useBridge();
   const proxyUp = useApp((s) => s.services.some((x) => x.id === "proxy" && (x.state === "running" || x.state === "external")));
@@ -378,7 +443,38 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
                 }}
               />
             </SettingRow>
+            <SettingRow
+              title="Datasets in community sharing (--share-datasets)"
+              description="Off by default. Allows packages with training or test data, both when you publish and when you install. A check for phone numbers, card numbers and e-mail addresses runs first, but it does not find names or addresses. Applies at the next start."
+            >
+              <Switch
+                label="Datasets in community sharing"
+                checked={hasRuntimeFlag(linesToArgs(argsText), SHARE_DATASETS_FLAG)}
+                onChange={(v) => {
+                  const next = withRuntimeFlag(linesToArgs(argsText), SHARE_DATASETS_FLAG, v);
+                  setArgsText(next.join("\n"));
+                  set({ args: next });
+                }}
+              />
+            </SettingRow>
+            <RuntimeBenchPick args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} />
           </>
+        ) : null}
+        {id === "proxy" ? (
+          <SettingRow
+            title="9router endpoint (--router9)"
+            description="Off by default. Experimental. Serves the 9router model router under /r9 of the proxy; the 9router page needs it. It answers only this computer, but every program here can then use the providers you set up in it. Its settings are in .nexus/router9.json in your user folder. Applies at the next start."
+          >
+            <Switch
+              label="9router endpoint"
+              checked={hasRuntimeFlag(linesToArgs(argsText), ROUTER9_FLAG)}
+              onChange={(v) => {
+                const next = withRuntimeFlag(linesToArgs(argsText), ROUTER9_FLAG, v);
+                setArgsText(next.join("\n"));
+                set({ args: next });
+              }}
+            />
+          </SettingRow>
         ) : null}
         {id === "proxy" ? <ProxyRegisteredEngines args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">

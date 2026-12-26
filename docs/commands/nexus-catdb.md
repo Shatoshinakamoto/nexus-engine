@@ -99,7 +99,8 @@ printed on the line before), `too_large` (over 32 MiB), `empty_text` (nothing to
 
 Environment variables: `NEXUS_DOCCONV_BIN` (documents only): the **absolute** path of the `nexus-docconv` helper.
 When unset, the helper must sit in the same folder as `nexus-catdb`. A relative value is ignored and `PATH` is never
-searched (CWE-426). The helper runs with an empty environment.
+searched (CWE-426). The helper runs with an empty environment; on Windows it gets `SystemRoot` and, as `TEMP` and
+`TMP`, a new folder for each document that is removed afterwards.
 
 ## Examples
 

@@ -229,7 +229,7 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
         f.write_all(&[0u8; SLOT_BYTE_LEN]).unwrap();
     }
     let downgrade_err = open_composite(&out_nxm).unwrap_err().to_string();
-    assert!(downgrade_err.contains("UNX-SR-07"));
+    assert!(downgrade_err.contains("extension lost"));
     assert_eq!(
         nexus_ollama::composite_v21::nxm_format_name(&out_nxm),
         "nxm-v2"

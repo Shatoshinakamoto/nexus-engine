@@ -113,7 +113,7 @@ export const PROXY_ACTIONS = [
   "sessionRootGet",
   "sessionRootSet",
   "p2pProfile",
-  // 9router port (nexus-router9, mounted by nexus-proxy under /r9 when NEXUS_ROUTER9=1): new 9router tab.
+  // 9router port (nexus-router9, mounted by nexus-proxy under /r9 with --router9): new 9router tab.
   "r9Status",
   "r9ConfigGet",
   "r9ConfigSet",

@@ -266,9 +266,9 @@ pub fn probe_and_record_composed_merge(
     }
 
     attach_evidence(composed_dir, &records)
-        .map_err(|e| RuntimeError::Format(format!("NXDB-96 attach_evidence failed: {e}")))?;
+        .map_err(|e| RuntimeError::Format(format!("attach_evidence failed: {e}")))?;
     let lineage = read_lineage(composed_dir)
-        .map_err(|e| RuntimeError::Format(format!("NXDB-96 read_lineage failed: {e}")))?;
+        .map_err(|e| RuntimeError::Format(format!("read_lineage failed: {e}")))?;
     let comparison = lineage.evaluate_evidence();
     let passed = !comparison.regressed_below_best_source && !output_metrics.repeated_loop;
 

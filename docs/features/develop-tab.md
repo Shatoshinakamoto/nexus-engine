@@ -157,7 +157,8 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 
 - **Connections › Local connectors** adds one from nine pinned presets (Files, Memory, Sequential thinking,
   Everything, Playwright browser, Context7 docs, Fetch web pages, Git, Time) or a typed command line. The form shows
-  the exact arguments, lets you share one folder, hand over keys from Settings › Keys as variables (for example
+  the exact arguments, lets you share one folder (a full path; `/`, a whole drive such as `C:\` and a whole network
+  share are refused), hand over keys from Settings › Keys as variables (for example
   `GITHUB_TOKEN`), and switch the network off. The sandbox carries out that switch, so on Windows and on Linux without
   bubblewrap it blocks nothing; the form, the list and the native dialog then say "not blocked".
 - **Save** asks in a native dialog that shows every argument, key name, the shared folder, the network setting and
@@ -242,13 +243,32 @@ Ideas from LM Studio Bionic's session list and footer (public screenshots only, 
 - **Rail marks.** Each chat row in the left rail shows a spinner while its model is answering and a dot when an answer
   arrived that you have not opened yet (also in Starred and Recents). Opening the chat clears the dot. Chats that
   already had answers when the window opened count as read. The "seen" state lives in memory only
-  (`claude-ui/src/lib/thread-activity.ts`); nothing is saved and no message text is read for it.
+  (`claude-ui/src/lib/thread-activity.ts`); nothing is saved and no message text is read for it. An exclamation mark
+  means that the chat waits for your decision (next section).
 - **Footer.** Next to the attached-folder and knowledge counts, the chat footer shows the **branch** of the first
   attached folder and the chat's **role** (its kind, plus "coordinator" or "worker" when the coordinator gave it a
   role). The branch comes from the read-only `quality.head` bridge method, which now also returns `branch`: the shell
   reads `.git/HEAD` only (`audit_kit::git_branch`), runs no git, refuses a linked HEAD and shows only names made of
   letters, digits and `._/-` (no `..`, at most 200 bytes). A detached HEAD or a folder that is not a git checkout shows
   no branch chip.
+
+### Answers that end while their chat is closed (2026-12-26)
+
+You can open another chat, another project or another page while a model answers. When the answer ends, NEXUS handles it
+the same way as in an open chat:
+
+- **Auto** and **Bypass**: its board changes are applied to the project the chat belongs to, once. A Bypass window counts
+  only if it is still open at that moment.
+- **Plan**: its board changes wait in the chat.
+- **Ask**: its board changes are ignored, as always.
+- **Connector calls** wait in the chat. Each call needs your yes, and that is asked only while you look at the chat. The
+  chat then shows a card with **Ask me for each call** and **Do not run them**.
+- **Compact** finishes: the summary is kept and the chat goes on from it.
+
+A message in the corner says what happened or what waits, and a chat that waits for you has an exclamation mark in the
+rail. A change that names another project than the chat's is skipped and listed. When you delete or clear the chat before
+its answer ends, nothing of that answer is applied, and you are told if it held board changes. Code:
+`claude-ui/src/views/developReplies.ts`.
 
 ### `@` palette and skills from a chat (NTI-38 part 2, 2026-12-13)
 
@@ -429,6 +449,7 @@ Whisper model folder installed; without one it answers "no speech backend" and t
 | Artifact content (model output) | Markdown through the safe renderer (no raw HTML); every other format shown as plain text; nothing executed, mermaid shown as source | CWE-79, CWE-94 |
 | Knowledge entries | https links, or relative paths without `..`; files are still read only from attached folders | CWE-22 |
 | Plan mode's Apply button turns model text into person-level changes | Apply always uses the model actor, so a click never widens what the reply may do; Ask mode ignores blocks | NIST AC-6, OWASP LLM06 |
+| An answer ends while another chat or project is open, or two answers end at once | Each answer is followed by its own chat and project, and is taken off the list before anything is awaited, so its changes are applied at most once; changes that name another project are skipped; without a readable board nothing is applied; what needs a yes waits until the chat is open | CWE-362, CWE-863, NIST AC-6 |
 | A compaction reply carries board actions | Compaction replies are never parsed for actions; the summary is capped in the system prompt | OWASP LLM01, CWE-400 |
 | Bypass permissions widen what a model may do | Opened only by the person through `bypassSet` plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code, privilege raising and (NTI-81) deleting, history-rewriting or publishing commands still refused (`develop::bypass_refusal`, `command_risk`); kill switch without a dialog; each approval/run logged as `bypass`; projectUpdate cannot set it; MCP never gets it | NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367 |
 | An attached file pretends to be the person | Files are wrapped in a fence longer than any backtick run in the file and labelled as data; names cleaned; 4 files, 64 KiB each | OWASP LLM01, CWE-400 |
@@ -498,6 +519,8 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - AI credit review relies on a local model's honesty; suggestions must be confirmed. The scan only finds marked or
   linked borrowings; copied code without a marker needs DEV-12 (fingerprinting).
 - Token counts are estimates (four characters per token).
+- Board changes and connector calls that wait for you are kept in memory. They are gone when you close NEXUS Desktop; the
+  answer that asked for them stays in the chat.
 - An approved check runs with your account's rights. Read model-proposed commands before approving.
 - **Bypass permissions (accepted risk):** build tools such as `cargo test` or `npm test` run the project's own
   scripts, so a model in a Bypass window can run code the project contains. Use it only on code you trust and keep
@@ -527,7 +550,9 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Local model servers are reached as they are; the app cannot tell which program answers on a port.
 - Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
   catalog date. Test a connection before relying on it.
-- On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
+- On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`. NEXUS starts a
+  check with the plain form of the project folder (`C:\...`), because `cmd` refuses the `\\?\C:\...` form and would work
+  in the Windows folder instead.
 - Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
   Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
   files (accepted risk, see SECURITY-LOG); add only servers you trust. The opt-in low-integrity mode stops writes but
@@ -568,7 +593,9 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | "Four local connectors are running." | Stop one under Connections › Local connectors. |
 | "The key ... is not stored." | Add the key under Settings › Keys with that name, or remove the key row. |
 | "Tool calls stopped" | 4 rounds of tool calls ran for one message; send a message to continue. |
-| A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
+| A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON, another project). |
+| "Tool calls that wait for you" | The answer ended while the chat was closed. Press **Ask me for each call** or **Do not run them**. |
+| "Board changes not applied" | The chat was deleted or cleared before its answer ended, or the board could not be read. In the second case the changes wait in the chat: press **Apply all** there. |
 
 ## 8. Test evidence
 

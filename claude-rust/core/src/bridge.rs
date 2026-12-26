@@ -2243,7 +2243,7 @@ mod tests {
     use crate::approvals::testdialog::ScriptedDialog;
     use crate::audit_log::AuditOptions;
     use crate::catalog_search::{FetchError, FetchReply};
-    use crate::fsutil::test_dir;
+    use crate::fsutil::{test_dir, test_os};
     use crate::keystore::MemoryKeyStore;
     use crate::setup_host::{current_uid, SetupEnv, VersionRunner};
     use crate::supervisor::ServiceState;
@@ -3735,6 +3735,7 @@ mod tests {
         path.to_string_lossy().into_owned()
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn check_program_runs_only_a_plain_existing_path_the_person_allowed() {
@@ -3841,6 +3842,7 @@ mod tests {
             .starts_with("Allowed, but the check failed: That program says it is nexus-runtime"));
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn the_bundled_copy_is_checked_without_a_dialog_and_recorded() {
@@ -3944,6 +3946,7 @@ mod tests {
         );
     }
 
+    /// Unix only: the refusal comes from owner and mode checks. For Windows see the engine-state test in setup_host.rs.
     #[cfg(unix)]
     #[tokio::test]
     async fn an_engine_state_file_the_proxy_would_refuse_is_refused_before_the_dialog() {
@@ -4343,7 +4346,6 @@ mod tests {
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a
     /// native dialog; refused tools, bad models, budgets and run ids are refused before any dialog; a declined run
     /// leaves no scratch folder.
-    #[cfg(unix)]
     #[tokio::test]
     async fn cli_worker_card_is_person_only_and_asks_before_running() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -4488,7 +4490,6 @@ mod tests {
 
     /// NTI-41: the "Speed up this project" card. A model may read status only; the person's scan, port and enable
     /// each need a native dialog; nothing runs when it is declined; bad ids, models and commands are refused first.
-    #[cfg(unix)]
     #[tokio::test]
     async fn fast_card_is_person_only_and_asks_before_running() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -4644,7 +4645,6 @@ mod tests {
     /// NTI-135: explain returns the change itself per file; summaries are the person's choice only, after a dialog
     /// that names the model; the proxy's answers are parsed against the expected names and ungrounded sentences
     /// are dropped.
-    #[cfg(unix)]
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn develop_explain_shows_the_change_and_summaries_need_the_persons_yes() {
         let file = r#"{"message":{"role":"assistant","content":"FILE: Adds a helper that returns seven.\nlonely_helper: New function that returns 7. It also calls launch_rockets().\n"}}"#;
@@ -4657,10 +4657,10 @@ mod tests {
         std::fs::create_dir_all(&project).unwrap();
         std::fs::write(project.join("a.rs"), "pub fn base() {}\n").unwrap();
         let git = |args: &[&str]| {
-            std::process::Command::new("git")
+            // On Windows git also needs the system folder and a temporary folder.
+            crate::fsutil::test_os::windows_basics(std::process::Command::new("git").env_clear())
                 .args(args)
                 .current_dir(&project)
-                .env_clear()
                 .env("PATH", std::env::var_os("PATH").unwrap_or_default())
                 .env("HOME", &project)
                 .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -4720,7 +4720,6 @@ mod tests {
     }
 
     /// command in a dialog; the run is confined to the attached folder and counts only for the approved command.
-    #[cfg(unix)]
     #[tokio::test]
     async fn develop_checks_need_the_persons_approval_and_an_attached_folder() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -4742,7 +4741,7 @@ mod tests {
         let ck = s
             .ok(
                 "develop.act",
-                json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": "true", "argv": ["true"]}}),
+                json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": "true", "argv": test_os::passing()}}),
             )
             .await;
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
@@ -4777,7 +4776,7 @@ mod tests {
         let board = s.ok("develop.get", json!({"projectId": pj})).await;
         assert_eq!(board["board"]["checks"][0]["passed"], true);
         // A model edit of the command clears the approval and the old pass.
-        s.ok("develop.act", json!({"action": "checkUpdate", "as": "model", "payload": {"id": cid, "argv": ["false"]}})).await;
+        s.ok("develop.act", json!({"action": "checkUpdate", "as": "model", "payload": {"id": cid, "argv": test_os::failing()}})).await;
         let board = s.ok("develop.get", json!({"projectId": pj})).await;
         assert_eq!(board["board"]["checks"][0]["approved"], false);
         assert_eq!(board["board"]["checks"][0]["passed"], false);
@@ -4824,10 +4823,10 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", many).await), "E_BAD_REQUEST");
         // git only on this test's own scratch folder, with an empty HOME and no system config.
         let git = |args: &[&str]| {
-            std::process::Command::new("git")
+            // On Windows git also needs the system folder and a temporary folder.
+            crate::fsutil::test_os::windows_basics(std::process::Command::new("git").env_clear())
                 .args(args)
                 .current_dir(&project)
-                .env_clear()
                 .env("PATH", std::env::var_os("PATH").unwrap_or_default())
                 .env("HOME", &project)
                 .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -5210,7 +5209,6 @@ mod tests {
 
     /// Bypass permissions: only the person opens the window (through a dialog); inside it the model may approve and
     /// run plain checks, never shells; closing it needs no dialog and restores the refusal.
-    #[cfg(unix)]
     #[tokio::test]
     async fn develop_bypass_permissions_window() {
         let _one = DEVELOP_RUNS.lock().await;
@@ -5224,8 +5222,8 @@ mod tests {
             .unwrap()
             .to_string();
         let add = |name: &str, argv: Value| json!({"action": "checkAdd", "as": "model", "payload": {"projectId": pj, "name": name, "argv": argv}});
-        let cid = s.ok("develop.act", add("true", json!(["true"]))).await["value"]["id"].as_str().unwrap().to_string();
-        let sh = s.ok("develop.act", add("sh", json!(["sh", "-c", "true"]))).await["value"]["id"].as_str().unwrap().to_string();
+        let cid = s.ok("develop.act", add("true", json!(test_os::passing()))).await["value"]["id"].as_str().unwrap().to_string();
+        let sh = s.ok("develop.act", add("sh", json!(test_os::shell("true", "exit 0")))).await["value"]["id"].as_str().unwrap().to_string();
         s.answers(Some(true));
         let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
             .as_str()
@@ -5316,8 +5314,13 @@ mod tests {
         std::fs::write(src.join("tiny-q4.gguf"), &g).unwrap();
         std::fs::write(src.join("evil.bin"), b"\x80\x02pickle").unwrap();
         std::fs::write(src.join("fake.gguf"), b"nope").unwrap();
+        // A link needs a special right on Windows; without it the name does not exist there, and a chosen file that
+        // cannot be read is skipped as well.
         #[cfg(unix)]
         std::os::unix::fs::symlink(src.join("tiny-q4.gguf"), src.join("link.gguf")).unwrap();
+        #[cfg(windows)]
+        let _ = std::os::windows::fs::symlink_file(src.join("tiny-q4.gguf"), src.join("link.gguf"));
+        let linked = std::fs::symlink_metadata(src.join("link.gguf")).is_ok();
         let picks: Vec<_> = ["tiny-q4.gguf", "evil.bin", "fake.gguf", "link.gguf"].iter().map(|n| src.join(n)).collect();
         // Cancelled dialog: nothing happens.
         let c = s.ok("models.import", json!({})).await;
@@ -5341,7 +5344,10 @@ mod tests {
         assert_eq!(r["imported"][0]["sha256"].as_str().unwrap().len(), 64);
         assert_eq!(std::fs::read(&dest).unwrap(), g);
         let skipped = r["skipped"].as_array().unwrap();
-        assert_eq!(skipped.len(), if cfg!(unix) { 3 } else { 2 }, "{r}");
+        assert_eq!(skipped.len(), 3, "{r}");
+        let link = skipped.iter().find(|s| s["name"] == "link.gguf").expect("the link is in the list");
+        let why = if linked { "Links are not imported" } else { "could not be read" };
+        assert!(link["reason"].as_str().unwrap().contains(why), "{r}");
         let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
         assert!(q.message.contains("Import 1 model file") || q.title.contains("Import 1 model file"), "{q:?}");
         // A second import of the same file is refused (never overwritten).
@@ -5872,8 +5878,8 @@ mod tests {
     /// remote connections cannot take a `stdio-` id, and the log keeps neither arguments nor keys.
     #[tokio::test]
     async fn local_connectors_run_only_approved_programs_and_ask_for_each_call() {
-        let Some(py) = ["/usr/bin/python3", "/usr/local/bin/python3"].into_iter().find(|p| std::path::Path::new(p).is_file()) else {
-            eprintln!("skipped: no python3");
+        let Some(py) = crate::code_runner::test_python() else {
+            eprintln!("skipped: no Python 3");
             return;
         };
         let s = setup("bridge-local-mcp", vec![]);
@@ -6801,6 +6807,7 @@ mod tests {
 
     /// NTI-78: a run starts only after "Start", each risky action is relayed to the native dialog and the answer
     /// goes back for that question only; the program gets a fixed argument list and a cleared environment.
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn browse_start_asks_first_and_relays_each_answer() {
@@ -6912,6 +6919,7 @@ echo '{{"type":"report","report":{{"stop":"done","answer":"sent"}}}}'
 
     /// NTI-78: Offline Mode is followed (unreadable = refused), bad program output and malformed questions fail
     /// closed, a second run is refused while one goes, and Stop ends a run even while its dialog is open.
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[cfg(unix)]
     #[tokio::test]
     async fn browse_runs_fail_closed_and_stop() {

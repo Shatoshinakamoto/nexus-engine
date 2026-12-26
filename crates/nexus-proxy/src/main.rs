@@ -84,7 +84,7 @@ pub struct CliArgs {
     pub mock_ollama: bool,
 
     /// Optional profile. `p2p-ai` makes the proxy a P2P-AI node backend: token required, only the node's routes,
-    /// a fresh session per request, limits; it also allows a non-loopback --host (backend idea 13).
+    /// a fresh session per request, limits; it also allows a non-loopback --host.
     #[arg(long, env = "NEXUS_PROFILE", value_parser = ["p2p-ai"])]
     pub profile: Option<String>,
 
@@ -116,6 +116,11 @@ pub struct CliArgs {
     // in it, and the check for tokens could not tell the two sources apart (CWE-214, CWE-532).
     #[arg(long)]
     pub registered_engines: Option<String>,
+
+    /// Serve the 9router endpoint under /r9 (off by default; the same as NEXUS_ROUTER9=1). It reads its settings from
+    /// ~/.nexus/router9.json, or from the file in NEXUS_ROUTER9_CONFIG.
+    #[arg(long, default_value_t = false)]
+    pub router9: bool,
 }
 
 impl From<CliArgs> for ProxyConfig {
@@ -152,6 +157,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         // A broken list stops the start here too, not only the first request that needs it.
         nexus_proxy::engine_registry::EngineRegistry::from_env()
             .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES: {e}"))?;
+    }
+    if args.router9 {
+        nexus_proxy::server::turn_on_router9();
     }
     // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
     let profile = match args.profile.as_deref() {

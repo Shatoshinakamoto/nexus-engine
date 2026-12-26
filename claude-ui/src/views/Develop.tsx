@@ -33,6 +33,7 @@ import { navigate, toast, useApp } from "../lib/store";
 import DevelopRail from "../components/develop/DevelopRail";
 import { SubPanelHub } from "../components/SubPanelHub";
 import { ensureConversation } from "./developConversation";
+import { onBoardChanged } from "./developReplies";
 
 const DevelopThreads = lazy(() => import("../components/develop/DevelopThreads"));
 const DevelopNotes = lazy(() => import("../components/develop/DevelopNotes"));
@@ -126,6 +127,9 @@ export function DevelopView() {
     void refreshWorkspaces();
     void bridge.connections.list().then((r) => setGateway(r.ok && r.enabled && r.items.some((c) => c.kind === "p2p-ai")));
   }, [bridge, refresh, refreshWorkspaces]);
+
+  // An answer that ended may have changed the board, also one of a chat that is not open (developReplies.ts).
+  useEffect(() => onBoardChanged(() => void refresh()), [refresh]);
 
   const act = useCallback<DevPanelProps["act"]>(
     async (action, payload, as) => {

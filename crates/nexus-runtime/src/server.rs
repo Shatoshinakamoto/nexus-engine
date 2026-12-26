@@ -8644,6 +8644,20 @@ fn check_download_job(
     Ok(Some(id.to_string()))
 }
 
+/// Lets a component of a composite pack only files that are inside the models folder, for the `create`, `add` and
+/// `replace` ops of `POST /v1/nexus/composites/operate`. The paths become the real paths of the files.
+///
+/// # Security
+/// The packed bytes go into a container that the caller can read back, so a path to any other file of the computer
+/// would give that file away (CWE-22, CWE-59, CWE-73). See `models_folder_file`.
+fn confine_packed_files(
+    models_dir: &Path,
+    input: &mut nexus_ollama::composite_v21::ComponentAddInput,
+) -> std::result::Result<(), ApiError> {
+    crate::models_folder_file::confine_component(models_dir, &mut input.source)
+        .map_err(|e| ApiError(RuntimeError::Security(e.to_string())))
+}
+
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
 /// a `.nxm` v2.1 composite. The composite is resolved inside `models_dir`
 /// (`CWE-22`); the component store lives at `models_dir/.nexus-composite-store`
@@ -8709,7 +8723,7 @@ async fn handle_composites_operate(
             let uuid = req.uuid.as_deref().ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("create needs `uuid`".into()))
             })?;
-            let inputs: Vec<cv21::ComponentAddInput> =
+            let mut inputs: Vec<cv21::ComponentAddInput> =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "create needs a `components` array".into(),
@@ -8720,6 +8734,9 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            for input in &mut inputs {
+                confine_packed_files(&state.models_dir, input)?;
+            }
             let opened = cv21::create_composite(
                 &path,
                 uuid,
@@ -8739,7 +8756,7 @@ async fn handle_composites_operate(
         }
         "add" => {
             let path = resolve(&req.model)?;
-            let input: cv21::ComponentAddInput =
+            let mut input: cv21::ComponentAddInput =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "add needs a `components` object".into(),
@@ -8750,6 +8767,7 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            confine_packed_files(&state.models_dir, &mut input)?;
             let opened = cv21::add_component(&path, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "add",
@@ -8778,7 +8796,7 @@ async fn handle_composites_operate(
                     "replace needs `component_id`".into(),
                 ))
             })?;
-            let input: cv21::ComponentAddInput =
+            let mut input: cv21::ComponentAddInput =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "replace needs a `components` object".into(),
@@ -8789,6 +8807,7 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            confine_packed_files(&state.models_dir, &mut input)?;
             let opened = cv21::replace_component(&path, id, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "replace",
@@ -16808,7 +16827,10 @@ mod tests {
                 "image-adapters"
             ]
         );
-        assert!(contract["done_when"].as_str().unwrap().contains("G1 to G4"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("four declared tasks"));
         assert!(contract["worker_dialect"]["api"]
             .as_str()
             .unwrap()
@@ -17670,7 +17692,7 @@ mod tests {
         assert!(contract["honest_boundary"]
             .as_str()
             .unwrap()
-            .contains("UNX-D6"));
+            .contains("loaded speech backend"));
         assert!(contract["done_when"]
             .as_str()
             .unwrap()
@@ -18483,6 +18505,47 @@ mod tests {
         );
         let created_json: serde_json::Value = created.json().await.unwrap();
         assert_eq!(created_json["components"], 2, "{created_json}");
+
+        // A component can only pack files of the models folder: any other
+        // file would come out again inside the container (CWE-22, CWE-73).
+        let before = fs::read(&dir_path).unwrap();
+        let (outside, bad_paths) = paths_outside_the_models_folder("sec14", &base_dir, b"private");
+        for path in &bad_paths {
+            let component = |source: serde_json::Value| {
+                serde_json::json!({
+                    "id": "leak", "name": "Leak", "role": "adapter",
+                    "format": "safetensors", "required": false,
+                    "view": null, "props": {}, "tag-record": null,
+                    "license": null, "source": source
+                })
+            };
+            let one = component(serde_json::json!({ "packed-file": path }));
+            let files = serde_json::json!({ "packed-file-set": ["sketch.safetensors", path] });
+            let set = component(files);
+            for body in [
+                serde_json::json!({ "op": "add", "model": "sec14_comp.nxm", "components": one }),
+                serde_json::json!({ "op": "add", "model": "sec14_comp.nxm", "components": set }),
+                serde_json::json!({
+                    "op": "replace", "model": "sec14_comp.nxm", "component_id": "sketch",
+                    "components": one
+                }),
+                serde_json::json!({
+                    "op": "create", "output_name": "sec14_comp.nxm",
+                    "uuid": "01234567-89ab-4cde-8f01-314141000002", "components": [one]
+                }),
+            ] {
+                let refused = operate(body, &client, base_url.clone()).await;
+                assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST, "{path}");
+                let answer = refused.text().await.unwrap();
+                assert!(answer.contains("inside the models folder"), "{answer}");
+            }
+        }
+        assert_eq!(
+            fs::read(&dir_path).unwrap(),
+            before,
+            "the container is unchanged"
+        );
+        let _ = fs::remove_dir_all(&outside);
 
         // Export the bill from the live route (create starts with no
         // bindings or pipelines; the structural rows are exercised in the
@@ -19334,6 +19397,44 @@ mod tests {
         let _ = fs::remove_dir_all(&base_dir);
     }
 
+    /// Makes a file with `bytes` beside the models folder and gives the paths a caller could use to reach it or
+    /// another place outside: a full path, `..`, network paths, a missing file, and on Unix two links.
+    ///
+    /// Returns the folder to delete afterwards and the paths.
+    fn paths_outside_the_models_folder(
+        tag: &str,
+        models_dir: &Path,
+        bytes: &[u8],
+    ) -> (PathBuf, Vec<String>) {
+        let outside = std::env::temp_dir().join(format!(
+            "nexus_rt_outside_{tag}_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&outside).unwrap();
+        let file = outside.join("outside.bin");
+        fs::write(&file, bytes).unwrap();
+        let folder_name = outside.file_name().unwrap().to_str().unwrap().to_string();
+        #[allow(unused_mut)] // only Unix adds the two links
+        let mut paths = vec![
+            file.to_string_lossy().into_owned(),
+            outside.join("no-such-file").to_string_lossy().into_owned(),
+            format!("../{folder_name}/outside.bin"),
+            r"\\files.example\share\outside.bin".to_string(),
+            "//files.example/share/outside.bin".to_string(),
+            models_dir.to_string_lossy().into_owned(),
+        ];
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&file, models_dir.join("file-link")).unwrap();
+            std::os::unix::fs::symlink(&outside, models_dir.join("folder-link")).unwrap();
+            paths.push("file-link".to_string());
+            paths.push("folder-link/outside.bin".to_string());
+        }
+        (outside, paths)
+    }
+
     #[tokio::test]
     async fn test_cmp12_produced_component_http() {
         // `UNX-CMP-12`: a produced output enters the store as a new component
@@ -19527,6 +19628,46 @@ mod tests {
         .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
+        // 6b. Only a file inside the models folder is taken (CWE-22, CWE-73).
+        // The file outside has the right bytes, so only its place can be the
+        // reason; nothing of it may be in the store afterwards.
+        let (outside, bad_paths) = paths_outside_the_models_folder("cmp12", &base_dir, out_bytes);
+        let mut refusals = std::collections::BTreeSet::new();
+        for path in &bad_paths {
+            let r = register(serde_json::json!({
+                "record": record(vec!["commercial-allowed".to_string()]),
+                "output_path": path,
+                "component_id": "comp-outside",
+            }))
+            .await
+            .unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+                "{path}"
+            );
+            let body: serde_json::Value = r.json().await.unwrap();
+            refusals.insert(body["error"].as_str().unwrap().to_string());
+        }
+        // SECURITY: one text for all of them, so a caller cannot find out which files exist (CWE-203).
+        assert_eq!(refusals.len(), 1, "{refusals:?}");
+        assert!(!state
+            .produced_components
+            .read()
+            .await
+            .components
+            .contains_key("comp-outside"));
+        // A name inside the models folder is enough.
+        let r = register(serde_json::json!({
+            "record": record(vec!["commercial-allowed".to_string()]),
+            "output_path": "adapter.bin",
+            "component_id": "comp-by-name",
+        }))
+        .await
+        .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let _ = fs::remove_dir_all(&outside);
+
         // 7. The component routes are management-guarded.
         assert!(is_management_request(
             &Method::POST,
@@ -19646,6 +19787,30 @@ mod tests {
         let body: serde_json::Value = r.json().await.unwrap();
         let binding_id = body["binding"]["binding_id"].as_str().unwrap().to_string();
         assert_eq!(body["binding"]["status"], "bound");
+
+        // 1b. A merged file outside the models folder is refused and nothing
+        // is copied into the store (CWE-22, CWE-73); the pair stays bound.
+        let (outside, bad_paths) = paths_outside_the_models_folder("cmp13", &base_dir, out_bytes);
+        for path in &bad_paths {
+            let r = post(
+                "/v1/nexus/adapters/merge",
+                serde_json::json!({
+                    "binding_id": binding_id, "output_path": path, "record": record,
+                }),
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+                "{path}"
+            );
+            let body: serde_json::Value = r.json().await.unwrap();
+            let error = body["error"].as_str().unwrap();
+            assert!(error.contains("inside the models folder"), "{error}");
+        }
+        assert!(!base_dir.join(".nexus-composite-store").exists());
+        let _ = fs::remove_dir_all(&outside);
 
         // 2. Merge the adapter into a new component with a production record.
         let r = post(

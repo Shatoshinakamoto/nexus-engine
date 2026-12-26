@@ -660,7 +660,9 @@ fn checkout_names_paths(global: &[String], rest: &[String], root: Option<&Path>)
     ops.iter().any(|op| {
         let p = Path::new(op);
         op.contains([':', '*', '?', '[', '\\'])
-            || p.is_absolute()
+            // SECURITY: `has_root`, not `is_absolute`: on Windows `/etc/hosts` has a root and no drive letter, so
+            // `is_absolute` says no although the path leaves the folder (CWE-22). `C:/x` counts by its colon above.
+            || p.has_root()
             || p.components().any(|c| matches!(c, Component::ParentDir))
             // SECURITY: existence only, without following a link and without reading anything (CWE-59).
             || root.join(p).symlink_metadata().is_ok()

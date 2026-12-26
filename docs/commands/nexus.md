@@ -86,7 +86,7 @@ is printed when the run starts and is also in the JSON report.
 | `--resume ID` | session id | none | 16 hex | Continues a saved session (see above). | The id is checked before it becomes a file name (CWE-22). |
 | `--no-save` | flag | off | — | Does not save this run as a session. | Use it when the task touches data you do not want kept on disk. |
 | `--live` | flag | off | — | CLI-4: the answer streams to the terminal, and lines you type go into the running answer. Plain text adds context and the model keeps going (MPX-3 `as: context`). `!text` interrupts now with a new user turn. `>text` is sent after this answer (MPX-1). Uses `POST /api/chat` with `nexus_inject` on nexus-runtime or the NEXUS proxy (Ollama models through the proxy use cancel-and-resume). What you typed is added to that step's record. | Needs a terminal. One reader serves typed lines and yes/no questions; lines typed before a question are dropped, so an early `y` cannot approve it. Lines are capped at 32 KiB. The stream session id is never printed. |
-| `--tools URL` | URL | off | https, or http to 127.0.0.1/localhost | CLI-6: MCP tools through a NEXUS proxy. The task is sent to the proxy's tool router (`GET /nexus/tools/route`) once at the start, and the 8 best-matching tools are listed in the prompt (id, side effect, compact signature, purpose). The model calls one with `TOOL:` and asks for others with `TOOLS:`. Calls go to `POST /nexus/tools/execute`, which applies the proxy's own policy and forwards to the MCP gateway. | You approve every call; plan mode calls readonly tools only; only tools a route returned can be called. A call the gateway holds for owner approval is sent again with its approval id only after you approve it in NEXUS Desktop and answer yes. |
+| `--tools URL` | URL | off | https, or http to 127.0.0.1/localhost | CLI-6: MCP tools through a NEXUS proxy. The task is sent to the proxy's tool router (`GET /nexus/tools/route`) once at the start, and the 8 best-matching tools are listed in the prompt (id, side effect, compact signature, purpose). The model calls one with `TOOL:` and asks for others with `TOOLS:`. Calls go to `POST /nexus/tools/execute`, which applies the proxy's own policy and forwards to the MCP gateway. | You approve every call; plan mode calls readonly tools only; only tools a route returned can be called. A call that waits for an approval did not run: the terminal names who holds it and the approval id. The MCP gateway's calls are approved in NEXUS Desktop. Calls held by the proxy's own gate (`NEXUS_MCP_NX_EXEC=1`, HTTP 202) are approved with the proxy's approver token (`POST /v1/nexus/mcp/approvals/decide`). The call is sent again with that id only after you answer yes; after a no, the same call is not sent again in that run. |
 | `--auto` | flag | off | — | CLI-7: picks the model from the endpoint's `/api/tags`. Only chat models whose file size plus a fifth plus 512 MiB fits in free memory are kept; coder models come first, then the largest. It measures tokens per second once, and if the speed is under 1.5 tokens/s it tries the next model (up to 3). It sets `--max-tokens` (1024 under 3 GiB, else 2048) and `--warm` on nexus-runtime. The pick is cached in `<data>/cli/auto.json` per endpoint and model list. | The model list is bounded untrusted JSON; the cache file is owner-only. |
 | `--auto-refresh` | flag | off | — | Like `--auto`, but measures again. | — |
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
@@ -193,11 +193,11 @@ mark and signature (`POST /v1/nexus/production/verify-file`) and writes `FILE.pr
 | `image` | `POST /v1/nexus/image/generate` | `sd-turbo` (1-8 steps) or `sd21-base` (more than 8 steps) in the models folder | PNG |
 | `music` | `POST /v1/nexus/audio/generate` (`text-to-audio`) | `musicgen-small` (CC-BY-NC 4.0) | WAV, 32 kHz |
 | `voice` | `POST /v1/audio/speech` (`wav`) | a Piper worker and voice, or native `vits-ljs` / `parler-tts-tiny` | WAV |
-| `video` | `POST /v1/nexus/video/generate` | `sd21-base` in the models folder; without it the runtime's refusal is shown | none: the runtime makes an animated GIF, but this command cannot save it yet and ends with "The runtime's answer has no file in it." The clip stays in the runtime's own output store |
+| `video` | `POST /v1/nexus/video/generate` | `sd21-base` in the models folder; without it the runtime's refusal is shown | GIF (animated) |
 
 | Option | Type | Default | Allowed | What it does |
 |---|---|---|---|---|
-| `--out FILE` | path | `nexus-<kind>-<8 hex>.<ext>` in the current folder | ends in `.png` (image) or `.wav` | Where to write. An existing file is never overwritten. |
+| `--out FILE` | path | `nexus-<kind>-<8 hex>.<ext>` in the current folder | ends in `.png` (image), `.wav` (music, voice) or `.gif` (video) | Where to write. An existing file is never overwritten. The name is checked before the runtime starts to work. |
 | `--endpoint URL` | URL | `http://127.0.0.1:11436` | https, or http to loopback | The runtime. |
 | `--size WxH` | text | `512x512` | multiples of 64, 64..768 | Image size. |
 | `--steps N` | number | the runtime's (1 for SD-Turbo, 25 for SD 2.1) | 1..100 | Image steps; above 8 uses SD 2.1. |
@@ -207,7 +207,8 @@ mark and signature (`POST /v1/nexus/production/verify-file`) and writes `FILE.pr
 | `--consent ID` | text | none | a consent record id | For outputs that need recorded consent (likeness). |
 
 Security: the runtime's own gates run first (prompt and output content gate with the locked child-safety rule,
-consent). The client writes only PNG or WAV bytes, checked by their first bytes, into a new file. The token comes
+consent). The client writes only the file type of the command (PNG, WAV or GIF, at most 48 MiB), checked by its first
+bytes, into a new file. The token comes
 from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
 `{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
 Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.

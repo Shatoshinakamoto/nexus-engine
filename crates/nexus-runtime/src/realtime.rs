@@ -303,7 +303,7 @@ pub fn channel_refusal() -> &'static str {
 /// The contract served on `GET /v1/nexus/realtime/contract`.
 pub fn contract_json() -> serde_json::Value {
     json!({
-        "role": "the realtime voice transport (UNX-RUN-11): interruptible two-way speech",
+        "role": "the realtime voice transport: interruptible two-way speech",
         "events": EVENTS,
         "vad": {
             "type": "server_vad",
@@ -324,7 +324,7 @@ pub fn contract_json() -> serde_json::Value {
         },
         "states": ["idle", "listening", "speaking", "closed"],
         "bounds": { "max_audio_chunk_bytes": MAX_AUDIO_CHUNK_BYTES, "max_channels": MAX_CHANNELS },
-        "honest_boundary": "the socket transport and the audio path wait on a loaded speech backend (UNX-D6, the UNX-RUN-06 speech stages); until one answers the channel refuses - never a fake conversation",
+        "honest_boundary": "the socket transport and the audio path wait on a loaded speech backend; until one answers the channel refuses - never a fake conversation",
         "done_when": "interruptible two-way speech: the state machine, the barge-in semantics and the delay measurement are proven; the audio path passes when a backend runs",
     })
 }
@@ -414,7 +414,7 @@ mod tests {
         assert!(contract["honest_boundary"]
             .as_str()
             .unwrap()
-            .contains("UNX-D6"));
+            .contains("loaded speech backend"));
         assert_eq!(contract["events"].as_array().unwrap().len(), EVENTS.len());
     }
 }

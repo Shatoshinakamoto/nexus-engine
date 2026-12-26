@@ -18,7 +18,9 @@ that the desktop starts gets only the variables this page names as set by the de
 | `--ephemeral-zero-retention` (`NEXUS_EPHEMERAL_ZERO_RETENTION`) | off | Settings / Services / NEXUS Runtime | The switch writes the flag; it applies at the next start. It keeps the prompt cache off in memory and on disk, whatever the other variables say |
 | Saved setting `speculative_decoding` (`NEXUS_SPECULATIVE`) | off | Runtime page, "Auto" panel | Saves prompt lookup on or off. The other modes (`suffix`, `early-exit`, `mtp`) have no control; they need the variable |
 | `NEXUS_CHILD_SAFETY_BROAD_SCREEN` | on | Runtime page, media rules | Switchable broad screen (`NTI-154`; locked core immutable) |
-| `NEXUS_MCP_GATEWAY_URL`, `NEXUS_MCP_GATEWAY_TOKEN` | off | Settings / Services / MCP gateway | The desktop gives them to the proxy when the gateway is on. It does not give them to the runtime |
+| `--bench-pick-key`, `--bench-pick-results` (`NEXUS_BENCH_PICK_KEY`, `NEXUS_BENCH_PICK_RESULTS`) | not set | Settings / Services / NEXUS Runtime, fields "Public benchmark key" and "Folder with your signed results" | The fields write the options. They are for the card "Score on this computer". The key is public. A settings export leaves both out |
+| `--share-datasets` (`NEXUS_SHARE_DATASETS`) | off | Settings / Services / NEXUS Runtime, "Datasets in community sharing" | The switch writes the option. The content of every package is still checked |
+| `NEXUS_MCP_GATEWAY_URL`, `NEXUS_MCP_GATEWAY_TOKEN` | off | Settings / Services / MCP gateway | The desktop gives them to the proxy when the gateway is on. It does not give them to the runtime: the runtime's control routes ask for no token, so every local program could then call MCP tools through it (CWE-441). Tools / Share therefore needs a gateway and a runtime that you start by hand |
 | `NEXUS_SWARM_SETTINGS` | `<config>/swarm.json` | Swarm (`PeerSwarm.tsx`) | The page changes the file, including `grants_accept`, `grants_own_peering` and `grants_require_pq` (PR `#577`). The desktop sets the variable only for a separate data folder |
 | `NEXUS_LIBRARY_DIR` | usual NEXUS folder | Settings / Models, "Model downloads folder" | The desktop sets the variable when a folder is chosen |
 | Saved direct-load setting (`NEXUS_DIRECT_*`) | see [direct-load.json](../configuration/direct-load-json.md) | Runtime page, direct loading | The page saves the values through the runtime. The desktop does not set the variables |
@@ -50,4 +52,4 @@ The desktop does not set these variables (`NEXUS_NNS_NXN` is the one exception, 
 
 ## 4. Benchmark / Test / Harness Only (Not User Settings)
 
-`NEXUS_BENCH_PICK_KEY`, `NEXUS_BENCH_PICK_RESULTS`, `NEXUS_CS_CORPUS`, `NEXUS_CS_REPORT`, `NEXUS_MUSICGEN_DIR`, `NEXUS_MUSICGEN_OUT`, `NEXUS_PARLER_DIR`, `NEXUS_RCR11_*`, `NEXUS_RCR12_*`, `NEXUS_REAL_*`, `NEXUS_SD_*`, `NEXUS_SDXL*`, `NEXUS_XIV_*` (test/lab harness flags). Not exposed in Desktop Settings because they exist strictly for offline benchmarks and regression labs.
+`NEXUS_CS_CORPUS`, `NEXUS_CS_REPORT`, `NEXUS_MUSICGEN_DIR`, `NEXUS_MUSICGEN_OUT`, `NEXUS_PARLER_DIR`, `NEXUS_RCR11_*`, `NEXUS_RCR12_*`, `NEXUS_REAL_*`, `NEXUS_SD_*`, `NEXUS_SDXL*`, `NEXUS_XIV_*` (test/lab harness flags). Not exposed in Desktop Settings because they exist strictly for offline benchmarks and regression labs.

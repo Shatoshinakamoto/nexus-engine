@@ -171,7 +171,7 @@ export function Telemetry() {
             ))}
           </div>
           {filterError && <Callout tone="warn">{filterError}</Callout>}
-          {error && <Callout tone="warn" title={source === "db" ? "The database engine did not answer (is the proxy running with NEXUS_SQLITE_NX=1?)." : "The runtime did not answer."}>{error}</Callout>}
+          {error && <Callout tone="warn" title={source === "db" ? "The database engine did not answer. It is off in the proxy that this app starts; it needs a nexus-proxy started by hand with NEXUS_SQLITE_NX=1." : "The runtime did not answer."}>{error}</Callout>}
           {skipped > 0 && (
             <Callout tone="warn">
               {filter === "" ? `${fmtNumber(skipped)} updates were missed between refreshes.` : `Up to ${fmtNumber(skipped)} updates may have been missed between refreshes.`}

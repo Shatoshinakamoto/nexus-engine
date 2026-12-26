@@ -239,7 +239,7 @@ plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 
 | `mcp.signIn` | OAuth 2.1 sign-in for a connector: section 11e. Added 2026-12-06, DEV-31. | 4 KiB |
 | `mcp.signOut` | Forget a connector's OAuth tokens and session; recorded in Activity. Added 2026-12-06, DEV-31. | 4 KiB |
 | `localMcp.list` | Saved local connectors, which run, and this computer's isolation (`bubblewrap` or `none`). Added 2026-12-06, DEV-36. `mcp.tools` and `mcp.call` take their `stdio-` ids (section 11g). | 4 KiB |
-| `localMcp.save` | Add or edit a local connector: argv (1 to 32 parts, 512 characters each, no shells, sudo, inline code or control characters), up to 8 key-to-variable mappings, up to 4 absolute folders, network on/off; asks in a native dialog showing all of it; recorded. Added 2026-12-06, DEV-36. | 64 KiB |
+| `localMcp.save` | Add or edit a local connector: argv (1 to 32 parts, 512 characters each, no shells, sudo, inline code or control characters), up to 8 key-to-variable mappings, up to 4 absolute folders (never `/`, a whole drive or a whole network share), network on/off; asks in a native dialog showing all of it; recorded. Added 2026-12-06, DEV-36. | 64 KiB |
 | `localMcp.remove` | Stop and forget a local connector; recorded. Added 2026-12-06, DEV-36. | 4 KiB |
 | `localMcp.stop` | Stop a running local connector. Added 2026-12-06, DEV-36. | 4 KiB |
 | `voice.arm` | Open (or close) the 130 s microphone window for dictation; asks once per app run. Added 2026-12-06, DEV-29. | 4 KiB |

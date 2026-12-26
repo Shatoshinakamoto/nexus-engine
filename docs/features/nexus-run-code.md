@@ -65,18 +65,27 @@ Node.js; the sandbox there is part of Windows (AppContainer and Job Object, `cla
 - **Refusals are logged (2026-12-13):** a desktop Run in sandbox refused before the dialog (for example a shell block on Windows) writes an Activity entry `code.run` / `failed` / "Refused before asking: ..." without the code (NIST AU-2). Test `bridge::tests::code_run_asks_first_and_runs_only_in_the_sandbox`, run `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b`.
 - **Windows: Python and JavaScript blocks run in an AppContainer (since 2026-12-25).** `nexus run-code` with
   `--sandbox on` or `auto` and the desktop **Run in sandbox** button (always on) start the block, after your yes, in
-  the AppContainer `nexus.untrusted.code` plus a Job Object (`win_sandbox::app_container`):
+  an AppContainer plus a Job Object (`win_sandbox::app_container`):
+  - *A new container for every run (since 2026-12-26):* the AppContainer profile gets a random name
+    (`nexus.code.<process id>-<random>`), and it is deleted with its folder when the run ends, also after an error or a
+    timeout. So a file of one block is not there for the next one. A profile that stayed behind after a crash is
+    removed at the first run after the next start. Before this, every block used one profile that was never deleted,
+    and Windows gives such a profile a temporary folder of its own that could carry files from one block to the next.
   - *Files:* it can write only to its own temporary folder, and read that folder and the copy of the interpreter that
     NEXUS keeps for it in `%LOCALAPPDATA%\NEXUS Desktop\sandbox-bin` (Python without `site-packages`, or `node.exe`).
+    That copy is readable, not writable, for all app containers on the computer; it holds only program files.
     Like every Store app it can also read what Windows opens to all app packages, such as the Windows and program
     folders. Your own folders are not opened to it.
   - *Network:* none; with `--allow-net` it may connect out to the internet.
   - *Limits:* one process, 1 GiB of memory, the time limit of the run.
   - *Shell blocks* are refused: they need a POSIX `sh`.
-- **The Windows sandbox has no archived test run yet.** The test
-  `code_runner::tests::windows_appcontainer_runs_and_blocks_escapes` checks a write and a read outside the folder and a
-  connection to the same computer, but it runs only on Windows and no CI job runs it there. Treat the sandbox as
-  unproven until a run is archived: read the code before you say yes.
+- **The Windows sandbox has no archived test run yet.** Two tests check it from inside a block.
+  `code_runner::tests::windows_appcontainer_runs_and_blocks_escapes` checks that a block cannot read a file in your
+  user folder, cannot write outside its own folder or into the copied interpreter, cannot connect to a program on the
+  same computer and cannot start another program. `windows_appcontainer_keeps_nothing_between_runs` checks that a file
+  of one block is not there for the next one. They run only on Windows, need Python 3 (the first one also Node.js),
+  fail when the sandbox cannot be made, and no CI job runs them. Treat the sandbox as unproven until a run is
+  archived: read the code before you say yes.
 - **From 2026-12-13 to 2026-12-25 Windows refused every block under `--sandbox on`.** The PC check `NTI-PC-64` (at
   `a9935428f`, 5 passed, 4 failed) had shown that a Job Object alone only caps processes: a block wrote and read files
   outside its folder and opened a network connection while the question said "network off". A Job Object alone is still

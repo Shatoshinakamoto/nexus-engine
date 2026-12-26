@@ -454,6 +454,7 @@ fn require_failing_test_asks_for_a_test_first() {
     assert_eq!(r["added"], json!(4));
 }
 
+/// Unix only: making a link needs a special right on Windows. No Windows test covers this yet.
 #[cfg(unix)]
 #[test]
 fn a_link_out_of_the_folder_is_not_followed() {

@@ -301,6 +301,8 @@ pub mod handoff;
 pub mod hardware;
 /// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).
 pub mod licence_gate;
+/// The one rule for a file named by a caller: a plain file inside the models folder (CWE-22, CWE-73).
+mod models_folder_file;
 /// MDC-9 (MULTI-DEVICE-COMPUTE-PLAN): pure placement planner for N devices (pipeline/cpu+gpu split,
 /// per-device byte budgets, display-GPU refusal, rationale). No device is created.
 pub mod placement;

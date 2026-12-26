@@ -169,7 +169,7 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | `POST` | `/v1/nexus/mcp/tools/route` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/mcp/tools/pin` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/mcp/tools/pipe` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/v1/nexus/mcp/wasi/synthesize` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/mcp/wasi/synthesize` | Mounted in `crates/nexus-proxy/src/server.rs`; tests a proposed micro-tool and answers with the approval id and a summary, never with the signed approval card |
 | `POST` | `/api/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/api/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |

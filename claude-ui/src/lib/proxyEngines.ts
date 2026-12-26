@@ -1,6 +1,7 @@
 /**
  * File: claude-ui/src/lib/proxyEngines.ts
- * Purpose: Read, validate and rewrite `--registered-engines` in `config.services.proxy.args`, so external
+ * Purpose: the proxy's own start options that Settings offers. Read, validate and rewrite `--registered-engines` in
+ *          `config.services.proxy.args`, so external
  *          loopback inference engines can be managed from Settings › Services › NEXUS Proxy instead of editing
  *          options by hand. The option is the only way from the desktop: the shell starts the proxy without any
  *          inherited NEXUS_* variable (claude-rust/core/src/netenv.rs), so NEXUS_REGISTERED_ENGINES never arrives.
@@ -12,6 +13,8 @@
  */
 
 export const REGISTERED_ENGINES_FLAG = "--registered-engines";
+/** Serves the 9router endpoint under /r9 (Settings › Services › NEXUS Proxy); off by default (NIST CM-7). */
+export const ROUTER9_FLAG = "--router9";
 const MAX_ARG_LEN = 512;
 const LABEL_RE = /^[A-Za-z0-9._-]{1,64}$/;
 

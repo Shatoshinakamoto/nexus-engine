@@ -35,7 +35,8 @@ Two words that are easy to misread:
   convert the result to `.nexus` if needed, then use **Train**. `heal_distil.rs` holds an earlier library form
   (`run_heal_job`, `run_distil_job`) that only its own tests call.
 - `POST /v1/nexus/adapters/merge` does not combine updates and does not compute anything. It records that a base and an
-  adapter were merged into a file that already exists, after checking the digest of that file.
+  adapter were merged into a file that already exists, after checking the digest of that file. The file must be inside
+  the models folder; any other place is refused.
 
 ### What the production record says
 

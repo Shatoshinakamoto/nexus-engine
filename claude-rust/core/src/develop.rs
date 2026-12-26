@@ -512,7 +512,7 @@ pub(crate) fn bad(msg: &str) -> String {
 
 /// True for characters a text may not hold: control characters other than newline and tab, and bidi overrides
 /// (Trojan Source, CWE-1007) that can make a command or a title read differently from what it is.
-fn is_forbidden_char(c: char, multiline: bool) -> bool {
+pub(crate) fn is_forbidden_char(c: char, multiline: bool) -> bool {
     if multiline && (c == '\n' || c == '\t') {
         return false;
     }

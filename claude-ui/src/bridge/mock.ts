@@ -1688,7 +1688,12 @@ export function createMockBridge(): Bridge {
         const fileDemo = /edit the readme/i.test(last) && sys.includes("nexus-file")
           ? `\n\nHere is the change:\n\n\`\`\`nexus-file path="README.md"\n# Demo project\n\nA tiny project used by the NEXUS Desktop preview.\n\n## Build\n\nRun \`cargo build\`.\n\`\`\`\n`
           : "";
-        const words = (reply + fileDemo).split(/(?<=\s)/);
+        // Asked to add a demo goal in a Develop chat, the demo model writes the board block a real model would write.
+        const project = /"projectId":"(pj_[0-9a-f]{16})"/.exec(sys)?.[1];
+        const boardDemo = /add a demo goal/i.test(last) && project
+          ? `\n\n\`\`\`nexus-develop\n[{"action":"itemAdd","payload":{"projectId":"${project}","kind":"goal","title":"Demo goal from an answer"}}]\n\`\`\`\n`
+          : "";
+        const words = (reply + fileDemo + boardDemo).split(/(?<=\s)/);
         let i = 0;
         setTimeout(() => emit({ type: "chat", event: { streamId, type: "meta", headers: { "x-nexus-original-tokens": "4812", "x-nexus-packed-tokens": "412", "x-nexus-tokens-saved": "4400", "x-nexus-prefix-hash": "9f3c2a71b0e44d1c", "x-nexus-execution-mode": "mock" } } }), 60);
         const timer = setInterval(() => {

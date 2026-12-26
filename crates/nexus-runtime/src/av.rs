@@ -74,20 +74,20 @@ pub fn av_tasks() -> &'static [AvTask] {
         AvTask {
             task: "audio-text-to-text",
             media: "audio clip(s) + a question",
-            decider: "UNX-QA-03 suite audio-text-to-text (declared, blocked-without-model)",
-            when_it_passes: "a conformant backend with the mmproj-style audio projector bound per page-05 section 7.1 answers about a clip in the suite (the catalog's libmtmd two-file form: model + projector, UNX-D6)",
+            decider: "conformance suite audio-text-to-text (declared, blocked-without-model)",
+            when_it_passes: "a conformant backend with the mmproj-style audio projector bound answers about a clip in the suite (the catalog's libmtmd two-file form: model + projector)",
         },
         AvTask {
             task: "video-text-to-text",
             media: "a short video + a question",
-            decider: "UNX-QA-03 suite video-text-to-text (declared, blocked-without-model)",
-            when_it_passes: "a conformant backend samples frames per the declared policy, encodes them through the bound vision encoder (UNX-RUN-16) and answers in the suite",
+            decider: "conformance suite video-text-to-text (declared, blocked-without-model)",
+            when_it_passes: "a conformant backend samples frames per the declared policy, encodes them through the bound vision encoder and answers in the suite",
         },
         AvTask {
             task: "audio-feature-extraction",
             media: "audio clip(s)",
-            decider: "UNX-QA-03 suite audio-feature-extraction (declared, blocked-without-model)",
-            when_it_passes: "a conformant backend returns bounded embeddings for a clip (the embeddings-space feature, UNX-RUN-05)",
+            decider: "conformance suite audio-feature-extraction (declared, blocked-without-model)",
+            when_it_passes: "a conformant backend returns bounded embeddings for a clip (the embeddings-space feature)",
         },
         AvTask {
             task: "video-frame-sampling",
@@ -507,11 +507,11 @@ pub fn contract_json() -> serde_json::Value {
             "timestamps": "nframes evenly spaced points on [0, duration] (uniform linspace), deterministic",
         },
         "bindings": {
-            "vocabulary": "page-05 section 7.1: components with roles, bindings with named checks, pipelines with capability + ordered steps",
+            "vocabulary": "components with roles, bindings with named checks, pipelines with capability + ordered steps",
             "audio_text_to_text": {
                 "bindings": [{ "from": "audio-encoder.embeddings", "to": "llm.input-embeddings", "checks": ["width-equal", "family-match"] }],
                 "steps": ["audio-encoder", "llm"],
-                "backend_form": "the catalog's libmtmd two-file form: model + mmproj-style projector (UNX-D6); the binding feature is UNX-RUN-05's declared mmproj-projector-binding",
+                "backend_form": "the catalog's libmtmd two-file form: model + mmproj-style projector; the first backend declares it as the mmproj-projector-binding feature",
             },
             "video_text_to_text": {
                 "bindings": [
@@ -519,19 +519,19 @@ pub fn contract_json() -> serde_json::Value {
                     { "from": "vision-encoder.embeddings", "to": "llm.input-embeddings", "checks": ["width-equal", "family-match"] },
                 ],
                 "steps": ["frame-sampler", "vision-encoder", "llm"],
-                "vision_encoder": "the UNX-RUN-16 contract serves the encoder half",
+                "vision_encoder": "the vision contract (GET /v1/nexus/vision/contract) serves the encoder half",
             },
         },
         "request_fields": {
             "task": "required: a declared task id",
-            "audio_handles": "digest-keyed media handles (UNX-API-14: media bytes stay local); at most 4 per request",
+            "audio_handles": "digest-keyed media handles (media bytes stay local); at most 4 per request",
             "video_handle": "one digest-keyed handle for the video",
             "question": "required for the text-to-text tasks",
             "sampling": "{ fps } or { nframes }, never both",
             "video_duration_secs": "required for sampling",
             "mime": "optional, validated against the audio/video mime sets when present",
         },
-        "done_when": "a model with an audio encoder answers about a clip, and one with frame sampling about a short video, each through a conformant backend and bound as page-05 section 7.1 describes; the plan, the binding rows, the sampling math and every refusal are proven today",
+        "done_when": "a model with an audio encoder answers about a clip, and one with frame sampling about a short video, each through a conformant backend and with the declared bindings; the plan, the binding rows, the sampling math and every refusal are proven today",
     })
 }
 
@@ -624,7 +624,10 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("mmproj"));
-        assert!(contract["done_when"].as_str().unwrap().contains("page-05"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("with the declared bindings"));
         assert!(contract["sampling"]["either_fps_or_nframes"]
             .as_str()
             .unwrap()

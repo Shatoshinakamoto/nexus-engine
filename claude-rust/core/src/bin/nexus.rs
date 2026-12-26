@@ -627,7 +627,7 @@ fn pack_usage() -> &'static str {
      \x20 --max-file-kb N         skip files over N KiB (1..4096, default 256)\n\
      \x20 --no-gitignore          do not read .gitignore files\n\
      \x20 --no-config             do not read repomix.config.json\n\
-     \x20 --tokenizer MODEL       exact token counts from the NEXUS runtime's own tokenizer for MODEL (NTI-73);\n\
+     \x20 --tokenizer MODEL       exact token counts from the NEXUS runtime's own tokenizer for MODEL;\n\
      \x20                         the budget then uses them too. Without it, counts are estimates\n\
      \x20 --endpoint URL          the runtime for --tokenizer (default http://127.0.0.1:11436; https, or http on\n\
      \x20                         this computer only)\n\

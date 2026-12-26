@@ -3,8 +3,9 @@
 // Purpose: NTI-45 - the isolated document converter (`nexus-docconv[.exe]`), built only with the nexus-runtime
 //          feature `docconv`. Two modes:
 //          1. Helper mode (started by NEXUS): `nexus-docconv --docconv-helper-v1 LABEL`. Reads one document on
-//             stdin, imprisons itself (seccomp: no files, network or exec) before parsing, answers one JSON object
-//             on stdout. See crates/nexus-runtime/src/doc_convert.rs.
+//             stdin, imprisons itself before parsing (Linux on x86_64: seccomp, no files, network or exec; Windows:
+//             it only parses inside the AppContainer that the parent made), answers one JSON object on stdout.
+//             See crates/nexus-runtime/src/doc_convert.rs.
 //          2. Person mode: `nexus-docconv FILE [-o OUT.md] [--format LABEL] [--timeout SECS]` reads FILE (or `-`
 //             for stdin), runs THIS binary in helper mode under the same isolation, and writes the Markdown to
 //             stdout or to a new file. The parsing never happens in the person-mode process, except for the
@@ -31,8 +32,10 @@ const USAGE: &str = "usage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [-
                      [--front-matter MODEL [--fm-endpoint URL]]
        nexus-docconv --formats | --version | --help
 Converts DOCX/PPTX/XLSX/ODT/ODS/ODP/DOC/PPT/XLS/RTF/EPUB/CSV/PDF (text layer; scanned pages by OCR when Tesseract
-is installed) to Markdown in an isolated child process (no files, network or exec while parsing; Linux x86_64),
-and HTML/XHTML/JSON natively on every platform. FILE '-' reads stdin and needs --format.
+is installed; OCR on Linux x86_64 only) to Markdown in an isolated child process. While it parses, that process has
+no network, starts no other program and cannot open your files. The isolation exists on Linux x86_64 (seccomp) and on
+Windows (AppContainer and Job Object); on other systems these formats are refused.
+HTML/XHTML/JSON are converted natively on every platform. FILE '-' reads stdin and needs --format.
 --front-matter MODEL asks a local model on a loopback NEXUS runtime (--fm-endpoint, default
 http://127.0.0.1:11436) for title/authors/date/type/organization/language and adds only the values the document
 itself supports, as YAML front matter.";

@@ -2619,7 +2619,7 @@ async fn backend_distribution_catalog_plan_and_installed_routes() {
     assert!(out["refused"]["reason"]
         .as_str()
         .unwrap()
-        .contains("UNX-D6"));
+        .contains("requires the user's approval"));
 
     // And it refuses an unknown package with the descriptor-pending reason.
     let body = serde_json::json!({
@@ -2737,6 +2737,27 @@ async fn handoff_plan_route_records_the_per_platform_decision() {
         .await
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // The size of a file outside the models folder is never told: a full
+    // path, `..` and a network path get one and the same refusal (CWE-22).
+    let outside = scratch.path().join("private.txt");
+    fs::write(&outside, b"private").unwrap();
+    for path in [
+        outside.to_str().unwrap(),
+        "../private.txt",
+        "//files.example/share/private.txt",
+    ] {
+        let resp = client
+            .get(format!("{base}/v1/nexus/handoff/plan"))
+            .query(&[("path", path)])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST, "{path}");
+        let body: serde_json::Value = resp.json().await.unwrap();
+        let error = body["error"].as_str().unwrap();
+        assert!(error.contains("inside the models folder"), "{error}");
+    }
 
     server_handle.abort();
 }
@@ -4408,7 +4429,7 @@ async fn vision_contract_serves_the_flip_rule_and_zero_shot_ranks() {
     assert!(tasks[0]["when_it_passes"]
         .as_str()
         .unwrap()
-        .contains("UNX-D6"));
+        .contains("vision encoder backend is installed"));
     assert_eq!(body["grounds_images_rule"]["dr"], "DR-15");
 
     // Zero-shot: the river label wins; the scores sum to 1.
@@ -4565,7 +4586,7 @@ async fn speech_contract_serves_tasks_dialect_and_metrics() {
     assert!(body["report"]["publication_fields"]["sample_set"]
         .as_str()
         .unwrap()
-        .contains("QA-04"));
+        .contains("required in a publication"));
 
     // An empty reference is a named refusal.
     let resp = client
@@ -4975,7 +4996,10 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
         .as_str()
         .unwrap()
         .contains("required"));
-    assert!(body["scorer"].as_str().unwrap().contains("UNX-RUN-06"));
+    assert!(body["scorer"]
+        .as_str()
+        .unwrap()
+        .contains("Levenshtein scorer"));
 
     // The reports list starts empty with the honest meaning attached.
     let resp = client
@@ -5306,7 +5330,7 @@ async fn media_safeguards_locked_core_and_consent_records() {
     assert!(body["locked_core"]["statement"]
         .as_str()
         .unwrap()
-        .contains("UNX-D10"));
+        .contains("cannot be switched off"));
     assert_eq!(body["presets"].as_array().unwrap().len(), 3);
 
     // THE ACCEPTANCE: the locked rule cannot be switched off over HTTP.
@@ -5321,7 +5345,7 @@ async fn media_safeguards_locked_core_and_consent_records() {
     assert_eq!(body["ok"], false);
     assert_eq!(
         body["refused"],
-        "locked-core:ms-child-safety-block cannot be switched off (UNX-D10)"
+        "locked-core:ms-child-safety-block cannot be switched off"
     );
     // A switchable rule with legal weight turns off with its warning,
     // then back on (the rest of this test uses the consent gate).
@@ -5551,7 +5575,10 @@ async fn generation_record_format_and_marking_decision() {
             .unwrap()
             .contains("separate")
     );
-    assert!(body["p5_boundary"].as_str().unwrap().contains("P5"));
+    assert!(body["p5_boundary"]
+        .as_str()
+        .unwrap()
+        .contains("not part of this record"));
     assert_eq!(body["store"]["count"], 0);
 
     // A synthetic-speech record stores (the F-G33 speech connection).
@@ -7350,5 +7377,37 @@ mod serving_supervisor {
             off.start(&req("x", "ok.sh", 1)).unwrap_err().0,
             axum::http::StatusCode::FORBIDDEN
         );
+    }
+}
+
+/// The contract answers are read by people: they name the rule or the part in plain words, never a number of a
+/// planning document that a reader cannot look up.
+#[test]
+fn contract_texts_carry_no_plan_numbers() {
+    use nexus_runtime::{
+        av, generation_record, image_backend, media_safeguards, memory_arbiter, realtime, speech,
+        speech_measure, video_audio_backend, voice_cascade,
+    };
+    let contracts = [
+        av::contract_json(),
+        generation_record::contract_json(&generation_record::GenerationRecordStore::default()),
+        image_backend::contract_json(),
+        media_safeguards::contract_json(
+            &media_safeguards::MediaSafeguardRegistry::new(),
+            &media_safeguards::ConsentRegistry::default(),
+        ),
+        memory_arbiter::contract_json(),
+        realtime::contract_json(),
+        speech::contract_json(),
+        speech_measure::protocol_json(),
+        video_audio_backend::contract_json(false),
+        video_audio_backend::contract_json(true),
+        voice_cascade::contract_json(),
+    ];
+    for contract in contracts {
+        let text = contract.to_string();
+        for plan in ["UNX-", "PAR-G", "QA-0", "F-G3", "page-0", "page 0"] {
+            assert!(!text.contains(plan), "{plan} in {text}");
+        }
     }
 }

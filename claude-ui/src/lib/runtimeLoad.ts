@@ -6,7 +6,7 @@
  *          it as an ordinary extra argument of the runtime service, so the launch code and the settings file stay as
  *          they are; these helpers read and rewrite that one flag.
  * Inputs: the runtime service's `args` (from the validated settings file) and a typed number (untrusted).
- * Outputs: a new args list.
+ * Outputs: a new args list. The same helpers exist for the other options of `nexus-runtime serve` that Settings offers.
  * Security: each helper touches only its own option and value; other arguments are kept in order. The value must be a
  *           whole number from 256 to 16,777,216 MiB (CWE-20). The flag is not a reserved flag: it cannot change where
  *           the service listens. Every args change still asks for confirmation in the shell.
@@ -240,4 +240,55 @@ export function withCpuThreads(args: readonly string[], n: number | null): strin
   }
   if (n !== null) out.push(CPU_THREADS_FLAG, String(n));
   return out;
+}
+
+/* ------------------------------------------------------------ sharing datasets, scoring on this computer */
+
+/** Allows packages with training or test data in community sharing; off by default (NIST CM-7). */
+export const SHARE_DATASETS_FLAG = "--share-datasets";
+/** The public key that signed this computer's benchmark results. */
+export const BENCH_KEY_FLAG = "--bench-pick-key";
+/** The folder that holds this computer's signed benchmark results. */
+export const BENCH_RESULTS_FLAG = "--bench-pick-results";
+
+/** The text value of `flag` in `args` (`--flag VALUE` or `--flag=VALUE`), or "" when it is not there. */
+export function textOptionFromArgs(args: readonly string[], flag: string): string {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (a === flag) return args[i + 1] ?? "";
+    if (a.startsWith(`${flag}=`)) return a.slice(flag.length + 1);
+  }
+  return "";
+}
+
+/** Returns `args` without any `flag` (both spellings, with its value), plus the new value unless it is empty. */
+export function withTextOption(args: readonly string[], flag: string, value: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (a === flag) i += 1;
+    else if (!a.startsWith(`${flag}=`)) out.push(a);
+  }
+  // One item with "=": a value can never be read as an option of its own (CWE-88).
+  if (value !== "") out.push(`${flag}=${value}`);
+  return out;
+}
+
+/** Checks a typed benchmark key: empty (not set) or 64 hex characters, as the runtime does (CWE-20). */
+export function parseBenchKey(text: string): { ok: true; value: string } | { ok: false; error: string } {
+  const t = text.trim();
+  if (t === "" || /^[0-9a-f]{64}$/i.test(t)) return { ok: true, value: t.toLowerCase() };
+  return { ok: false, error: "A public benchmark key has 64 characters, 0 to 9 and a to f." };
+}
+
+/**
+ * Checks the typed results folder: empty (not set) or a full path. A relative path would depend on where the runtime
+ * starts, so the runtime refuses it (CWE-73). The length leaves room for the option name in one argument (512).
+ */
+export function parseBenchResults(text: string): { ok: true; value: string } | { ok: false; error: string } {
+  const t = text.trim();
+  if (t === "") return { ok: true, value: "" };
+  if (!/^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(t)) return { ok: false, error: "Use the full path of the folder, for example /data/results or C:\\results." };
+  if (t.length > 480 || /[\u0000-\u001f\u007f]/.test(t)) return { ok: false, error: "This path is too long or has characters that no folder name has." };
+  return { ok: true, value: t };
 }

@@ -49,7 +49,7 @@ export const EN_STRINGS = {
   "models.assisted.title": "Assisted generation",
   "models.assisted.draftHeadBadge": "Draft head",
   "models.assisted.draftHeadExplainer":
-    "This file looks like a Medusa-style draft head: extra decoding heads that propose several tokens at once, verified by the runtime's lossless speculative path (N3). Pair it with the base model it was trained for when serving.",
+    "This file looks like a Medusa-style draft head: extra decoding heads that propose several tokens at once, verified by the runtime's lossless speculative path. Pair it with the base model it was trained for when serving.",
   "models.assisted.ready":
     "Prompt-lookup drafting needs no companion at all: the runtime can propose tokens from repeated n-grams in the context (zero extra memory, offline, lossless). Preview it with POST /v1/nexus/speculative/preview.",
   "research.title": "Research",

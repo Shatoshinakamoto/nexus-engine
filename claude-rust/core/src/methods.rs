@@ -201,7 +201,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
     "sessionRootGet",
     "sessionRootSet",
     "p2pProfile",
-    // 9router port (nexus-router9 under /r9 in nexus-proxy, opt-in NEXUS_ROUTER9=1): the 9router tab.
+    // 9router port (nexus-router9 under /r9 in nexus-proxy, opt-in --router9): the 9router tab.
     "r9Status",
     "r9ConfigGet",
     "r9ConfigSet",

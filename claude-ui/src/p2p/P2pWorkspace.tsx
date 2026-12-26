@@ -107,7 +107,7 @@ export function P2pStatusPill() {
 function Off({ error }: { error: string }) {
   return (
     <Callout tone="info" title="The P2P-AI control routes are not available">
-      {error} Start the NEXUS runtime with --enable-p2p-control (or NEXUS_P2P_CONTROL=1). They stay off by default and are never on the P2P-AI volunteer profile.
+      {error} Turn on the P2P-AI control routes in Settings › Services › NEXUS Runtime, then restart the runtime. They are off by default and are never on with the P2P-AI volunteer profile.
     </Callout>
   );
 }

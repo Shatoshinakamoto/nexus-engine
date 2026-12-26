@@ -58,7 +58,7 @@ struct GpuOptions {
     gpu_buffer_mb: Option<u64>,
 }
 
-/// NBS-48 / NXDB-74: options of `decide` that ask a second model once about the items the first is unsure about.
+/// Options of `decide` that ask a second model once about the items the first is unsure about.
 /// Everything needs `--escalate-below`; without it `decide` works as before (docs/commands/decide.md).
 #[derive(Debug, clap::Args)]
 struct EscalateOptions {
@@ -230,7 +230,7 @@ fn configure_gpu(engine: NexusEngine, options: GpuOptions) -> nexus_runtime::Res
 #[derive(Debug, Subcommand)]
 enum Commands {
     /// Run autoregressive inference on a model: a `.nexus` / `.nxm` file, or directly on a GGUF file, a Hugging Face
-    /// safetensors folder, `ollama:<name:tag>` or `lmstudio:<publisher/repo/file>` (no conversion, NFL-1).
+    /// safetensors folder, `ollama:<name:tag>` or `lmstudio:<publisher/repo/file>` (no conversion).
     Run {
         /// Model path or `ollama:` / `lmstudio:` reference.
         model: PathBuf,
@@ -287,7 +287,7 @@ enum Commands {
         adapter: Option<PathBuf>,
     },
 
-    /// Train a LoRA adapter natively on a `.nexus` model and write it as a signed `.nxu` update (NRT-9).
+    /// Train a LoRA adapter natively on a `.nexus` model and write it as a signed `.nxu` update.
     TrainLora {
         /// Path to the `.nexus` base model (Llama / Mistral / Qwen 2 / Qwen 3 / Granite dense, DeepSeek-V2 / V3).
         model: PathBuf,
@@ -334,7 +334,7 @@ enum Commands {
         /// Validity of the signed update, in hours (1..=720).
         #[arg(long, default_value_t = 168)]
         lifetime_hours: i64,
-        /// Slice-swept training (NRT-10): hold one layer of the base in memory at a time instead of all of them.
+        /// Slice-swept training: hold one layer of the base in memory at a time instead of all of them.
         /// Same gradients, slower; lets a base far larger than RAM train.
         #[arg(long, default_value_t = false)]
         sweep: bool,
@@ -370,7 +370,7 @@ enum Commands {
     },
 
     /// Distil a stronger model into a smaller one: the teacher prepares lessons, the student trains a LoRA adapter, and
-    /// a signed `.nxu` is written only when the student got better on held-out rows (DST-5). CPU only.
+    /// a signed `.nxu` is written only when the student got better on held-out rows. CPU only.
     Distil {
         /// The model that learns (`.nexus` or GGUF).
         #[arg(long)]
@@ -444,7 +444,7 @@ enum Commands {
     },
 
     /// One autonomous distillation step: read signed scores, pick the lesson worth most, train, keep or drop, sign the
-    /// result (DST-7). Off unless the configuration says `suggest` or `local`; see docs/commands/distil-auto.md.
+    /// result. Off unless the configuration says `suggest` or `local`; see docs/commands/distil-auto.md.
     DistilAuto {
         /// Configuration file (JSON).
         #[arg(long)]
@@ -472,11 +472,11 @@ enum Commands {
         #[arg(long)]
         ram_budget_mb: Option<u64>,
         /// Optional profile. `p2p-ai` makes the runtime a P2P-AI node backend: token required, only the node's
-        /// routes, limits; it also allows a non-loopback --host (backend idea 13).
+        /// routes, limits; it also allows a non-loopback --host.
         #[arg(long, env = "NEXUS_PROFILE", value_parser = ["p2p-ai"])]
         profile: Option<String>,
         /// Owner-local P2P-AI control routes (`/v1/nexus/p2p/control/*`: options list, setup arguments, join-file
-        /// check). Off by default (or NEXUS_P2P_CONTROL=1); never on with --profile p2p-ai (porting plan, Phase A).
+        /// check). Off by default (or NEXUS_P2P_CONTROL=1); never on with --profile p2p-ai.
         #[arg(long, default_value_t = false)]
         enable_p2p_control: bool,
         /// File holding the P2P-AI bearer token (at least 32 bytes); required with --profile p2p-ai.
@@ -496,7 +496,7 @@ enum Commands {
         p2p_max_concurrent: u64,
         /// Serve up to N chats at once through the continuous-batching scheduler (one shared weight pass per
         /// step; 1 to 64). Overrides NEXUS_BATCHING / NEXUS_BATCH_MAX_RUNNING. Without it, batching follows those
-        /// variables (off by default). See docs/features/rubiks-cube-runtime.md (RCR-13).
+        /// variables (off by default). See docs/features/rubiks-cube-runtime.md.
         #[arg(long, value_parser = clap::value_parser!(u64).range(1..=64))]
         max_sessions: Option<u64>,
         /// Zero-retention ephemeral mode. Only inference and status routes are served
@@ -512,6 +512,17 @@ enum Commands {
         /// at the same time share one pool of this size. See docs/features/serving-runtime.md.
         #[arg(long, value_parser = clap::value_parser!(u64).range(1..=256))]
         cpu_threads: Option<u64>,
+        /// Public key (64 hex) that signed this computer's benchmark results, for `GET /v1/nexus/bench/pick`. Overrides
+        /// NEXUS_BENCH_PICK_KEY. See docs/features/network-benchmark-scoring.md.
+        #[arg(long)]
+        bench_pick_key: Option<String>,
+        /// Folder of this computer's signed benchmark results, as a full path. Overrides NEXUS_BENCH_PICK_RESULTS.
+        #[arg(long)]
+        bench_pick_results: Option<String>,
+        /// Allow packages with training or test data (kind `dataset`) in community sharing. The same as
+        /// NEXUS_SHARE_DATASETS=on. See docs/features/community-sharing-hub.md.
+        #[arg(long, default_value_t = false)]
+        share_datasets: bool,
     },
 
     /// Grow a GGUF model's parameter count (depth up-scaling, FFN widening or
@@ -561,7 +572,7 @@ enum Commands {
 
     /// Detect the licence of a model file, a model folder, a `.nxm` composite
     /// or (with --project) a software project. Prints JSON: one registry
-    /// licence id or `unknown`, the evidence and any conflict (D31).
+    /// licence id or `unknown`, the evidence and any conflict.
     /// See docs/commands/licence-detect.md.
     LicenceDetect {
         /// Model file, model folder, `.nxm` composite or project folder.
@@ -625,7 +636,7 @@ enum Commands {
         /// Text file to sweep (UTF-8; cut into slices of --slice-chars characters).
         #[arg(long, conflicts_with_all = ["slices_json", "folder"])]
         file: Option<PathBuf>,
-        /// SWP-16: codebase folder to sweep, one slice per top-level definition (ids `path:line`). Symbolic links
+        /// Codebase folder to sweep, one slice per top-level definition (ids `path:line`). Symbolic links
         /// are never followed; build and dependency folders are skipped.
         #[arg(long, conflicts_with = "slices_json")]
         folder: Option<PathBuf>,
@@ -734,14 +745,14 @@ enum Commands {
     },
 
     /// Sign, verify or inspect `.nxu` model updates: signed, data-only LoRA
-    /// deltas for one exact base model (roadmap NT-01). Offline only; nothing
+    /// deltas for one exact base model. Offline only; nothing
     /// here uses the network. See docs/commands/update.md.
     Update {
         #[command(subcommand)]
         action: UpdateAction,
     },
 
-    /// Neuro-Synaptic `.nxn` profiles (NNS-6): measure a model and write a signed profile of safe gate levels,
+    /// Neuro-Synaptic `.nxn` profiles: measure a model and write a signed profile of safe gate levels,
     /// or verify and show one. A profile only suggests a level; the gate stays off. See docs/commands/nxn.md.
     Nxn {
         #[command(subcommand)]
@@ -755,14 +766,14 @@ enum Commands {
         action: TelemetryAction,
     },
 
-    /// NNS-9 elastic precision: build or verify the on-disk 2-bit expert sidecar that cold routed experts read
+    /// Elastic precision: build or verify the on-disk 2-bit expert sidecar that cold routed experts read
     /// from (`NEXUS_NNS_ELASTIC_SIDECAR`). See docs/commands/elastic.md.
     Elastic {
         #[command(subcommand)]
         action: ElasticAction,
     },
 
-    /// Stored adapter generations of the models `serve` can load, in any format (roadmap NT-05, CSH-60): add a
+    /// Stored adapter generations of the models `serve` can load, in any format: add a
     /// verified `.nxu`, enable one (`serve` applies it whenever the model
     /// loads), disable, delete, trace the provenance chain. The model file is
     /// never written. See docs/commands/generations.md.
@@ -774,7 +785,7 @@ enum Commands {
         action: GenerationsAction,
     },
 
-    /// Network training (roadmap NT-08): which models receive, check and merge
+    /// Network training: which models receive, check and merge
     /// training updates from the peer swarm, and whether they share. Off by
     /// default; the swarm's own `share_nxu` switch and consent also apply.
     /// See docs/commands/network-training.md.
@@ -790,8 +801,8 @@ enum Commands {
     },
 
     /// Passive (background) training: per-model, off by default, under the
-    /// growth limits; kept adapters become signed `.nxu` generations
-    /// (roadmap NT-03). See docs/commands/passive.md.
+    /// growth limits; kept adapters become signed `.nxu` generations.
+    /// See docs/commands/passive.md.
     Passive {
         /// Policy file (default: NEXUS_PASSIVE_TRAINING or the per-user passive-training.json).
         #[arg(long, global = true)]
@@ -803,8 +814,8 @@ enum Commands {
         action: PassiveAction,
     },
 
-    /// NEXUS peer swarm: settings, one-time consent, kill switch, trusted peers, STUN list and node identity
-    /// (peer swarm plan SWM-5). Off by default. See docs/commands/swarm.md.
+    /// NEXUS peer swarm: settings, one-time consent, kill switch, trusted peers, STUN list and node identity.
+    /// Off by default. See docs/commands/swarm.md.
     Swarm {
         /// Settings file (default: NEXUS_SWARM_SETTINGS or the per-user swarm.json).
         #[arg(long, global = true)]
@@ -813,7 +824,7 @@ enum Commands {
         action: SwarmAction,
     },
 
-    /// DIAG-6: collect the redacted public diagnostics reports NEXUS nodes share on the swarm (`share_diag`), with
+    /// Collect the redacted public diagnostics reports NEXUS nodes share on the swarm (`share_diag`), with
     /// hard caps, into a new folder: one `<sha256>.json` per valid report, `summary.json`, `collect-log.json`.
     /// Joins the swarm with a throw-away identity, shares nothing of its own. See docs/commands/diag-collect.md.
     DiagCollect {
@@ -841,7 +852,7 @@ enum Commands {
         lan_port: Option<u16>,
     },
 
-    /// P2P-AI split-model stage worker (tail) or head over mutual TLS (ADR-038 E4). Same flags as the C++
+    /// P2P-AI split-model stage worker (tail) or head over mutual TLS. Same flags as the C++
     /// p2p_stage_worker / p2p_stage_head. See docs/commands/stage.md.
     Stage {
         /// `worker ...`, `head ...` or `print-public-key SEED`.
@@ -908,7 +919,7 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         json: bool,
     },
-    /// NXDB-27 decision primitives: choice / score / yes-no probabilities from one prefill, without generating text.
+    /// Decision primitives: choice / score / yes-no probabilities from one prefill, without generating text.
     /// One question from flags, or a JSONL file of items; prints one JSON line per decision (see
     /// docs/commands/decide.md).
     Decide {
@@ -945,7 +956,7 @@ enum Commands {
         #[command(flatten)]
         escalate: Box<EscalateOptions>,
     },
-    /// NXDB-9c guard-model detector: runs Qwen3Guard-Gen on conversations and prints one JSON verdict per line
+    /// Guard-model detector: runs Qwen3Guard-Gen on conversations and prints one JSON verdict per line
     /// (label probabilities, categories, refusal, `qwen3guard/*` classifier scores for the NXDB guard registry; see
     /// docs/commands/nexus-runtime-guard.md). Turn text is never echoed.
     Guard {
@@ -1091,7 +1102,7 @@ enum TelemetryAction {
         #[arg(long)]
         url: Option<String>,
         /// Which bus to read: `runtime` (shared telemetry) or `db` (SQLite-NX database topics
-        /// db.cursor, db.hybrid, ... on nexus-proxy, CAP-1286..1293).
+        /// db.cursor, db.hybrid, ... on nexus-proxy).
         #[arg(long, default_value = "runtime")]
         source: String,
         /// Comma-separated topics (a-z 0-9 _ . : -, at most 32); empty for all topics.
@@ -1151,8 +1162,8 @@ enum PassiveAction {
         /// DP total privacy budget for this model's data (composed over runs).
         #[arg(long, default_value_t = 10.0)]
         dp_max_epsilon: f64,
-        /// Most optimiser steps per passive run (1-1000000): short local runs between network rounds (NT-12 DiLoCo
-        /// study). Default: every step of --epochs.
+        /// Most optimiser steps per passive run (1-1000000): short local runs between network rounds
+        /// (DiLoCo). Default: every step of --epochs.
         #[arg(long)]
         max_steps_per_run: Option<usize>,
     },
@@ -1369,7 +1380,7 @@ enum SwarmAction {
     Kill,
     /// Change one switch: lan_listen, seed, share_nxn, share_nxu, share_diag, share_community, share_ipfs, share_bench,
     /// inference, training (on/off),
-    /// inference_peers, training_peers (trusted/all), advert_work_bits, min_peer_work_bits (0-28, NT-10 proof-of-work).
+    /// inference_peers, training_peers (trusted/all), advert_work_bits, min_peer_work_bits (0-28, proof of work).
     Set { key: String, value: String },
     /// Add or remove a trusted peer (64-character node id).
     Trust {
@@ -1377,7 +1388,7 @@ enum SwarmAction {
         op: String,
         node_id: String,
     },
-    /// Swarm grants (ADR-038 E10 / E9d): `on` / `off` accepts grants at all; `add <key>` / `remove <key>` pins or
+    /// Swarm grants: `on` / `off` accepts grants at all; `add <key>` / `remove <key>` pins or
     /// unpins an issuer (64-character Ed25519 public key, at most 4). Off and empty by default. `pq-on` also requires
     /// a pinned ML-DSA-65 key: until one is pinned with `add-pq <key_id>`, every grant is refused.
     Grants {
@@ -1731,7 +1742,7 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
-    /// OGEC-13: write a signed efferent profile (measured output-side numbers) for a generator component.
+    /// Write a signed efferent profile (measured output-side numbers) for a generator component.
     /// Only the `sd-turbo` preset exists today; the component is the SD-Turbo U-Net file, named by its SHA-256.
     /// Never overwrites an existing file.
     Efferent {
@@ -1748,7 +1759,7 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
-    /// OGEC-13: verify an efferent profile against its component and print it as JSON (exit 1 when refused).
+    /// Verify an efferent profile against its component and print it as JSON (exit 1 when refused).
     InspectEfferent {
         /// The SD-Turbo folder the profile is for.
         #[arg(long)]
@@ -2204,10 +2215,10 @@ enum UpdateAction {
         lifetime_days: i64,
         /// Signing key file (default: NEXUS_UPDATE_KEY or the per-user
         /// nexus/update-signing/ed25519.pk8; created on first use, owner-only).
-        /// The ML-DSA-65 key `mldsa65.pk8` next to it is created/used too (NTI-91).
+        /// The ML-DSA-65 key `mldsa65.pk8` next to it is created/used too.
         #[arg(long)]
         key: Option<PathBuf>,
-        /// Write format v1 (Ed25519 only) for peers older than NTI-91. Default: v2 (Ed25519 + ML-DSA-65).
+        /// Write format v1 (Ed25519 only) for peers that cannot read v2 yet. Default: v2 (Ed25519 + ML-DSA-65).
         #[arg(long)]
         classical: bool,
     },
@@ -2228,12 +2239,12 @@ enum UpdateAction {
         /// Largest accepted file in MiB (default 256).
         #[arg(long)]
         max_mib: Option<u64>,
-        /// Refuse files without a post-quantum (ML-DSA-65) signature, i.e. format v1 (`pq_required`, NTI-91).
+        /// Refuse files without a post-quantum (ML-DSA-65) signature, i.e. format v1 (`pq_required`).
         #[arg(long)]
         require_pq: bool,
     },
     /// Robustly combine the verified `.nxu` updates in a folder into one new
-    /// signed `.nxu` for the same base (roadmap NT-04). Files that fail the
+    /// signed `.nxu` for the same base. Files that fail the
     /// verifier are listed with their reason and never used.
     Aggregate {
         /// Folder of received `.nxu` files (untrusted; only `*.nxu` regular files are read).
@@ -2279,8 +2290,8 @@ enum UpdateAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
-    /// Re-run the training an update claims and check it gives the same adapter bytes (roadmap NT-16, from the
-    /// NT-12 finding that native LoRA training is bit-reproducible). Needs the exact base and data file and the
+    /// Re-run the training an update claims and check it gives the same adapter bytes (native LoRA
+    /// training is bit-reproducible). Needs the exact base and data file and the
     /// original settings; rank, alpha, steps and number format are read from the update. Exit code 1 when the bytes
     /// differ or the update cannot be replayed (DP updates never can: their noise is unrecoverable by design).
     Replay {
@@ -2327,10 +2338,10 @@ enum UpdateAction {
         #[arg(long)]
         max_mib: Option<u64>,
     },
-    /// Losslessly compress a signed `.nxu` into a `.nxz` for the network
-    /// (roadmap NT-13): byte-shuffle + DEFLATE, or a round delta against a
+    /// Losslessly compress a signed `.nxu` into a `.nxz` for the
+    /// network: byte-shuffle + DEFLATE, or a round delta against a
     /// previous update the receiver already holds. One pass; a second pass
-    /// gains nothing (design NTD-11).
+    /// gains nothing.
     Pack {
         /// The `.nxu` file; its signature is checked before packing.
         file: PathBuf,
@@ -3972,6 +3983,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             enable_p2p_control,
             ephemeral_zero_retention,
             cpu_threads,
+            bench_pick_key,
+            bench_pick_results,
+            share_datasets,
         } => {
             if ephemeral_zero_retention {
                 // SECURITY: deny-by-default route set for the whole process (CAP-383, NIST SC-4 / MP-6).
@@ -3996,6 +4010,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             if let Some(n) = cpu_threads {
                 nexus_runtime::set_cli_matvec_threads(n as usize)
                     .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
+            }
+            nexus_runtime::bench_pick::set_from_options(bench_pick_key, bench_pick_results);
+            if share_datasets {
+                nexus_share::dataset::turn_on();
             }
             // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
             if profile.as_deref() == Some(nexus_p2p_profile::PROFILE_NAME) {

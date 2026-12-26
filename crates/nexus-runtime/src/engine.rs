@@ -2178,7 +2178,7 @@ impl NexusEngine {
         let mount_probe = nexus_ternary_kernels::mount_probe::probe_on_mount();
         if !mount_probe.mount_allowed() {
             return Err(RuntimeError::InvalidInput(format!(
-                "kernel self-test failed on this machine (CAP-436 known-answer probe: {:?}); refusing to mount the model",
+                "kernel self-test failed on this machine (known-answer probe: {:?}); refusing to mount the model",
                 mount_probe.mismatches
             )));
         }
@@ -2697,7 +2697,7 @@ impl NexusEngine {
             }
             Err(reason) => {
                 eprintln!(
-                    "[nexus-runtime] CAP-436: GPU Q8 known-answer probe failed ({reason}); tensor '{}' stays on the verified CPU kernels",
+                    "[nexus-runtime] GPU Q8 known-answer probe failed ({reason}); tensor '{}' stays on the verified CPU kernels",
                     offload.device().tensor
                 );
                 self.gpu_q8 = None;
@@ -3016,7 +3016,7 @@ impl NexusEngine {
         if budget.is_some() && self.file.hot_cache_stats().is_some() {
             // DRV-5 and NNS-9 answer the same RAM question differently; see `enable_hot_expert_cache`.
             return Err(RuntimeError::InvalidInput(
-                "elastic precision (NNS-9) cannot be turned on while the hot expert cache (DRV-5) is on".into(),
+                "elastic precision cannot be turned on while the hot expert cache is on".into(),
             ));
         }
         *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) =
@@ -8220,7 +8220,7 @@ impl NexusEngine {
             .is_some()
         {
             return Err(RuntimeError::Format(
-                "hot expert cache (DRV-5) and elastic precision (NNS-9) cannot both be on".into(),
+                "hot expert cache and elastic precision cannot both be on".into(),
             ));
         }
         let total = nexus_ollama::big_model::mem_sample().total_phys;
@@ -8283,7 +8283,7 @@ impl NexusEngine {
                 .is_some();
             if elastic || self.file.hot_cache_stats().is_some() {
                 // SECURITY / correctness: the three answer the same RAM question differently; never two at once.
-                eprintln!("[nexus-runtime] NEXUS_EXPERT_TIER ignored: DRV-5 hot copies or NNS-9 elastic precision are on");
+                eprintln!("[nexus-runtime] NEXUS_EXPERT_TIER ignored: the hot expert cache or elastic precision is on");
                 cfg = None;
             }
         }

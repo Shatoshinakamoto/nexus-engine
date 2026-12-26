@@ -797,8 +797,9 @@ fn mcp(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>) -> ExitC
     }
 }
 
-/// `nexus-develop work ...`: the local-model work loop (crate::work_loop). The person runs it, so the coordinator role
-/// is set as the person; the only command it runs is the check the person approved in Develop.
+/// `nexus-develop work ...`: the local-model work loop (crate::work_loop). Its threads go on the project's board as
+/// workers, and the project keeps the coordinator the person chose; the only command it runs is the check the person
+/// approved in Develop.
 fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCode {
     let opt = |name: &str| more.iter().position(|a| *a == name).and_then(|i| more.get(i + 1)).map(|s| s.to_string());
     let num = |name: &str, def: usize| opt(name).map_or(Some(def), |v| v.parse::<usize>().ok());

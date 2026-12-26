@@ -153,7 +153,7 @@ pub fn plan_farm_pipeline(
             continue;
         }
         if !p.paired {
-            rejected.push((p.peer_id.clone(), "unpaired peer refused (MDC-D7)".into()));
+            rejected.push((p.peer_id.clone(), "unpaired peer refused".into()));
             continue;
         }
         if !p.healthy {

@@ -65,7 +65,7 @@ command output may carry injected instructions. The model runs with the person's
 | The endpoint is https, or http to loopback only. The key comes from `NEXUS_API_KEY` only | `HttpModel::new`, `bin/nexus.rs` | CWE-319, CWE-214 |
 | Sessions are stored only in the NEXUS data folder: folder 0700, files 0600, atomic writes. Ids are 16 hex and checked before use as file names. Files are read with an 8 MiB cap and parsed as bounded JSON. Approvals and keys are never saved | `SessionStore` | CWE-22, CWE-400, CWE-502, CWE-312, NIST AC-3 |
 | Agent writes keep the file's mode; new files get 0644; never adds permissions | `write_project_file` | CWE-732 |
-| CLI-6 tools: only tools a route returned can be called; arguments must be one JSON object of at most 16 KiB; every call needs your yes; plan mode calls readonly tools only; the proxy re-checks its trusted side-effect level and write/destructive allow-lists, and the gateway applies its own allow-list, policy and owner approvals. Tool cards and results are bounded and stripped of control characters, and go back as data. The tools URL follows the endpoint rule and its key comes from `NEXUS_TOOLS_KEY` only | `agent_tools.rs`, proxy `executor.rs`, gateway | NIST AC-3, AC-6, CWE-20, CWE-400, OWASP LLM01, LLM07 |
+| CLI-6 tools: only tools a route returned can be called; arguments must be one JSON object of at most 16 KiB; every call needs your yes; plan mode calls readonly tools only; the proxy re-checks its trusted side-effect level and write/destructive allow-lists, and the gateway applies its own allow-list, policy and owner approvals. A call that the gateway or the proxy's own gate holds is shown as waiting, with its approval id; it is sent again only after your yes and never by itself. Tool cards and results are bounded and stripped of control characters, and go back as data. The tools URL follows the endpoint rule and its key comes from `NEXUS_TOOLS_KEY` only | `agent_tools.rs`, proxy `executor.rs`, gateway | NIST AC-3, AC-6, CWE-20, CWE-400, OWASP LLM01, LLM07 |
 | Plan-mode board items are added as the model actor, which cannot take person-only actions | `do_todo` | NIST AC-6 |
 
 ## How to use it
@@ -102,9 +102,9 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
 - **`--tools` sees only what the proxy registered.** The proxy reads the gateway's tool list when it starts; restart
   it after changing the gateway's servers. Tool results come from MCP servers you configured; treat them as untrusted.
 - **Media commands need the runtime's models.** `nexus music` needs MusicGen small (non-commercial licence), `image` an
-  SD-Turbo or SD 2.1 folder; without them the runtime's refusal is shown. `nexus video` cannot
-  save a clip yet: the runtime can make one (an animated GIF, with the SD 2.1 folder installed), but this command writes
-  PNG and WAV files only.
+  SD-Turbo or SD 2.1 folder, and `video` the SD 2.1 folder; without them the runtime's refusal is shown. `nexus video`
+  saves an animated GIF. It has no options for the length, the size or the speed of the clip: the runtime's own
+  defaults are used (8 frames of 256 x 256, 4 frames per second).
 - **Not yet in place:** a signed installer (CLI-9).
 
 ## Troubleshooting

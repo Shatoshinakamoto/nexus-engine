@@ -511,9 +511,10 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 - A date is dropped when it is written with an ordinal ("1° luglio 2025"), as day-month-year with hyphens
   ("31-10-2025"), and in one more document of set 7 (`NTI-153`).
 - **A harmless document can be refused.** The runtime's broad child-safety word screen, which can be switched off
-  (`docs/features/child-safety-broad-screen.md`), refused a Spanish festival notice that has "menores de 18 años" and
-  "Asociación Cultural Sexta Cuerda": "Sexta" (sixth) begins with "sex". The conversion then stops with
-  `front-matter-model-status:400`. Follow-up: plan row `NTI-154`.
+  (`docs/features/child-safety-broad-screen.md`), is a list of words and does not understand a text. A refused
+  document stops the conversion with `front-matter-model-status:400`. In set 7 it refused a Spanish festival notice
+  with "menores de 18 años" and "Asociación Cultural Sexta Cuerda", because "Sexta" (sixth) begins with "sex". That
+  pair passes since 2026-12-22 (`NTI-154`); other harmless texts can still be refused (section 6 of that page).
 - A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
 - The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
   find a signer at the end; anything between those two parts is missed.

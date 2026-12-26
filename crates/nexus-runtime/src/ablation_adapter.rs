@@ -82,7 +82,7 @@ pub fn format_adapter_spec(format: VariantFormat) -> FormatAdapterSpec {
         VariantFormat::Dbrt => (
             true,
             true,
-            Some(".dbrt (DBRT-NX-1) converts through the isolated fd-only boundary before projection.".into()),
+            Some(".dbrt converts through the isolated fd-only boundary before projection.".into()),
             "dbrt",
         ),
         VariantFormat::Nxdbm => (

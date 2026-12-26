@@ -182,7 +182,8 @@ it and refuse an off-menu word (`bad_intent`) or a changed tag (`digest_mismatch
 `skill_intents` table, so older `.nxskill` files open unchanged. Same rule and vector as nexus-database
 (`tests/data/enw29-intent-pack-vectors.json`, test `enw29_intent_tagged_pack_from_nxdb`).
 
-Over the swarm, `share_skills` in `swarm.json` plus `share_apps` in [`embodb.json`](../configuration/embodb-json.md)
+Over the swarm, `share_skills` in `swarm.json` (set by editing [that file](../configuration/swarm-json.md); there is no
+switch for it) plus `share_apps` in [`embodb.json`](../configuration/embodb-json.md)
 publishes one pack on the `share.skills` topic (refreshed when it changes, withdrawn when the list empties); a node
 with `swarm_import` and the sender in `trusted_pack_keys` imports it. Bad packs from a trusted key are a strike
 against the sending peer; packs from unknown keys are ignored.

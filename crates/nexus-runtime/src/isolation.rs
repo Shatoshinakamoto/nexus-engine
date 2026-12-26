@@ -294,7 +294,7 @@ pub fn declared_layers(
         (PlatformId::Linux, IsolationTarget::CpuParser) => vec![
             layer(
                 "single-handle-input",
-                "the runtime opens the input once O_RDONLY and passes the handle; the child reads it via pread (UNX-SR-19, TOCTOU-free)",
+                "the runtime opens the input once O_RDONLY and passes the handle; the child reads it via pread (TOCTOU-free)",
                 e,
                 "declared for linux; the spawn path passes the handle",
             ),
@@ -306,7 +306,7 @@ pub fn declared_layers(
             ),
             layer(
                 "die-with-parent",
-                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime (UNX-RUN-24)",
+                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -318,7 +318,7 @@ pub fn declared_layers(
             ),
             layer(
                 "no-network",
-                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen and io_uring with EPERM (UNX-SEC-13)",
+                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen and io_uring with EPERM",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -344,17 +344,17 @@ pub fn declared_layers(
                 "no-extra-file-access",
                 "after self-imprisonment an allow-list leaves the child its memory, threads, clocks and the descriptors it already has; opening, naming or looking at any other file answers EPERM",
                 e,
-                "declared for linux; a helper that imprisons itself (UNX-RUN-03) has it on the x86_64 build",
+                "declared for linux; a helper that imprisons itself has it on the x86_64 build",
             ),
             layer(
                 "no-exec",
                 "the same allow-list refuses execve/execveat and new processes; it is installed by the child itself after exec (self-imprisonment), because a pre-exec install would block its own execve",
                 e,
-                "declared for linux; a helper that imprisons itself (UNX-RUN-03) has it on the x86_64 build",
+                "declared for linux; a helper that imprisons itself has it on the x86_64 build",
             ),
             layer(
                 "namespace-isolation",
-                "best-effort unshare(CLONE_NEWUSER | CLONE_NEWNET); refused harmlessly where unprivileged userns is restricted (Ubuntu 24.04 apparmor) - the seccomp layer holds regardless (UNX-RUN-21)",
+                "best-effort unshare(CLONE_NEWUSER | CLONE_NEWNET); refused harmlessly where unprivileged userns is restricted (Ubuntu 24.04 apparmor) - the seccomp layer holds regardless",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -362,7 +362,7 @@ pub fn declared_layers(
                 "path-confinement",
                 "mount namespace (CLONE_NEWNS) or Landlock where the kernel has it",
                 false,
-                "kernel-config dependent (ENOSYS without CONFIG_SECURITY_LANDLOCK); never the sole barrier (UNX-RUN-21)",
+                "kernel-config dependent (ENOSYS without CONFIG_SECURITY_LANDLOCK); never the sole barrier",
             ),
         ],
         (PlatformId::Linux, IsolationTarget::GpuHelper) => vec![
@@ -380,7 +380,7 @@ pub fn declared_layers(
             ),
             layer(
                 "die-with-parent",
-                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime (UNX-RUN-24)",
+                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -418,20 +418,20 @@ pub fn declared_layers(
                 "path-confinement",
                 "mount namespace (CLONE_NEWNS) or Landlock where the kernel has it, confining the helper to /usr, /lib*, /dev/dri and the read-only model FDs",
                 false,
-                "kernel-config dependent; opportunistic, never the sole barrier (UNX-RUN-21)",
+                "kernel-config dependent; opportunistic, never the sole barrier",
             ),
             layer(
                 "memory-watchdog",
                 "the declared NEXUS_BACKEND_MEMORY_LIMIT_MB and the supervisor's crash book; cgroup v2 where the host provides it",
                 false,
-                "enforcement is the platform sandbox's job (UNX-RUN-02 hand-off)",
+                "enforcement is the platform sandbox's job",
             ),
         ],
         (PlatformId::Windows, target) => {
             let mut layers = vec![
                 layer(
                     "job-object",
-                    "the child runs inside a Job Object: KILL_ON_JOB_CLOSE (it ends with the parent, UNX-RUN-24), JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 1, JOB_OBJECT_LIMIT_PROCESS_MEMORY and UI restrictions",
+                    "the child runs inside a Job Object: KILL_ON_JOB_CLOSE (it ends with the parent), JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 1, JOB_OBJECT_LIMIT_PROCESS_MEMORY and UI restrictions",
                     false,
                     NOT_APPLIED,
                 ),
@@ -451,20 +451,20 @@ pub fn declared_layers(
                 ));
                 layers.push(layer(
                     "no-network",
-                    "AppContainer SID omits internetClient/privateNetworkClientServer capabilities (UNX-SEC-13)",
+                    "AppContainer SID omits internetClient/privateNetworkClientServer capabilities",
                     false,
                     NOT_APPLIED,
                 ));
             } else {
                 layers.push(layer(
                     "no-network-token",
-                    "Windows Filtering Platform / AppContainer no-network token; GPU DXGI/Vulkan adapter access verified compatible with the Restricted Token (UNX-RUN-21)",
+                    "Windows Filtering Platform / AppContainer no-network token; GPU DXGI/Vulkan adapter access verified compatible with the Restricted Token",
                     false,
                     NOT_APPLIED,
                 ));
                 layers.push(layer(
                     "no-network",
-                    "Windows Filtering Platform / AppContainer no-network token blocks outbound sockets (UNX-SEC-13)",
+                    "Windows Filtering Platform / AppContainer no-network token blocks outbound sockets",
                     false,
                     NOT_APPLIED,
                 ));
@@ -492,7 +492,7 @@ pub fn declared_layers(
             ),
             layer(
                 "sandbox-exec",
-                "sandbox-exec with the deny-default profile this module declares (allow process execution and inherited-FD I/O only); Apple's deprecation warning is tracked per release (UNX-RUN-21)",
+                "sandbox-exec with the deny-default profile this module declares (allow process execution and inherited-FD I/O only); Apple's deprecation warning is tracked per release",
                 false,
                 NOT_APPLIED,
             ),
@@ -572,7 +572,7 @@ pub fn job_object_limits() -> &'static [(&'static str, &'static str)] {
     &[
         (
             "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE",
-            "the job's processes end when the runtime's handle closes (UNX-RUN-24)",
+            "the job's processes end when the runtime's handle closes",
         ),
         (
             "JOB_OBJECT_LIMIT_ACTIVE_PROCESS",

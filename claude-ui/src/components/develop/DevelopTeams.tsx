@@ -2,19 +2,23 @@
  * File: claude-ui/src/components/develop/DevelopTeams.tsx
  * Purpose: Teams / Mission Control view inside the Develop tab (DEV-ORCH-01, DEV-ORCH-02): the main chat of a project,
  *          its subthreads and their state, and a merge chat for the finished ones.
- * Inputs: the Develop board (props) and the coordinator's notes. Outputs: new chats through `startThread`.
- * Security: all values render as React text (CWE-79). The page names no peer, sandbox, budget or conflict check, since
- *           nothing decides those yet (CWE-451). Such a label comes back together with the code that enforces it and a
- *           test that a refused call is refused; the policy rules for it wait in lib/mcpRouting.ts.
- * Dependencies: React, the shared component kit, lib/teams.
+ * Inputs: the Develop board (props), the coordinator's notes, and the chats in the app store (which one is answering, and
+ *         the files its answers proposed). Outputs: new chats through `startThread`.
+ * Security: all values render as React text (CWE-79). The page names no peer, sandbox or budget, since nothing decides
+ *           those yet (CWE-451). Such a label comes back together with the code that enforces it and a test that a refused
+ *           call is refused; the policy rules for it wait in lib/mcpRouting.ts. A merge chat's first message is only put in
+ *           the message box: the person reads it and sends it, and each file is saved only after its diff was approved.
+ * Dependencies: React, the shared component kit, lib/teams, views/developReplies.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CoordRoleRec, CoordStatus } from "../../bridge/coord-types";
 import { Badge, Button, Callout, Card, EmptyState } from "../ui";
 import { useBridge } from "../../lib/bridge-context";
-import { buildMissionControlSnapshot, createBoundedPoller, mergeChatPrompt } from "../../lib/teams";
+import { getState, useApp } from "../../lib/store";
+import { buildMissionControlSnapshot, createBoundedPoller, MERGE_CHAT_TITLE, mergeChatPrompt, proposedFiles, type TeamSubthreadCard } from "../../lib/teams";
 import type { DevPanelProps } from "../../views/Develop";
+import { useNotices, waitsForPerson } from "../../views/developReplies";
 
 const STATUS_TONE: Record<CoordStatus, "ok" | "info" | "warn" | "danger" | "neutral"> = {
   working: "info",
@@ -23,6 +27,10 @@ const STATUS_TONE: Record<CoordStatus, "ok" | "info" | "warn" | "danger" | "neut
   review: "warn",
   done: "ok",
 };
+
+function StatusBadge({ card }: { card: TeamSubthreadCard }) {
+  return <Badge tone={STATUS_TONE[card.status]}>{card.isAnswering ? "answering" : card.status}</Badge>;
+}
 
 const progressText = (pct: number | null) => (pct === null ? "" : `${pct}% of its steps`);
 
@@ -60,8 +68,29 @@ export default function DevelopTeams(props: DevPanelProps) {
     };
   }, [bridge, props.projectId]);
 
-  const snapshot = useMemo(() => buildMissionControlSnapshot(props.board, roles, props.projectId), [props.board, roles, props.projectId]);
-  const finished = snapshot.subthreads.filter((s) => s.isFinished);
+  // The ids as one text, so the page is drawn again only when a chat starts or stops answering, not for every word.
+  const answering = useApp((s) =>
+    s.conversations
+      .filter((c) => c.turns.some((t) => t.streaming))
+      .map((c) => c.id)
+      .join(" "),
+  );
+  const notices = useNotices();
+  const snapshot = useMemo(
+    () => buildMissionControlSnapshot(props.board, roles, props.projectId, new Set(answering.split(" "))),
+    [props.board, roles, props.projectId, answering],
+  );
+  const toMerge = snapshot.toMerge;
+
+  /** Opens a merge chat with the files that the finished subthreads proposed, as text the person still has to send. */
+  const startMergeChat = () => {
+    const { conversations } = getState();
+    const parts = toMerge.map((s) => {
+      const convId = props.board.threads.find((t) => t.id === s.threadId)?.conversationId;
+      return { title: s.title, files: proposedFiles(conversations.find((c) => c.id === convId)?.turns ?? []) };
+    });
+    void props.startThread("subagent", MERGE_CHAT_TITLE, snapshot.orchestrator?.threadId ?? null, mergeChatPrompt(parts), { insertOnly: true });
+  };
 
   return (
     <div className="stack" aria-label="Teams Mission Control">
@@ -97,7 +126,7 @@ export default function DevelopTeams(props: DevPanelProps) {
       >
         <div className="stack">
           <p className="small muted">
-            A subthread is a chat of its own in this project. It works when you send it a message, and several can work at the same time in the same folder.
+            A subthread is a chat of its own in this project. It works when you send it a message, and several can work at the same time in the same folder. When its answer ends while you are elsewhere, NEXUS still handles its board changes; what needs your yes waits in the chat.
           </p>
           <Callout tone="info" title="Not built yet:">
             running subthreads on other people's computers, a spending cap for that, a choice of sandbox for tools, and running subthreads in a fixed order. Servers of the MCP gateway run on this computer without a sandbox; Connections › Local connectors shows what confines a local connector.
@@ -111,7 +140,7 @@ export default function DevelopTeams(props: DevPanelProps) {
           subtitle={`Model: ${snapshot.orchestrator.model} · ${snapshot.orchestrator.where}`}
           actions={
             <div className="row">
-              <Badge tone={STATUS_TONE[snapshot.orchestrator.status]}>{snapshot.orchestrator.status}</Badge>
+              <StatusBadge card={snapshot.orchestrator} />
               <Button size="sm" onClick={() => props.openThread(snapshot.orchestrator!.threadId)}>
                 Open orchestrator
               </Button>
@@ -138,7 +167,7 @@ export default function DevelopTeams(props: DevPanelProps) {
               key={sub.threadId}
               title={sub.title}
               subtitle={`${sub.model} · ${sub.where}`}
-              actions={<Badge tone={STATUS_TONE[sub.status]}>{sub.status}</Badge>}
+              actions={<StatusBadge card={sub} />}
             >
               <div className="stack">
                 <div className="row" style={{ justifyContent: "space-between" }}>
@@ -146,6 +175,7 @@ export default function DevelopTeams(props: DevPanelProps) {
                   <span className="small muted">{progressText(sub.progressPct)}</span>
                 </div>
                 {sub.waitingOn ? <p className="small muted">Waiting on: {sub.waitingOn}</p> : null}
+                {waitsForPerson(notices.get(sub.threadId)) ? <Badge tone="warn">Waits for your decision</Badge> : null}
                 <div className="row" style={{ justifyContent: "space-between" }}>
                   {sub.isFinished ? <Badge tone="info">Finished</Badge> : <span />}
                   <Button size="sm" onClick={() => props.openThread(sub.threadId)}>
@@ -158,30 +188,20 @@ export default function DevelopTeams(props: DevPanelProps) {
         </div>
       )}
 
-      {finished.length > 0 ? (
+      {toMerge.length > 0 ? (
         <Card
           title="Merge the finished subthreads"
-          subtitle={`${finished.length} finished: ${finished.map((s) => s.title).join(", ")}`}
+          subtitle={`${toMerge.length} finished: ${toMerge.map((s) => s.title).join(", ")}`}
           actions={
-            <Button
-              size="sm"
-              onClick={() =>
-                void props.startThread(
-                  "subagent",
-                  "Sync & Merge",
-                  snapshot.orchestrator?.threadId ?? null,
-                  mergeChatPrompt(finished),
-                  { insertOnly: true },
-                )
-              }
-            >
+            <Button size="sm" onClick={startMergeChat}>
               Start a merge chat
             </Button>
           }
         >
           <p className="small muted">
-            NEXUS does not collect the changes of subthreads and does not look for files that two of them changed. The new chat gets only their names: add their changes to it, and check the result before you apply it.
+            The new chat opens with the files that their chats proposed and names those that more than one proposed. You read the message and send it. The answer proposes one version of each file, and a file is saved only after you press Keep and confirm its changes. Files that a subthread changed in another way, for example from a terminal, are not in the message.
           </p>
+          {props.workspaces.length === 0 ? <p className="small muted">Attach the project folder first: without one a chat cannot propose files.</p> : null}
         </Card>
       ) : null}
     </div>

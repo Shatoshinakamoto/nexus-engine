@@ -1249,6 +1249,23 @@ mod tests {
         assert_eq!(f("clean", &["-f", "../x"]), None);
     }
 
+    /// The Windows side of tests/nti95_clean_tree.rs: there no folder is ever called clean, so `git checkout .` and its
+    /// relatives always ask with the warning (fail closed).
+    #[cfg(not(unix))]
+    #[test]
+    fn without_unix_stat_fields_no_folder_is_called_clean() {
+        let root = crate::fsutil::test_dir("nti95-other");
+        let git_dir = root.join(".git");
+        std::fs::create_dir(&git_dir).unwrap();
+        std::fs::write(git_dir.join("config"), "[core]\n\tbare = false\n").unwrap();
+        std::fs::write(git_dir.join("index"), write_index(2, &PATHS, 0, &[])).unwrap();
+        assert!(Repo::open(&root).is_none());
+        let argv = ["git", "checkout", "."].map(String::from);
+        let risk = crate::command_risk::command_risk_in(&argv, &root);
+        assert!(risk.reason().is_some(), "{risk:?}");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
     #[test]
     fn config_checks() {
         let plain = b"[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n";

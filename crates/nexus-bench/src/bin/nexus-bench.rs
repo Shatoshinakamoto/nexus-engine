@@ -1374,8 +1374,8 @@ fn int_flag(a: &Args, flag: &str, def: i64, lo: i64, hi: i64) -> i64 {
 }
 
 /// The weight files and NXDB model folders directly in `dir` as pick candidates:
-/// - plain `.gguf` / `.safetensors` files: name = file name, CID = UnixFS content id (`ipfs add --cid-version=1`),
-///   bytes = file size;
+/// - plain weight files (`nexus_bench::host::WEIGHT_EXTENSIONS`, the list the runtime's own pick uses too): name =
+///   file name, CID = UnixFS content id (`ipfs add --cid-version=1`), bytes = file size;
 /// - verified NXDB model folders (`<dir>/<sub >/model.nxdbp`): name = folder name, CID = raw CIDv1 derived from the
 ///   verified `model.root` catalog digest (`nexus_bench::host::nxdb_root_cid`), bytes = `schema.source.bytes`. Nothing
 ///   in the NXDB folder's layers is hashed again (NXDB-75 / NBS-47).
@@ -1390,8 +1390,7 @@ fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
     let mut files: Vec<PathBuf> = entries
         .iter()
         .filter(|p| {
-            let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-            matches!(ext, "gguf" | "safetensors")
+            nexus_bench::host::is_weight_file_name(p)
                 && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
         })
         .cloned()
@@ -2152,6 +2151,43 @@ fn cmd_queue(a: &Args) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `host pick` looks at the same file types as the runtime's own pick.
+    #[test]
+    fn installed_models_takes_every_weight_file_type() {
+        let base = std::env::temp_dir().join(format!("nexus-bench-types-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("folder.nexus")).unwrap();
+        for name in [
+            "a.gguf",
+            "b.safetensors",
+            "c.nexus",
+            "d.nxm",
+            "e.dbrt",
+            "f.GGUF",
+            "notes.txt",
+        ] {
+            std::fs::write(base.join(name), name).unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(base.join("c.nexus"), base.join("link.nexus")).unwrap();
+        let names: Vec<String> = installed_models(&base)
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "a.gguf",
+                "b.safetensors",
+                "c.nexus",
+                "d.nxm",
+                "e.dbrt",
+                "f.GGUF"
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn nxdb75_installed_models_reads_nxdb_folder_catalog_without_hashing_weights() {
