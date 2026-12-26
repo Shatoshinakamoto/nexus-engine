@@ -42,6 +42,7 @@ sequenceDiagram
 |---|---|
 | `POST /v1/nexus/jobs/media-turn` | 202 with a new job, 200 with the earlier one for a repeated request |
 | `GET /v1/nexus/jobs/media-turn?turn=ID` | the jobs of the turn by number, the cap and what the queue cannot do |
+| the same with `&number=N` | one job and its finished file as `result: {media_type, base64}` (PNG, GIF or WAV up to 5 MiB, checked against its digest), for the [recipe gallery](studio-recipes.md) of NEXUS Desktop |
 
 The request has `turn` (the id of the person's message), `key` (the id of this request, for example of the tool call),
 `recipe`, `ask` (as for the [recipes](media-recipes.md)), and optionally `from` (`{"number": 1}` or
@@ -103,7 +104,7 @@ The queue itself tells the first four to the assistant:
 * It cannot start from a picture that was not made here.
 * It cannot make a clip from a picture, speech, or a clip with sound.
 * It cannot change a queued job. Cancel it (`POST /v1/nexus/jobs/<id>/cancel`) and queue a new one.
-* It cannot show or judge a result. It gives the output id; the studio or `GET /v1/nexus/outputs/<id>` shows the file.
+* It cannot show or judge a result. It gives the output id; the studio or `GET /v1/nexus/production/outputs/<id>` gives the file.
 * `from` takes the picture that is stored when the edit runs. If it was deleted meanwhile, the edit fails.
 * The desktop's own chat does not use the queue yet.
 

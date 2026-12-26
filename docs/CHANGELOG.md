@@ -1,4 +1,4 @@
-## 2026-12-26 - Media recipes, a media queue for the assistant, licence checks for media models, and room for a picture before it is refused (LTX-E6, E12 to E15, E26, E34)
+## 2026-12-26 - Media recipes, a media queue for the assistant, a recipe gallery in Studio, licence checks for media models, and room for a picture before it is refused (LTX-D1, E6, E7, E12 to E15, E26, E34)
 
 ### Added
 - **Media recipes** (`NEXUS_MEDIA_STUDIO=1`): eight ways to make a picture, a clip or music as data
@@ -9,6 +9,10 @@
   Jobs are numbered per turn, the same call sent twice returns the first job, a turn has a limit, and a job can wait for
   the picture of another one ([page](features/media-assistant-queue.md), LTX-E14).
 @@E13@@
+- **Recipes in NEXUS Desktop's Studio** (LTX-D1): a gallery with a search, what is ready and what is missing, and the finished
+  picture, clip or sound on the page. `nexus://studio/<recipe>` opens one and starts nothing.
+- **The memory plan in Studio** (LTX-E7): with `NEXUS_MEDIA_PLAN_ROUTE=1` every size shows what it needs, what is free and how
+  long it takes; a size that does not fit is greyed out, a tight one asks first ([page](features/studio-recipes.md)).
 - **Room before a refusal** (LTX-E6): with `NEXUS_MEDIA_PLAN_HOOK=1` a picture that does not fit makes the runtime drop idle
   picture, music and speech engines first and ask the planner again; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` also idle chat
   models. Each step runs once per request ([section 2m](features/media-job-planner.md)).

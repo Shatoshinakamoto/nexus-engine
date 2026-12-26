@@ -1,12 +1,13 @@
 //! File: claude-rust/src-tauri/src/deep_link.rs
-//! Purpose: NTI-96: clicked "Add to NEXUS" links. The `nexus://` scheme is registered with the operating system
+//! Purpose: NTI-96: clicked "Add to NEXUS" links, and links to a Studio recipe (LTX-D1). The `nexus://` scheme is registered with the operating system
 //!          (installer from `plugins.deep-link` in tauri.conf.json; on Windows and Linux also at start when it is
 //!          missing, so portable and development builds work), and each link the OS opens the app with is checked
 //!          and sent to the window as `{type:"link", kind:"addMcp", link}`. The window shows it in the Local
 //!          connectors review card, which only reads it (`localMcp.fromLink`); Save still asks in a native dialog.
+//!          `nexus://studio/<recipe>` is sent as `kind:"studio"`; the window picks that recipe and starts nothing.
 //! Inputs: URLs from the OS (untrusted: any web page or command line can produce one).
 //! Outputs: window events; log lines without the link text.
-//! Security: only `nexus://add_mcp` links pass (`claude_rust_core::mcp_link::os_link_event`: scheme, host, no
+//! Security: only `nexus://add_mcp` and `nexus://studio/<recipe>` pass (`claude_rust_core::mcp_link::os_link_event`: scheme, host, no
 //!           credentials/port/fragment, 16 KiB cap; CWE-20, CWE-400); nothing is saved or run from a link (the
 //!           NTI-37 gate); the link text is never logged (CWE-532); the window's capability grants no deep-link
 //!           permission, so the page cannot register or read schemes itself (NIST CM-7).
