@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "30f167633ebd2b2091c706e248789003c6f6c38664b4444de7634f2414db11a5",
+   "size": 1530
+  },
+  "command.txt": {
+   "sha256": "b8878240643e9689e2b327e8f05105d118046aa5f3ae8dda7b7dffcec51412d1",
+   "size": 499
+  },
+  "environment.md": {
+   "sha256": "55b450293f69a3173b11ea6364ff9e12d8f3b5012e72c13217323565597a65da",
+   "size": 297
+  },
+  "logs/output.log": {
+   "sha256": "2cf6058395fbbe2c7e1671cdcb8e80dabc87f2870c2defd9da30617938a0b236",
+   "size": 13783
+  },
+  "results/summary.txt": {
+   "sha256": "2adcf29d39b69d911944b25cfe40c97ccf88224f477a4a3fa7f4b37f9b83715a",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "522753fb721950e84a6092b7ed8fa638a9352551",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:26:53Z",
+  "dirty": false,
+  "duration_s": 590.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142653Z_fourth-mode-caps_522753f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 91,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
