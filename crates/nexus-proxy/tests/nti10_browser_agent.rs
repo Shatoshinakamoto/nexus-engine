@@ -4145,11 +4145,11 @@ const SITE_MAPS: &[SiteMapRow] = &[
     ("holm-room", true, Some("/clinic/vets/holm")),
     ("bird-vet", true, Some("/clinic/vets/moreau")),
     ("dental-price", true, Some("/clinic/prices")),
-    ("no-food", true, Some("/clinic/advice")),
+    ("no-food", true, Some("/clinic/visits")),
     ("latest-notice", true, Some("/clinic/notices")),
     ("next-visit", true, Some("/clinic/owners")),
     ("visit-request", true, Some("/clinic/request")),
-    ("saturday-close", true, Some("/clinic/hours")),
+    ("saturday-close", true, Some("/clinic/times")),
     ("insurers", true, Some("/clinic/insurance")),
 ];
 
