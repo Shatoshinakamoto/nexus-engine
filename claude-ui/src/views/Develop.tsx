@@ -25,7 +25,7 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { DevBoard, ThreadKind } from "../bridge/develop-types";
 import type { ConnectionInfo, ServiceStatus, WorkspaceInfo } from "../bridge/types";
-import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, KeyValues, Page, Select, Skeleton, Tabs } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, KeyValues, Select, Skeleton, Tabs } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { newThreadKind, type DevSection } from "../lib/develop";
 import { navigate, toast, useApp } from "../lib/store";
@@ -363,8 +363,8 @@ const SHORTCUTS: [string, string][] = [
   ["/", "Slash commands: /context /compact /clear /mode /model /style /think /panels /export /rename /help"],
 ];
 
-/** The IDE / ADE companion tab (`DEV-9` / `HX-20` Way A): connects external IDEs/ADEs (`nexus-p2p-ide`, Kairos, TandemForge) to NEXUS workspaces, gateway/local connections, workflows and runtime. */
-export function IdePlaceholderView() {
+/** The connection panel of the IDE page (`DEV-9` / `HX-20` Way A, shown below "Choose your IDE"): connects an IDE to NEXUS workspaces, gateway/local connections, workflows and runtime. */
+export function IdeCompanion() {
   const bridge = useBridge();
   const services = useApp((s) => s.services);
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
@@ -420,17 +420,9 @@ export function IdePlaceholderView() {
   ];
 
   return (
-    <Page
-      title="IDE / ADE"
-      description="Way A companion bridge linking P2P-AI-IDE, Kairos IDE and TandemForge to NEXUS workspaces, workflows, gateways and local runtime."
-      actions={
-        <Button size="sm" icon="refresh" busy={loading} onClick={() => void loadCompanionState()}>
-          Refresh state
-        </Button>
-      }
-    >
-      <Callout tone="info" title="Companion architecture (DEV-9 / HX-20 Way A)">
-        IDE &amp; ADE stays decoupled from the desktop webview: pick a registered workspace and backend endpoint below, then launch or connect an external IDE against NEXUS proxy, durable workflow ingress and Develop board state.
+    <div className="stack">
+      <Callout tone="info">
+        An IDE stays a program of its own: pick a workspace and an endpoint below, then use the command to connect it to the NEXUS proxy, workflows and the Develop board.
       </Callout>
 
       {loading ? (
@@ -440,7 +432,12 @@ export function IdePlaceholderView() {
           <Card
             title="Companion target picker"
             subtitle="Pick a workspace and inference/gateway endpoint before connecting an IDE session"
-            actions={<Badge tone={proxySvc?.state === "running" || proxySvc?.state === "external" ? "ok" : "warn"}>{proxySvc?.state ?? "stopped"}</Badge>}
+            actions={
+              <>
+                <Badge tone={proxySvc?.state === "running" || proxySvc?.state === "external" ? "ok" : "warn"}>{proxySvc?.state ?? "stopped"}</Badge>
+                <Button size="sm" icon="refresh" label="Refresh workspaces and connections" busy={loading} onClick={() => void loadCompanionState()} />
+              </>
+            }
           >
             <Field label="Workspace folder" htmlFor="ide-workspace-select" hint={`${workspaces.length} attached`}>
               <Select
@@ -487,6 +484,6 @@ export function IdePlaceholderView() {
           </Card>
         </div>
       )}
-    </Page>
+    </div>
   );
 }

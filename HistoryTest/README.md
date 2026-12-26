@@ -171,7 +171,12 @@ runs.
 | 2026-12-26 15:37:31 | claude-ui | `a53affe` | invalid | [INVALID (The output folder of the test script was missing, so no browser check ran. Repeated as 2026-12-26_155509Z_claude-ui_a53affe, which passed.): Browser test after the merge](runs/2026-12-26_153731Z_claude-ui_a53affe/RUN.md) |
 | 2026-12-26 15:34:53 | claude-rust | `a53affe` | pass | [Desktop job after the merge](runs/2026-12-26_153453Z_claude-rust_a53affe/RUN.md) |
 | 2026-12-26 15:26:48 | distil | `51adf66` | pass | [After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs](runs/2026-12-26_152648Z_distil_51adf66/RUN.md) |
+| 2026-12-26 15:21:15 | claude-ui | `28b1a30` | pass | [Window: type check, unit tests, build and the browser test](runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md) |
+| 2026-12-26 15:21:15 | claude-rust | `28b1a30` | pass | [Core library with the chooser, the hand-off folder and the secret check](runs/2026-12-26_152115Z_claude-rust_28b1a30/RUN.md) |
 | 2026-12-26 15:11:23 | runtime | `909f86b` | pass | [Runtime tests that need free disk, run again](runs/2026-12-26_151123Z_runtime_909f86b/RUN.md) |
+| 2026-12-26 15:09:06 | claude-rust | `dd4477c` | pass | [Command line for outside agents, secret list, share packages and category database on Windows](runs/2026-12-26_150906Z_claude-rust_dd4477c-2/RUN.md) |
+| 2026-12-26 15:09:06 | claude-rust | `dd4477c` | partial | [Sharing folder, waiting notes and secret check on Windows: core library](runs/2026-12-26_150906Z_claude-rust_dd4477c/RUN.md) |
+| 2026-12-26 15:01:33 | claude-rust | `2ccec09` | pass | [Choose your IDE on Windows: 24 tests and a real start of a stand-in program](runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md) |
 | 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
 | 2026-12-26 14:53:18 | runtime | `6bc547f` | pass | [nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it](runs/2026-12-26_145318Z_runtime_6bc547f/RUN.md) |
 | 2026-12-26 14:49:23 | runtime | `1f7120b` | pass | [nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space](runs/2026-12-26_144923Z_runtime_1f7120b/RUN.md) |

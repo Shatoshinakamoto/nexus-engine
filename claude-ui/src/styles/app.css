@@ -3838,3 +3838,11 @@ button.unstyled {
   color: inherit;
   cursor: pointer;
 }
+
+/* ---------- Choose your IDE (views/IdeChooser.tsx) ---------- */
+.ide-page p,
+.ide-page h3,
+.ide-page h4 {
+  /* The stack already sets the distance. */
+  margin: 0;
+}

@@ -44,10 +44,10 @@ const ArtexView = lazy(() => import("./views/Artex").then((m) => ({ default: m.A
 const ResearchView = lazy(() => import("./views/Research").then((m) => ({ default: m.ResearchView })));
 const StudioView = lazy(() => import("./views/Studio").then((m) => ({ default: m.StudioView })));
 const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ default: m.ConnectionsView })));
-// Develop tab and the IDE / ADE placeholder (owner 2026-12-05, plan DEV-1..DEV-9); remove these lines and the two
+// Develop tab and the IDE page (owner 2026-12-05, plan DEV-1..DEV-9; "Choose your IDE", plan FQK-3); remove these lines and the two
 // VIEWS entries to drop the feature.
 const DevelopView = lazy(() => import("./views/Develop").then((m) => ({ default: m.DevelopView })));
-const IdeView = lazy(() => import("./views/Develop").then((m) => ({ default: m.IdePlaceholderView })));
+const IdeView = lazy(() => import("./views/IdeChooser").then((m) => ({ default: m.IdeChooserView })));
 const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
 const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
 // The first-run wizard is shown once, so it loads only when needed.

@@ -258,6 +258,13 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       head: (id) => c("quality.head", { id }),
       gitignore: (id) => c("quality.gitignore", { id }),
     },
+    ide: {
+      get: () => c("ide.get", {}),
+      select: (id) => c("ide.select", { id }),
+      setShowOther: (show) => c("ide.setShowOther", { show }),
+      pickPath: (mode) => c("ide.pickPath", { mode }),
+      open: (id) => c("ide.open", { id }),
+    },
     events: {
       on(handler) {
         return transport.subscribe((raw) => {

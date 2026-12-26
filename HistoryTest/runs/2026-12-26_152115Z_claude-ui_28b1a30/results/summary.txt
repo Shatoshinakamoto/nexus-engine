@@ -1,0 +1,11 @@
+id: 2026-12-26_152115Z_claude-ui_28b1a30
+verdict: pass
+verdict_reason: not recorded
+passed: 1085
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 28b1a304b2d8ab5c969e70715aa18c9247bf1da5
+machine: cloud

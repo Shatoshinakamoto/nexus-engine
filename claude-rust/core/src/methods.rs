@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 126] = [
+pub const BRIDGE_METHODS: [&str; 131] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -162,6 +162,12 @@ pub const BRIDGE_METHODS: [&str; 126] = [
     // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
     "gatewayApprovals.list",
     "gatewayApprovals.decide",
+    // "Choose your IDE" (plan FQK-3, FQK-4): the tiles, the choice, the program's place, and Open.
+    "ide.get",
+    "ide.select",
+    "ide.setShowOther",
+    "ide.pickPath",
+    "ide.open",
 ];
 
 /// True when `name` is a bridge method (exact match).

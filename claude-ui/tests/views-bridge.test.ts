@@ -428,6 +428,12 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     // NTI-86: held MCP gateway calls.
     bridge.gatewayApprovals.list(),
     bridge.gatewayApprovals.decide("0123456789abcdef0123456789abcdef", "decline"),
+    // "Choose your IDE" (plan FQK-3).
+    bridge.ide.get(),
+    bridge.ide.select("nexus-p2p-ide"),
+    bridge.ide.setShowOther(false),
+    bridge.ide.pickPath("usual"),
+    bridge.ide.open("nexus-p2p-ide"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 
