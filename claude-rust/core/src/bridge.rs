@@ -104,7 +104,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 11] = [
+const LONG_ACTIONS: [&str; 12] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -122,6 +122,8 @@ const LONG_ACTIONS: [&str; 11] = [
     "runtime.shareRemove",
     // A document sweep runs the model several times, which takes longer than 30 s on most computers.
     "runtime.sweepRun",
+    // UIX-23: up to 64 lines of a page are read one after the other.
+    "runtime.ocrRead",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.
@@ -283,11 +285,11 @@ pub fn sender_allowed(label: &str, url: &str, dev_origin: Option<&str>) -> bool 
     label == "main" && crate::window_rules::is_app_page(url, dev_origin)
 }
 
-/// The payload cap of one call: the method's own cap, or the larger one when the runtime action is a document sweep.
-/// SECURITY: only that one action name gets the larger cap, and its body is measured again before it is sent (CWE-400).
+/// The payload cap of one call: the method's own cap, or the larger one when the runtime action sends a document or a
+/// scan. SECURITY: only those two action names get the larger cap, and its body is measured again before it is sent (CWE-400).
 fn payload_cap(method: &str, payload: &Value) -> usize {
     let action = field(payload, "action").and_then(Value::as_str);
-    if method == "runtime.call" && action == Some("sweepRun") {
+    if method == "runtime.call" && matches!(action, Some("sweepRun" | "ocrRead")) {
         MAX_IPC_PAYLOAD_BYTES
     } else {
         method_payload_bytes(method)
@@ -1050,7 +1052,7 @@ impl Bridge {
                     return Ok(json!({ "ok": false, "error": error, "code": "E_BAD_REQUEST" }));
                 }
             };
-        let body_cap = if table == Table::Runtime && action == "sweepRun" {
+        let body_cap = if table == Table::Runtime && (action == "sweepRun" || action == "ocrRead") {
             MAX_SWEEP_BODY_BYTES
         } else {
             MAX_BODY_BYTES
@@ -3672,7 +3674,7 @@ mod tests {
         assert!(s.bridge.hub.set(Arc::clone(&m)).is_ok());
         let shelf = s.ok("hub.shelf", json!({})).await;
         let list = shelf["studio"].as_array().cloned().unwrap_or_default();
-        assert_eq!(list.len(), 8);
+        assert_eq!(list.len(), 9);
         assert!(list.iter().all(|e| e["installed"] == false));
         assert!(!shelf["studio"].to_string().contains(models.to_str().unwrap()), "no local path in the window");
         let asked = s.asked();

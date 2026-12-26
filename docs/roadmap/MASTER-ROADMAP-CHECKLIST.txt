@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-785 reachable local Markdown documents traced recursively from
+786 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140110.
+      field: only 3 item(s) are marked independently verified, not 140112.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -282,6 +282,7 @@ docs/features/browser-agent.md | checkbox-only | total=0 | source-claimed comple
 docs/features/building-from-existing-models.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/c2pa-content-credentials.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/catdb-context.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/chat-projects-photos-and-memory-limit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/chat-template-fidelity.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/child-safety-broad-screen.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -716,7 +717,7 @@ docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claime
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=47 | needs review=0 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=16 | needs review=0 | independently verified=0 | not independently verified=16
-docs/roadmap/EASY-USE-INTERFACE-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=12 | needs review=18 | independently verified=0 | not independently verified=30
+docs/roadmap/EASY-USE-INTERFACE-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=14 | needs review=16 | independently verified=0 | not independently verified=30
 docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=40 | needs review=7 | independently verified=0 | not independently verified=47
 docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/KALI-PENTEST-BUNDLE-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1213,7 +1214,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=671 | source-claimed complete=527 | needs review=144 | independently verified=0 | not independently verified=671 =====
+===== Feature-plan task rows | total=671 | source-claimed complete=529 | needs review=142 | independently verified=0 | not independently verified=671 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1498,18 +1499,18 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:75 | source-claims-done | independently-verified=no | status=done 2026-12-26: `tests/text-box-gate.test.ts`
 [x] UIX-13 | Jobs screen: everything that runs in the background, with progress, cancel, retry and the result
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:76 | source-claims-done | independently-verified=no | status=done 2026-12-26: Activity › Running, [page](../features/studio-gallery-and-schedules.md)
-[ ] UIX-14 | Pictures: change a picture, instructions in words, what to avoid, adapters (`PAR-G1`, `PAR-G4`)
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:77 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: works for pictures that NEXUS made; a picture from outside still needs a screen for its consent record
+[x] UIX-14 | Pictures: change a picture, instructions in words, what to avoid, adapters (`PAR-G1`, `PAR-G4`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:77 | source-claims-done | independently-verified=no | status=done 2026-12-26: NEXUS pictures and, with a consent record, photos from this computer, [page](../features/chat-projects-photos-and-memory-limit.md). The owner's
 [x] UIX-15 | Gallery: results with the settings that made them, "use these settings again", compare, check a file's origin (`PAR-G6`, `BR-25`)
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:78 | source-claims-done | independently-verified=no | status=done 2026-12-26: Studio › Gallery, [page](../features/studio-gallery-and-schedules.md)
 [ ] UIX-16 | Documents and training data: add, search, see where an answer came from, remove; import and append data sets with their ledger
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:79 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: documents in Model Workshop › Category database; training data in Memory › Training data, [page](../features/forms-models-switches-and-t
 [ ] UIX-17 | Memory use and growth: reservations, policy, schedules, consolidation
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:80 | source-unchecked | independently-verified=no | status=[ ]
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:80 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: a limit for loaded models in Runtime › Overview, [page](../features/chat-projects-photos-and-memory-limit.md); growth limits are in Mode
 [ ] UIX-18 | Scheduled tasks and an agent builder (`PAR-D4`). Scheduling exists in the terminal (`nexus schedule`, `NTI-63`)
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:81 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: Workflows › Scheduled does all of "done when"; the agent builder is open
-[ ] UIX-19 | Workspaces: a named set of documents, model, tools and instructions (`PAR-C5`)
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:82 | source-unchecked | independently-verified=no | status=[ ]
+[x] UIX-19 | Workspaces: a named set of documents, model, tools and instructions (`PAR-C5`)
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:82 | source-claims-done | independently-verified=no | status=done 2026-12-26: projects in Chat, [page](../features/chat-projects-photos-and-memory-limit.md). The chat uses no tools, so a project has no choice of tools
 [ ] UIX-20 | Conversion with your own calibration data and the quality limit shown, with "keep it anyway" recorded (`PAR-L6`, `BR-50`, `UNX-QA-12`)
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:83 | source-unchecked | independently-verified=no | status=[ ] the gate is built, its numbers are provisional
 [ ] UIX-21 | Accounts and roles for a shared computer (`PAR-K5`)
@@ -1517,7 +1518,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UIX-22 | Session tools: branch, go back, undo, who wrote what
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:85 | source-claims-done | independently-verified=no | status=done 2026-12-26 for chats: go back, put it back, who wrote what, [page](../features/forms-models-switches-and-training-data.md); sessions inside the runtime are
 [ ] UIX-23 | Skills (import, export, combine), adapters library, devices to notify, voice detection and text from pictures
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:86 | source-unchecked | independently-verified=no | status=[ ]
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:86 | source-unchecked | independently-verified=no | status=[ ] in part 2026-12-26: text from pictures in Studio and Chat, [page](../features/chat-projects-photos-and-memory-limit.md). Open: skills, adapter library, devi
 [x] UIX-24 | Run a saved workflow as a small form that asks only for its inputs
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:87 | source-claims-done | independently-verified=no | status=done 2026-12-26: Workflows › Saved, [page](../features/forms-models-switches-and-training-data.md)
 [x] UIX-25 | Get the models that Studio needs from inside Studio, with size and licence

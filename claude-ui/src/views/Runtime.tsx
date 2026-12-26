@@ -46,6 +46,7 @@ import { Gpu } from "./RuntimeGpu";
 import { Diagnostics } from "./RuntimeDiagnostics";
 import { DriveHealthCard } from "./RuntimeDriveHealth";
 import { MediaRulesCard } from "./RuntimeMediaRules";
+import { MemoryLimit } from "../components/MemoryLimit";
 import { DirectLoadPanel } from "../components/DirectLoad";
 import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import { useTab } from "../lib/places";
@@ -395,6 +396,8 @@ function Overview() {
             </div>
           ) : null}
         </Card>
+
+        <MemoryLimit total={hw?.total_ram_bytes} />
 
         <Card
           title="Format self-test"

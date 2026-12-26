@@ -27,7 +27,7 @@ test("a picture request holds only what the chosen task can use", () => {
   assert.deepEqual(pictureBody(form({ ...mixed }), all), { prompt: "a", width: 512, height: 512, decode: "full", sampler: "DDIM", adapters: [{ name: "ink", weight: 0.8 }], negative_prompt: "text", guidance: 7 });
   const call = resolveEndpoint(RUNTIME_ENDPOINTS, "imageStart", { ...pictureBody(form({}), all), consent_id: "c", init_image_base64: "x" });
   assert.equal(call.path, "/v1/nexus/tasks/image");
-  assert.deepEqual(Object.keys(call.body as object).sort(), ["decode", "height", "prompt", "width"], "an outside picture never passes");
+  assert.deepEqual(Object.keys(call.body as object).sort(), ["consent_id", "decode", "height", "init_image_base64", "prompt", "width"], "a photo passes together with its consent");
 });
 
 test("the picture form says what is wrong, and what is not installed", () => {

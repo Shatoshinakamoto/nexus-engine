@@ -48,7 +48,7 @@ flowchart LR
 | The task reaches private folders (CWE-22) | No drive, home folder or key folder; the same check as the Develop screen (AC-6) |
 | A run sends data to another address (CWE-918) | Only this computer's own runtime is used, and the window cannot name an address |
 | Deleting finished work by accident or by a page (CWE-862) | The system dialog asks each time; ids follow a strict pattern, and only a registered regular file is deleted (CWE-22, CWE-59) |
-| Changing a photo of a real person | Only pictures that NEXUS made can be changed here; a picture from outside needs the consent record of the runtime (PT-2) |
+| Changing a photo of a real person | A picture from outside needs a consent record, which the runtime checks (PT-2) |
 | Prompts stay behind in a store (CWE-532) | The runtime keeps no prompt. This window remembers at most 200, only in its own storage, and "Forget what I typed" clears them |
 | Odd or huge answers (CWE-20, CWE-400, CWE-79) | Fields checked one by one, lists cut at 200, pictures shown only from strict base64 with a PNG or GIF signature |
 | Many runs at once (CWE-770) | One background run, at most 64 schedules, at least 5 minutes apart, at most 60 steps |
@@ -72,7 +72,7 @@ None added, so there was nothing new to check for CVEs. Pictures use the install
 
 ## 6. Limitations and known risks
 
-- A picture from outside NEXUS cannot be changed in the app yet. The consent step has no screen (`UIX-14`).
+- A photo from outside NEXUS needs a consent record, [see the next page](chat-projects-photos-and-memory-limit.md).
 - Studio downloads its models itself since [the next batch](forms-models-switches-and-training-data.md).
 - Results larger than 5 MiB are listed but not opened.
 - "Use these settings again" works for results made in this window since 2026-12-26, because the runtime keeps no prompt.

@@ -179,6 +179,19 @@ async function run(theme) {
   check(`[${theme}] Chat › Who wrote what lists you`, await page.getByRole("dialog").getByText("You", { exact: true }).first().isVisible());
   await page.keyboard.press("Escape");
 
+  // UIX-19: make a project and see that new chats belong to it.
+  await page.getByRole("button", { name: "New project" }).click();
+  const project = page.getByRole("dialog");
+  await project.locator("#proj-name").fill("Holiday plans");
+  await project.locator("#proj-starter").selectOption({ index: 1 });
+  await project.locator('input[type="file"]').setInputFiles({ name: "wishes.txt", mimeType: "text/plain", buffer: Buffer.from("Near the sea.") });
+  check(`[${theme}] Chat project takes a file`, await shows(project.getByText("wishes.txt")));
+  await axe(page, `[${theme}] Chat › Project`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-chat-project.png`) });
+  await project.getByRole("button", { name: "Save project" }).click();
+  check(`[${theme}] Chat project is saved and chosen`, await shows(page.locator("select").filter({ hasText: "Holiday plans" }).first()));
+  await page.locator("select").filter({ hasText: "Holiday plans" }).first().selectOption({ index: 0 });
+
   // Narrator needs to hear which Mode and Tier are chosen (F10): each is a group of toggle buttons with aria-pressed.
   for (const group of ["Chat mode", "Quality tier"]) {
     const g = page.getByRole("group", { name: group });
@@ -347,6 +360,29 @@ async function run(theme) {
   await axe(page, `[${theme}] Studio › Image`);
   if (shots) await page.screenshot({ path: join(out, `${theme}-studio-image.png`) });
 
+  // UIX-14: a photo from this computer is changed only with a consent record. UIX-23: text from a picture.
+  const photo = { name: "me.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") };
+  await page.getByRole("button", { name: "A photo from this computer" }).click();
+  await page.getByLabel("Photo file").setInputFiles(photo);
+  check(`[${theme}] Studio shows the photo`, await shows(page.getByAltText("The photo to start from")));
+  check(`[${theme}] Studio waits for a consent`, await page.getByRole("button", { name: "Change picture", exact: true }).isDisabled());
+  await page.getByRole("button", { name: "Record a consent…" }).click();
+  const consent = page.getByRole("dialog", { name: "Record a consent" });
+  await consent.locator("#consent-who").fill("Me");
+  await consent.locator("#consent-what").fill("Change this picture for private use");
+  check(`[${theme}] an unwritten consent is not recorded`, await consent.getByRole("button", { name: "Record", exact: true }).isDisabled());
+  await consent.getByRole("checkbox").check();
+  await axe(page, `[${theme}] Studio › Consent`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-studio-consent.png`) });
+  await consent.getByRole("button", { name: "Record", exact: true }).click();
+  check(`[${theme}] Studio offers to take the consent back`, await shows(page.getByRole("button", { name: "Take it back…" })));
+  check(`[${theme}] Studio changes a photo with a consent`, await page.getByRole("button", { name: "Change picture", exact: true }).isEnabled());
+  if (shots) await page.screenshot({ path: join(out, `${theme}-studio-photo.png`) });
+  await page.getByRole("button", { name: "Take it back…" }).click();
+  check(`[${theme}] a consent that was taken back no longer counts`, await shows(page.locator("#studio-consent").filter({ hasText: "None recorded yet" })));
+  await page.getByLabel("Picture with text").setInputFiles(photo);
+  check(`[${theme}] the preview makes up no text`, await shows(page.getByText("No text was read.")));
+
   // UIX-25: the models Studio needs, a licence that must be accepted first, and a download in sight.
   await page.locator("summary", { hasText: "Music" }).first().scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Get Music" }).click();
@@ -359,6 +395,12 @@ async function run(theme) {
   check(`[${theme}] Studio shows the download`, await shows(page.getByRole("button", { name: "Pause Music" })));
   await axe(page, `[${theme}] Studio › Models`);
   if (shots) await page.screenshot({ path: join(out, `${theme}-studio-models.png`) });
+
+  // UIX-17: a memory limit for models.
+  await openView(page, "Runtime");
+  await page.locator("#rt-memory-limit").fill("8");
+  await page.getByRole("button", { name: "Set limit" }).click();
+  check(`[${theme}] the memory limit is set`, await shows(page.getByRole("button", { name: "Remove limit" }).and(page.locator(":enabled"))));
 
   // UIX-24: a template runs as a small form, without the builder.
   await openView(page, "Workflows");

@@ -19,7 +19,7 @@
  */
 
 import type { Bridge } from "../bridge/types";
-import { activeStream, deleteConversation, persist, sendMessage } from "./chat";
+import { activeStream, deleteConversation, persist, sendMessage, type SendOptions } from "./chat";
 import { getState, newId, setState, type ChatTurn, type Conversation } from "./store";
 
 /** Local model names a split view or blind compare accepts (the shell's model-name rule). */
@@ -64,6 +64,8 @@ export function branchConversation(bridge: Bridge, convId: string, turnId: strin
     id,
     // Titles are capped like renameConversation does.
     title: `Branch of ${base.title}`.slice(0, 120),
+    // UIX-19: a branch stays in the project of its chat.
+    ...(base.projectId ? { projectId: base.projectId } : {}),
     model: base.model,
     createdAt: now,
     updatedAt: now,
@@ -187,7 +189,7 @@ export async function editAndContinue(
   convId: string,
   turnId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
+  options: SendOptions = {},
 ): Promise<{ ok: true; earlier: EarlierChat | null } | { ok: false; error: string; earlier?: EarlierChat | null }> {
   const content = text.slice(0, MAX_EDIT_CHARS);
   if (!content.trim()) return { ok: false, error: "The message is empty." };
@@ -419,7 +421,7 @@ export async function sendSplit(
   leftId: string,
   rightId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
+  options: SendOptions = {},
 ): Promise<{ left: string | null; right: string | null }> {
   const [left, right] = await Promise.all([sendMessage(bridge, leftId, text, options), sendMessage(bridge, rightId, text, options)]);
   return { left, right };
@@ -496,7 +498,7 @@ export async function startBlindRound(
   bridge: Bridge,
   prompt: string,
   models: [string, string],
-  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
+  options: SendOptions = {},
   rand?: (buf: Uint32Array<ArrayBuffer>) => unknown,
 ): Promise<{ ok: true; round: BlindRound } | { ok: false; error: string }> {
   const text = prompt.trim();

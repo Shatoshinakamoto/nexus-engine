@@ -16,7 +16,7 @@ Controls: NIST SP 800-53 SI-7, CWE-494 (changed files), CWE-22 (paths), CWE-829 
 {
   "schema": 1,
   "entries": [{
-    "id": "name", "folder": "folder below the models folder", "group": "pictures | music | speech",
+    "id": "name", "folder": "folder below the models folder", "group": "pictures | music | speech | text",
     "title": "short name", "why": "one line", "license": "spdx or model licence id", "terms": "what it asks, or null",
     "parts": [{ "source": "huggingface | github", "repo": "owner/name", "revision": "<commit>",
       "files": [{ "path": "model.safetensors", "size": 123, "sha256": "<64 hex>" }] }]
@@ -38,6 +38,7 @@ An entry with `terms` needs a tick in the app before the download.
 | `musicgen-small` | `facebook/musicgen-small` at `4c8334b02c6e` | `musicgen-small` | cc-by-nc-4.0 | 2.37 GB, 6 files | Makes short pieces of music from a description. |
 | `vits-ljs` | `kakao-enterprise/vits-ljs` at `3bcb8321394f`<br>`cmusphinx/cmudict` at `74790861f652` (GitHub) | `vits-ljs` | mit | 0.15 GB, 7 files | One English voice that speaks almost at once. |
 | `parler-tts-tiny` | `parler-tts/parler-tts-tiny-v1` at `fe1bd939bb05` | `parler-tts-tiny` | apache-2.0 | 1.27 GB, 7 files | You describe the voice in words. Slower than the fast voice. |
+| `trocr-base-printed` | `microsoft/trocr-base-printed` at `93450be3f1ed` | `trocr-base-printed` | mit | 1.33 GB, 7 files | Reads printed text in a photo or a scan, line by line. Added for row `UIX-23`. |
 
 The two GitHub files are the CMU pronouncing dictionary and its licence, which the fast voice needs.
 

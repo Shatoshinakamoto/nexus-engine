@@ -59,7 +59,7 @@ pub fn method_payload_bytes(method: &str) -> usize {
     }
 }
 
-/// Request body of the one runtime action that sends a whole document (`sweepRun`). Every other proxy.call and
+/// Request body of the runtime actions that send a whole document or scan (`sweepRun`, `ocrRead`). Every other proxy.call and
 /// runtime.call action keeps [`MAX_BODY_BYTES`].
 /// SECURITY: one fixed bound, together with its envelope no larger than any bridge call may be (CWE-400, CWE-770).
 pub const MAX_SWEEP_BODY_BYTES: usize = MAX_IPC_PAYLOAD_BYTES - KIB;

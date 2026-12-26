@@ -673,6 +673,12 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "trainingRowsRemove",
   "trainingFileCheck",
   "galleryRemove",
+  "mediaConsents",
+  "mediaConsentAdd",
+  "mediaConsentRevoke",
+  "ocrRead",
+  "memoryState",
+  "memoryLimitSet",
   "jobsList",
   "jobCancel",
   "jobResume",
@@ -737,6 +743,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   { license: "MIT OR Apache-2.0", domain: "a&limit=9", page: 3, limit: 9999 }, { page: 0 }, { license: "é*~'()!" },
   { lineage_or_peer: "ab12:Z+/=", extra: 1 }, { lineage_or_peer: "" }, { lineage_or_peer: "ab\n" }, { lineage_or_peer: ["ab"] },
   { format: "csv", member: "data/a.csv", skip_pii: true, datasets_library_version: "0.1" },
+  // UIX-14, UIX-17, UIX-23 bodies: a written consent with keys that must be dropped or fixed, an unwritten one, memory
+  // limits at both ends and refused ones (zero, too large, a fraction, text), and a picture to read.
+  { id: "consent-00000000000000000000000000000001", subject: "Me", purpose: "p", granted_date: "2026-12-26", written: true, scope: "voice-cloning", revoked: true },
+  { subject: "Me", written: "true" }, { gib: 1 }, { gib: 4096 }, { gib: 0 }, { gib: 4097 }, { gib: 1.5 }, { gib: "8" },
+  { image: "AAAA", model: "trocr-base-printed", extra: 1 },
   // catdb bodies: allowed operations, refused ones (unknown, prototype name, non-string, wrong case), and extra keys
   // (a path) that must be dropped.
   { op: "teach", db: "notes", category: "science/space", text: "orbit", source: "x", path: "/etc/passwd" },

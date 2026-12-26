@@ -1269,6 +1269,28 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             vec!["The rows leave the training data on this computer for good. A model that was already trained on them does not change.".into()],
             "Remove",
         ),
+        // UIX-14: who agreed to what is shown in full, because the record speaks for another person (CWE-451).
+        "mediaConsentAdd" => req(
+            act,
+            body,
+            quote_value(b.get("subject"), 80),
+            "Record this consent?".into(),
+            vec![
+                format!("Person: {}", quote_value(b.get("subject"), FULL)),
+                format!("Agreed to: {}", quote_value(b.get("purpose"), FULL)),
+                format!("Date: {}", quote_value(b.get("granted_date"), 40)),
+                "Only record a consent that the person gave you in writing. It lets NEXUS change a picture that shows them.".into(),
+            ],
+            "Record",
+        ),
+        "mediaConsentRevoke" => req(
+            act,
+            body,
+            quote_value(b.get("id"), 80),
+            "Take this consent back?".into(),
+            vec!["Everything made with it on this computer is locked away and can no longer be opened in the gallery. Copies you saved elsewhere stay.".into()],
+            "Take back",
+        ),
         "galleryRemove" => req(
             act,
             body,

@@ -1,3 +1,18 @@
+## 2026-12-26 - NEXUS Desktop: chat projects, your own photos, text from pictures, memory for models
+
+### Added
+- Chat projects: instructions, reference texts, model, document store and temperature for all chats of a project ([page](features/chat-projects-photos-and-memory-limit.md), `UIX-19`).
+- Studio changes a photo from this computer after you recorded a consent, which can be taken back (`UIX-14`).
+- Studio reads the printed text of a photo or scan, and Chat › Answer from a document takes such a picture (`UIX-23`, in part). Studio's list has the model for it.
+- Runtime › Overview: a memory limit for all loaded models together (`UIX-17`, in part).
+
+### Changed
+- The 9router gateway and the picks for benchmarks are options in Settings › Services, no longer extra features.
+
+### Fixed
+- Asking for an answer again left out the instructions and settings of the chat.
+- Search and Home open the tabs of the OmniRoute screen under their present names.
+
 ## 2026-12-26 - NEXUS Desktop: workflows as forms, Studio's own models, going back in a chat, switches, training data
 
 ### Added

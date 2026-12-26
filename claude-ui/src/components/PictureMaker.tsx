@@ -7,8 +7,8 @@
  *         picture handed over by the gallery (`preset`).
  * Outputs: `imageStart` runtime tasks; the finished picture; its settings remembered in this window (lib/gallery.ts).
  * Security:
- *  - Only pictures made by NEXUS on this computer can be changed here. One from outside can show a real person, so it
- *    needs a consent record and stays with the runtime's own route (UNX-SR-22; CWE-862).
+ *  - A photo from outside can show a real person, so it is sent only with a consent record, which the runtime checks
+ *    (components/OutsidePhoto.tsx; UNX-SR-22; CWE-862). The photo is never remembered with the settings.
  *  - The runtime checks every value, the words and the finished pixels again, and labels and signs the result.
  *  - Pictures are drawn from checked base64 only; all text is React text (CWE-79).
  * Dependencies: React, the shared component kit, TaskStatus, lib/gallery.ts, lib/desktopTasks.ts.
@@ -17,10 +17,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { imagePart, type ImageDecode } from "../lib/desktopTasks";
-import { NEW_PICTURE, needsDetailed, pictureBody, pictureProblem, readGallery, readItem, readOptions, rememberMade, type Output, type PictureForm, type PictureOptions, type PictureTask } from "../lib/gallery";
+import { NEW_PICTURE, needsDetailed, pictureBody, pictureProblem, readGallery, readItem, readOptions, rememberMade, type Output, type Outside, type PictureForm, type PictureOptions, type PictureTask } from "../lib/gallery";
+import type { Photo } from "../lib/photos";
 import { SEEDS, numberChoices } from "../lib/pickers";
 import { useApp } from "../lib/store";
 import { NeedsService } from "./NeedsService";
+import { OutsidePhoto } from "./OutsidePhoto";
 import { ComboInput, NumberInput } from "./pickers";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Callout, Card, Field, KeyValues, Segmented, Select, TextArea, fmtBytes, fmtRelative } from "./ui";
@@ -72,7 +74,11 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
   const [options, setOptions] = useState<PictureOptions | null>(null);
   const [mine, setMine] = useState<Output[]>([]);
   // What the running or finished task was started with, so the result is described and remembered correctly.
-  const [sent, setSent] = useState<PictureForm | null>(null);
+  const [sent, setSent] = useState<{ form: PictureForm; outside: Outside | null } | null>(null);
+  // UIX-14: where the picture to change comes from.
+  const [place, setPlace] = useState<"mine" | "computer">("mine");
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [consentId, setConsentId] = useState("");
   const set = <K extends keyof PictureForm>(k: K, v: PictureForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const load = useCallback(async () => {
@@ -84,32 +90,35 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
     if (up) void load();
   }, [up, load, models]);
   useEffect(() => {
-    if (preset) setForm(preset.form);
+    if (!preset) return;
+    setForm(preset.form);
+    setPlace("mine");
   }, [preset]);
 
   const running = task.view?.state === "running";
   const picture = imagePart(task.chunks);
   const out = picture?.output ?? {};
   const madeId = typeof out.id === "string" ? out.id : null;
-  const problem = pictureProblem(form, options);
+  const outside: Outside | null = form.task !== "create" && place === "computer" ? { base64: photo?.base64 ?? "", consentId } : null;
+  const problem = pictureProblem(form, options, outside);
   const detailed = needsDetailed(form, options?.turboSteps ?? 8);
-  const from = usePicture(form.task === "create" ? "" : form.from);
+  const from = usePicture(form.task === "create" || outside ? "" : form.from);
 
   // The finished picture joins the gallery; its settings are kept so they can be used again.
   useEffect(() => {
     if (!madeId || !sent || !picture) return;
-    rememberMade(madeId, { prompt: sent.prompt, picture: { ...sent, seed: picture.seed === null ? sent.seed : String(picture.seed), decode: picture.decode } });
+    rememberMade(madeId, { prompt: sent.form.prompt, picture: { ...sent.form, from: sent.outside ? "" : sent.form.from, seed: picture.seed === null ? sent.form.seed : String(picture.seed), decode: picture.decode } });
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [madeId]);
 
-  const start = (f: PictureForm, seed?: number) => {
-    setSent(f);
-    void task.start("imageStart", pictureBody(f, options, seed), "Image");
+  const start = (f: PictureForm, from: Outside | null, seed?: number) => {
+    setSent({ form: f, outside: from });
+    void task.start("imageStart", pictureBody(f, options, seed, from), "Image");
   };
   const redoFull = () => {
     if (!picture || picture.seed === null || !sent) return;
-    start({ ...sent, decode: "full" }, picture.seed);
+    start({ ...sent.form, decode: "full" }, sent.outside, picture.seed);
   };
 
   return (
@@ -123,6 +132,18 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
           </Callout>
         ) : null}
         {form.task !== "create" ? (
+          <Segmented
+            label="Where it is"
+            value={place}
+            onChange={setPlace}
+            options={[
+              { value: "mine", label: "Made with NEXUS" },
+              { value: "computer", label: "A photo from this computer" },
+            ]}
+          />
+        ) : null}
+        {outside ? <OutsidePhoto photo={photo} consent={consentId} up={up} onPhoto={setPhoto} onConsent={setConsentId} /> : null}
+        {form.task !== "create" && !outside ? (
           <>
             <Field label="Picture to start from" htmlFor="studio-image-from" hint="Pictures NEXUS made on this computer">
               <Select
@@ -196,7 +217,7 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
         </details>
         {problem ? <span className="small muted">{problem}</span> : null}
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Button variant="primary" icon="play" busy={task.busy} disabled={!up || !!problem || running} onClick={() => start(form)}>
+          <Button variant="primary" icon="play" busy={task.busy} disabled={!up || !!problem || running} onClick={() => start(form, outside)}>
             {form.task === "create" ? "Make picture" : "Change picture"}
           </Button>
           <Button icon="refresh" disabled={running || !picture || picture.decode !== "preview" || picture.seed === null} onClick={redoFull}>
@@ -209,7 +230,7 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
           {picture ? <Badge tone={picture.decode === "preview" ? "warn" : "ok"}>{picture.decode === "preview" ? "Preview" : "Full quality"}</Badge> : null}
         </div>
         <TaskStatus task={task} label="Image" showResult={false} />
-        {picture ? <img src={picture.src} alt={`Generated picture: ${sent?.prompt ?? ""}`} width={sent?.side ?? 512} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} /> : null}
+        {picture ? <img src={picture.src} alt={`Generated picture: ${sent?.form.prompt ?? ""}`} width={sent?.form.side ?? 512} style={{ maxWidth: "100%", height: "auto", borderRadius: 8 }} /> : null}
         {picture ? (
           <>
             <KeyValues
@@ -221,7 +242,10 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
             />
             {madeId ? (
               <div className="row">
-                <Button size="sm" icon="edit" disabled={running} onClick={() => setForm((f) => ({ ...f, task: "change", from: madeId, steps: "", seed: "" }))}>
+                <Button size="sm" icon="edit" disabled={running} onClick={() => {
+                  setPlace("mine");
+                  setForm((f) => ({ ...f, task: "change", from: madeId, steps: "", seed: "" }));
+                }}>
                   Change this picture
                 </Button>
               </div>

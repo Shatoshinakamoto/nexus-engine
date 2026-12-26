@@ -8,6 +8,7 @@
  * Outputs: `musicStart` / `speechStart` / `imageStart` runtime tasks; audio through the speakers; the picture; the
  *          runtime's stored output record.
  * OGEC-14, UIX-14, UIX-15: the Image card is components/PictureMaker.tsx and the Gallery tab components/Gallery.tsx.
+ * UIX-23: components/PictureText.tsx reads the printed text of a photo or scan.
  * UIX-25: components/StudioModels.tsx gets the models this page needs.
  * Security:
  *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
@@ -25,6 +26,7 @@ import { Badge, Button, Card, Field, KeyValues, Page, Segmented, Tabs, TextArea 
 import { Gallery } from "../components/Gallery";
 import { NeedsService } from "../components/NeedsService";
 import { PictureMaker } from "../components/PictureMaker";
+import { PictureText } from "../components/PictureText";
 import { StudioModels } from "../components/StudioModels";
 import { ComboInput, NumberInput } from "../components/pickers";
 import { SEEDS, VOICES, numberChoices } from "../lib/pickers";
@@ -337,7 +339,7 @@ export function StudioView() {
   const arrived = useCallback(() => setModels((n) => n + 1), []);
   const [preset, setPreset] = useState<{ key: number; form: PictureForm } | null>(null);
   return (
-    <Page title="Studio" description="Make music, speech and pictures on this computer with the native NEXUS runtime. Everything is labelled AI-generated and the runtime keeps a signed copy.">
+    <Page title="Studio" description="Make music, speech and pictures on this computer with the native NEXUS runtime, or read the text in a picture. Everything you make is labelled AI-generated and the runtime keeps a signed copy.">
       <Tabs
         label="Studio sections"
         value={tab}
@@ -362,6 +364,7 @@ export function StudioView() {
           <PictureMaker models={models} preset={preset} />
           <Generator kind="music" />
           <Generator kind="speech" />
+          <PictureText />
         </div>
       </div>
     </Page>

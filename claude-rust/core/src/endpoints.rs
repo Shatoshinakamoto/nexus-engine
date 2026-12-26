@@ -947,13 +947,13 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "imageStart" => EndpointCall::post(
             "/v1/nexus/tasks/image",
             // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
-            // SECURITY: a picture from outside (`init_image_base64`, `consent_id`) is not on the list: it needs its
-            // own consent (CWE-862).
+            // SECURITY: a picture from outside (`init_image_base64`) can show a real person. The runtime refuses it
+            // without a valid consent record of the face-identity kind (`consent_id`, CWE-862, UNX-SR-22).
             Value::Object(pick_keys(
                 &o,
                 &[
-                    "prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "strength",
-                    "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters",
+                    "prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "init_image_base64",
+                    "consent_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters",
                 ],
             )),
         ),
@@ -984,6 +984,26 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/datasets/import",
             Value::Object(pick_keys(&o, &["format", "member"])),
         ),
+        // UIX-14: consent records; the same rules as in endpoints.ts. SECURITY: adding and revoking are sensitive actions;
+        // only an unrevoked record of the picture kind can be added from the window (CWE-915); the runtime refuses an unwritten one.
+        "mediaConsents" => EndpointCall::get("/v1/nexus/media/consent"),
+        "mediaConsentAdd" => {
+            let mut body = pick_keys(&o, &["id", "subject", "purpose", "granted_date"]);
+            body.insert("scope".into(), json!("face-identity"));
+            body.insert("written".into(), json!(o.get("written") == Some(&Value::Bool(true))));
+            EndpointCall::post("/v1/nexus/media/consent", Value::Object(body))
+        }
+        "mediaConsentRevoke" => EndpointCall::post("/v1/nexus/media/consent/revoke", Value::Object(pick_keys(&o, &["id", "date"]))),
+        // UIX-23: the printed text of one picture.
+        "ocrRead" => EndpointCall::post("/v1/nexus/ocr", Value::Object(pick_keys(&o, &["image", "model"]))),
+        // UIX-17: memory for loaded models. SECURITY: main memory only, 1 to 4096 GiB (CWE-20, CWE-400).
+        "memoryState" => EndpointCall::get("/v1/nexus/memory/state"),
+        "memoryLimitSet" => match o.get("gib").and_then(Value::as_f64) {
+            Some(g) if g.fract() == 0.0 && (1.0..=4096.0).contains(&g) => {
+                EndpointCall::post("/v1/nexus/memory/policy", json!({ "device": "cpu", "ceiling_bytes": (g as i64) << 30 }))
+            }
+            _ => return Err("Invalid memory limit".to_string()),
+        },
         "galleryItem" | "galleryVerify" | "galleryRemove" => {
             let id = units_lossy(&param(o.get("id"), ""));
             // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

@@ -246,7 +246,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 206] = [
+pub const RUNTIME_ACTIONS: [&str; 212] = [
     "health",
     "models",
     "safeguardsGet",
@@ -442,6 +442,13 @@ pub const RUNTIME_ACTIONS: [&str; 206] = [
     "trainingRowsRemove",
     "trainingFileCheck",
     "galleryRemove",
+    // UIX-14, UIX-23, UIX-17: consent records, text from a picture, memory for models.
+    "mediaConsents",
+    "mediaConsentAdd",
+    "mediaConsentRevoke",
+    "ocrRead",
+    "memoryState",
+    "memoryLimitSet",
     "jobsList",
     "jobCancel",
     "jobResume",
@@ -509,7 +516,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 77] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 79] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -613,10 +620,19 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 77] = [
     "galleryRemove",
     // UIX-16: removed training rows cannot be brought back.
     "trainingRowsRemove",
+    // UIX-14: a consent record opens work with a picture of a person; revoking one locks away what was made with it.
+    "mediaConsentAdd",
+    "mediaConsentRevoke",
 ];
 
 /// Named slots of the encrypted vault.
-pub const VAULT_NAMES: [&str; 4] = ["conversations", "ledger", "workflows", "prompts"];
+pub const VAULT_NAMES: [&str; 5] = [
+    "conversations",
+    "ledger",
+    "workflows",
+    "prompts",
+    "projects",
+];
 
 /// Largest value one vault slot holds (bytes of JSON text).
 pub const MAX_VAULT_BYTES: usize = 8 * 1024 * 1024;

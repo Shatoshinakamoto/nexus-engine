@@ -10,11 +10,11 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 
 | Reached | Routes |
 |---|---|
-| On a screen | 226 |
+| On a screen | 232 |
 | A screen uses another route for the same thing | 66 |
-| For other programs | 106 |
+| For other programs | 110 |
 | For developers | 112 |
-| Open: a screen is planned | 125 |
+| Open: a screen is planned | 115 |
 
 | Route | Service | Screen, or why there is none |
 |---|---|---|
@@ -61,7 +61,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/workflows/:job_id/events` | proxy | called by the workers of a distributed run; the person starts and follows the run on Workflows |
 | `POST /api/chat` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/embed` | proxy | ModelWorkshop, Models |
-| `POST /api/generate` | proxy | Chat, Develop, Home, Setup |
+| `POST /api/generate` | proxy | many pages |
 | `POST /api/nexus/authors/:author/inject` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/nexus/sessions/:id/authors` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/nexus/sessions/:id/branch` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
@@ -137,9 +137,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/assistants/:id` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /v1/models` | runtime | Api, Chat, Help, Home, Models, Router, RuntimeRetrieval, Settings, Setup, Swarm |
 | `GET /v1/nexus/adapters` | runtime | ModelWorkshop |
-| `GET /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `GET /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `GET /v1/nexus/adapters/generations` | runtime | ModelWorkshop, Swarm |
-| `GET /v1/nexus/adapters/library` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `GET /v1/nexus/adapters/library` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `GET /v1/nexus/api/surface` | runtime | Api |
 | `GET /v1/nexus/atlas/map` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/audio/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
@@ -172,23 +172,23 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/embodb/status` | runtime | Tools |
 | `GET /v1/nexus/embodb/tools` | runtime | Tools |
 | `GET /v1/nexus/epistemic/calibration` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `GET /v1/nexus/fit` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `GET /v1/nexus/gallery` | runtime | Activity, Studio |
-| `GET /v1/nexus/gallery/:id` | runtime | Activity, Studio |
+| `GET /v1/nexus/fit` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/gallery` | runtime | Activity, Chat, Studio |
+| `GET /v1/nexus/gallery/:id` | runtime | Activity, Chat, Studio |
 | `GET /v1/nexus/generators` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/governor/config` | runtime | FourthMode, Runtime |
 | `GET /v1/nexus/gpu/adapters` | runtime | RuntimeGpu |
 | `GET /v1/nexus/gpu/inventory` | runtime | RuntimeGpu |
 | `GET /v1/nexus/gpu/placement` | runtime | RuntimeGpu |
-| `GET /v1/nexus/growth/certificate` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `GET /v1/nexus/growth/certificate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `GET /v1/nexus/growth/limits` | runtime | ModelWorkshop |
-| `GET /v1/nexus/growth/schedules` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `GET /v1/nexus/growth/stacktrace/:response_id` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `GET /v1/nexus/growth/schedules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/growth/stacktrace/:response_id` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `GET /v1/nexus/handoff/plan` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/hands/presence` | runtime | Tools |
 | `GET /v1/nexus/helpers` | runtime | the app itself uses it when it starts, stops or asks |
 | `GET /v1/nexus/image/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
-| `GET /v1/nexus/image/options` | runtime | Activity, Studio |
+| `GET /v1/nexus/image/options` | runtime | Activity, Chat, Studio |
 | `GET /v1/nexus/isolation` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/jobs` | runtime | Activity |
 | `GET /v1/nexus/jobs/:job_id` | runtime | ModelWorkshop |
@@ -203,20 +203,20 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/layer/spans` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/stats` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/ws` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `GET /v1/nexus/media/consent` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `GET /v1/nexus/media/fetch` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `GET /v1/nexus/media/generation-record` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
+| `GET /v1/nexus/media/consent` | runtime | Activity, Chat, Runtime, Studio |
+| `GET /v1/nexus/media/fetch` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `GET /v1/nexus/media/generation-record` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `GET /v1/nexus/media/safeguards` | runtime | RuntimeMediaRules |
-| `GET /v1/nexus/memory/state` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `GET /v1/nexus/memory/state` | runtime | Runtime |
 | `GET /v1/nexus/mesh/audit` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/mesh/config` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/mesh/peers` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/models/manifest` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/network/training` | runtime | ModelWorkshop, Swarm |
 | `GET /v1/nexus/neuro` | runtime | RuntimeNeuro |
-| `GET /v1/nexus/notify/poll` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `GET /v1/nexus/notify/poll` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `GET /v1/nexus/nxdb/config` | runtime | ModelWorkshop |
-| `GET /v1/nexus/nxdb/list` | runtime | Chat, Develop, Home, ModelWorkshop, Setup |
+| `GET /v1/nexus/nxdb/list` | runtime | Chat, ModelWorkshop |
 | `GET /v1/nexus/offline` | runtime | Models, Settings |
 | `GET /v1/nexus/open-knowledge/sources` | runtime | ModelWorkshop |
 | `GET /v1/nexus/p2p/control` | runtime | P2pWorkspace, Swarm |
@@ -235,11 +235,11 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/physics/bandwidth-fit` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/production/eval-report/:output_digest` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/production/modification-record` | runtime | a check of a proof, a record or a release, for tests and audits |
-| `GET /v1/nexus/production/outputs` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `GET /v1/nexus/production/outputs/:id` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `GET /v1/nexus/production/outputs/:id/c2pa` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
+| `GET /v1/nexus/production/outputs` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `GET /v1/nexus/production/outputs/:id` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `GET /v1/nexus/production/outputs/:id/c2pa` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `GET /v1/nexus/production/records` | runtime | ModelWorkshop, Models |
-| `GET /v1/nexus/production/safety-status` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
+| `GET /v1/nexus/production/safety-status` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `GET /v1/nexus/production/signing-key` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/public/catdb/:db/extent/:id` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/public/catdb/:db/manifest` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
@@ -250,10 +250,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/router/state` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/runtime/config` | runtime | Runtime |
 | `GET /v1/nexus/safeguards` | runtime | Runtime |
-| `GET /v1/nexus/self-train/certificate` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `GET /v1/nexus/self-train/limits` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `GET /v1/nexus/self-train/schedules` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `GET /v1/nexus/self-train/stacktrace/:response_id` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `GET /v1/nexus/self-train/certificate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/self-train/limits` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/self-train/schedules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/self-train/stacktrace/:response_id` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `GET /v1/nexus/sessions/:id/authors` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `GET /v1/nexus/slices/telemetry` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/speech/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
@@ -280,7 +280,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/sweeps/:id/heatmap` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `GET /v1/nexus/sweeps/certificates` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `GET /v1/nexus/tasks` | runtime | Activity |
-| `GET /v1/nexus/tasks/:task_id` | runtime | Activity, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio |
+| `GET /v1/nexus/tasks/:task_id` | runtime | Activity, Chat, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio |
 | `GET /v1/nexus/taxonomy` | runtime | Models |
 | `GET /v1/nexus/telemetry/firing` | runtime | RuntimeFiring |
 | `GET /v1/nexus/telemetry/firing/stream` | runtime | a live stream; the pages read the same facts page by page |
@@ -300,7 +300,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/threads/:id/runs/:run_id` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/chat` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/embed` | runtime | ModelWorkshop, Models |
-| `POST /api/generate` | runtime | Chat, Develop, Home, Setup |
+| `POST /api/generate` | runtime | many pages |
 | `POST /api/pull` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/show` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/v1/chat` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
@@ -324,17 +324,17 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/images/generations` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/messages` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/nexus/adapters` | runtime | ModelWorkshop |
-| `POST /v1/nexus/adapters/bind` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/adapters/bindings/remove` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `POST /v1/nexus/adapters/bind` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/bindings/remove` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/draft` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `POST /v1/nexus/adapters/generations` | runtime | ModelWorkshop, Swarm |
-| `POST /v1/nexus/adapters/library` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/adapters/library/remove` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/adapters/merge` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/adapters/validate` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `POST /v1/nexus/adapters/library` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/library/remove` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/merge` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/adapters/validate` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `POST /v1/nexus/audio/generate` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/audio/generate/stream` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
-| `POST /v1/nexus/audio/vad` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `POST /v1/nexus/audio/vad` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `POST /v1/nexus/audio/voice-clone` | runtime | open, UIX-38: speak with a model, copy a voice with consent, and ask about a picture |
 | `POST /v1/nexus/authors/:author/inject` | runtime | open, UIX-38: not decided yet |
 | `POST /v1/nexus/auto-configure` | runtime | Runtime |
@@ -410,17 +410,17 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/gpu/tensors` | runtime | RuntimeGpu |
 | `POST /v1/nexus/graphs/import` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/graphs/run` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `POST /v1/nexus/grow/determined-size` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `POST /v1/nexus/grow/determined-size` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `POST /v1/nexus/grow/scan` | runtime | ModelWorkshop |
-| `POST /v1/nexus/growth/apoptosis` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/growth/bisect` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/growth/compile-rules` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/growth/consolidate` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `POST /v1/nexus/growth/apoptosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/bisect` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/compile-rules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/consolidate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `POST /v1/nexus/growth/limits` | runtime | ModelWorkshop |
-| `POST /v1/nexus/growth/mitosis` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/growth/respond` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/growth/schedules/cancel` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/growth/unlearn` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `POST /v1/nexus/growth/mitosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/respond` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/schedules/cancel` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/unlearn` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `POST /v1/nexus/hands/presence` | runtime | Tools |
 | `POST /v1/nexus/harvest/multi-teacher` | runtime | the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them |
 | `POST /v1/nexus/harvest/teacher` | runtime | the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them |
@@ -453,20 +453,20 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/jobs/voice-finetune` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/latent/exchange` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/layer/cancel` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `POST /v1/nexus/media/:id/inject` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/consent` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/consent/revoke` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/generation-record` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/generation-record/verify` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/job-check` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/plan` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/safeguards/preset` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/media/:id/inject` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/media/consent` | runtime | Activity, Chat, Runtime, Studio |
+| `POST /v1/nexus/media/consent/revoke` | runtime | Activity, Chat, Studio |
+| `POST /v1/nexus/media/generation-record` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/media/generation-record/verify` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/media/job-check` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/media/plan` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/media/safeguards/preset` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `POST /v1/nexus/media/safeguards/toggle` | runtime | RuntimeMediaRules |
-| `POST /v1/nexus/media/upload` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/memory/plan` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/memory/policy` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/memory/release` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/memory/reserve` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `POST /v1/nexus/media/upload` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/memory/plan` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/memory/policy` | runtime | Runtime |
+| `POST /v1/nexus/memory/release` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/memory/reserve` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `POST /v1/nexus/mesh/audit` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/mesh/config` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/mesh/consult` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
@@ -479,14 +479,14 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/models/verify-merkle` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/network/training` | runtime | ModelWorkshop, Swarm |
 | `POST /v1/nexus/neuro/set` | runtime | RuntimeNeuro |
-| `POST /v1/nexus/notify/devices` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/notify/revoke` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `POST /v1/nexus/notify/devices` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/notify/revoke` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `POST /v1/nexus/nxdb/config` | runtime | ModelWorkshop |
 | `POST /v1/nexus/nxdb/context` | runtime | ModelWorkshop |
 | `POST /v1/nexus/nxdb/lessons/op` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/nxdb/notebook/op` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/nxdb/op` | runtime | ModelWorkshop |
-| `POST /v1/nexus/ocr` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `POST /v1/nexus/ocr` | runtime | Activity, Chat, Runtime, Studio |
 | `POST /v1/nexus/offline` | runtime | Models, Settings |
 | `POST /v1/nexus/open-knowledge/search` | runtime | ModelWorkshop |
 | `POST /v1/nexus/open-knowledge/sql-check` | runtime | ModelWorkshop |
@@ -513,19 +513,19 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/pipe/slices` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/ports/evaluate` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `POST /v1/nexus/privacy/broker-draft` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `POST /v1/nexus/production/components` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/production/components/decision` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/production/consent-check` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/production/consent/quarantine` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/components` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/components/decision` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/consent-check` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/consent/quarantine` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `POST /v1/nexus/production/datasets/import` | runtime | the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them |
 | `POST /v1/nexus/production/eu-ai-act-export` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/production/eval-report` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/production/modification-record` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/production/records` | runtime | ModelWorkshop, Models |
-| `POST /v1/nexus/production/safety-check` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/production/text` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/production/verify-file` | runtime | open, UIX-38: consent for pictures of people, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/production/verify-output` | runtime | Activity, Studio |
+| `POST /v1/nexus/production/safety-check` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/text` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/verify-file` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
+| `POST /v1/nexus/production/verify-output` | runtime | Activity, Chat, Studio |
 | `POST /v1/nexus/public/catdb/:db/query` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/quorums` | runtime | Runtime |
 | `POST /v1/nexus/quorums/evaluate` | runtime | Runtime |
@@ -544,15 +544,15 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/safeguards/evaluate` | runtime | Runtime |
 | `POST /v1/nexus/safeguards/profile` | runtime | Runtime |
 | `POST /v1/nexus/safeguards/toggle` | runtime | Runtime, RuntimeDiagnostics |
-| `POST /v1/nexus/self-train/apoptosis` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/bisect` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/compile-rules` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/consolidate` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/limits` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/mitosis` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/respond` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/schedules/cancel` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/self-train/unlearn` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `POST /v1/nexus/self-train/apoptosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/bisect` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/compile-rules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/consolidate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/limits` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/mitosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/respond` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/schedules/cancel` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/unlearn` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `POST /v1/nexus/sessions/:id/authors` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `POST /v1/nexus/sessions/:id/branch` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `POST /v1/nexus/sessions/:id/inject` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
@@ -561,10 +561,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/sessions/:id/undo` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `POST /v1/nexus/shutdown` | runtime | the app itself uses it when it starts, stops or asks |
 | `POST /v1/nexus/skills/approve` | runtime | RuntimePublishPreview |
-| `POST /v1/nexus/skills/compose` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/skills/export` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/skills/import` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
-| `POST /v1/nexus/skills/inspect` | runtime | open, UIX-23: skills, the adapter library, devices to notify, speech detection and text from pictures |
+| `POST /v1/nexus/skills/compose` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/skills/export` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/skills/import` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
+| `POST /v1/nexus/skills/inspect` | runtime | open, UIX-23: skills, the adapter library, devices to notify and speech detection |
 | `POST /v1/nexus/skills/preview` | runtime | RuntimePublishPreview |
 | `POST /v1/nexus/slices/configure` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/slices/pin` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
@@ -586,7 +586,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/state/registers` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/state/revert` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/state/suspend-idle` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `POST /v1/nexus/state/workspace/enable` | runtime | open, UIX-19: a named set of documents, model, tools and instructions |
+| `POST /v1/nexus/state/workspace/enable` | runtime | a store of named values for agents that work together; people have projects in Chat for this (UIX-19) |
 | `POST /v1/nexus/stream/state-patch` | runtime | a live stream; the pages read the same facts page by page |
 | `POST /v1/nexus/supervisor/start` | runtime | the app itself uses it when it starts, stops or asks |
 | `POST /v1/nexus/supervisor/stop` | runtime | the app itself uses it when it starts, stops or asks |
@@ -594,7 +594,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/swarm/bench/records` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/swarm/chat/completions` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/nexus/swarm/fetch` | runtime | Swarm |
-| `POST /v1/nexus/swarm/generate` | runtime | Activity, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio, Swarm |
+| `POST /v1/nexus/swarm/generate` | runtime | Swarm |
 | `POST /v1/nexus/swarm/kill` | runtime | Swarm |
 | `POST /v1/nexus/swarm/settings` | runtime | ModelWorkshop, RuntimeDiagnostics, Swarm |
 | `POST /v1/nexus/swarm/share/fetch` | runtime | Swarm |
@@ -616,23 +616,23 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/sweeps/:id/:action` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/sweeps/start` | runtime | FourthMode |
 | `POST /v1/nexus/sweeps/step` | runtime | FourthMode |
-| `POST /v1/nexus/tasks/:task_id/cancel` | runtime | Activity, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio |
+| `POST /v1/nexus/tasks/:task_id/cancel` | runtime | Activity, Chat, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio |
 | `POST /v1/nexus/tasks/gpu-bench` | runtime | RuntimeGpu |
 | `POST /v1/nexus/tasks/gpu-check` | runtime | RuntimeGpu |
-| `POST /v1/nexus/tasks/image` | runtime | Activity, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio, Swarm |
+| `POST /v1/nexus/tasks/image` | runtime | Activity, Chat, Studio |
 | `POST /v1/nexus/tasks/music` | runtime | Studio |
 | `POST /v1/nexus/tasks/nxu-sign` | runtime | ModelWorkshop |
-| `POST /v1/nexus/tasks/slice-fuse` | runtime | Activity, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio, Swarm |
+| `POST /v1/nexus/tasks/slice-fuse` | runtime | ModelWorkshop, RuntimeDriveHealth |
 | `POST /v1/nexus/tasks/slice-merge` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
-| `POST /v1/nexus/tasks/slice-run` | runtime | Activity, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio, Swarm |
-| `POST /v1/nexus/tasks/speech` | runtime | Activity, ModelWorkshop, RuntimeDriveHealth, RuntimeGpu, Studio, Swarm |
+| `POST /v1/nexus/tasks/slice-run` | runtime | ModelWorkshop, RuntimeDriveHealth |
+| `POST /v1/nexus/tasks/speech` | runtime | Studio |
 | `POST /v1/nexus/telemetry/firing/capture` | runtime | RuntimeFiring |
 | `POST /v1/nexus/tokens/count` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/nexus/tools/review` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/training/passive` | runtime | ModelWorkshop |
 | `POST /v1/nexus/tune-for-device` | runtime | Runtime |
-| `POST /v1/nexus/tuner/profile` | runtime | open, UIX-17: see and change limits for memory and growth |
-| `POST /v1/nexus/tuner/sla` | runtime | open, UIX-17: see and change limits for memory and growth |
+| `POST /v1/nexus/tuner/profile` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/tuner/sla` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
 | `POST /v1/nexus/uacl/policy` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/updates/inspect` | runtime | ModelWorkshop |
 | `POST /v1/nexus/updates/pack` | runtime | ModelWorkshop |
@@ -645,9 +645,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/vision/zero-shot` | runtime | open, UIX-38: speak with a model, copy a voice with consent, and ask about a picture |
 | `POST /v1/nexus/voice/cascade` | runtime | open, UIX-38: speak with a model, copy a voice with consent, and ask about a picture |
 | `POST /v1/nexus/voice/cascade/run` | runtime | open, UIX-38: speak with a model, copy a voice with consent, and ask about a picture |
-| `POST /v1/nexus/workspaces/create` | runtime | open, UIX-19: a named set of documents, model, tools and instructions |
-| `POST /v1/nexus/workspaces/get` | runtime | open, UIX-19: a named set of documents, model, tools and instructions |
-| `POST /v1/nexus/workspaces/put` | runtime | open, UIX-19: a named set of documents, model, tools and instructions |
+| `POST /v1/nexus/workspaces/create` | runtime | a store of named values for agents that work together; people have projects in Chat for this (UIX-19) |
+| `POST /v1/nexus/workspaces/get` | runtime | a store of named values for agents that work together; people have projects in Chat for this (UIX-19) |
+| `POST /v1/nexus/workspaces/put` | runtime | a store of named values for agents that work together; people have projects in Chat for this (UIX-19) |
 | `POST /v1/rerank` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/responses` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /v1/threads` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |

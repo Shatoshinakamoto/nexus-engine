@@ -61,6 +61,8 @@ const ACTION_LABELS: Record<string, string> = {
   "app.diagnostics": "Saved diagnostics",
   "gateway.approve": "Approved a held tool call",
   "gateway.decline": "Declined a held tool call",
+  "runtime.mediaConsentAdd": "Recorded a consent for a picture",
+  "runtime.mediaConsentRevoke": "Took a consent back",
   "runtime.trainingRowsRemove": "Removed training rows of one source",
   "runtime.galleryRemove": "Deleted something from the gallery",
   "schedules.add": "Scheduled a task",

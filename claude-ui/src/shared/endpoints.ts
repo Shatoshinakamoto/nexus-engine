@@ -737,8 +737,9 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     method: "POST",
     path: "/v1/nexus/tasks/image",
     // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
-    // SECURITY: a picture from outside (`init_image_base64`, `consent_id`) is not on the list: it needs its own consent.
-    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters"]),
+    // SECURITY: a picture from outside (`init_image_base64`) can show a real person. The runtime refuses it without a
+    // valid consent record of the face-identity kind (`consent_id`, CWE-862, UNX-SR-22).
+    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "init_image_base64", "consent_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters"]),
   }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
@@ -772,6 +773,20 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   },
   trainingFileCheck: (b) => ({ method: "POST", path: "/v1/nexus/datasets/import", body: pick(obj(b), ["format", "member"]) }),
   galleryRemove: (b) => ({ method: "POST", path: "/v1/nexus/gallery/remove", body: { id: outputId(b) } }),
+  // UIX-14: consent records. SECURITY: adding and revoking are SENSITIVE_RUNTIME_ACTIONS (native question + audit); the
+  // window can only add an unrevoked record of the picture kind (CWE-915), and the runtime refuses an unwritten one.
+  mediaConsents: () => ({ method: "GET", path: "/v1/nexus/media/consent" }),
+  mediaConsentAdd: (b) => ({ method: "POST", path: "/v1/nexus/media/consent", body: { ...pick(obj(b), ["id", "subject", "purpose", "granted_date"]), scope: "face-identity", written: obj(b).written === true } }),
+  mediaConsentRevoke: (b) => ({ method: "POST", path: "/v1/nexus/media/consent/revoke", body: pick(obj(b), ["id", "date"]) }),
+  // UIX-23: the printed text of one picture; the runtime checks the picture and the model name.
+  ocrRead: (b) => ({ method: "POST", path: "/v1/nexus/ocr", body: pick(obj(b), ["image", "model"]) }),
+  // UIX-17: how much memory loaded models may take together. SECURITY: main memory only, 1 to 4096 GiB (CWE-20, CWE-400).
+  memoryState: () => ({ method: "GET", path: "/v1/nexus/memory/state" }),
+  memoryLimitSet: (b) => {
+    const { gib } = obj(b);
+    if (typeof gib !== "number" || !Number.isInteger(gib) || gib < 1 || gib > 4096) throw new Error("Invalid memory limit");
+    return { method: "POST", path: "/v1/nexus/memory/policy", body: { device: "cpu", ceiling_bytes: gib * 1024 ** 3 } };
+  },
   // UIX-13: the background jobs the window can list, stop and continue.
   jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),
   jobCancel: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/cancel`, body: {} }),

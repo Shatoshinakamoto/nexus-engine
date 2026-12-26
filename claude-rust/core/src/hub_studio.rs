@@ -1,7 +1,7 @@
 //! File: claude-rust/core/src/hub_studio.rs
 //!
 //! Purpose: the models that the Studio page needs, offered for download inside the app (roadmap UIX-25): fast and
-//! detailed pictures, the picture safety check, the preview, changing a picture, music and two voices. The runtime looks
+//! detailed pictures, the picture safety check, the preview, changing a picture, music, two voices and text from a picture. The runtime looks
 //! for each one in a fixed folder below its models folder, so these downloads go there and not into the model library.
 //! Inputs: the embedded list (built by scripts/research/uix25_studio_models_build.py from reviewed pins); the runtime's
 //! models folder.
@@ -27,7 +27,7 @@ use crate::model_sources::{check_remote, SourceId};
 /// The list shipped with the app.
 pub const STUDIO_MODELS: &str = include_str!("../model-shelf/studio-models.json");
 /// SHA-256 of [`STUDIO_MODELS`], printed by the build script. Change both together, after review.
-pub const STUDIO_MODELS_SHA256: &str = "bbed2331b33fd4e2bce25cf6cf8ccc13365710b4188cc439e882aeea723b4705";
+pub const STUDIO_MODELS_SHA256: &str = "0b26235f4e2731f22ec95d8856f65f6e3d4f8c55c485d297fc3d86d6eb88b2da";
 
 /// Files of one entry that come from one place.
 #[derive(Clone, Debug)]
@@ -171,7 +171,7 @@ mod tests {
     #[test]
     fn the_shipped_list_verifies_and_every_file_is_pinned() {
         let l = studio_models().expect("the shipped list matches its pinned digest");
-        assert_eq!(l.len(), 8);
+        assert_eq!(l.len(), 9);
         for m in &l {
             for p in &m.parts {
                 assert_eq!(p.revision.len(), 40, "pinned commit: {}", m.id);

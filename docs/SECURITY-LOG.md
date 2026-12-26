@@ -1,3 +1,13 @@
+## 2026-12-26 — Changing a photo in NEXUS Desktop needs a consent record; larger bodies for one more action
+- **Type:** hardening (controls of a new feature)
+- **CVE / CWE / advisory:** none. CWE-862 (a picture of a person without consent), CWE-200 (hidden data in a photo, texts of another project), CWE-400 (large pictures, memory), CWE-915 (fields of a record), CWE-20
+- **Severity:** not scored; no known weakness is fixed.
+- **Affected:** `claude-ui/src/lib/{photos,chatProjects,memoryLimit,gallery}.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/{endpoints,methods,describe,bridge,hub_studio}.rs`. No new dependency.
+- **What changed:** picture tasks may carry a photo from outside together with a consent number. Three consent actions, reading text from a picture and a memory limit reach the window. `ocrRead` may send as much as a document sweep; every other action keeps 256 KiB. The encrypted vault has a slot for chat projects.
+- **Why it is secure now:** the runtime's consent check is unchanged and refuses an outside picture without a valid, written record (NIST SP 800-53 PT-2, AC-3). Adding and taking back a record ask in the system's dialog and are in the activity log (AU-2). The shell fixes the kind of record. A photo is drawn again, which removes its hidden data. The model that reads text is pinned by commit and SHA-256 (SI-7).
+- **Residual risk:** nobody can check from here that a consent is true. Records and the limit are lost when the runtime stops.
+- **Verification:** `photos`, `chat-projects`, `gallery`, `endpoints` in `claude-ui/tests`; the core library with shared fixtures; browser test with the real Content-Security-Policy and axe-core; a run against the real runtime. RUNS
+
 ## 2026-12-26 — Optional features, Studio's downloads and training data in NEXUS Desktop ask first
 - **Type:** hardening (controls of a new feature)
 - **CVE / CWE / advisory:** none. CWE-862 (a page that turns on or removes by itself), CWE-522, CWE-312 and CWE-319 (tokens), CWE-1188 (defaults), CWE-494, CWE-829 and CWE-918 (downloads), CWE-22 (folders), CWE-915 and CWE-1321 (arguments of a form), CWE-79 (rows shown as text)

@@ -22,6 +22,7 @@ const GROUPS: { id: string; title: string }[] = [
   { id: "pictures", title: "Pictures" },
   { id: "music", title: "Music" },
   { id: "speech", title: "Speech" },
+  { id: "text", title: "Text" },
 ];
 /** How often running downloads are read. */
 const POLL_MS = 1500;

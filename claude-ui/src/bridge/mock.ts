@@ -1152,6 +1152,19 @@ export function createMockBridge(): Bridge {
       case "trainingFileCheck":
         // Honest preview: no runtime, so no file is read.
         return { ok: false, error: "Files are read by the NEXUS runtime; start the desktop app with the runtime to check one.", status: 503, code: "E_UPSTREAM" };
+      case "mediaConsents":
+        return ok(studio.consents.list());
+      case "mediaConsentAdd":
+        return ok(studio.consents.add(b));
+      case "mediaConsentRevoke":
+        return ok(studio.consents.revoke(b.id));
+      case "memoryState":
+        return ok(studio.memory());
+      case "memoryLimitSet":
+        return ok(studio.setMemory(b.gib));
+      case "ocrRead":
+        // Honest preview: no model runs here, so no text is made up.
+        return { ok: false, error: "Pictures are read by the NEXUS runtime; start the desktop app with the runtime to read one.", status: 503, code: "E_UPSTREAM" };
       case "galleryList":
         return ok(studio.gallery());
       case "galleryItem":

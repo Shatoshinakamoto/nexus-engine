@@ -196,7 +196,7 @@
   },
   {
     "kind": "open",
-    "why": "see and change limits for memory and growth",
+    "why": "plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens",
     "row": "UIX-17",
     "routes": [
       "/v1/nexus/memory/*",
@@ -208,9 +208,8 @@
     ]
   },
   {
-    "kind": "open",
-    "why": "a named set of documents, model, tools and instructions",
-    "row": "UIX-19",
+    "kind": "program",
+    "why": "a store of named values for agents that work together; people have projects in Chat for this (UIX-19)",
     "routes": [
       "/v1/nexus/workspaces/*",
       "/v1/nexus/state/workspace/enable"
@@ -218,14 +217,13 @@
   },
   {
     "kind": "open",
-    "why": "skills, the adapter library, devices to notify, speech detection and text from pictures",
+    "why": "skills, the adapter library, devices to notify and speech detection",
     "row": "UIX-23",
     "routes": [
       "/v1/nexus/skills/*",
       "/v1/nexus/adapters/*",
       "/v1/nexus/notify/*",
-      "/v1/nexus/audio/vad",
-      "/v1/nexus/ocr"
+      "/v1/nexus/audio/vad"
     ]
   },
   {
@@ -238,7 +236,7 @@
   },
   {
     "kind": "open",
-    "why": "consent for pictures of people, provenance of a finished work, and components with their licences",
+    "why": "consent for a voice, provenance of a finished work, and components with their licences",
     "row": "UIX-38",
     "routes": [
       "/v1/nexus/media/*",

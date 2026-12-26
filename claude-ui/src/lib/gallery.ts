@@ -107,10 +107,22 @@ export function needsDetailed(f: PictureForm, turboSteps: number): boolean {
   return Number(f.steps) > turboSteps || Number(f.guidance) > 1 || f.avoid.trim() !== "" || f.sampler !== "" || f.adapters.length > 0;
 }
 
-/** A plain sentence that says what to correct, or `null` when the form can be sent. `o` is null while it is not known. */
-export function pictureProblem(f: PictureForm, o: PictureOptions | null): string | null {
+/** A photo from outside the gallery, used instead of `form.from`. Not part of the form, so it is never remembered. */
+export interface Outside {
+  base64: string;
+  consentId: string;
+}
+
+/**
+ * A plain sentence that says what to correct, or `null` when the form can be sent. `o` is null while it is not known.
+ * @param outside The photo to start from when it is not one from the gallery.
+ */
+export function pictureProblem(f: PictureForm, o: PictureOptions | null, outside?: Outside | null): string | null {
   if (!f.prompt.trim() || f.prompt.length > 2000) return f.task === "instruct" ? "Say what to change in 1 to 2000 characters." : "Describe the picture in 1 to 2000 characters.";
-  if (f.task !== "create" && !isOutputId(f.from)) return "Choose the picture to start from.";
+  if (f.task !== "create" && outside) {
+    if (!outside.base64) return "Choose the photo to start from.";
+    if (!outside.consentId) return "Choose or record the consent for this photo.";
+  } else if (f.task !== "create" && !isOutputId(f.from)) return "Choose the picture to start from.";
   const detailed = needsDetailed(f, o?.turboSteps ?? 8);
   const most = f.task === "change" ? (o?.turboSteps ?? 8) : (o?.steps ?? 100);
   if (f.steps.trim() && intIn(f.steps, 1, most) === null) return `Steps is a whole number from 1 to ${most}.`;
@@ -134,8 +146,9 @@ export function pictureProblem(f: PictureForm, o: PictureOptions | null): string
 /**
  * The `imageStart` body: only the fields the chosen task can use, so the runtime never has to refuse a left-over value.
  * @param seed Used instead of the typed seed ("same picture again").
+ * @param outside The photo to start from when it is not one from the gallery.
  */
-export function pictureBody(f: PictureForm, o: PictureOptions | null, seed?: number): Record<string, unknown> {
+export function pictureBody(f: PictureForm, o: PictureOptions | null, seed?: number, outside?: Outside | null): Record<string, unknown> {
   const detailed = needsDetailed(f, o?.turboSteps ?? 8);
   const body: Record<string, unknown> = {
     prompt: f.prompt,
@@ -152,7 +165,11 @@ export function pictureBody(f: PictureForm, o: PictureOptions | null, seed?: num
     if (f.adapters.length) body.adapters = f.adapters.map((a) => ({ name: a.name, weight: Number(a.weight) }));
   } else {
     body.task = f.task;
-    body.init_output_id = f.from;
+    // SECURITY: a photo from outside always goes with its consent record; the runtime refuses it otherwise (CWE-862).
+    if (outside) {
+      body.init_image_base64 = outside.base64;
+      body.consent_id = outside.consentId;
+    } else body.init_output_id = f.from;
   }
   if (f.task === "change") body.strength = Number(f.strength);
   else {

@@ -346,6 +346,13 @@ export const RUNTIME_ACTIONS = [
   "trainingRowsRemove",
   "trainingFileCheck",
   "galleryRemove",
+  // UIX-14, UIX-23, UIX-17: consent records, text from a picture, memory for models.
+  "mediaConsents",
+  "mediaConsentAdd",
+  "mediaConsentRevoke",
+  "ocrRead",
+  "memoryState",
+  "memoryLimitSet",
   "jobsList",
   "jobCancel",
   "jobResume",
@@ -531,6 +538,9 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "galleryRemove",
   // UIX-16: removed training rows cannot be brought back.
   "trainingRowsRemove",
+  // UIX-14: a consent record opens work with a picture of a person; revoking one locks away what was made with it.
+  "mediaConsentAdd",
+  "mediaConsentRevoke",
 ];
 
 /**
@@ -772,7 +782,7 @@ export type McpServerConfig =
   | { name: string; type: "sse"; url: string };
 
 /** Names the vault accepts (allow-list, CWE-22: no paths). */
-export const VAULT_NAMES = ["conversations", "ledger", "workflows", "prompts"] as const;
+export const VAULT_NAMES = ["conversations", "ledger", "workflows", "prompts", "projects"] as const;
 export type VaultName = (typeof VAULT_NAMES)[number];
 /** Largest value the vault stores per name (bytes of JSON). */
 export const MAX_VAULT_BYTES = 8 * 1024 * 1024;
@@ -1151,7 +1161,7 @@ export interface Bridge extends HubBridgeParts {
     verify(): Promise<{ ok: boolean; entries: number; brokenAt: number | null }>;
   };
   /**
-   * Small encrypted local store for app data (conversations, savings ledger, saved workflows, prompts).
+   * Small encrypted local store for app data (conversations, savings ledger, saved workflows, prompts, chat projects).
    * The shell encrypts with AES-256-GCM using a key kept in the OS keychain; when no keychain is available,
    * writes fail and the UI keeps data in memory only (never plain text on disk).
    */

@@ -9,6 +9,7 @@
  *          (sidebar collapsed) and every access is wrapped in try/catch.
  */
 
+import type { ChatProject } from "./chatProjects";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
 import type { Receipt } from "../shared/stream";
@@ -86,6 +87,8 @@ export interface Conversation {
   updatedAt: number;
   pinned: boolean;
   turns: ChatTurn[];
+  /** UIX-19: the chat project it belongs to (lib/chatProjects.ts). */
+  projectId?: string;
 }
 
 export interface LedgerDay {
@@ -113,6 +116,9 @@ export interface AppState {
   pulls: Record<string, PullProgress>;
   conversations: Conversation[];
   activeConversation: string | null;
+  /** UIX-19: chat projects, and the one whose chats the list shows (null: all chats). */
+  projects: ChatProject[];
+  activeProject: string | null;
   ledger: LedgerDay[];
   paletteOpen: boolean;
   shortcutsOpen: boolean;
@@ -160,6 +166,8 @@ let state: AppState = {
   pulls: {},
   conversations: [],
   activeConversation: null,
+  projects: [],
+  activeProject: null,
   ledger: [],
   paletteOpen: false,
   shortcutsOpen: false,

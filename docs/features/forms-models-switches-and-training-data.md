@@ -29,7 +29,7 @@ flowchart LR
 
 - **Workflow forms.** The form is made from the tool's own schema and starts with the saved values. Answers can change marked
   arguments only.
-- **Studio models.** Eight models, listed on the [page of the list](../files/studio-models.md). They go to the folder where the
+- **Studio models.** Nine models, listed on the [page of the list](../files/studio-models.md). They go to the folder where the
   runtime looks for them, and can be paused and continued.
 - **Going back.** What leaves a chat is kept beside it until you put it back or go back again. An answer that you changed says
   "changed by you", in the chat and in an exported file.

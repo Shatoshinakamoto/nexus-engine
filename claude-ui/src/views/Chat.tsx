@@ -17,6 +17,8 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { NumberInput } from "../components/pickers";
+import { ProjectBar } from "../components/ChatProjects";
+import { moveChat, projectOf, projectText } from "../lib/chatProjects";
 import { TEMPERATURES, TOP_PS } from "../lib/pickers";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
@@ -400,6 +402,7 @@ export function ChatView() {
   const [filter, setFilter] = useState("");
   const [inspect, setInspect] = useState<ChatTurn | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [movingTo, setMovingTo] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [documentOpen, setDocumentOpen] = useState(false);
@@ -429,6 +432,16 @@ export function ChatView() {
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const conv = conversations.find((c) => c.id === activeId) ?? null;
+  // UIX-19: the project of this chat, or of the next one. What was set for one project never stays for another.
+  const projects = useApp((s) => s.projects);
+  const activeProject = useApp((s) => s.activeProject);
+  const project = projectOf(projects, conv, activeProject);
+  const material = useMemo(() => projectText(project), [project]);
+  useEffect(() => {
+    setSystemPrompt("");
+    setTempOverride(project?.temperature == null ? null : String(project.temperature));
+    setNxdbStore(project?.store ?? "");
+  }, [project]);
   const parsedTemp = tempOverride === null ? NaN : Number(tempOverride);
   const temperature = Number.isFinite(parsedTemp) && parsedTemp >= 0 && parsedTemp <= 2 ? parsedTemp : configTemperature;
   const streaming = conv ? conv.turns.some((t) => t.streaming) : false;
@@ -474,7 +487,8 @@ export function ChatView() {
     if (served.some((n) => bare(n) === bare(conv.model))) return null;
     return { model: conv.model, suggestion: initialChatModel(defaultModel, served) };
   }, [models.data, conv?.id, conv?.model, defaultModel]);
-  const startModel = initialChatModel(defaultModel, models.data);
+  const startModel = initialChatModel(projectOf(projects, null, activeProject)?.model || defaultModel, models.data);
+  const startChat = () => newConversation(startModel, activeProject ?? undefined);
 
   // NSR-16: what the proxy has in memory right now (Ollama /api/ps shape), refreshed on window focus, after each
   // turn ends and every 30 s. Only names are read; sizes are not shown here.
@@ -548,6 +562,24 @@ export function ChatView() {
     else if (r.text && !draft.trim()) setDraft(r.text);
   };
 
+  const parsedTopP = Number(topP);
+  /** The settings that every way of asking shares, so that asking again or comparing gives the same conditions. */
+  const basics = {
+    temperature,
+    top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
+    systemPrompt: systemPrompt.trim() || undefined,
+    projectText: material || undefined,
+  };
+  const sendOptions = () => ({
+    ...basics,
+    confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
+    nxdbStore: nxdbStore && (nxdbStores.data?.names ?? []).includes(nxdbStore) ? nxdbStore : undefined,
+  });
+
+  // A finished message is not drawn again (MemoMessage), so its buttons read the settings of now through this.
+  const latestOptions = useRef(sendOptions);
+  latestOptions.current = sendOptions;
+
   const send = () => {
     const text = draft.trim();
     if (streaming && injectMode && text) {
@@ -555,21 +587,13 @@ export function ChatView() {
       return;
     }
     if (!text || streaming) return;
-    const id = conv?.id ?? newConversation(startModel);
+    const id = conv?.id ?? startChat();
     // The note keeps the chat history readable; the pictures themselves are sent as PNG (lib/images.ts).
     const imgPrefix = attachedImages.length > 0 ? `[Attached images: ${attachedImages.map((x) => `${x.name} (${Math.round(x.bytes / 1024)} KiB)`).join(", ")}]\n` : "";
-    const parsedTopP = Number(topP);
     const images = attachedImages.map((x) => x.png);
     setDraft("");
     setAttachedImages([]);
-    void sendMessage(bridge, id, `${imgPrefix}${text}`, {
-      temperature,
-      top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
-      systemPrompt: systemPrompt.trim() || undefined,
-      images: images.length ? images : undefined,
-      confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
-      nxdbStore: nxdbStore && (nxdbStores.data?.names ?? []).includes(nxdbStore) ? nxdbStore : undefined,
-    });
+    void sendMessage(bridge, id, `${imgPrefix}${text}`, { ...sendOptions(), images: images.length ? images : undefined });
   };
 
   // The picker follows the proxy's real setting whenever it changes (config loaded late, changed in Settings).
@@ -611,6 +635,7 @@ export function ChatView() {
   };
 
   const shown = listableConversations(conversations)
+    .filter((c) => !activeProject || c.projectId === activeProject)
     .filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
 
@@ -623,8 +648,9 @@ export function ChatView() {
       <aside className="chat-list" aria-label="Conversations">
         <div className="chat-list-head">
           <Input placeholder="Search chats" aria-label="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <Button icon="plus" label="New chat" onClick={() => newConversation(startModel)} />
+          <Button icon="plus" label="New chat" onClick={startChat} />
         </div>
+        <ProjectBar models={models.data ?? []} stores={nxdbStores.data?.names ?? []} />
         {!vaultAvailable ? <div className="small muted" style={{ padding: "0 12px 8px" }}>History is kept in memory only (secure storage unavailable).</div> : null}
         <ul>
           {shown.length === 0 ? <li className="small muted" style={{ padding: 12 }}>No conversations yet.</li> : null}
@@ -636,6 +662,7 @@ export function ChatView() {
                   {c.title}
                 </span>
                 <span className="small muted">
+                  {!activeProject && c.projectId ? `${projects.find((p) => p.id === c.projectId)?.name ?? ""} · ` : ""}
                   {c.model} · {fmtRelative(c.updatedAt)}
                 </span>
               </button>
@@ -653,6 +680,7 @@ export function ChatView() {
             options={modelOptions.length ? modelOptions : [{ value: defaultModel, label: defaultModel }]}
             onChange={(e) => (conv ? setConversationModel(conv.id, e.target.value) : undefined)}
           />
+          {project ? <Badge tone="info" icon="folder">{project.name}</Badge> : null}
           {models.error ? <Badge tone="warn">Models unavailable</Badge> : null}
           {proxyState !== "running" && proxyState !== "external" ? (
             <Button size="sm" variant="primary" icon="play" busy={proxyState === "starting"} onClick={() => void bridge.services.start("proxy").catch((e: unknown) => toast("danger", "The NEXUS proxy did not start", e instanceof Error ? e.message : String(e)))}>
@@ -669,7 +697,7 @@ export function ChatView() {
               <Button size="sm" variant="ghost" icon="panel" label="Split view: two models side by side" disabled={!!splitRight} onClick={() => setSplitPick("")} />
               <Button size="sm" variant="ghost" icon="download" label="Export JSON" onClick={exportJson} />
               <Button size="sm" variant="ghost" icon="info" label="Who wrote what" disabled={conv.turns.length === 0} onClick={() => setWhoOpen(true)} />
-              <Button size="sm" variant="ghost" icon="edit" label="Rename" onClick={() => setRenaming(conv.title)} />
+              <Button size="sm" variant="ghost" icon="edit" label="Rename or move to a project" onClick={() => (setRenaming(conv.title), setMovingTo(conv.projectId ?? ""))} />
               <Button
                 size="sm"
                 variant="ghost"
@@ -762,7 +790,7 @@ export function ChatView() {
             <DocumentAnswer
               initialQuestion={draft.trim()}
               onAnswer={(question, text, model) => {
-                const id = conv?.id ?? newConversation(startModel);
+                const id = conv?.id ?? startChat();
                 appendDocumentAnswer(bridge, id, question, text, model);
                 setDraft("");
                 setDocumentOpen(false);
@@ -772,9 +800,9 @@ export function ChatView() {
         </Drawer>
 
         {blindOpen ? (
-          <BlindCompare bridge={bridge} models={(models.data ?? []).filter(isLocalModel)} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setBlindOpen(false)} />
+          <BlindCompare bridge={bridge} models={(models.data ?? []).filter(isLocalModel)} options={basics} onClose={() => setBlindOpen(false)} />
         ) : splitRight && conv ? (
-          <SplitChat bridge={bridge} leftId={conv.id} rightId={splitRight} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setSplitRight(null)} />
+          <SplitChat bridge={bridge} leftId={conv.id} rightId={splitRight} options={basics} onClose={() => setSplitRight(null)} />
         ) : (
         <>
         <div className="chat-scroll" ref={scrollRef}>
@@ -790,8 +818,8 @@ export function ChatView() {
                   turn={t}
                   isLatestAssistant={t.id === latestAssistantId}
                   onInspect={() => setInspect(t)}
-                  onRetry={() => void retryLast(bridge, conv.id)}
-                  onRegenerate={() => void retryLast(bridge, conv.id)}
+                  onRetry={() => void retryLast(bridge, conv.id, latestOptions.current())}
+                  onRegenerate={() => void retryLast(bridge, conv.id, latestOptions.current())}
                   onBranch={() => void branchConversation(bridge, conv.id, t.id)}
                   onEdit={streaming || t.error ? undefined : () => setEditing({ turnId: t.id, text: t.content, assistant: t.role === "assistant" })}
                   onGoBack={streaming || i === conv.turns.length - 1 ? undefined : () => setGoingBack(t.id)}
@@ -973,7 +1001,7 @@ export function ChatView() {
 
       <Dialog
         open={renaming !== null}
-        title="Rename chat"
+        title="Name and project"
         onClose={() => setRenaming(null)}
         footer={
           <>
@@ -981,7 +1009,10 @@ export function ChatView() {
             <Button
               variant="primary"
               onClick={() => {
-                if (conv && renaming !== null) renameConversation(bridge, conv.id, renaming);
+                if (conv && renaming !== null) {
+                  renameConversation(bridge, conv.id, renaming);
+                  if (movingTo !== (conv.projectId ?? "")) moveChat(bridge, conv.id, movingTo || null);
+                }
                 setRenaming(null);
               }}
             >
@@ -990,7 +1021,14 @@ export function ChatView() {
           </>
         }
       >
-        <Input aria-label="Title" value={renaming ?? ""} maxLength={120} onChange={(e) => setRenaming(e.target.value)} />
+        <div className="stack">
+          <Field label="Title" htmlFor="chat-title">
+            <Input id="chat-title" value={renaming ?? ""} maxLength={120} onChange={(e) => setRenaming(e.target.value)} />
+          </Field>
+          <Field label="Project" htmlFor="chat-project" hint="The next messages of this chat get the instructions and texts of the project.">
+            <Select id="chat-project" value={movingTo} options={[{ value: "", label: "No project" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} onChange={(e) => setMovingTo(e.target.value)} />
+          </Field>
+        </div>
       </Dialog>
 
       <Dialog
@@ -1007,7 +1045,7 @@ export function ChatView() {
                 if (!conv || !editing) return;
                 const e = editing;
                 setEditing(null);
-                void editAndContinue(bridge, conv.id, e.turnId, e.text, { temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }).then((r) => {
+                void editAndContinue(bridge, conv.id, e.turnId, e.text, basics).then((r) => {
                   if (r.earlier) setEarlier(r.earlier);
                   if (!r.ok) toast("danger", "Edit not applied", r.error);
                 });

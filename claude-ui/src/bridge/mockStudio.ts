@@ -66,6 +66,9 @@ export function createStudioDemo() {
     row(2, "math", "The sum of 1 to 100 is 5050.", "CC-BY-4.0", "DETERMINISTIC_TOOL", "b2"),
     row(3, "math", "<b>17 is prime.</b>", "CC-BY-4.0", "EXTERNAL_SOURCE", "b2", "peer-key"),
   ];
+  // UIX-14, UIX-17: the demo keeps the same rules as the runtime: a written consent only, and a limit for main memory.
+  let consents: Record<string, unknown>[] = [];
+  let limit = 0;
   const lost = { ok: false as const, error: "output-not-found", status: 404, code: "E_UPSTREAM" as const };
   const find = (id: unknown) => outputs.find((o) => o.id === id);
 
@@ -86,6 +89,24 @@ export function createStudioDemo() {
       const before = trainingRows.length;
       trainingRows = trainingRows.filter((r) => r.merkle_lineage_hash !== key && r.origin_peer_pubkey !== key);
       return { removed_rows: before - trainingRows.length, scope: "dataset-ledger-rows-only", removes_weights: false };
+    },
+    consents: {
+      list: () => ({ records: consents, count: consents.length }),
+      add(b: Record<string, unknown>) {
+        if (b.written !== true) return { ok: false, refused: "consent-not-written" };
+        consents = [...consents, { id: b.id, subject: b.subject, purpose: b.purpose, granted_date: b.granted_date, scope: "face-identity", written: true, revoked: false }];
+        return { ok: true, id: b.id };
+      },
+      revoke(id: unknown) {
+        if (!consents.some((c) => c.id === id && !c.revoked)) return { ok: false, refused: "consent-unknown" };
+        consents = consents.map((c) => (c.id === id ? { ...c, revoked: true } : c));
+        return { ok: true, revoked: id, quarantined_outputs: 0 };
+      },
+    },
+    memory: () => ({ budgets: limit ? [{ device: "cpu", ceiling_bytes: limit }] : [], reservations: [] }),
+    setMemory(gib: unknown) {
+      limit = Number(gib) * 1024 ** 3;
+      return { ok: true, device: "cpu", ceiling_bytes: limit };
     },
     gallery: () => ({ ok: true, outputs, total: outputs.length, quarantined: 0 }),
     /** One output, `null` when there is none. */

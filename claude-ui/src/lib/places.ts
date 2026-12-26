@@ -84,7 +84,7 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
     },
   },
   router9: { view: "router9", title: "9router", tabs: { live: "Live", combos: "Combos", providers: "Providers", pool: "Warm pool & benchmark", clients: "Clients & aliases", settings: "Settings" } },
-  omniroute: { view: "omniroute", title: "OmniRoute", tabs: { compare: "Router Comparison", results: "Benchmark Results", native: "Native Router", router9: "9Router", sidecar: "OmniRoute" } },
+  omniroute: { view: "omniroute", title: "OmniRoute", tabs: { compare: "Router comparison", results: "Test categories", native: "NEXUS proxy", router9: "9router", omniroute: "OmniRoute" } },
   activity: { view: "activity", title: "Activity", tabs: { audit: "Approvals and changes", running: "Running", output: "Service output" } },
   studio: { view: "studio", title: "Studio", tabs: { create: "Create", gallery: "Gallery" } },
   help: { view: "help", title: "Help", tabs: { guides: "Guides", tutorials: "Interactive tutorials", connect: "Connect a client", shortcuts: "Shortcuts", about: "About" } },
