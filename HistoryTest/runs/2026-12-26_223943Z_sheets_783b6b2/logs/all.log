@@ -1,0 +1,67 @@
+js 0
+electron 0
+release 0
+Sat Dec 26 21:49:32 UTC 2026
+golden 0
+tier4 0 total=12, passed=12, failed=0
+tier3 0 total=22, passed=22, failed=0
+tier1 0 total=100, passed=100, failed=0
+tier2 0 total=100, passed=100, failed=0
+bridge 0
+real 0
+batch1 0
+106 0 4
+free 21G
+batch2 0
+869 0 50
+free 21G
+batch3 0
+389 0 46
+free 21G
+batch4 101
+test update_replay_accepts_only_the_same_training ... FAILED
+thread 'update_replay_accepts_only_the_same_training' (14859) panicked at crates/nexus-runtime/tests/lora_native.rs:601:5:
+error: Invalid input: disk-floor: the output drive reached its free-space floor; free space and run again
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.21s
+error: test failed, to rerun pass `-p nexus-runtime --test lora_native`
+test quantise_policies_are_measured_gated_and_recorded ... FAILED
+thread 'quantise_policies_are_measured_gated_and_recorded' (15423) panicked at crates/nexus-runtime/tests/native_backends.rs:1149:9:
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.21s
+error: test failed, to rerun pass `-p nexus-runtime --test native_backends`
+error: 2 targets failed:
+136 2 2
+free 21G
+batch5 0
+68 0 2
+free 21G
+batch6 101
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... FAILED
+thread 'the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded' (17273) panicked at crates/nexus-runtime/tests/passive_server.rs:213:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.52s
+error: test failed, to rerun pass `-p nexus-runtime --test passive_server`
+error: 1 target failed:
+50 1 1
+free 21G
+batch7 0
+90 0 1
+free 21G
+batch8 0
+20 0 3
+free 21G
+doc 0
+rest 101
+test mysql_read_only_cap_and_credentials ... FAILED
+test federated_mounts_answer_through_the_airlock ... FAILED
+thread 'mysql_read_only_cap_and_credentials' (24463) panicked at crates/nexus-federation/tests/fourth_mode_federation.rs:321:5:
+thread 'federated_mounts_answer_through_the_airlock' (24281) panicked at crates/nexus-federation/tests/fourth_mode_federation.rs:321:5:
+test result: FAILED. 6 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.78s
+error: test failed, to rerun pass `-p nexus-federation --test fourth_mode_federation`
+error: 1 target failed:
+1076 2 2
+/dev/vda        252G   53G   17G  76% /
+dep deprecated/desktop-rust/Cargo.toml 0
+dep deprecated/nexus-desktop/src-tauri/Cargo.toml 0
+Sat Dec 26 22:34:44 UTC 2026
+ALL-END
+
+[exited with code 0]
