@@ -19,6 +19,8 @@ import { Skeleton } from "../ui";
 const AgentLibrary = lazy(() => import("./AgentLibrary"));
 // NTI-88: token and cost usage of saved nexus runs.
 const HeldTurns = lazy(() => import("./HeldTurns"));
+// SHP-19: what needs the person, over all projects.
+const NeedsYou = lazy(() => import("./NeedsYou"));
 // SHP-20: automations with limits.
 const AutomationsCard = lazy(() => import("./AutomationsCard"));
 const UsagePanel = lazy(() => import("./UsagePanel"));
@@ -63,6 +65,9 @@ export default function DevelopAgents(props: DevPanelProps) {
   };
   return (
     <>
+    <Suspense fallback={<Skeleton lines={3} />}>
+      <NeedsYou open={props.openThread} />
+    </Suspense>
     <div className="dev-columns cols-2">
       <Card title="Orchestration" subtitle={`${counts.active} active · ${counts.waiting} waiting · ${counts.done} done`}>
         {roots.length === 0 ? (

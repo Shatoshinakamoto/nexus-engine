@@ -237,6 +237,10 @@ export type DevelopAction =
   | "turnsResend"
   // SHP-15: go on with another endpoint and model after a usage limit.
   | "turnsSwitch"
+  // SHP-19: what needs the person (needs-you-types.ts); person only.
+  | "needsYou"
+  | "needsYouSnooze"
+  | "needsYouWake"
   // SHP-13: wait until a Develop store changes; SHP-24: the local merge queue (claude-rust core/src/queue_bridge.rs).
   // All for the person only.
   | "eventsWait"

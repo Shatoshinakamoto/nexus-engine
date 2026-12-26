@@ -185,7 +185,8 @@ impl Bridge {
                 self.develop_cli_worker(&action, actor, &payload).await
             }
             // SHP-8: the Test rail panel; SHP-11: turns held after a crash. Person only (rule inside develop_terminal).
-            "railGet" | "turnsHeld" | "turnsDrop" | "turnsResend" | "turnsSwitch" => self.develop_terminal(&action, actor, &payload).await,
+            "railGet" | "turnsHeld" | "turnsDrop" | "turnsResend" | "turnsSwitch" | "needsYou" | "needsYouSnooze"
+            | "needsYouWake" => self.develop_terminal(&action, actor, &payload).await,
             // SHP-20: automations; never a model's (rule inside develop_automation).
             "automationList" | "automationSave" | "automationApprove" | "automationRun" | "automationPause" | "automationRemove"
             | "automationDismiss" => self.develop_automation(&action, actor, &payload).await,

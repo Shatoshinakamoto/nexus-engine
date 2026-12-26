@@ -1,3 +1,11 @@
+## 2026-12-26 - Needs you: what waits, what runs, what is done (SHP-19)
+
+### Added
+- One list over all projects of this computer in Develop › Agents & swarm and as `nexus-develop needs-you`
+  ([page](features/needs-you.md)). Decisions, questions, held turns, automations and suggested rules are answered in the
+  row. A busy chat can be snoozed until it asks something new.
+- The status bar shows how many things need you. The notification has a number and no text.
+
 ## 2026-12-26 - Usage limit: switch and share the context, or stay (SHP-15)
 
 ### Added

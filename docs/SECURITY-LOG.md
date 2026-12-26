@@ -1,3 +1,13 @@
+## 2026-12-26 — One list of what needs the person, without new rights (SHP-19)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-150, CWE-362, CWE-390, CWE-770; NIST SP 800-53 AC-3, AC-6, AC-11; OWASP LLM06
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-rust/core/src/{needs_you.rs,terminal_bridge.rs}`, `claude-ui/src/{components/develop/NeedsYou.tsx,lib/needsYou.ts,layout/StatusBar.tsx}`
+- **What changed:** open questions of all stores are shown together and can be answered there.
+- **Why it is secure now:** an answer is the existing action of the store that asked, with its own checks and dialogs (AC-3). Agents can look but not answer (AC-6). Notifications carry a number only (AC-11, CWE-200).
+- **Residual risk:** the refusal for agents rests on environment variables that a program started without a sandbox could remove.
+- **Verification:** @RUN@. Windows: not run yet.
+
 ## 2026-12-26 — A usage limit is typed, and a key stays with its provider (SHP-15)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-522, CWE-694, CWE-20, CWE-150, CWE-400, CWE-367; NIST SP 800-53 AC-3, AC-4, AC-6; OWASP LLM01, LLM06

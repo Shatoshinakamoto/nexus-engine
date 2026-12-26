@@ -12,6 +12,7 @@
 //!   nexus-develop actions                          list the actions
 //!   nexus-develop commands [--area A] [--json]     every command, its arguments and where it is (crate::command_catalog,
 //!                                                  SHP-22); --file prints the desktop's copy of the table
+//!   nexus-develop needs-you ...                    what waits for the person (crate::needs_you, SHP-19)
 //!   nexus-develop automation ...                   approved automations with limits (crate::automations, SHP-20)
 //!   nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
 //!                                                  NTI-82: compare the folder with the project's acceptance lines
@@ -155,6 +156,7 @@ usage:
   nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)
   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
   nexus-develop queue offer|list|run|land|withdraw ...   (nexus-develop queue prints its options)
+  nexus-develop needs-you [--project ID] [--all] [--json] | answer KEY (NUMBER|TEXT) | snooze KEY [--for 2h] | wake KEY
   nexus-develop automation list|show|log|example|add|update|approve|run|run-due|pause|resume|rm|dismiss|nudge ...   (nexus-develop automation prints its options)
   nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]
   nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']
@@ -339,6 +341,7 @@ fn main() -> ExitCode {
             }
             ExitCode::from(claude_rust_core::merge_queue_cli::cli(&more, &store, &mut io::stdout(), &mut io::stderr()))
         }
+        ["needs-you", more @ ..] => ExitCode::from(claude_rust_core::needs_you::cli(more, &root, &mut io::stdout(), &mut io::stderr())),
         // SHP-20: crate::automations.
         ["automation", more @ ..] => {
             let stdin = io::stdin();

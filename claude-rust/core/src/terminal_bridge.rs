@@ -58,7 +58,7 @@ impl Bridge {
             .unwrap_or_default();
         let id = match field(p, "id") {
             None | Some(Value::Null) => None,
-            Some(Value::String(s)) if s.len() <= 64 => Some(s.clone()),
+            Some(Value::String(s)) if s.len() <= 200 => Some(s.clone()),
             Some(_) => return Ok(bad_request("Not an id.")),
         };
         if action == "turnsResend" {
@@ -72,10 +72,18 @@ impl Bridge {
             return self.turns_resend(data, id.unwrap_or_default(), Some(to)).await;
         }
         let action = action.to_string();
+        let all = field(p, "all").and_then(Value::as_bool).unwrap_or(false);
+        let secs = field(p, "secs").and_then(Value::as_u64);
         let r = blocking(move || {
             Ok(match action.as_str() {
                 "railGet" => rail_get(&RailStore::new(&data), id.as_deref()),
                 "turnsHeld" => Ok(turns_held(&data)),
+                // SHP-19: the list over all projects; its answers are the stores' own actions.
+                "needsYou" => Ok(crate::needs_you::list(&data, None, all)),
+                "needsYouSnooze" => crate::needs_you::snooze(&data, id.as_deref().unwrap_or(""), secs)
+                    .map(|()| json!({ "snoozed": id })),
+                "needsYouWake" => crate::needs_you::wake(&data, id.as_deref().unwrap_or(""))
+                    .map(|()| json!({ "awake": id })),
                 "turnsDrop" => TurnStore::new(&data)
                     .drop_held(id.as_deref().unwrap_or(""))
                     .map(|n| json!({ "dropped": n })),

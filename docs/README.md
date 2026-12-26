@@ -102,6 +102,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/nexus-schedule.md`](./features/nexus-schedule.md) | Scheduled local prompts and maintenance tasks. |
 | [`docs/features/test-rail.md`](./features/test-rail.md) | Test rail (SHP-8): `nexus rail run -- COMMAND` shows the tests of any test command live, in the terminal and in Develop. |
 | [`docs/features/durable-turns.md`](./features/durable-turns.md) | Durable turns (SHP-11): what was on its way when a program died is held for review and never sent again by itself. |
+| [`docs/features/needs-you.md`](./features/needs-you.md) | Needs you (SHP-19): one list of what waits for you, what runs and what is done, answered in the row. |
 | [`docs/features/usage-limit-switch.md`](./features/usage-limit-switch.md) | Usage limit (SHP-15): when a provider's quota is used up, switch and share the context with another model, or stay. |
 | [`docs/features/automations.md`](./features/automations.md) | Automations (SHP-20): pull, check and agent steps with a token and a time limit, run only as you approved them. |
 | [`docs/features/command-catalog.md`](./features/command-catalog.md) | One command catalog (SHP-22): one table feeds the help text, the MCP action lists and the command palette of Develop. |

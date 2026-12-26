@@ -102,7 +102,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues); E built 2026-12-26 (`coord.rs` classes, take-over, emergency stop, `nexus-develop coord queue`, Coordinator panel); open: PC check SHP-PC-E17, leases across machines |
 | SHP-18 | B | E, I, N | **Teleport a worktree** (unpushed commits + uncommitted changes, secret-scanned) to another machine over `nexus-swarm`; **smart dispatch** picks the machine from free capacity (dev-orchestrator slots) | [ ] |
-| SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [ ] |
+| SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [~] E built 2026-12-26 for this computer (`needs_you.rs`, `nexus-develop needs-you`, first card of Agents & swarm, status bar); open: C, rows of other machines, notifications of the system, PC check SHP-PC-E19 |
 
 ### 4.6 Programmable and inspectable
 | Id | Rank | Repo | Row | Status |
@@ -271,6 +271,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-15 built in nexus-engine (`claude-rust/core/src/usage_limit.rs`): a provider's typed usage limit holds the
   question as not sent; the person switches with the saved context or stays. The old key never goes to the new address.
   Page: [usage limit](../features/usage-limit-switch.md).
+* 2026-12-26: SHP-19 built in nexus-engine for this computer (`claude-rust/core/src/needs_you.rs`): one list over all
+  projects, answers in the row, a snooze that ends with a question, notifications with a number only. Other machines can
+  add rows through the `Source` interface. Page: [needs you](../features/needs-you.md).
 
 ## 7. PC checks
 
@@ -362,3 +365,6 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * SHP-PC-E15: usage limit on Windows (nexus-engine, SHP-15). Not run yet. `cargo test -p claude-rust-core --test
   shp15_usage_limit`; in the desktop with a Connection whose credit is used up: the note under the answer, switch to a
   local model, the chat goes on. Held for review: switch a run; the dialog names both addresses.
+* SHP-PC-E19: needs you on Windows (nexus-engine, SHP-19). Not run yet. `cargo test -p claude-rust-core --test
+  shp19_needs_you`; let a thread ask a question while Develop is closed: the status bar counts it and the message has no
+  text; answer it in the row; snooze the thread and ask again: it is back.

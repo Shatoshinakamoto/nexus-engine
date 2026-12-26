@@ -235,6 +235,25 @@ nexus-develop automation run au_0123456789abcdef --json | jq .result
 */10 * * * * nexus-develop automation run-due      # a line for crontab
 ```
 
+## `needs-you`: what waits for you (SHP-19)
+
+What waits for you over all projects, then what runs, then what is done ([page](../features/needs-you.md)). No special
+rights: it reads and writes the NEXUS data folder of your user.
+
+| Form | What it does | Security |
+|---|---|---|
+| `nexus-develop needs-you [--project ID] [--all] [--json]` | The list. `--project` keeps one project (rows without a project stay); `--all` also shows snoozed rows; `--json` prints `{rows, waiting, snoozed, unread, notice}` | Texts are redacted and cut; an agent may look |
+| `needs-you answer KEY (NUMBER \| TEXT)` | KEY is in the list. A decision takes the number of an option, from 1; a question takes a text | Counts as your word. Refused for a program that an agent started |
+| `needs-you snooze KEY [--for TIME]` | Hides the thread until it asks something new. TIME: `5m` to `30d` | Same |
+| `needs-you wake KEY` | Shows it again | Same |
+
+Exit codes: 0 done, or nothing waits; 3 the list has something that waits; 1 failed; 2 usage.
+
+```bash
+nexus-develop needs-you || test $? -eq 3
+nexus-develop needs-you --json | jq -r '.rows[] | select(.state == "waiting") | .key'
+```
+
 ## `commands`: the command catalog (SHP-22)
 
 Lists every Develop, Coordinator and guard-rail command: title, arguments, whether only the person may use it, and where

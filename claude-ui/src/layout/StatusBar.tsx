@@ -3,16 +3,20 @@
  * Purpose: the bottom status bar (plan NTI-36, LM Studio's "System resources usage" readout): memory in use, CPU use,
  *          the models the runtime has loaded (with the soonest idle-TTL unload), and the experience level. Polls
  *          `system.stats` every 3 seconds and `models.loaded` every 10 seconds, only while the window is visible.
- * Inputs: bridge.system.stats, bridge.runtimeModels.loaded. Outputs: text only.
+ *          Also the number of things that need the person (SHP-19, lib/needsYou.ts), as a button to the list.
+ * Inputs: bridge.system.stats, bridge.runtimeModels.loaded, develop.act needsYou. Outputs: text; one toast with a number.
  * Security: shows counters and model names only (React text, CWE-79); no paths. GPU memory is not probed: opening a
  *           GPU device to read it is GPU work under the owner's GPU rule (docs/security/gpu-safety-rules.md).
  * Dependencies: lib/bridge-context, lib/layoutPrefs.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { useLayoutPrefs } from "../lib/layoutPrefs";
 import type { SystemStats } from "../bridge/hub-types";
+import { noticeFor, POLL_MS, readNeedsYou } from "../lib/needsYou";
+import { openCommand, toast } from "../lib/store";
+import { t } from "../strings/en";
 
 const GIB = 1024 ** 3;
 
@@ -66,6 +70,26 @@ export function StatusBar() {
       clearInterval(b);
     };
   }, [bridge]);
+  // SHP-19: asked also while the window is hidden, so the number is right when the person comes back.
+  const [waiting, setWaiting] = useState(0);
+  const before = useRef<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const look = async () => {
+      const list = await readNeedsYou(bridge);
+      if (!alive || !list) return;
+      const say = noticeFor(before.current, list);
+      before.current = list.waiting;
+      setWaiting(list.waiting);
+      if (say) toast("info", say);
+    };
+    void look();
+    const timer = setInterval(() => void look(), POLL_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [bridge]);
   const ttl = loaded ? soonestUnloadMinutes(loaded, Date.now()) : null;
   return (
     <footer className="statusbar" role="status" aria-label="System status" data-testid="status-bar">
@@ -75,6 +99,11 @@ export function StatusBar() {
         {loaded == null ? "Runtime: not running" : `Loaded: ${loaded.length ? loaded.map((m) => m.name).join(", ") : "none"}`}
         {ttl != null ? ` · unloads in ${ttl} min` : ""}
       </span>
+      {waiting ? (
+        <button type="button" className="linklike" onClick={() => openCommand("needsYou")}>
+          {t("needs.count", { n: String(waiting) })}
+        </button>
+      ) : null}
       <span className="spacer" />
       <span title="GPU memory is not read, so the display GPU is never touched">GPU: not probed</span>
       <span title="Experience level (change it in the top bar)">{LEVEL_LABEL[prefs.displayMode]}</span>
