@@ -9,6 +9,9 @@
 //! - SHP-6 (crate::review_notes), each also with `threadId`: `reviewList`, `reviewAdd {path, line?, side?, quote?, text}`,
 //!   `reviewEdit {n, text}`, `reviewRemove {n}`, `reviewSend {state: idle | busy | asking, all?, heldOnly?}` (value:
 //!   `{how: send | hold | copy, prompt}`), `reviewWithdraw`, `reviewClear {all?}`.
+//! - SHP-16 (crate::traces), without a folder unless it is named: `tracesList {query?}`, `tracesFile {workspaceId, path}`,
+//!   `tracesShow {id}`, `tracesDays`, `tracesExport`, `tracesIndex`, `tracesSource {source, on}` (on asks in the native
+//!   dialog), `tracesDelete {id? | all}`.
 //!
 //! Security controls:
 //! - A review never goes to a chat that waits for the person: the store looks itself, whatever the window says (NIST AC-3).
@@ -18,12 +21,13 @@
 //! - A save or delete names the version that the person saw, so it never writes over a newer text (CWE-367).
 //! - Changes go to the hash-chained activity log with the note's name only (NIST AU-2, CWE-532).
 //!
-//! Dependencies: crate::{repo_notes, review_notes, develop}.
+//! Dependencies: crate::{repo_notes, review_notes, traces, develop}.
 
 use super::*;
 use crate::develop::Actor;
 use crate::repo_notes::{is_note_name, notes_in_answer, Notes, AGENT_HINT, MAX_LIMIT};
 use crate::review_notes::{waits_for_person, Agent, Reviews, Side, Status};
+use crate::traces::{is_key, Source, Traces};
 
 /// Longest answer that is searched for NOTE blocks.
 const MAX_ANSWER: usize = 1024 * 1024;
@@ -63,6 +67,9 @@ impl Bridge {
         // SECURITY: deny a model before anything is read (NIST AC-6).
         if actor == Actor::Model && action != "notesPropose" {
             return Ok(bad("Only the person can do that."));
+        }
+        if action.starts_with("traces") {
+            return self.traces_act(action, p).await;
         }
         let folder = match self.workspace_of(&json!({ "id": text(p, "workspaceId") })) {
             Ok(w) => w.root,
@@ -115,6 +122,116 @@ impl Bridge {
         }
         Ok(r)
     }
+
+    /// The index of sessions (SHP-16).
+    ///
+    /// SECURITY: reading the files of another program begins with a yes in the native dialog, so that a script in the
+    /// window cannot switch it on (NIST AC-3, CWE-862). A file is asked for by the id of an attached folder.
+    async fn traces_act(&self, action: &str, p: &Value) -> Result<Value, BridgeError> {
+        let folder = if action == "tracesFile" {
+            match self.workspace_of(&json!({ "id": text(p, "workspaceId") })) {
+                Ok(w) => w.root,
+                Err(v) => return Ok(v),
+            }
+        } else {
+            PathBuf::new()
+        };
+        let on = field(p, "on").and_then(Value::as_bool);
+        let mut target = String::new();
+        if action == "tracesSource" {
+            let (Some(source), Some(on)) = (Source::parse(&text(p, "source")), on) else {
+                return Ok(bad(
+                    "source is claude-code or codex, and on is true or false.",
+                ));
+            };
+            target = format!("{} {}", source.as_str(), if on { "on" } else { "off" });
+            if on {
+                let req = ApprovalRequest {
+                    action: "develop.tracesSource".into(),
+                    target: source.as_str().into(),
+                    title: "Read the sessions of another program?".into(),
+                    detail: vec![
+                        format!("Program: {}", source.as_str()),
+                        "NEXUS reads its session files on this computer and keeps a searchable copy of the messages, with known keys and passwords masked.".into(),
+                        "Nothing is sent anywhere. Switching it off deletes the copy.".into(),
+                    ],
+                    body: json!({ "source": source.as_str() }),
+                    allow_label: Some("Read them".into()),
+                };
+                let answer = self.deps.approvals.request(&req).await?;
+                if answer.decision != Decision::Allowed {
+                    let no = declined(answer.decision, "Nothing was read.");
+                    self.traces_audit(action, target, &no).await;
+                    return Ok(no);
+                }
+            }
+        }
+        if action == "tracesDelete" {
+            // SECURITY: only a well-formed key reaches the log (CWE-117).
+            let id = text(p, "id");
+            target = if is_key(&id) { id } else { "all".into() };
+        }
+        let data = self
+            .deps
+            .develop_dir
+            .parent()
+            .unwrap_or(&self.deps.develop_dir)
+            .to_path_buf();
+        let (what, p2) = (action.to_string(), p.clone());
+        let r = blocking(move || Ok(traces(&what, &Traces::open(&data), &folder, &p2))).await?;
+        let r = r.map_or_else(bad, |v| json!({ "ok": true, "value": v }));
+        if matches!(action, "tracesSource" | "tracesDelete") {
+            self.traces_audit(action, target, &r).await;
+        }
+        Ok(r)
+    }
+
+    /// Writes what happened to the activity log, without titles or text (NIST AU-2, CWE-532).
+    async fn traces_audit(&self, action: &str, target: String, r: &Value) {
+        let decision = match (r["ok"] == true, r["declined"] == true) {
+            (true, _) => "allowed",
+            (_, true) => "declined",
+            _ => "failed",
+        };
+        self.audit(NewAuditEntry {
+            action: format!("develop.{action}"),
+            target,
+            decision: decision.into(),
+            detail: String::new(),
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+    }
+}
+
+/// The work of one action on the index of sessions.
+fn traces(action: &str, t: &Traces, folder: &std::path::Path, p: &Value) -> Result<Value, String> {
+    let id = text(p, "id");
+    Ok(match action {
+        "tracesList" => {
+            json!({ "sources": t.sources()?, "hits": t.search(&text(p, "query")) })
+        }
+        "tracesFile" => json!({ "hits": t.file(folder, &text(p, "path"))? }),
+        "tracesShow" => json!(t.get(&id)?),
+        "tracesDays" => json!({ "days": t.days() }),
+        "tracesExport" => {
+            json!({ "text": serde_json::to_string_pretty(&t.export()).map_err(|e| e.to_string())? })
+        }
+        "tracesIndex" => t.index()?,
+        "tracesSource" => {
+            let source = Source::parse(&text(p, "source")).ok_or("Unknown source.")?;
+            t.set_source(source, field(p, "on") == Some(&Value::Bool(true)))?;
+            t.sources()?
+        }
+        "tracesDelete" if field(p, "all") == Some(&Value::Bool(true)) => {
+            json!({ "deleted": t.delete_all()? })
+        }
+        "tracesDelete" => {
+            t.delete(&id)?;
+            json!({ "deleted": 1 })
+        }
+        _ => return Err("Unknown action.".into()),
+    })
 }
 
 /// The work of one action, off the window's thread.

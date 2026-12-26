@@ -1,7 +1,7 @@
 //! File: claude-rust/core/tests/mind_cli.rs
 //!
 //! Purpose: what NEXUS remembers about work, end to end with the real programs and a small OpenAI-compatible server in
-//! this test: `nexus memory` and the notes in an agent run (SHP-5), `nexus notes` (SHP-6).
+//! this test: `nexus memory` and the notes in an agent run (SHP-5), `nexus notes` (SHP-6), `nexus traces` (SHP-16).
 //! Security: several processes lose no note (CWE-362); an agent's command cannot save or accept one (NIST AC-6);
 //! secrets, hostile names and unknown options are refused (CWE-312, CWE-22, CWE-20). Everything lives in a private
 //! folder under the system temp folder and is removed at the end.
@@ -313,4 +313,89 @@ fn review_notes_become_one_prompt_that_a_run_can_read() {
     assert!(asked.recv().unwrap().contains("Say why, please."));
     f.ok(&["notes", "clear"]);
     assert_eq!(f.json(&["notes", "list", "--json"])["notes"], json!([]));
+}
+
+/// SHP-16: sessions of nexus and, after the switch, of Claude Code are found again; nothing secret is stored, an
+/// agent's command is refused, and the person can delete all of it.
+#[test]
+fn sessions_are_found_again_without_their_secrets() {
+    let f = Fix::new("traces");
+    let (home, secret) = (f.root.join("home"), format!("ghp_{}", "a1B2".repeat(9)));
+    let project = home.join(".claude").join("projects").join("p");
+    std::fs::create_dir_all(&project).unwrap();
+    let edited = std::fs::canonicalize(&f.repo).unwrap().join("a.txt");
+    let lines = [
+        json!({"type": "user", "cwd": f.repo.to_string_lossy(), "timestamp": "2026-12-25T10:00:00Z", "message": {"role": "user", "content": format!("Paint the shed {secret}")}}),
+        json!({"type": "assistant", "timestamp": "2026-12-25T10:00:01Z", "message": {"id": "m", "content": [{"type": "tool_use", "name": "Write", "input": {"file_path": edited.to_string_lossy()}}]}}),
+    ];
+    std::fs::write(
+        project.join("abc-1.jsonl"),
+        format!("{}\n{}\n", lines[0], lines[1]),
+    )
+    .unwrap();
+    let run = |args: &[&str], agent: bool| {
+        let mut c = f.command(args);
+        c.env("HOME", &home)
+            .env("USERPROFILE", &home)
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME");
+        if agent {
+            c.env(claude_rust_core::rail::AGENT_ENV, "1");
+        }
+        finish(c.spawn().unwrap())
+    };
+    let ok = |args: &[&str]| {
+        let (code, out, err) = run(args, false);
+        assert_eq!(code, Some(0), "{args:?}: {out}{err}");
+        out
+    };
+    ok(&["traces", "index"]);
+    assert!(
+        !ok(&["traces", "search", "shed"]).contains("claude-code"),
+        "off at first"
+    );
+    ok(&["traces", "sources", "claude-code", "on"]);
+    ok(&["traces", "index"]);
+    let v: Value =
+        serde_json::from_str(&ok(&["traces", "search", "paint", "shed", "--json"])).unwrap();
+    assert_eq!(v["hits"][0]["key"], "claude-code-abc-1", "{v}");
+    assert!(ok(&["traces", "file", "a.txt"]).contains("claude-code-abc-1"));
+    let shown = ok(&["traces", "show", "claude-code-abc-1"]);
+    assert!(
+        shown.contains("Paint the shed") && !shown.contains(&secret),
+        "{shown}"
+    );
+    assert!(ok(&["traces", "days"]).contains("2026-12-25"));
+    let receipts = ok(&["traces", "export"]);
+    assert!(
+        receipts.contains("claude-code-abc-1")
+            && !receipts.contains("shed")
+            && !receipts.contains("a.txt"),
+        "{receipts}"
+    );
+    for args in [
+        &["traces", "search", "shed"][..],
+        &["traces", "sources", "codex", "on"],
+        &["traces", "export"],
+    ] {
+        assert_eq!(run(args, true).0, Some(1), "{args:?}");
+    }
+    let refused: [(&[&str], i32); 6] = [
+        (&["traces", "sources", "other", "on"], 2),
+        (&["traces", "nope"], 2),
+        (&["traces", "search", "--nope"], 2),
+        (&["traces", "show", "../../x"], 1),
+        (&["traces", "file", "../x"], 1),
+        (&["traces", "delete", "--all"], 1),
+    ];
+    for (args, code) in refused {
+        assert_eq!(run(args, false).0, Some(code), "{args:?}");
+    }
+    ok(&["traces", "delete", "--all", "--yes"]);
+    let left: Vec<_> = std::fs::read_dir(f.data.join("develop").join("traces"))
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .collect();
+    assert!(left.is_empty() && project.join("abc-1.jsonl").is_file());
 }

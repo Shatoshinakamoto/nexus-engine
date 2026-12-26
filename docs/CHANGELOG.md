@@ -11,6 +11,9 @@
 - **Review service** (SHP-10): the MCP tools `quality` and `review_findings`, and `nexus-develop findings add, list`. Agents and
   channels that you allow read the Quality hub; what an outside reviewer found waits in Triage until you move it. Page:
   [review service](features/review-service.md).
+- **Session index** (SHP-16): `nexus traces index, search, file, show, days, export, sources, delete` and the card Agent
+  sessions in Develop, Plan. A masked index of the sessions of `nexus` and, after a switch for each, of Claude Code and Codex.
+  Page: [session index](features/session-index.md).
 
 ## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports, rewind and fork
 

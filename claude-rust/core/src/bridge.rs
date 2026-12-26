@@ -4675,6 +4675,32 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", gone).await), "E_BAD_REQUEST", "another version than the person saw");
     }
 
+    /// SHP-16: the index of sessions is the person's, and another program's sessions need a yes in the native dialog.
+    #[tokio::test]
+    async fn traces_ask_before_they_read_another_program() {
+        let s = setup("bridge-traces", vec![]);
+        let act = |a: &str, who: &str, p: Value| json!({"action": a, "as": who, "payload": p});
+        for a in ["tracesList", "tracesFile", "tracesShow", "tracesDays", "tracesExport", "tracesIndex", "tracesSource", "tracesDelete"] {
+            let r = s.ok("develop.act", act(a, "model", json!({"source": "codex", "on": false, "all": true}))).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        s.answers(Some(false));
+        let on = json!({"source": "codex", "on": true});
+        assert_eq!(code(&s.ok("develop.act", act("tracesSource", "person", on)).await), "E_DECLINED");
+        let l = s.ok("develop.act", act("tracesList", "person", json!({}))).await["value"].clone();
+        assert_eq!((l["sources"]["codex"].clone(), l["hits"].clone()), (json!(false), json!([])), "{l}");
+        for (a, p) in [
+            ("tracesSource", json!({"source": "nexus", "on": false})),
+            ("tracesSource", json!({"source": "codex", "on": "yes"})),
+            ("tracesShow", json!({"id": "../../board"})),
+            ("tracesDelete", json!({"id": "settings"})),
+        ] {
+            let r = s.ok("develop.act", act(a, "person", p.clone())).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a} {p}: {r}");
+        }
+        assert_ne!(s.ok("develop.act", act("tracesFile", "person", json!({"path": "a"}))).await["ok"], true, "no folder");
+    }
+
     /// SHP-6: review notes of a chat: person only; a chat that waits for the person gets no prompt, whatever the window says.
     #[tokio::test]
     async fn review_notes_never_go_to_a_chat_that_waits_for_the_person() {

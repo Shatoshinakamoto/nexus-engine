@@ -95,7 +95,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core `agent_turn.rs`, tested against a fake gateway; tokens estimated); E built 2026-12-26 (`nexus`, `work`, `runner`, nested runs on one ledger, `nexus-develop budget`, Budgets card); Missions, plain chat, T, engine schedules and window chats, Windows (SHP-PC-E14) open |
 | SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [~] E built 2026-12-26 (`usage_limit.rs`, `nexus sessions switch`, Held for review, a note in both chats); open: the proxy drops the provider's code, PC check SHP-PC-E15 |
-| SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [ ] |
+| SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [~] E 2026-12-26 (`nexus traces` and the card Agent sessions: [session index](../features/session-index.md)); open: compile and test run (RUNLINK), chats of the window, SHP-PC-E16 |
 
 ### 4.5 Fleet and machines
 | Id | Rank | Repo | Row | Status |
@@ -385,6 +385,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   Manager while it waits for the answer: `nexus sessions held` must say "dispatch uncertain", the card "Held for review"
   must show it, "Send again" must ask in the native dialog and go on without a console window, and `cargo test -p
   claude-rust-core --test shp11_durable_turns` must pass.
+* SHP-PC-E16: session index on Windows (nexus-engine, with Claude Code or Codex used in a project). Not run yet. In Develop, Plan,
+  Agent sessions switch the program on (the native dialog must ask), search a word of a session, ask for a file it changed, and
+  look into `develop\traces` in the data folder: no user name in the paths, no key.
 * SHP-PC-13: Develop events on Windows (nexus-engine, SHP-13). Open the Develop page, change an item with `nexus-develop act
   itemAdd` in a terminal: the page must show it within about two seconds without a click. Run `events wait` in one terminal
   and make a change in another: exit code 0. Let two terminals add 50 items each at once: every number is there once.

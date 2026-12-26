@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/tests/develop-mind.test.ts
- * Purpose: Tests of the Develop cards about what NEXUS remembers: Repository notes (SHP-5) and notes on diff
- *          lines (SHP-6). Pure parts, renderings with
+ * Purpose: Tests of the Develop cards about what NEXUS remembers: Repository notes (SHP-5), notes on diff
+ *          lines (SHP-6) and the index of sessions (SHP-16). Pure parts, renderings with
  *          hostile text, and the browser preview's flows.
  * Security: a model may only propose (NIST AC-6, OWASP LLM06); hostile notes render as text (CWE-79); a stale version
  *          never writes over a newer text (CWE-367).
@@ -12,11 +12,12 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { DevelopAction, RepoNoteInfo, RepoNoteProposal, RepoNotes, RepoNotesBlock, Review, ReviewNote } from "../src/bridge/develop-types";
+import type { DevelopAction, RepoNoteInfo, RepoNoteProposal, RepoNotes, RepoNotesBlock, Review, ReviewNote, TraceHit, TraceList } from "../src/bridge/develop-types";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
 import { originBadge } from "../src/components/develop/DevelopQueue";
 import { ProposalRow } from "../src/components/develop/DevelopRepoNotes";
 import { chatState, NotedDiff, ReviewRow, sendLabel } from "../src/components/develop/ReviewNotes";
+import { TraceRow } from "../src/components/develop/DevelopTraces";
 import { withNotes } from "../src/lib/chat";
 import { diffRows, MAX_ROWS } from "../src/lib/diffRows";
 
@@ -133,5 +134,35 @@ describe("Review notes (SHP-6)", () => {
     assert.doesNotMatch(go("reviewSend", { state: "idle" }).prompt!, /src\/a\.ts/);
     assert.equal(go("reviewEdit", { n: 1, text: "Why 3?" }).fresh, 1);
     assert.equal(go("reviewClear").notes.length, 1);
+  });
+});
+
+describe("Agent sessions (SHP-16)", () => {
+  it("shows a session of a hostile program as text", () => {
+    const hit: TraceHit = { key: "codex-x", source: "codex", title: EVIL, folder: EVIL, model: EVIL, updated: 1, files: 1, line: `${EVIL}!`, elsewhere: true };
+    const html = renderToStaticMarkup(createElement(TraceRow, { hit, busy: false, onRead: () => {}, onForget: () => {} }));
+    assert.doesNotMatch(html, /<img/);
+    assert.match(html, /in another folder/);
+  });
+
+  it("reads other programs only after the switch, and gives a model nothing", () => {
+    for (const a of ["tracesList", "tracesFile", "tracesShow", "tracesDays", "tracesExport", "tracesIndex", "tracesSource", "tracesDelete"] as const) {
+      assert.equal(act(a, { id: "nexus-00000000000000a1", source: "codex", on: true, path: "src/parser.rs" }, "model").ok, false, a);
+    }
+    assert.equal(value<TraceList>("tracesList", { query: "loop" }).hits.length, 0);
+    assert.equal(act("tracesSource", { source: "nexus", on: false }).ok, false);
+    assert.equal(act("tracesSource", { source: "codex", on: "yes" }).ok, false);
+    value("tracesSource", { source: "codex", on: true });
+    assert.equal(value<TraceList>("tracesList", { query: "LOOP speed" }).hits[0]?.source, "codex");
+    assert.deepEqual(
+      value<{ hits: TraceHit[] }>("tracesFile", { path: "src/parser.rs" }).hits.map((h) => h.elsewhere),
+      [false, true],
+    );
+    assert.equal(act("tracesFile", { path: "../x" }).ok, false);
+    assert.doesNotMatch(value<{ text: string }>("tracesExport").text, /parser/i);
+    value("tracesDelete", { id: "nexus-00000000000000a1" });
+    assert.equal(act("tracesShow", { id: "nexus-00000000000000a1" }).ok, false);
+    value("tracesDelete", { all: true });
+    assert.deepEqual(value<TraceList>("tracesList"), { sources: { nexus: true, "claude-code": false, codex: false }, hits: [] });
   });
 });

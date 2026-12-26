@@ -1,11 +1,11 @@
 /**
  * File: claude-ui/src/bridge/mockMind.ts
- * Purpose: The browser preview's answers for what NEXUS remembers about work: repository notes (SHP-5) and review notes (SHP-6). Invented data in
+ * Purpose: The browser preview's answers for what NEXUS remembers about work: repository notes (SHP-5), review notes (SHP-6) and the index of sessions (SHP-16). Invented data in
  *          memory; no file is read. The real work is in claude-rust core/src/{repo_notes,review_notes,mind_bridge}.rs.
  * Inputs: action, payload, whether a model asks. Outputs: a DevelopActResult, or null for an action of others.
  * Security: refuses a model like the shell does; it may only propose (NIST AC-6). No real folder names, no secrets.
  */
-import type { DevelopActResult, RepoNoteInfo, RepoNoteProposal, RepoNotesBlock, Review, ReviewNote } from "./develop-types";
+import type { DevelopActResult, RepoNoteInfo, RepoNoteProposal, RepoNotesBlock, Review, ReviewNote, TraceHit } from "./develop-types";
 
 const fail = (error: string): DevelopActResult => ({ ok: false, error, code: "E_BAD_REQUEST" }) as DevelopActResult;
 const done = (value: unknown): DevelopActResult => ({ ok: true, value: structuredClone(value) }) as DevelopActResult;
@@ -100,9 +100,71 @@ function review(action: string, p: Record<string, unknown>): DevelopActResult {
   return answer({ how, prompt });
 }
 
-/** Handles the notes and review actions. */
+const traces = {
+  sources: { nexus: true, "claude-code": false, codex: false },
+  indexed: true,
+  gone: new Set<string>(),
+  all: [
+    { key: "nexus-00000000000000a1", source: "nexus", title: "Tidy the parser", folder: "~/demo", model: "demo-model", updated: 1_800_000_000, files: ["~/demo/src/parser.rs"], text: "you: Tidy the parser\nagent: READ: src/parser.rs\n" },
+    { key: "codex-rollout-demo", source: "codex", title: "Speed up the loop", folder: "~/demo-2", model: "demo-model-2", updated: 1_799_990_000, files: ["~/demo-2/src/parser.rs"], text: "you: Speed up the loop\nagent: Done.\n" },
+  ] as (Omit<TraceHit, "files" | "line" | "elsewhere"> & { files: string[]; text: string })[],
+};
+
+/** The index of sessions: invented sessions of two programs. */
+function tracesAct(action: string, p: Record<string, unknown>): DevelopActResult {
+  const s = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
+  const list = traces.indexed ? traces.all.filter((x) => traces.sources[x.source] && !traces.gone.has(x.key)) : [];
+  const hit = (x: (typeof list)[number], line: string, elsewhere: boolean): TraceHit => {
+    const { text: _text, files, ...rest } = x;
+    return { ...rest, files: files.length, line, elsewhere };
+  };
+  const one = list.find((x) => x.key === s("id"));
+  switch (action) {
+    case "tracesList": {
+      const want = s("query").toLowerCase().split(/\s+/).filter(Boolean);
+      const fit = list.filter((x) => want.every((w) => `${x.title}\n${x.files.join("\n")}\n${x.text}`.toLowerCase().includes(w)));
+      return done({ sources: traces.sources, hits: fit.map((x) => hit(x, want.length ? (x.text.split("\n").find((l) => l.toLowerCase().includes(want[0]!)) ?? "") : "", false)) });
+    }
+    case "tracesFile": {
+      const path = s("path");
+      if (!s("workspaceId")) return fail("That folder is not attached.");
+      if (!path || path.startsWith("/") || path.split("/").includes("..")) return fail("not a safe relative path inside the project");
+      return done({ hits: list.filter((x) => x.files.some((f) => f.endsWith(`/${path}`))).map((x) => hit(x, path, x.folder !== "~/demo")) });
+    }
+    case "tracesShow":
+      return one ? done({ ...one, cut: false }) : fail("There is no such session in the index.");
+    case "tracesDays":
+      return done({ days: list.length ? [{ day: "2027-01-15", sessions: list.length, messages: 2 * list.length }] : [] });
+    case "tracesExport":
+      return done({ text: JSON.stringify({ schema: "nexus-session-receipts/1", receipts: list.map((x) => ({ session: x.key, model: x.model, messages: 2, filesChanged: x.files.length })) }, null, 2) });
+    case "tracesIndex":
+      traces.indexed = true;
+      return done({ added: 0, same: list.length, left: 0, removed: 0 });
+    case "tracesSource": {
+      const source = s("source");
+      if ((source !== "claude-code" && source !== "codex") || typeof p.on !== "boolean") return fail("source is claude-code or codex, and on is true or false.");
+      traces.sources[source] = p.on;
+      return done(traces.sources);
+    }
+    case "tracesDelete":
+      if (p.all === true) {
+        traces.indexed = false;
+        traces.gone.clear();
+        traces.sources = { nexus: true, "claude-code": false, codex: false };
+        return done({ deleted: list.length });
+      }
+      if (!one) return fail("There is no such session in the index.");
+      traces.gone.add(one.key);
+      return done({ deleted: 1 });
+    default:
+      return fail("Unknown action.");
+  }
+}
+
+/** Handles the notes, review and session index actions. */
 export function mockMindAct(action: string, p: Record<string, unknown>, model: boolean): DevelopActResult | null {
   if (action.startsWith("review")) return model ? fail("Only the person can do that.") : review(action, p);
+  if (action.startsWith("traces")) return model ? fail("Only the person can do that.") : tracesAct(action, p);
   if (!action.startsWith("notes")) return null;
   if (model && action !== "notesPropose") return fail("Only the person can do that.");
   if (typeof p.workspaceId !== "string" || !p.workspaceId) return fail("That folder is not attached.");

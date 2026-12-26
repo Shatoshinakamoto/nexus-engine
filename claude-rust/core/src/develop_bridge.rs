@@ -207,6 +207,9 @@ impl Bridge {
             "reviewList" | "reviewAdd" | "reviewEdit" | "reviewRemove" | "reviewSend" | "reviewWithdraw" | "reviewClear" |
             "notesList" | "notesRead" | "notesSave" | "notesDelete" | "notesSearch" | "notesSettings" | "notesPreview"
             | "notesForTurn" | "notesPropose" | "notesAccept" | "notesReject" => self.develop_mind(&action, actor, &payload).await,
+            // SHP-16: the index of agent sessions; never a model's (rule inside develop_mind).
+            "tracesList" | "tracesFile" | "tracesShow" | "tracesDays" | "tracesExport" | "tracesIndex" | "tracesSource"
+            | "tracesDelete" => self.develop_mind(&action, actor, &payload).await,
             // The hand-off folder (plan row FQK-6), for the person only (rule inside develop_handoff).
             "handoffPreview" | "handoffExport" | "handoffOpen" | "handoffApply" => {
                 self.develop_handoff(&action, actor, &payload).await

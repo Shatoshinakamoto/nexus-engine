@@ -555,6 +555,32 @@ checkout), `--thread ID` (the notes of that Develop chat; default: the terminal'
 
 Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
 
+## `nexus traces` (SHP-16)
+
+Finds your agent sessions again in a masked index on this computer. Details:
+[features/session-index.md](../features/session-index.md). Everything here is the person's; a command that an agent run started
+is refused. Every form takes `--nexus-data-dir=PATH`.
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus traces index [--json]` | Reads new and changed sessions; drops those whose file is gone | Reads only the sources that are on |
+| `nexus traces search [WORDS] [--json]` | Sessions with all the words, newest first, at most 50; without words the newest | Shows your sessions, masked |
+| `nexus traces file PATH [--folder DIR] [--json]` | Sessions that changed that file, also the same path in another folder | PATH is relative, without `..` |
+| `nexus traces show KEY [--json]` | What is kept of one session | As above |
+| `nexus traces days [--json]` | Sessions and messages of each UTC day | - |
+| `nexus traces export` | Receipts as JSON: session, model, days, messages, files changed, tokens | No text, titles, folders or file names |
+| `nexus traces sources [claude-code\|codex on\|off]` | Shows or switches the other programs. Default: off | On copies their messages, masked; off deletes the copy |
+| `nexus traces delete KEY` or `delete --all [--yes]` | Takes one session out for good, or deletes the index and switches the sources off | `--all` asks for the word `delete`; the sessions themselves stay |
+
+Environment: `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, when those programs keep their files elsewhere. Exit codes: 0 done, 1 refused
+or failed, 2 wrong usage.
+
+```bash
+nexus traces index
+nexus traces file src/parser.rs
+nexus traces export > receipts.json
+```
+
 ## Go back in a session, or fork it (SHP-9)
 
 A stopped session goes back to just before one of your prompts, or goes on in a new worktree with an excerpt you have read;

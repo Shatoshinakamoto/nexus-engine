@@ -2,7 +2,7 @@
 //!
 //! Purpose: the terminal face of what NEXUS remembers about work (docs/roadmap/SHEPRD-CONCEPTS-PLAN.md):
 //! `nexus memory ...` for the notes of a repository (SHP-5, crate::repo_notes) and `nexus notes ...` for review notes on
-//! lines of files (SHP-6, crate::review_notes).
+//! lines of files (SHP-6, crate::review_notes), and `nexus traces ...` for the index of sessions (SHP-16, crate::traces).
 //!
 //! Inputs: arguments, files and standard input of the person; notes that a model proposed (untrusted text).
 //! Outputs: text or JSON; exit codes 0 done, 1 refused or failed, 2 usage.
@@ -14,7 +14,7 @@
 //!   hostile program with the person's rights.
 //! - Input is read up to a cap (CWE-400).
 //!
-//! Dependencies: crate::{repo_notes, review_notes, git_run, trees_cli and guards_cli (shared helpers)}; no new crates.
+//! Dependencies: crate::{repo_notes, review_notes, traces, git_run, trees_cli and guards_cli (shared helpers)}; no new crates.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -25,6 +25,7 @@ use crate::agent_cli::terminal_safe;
 use crate::guards_cli::{usage_err, Args, Stop};
 use crate::repo_notes::{Notes, Settings, MAX_LIMIT, MAX_NOTE_BYTES};
 use crate::review_notes::{waits_for_person, Agent, Reviews, Side, Status, TERMINAL};
+use crate::traces::{Hit, Source, Traces};
 use crate::trees_cli::{confirm, finish, folder_arg, person_only, say, wants_help};
 
 /// Help text of `nexus memory`.
@@ -336,7 +337,11 @@ fn line_of(folder: &Path, path: &str, line: u32, old: bool) -> Result<String, St
             .components()
             .map(|c| c.as_os_str().to_string_lossy().into_owned())
             .collect();
-        let whole = below.into_iter().chain([rel.clone()]).collect::<Vec<_>>().join("/");
+        let whole = below
+            .into_iter()
+            .chain([rel.clone()])
+            .collect::<Vec<_>>()
+            .join("/");
         // SECURITY: one argument that starts with HEAD:, so a path cannot be an option (CWE-88).
         let b = repo
             .git()
@@ -456,6 +461,160 @@ fn notes(more: &[&str], develop_dir: &Path, out: &mut dyn Write) -> Result<(), S
         "withdraw" => r.withdraw().map_err(refused)?,
         "clear" => r.clear(a.has("--all")).map_err(refused)?,
         _ => return Err(usage_err(format!("unknown command {}", terminal_safe(sub)))),
+    }
+    Ok(())
+}
+
+/// Help text of `nexus traces`.
+pub const TRACES_USAGE: &str = "nexus traces: find your agent sessions again (SHP-16)\n\
+    \n\
+    usage:\n\
+    \x20 nexus traces index                         read new and changed sessions\n\
+    \x20 nexus traces search  [WORDS] [--json]      sessions with all these words, or the newest\n\
+    \x20 nexus traces file    PATH [--json]         sessions that changed this file\n\
+    \x20 nexus traces show    KEY [--json]          what is kept of one session\n\
+    \x20 nexus traces days    [--json]              sessions and messages of each day (UTC)\n\
+    \x20 nexus traces export                        receipts as JSON: models, days, tokens; no text and no names\n\
+    \x20 nexus traces sources [claude-code|codex on|off]   also read the sessions of these programs (default: off)\n\
+    \x20 nexus traces delete  KEY | --all [--yes]   take one session, or everything, out of the index\n\
+    \n\
+    Keys, tokens and passwords are masked before anything is written, and results of tools are left out. Nothing leaves\n\
+    this computer. The sessions themselves are never changed. PATH is below --folder DIR (default: here).\n";
+
+/// `nexus traces ...`. `data_dir` is the NEXUS data folder.
+pub fn traces_run(more: &[&str], data_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+    if wants_help(more) {
+        let _ = out.write_all(TRACES_USAGE.as_bytes());
+        return 0;
+    }
+    let r = traces(more, &Traces::open(data_dir), out, err);
+    finish("nexus traces", TRACES_USAGE, r, err)
+}
+
+fn hits(list: &[Hit], as_json: bool, out: &mut dyn Write) {
+    if as_json {
+        return json_line(out, &json!({ "hits": list }));
+    }
+    for h in list {
+        let day = crate::usage::utc_date(h.updated);
+        let place = if h.elsewhere {
+            "  (in another folder)"
+        } else {
+            ""
+        };
+        say(out, &format!("{day}  {}  {}{place}", h.key, h.title));
+        say(out, &format!("            {}  {}", h.folder, h.model));
+        if !h.line.is_empty() && h.line != h.title {
+            say(out, &format!("            {}", h.line));
+        }
+    }
+    if list.is_empty() {
+        say(
+            out,
+            "No session fits. New sessions are found after: nexus traces index",
+        );
+    }
+}
+
+fn traces(more: &[&str], t: &Traces, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
+    let Some((sub, more)) = more.split_first() else {
+        return Err(usage_err("say what to do".into()));
+    };
+    let a = Args::parse(more, &["--folder"], &["--json", "--yes", "--all"]).map_err(usage_err)?;
+    // SECURITY: sessions of all projects are the person's to read, not an agent's (NIST AC-6, CWE-200).
+    person_only()?;
+    let words: Vec<&str> = a.rest.iter().map(String::as_str).collect();
+    let as_json = a.has("--json");
+    match (*sub, words.as_slice()) {
+        ("index", []) => {
+            let r = t.index().map_err(Stop::Refused)?;
+            if as_json {
+                json_line(out, &r);
+                return Ok(());
+            }
+            say(
+                out,
+                &format!(
+                    "Read {}, unchanged {}, left out {}, removed {}.",
+                    r["added"], r["same"], r["left"], r["removed"]
+                ),
+            );
+        }
+        ("search", w) => hits(&t.search(&w.join(" ")), as_json, out),
+        ("file", [path]) => {
+            let list = t.file(&folder_arg(&a)?, path).map_err(Stop::Refused)?;
+            hits(&list, as_json, out);
+        }
+        ("show", [key]) => {
+            let x = t.get(key).map_err(Stop::Refused)?;
+            if as_json {
+                json_line(out, &x);
+                return Ok(());
+            }
+            say(out, &format!("{}  {}  {}", x.key, x.folder, x.model));
+            for f in &x.files {
+                say(out, &format!("changed: {f}"));
+            }
+            for l in x.text.lines() {
+                say(out, l);
+            }
+            if x.cut {
+                say(out, "[the rest is not in the index]");
+            }
+        }
+        ("days", []) => {
+            let days = t.days();
+            if as_json {
+                json_line(out, &json!({ "days": days }));
+                return Ok(());
+            }
+            for d in &days {
+                let day = d["day"].as_str().unwrap_or("");
+                say(
+                    out,
+                    &format!(
+                        "{day}  {} sessions, {} messages",
+                        d["sessions"], d["messages"]
+                    ),
+                );
+            }
+            if days.is_empty() {
+                say(out, "Nothing yet. Start with: nexus traces index");
+            }
+        }
+        ("export", []) => json_line(out, &t.export()),
+        ("sources", []) => json_line(out, &t.sources().map_err(Stop::Refused)?),
+        ("sources", [name, on @ ("on" | "off")]) => {
+            let s = Source::parse(name)
+                .ok_or_else(|| usage_err("the sources are claude-code and codex".into()))?;
+            t.set_source(s, *on == "on").map_err(Stop::Refused)?;
+            say(
+                out,
+                if *on == "on" {
+                    "On. Now run: nexus traces index"
+                } else {
+                    "Off, and its sessions left the index."
+                },
+            );
+        }
+        ("delete", []) if a.has("--all") => {
+            confirm(a.has("--yes"), "delete", err)?;
+            let n = t.delete_all().map_err(Stop::Refused)?;
+            say(
+                out,
+                &format!(
+                    "Deleted the index of {n} sessions. The sessions themselves are untouched."
+                ),
+            );
+        }
+        ("delete", [key]) if !a.has("--all") => {
+            t.delete(key).map_err(Stop::Refused)?;
+            say(
+                out,
+                "Deleted from the index. The session itself is untouched.",
+            );
+        }
+        _ => return Err(usage_err("that is not a command of nexus traces".into())),
     }
     Ok(())
 }

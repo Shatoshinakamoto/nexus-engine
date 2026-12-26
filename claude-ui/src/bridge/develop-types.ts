@@ -296,6 +296,15 @@ export type DevelopAction =
   | "reviewSend"
   | "reviewWithdraw"
   | "reviewClear"
+  // SHP-16: the index of agent sessions (same file); person only.
+  | "tracesList"
+  | "tracesFile"
+  | "tracesShow"
+  | "tracesDays"
+  | "tracesExport"
+  | "tracesIndex"
+  | "tracesSource"
+  | "tracesDelete"
   // SHP-20: approved automations with limits (claude-rust core/src/automations_bridge.rs); person only.
   | "automationList"
   | "automationSave"
@@ -492,6 +501,36 @@ export interface RepoNoteProposal {
   base: string;
   by: string;
   at: number;
+}
+
+/** One session that fits a search (claude-rust core/src/traces.rs); every text is masked. */
+export interface TraceHit {
+  key: string;
+  source: "nexus" | "claude-code" | "codex";
+  title: string;
+  folder: string;
+  model: string;
+  /** Seconds since 1970. */
+  updated: number;
+  files: number;
+  line: string;
+  /** The same path was changed in another folder. */
+  elsewhere: boolean;
+}
+
+/** tracesList value. */
+export interface TraceList {
+  sources: { nexus: boolean; "claude-code": boolean; codex: boolean };
+  hits: TraceHit[];
+}
+
+/** tracesShow value. */
+export interface TraceText {
+  key: string;
+  title: string;
+  files: string[];
+  text: string;
+  cut: boolean;
 }
 
 /** notesList value. */

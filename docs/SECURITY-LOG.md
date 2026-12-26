@@ -1,3 +1,13 @@
+## 2026-12-26 — The index of agent sessions is masked before it is written (SHP-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-79, CWE-117, CWE-200, CWE-312, CWE-400, CWE-532, CWE-862; NIST SP 800-53 AC-3, AC-6, AU-2
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{traces.rs,mind_cli.rs,mind_bridge.rs}`, `claude-ui/src/components/develop/DevelopTraces.tsx`
+- **What changed:** messages of agent sessions are kept a second time in the data folder, to search them. Session files of Claude Code and Codex can be read too.
+- **Why it is secure now:** the redactor runs before every write and tool results are left out; other programs are off until the person says yes for each; models and agents' commands are refused; links are not followed; sizes are capped; everything can be deleted.
+- **Residual risk:** a second copy of private text exists; the redactor knows common shapes of secrets only.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Findings of outside reviewers wait for the person (SHP-10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-78, CWE-200, CWE-312, CWE-345, CWE-639, CWE-770; OWASP LLM01, LLM06; NIST SP 800-53 AC-3, AC-6
