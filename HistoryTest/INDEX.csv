@@ -2851,3 +2851,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_171615Z_desktop_e98924c,2026-12-26T17:16:15Z,desktop,e98924c,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
 2026-12-26_171842Z_lint_e98924c,2026-12-26T17:18:42Z,lint,e98924c,,cloud container,pass,,,,Format and clippy for the whole workspace
 2026-12-26_172244Z_lora-service_e98924c,2026-12-26T17:22:44Z,lora-service,e98924c,,cloud container,pass,1878,0,13,"nexus-runtime: lessons inside the server, second provider, compared adapters"
+2026-12-26_174318Z_distil_d615c74,2026-12-26T17:43:18Z,distil,d615c74,,cloud container,pass,103,0,0,Distillation and LoRA records: one release for the command and the desktop
+2026-12-26_174333Z_lora-service_d615c74,2026-12-26T17:43:33Z,lora-service,d615c74,,cloud container,invalid,1875,6,13,"INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a"

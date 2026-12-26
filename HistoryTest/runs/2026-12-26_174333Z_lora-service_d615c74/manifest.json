@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e31f1fcf59b233e53070f4aebbd1b68666a85c23e92cd1b4a0e3c437a3ed7d2e",
+   "size": 1818
+  },
+  "command.txt": {
+   "sha256": "9df584f834ca4d91acf10a6ae2ba8f50a12205ab3d2d7e4069c1cf79ef21d906",
+   "size": 233
+  },
+  "environment.md": {
+   "sha256": "af76ef055eb59b671fc34867f5aaa6375c1b50ef4f9eed4db57743fb2b42410f",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "b08dac87485d1009070664c070691ae95093d9a3f7bc72add1da0f55f7d1db67",
+   "size": 154695
+  },
+  "results/summary.txt": {
+   "sha256": "a8be7e2d1adcd6b43a59b360074c3a5df3d9d7952e13451c90cf2f4d21acc5c2",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "acc5602c493a1113b80f74bbb4489bd26d6c0be237389b4359b1c07fc79739a2",
+  "run_id": "2026-12-26_174318Z_distil_d615c74"
+ },
+ "run": {
+  "area": "lora-service",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d615c747e78d1463e76e15b505d675792600419e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:43:33Z",
+  "dirty": false,
+  "duration_s": 618.8,
+  "exit_code": 101,
+  "failed": 6,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_174333Z_lora-service_d615c74",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1875,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
