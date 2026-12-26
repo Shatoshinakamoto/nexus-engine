@@ -1112,13 +1112,15 @@ fn write_gguf(
 /// involved, every byte except the block's f16 scales is random.
 ///
 /// # Errors
-/// A type other than Q2_K, Q3_K, Q4_K and Q6_K, or a weight count that does not fill whole blocks.
+/// A type other than Q2_K, Q3_K, Q4_K, Q5_K and Q6_K, or a weight count that does not fill whole blocks.
 fn random_kquant_blocks(rng: &mut DeterministicRng, ty: GgmlType, n: usize) -> Result<Vec<u8>> {
     // (offset, value) of the f16 fields of one block; the values keep the decoded weights below about 0.5.
     let scales: &[(usize, f32)] = match ty {
         GgmlType::Q2_K => &[(80, 0.002), (82, 0.003)],
         GgmlType::Q3_K => &[(108, 0.001)],
         GgmlType::Q4_K => &[(0, 0.000_2), (2, 0.001_5)],
+        // As Q4_K with twice the codes per scale step (BML-13 tests of all three K-quant kernels).
+        GgmlType::Q5_K => &[(0, 0.000_1), (2, 0.001_5)],
         GgmlType::Q6_K => &[(208, 0.000_1)],
         other => return fmt_err(format!("no synthetic blocks for {}", other.name())),
     };
@@ -1137,7 +1139,8 @@ fn random_kquant_blocks(rng: &mut DeterministicRng, ty: GgmlType, n: usize) -> R
 /// tests of the in-place rule, `native_weights.rs`). The weights are random, so its answers mean nothing.
 ///
 /// # Errors
-/// `main` other than Q2_K or Q3_K has no block generator here; otherwise only file errors.
+/// `main` without a block generator (`random_kquant_blocks` has Q2_K, Q3_K, Q4_K, Q5_K and Q6_K); otherwise
+/// only file errors.
 pub fn build_synthetic_lowbit_gguf(out_path: &Path, main: GgmlType) -> Result<PathBuf> {
     let mut rng = DeterministicRng::new(0x5EED_B171);
     let vocab = synthetic_vocab();

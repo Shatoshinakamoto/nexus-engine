@@ -13115,10 +13115,6 @@ fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEn
     }
 }
 
-/// NFL-2 (opt-in): runs the native K-quant / BF16 kernel for `dtype` (the kernels check every length).
-///
-/// # Errors
-/// A kernel length check, or a dtype that is not one of the three.
 /// BSL-7: multi-item native K-quant kernels in batched matvecs; on unless `NEXUS_KQUANT_MULTI=0` (A/B; results are
 /// identical either way). Read once.
 fn k_multi_enabled() -> bool {
@@ -13131,6 +13127,70 @@ fn k_multi_enabled() -> bool {
     })
 }
 
+/// BML-13 (opt-in, `NEXUS_PANEL_KERNELS=1`): the inputs of a batched product laid out for the kernels that take several
+/// of them at once, in input order. Built once per product and only read afterwards, so all row shards share them.
+///
+/// Empty means "use the kernels of BSL-7 and RTM-6". That is the answer when
+/// - the switch is off, there is one input, or the matrix has so few rows that copying the inputs costs more than the
+///   faster kernel saves (`PANEL_MIN_ROWS`);
+/// - the format has no panel kernel, or an A/B switch asks for another kernel (`NEXUS_KQUANT_MULTI=0`,
+///   `NEXUS_KQUANT_PORTABLE=1`, a `NEXUS_CPU_KERNELS` mode with other arithmetic than `exact`);
+/// - the matrix is Q8_0 and the panels would hold 7 or 8 inputs: there the present kernel is just as fast;
+/// - the processor lacks the instructions or failed the self-test (`Panel::new` answers `None`).
+///
+/// Both ways give the same bits, so the choice only changes the speed.
+fn input_panels(
+    dtype: NexusTensorDtype,
+    rows: usize,
+    xs: &[&[f32]],
+) -> Vec<nexus_ternary_kernels::panel::Panel> {
+    use nexus_ternary_kernels::fast_kernels::{cpu_kernel_mode, CpuKernelMode};
+    use nexus_ternary_kernels::panel::{panel_kernels_enabled, panel_sizes, Panel, PanelKind};
+    /// Copying the inputs takes about as long as 5 to 15 rows of the product (measured with 2,048 columns).
+    const PANEL_MIN_ROWS: usize = 32;
+    /// Most inputs of a Q8_0 panel that beat the present kernel.
+    const Q8_PANEL_INPUTS: usize = 6;
+    if xs.len() < 2 || rows < PANEL_MIN_ROWS || !panel_kernels_enabled() {
+        return Vec::new();
+    }
+    let kind = match dtype {
+        NexusTensorDtype::Q4_K if k_multi_enabled() => PanelKind::Q4K,
+        NexusTensorDtype::Q5_K if k_multi_enabled() => PanelKind::Q5K,
+        NexusTensorDtype::Q6_K if k_multi_enabled() => PanelKind::Q6K,
+        NexusTensorDtype::Q8_0
+            if cpu_kernel_mode() == CpuKernelMode::Exact
+                && panel_sizes(xs.len()).all(|n| n <= Q8_PANEL_INPUTS) =>
+        {
+            PanelKind::Q8
+        }
+        _ => return Vec::new(),
+    };
+    let mut rest = xs;
+    let mut panels = Vec::new();
+    for n in panel_sizes(xs.len()) {
+        // `panel_sizes` adds up to `xs.len()`, so the split is always inside the slice.
+        let (group, tail) = rest.split_at(n);
+        let Some(panel) = Panel::new(kind, group) else {
+            return Vec::new();
+        };
+        panels.push(panel);
+        rest = tail;
+    }
+    panels
+}
+
+/// Count of batched products that ran on panel kernels (observability for tests, like [`sharded_matvec_count`]).
+static PANEL_MATVECS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// BML-13: number of batched products that used the panel kernels so far in this process.
+pub fn panel_matvec_count() -> u64 {
+    PANEL_MATVECS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// NFL-2 (opt-in): runs the native K-quant / BF16 kernel for `dtype` (the kernels check every length).
+///
+/// # Errors
+/// A kernel length check, or a dtype that has no such kernel.
 fn kquant_matvec(
     dtype: NexusTensorDtype,
     rows: usize,
@@ -13594,6 +13654,11 @@ pub fn matvec_tensor_batch(
             rest = tail;
         }
     }
+    // BML-13 (opt-in): the inputs in the layout of the panel kernels; empty = the kernels below. Same bits either way.
+    let panels = input_panels(dtype, rows, xs);
+    if !panels.is_empty() {
+        PANEL_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     // NNS-10: one item per thread's row range on the persistent matvec pool; the same per-row kernels run on the
     // same rows, so every result is unchanged. SECURITY: disjoint output slices (CWE-362).
     let items: Vec<(usize, usize, Vec<&mut [f32]>)> = per_thread
@@ -13618,6 +13683,22 @@ pub fn matvec_tensor_batch(
             } else {
                 &[][..]
             };
+            // BML-13: all panels work on this chunk while it is in the cache. SECURITY: `Panel::matvec` checks the
+            // byte length and every output slice again (CWE-125, CWE-787).
+            if !panels.is_empty() {
+                let mut rest = outs_t.as_mut_slice();
+                for panel in &panels {
+                    let (group, tail) = rest.split_at_mut(panel.inputs());
+                    let mut dsts: Vec<&mut [f32]> = group
+                        .iter_mut()
+                        .map(|o| &mut o[r - row0..r - row0 + n])
+                        .collect();
+                    panel.matvec(n, d, &mut dsts)?;
+                    rest = tail;
+                }
+                r += n;
+                continue;
+            }
             // RTM-6: Q8_0 rows are decoded once for up to 8 items (bit-identical to the per-item
             // kernel of the same mode). `None` = classic mode or no AVX2/F16C: per-item loop below.
             if dtype == NexusTensorDtype::Q8_0 && xs.len() > 1 {

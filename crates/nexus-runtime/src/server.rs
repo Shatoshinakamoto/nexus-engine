@@ -5910,6 +5910,8 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                     // only: no paths or token ids (CWE-200).
                     "prefix_disk": eng.prefix_disk_stats(),
                     "sharded_matvecs": crate::engine::sharded_matvec_count(),
+                    // BML-13: batched products on the panel kernels; 0 unless NEXUS_PANEL_KERNELS=1 (a number only, CWE-200).
+                    "panel_matvecs": crate::engine::panel_matvec_count(),
                     // BSL-8: decode-step time parts; null unless NEXUS_STEP_CLOCK=1 (numbers only, CWE-200).
                     "step_clock": crate::step_clock::json(),
                     // BSL-9: expert tier counters; null unless NEXUS_EXPERT_TIER is on (numbers only, CWE-200).
