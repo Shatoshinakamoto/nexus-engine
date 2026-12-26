@@ -677,6 +677,22 @@ kbd {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+/* Stored files in Studio (LTX-D2): a small picture, or an icon of the same height. */
+.asset-thumb {
+  display: block;
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.asset-icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
 /* ---------- Tabs ---------- */
 .tabs {
   display: flex;

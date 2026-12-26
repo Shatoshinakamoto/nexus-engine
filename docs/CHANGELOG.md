@@ -13,6 +13,9 @@
   picture, clip or sound on the page. `nexus://studio/<recipe>` opens one and starts nothing.
 - **The memory plan in Studio** (LTX-E7): with `NEXUS_MEDIA_PLAN_ROUTE=1` every size shows what it needs, what is free and how
   long it takes; a size that does not fit is greyed out, a tight one asks first ([page](features/studio-recipes.md)).
+- **Stored files in Studio** (LTX-D2): every picture, clip, sound and text the runtime made, newest first, with small pictures,
+  a filter and a search. "Ask about this" puts a picture into Chat, "Change this picture" into a recipe
+  ([page](features/studio-assets.md)).
 - **Room before a refusal** (LTX-E6): with `NEXUS_MEDIA_PLAN_HOOK=1` a picture that does not fit makes the runtime drop idle
   picture, music and speech engines first and ask the planner again; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` also idle chat
   models. Each step runs once per request. Measured: a 1,024-pixel picture that was refused after another engine had been

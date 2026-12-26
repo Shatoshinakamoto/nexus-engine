@@ -67,7 +67,7 @@ use crate::describe::{
 use crate::describe_direct_load::{describe as describe_direct_load, network_folder};
 use crate::endpoints::{resolve_endpoint, Table};
 use crate::errors::{clean_text, BridgeError, ErrorCode};
-use crate::http::{encode_body, reply_data, reply_error, HttpReply, HttpRequest};
+use crate::http::{encode_body, reply_data, reply_error, reply_file, HttpReply, HttpRequest};
 use crate::js::{grouped, to_js_json, utf16_prefix};
 use crate::limits::{
     method_payload_bytes, CALL_TIMEOUT_MS, LONG_CALL_TIMEOUT_MS, MAX_AUDIT_LIST, MAX_BODY_BYTES,
@@ -1117,6 +1117,8 @@ impl Bridge {
             self.add_proxy_token(&mut req).await;
         }
         req.body_max_bytes = body_cap;
+        // One stored file (LTX-D2) comes as its bytes, not as JSON.
+        req.binary_reply = table == Table::Runtime && action == "outputGet";
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
         } else {
@@ -1164,6 +1166,7 @@ impl Bridge {
     /// @param full the action for the error log ("proxy.toolsExecute").
     /// @returns `{ok: true, data, headers}`, or the text for the activity log with the refusal for the window.
     async fn exchange(&self, full: &str, req: HttpRequest) -> Exchange {
+        let file = req.binary_reply;
         let reply = match self.deps.http.request(req).await {
             Ok(reply) => reply,
             Err(e) => {
@@ -1178,7 +1181,7 @@ impl Bridge {
             let answer = json!({ "ok": false, "error": e.message, "code": e.code.as_str(), "status": reply.status });
             return Err((e.message, answer));
         }
-        match reply_data(&reply) {
+        match if file { reply_file(&reply) } else { reply_data(&reply) } {
             Ok(data) => {
                 let headers = filter_nexus_headers(
                     reply.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())),
@@ -5933,6 +5936,41 @@ mod tests {
         assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
         let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
         assert!(log.contains("voice.speak") && !log.contains("Secret plan"), "{log}");
+    }
+
+    /// Studio's stored files (LTX-D2): one file comes as its bytes with a kind from a fixed list; a reply that calls
+    /// itself a web page never reaches the window, and an id that could leave the route is refused before any request.
+    #[tokio::test]
+    async fn a_stored_file_comes_as_checked_kind_and_base64() {
+        let s = setup(
+            "bridge-output-file",
+            vec![
+                (200, "image/png", "iVBORw0KGgo=", vec![]),
+                (200, "text/plain; charset=utf-8", "eyJhIjoxfQ==", vec![]),
+                (200, "text/html", "PGI+", vec![]),
+                (410, "application/json", "{\"error\":\"output-quarantined\"}", vec![]),
+                (200, "application/json", "{\"outputs\":[],\"quarantined\":[]}", vec![]),
+            ],
+        );
+        for bad in [json!({}), json!({"output": "../../x"}), json!({"output": "out_0123456789abcdef/c2pa"}), json!({"output": 7})] {
+            let r = s.ok("runtime.call", json!({"action": "outputGet", "body": bad})).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{r}");
+        }
+        assert!(s.http.sent.lock().unwrap().is_empty(), "refused before any request");
+        let get = json!({"action": "outputGet", "body": {"output": "out_0123456789abcdef"}});
+        let r = s.ok("runtime.call", get.clone()).await;
+        assert_eq!(r["data"], json!({"media_type": "image/png", "base64": "iVBORw0KGgo="}), "{r}");
+        let r = s.ok("runtime.call", get.clone()).await;
+        assert_eq!(r["data"]["media_type"], "text/plain", "{r}");
+        let r = s.ok("runtime.call", get.clone()).await;
+        assert_eq!((code(&r), r["data"].is_null()), ("E_UPSTREAM", true), "a page is not a file: {r}");
+        let r = s.ok("runtime.call", get).await;
+        assert_eq!((r["ok"].clone(), r["status"].clone()), (json!(false), json!(410)), "{r}");
+        let r = s.ok("runtime.call", json!({"action": "outputsList"})).await;
+        assert_eq!(r["data"]["outputs"], json!([]), "{r}");
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!((sent[0].method, sent[0].path.as_str(), sent[0].binary_reply), ("GET", "/v1/nexus/production/outputs/out_0123456789abcdef", true));
+        assert_eq!((sent[4].path.as_str(), sent[4].binary_reply), ("/v1/nexus/production/outputs", false), "only the file call is binary");
     }
 
     /// Local connectors (DEV-36): only an allowed command line is saved, nothing starts while Connections are

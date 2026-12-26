@@ -23,7 +23,7 @@ import { keepWarmEnabled } from "../lib/layoutPrefs";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
-import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
+import { getState, setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
 import { DirectLoadQuick, isDirectFormat } from "../components/DirectLoad";
@@ -388,6 +388,16 @@ export function ChatView() {
   // a store bound to the model when its auto_bound switch is on).
   const [nxdbStore, setNxdbStore] = useState("");
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
+  // LTX-D2: pictures handed over by Studio's "Ask about this". They only wait beside the message box, like picked files.
+  const handedOver = useApp((s) => s.chatPictures);
+  useEffect(() => {
+    // Read from the store, not from this render, so a second run of the effect finds nothing left to take.
+    const waiting = getState().chatPictures;
+    if (!waiting.length) return;
+    setAttachedImages((cur) => [...cur, ...waiting].slice(-MAX_IMAGES_PER_MESSAGE));
+    setState({ chatPictures: [] });
+    textRef.current?.focus();
+  }, [handedOver]);
   const [quickMode, setQuickMode] = useState(activeMode);
   const [quickTier, setQuickTier] = useState(activeTier);
   const imageInputRef = useRef<HTMLInputElement>(null);

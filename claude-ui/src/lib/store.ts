@@ -120,6 +120,8 @@ export interface AppState {
   pendingLink: string | null;
   /** LTX-D1: the recipe a `nexus://studio/<recipe>` link names, until Studio has preselected it. */
   studioRecipe: string | null;
+  /** LTX-D2: pictures from Studio for the next chat message; Chat takes them when it opens. */
+  chatPictures: import("./images").AttachedImage[];
   /** NTI-125: a Connection a Discover Cloud row asked to prefill; the Connections page reads it once. */
   pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
@@ -165,6 +167,7 @@ let state: AppState = {
   vaultAvailable: true,
   pendingLink: null,
   studioRecipe: null,
+  chatPictures: [],
   pendingConnection: null,
   routeQuery: null,
   setupOpen: false,

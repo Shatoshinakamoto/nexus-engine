@@ -144,7 +144,7 @@ resource use).
 | LTX-E13 | B | E | **Prompt rewrite with rules.** Off, auto or manual; local model by default; trigger phrase kept and re-checked; no second rewrite; same seed gives the same rewrite; a failure uses the typed prompt. The content gate checks the typed **and** the rewritten prompt | [x] built, measured and **left out** 2026-12-26: with a 2B chat model pictures match the request less (section 6.6). To be tried again only with a better model and a gain on the same 48 prompts |
 | LTX-E14 | B | E | **Assistant as a queue client.** Job numbers per turn, stable ids with input equality so a retry returns the first job, a cap per turn, dependent jobs wait for their source; tools state what they cannot do | [x] built 2026-12-26 with the switch of LTX-E12: `nexus --media URL` and `POST /v1/nexus/jobs/media-turn` ([page](../features/media-assistant-queue.md)) |
 | LTX-E15 | C | E | An adapter that does not match the model is **reported**, never skipped silently (check `image_lora.rs` first) | [x] built 2026-12-26: an adapter with layers the engine cannot apply is refused with their number, and the answer names what was applied |
-| LTX-D2 | C | D | Assets page over the output registry: path-free ids, thumbnails, "ask about this" | [ ] |
+| LTX-D2 | C | D | Assets page over the output registry: path-free ids, thumbnails, "ask about this" | [x] built 2026-12-26 as the card "Stored files" in Studio: list with small pictures, filter, search, open, "Ask about this" in Chat, "Change this picture" with a recipe ([page](../features/studio-assets.md)). No delete button: the runtime has no route for it |
 
 ### 4.4 Remote from a phone
 | Id | Rank | Repo | Row | Status |

@@ -227,6 +227,24 @@ fn media_turn_path(o: &Map<String, Value>) -> Result<String, String> {
     }
 }
 
+/// The path of one stored output (LTX-D2; the same rule as outputPath in claude-ui endpoints.ts).
+///
+/// # Errors
+/// `"Invalid output"`.
+///
+/// # Security
+/// Exactly the runtime's id shape, `out_` and 16 lower-case hex digits, so the path cannot leave the route (CWE-22).
+fn output_path(o: &Map<String, Value>) -> Result<String, String> {
+    o.get("output")
+        .and_then(Value::as_str)
+        .filter(|id| {
+            id.strip_prefix("out_")
+                .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+        })
+        .map(|id| format!("/v1/nexus/production/outputs/{id}"))
+        .ok_or_else(|| "Invalid output".to_string())
+}
+
 fn enc(units: &[u16]) -> Result<String, String> {
     encode_uri_component_units(units)
 }
@@ -984,6 +1002,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             EndpointCall::post("/v1/nexus/media/plan", Value::Object(m))
         }
         "generatorsGet" => EndpointCall::get("/v1/nexus/generators"),
+        "outputsList" => EndpointCall::get("/v1/nexus/production/outputs"),
+        "outputGet" => EndpointCall::get(output_path(&o)?),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
         // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,

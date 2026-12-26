@@ -126,7 +126,7 @@ export function TightDialog({ plan, onYes, onClose }: { plan: SizePlan | null; o
 }
 
 /** Plays a finished sound once. */
-function PlaySound({ src }: { src: string }) {
+export function PlaySound({ src }: { src: string }) {
   const ctx = useRef<AudioContext | null>(null);
   const [bad, setBad] = useState(false);
   useEffect(() => () => void ctx.current?.close(), []);
@@ -183,7 +183,7 @@ function JobRow({ job }: { job: StudioJob }) {
 }
 
 /** The form of the picked recipe. */
-function RecipeFormCard({ recipe, pictures, refresh, onQueued }: { recipe: StudioRecipe; pictures: StudioJob[]; refresh: unknown; onQueued: (job: StudioJob) => void }) {
+function RecipeFormCard({ recipe, pictures, refresh, onQueued }: { recipe: StudioRecipe; pictures: Pick<StudioJob, "output" | "prompt">[]; refresh: unknown; onQueued: (job: StudioJob) => void }) {
   const bridge = useBridge();
   const [prompt, setPrompt] = useState("");
   const [avoid, setAvoid] = useState("");
@@ -265,8 +265,19 @@ function RecipeFormCard({ recipe, pictures, refresh, onQueued }: { recipe: Studi
 /**
  * The gallery card.
  * @param onEnded told which jobs have ended whenever one ends, so that the Image card asks for its memory plan again.
+ * @param change a stored picture that was picked to be changed (LTX-D2): opens the first ready recipe for that with the
+ *        picture in place. A new object opens it again.
+ * @param onCanChange told whether the list has a recipe that changes a picture.
  */
-export function StudioRecipes({ onEnded }: { onEnded?: (ended: string) => void }) {
+export function StudioRecipes({
+  onEnded,
+  change,
+  onCanChange,
+}: {
+  onEnded?: (ended: string) => void;
+  change?: { output: string; prompt: string } | null;
+  onCanChange?: (can: boolean) => void;
+}) {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const linked = useApp((s) => s.studioRecipe);
@@ -301,6 +312,20 @@ export function StudioRecipes({ onEnded }: { onEnded?: (ended: string) => void }
     setState({ studioRecipe: null });
   }, [linked, recipes]);
 
+  // A stored picture to change: the first recipe that takes a picture, a ready one if there is any.
+  const forPictures = useMemo(() => {
+    const takes = (recipes ?? []).filter((r) => r.needsPicture);
+    return (takes.find((r) => r.ready) ?? takes[0])?.id ?? null;
+  }, [recipes]);
+  useEffect(() => onCanChange?.(forPictures !== null), [onCanChange, forPictures]);
+  useEffect(() => {
+    if (change && forPictures) setPicked(forPictures);
+  }, [change, forPictures]);
+  // The form is far above the picture that was picked, so the person is taken there.
+  useEffect(() => {
+    if (change) document.getElementById("studio-recipe-prompt")?.focus();
+  }, [change, picked]);
+
   // Follows unfinished jobs every two seconds, and fetches the file of a job when it is done.
   const open = jobs.some((j) => pending(j) || (j.state === "completed" && j.output && !j.file && !j.error));
   useEffect(() => {
@@ -333,7 +358,8 @@ export function StudioRecipes({ onEnded }: { onEnded?: (ended: string) => void }
 
   const shown = recipes ? searchRecipes(recipes, query) : [];
   const recipe = recipes?.find((r) => r.id === picked) ?? null;
-  const pictures = jobs.filter((j) => j.output && j.file?.kind === "picture" && !j.file.src.startsWith("data:image/gif"));
+  const made = jobs.filter((j) => j.output && j.file?.kind === "picture" && !j.file.src.startsWith("data:image/gif"));
+  const pictures = change ? [change, ...made.filter((j) => j.output !== change.output)] : made;
   // Names, not a count: the list has a limit, so the count stops growing.
   const ended = jobs.filter((j) => !pending(j)).map((j) => `${j.turn}/${j.number}`).join(" ");
   useEffect(() => onEnded?.(ended), [onEnded, ended]);
@@ -380,7 +406,7 @@ export function StudioRecipes({ onEnded }: { onEnded?: (ended: string) => void }
               <span className="small muted">
                 {`Licence: ${recipe.licences.map((l) => l.id).join(", ") || "not stated"}.`} {recipe.licences.map((l) => l.notice).filter(Boolean).join(" ")}
               </span>
-              <RecipeFormCard key={recipe.id} recipe={recipe} pictures={pictures} refresh={ended} onQueued={(j) => keep([j, ...session.jobs])} />
+              <RecipeFormCard key={`${recipe.id} ${change?.output ?? ""}`} recipe={recipe} pictures={pictures} refresh={ended} onQueued={(j) => keep([j, ...session.jobs])} />
             </div>
           ) : null}
         </div>

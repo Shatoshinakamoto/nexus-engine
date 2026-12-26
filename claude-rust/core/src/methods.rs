@@ -241,7 +241,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 200] = [
+pub const RUNTIME_ACTIONS: [&str; 202] = [
     "health",
     "models",
     "safeguardsGet",
@@ -431,6 +431,9 @@ pub const RUNTIME_ACTIONS: [&str; 200] = [
     "mediaTurnGet",
     "mediaPlan",
     "generatorsGet",
+    // Studio's stored files (LTX-D2).
+    "outputsList",
+    "outputGet",
     "tasksList",
     "taskGet",
     "taskCancel",

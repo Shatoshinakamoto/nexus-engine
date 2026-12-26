@@ -667,6 +667,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "mediaTurnGet",
   "mediaPlan",
   "generatorsGet",
+  "outputsList",
+  "outputGet",
   "tasksList",
   "taskGet",
   "taskCancel",

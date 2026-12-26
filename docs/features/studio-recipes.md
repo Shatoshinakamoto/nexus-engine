@@ -41,7 +41,8 @@ flowchart LR
 * **Jobs run in the runtime's queue** ([assistant queue](media-assistant-queue.md)), not in the window. Another page can be
   opened meanwhile, and the jobs are still there on return. The window forgets them when it is closed; the files stay
   stored by the runtime.
-* **Changing a picture** ("Repaint a picture", "Edit by instruction") offers the pictures made on this page.
+* **Changing a picture** ("Repaint a picture", "Edit by instruction") offers the pictures made on this page, and any other
+  stored picture through **Change this picture** in [Stored files](studio-assets.md).
 * **The plan knows what is loaded.** The window asks which engines are in memory first, because a loaded engine needs much
   less. Sizes are planned for SD-Turbo and Sana-Sprint, the two engines with measured memory laws
   ([planner](media-job-planner.md)); other recipes show no plan and keep their own size.
@@ -94,7 +95,7 @@ No new packages. The window uses the browser's own Web Audio for sound.
 | No memory line under the sizes | set `NEXUS_MEDIA_PLAN_ROUTE=1`; only SD-Turbo and Sana-Sprint are planned |
 | A size is crossed out | point at it for the numbers; close other programs or pick a smaller size |
 | `media-plan-refused:...` on a job | the runtime's own guard; see the [planner page](media-job-planner.md) |
-| "The result is stored, but it can't be shown here." | too large, or not a picture or sound; open it from the runtime's `produced-outputs` folder |
+| "The result is stored, but it can't be shown here." | too large, or not a picture or sound; try [Stored files](studio-assets.md), or open it from the runtime's `produced-outputs` folder |
 
 ## 8. Test evidence
 

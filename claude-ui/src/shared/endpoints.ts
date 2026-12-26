@@ -110,6 +110,14 @@ function mediaTurnPath(b: unknown): string {
   return `/v1/nexus/jobs/media-turn?turn=${o.turn}&number=${n}`;
 }
 
+/** The path of one stored output (LTX-D2). */
+function outputPath(b: unknown): string {
+  const id = obj(b).output;
+  // SECURITY: exactly the runtime's id shape, so the path can't leave the route (CWE-22).
+  if (typeof id !== "string" || !/^out_[0-9a-f]{16}$/.test(id)) throw new Error("Invalid output");
+  return `/v1/nexus/production/outputs/${id}`;
+}
+
 function wfJobId(b: unknown): string {
   const id = param(obj(b).job_id, "");
   // SECURITY: workflow-v1 job id must be one safe path segment without dots or slashes (CWE-22).
@@ -755,6 +763,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     return { method: "POST", path: "/v1/nexus/media/plan", body };
   },
   generatorsGet: () => ({ method: "GET", path: "/v1/nexus/generators" }),
+  outputsList: () => ({ method: "GET", path: "/v1/nexus/production/outputs" }),
+  outputGet: (b) => ({ method: "GET", path: outputPath(b) }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
     const id = taskId(b);

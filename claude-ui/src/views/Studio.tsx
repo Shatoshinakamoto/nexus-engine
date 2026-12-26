@@ -11,6 +11,7 @@
  *          3x faster per 512 px picture end to end on a cloud CPU, lower detail) or "Full quality".
  * LTX-D1 / LTX-E7 (2026-12-26): the recipe gallery (components/StudioRecipes.tsx) at the top, and the memory plan in the
  *          Image card: a size that does not fit is greyed out with its numbers, a tight one asks first.
+ * LTX-D2 (2026-12-26): the stored files at the end of the page (components/StudioAssets.tsx).
  * Security:
  *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
  *    labels the stream AI-generated and stores a signed, marked WAV (EU AI Act Art. 50, OGEC-SR-5); this page shows
@@ -22,8 +23,9 @@
  * Dependencies: React, the shared component kit, TaskStatus, lib/desktopTasks.ts, the browser's Web Audio API.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Segmented, TextArea } from "../components/ui";
+import { StudioAssets, type ChosenPicture } from "../components/StudioAssets";
 import { PlanLine, sizeOptions, StudioRecipes, TightDialog, useSizePlans } from "../components/StudioRecipes";
 import { planWords, type SizePlan } from "../lib/mediaStudio";
 import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
@@ -182,10 +184,14 @@ function DoneInfo({ task }: { task: RuntimeTask }) {
 }
 
 /** One generator card (music or speech). */
-function Generator({ kind }: { kind: "music" | "speech" }) {
+function Generator({ kind, onMade }: { kind: "music" | "speech"; onMade: () => void }) {
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const bridge = useBridge();
   const task = useRuntimeTask();
+  const finished = task.view?.state === "done";
+  useEffect(() => {
+    if (finished) onMade();
+  }, [finished, onMade]);
   // OGEC-6c / OGEC-14: the fast built-in voice by default; Parler when the person wants to describe a voice.
   const [engine, setEngine] = useState<SpeechEngine>("vits");
   const [speed, setSpeed] = useState("");
@@ -325,10 +331,15 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
 /**
  * OGEC-14: the Image card (SD-Turbo) with the quick-preview decoder toggle.
  * @param recipesEnded names the ended jobs of the recipe gallery: each one may have changed the free memory.
+ * @param onMade called when a picture is finished.
  */
-function ImageGenerator({ recipesEnded }: { recipesEnded: string }) {
+function ImageGenerator({ recipesEnded, onMade }: { recipesEnded: string; onMade: () => void }) {
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const task = useRuntimeTask();
+  const finished = task.view?.state === "done";
+  useEffect(() => {
+    if (finished) onMade();
+  }, [finished, onMade]);
   const [prompt, setPrompt] = useState("a lighthouse on a cliff at sunset, oil painting");
   const [decode, setDecode] = useState<ImageDecode>("preview");
   const [side, setSide] = useState<number>(512);
@@ -425,6 +436,11 @@ function ImageGenerator({ recipesEnded }: { recipesEnded: string }) {
 /** The Studio page. */
 export function StudioView() {
   const [recipesEnded, setRecipesEnded] = useState("");
+  // The list of stored files is read again when anything on this page is finished.
+  const [made, setMade] = useState(0);
+  const onMade = useCallback(() => setMade((n) => n + 1), []);
+  const [change, setChange] = useState<ChosenPicture | null>(null);
+  const [canChange, setCanChange] = useState(false);
   return (
     <Page title="Studio" description="Make music, speech and pictures on this computer with the native NEXUS runtime. Everything is labelled AI-generated and the runtime keeps a signed copy.">
       <Callout tone="info" title="Models">
@@ -432,10 +448,11 @@ export function StudioView() {
         (scripts/real/fetch_models.py fetches them under their licences). Pictures need sd-turbo plus the image safety classifier, and taesd for
         the quick preview. Without them the runtime says so and makes nothing.
       </Callout>
-      <StudioRecipes onEnded={setRecipesEnded} />
-      <Generator kind="music" />
-      <Generator kind="speech" />
-      <ImageGenerator recipesEnded={recipesEnded} />
+      <StudioRecipes onEnded={setRecipesEnded} change={change} onCanChange={setCanChange} />
+      <Generator kind="music" onMade={onMade} />
+      <Generator kind="speech" onMade={onMade} />
+      <ImageGenerator recipesEnded={recipesEnded} onMade={onMade} />
+      <StudioAssets refresh={`${made} ${recipesEnded}`} onChange={canChange ? setChange : undefined} />
     </Page>
   );
 }
