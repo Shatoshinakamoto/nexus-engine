@@ -23,7 +23,7 @@
 //   - Input is checked field by field: a bounded task, an http(s) address with a host name and no password (CWE-20,
 //     CWE-918). Bodies are capped (CWE-400); at most MAX_WAITERS calls are held open at once (CWE-770).
 //   - A run's answer was read from websites, so the tool result says that it is data and not instructions (LLM01).
-// Dependencies: axum, serde, serde_json, tokio, reqwest's Url parser; all used by this crate already.
+// Dependencies: axum, serde, serde_json, tokio; all used by this crate already.
 // =============================================================================
 
 use crate::executor::{ToolExecuteRequest, ToolExecuteResponse};
@@ -222,27 +222,14 @@ pub(crate) fn check_ask(body: &Value) -> Result<(String, String), Refusal> {
                     .any(|c| c.is_control() && !matches!(c, '\n' | '\t'))
         })
         .ok_or(bad("task must be plain text of 1 to 4,000 characters"))?;
+    // SECURITY: this file only parses the address and opens no connection, so it stays off the reviewed list of files with
+    // network code (docs/files/egress-allowlist.md, NIST SC-7).
     let start_url = text("start_url")
         .filter(|u| u.chars().count() <= MAX_URL_CHARS)
-        .and_then(|u| reqwest::Url::parse(u).ok())
-        .filter(|u| {
-            matches!(u.scheme(), "http" | "https")
-                && u.username().is_empty()
-                && u.password().is_none()
-        })
-        .ok_or(bad(
-            "start_url must be a full http:// or https:// address without a name or password",
-        ))?;
-    // A name with a dot, or `localhost`: what the desktop's list of sites takes.
-    if !start_url
-        .domain()
-        .is_some_and(|d| d == "localhost" || d.trim_end_matches('.').contains('.'))
-    {
-        return Err(bad(
-            "start_url needs a host name, not an IP address (for a server on this computer: localhost)",
-        ));
-    }
-    Ok((task.to_string(), start_url.to_string()))
+        .ok_or("start_url must be a full http:// or https:// address without a name or password")
+        .and_then(crate::mcp_nx::browser_agent::checked_start_address)
+        .map_err(bad)?;
+    Ok((task.to_string(), start_url))
 }
 
 /// Takes a request into the list. Returns its id and whether it was there already.

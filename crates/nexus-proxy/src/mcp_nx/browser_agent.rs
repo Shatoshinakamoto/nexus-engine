@@ -1516,6 +1516,35 @@ pub(super) fn origin_of(norm: &str) -> &str {
     &norm[..end]
 }
 
+/// NTI-110: checks the start address of a run that an agent asks for, and returns it in one spelling. Taken are full
+/// `http://` and `https://` addresses with a host name that has a dot, or `localhost` (what the desktop's list of sites
+/// takes). Only text is parsed; nothing is opened or looked up.
+///
+/// # Errors
+/// A sentence for the caller, without the address.
+///
+/// # Security
+/// SECURITY: a name or password in the address, another scheme and a bare IP address are refused (CWE-20, CWE-918).
+pub fn checked_start_address(text: &str) -> std::result::Result<String, &'static str> {
+    let url = reqwest::Url::parse(text)
+        .ok()
+        .filter(|u| {
+            matches!(u.scheme(), "http" | "https")
+                && u.username().is_empty()
+                && u.password().is_none()
+        })
+        .ok_or("start_url must be a full http:// or https:// address without a name or password")?;
+    if !url
+        .domain()
+        .is_some_and(|d| d == "localhost" || d.trim_end_matches('.').contains('.'))
+    {
+        return Err(
+            "start_url needs a host name, not an IP address (for a server on this computer: localhost)",
+        );
+    }
+    Ok(url.to_string())
+}
+
 /// NTI-132: the normalized same-site address a `navigate` text points at from `base` (an absolute URL on the same
 /// scheme, host and port, or a relative link), or `None` for another site or text that is not an address (the broker
 /// then decides as before).
