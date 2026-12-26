@@ -1,12 +1,13 @@
 # Browser agent: a local model drives a throw-away browser (`NTI-10`)
 
 Status: **Experimental** (2026-12-12). Library `nexus_proxy::mcp_nx::browser_agent` and the `nexus-browse` command
-are built and tested with real headless Chromium (11 deterministic tests). The plan's quality gate (at least 18 of 20
-local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12) and, after the
+are built and tested with real headless Chromium. The plan's quality gate is at least 18 of 20
+local tasks with a 7B model: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12) and, after the
 `NTI-87` fixes (relative links, repeat feedback, answer check), 16 of 20 and 6 of 10 held-out tasks (2026-12-13).
-With the `NTI-132` loop guards the 20-task gate is **met: 18 of 20** (2026-12-13), but a second, harder held-out set
-(pages only behind More > Company) scored 0 of 10, with or without the guards; see
-[Test evidence](#8-test-evidence). Plan row:
+With the `NTI-132` loop guards the 20-task gate was met with 18 of 20 (2026-12-13); with the
+[site scout](#site-scout-reading-the-menus-first-nti-134) and the [page notes](#page-notes-and-the-last-question-nti-156)
+it is **met with 20 of 20** (2026-12-26). Sets with pages only behind two menus scored 0 of 10 twice; a new set of that
+kind now scores **7 of 10**, one short of its gate; see [Test evidence](#8-test-evidence). Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
 dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The runtime route
@@ -283,9 +284,17 @@ server never replies, costs only that tab: it is closed and the next page gets a
 in this run" for the `NTI-132` forced-browsing guard, so the model may navigate to a page the map names, and they do not
 count toward its "opened three times" limit.
 
-**Measured (2026-12-22, Qwen2.5-7B-Instruct, 4 cloud CPU cores).** See [Test evidence](#8-test-evidence).
+**Measured (2026-12-26, Qwen2.5-7B-Instruct, 4 cloud CPU cores).** See [Test evidence](#8-test-evidence).
 
-SCOUT_MEASURED_PLACEHOLDER
+| Set | Before | With the scout and the page notes |
+|---|---|---|
+| The 20 local tasks (gate: 18) | 18 | **20** |
+| A new set of 10 tasks behind two menus, written before the code was frozen and run once (gate: 8) | 0 on each of two earlier sets of this kind | **7**, gate not met |
+
+In 9 of the 10 new tasks the agent reached the right page, mostly with its first step. The three misses: a list over two
+pages of which only the last was counted, a fee whose page matched no word of the task, and a settings form that was
+filled in right but never saved. The runs also count as evidence for the page notes below; the two were not measured
+apart from each other.
 
 ### Page notes and the last question (`NTI-156`)
 
@@ -575,8 +584,14 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
 | `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9` | Why a browser does not start (real `nexus-browse`), Windows named as the reason, the app's own `bin/` folder searched first, the installer's program list; the browser tests again with a real Chromium | pass; Windows, macOS and a finished installer not run |
+| `HistoryTest/runs/2026-12-26_180529Z_browser-agent-gate_2f94d22` | Practice runs on the two spent sets, to find causes of misses (`NTI-134`, `NTI-156`); not a gate | **partial**, 21 of 30 task runs |
+| `HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22` | The 20-task gate with the site scout and the page notes, 7B in the cloud | **pass, 20/20** (needs 18), 77 model calls |
+| `HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22` | `NTI-134` fourth held-out set (10 new tasks behind two menus), run once | **fail, 7/10** (needs 8), 43 model calls |
+RUNROWS
 
-The 20-task gate is met since `NTI-132` (18/20, 2026-12-13); the second held-out set is not (0/10, row `NTI-134`), and the third held-out set written for `NTI-134` is not either (0/10 on 2026-12-22, `gate_held_out_three_ten_tasks_with_a_local_model`).
+The 20-task gate is met since `NTI-132` (18/20, 2026-12-13; 20/20 on 2026-12-26). The held-out sets behind two menus are
+not met: 0/10, 0/10 (2026-12-22) and 7/10 (2026-12-26, `gate_held_out_four_ten_tasks_with_a_local_model`). A set is used
+once; the next gate needs a new one.
 Earlier: 16/20 and held-out 6/10 after `NTI-87`. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
 measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks (`gate_held_out_ten_tasks_with_a_local_model`,

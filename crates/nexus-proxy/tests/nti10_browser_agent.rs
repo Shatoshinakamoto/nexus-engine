@@ -1966,7 +1966,7 @@ fn nti156_an_answer_after_going_round_is_worked_out_again() {
         (rep, planner.1)
     };
     // The press page is open at the start: the third way back to it is one too many.
-    let round = vec![lyon, press, lyon, press, lyon, press];
+    let round = [lyon, press, lyon, press, lyon, press];
     let with = |more: &[&'static str]| {
         round
             .iter()

@@ -33,7 +33,10 @@
   **Cancel**, and the step tells the model what the box said.
 
 ### Measured
-- GATES_PLACEHOLDER
+- Browser agent with Qwen2.5-7B-Instruct on 4 cloud CPU cores: **20 of 20** local tasks (gate: 18; 18 on 2026-12-13,
+  [run](../HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22/RUN.md)). A new set of ten tasks behind
+  two menus, run once: **7 of 10**, one short of its gate of 8 ([run](../HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22/RUN.md)); two
+  earlier sets of this kind gave 0 of 10. The three misses are the next step of `NTI-134`.
 
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
