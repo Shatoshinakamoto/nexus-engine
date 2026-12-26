@@ -1,47 +1,157 @@
 ---
 title: The Neuro-Synaptic gate
-description: Skipping the weights whose inputs are near zero - block versus element gating, the input-major layout, measured speed and quality, and signed .nxn profiles.
+description: An optional setting that skips the weakest signals inside a model. What it leaves out, which models it works with, how to switch it on, and what it cost and gained in archived runs, bad results included.
 group: New execution methods
 order: 40
+status: partial
+status_note: The gate works and is off by default. It cost accuracy in most runs, and the speed gain depends strongly on the model and the version.
+ref: docs/features/neuro-synaptic-gate.md, docs/features/neuro-synaptic-nxn.md, docs/commands/nxn.md, docs/files/nxn-format.md
+lab: neuro-synaptic
 ---
 # The Neuro-Synaptic gate
 
 :::plain In plain English
-In each layer of a model, most of the signals passing through are tiny at any given moment. The Neuro-Synaptic gate
-skips the multiplications for the tiniest ones, the way a brain's neurons stay quiet unless something strong comes
-in. Skipping work makes the model faster but slightly less accurate, so the gate is off by default and every setting
-comes with measured quality numbers.
+A language model does the same large pile of multiplications for every word it writes. Many of the numbers going in are
+close to zero and change the result only a little. The Neuro-Synaptic gate leaves the smallest ones out. It is like
+reading only the loud voices in a meeting: quicker, but sometimes a quiet voice said something important. So the gate
+is **off** until you switch it on, and you should compare answers before you keep it on.
 :::
 
-See it work on a layer: [Visual Lab: the Neuro-Synaptic gate](../lab/neuro-synaptic.html).
+Watch the idea on a single layer in the [Visual Lab](../lab/neuro-synaptic.html).
 
-## The idea in one formula
+## What it leaves out
 
-The down projection of a feed-forward layer computes $\mathbf y = W\mathbf h$, a sum of columns of $W$ weighted by
-the activations $h_i$. Dropping the activations with the smallest $\lvert h_i\rvert$ drops their columns:
+A model is a stack of layers. Each layer has an attention part (which earlier words matter) and a **feed-forward part**
+(the large multiplications). The gate works only on the feed-forward part. Attention is always calculated in full.
 
-$$\mathbf y \approx \sum_{i \in K} h_i\,W_{:,i}, \qquad K = \text{the } \lceil s\,n \rceil \text{ largest } \lvert h_i\rvert.$$
+Some models are a **mixture of experts**: each layer holds many small feed-forward parts, and a router picks a few of
+them for each word. For these there is a second, separate setting, **expert mass**. It drops the weakest experts that
+the router picked.
 
-The error is the dropped mass $\big\lVert \sum_{i\notin K} h_i W_{:,i}\big\rVert$, which is small when activations are
-concentrated in a few large values.
+## What is on and what is off
 
-## What was measured
-
-| Setting | Qwen2.5 0.5B perplexity | Phi-4-mini perplexity |
+| Part | State | How to switch it on |
 |---|---|---|
-| off | 19.65 | 13.79 |
-| block keep 0.75 | 31.64 | |
-| element `sdown` 0.5 | 20.09 | 14.75 |
-| element `sffn` 0.6 | | 15.89 |
-| calibrated `.nxn` profile | | 14.83 |
+| Gate | Off | `NEXUS_NNS_GATE` before the start, **Runtime › Speed** in the desktop, or the route `POST /v1/nexus/neuro/set` |
+| Expert mass (0.5 to 1) | Off, mixture-of-experts models only | `NEXUS_NNS_EXPERTS=mass=0.8`, or the field **Expert mass** in **Runtime › Speed** |
+| Signed profile (`.nxn` file) | Loaded only on request. The desktop looks for one beside the model when it starts its runtime | `NEXUS_NNS_NXN=auto`, then also choose the gate level `profile` |
 
-Element gating with the input-major layout made the gated projections 1.6x to 1.9x faster at 50% and whole tokens 8 to
-15% faster on Phi-4-mini, at +7 to +15% perplexity. Block gating is a documented negative result: quantised weights
-come in 32-wide blocks, and the large activations are spread across blocks, so skipping whole blocks threw away too
-much.
+A change in the desktop or through the route applies to one loaded model and lasts until that model is unloaded or the
+runtime restarts.
 
-## .nxn profiles
+These are the gate levels. Except for `tau`, the number is the share that is **kept**, from 0.05 to 1.
 
-A `.nxn` file holds per-layer keep fractions measured on a model, signed with Ed25519, with no weights. Loading one
-**suggests** levels; it never turns the gate on. Changing a model's gate is a management route, because it changes
-every user's answers.
+| Level | What is skipped |
+|---|---|
+| `sffn=0.75` | The weakest inputs of all three multiplications in the feed-forward part |
+| `sdown=0.5` | The weakest inputs of the last multiplication only |
+| `pred=0.75` | Whole neurons (rows) that the first multiplication shows to be weak. Only with weights stored as Q8_0, which is what most opened GGUF files are turned into; other weights are calculated in full |
+| `profile` | Like `sffn`, with an own level for each layer, taken from a measured profile |
+| `keep=0.9`, `tau=0.1`, `ekeep=0.5`, `lpred=0.75` | Research levels. `keep` skips whole blocks of 32 and hurts quality badly. `tau` (0 to 4) skips blocks far below the average, which are few. `ekeep` only measures quality and saves no time. `lpred` guesses the weak neurons and guessed badly |
+
+## How it works, step by step
+
+1. For each word, the runtime compares the inputs of the multiplication by size and keeps the largest share.
+2. It needs the weights in another order to skip the rest. So it makes a second copy of these weights in memory, up to
+   6 GiB for each model (`MAX_INPUT_MAJOR_CACHE_BYTES`). Weights beyond that, or without enough free memory, are
+   calculated in the normal way.
+3. It multiplies only what was kept, and the answer goes on through the model as usual.
+
+:::math The formula
+The result is a sum of columns of the weight table $W$, each multiplied by one input $h_i$. The gate keeps the
+$\lceil s\,n\rceil$ largest of the $n$ inputs:
+$$\mathbf y \approx \sum_{i \in K} h_i\,W_{:,i}$$
+With $n=8$ inputs and $s=0.5$, four columns are added up and four are ignored.
+:::
+
+It works with models whose feed-forward part has the usual three tables (`gate_proj`, `up_proj`, `down_proj`), such as
+Qwen, Llama and Phi, and inside experts for `sffn` and `sdown`. The model file may be compiled `.nexus` or an opened
+GGUF. Weights that were placed on a graphics card are always calculated in full. A signed profile needs a compiled model.
+
+## What the runs showed
+
+**Perplexity** is a number for how surprised a model is by a real text. Lower is better.
+
+| Model, computer | Setting | Perplexity | Time per word piece |
+|---|---|---|---|
+| [Phi-4-mini, cloud](repo:HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md) | off | 13.79 | 334 ms |
+| same | `sdown=0.5` | 14.75 | 307 ms |
+| same | `sffn=0.6` | 15.89 | 283 ms |
+| [Phi-4-mini, cloud, later run](repo:HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md) | off | 13.79 | 519 ms |
+| same | `pred=0.75` | 14.37 | 475 ms |
+| [Qwen2.5 0.5B, cloud, later version](repo:HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md) | off | 19.18 | 23 ms |
+| same | `sffn=0.75` | 19.63 | **47 ms, slower** |
+| same | `pred=0.75` | 19.69 | **32 ms, slower** |
+| [Qwen3-Coder 30B experts, Windows PC](repo:HistoryTest/runs/2026-12-01_112700Z_runtime-nns-moe-pc_babcc61/RUN.md) | expert mass off | 6.89 | 1441 ms |
+| same | mass 0.8 | 6.88 | 1219 ms |
+| same | mass 0.7 | 6.91 | 610 ms |
+| [gpt-oss 20B experts, Windows PC](repo:HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md) | off | 12.40 | 363 ms |
+| same | mass 0.8 | 13.23 | 334 ms |
+
+What this says:
+
+- **Expert mass on a large mixture-of-experts model gave the best result.** The Windows timings vary from pass to pass
+  (0.8 was slower than 0.9), so read them as a direction. On a
+  [shorter text](repo:HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md) mass 0.7 made perplexity
+  8.6 % worse.
+- **On a small model the gate now costs time.** The normal calculation became faster, and the gate did not.
+- **A measured profile gained little.** On [Phi-4-mini](repo:HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md)
+  it was 3 % faster, with perplexity 14.83.
+- **Skipping whole blocks failed.** On [Qwen2.5 0.5B](repo:HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md)
+  `keep=0.75` raised perplexity from 19.65 to 31.64 with almost no gain in speed.
+- **Training could not repair it.** A small add-on
+  [trained to win the lost quality back](repo:HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md)
+  recovered only a part.
+
+## Try it
+
+Start the runtime with a gate, ask a question, then ask again without it:
+
+```bash
+NEXUS_NNS_GATE=sffn=0.6 nexus-runtime run model.gguf --chat --prompt "Name three planets and one fact about each." --max-tokens 40
+```
+
+When we tried this level on Qwen2.5 0.5B, the full model began with a correct line about Mercury. With the gate it
+wrote "Earth (Mercury)". That is the kind of mistake to look for.
+
+On a running server you can read and change the setting of a loaded model:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/neuro
+curl -X POST http://127.0.0.1:11436/v1/nexus/neuro/set -H "Content-Type: application/json" \
+  -d '{"model":"my-model","gate":"sffn=0.75"}'
+```
+
+To measure a compiled model and write a signed profile with a suggested level:
+
+```bash
+nexus-runtime nxn profile --model model.nexus
+nexus-runtime nxn inspect --model model.nexus
+```
+
+:::secure How it is kept safe
+- Changing the gate is a management action. It changes the answers for everyone who uses that model, so each change is
+  written to the runtime's output (CWE-117 for the model name in that line).
+- A profile holds numbers and no weights. It is signed, tied to one exact model, and refused if a byte differs or the
+  signer is not trusted (CWE-345, CWE-347). Loading one does not switch the gate on.
+- A wrong value in `NEXUS_NNS_GATE` leaves the gate off, with a warning.
+:::
+
+:::honest What it is not
+- It is not a free speed-up. Except for expert mass on one model, every faster setting in the table made answers
+  measurably worse.
+- It is not made for long prompts. With the gate or expert mass on, the feed-forward part of a prompt is calculated one
+  word piece at a time, without the grouping that normally speeds this up.
+- It is not a copy of a brain. The name describes the idea of quiet neurons and nothing more.
+- It does not make a model smaller. The second copy of the weights needs **more** memory, and it stays until the model
+  is unloaded, also after you switch the gate off.
+- The perplexity texts were short, from about 200 to 1,024 word pieces. Test with your own questions.
+- No archived run covers `sffn`, `sdown` or `pred` for an ordinary model on Windows.
+:::
+
+:::code Where it lives in the code
+- [`neuro_gate.rs`](repo:crates/nexus-runtime/src/neuro_gate.rs): the levels, the choice of what to keep, the second copy.
+- [`engine.rs`](repo:crates/nexus-runtime/src/engine.rs): `linear_input_major` multiplies only the kept inputs.
+- [`nxn.rs`](repo:crates/nexus-runtime/src/nxn.rs): writing and checking signed profiles.
+- [`RuntimeNeuro.tsx`](repo:claude-ui/src/views/RuntimeNeuro.tsx): the desktop page.
+:::

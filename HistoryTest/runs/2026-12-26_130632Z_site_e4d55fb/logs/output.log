@@ -1,0 +1,530 @@
+TAP version 13
+# Subtest: arguments: the good ones are read, the others are refused
+ok 1 - arguments: the good ones are read, the others are refused
+  ---
+  duration_ms: 1.474008
+  type: 'test'
+  ...
+# Subtest: text from a page cannot steer the terminal
+ok 2 - text from a page cannot steer the terminal
+  ---
+  duration_ms: 0.104378
+  type: 'test'
+  ...
+# Subtest: redirect rules of vercel.json
+ok 3 - redirect rules of vercel.json
+  ---
+  duration_ms: 0.286993
+  type: 'test'
+  ...
+# Subtest: the server gives pages with their headers and nothing outside the site
+ok 4 - the server gives pages with their headers and nothing outside the site
+  ---
+  duration_ms: 24.873749
+  type: 'test'
+  ...
+# Subtest: the list of pages leaves out build inputs, and --only picks from it
+ok 5 - the list of pages leaves out build inputs, and --only picks from it
+  ---
+  duration_ms: 2.947376
+  type: 'test'
+  ...
+# Subtest: the browser check finds each planted fault and nothing on a good page
+ok 6 - the browser check finds each planted fault and nothing on a good page
+  ---
+  duration_ms: 989.540974
+  type: 'test'
+  ...
+# Subtest: a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+ok 7 - a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+  ---
+  duration_ms: 327.981927
+  type: 'test'
+  ...
+# Subtest: a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+ok 8 - a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+  ---
+  duration_ms: 264.423133
+  type: 'test'
+  ...
+# Subtest: no diagram of the real site is left undrawn
+ok 9 - no diagram of the real site is left undrawn
+  ---
+  duration_ms: 21973.705989
+  type: 'test'
+  ...
+# Subtest: the signs < and > of flowchart labels become entities, and nothing else changes
+ok 10 - the signs < and > of flowchart labels become entities, and nothing else changes
+  ---
+  duration_ms: 0.476712
+  type: 'test'
+  ...
+# Subtest: markup in a label can only become text, never new markup
+ok 11 - markup in a label can only become text, never new markup
+  ---
+  duration_ms: 0.198072
+  type: 'test'
+  ...
+# Subtest: a drawing that lost a sign is refused
+ok 12 - a drawing that lost a sign is refused
+  ---
+  duration_ms: 0.208313
+  type: 'test'
+  ...
+# Subtest: every spelling of a private repository name is replaced
+ok 13 - every spelling of a private repository name is replaced
+  ---
+  duration_ms: 0.950927
+  type: 'test'
+  ...
+# Subtest: a path inside the private repository goes together with the name
+ok 14 - a path inside the private repository goes together with the name
+  ---
+  duration_ms: 0.139822
+  type: 'test'
+  ...
+# Subtest: a heading id and the link to it change in the same way, and a second pass changes nothing
+ok 15 - a heading id and the link to it change in the same way, and a second pass changes nothing
+  ---
+  duration_ms: 0.156656
+  type: 'test'
+  ...
+# Subtest: ordinary words and links to files on the source host stay as they are
+ok 16 - ordinary words and links to files on the source host stay as they are
+  ---
+  duration_ms: 0.078843
+  type: 'test'
+  ...
+# Subtest: a long hostile text is handled in linear time
+ok 17 - a long hostile text is handled in linear time
+  ---
+  duration_ms: 2.272047
+  type: 'test'
+  ...
+# Subtest: the check accepts a clean site
+ok 18 - the check accepts a clean site
+  ---
+  duration_ms: 6.099181
+  type: 'test'
+  ...
+# Subtest: the check refuses a page and a data file that name a private repository, without printing the name
+ok 19 - the check refuses a page and a data file that name a private repository, without printing the name
+  ---
+  duration_ms: 2.58871
+  type: 'test'
+  ...
+# Subtest: the check refuses a link to a repository that is not on the public list, and a page nobody promised
+ok 20 - the check refuses a link to a repository that is not on the public list, and a page nobody promised
+  ---
+  duration_ms: 2.733684
+  type: 'test'
+  ...
+# Subtest: a repository document loses its links to repositories that are not on the public list, and keeps the text
+ok 21 - a repository document loses its links to repositories that are not on the public list, and keeps the text
+  ---
+  duration_ms: 2.517476
+  type: 'test'
+  ...
+# Subtest: taking links off stays fast on hostile input
+ok 22 - taking links off stays fast on hostile input
+  ---
+  duration_ms: 4.154226
+  type: 'test'
+  ...
+# (node:8033) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/nexus-engine/site/assets/lab/studio-model.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/user/nexus-engine/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a lab page holds the spec's title and summary, the kept group and order, and one lab-spec block
+ok 23 - a lab page holds the spec's title and summary, the kept group and order, and one lab-spec block
+  ---
+  duration_ms: 1.109474
+  type: 'test'
+  ...
+# Subtest: a title or summary with a line break or control character is refused, so it cannot add front matter keys (CWE-116)
+ok 24 - a title or summary with a line break or control character is refused, so it cannot add front matter keys (CWE-116)
+  ---
+  duration_ms: 0.364998
+  type: 'test'
+  ...
+# Subtest: markup characters in a title are escaped in the heading and reach the page as plain text (CWE-79, CWE-116)
+ok 25 - markup characters in a title are escaped in the heading and reach the page as plain text (CWE-79, CWE-116)
+  ---
+  duration_ms: 3.649376
+  type: 'test'
+  ...
+# Subtest: only a group and a plain whole-number order are kept from an old page (CWE-20)
+ok 26 - only a group and a plain whole-number order are kept from an old page (CWE-20)
+  ---
+  duration_ms: 8.75757
+  type: 'test'
+  ...
+# Subtest: syncLabPages reports an old page, rewrites it when asked, keeps its group and order, and drops old claims
+ok 27 - syncLabPages reports an old page, rewrites it when asked, keeps its group and order, and drops old claims
+  ---
+  duration_ms: 6.805918
+  type: 'test'
+  ...
+# Subtest: a spec that failed to load, has another id, or fails its shape check gets no page (fail closed)
+ok 28 - a spec that failed to load, has another id, or fails its shape check gets no page (fail closed)
+  ---
+  duration_ms: 1.568959
+  type: 'test'
+  ...
+# Subtest: the page body escapes every value from a spec and links only into the repository (CWE-79)
+ok 29 - the page body escapes every value from a spec and links only into the repository (CWE-79)
+  ---
+  duration_ms: 0.422916
+  type: 'test'
+  ...
+# Subtest: every lab page of this site matches its spec
+ok 30 - every lab page of this site matches its spec
+  ---
+  duration_ms: 0.901658
+  type: 'test'
+  ...
+# (node:8098) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/nexus-engine/site/assets/lab/studio-model.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/user/nexus-engine/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every lab of this site passes the checker
+ok 31 - every lab of this site passes the checker
+  ---
+  duration_ms: 19.976524
+  type: 'test'
+  ...
+# Subtest: the command refuses unknown flags and any --only value that is not a plain lab id (CWE-20, CWE-22)
+ok 32 - the command refuses unknown flags and any --only value that is not a plain lab id (CWE-20, CWE-22)
+  ---
+  duration_ms: 288.048248
+  type: 'test'
+  ...
+# Subtest: the example spec is valid and passes on its own
+ok 33 - the example spec is valid and passes on its own
+  ---
+  duration_ms: 5.667472
+  type: 'test'
+  ...
+# Subtest: a cited path that climbs out of the repository is refused (CWE-22)
+ok 34 - a cited path that climbs out of the repository is refused (CWE-22)
+  ---
+  duration_ms: 5.189822
+  type: 'test'
+  ...
+# Subtest: a cited file or name that does not exist is reported
+ok 35 - a cited file or name that does not exist is reported
+  ---
+  duration_ms: 9.538356
+  type: 'test'
+  ...
+# Subtest: a spec that reaches for the page, the network, the clock or random numbers is refused
+ok 36 - a spec that reaches for the page, the network, the clock or random numbers is refused
+  ---
+  duration_ms: 52.198819
+  type: 'test'
+  ...
+# Subtest: a slider the model ignores is reported
+ok 37 - a slider the model ignores is reported
+  ---
+  duration_ms: 14.674629
+  type: 'test'
+  ...
+# Subtest: two cases that always show the same thing are reported
+ok 38 - two cases that always show the same thing are reported
+  ---
+  duration_ms: 4.657983
+  type: 'test'
+  ...
+# Subtest: a wrong worked example is reported, and fewer than two are refused
+ok 39 - a wrong worked example is reported, and fewer than two are refused
+  ---
+  duration_ms: 20.511137
+  type: 'test'
+  ...
+# Subtest: a model that throws or returns a wrong shape fails closed (CWE-754)
+ok 40 - a model that throws or returns a wrong shape fails closed (CWE-754)
+  ---
+  duration_ms: 4.104375
+  type: 'test'
+  ...
+# Subtest: slider values from the reader are forced into range and onto the step (CWE-20)
+ok 41 - slider values from the reader are forced into range and onto the step (CWE-20)
+  ---
+  duration_ms: 0.298195
+  type: 'test'
+  ...
+# Subtest: text that is too long for the page is reported instead of being cut silently (CWE-400)
+ok 42 - text that is too long for the page is reported instead of being cut silently (CWE-400)
+  ---
+  duration_ms: 3.424743
+  type: 'test'
+  ...
+# Subtest: a step row that only repeats the main number is shown once, a different number stays
+ok 43 - a step row that only repeats the main number is shown once, a different number stays
+  ---
+  duration_ms: 14.490223
+  type: 'test'
+  ...
+# Subtest: the chart samples, the panel and the page data come from the spec only
+ok 44 - the chart samples, the panel and the page data come from the spec only
+  ---
+  duration_ms: 0.892784
+  type: 'test'
+  ...
+# Subtest: programs and their options are read from the source
+ok 45 - programs and their options are read from the source
+  ---
+  duration_ms: 85.923273
+  type: 'test'
+  ...
+# Subtest: option names: fields, given names, aliases and usage texts
+ok 46 - option names: fields, given names, aliases and usage texts
+  ---
+  duration_ms: 0.59771
+  type: 'test'
+  ...
+# Subtest: what exists is accepted
+ok 47 - what exists is accepted
+  ---
+  duration_ms: 3.721144
+  type: 'test'
+  ...
+# Subtest: commands, options, routes, scripts and variables that do not exist are refused
+ok 48 - commands, options, routes, scripts and variables that do not exist are refused
+  ---
+  duration_ms: 120.749261
+  type: 'test'
+  ...
+# Subtest: blocks run with the real generators, live panels need a real route
+ok 49 - blocks run with the real generators, live panels need a real route
+  ---
+  duration_ms: 1.323434
+  type: 'test'
+  ...
+# Subtest: header, links and boxes
+ok 50 - header, links and boxes
+  ---
+  duration_ms: 0.836124
+  type: 'test'
+  ...
+# Subtest: wording, private names, addresses and secrets are refused
+ok 51 - wording, private names, addresses and secrets are refused
+  ---
+  duration_ms: 71.639403
+  type: 'test'
+  ...
+# Subtest: a very long hostile page is answered at once
+ok 52 - a very long hostile page is answered at once
+  ---
+  duration_ms: 20.633742
+  type: 'test'
+  ...
+# Subtest: the list of pages still to be rewritten holds only real pages, and no clean one
+ok 53 - the list of pages still to be rewritten holds only real pages, and no clean one
+  ---
+  duration_ms: 11801.570964
+  type: 'test'
+  ...
+# Subtest: the workflow grants write access in one job only and uses no action
+ok 54 - the workflow grants write access in one job only and uses no action
+  ---
+  duration_ms: 1.899789
+  type: 'test'
+  ...
+# Subtest: a missing branch is created at the pushed commit
+ok 55 - a missing branch is created at the pushed commit
+  ---
+  duration_ms: 20.468348
+  type: 'test'
+  ...
+# Subtest: a branch that is behind the pushed commit moves forward without force
+ok 56 - a branch that is behind the pushed commit moves forward without force
+  ---
+  duration_ms: 17.745969
+  type: 'test'
+  ...
+# Subtest: nothing is written when the branch already holds the commit
+ok 57 - nothing is written when the branch already holds the commit
+  ---
+  duration_ms: 33.728138
+  type: 'test'
+  ...
+# Subtest: a diverged branch is refused and nothing is written
+ok 58 - a diverged branch is refused and nothing is written
+  ---
+  duration_ms: 35.460529
+  type: 'test'
+  ...
+# Subtest: a failure other than "not found" never creates the branch
+ok 59 - a failure other than "not found" never creates the branch
+  ---
+  duration_ms: 8.840444
+  type: 'test'
+  ...
+# Subtest: an unexpected answer for the branch is refused
+ok 60 - an unexpected answer for the branch is refused
+  ---
+  duration_ms: 6.197737
+  type: 'test'
+  ...
+# Subtest: a commit id or repository name of the wrong shape is refused before any call
+ok 61 - a commit id or repository name of the wrong shape is refused before any call
+  ---
+  duration_ms: 12.915131
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 61
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24763.2855
+checked 1557 files, 815 pages, 147571 internal links: no problems
+check-ecosystem: site "engine", 815 pages, 7292 links to other NEXUS sites (15 different pages), 0 problems
+browse: 100 of 1630 views done
+browse: 200 of 1630 views done
+browse: 300 of 1630 views done
+browse: 400 of 1630 views done
+browse: 500 of 1630 views done
+browse: 600 of 1630 views done
+browse: 700 of 1630 views done
+browse: 800 of 1630 views done
+browse: 900 of 1630 views done
+browse: 1000 of 1630 views done
+browse: 1100 of 1630 views done
+browse: 1200 of 1630 views done
+browse: 1300 of 1630 views done
+browse: 1400 of 1630 views done
+browse: 1500 of 1630 views done
+browse: 1600 of 1630 views done
+lab/capability-router.html [phone] lab: claude view, start: labels overlap: loaded (router bookkeeping) / gemma3-4b-visionimage-text-to-text · 3.4 GiB · p3
+lab/capability-router.html [phone] lab: claude view, policy = 0: labels overlap: loaded (router bookkeeping) / gemma3-4b-visionimage-text-to-text · 3.4 GiB · p3
+lab/capability-router.html [phone] lab: claude view, policy = 2: labels overlap: loaded (router bookkeeping) / gemma3-4b-visionimage-text-to-text · 3.4 GiB · p3
+lab/capability-router.html [phone] lab: claude view, budget = 4: labels overlap: loaded (router bookkeeping) / gemma3-4b-visionimage-text-to-text · 3.4 GiB · p3
+lab/capability-router.html [phone] lab: claude view, budget = 16: labels overlap: loaded (router bookkeeping) / gemma3-4b-visionimage-text-to-text · 3.4 GiB · p3
+lab/capability-router.html [phone] lab: claude view, maxLoaded = 2: labels overlap: loaded (router bookkeeping) / gemma3-4b-visionimage-text-to-text · 3.4 GiB · p3
+lab/capability-router.html [phone] lab: claude view, maxLoaded = 6: labels overlap: loaded (router bookkeeping) / gemma3-4b-visionimage-text-to-text · 3.4 GiB · p3
+lab/dbrt-architecture.html [phone] lab: gemini view, moe_sparse: labels overlap: Catalog / RouterSHA-256 Root / Span 11ARCHIVE
+lab/direct-loading.html [phone] lab: claude view, q4km: labels overlap: NexusFile virtual payload (regions) / Q8_060.4 MiB
+lab/direct-loading.html [phone] lab: claude view, q4km: labels overlap: RAM buffers (transcoded) / Q8_060.4 MiB
+lab/direct-loading.html [phone] lab: claude view, bf16: labels overlap: NexusFile virtual payload (regions) / Q8_060.4 MiB
+lab/direct-loading.html [phone] lab: claude view, bf16: labels overlap: RAM buffers (transcoded) / Q8_060.4 MiB
+lab/direct-loading.html [phone] lab: claude view, iq2: labels overlap: source file, mapped read-only / blk.12-15IQ2_XXS · 14.6 MiB
+lab/direct-loading.html [phone] lab: claude view, iq2: labels overlap: RAM buffers (transcoded) / Q8_0138 MiB
+lab/direct-loading.html [phone] lab: claude view, iq2: labels overlap: RAM buffers (transcoded) / blk.8-11IQ2_XXS · 14.6 MiB
+lab/direct-loading.html [phone] lab: claude view, iq2: a label is cut off: refusedtensor type IQ2_XXS is not supported yet (IQ1–IQ3 need the codebook tables, roadmap NFL-2b)
+lab/direct-loading.html [phone] lab: gemini view, gguf: labels overlap: ON-DISK CONTAINER (READ-ONLY)qwen2.5-1.5b-q8_0.gguf / 0xc143236028015p RSS
+lab/direct-loading.html [phone] lab: gemini view, gguf: labels overlap: OS VIRTUAL MEMORY PAGE TABLE (memmap2)4 KiB PTEs · demand-paged / 0x9eb5cec041245p RSS
+lab/direct-loading.html [phone] lab: gemini view, gguf: labels overlap: NEXUS-RUNTIME TENSOR VIEWSNexusFile::from_direct_parts / 0xb8609fe021836p RSS
+lab/direct-loading.html [phone] lab: gemini view, gguf: labels overlap: NEXUS-RUNTIME TENSOR VIEWSNexusFile::from_direct_parts / 0xcca961c0879p RSS
+lab/direct-loading.html [phone] lab: gemini view, gguf: labels overlap: nexus-detect"GGUF" v3 LE / 0x8ded812041245p RSS
+lab/direct-loading.html [phone] lab: gemini view, safetensors: labels overlap: ON-DISK CONTAINER (READ-ONLY)model.safetensors (HF folder) / layers.12-17.projF16 · 0-copy · 229 MiB
+lab/direct-loading.html [phone] lab: gemini view, safetensors: labels overlap: OS VIRTUAL MEMORY PAGE TABLE (memmap2)4 KiB PTEs · demand-paged / 0x9d94ccb8122 MiB
+lab/direct-loading.html [phone] lab: gemini view, safetensors: labels overlap: NEXUS-RUNTIME TENSOR VIEWSNexusFile::from_direct_parts / 0xc87f20b839844p RSS
+lab/file-formats.html [desktop] lab: gemini view does not run: page.evaluate: TypeError: Cannot read properties of undefined (reading 'status')
+lab/file-formats.html [phone] lab: claude view, start: labels overlap: .nxz / .dbar
+lab/file-formats.html [phone] lab: gemini view does not run: page.evaluate: TypeError: Cannot read properties of undefined (reading 'status')
+lab/mid-prompt-injection.html [phone] lab: claude view, start: a label is cut off: POST /v1/chat/completions  {"stream": true, "nexus_inject": true, …}
+lab/mid-prompt-injection.html [phone] lab: claude view, before = 4: a label is cut off: POST /v1/chat/completions  {"stream": true, "nexus_inject": true, …}
+lab/mid-prompt-injection.html [phone] lab: claude view, before = 14: a label is cut off: POST /v1/chat/completions  {"stream": true, "nexus_inject": true, …}
+lab/mid-prompt-injection.html [phone] lab: gemini view, now: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=31Pages: 2
+lab/mid-prompt-injection.html [phone] lab: gemini view, context: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=19Pages: 2
+lab/mid-prompt-injection.html [phone] lab: gemini view, extend_tokens: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=27Pages: 2
+lab/mid-prompt-injection.html [phone] lab: gemini view, rcr6_rollback: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=29Pages: 2
+lab/mid-prompt-injection.html [phone] lab: gemini view, steerAt = 4: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=27Pages: 2
+lab/mid-prompt-injection.html [phone] lab: gemini view, steerAt = 10: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=33Pages: 3
+lab/mid-prompt-injection.html [phone] lab: gemini view, layers = 16: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=29Pages: 2
+lab/mid-prompt-injection.html [phone] lab: gemini view, layers = 64: labels overlap: RoPE Continuous Positional Helix θ_m / cursor m=29Pages: 2
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, net2net-growth: a label is cut off: Net2Net Width/Depth Growth & MoE Sparse Upcycling4.5 GiB · free disk 82.0 GiB
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, net2net-growth: a label is cut off: Net2Net Width/Depth Growth & MoE Sparse Upcycling412.0 GiB · free disk 37.2 GiB
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, byzantine-krum-agg: a label is cut off: Byzantine-Resilient Multi-Krum & FLTrust Aggregationn=8 · f=2 rejected · n-f-2=4 neighbors
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, sigma = 0.5: a label is cut off: Byzantine-Resilient Multi-Krum & FLTrust Aggregationn=8 · f=2 rejected · n-f-2=4 neighbors
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, sigma = 4: a label is cut off: Byzantine-Resilient Multi-Krum & FLTrust Aggregationn=8 · f=2 rejected · n-f-2=4 neighbors
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, byzF = 1: a label is cut off: Byzantine-Resilient Multi-Krum & FLTrust Aggregationn=8 · f=1 rejected · n-f-2=4 neighbors
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, byzF = 3: a label is cut off: Byzantine-Resilient Multi-Krum & FLTrust Aggregationn=8 · f=3 rejected · n-f-2=3 neighbors
+lab/model-growth-fusion-dp.html [phone] lab: gemini view, tiesDensity = 0.2: a label is cut off: Byzantine-Resilient Multi-Krum & FLTrust Aggregationn=8 · f=2 rejected · n-f-2=4 neighbors
+lab/native-backported-runtimes.html [phone] lab: gemini view, safetensors_vis: labels overlap: .safetensors + mmproj / .onnx / .mlx
+lab/native-backported-runtimes.html [phone] lab: gemini view, diffusion_sd: labels overlap: .gguf (qwen35) / .safetensors (SD 2.1)
+lab/neuro-synaptic.html [phone] lab: gemini view, topk: labels overlap: THALAMUS MUX (NNS-8)wake-on-packet intake / 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0
+lab/neuro-synaptic.html [phone] lab: gemini view, elastic: labels overlap: THALAMUS MUX (NNS-8)wake-on-packet intake / 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0
+lab/neuro-synaptic.html [phone] lab: gemini view, elastic: labels overlap: 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0 / RESIDUAL OUTPUT Σy = Σ gᵢ(x)·Eᵢ(x)
+lab/neuro-synaptic.html [phone] lab: gemini view, reuse: labels overlap: THALAMUS MUX (NNS-8)wake-on-packet intake / 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0
+lab/neuro-synaptic.html [phone] lab: gemini view, dense: labels overlap: THALAMUS MUX (NNS-8)wake-on-packet intake / 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0
+lab/neuro-synaptic.html [phone] lab: gemini view, dense: labels overlap: 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0 / RESIDUAL OUTPUT Σy = Σ gᵢ(x)·Eᵢ(x)
+lab/neuro-synaptic.html [phone] lab: gemini view, topK = 2: labels overlap: THALAMUS MUX (NNS-8)wake-on-packet intake / 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0
+lab/neuro-synaptic.html [phone] lab: gemini view, topK = 2: labels overlap: 4×4 CORTICAL COLUMN LATTICE (.nxn)Top-k & Elastic Q8_0 / Q4_0 / RESIDUAL OUTPUT Σy = Σ gᵢ(x)·Eᵢ(x)
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, fourth-mode-policy: a label is cut off: Cogentic Proof Consensus & Fourth Mode Safeguardsprofile=standard_safe · chained nxguard_ receipts
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, provenance-audit-chain: a label is cut off: Ed25519 Media Provenance & SHA-256 audit.jsonl ChainAppending canonical JSON entries across 5 MiB rotations
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, provenance-audit-chain: a label is cut off: Ed25519 Media Provenance & SHA-256 audit.jsonl ChainChainCheck { ok: true, broken_at: None }
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, noisePct = 20: a label is cut off: Ed25519 Media Provenance & SHA-256 audit.jsonl ChainAppending canonical JSON entries across 5 MiB rotations
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, noisePct = 20: a label is cut off: Ed25519 Media Provenance & SHA-256 audit.jsonl ChainChainCheck { ok: true, broken_at: None }
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, noisePct = 90: a label is cut off: Ed25519 Media Provenance & SHA-256 audit.jsonl ChainAppending canonical JSON entries across 5 MiB rotations
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, noisePct = 90: a label is cut off: Ed25519 Media Provenance & SHA-256 audit.jsonl ChainChainCheck { ok: true, broken_at: None }
+lab/packer-memory-and-safeguards.html [phone] lab: gemini view, profileIdx = 1: a label is cut off: Ed25519 Media Provenance & SHA-256 audit.jsonl ChainAppending canonical JSON entries across 5 MiB rotations
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, speculative-prompt-lookup: a label is cut off: AG-01 Prompt-Lookup + Leviathan/Chen Speculative Verifierα=0.0% · 1.00× tok/pass · rec k=4
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, speculative-prompt-lookup: a label is cut off: AG-01 Prompt-Lookup + Leviathan/Chen Speculative Verifierα=75.0% · 4.00× tok/pass · rec k=5
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, mla-and-deltanet: a label is cut off: Context L = 512 tok · KV / State CompressionMLA c_t^KV (512+64) vs DeltaNet S_t (exp(g)=0.91, β=0.42)
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, mla-and-deltanet: a label is cut off: Context L = 131,072 tok · KV / State CompressionMLA c_t^KV (512+64) vs DeltaNet S_t (exp(g)=0.92, β=0.51)
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, pagePool = 16: a label is cut off: Context L = 512 tok · KV / State CompressionMLA c_t^KV (512+64) vs DeltaNet S_t (exp(g)=0.91, β=0.42)
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, pagePool = 16: a label is cut off: Context L = 131,072 tok · KV / State CompressionMLA c_t^KV (512+64) vs DeltaNet S_t (exp(g)=0.92, β=0.51)
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, pagePool = 48: a label is cut off: Context L = 512 tok · KV / State CompressionMLA c_t^KV (512+64) vs DeltaNet S_t (exp(g)=0.91, β=0.42)
+lab/paged-kv-speculative-serving.html [phone] lab: gemini view, pagePool = 48: a label is cut off: Context L = 131,072 tok · KV / State CompressionMLA c_t^KV (512+64) vs DeltaNet S_t (exp(g)=0.92, β=0.51)
+lab/rubiks-cube.html [desktop] lab: claude view, ring: labels overlap: depth → layer slices · up → width (heads / FFN blocks) · back → session slots / Edone · 0 left
+lab/rubiks-cube.html [desktop] lab: claude view, steal: labels overlap: depth → layer slices · up → width (heads / FFN blocks) · back → session slots / Edone · 0 left
+lab/rubiks-cube.html [desktop] lab: claude view, sessions = 2: labels overlap: depth → layer slices · up → width (heads / FFN blocks) · back → session slots / Ddone · 0 left
+lab/rubiks-cube.html [desktop] lab: claude view, count = 7: labels overlap: slot 2 / depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [desktop] lab: claude view, count = 7: labels overlap: depth → layer slices · up → width (heads / FFN blocks) · back → session slots / Edone · 0 left
+lab/rubiks-cube.html [phone] lab: claude view, ring: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: claude view, steal: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: claude view, commutator: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: claude view, dim = 3: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: claude view, dim = 4: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: claude view, sessions = 4: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: claude view, sessions = 8: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: claude view, sliceGb = 0.5: a label is cut off: depth → layer slices · up → width (heads / FFN blocks) · back → session slots
+lab/rubiks-cube.html [phone] lab: gemini view, ring: a label is cut off: X: Depth Slices (Rotating) · Y: Attn/FFN Width · Z: Session Lanes + KV Orbits
+lab/rubiks-cube.html [phone] lab: gemini view, ring: labels overlap: HBM / DRAM Weight Bus1 shared read per active face tile T_i / X: Depth Slices (Rotating) · Y: Attn/FFN Width · Z: Session Lanes + KV Orbits
+lab/rubiks-cube.html [phone] lab: gemini view, ring: labels overlap: Completedstreams drained / S0done
+lab/rubiks-cube.html [phone] lab: gemini view, ring: labels overlap: Completedstreams drained / S1done
+lab/rubiks-cube.html [phone] lab: gemini view, ring: labels overlap: Completedstreams drained / S5done
+lab/rubiks-cube.html [phone] lab: gemini view, ring: labels overlap: X: Depth Slices (Rotating) · Y: Attn/FFN Width · Z: Session Lanes + KV Orbits / S4done
+lab/rubiks-cube.html [phone] lab: gemini view, steal: a label is cut off: X: Depth Slices (Rotating) · Y: Attn/FFN Width · Z: Session Lanes + KV Orbits
+lab/rubiks-cube.html [phone] lab: gemini view, steal: labels overlap: HBM / DRAM Weight Bus1 shared read per active face tile T_i / X: Depth Slices (Rotating) · Y: Attn/FFN Width · Z: Session Lanes + KV Orbits
+lab/rubiks-flow-topologies.html [phone] lab: gemini view, toroidal: labels overlap: Time Y (Session Slots) / S3Z0·X0 (57t)
+lab/rubiks-flow-topologies.html [phone] lab: gemini view, sessions = 8: labels overlap: Time Y (Session Slots) / S6Z0·X0 (30t)
+lab/sliced-execution.html [phone] lab: gemini view, double_buf: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sliced-execution.html [phone] lab: gemini view, io_bound: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sliced-execution.html [phone] lab: gemini view, serial: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sliced-execution.html [phone] lab: gemini view, slices = 4: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sliced-execution.html [phone] lab: gemini view, slices = 8: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sliced-execution.html [phone] lab: gemini view, computeMs = 6: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sliced-execution.html [phone] lab: gemini view, computeMs = 36: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sliced-execution.html [phone] lab: gemini view, ioMs = 6: a label is cut off: NVMe Weight Vault (streamed via async DMA into Ping-Pong Buffers A / B)
+lab/sweep-modes.html [phone] lab: claude view, until_answered: labels overlap: 19 / ANSWER: teal  EVIDENCE: "the committee approved teal for the cover"quote found verbatim in slice 17 (≥ 12 chars)
+lab/sweep-modes.html [phone] lab: claude view, until_answered: a label is cut off: ANSWER: teal  EVIDENCE: "the committee approved teal for the cover"quote found verbatim in slice 17 (≥ 12 chars)
+lab/sweep-modes.html [phone] lab: claude view, full: labels overlap: 19 / ANSWER: violet  EVIDENCE: "violet was chosen by vote"quote is in no slice of this window: ignored
+lab/sweep-modes.html [phone] lab: claude view, cycles: labels overlap: 19 / ANSWER: violet  EVIDENCE: "violet was chosen by vote"quote is in no slice of this window: ignored
+lab/sweep-modes.html [phone] lab: claude view, incremental: labels overlap: 19 / ANSWER: teal  EVIDENCE: "the committee approved teal for the cover"quote found verbatim in slice 17 (≥ 12 chars)
+lab/sweep-modes.html [phone] lab: claude view, incremental: a label is cut off: ANSWER: teal  EVIDENCE: "the committee approved teal for the cover"quote found verbatim in slice 17 (≥ 12 chars)
+lab/sweep-modes.html [phone] lab: claude view, order = 0: labels overlap: 19 / ANSWER: teal  EVIDENCE: "the committee approved teal for the cover"quote found verbatim in slice 17 (≥ 12 chars)
+lab/sweep-modes.html [phone] lab: claude view, order = 0: a label is cut off: ANSWER: teal  EVIDENCE: "the committee approved teal for the cover"quote found verbatim in slice 17 (≥ 12 chars)
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: nexus-proxy · POST /nexus/tools/execute / math
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: nexus-proxy · POST /nexus/tools/execute / virtual toolsin the proxy store
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: nexus-proxy · POST /nexus/tools/execute / artifact archiveSQLite · 0 stored
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: math / virtual toolsin the proxy store
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: math / artifact archiveSQLite · 0 stored
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: virtual toolsin the proxy store / artifact archiveSQLite · 0 stored
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: nexus-proxy · POST /nexus/tools/execute / artifact archiveSQLite · 2 stored
+lab/tool-pipeline.html [phone] lab: claude view, gateway: labels overlap: math / artifact archiveSQLite · 2 stored
+lab/tool-pipeline.html [phone] lab: gemini view, full_turn: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+lab/tool-pipeline.html [phone] lab: gemini view, security_block: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+lab/tool-pipeline.html [phone] lab: gemini view, threshold = 100: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+lab/tool-pipeline.html [phone] lab: gemini view, threshold = 1000: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+lab/tool-pipeline.html [phone] lab: gemini view, cacheOn = 0: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+lab/tool-pipeline.html [phone] lab: gemini view, cacheOn = 1: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+lab/tool-pipeline.html [phone] lab: gemini view, loopGuard = 0: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+lab/tool-pipeline.html [phone] lab: gemini view, loopGuard = 1: labels overlap: REQUEST CONDUIT → / Verifierschema · EC-05
+browse: 815 pages, 1630 views (desktop and phone), 56 of them with a Visual Lab, 127 problems
