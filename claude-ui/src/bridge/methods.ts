@@ -103,6 +103,9 @@ export const BRIDGE_METHODS = [
   "coord.get",
   "coord.act",
   "coord.export",
+  // Guard rails card: path locks between agents (plan SHP-1, 2026-12-26).
+  "guards.get",
+  "guards.act",
   // Documenter panel (plan DOC-10, 2026-12-07).
   "docs.get",
   "docs.act",

@@ -114,6 +114,19 @@ export const EN_STRINGS = {
   "connections.joinHelper.tokenShape": "Enrollment token:",
   "connections.joinHelper.whereToPut":
     "Give this file to the node the way your gateway says (usually saved as .p2pjoin in the node's config folder). This app never sends it anywhere and never shows the enrollment token.",
+  // SHP-1: path locks between agents (Develop, Coordinator).
+  "guards.toast": "Guard rails",
+  "guards.locks.title": "Locked paths",
+  "guards.locks.subtitle": "Agents ask for a file before they change it, so two of them never overwrite each other. This is a courtesy between agents, not protection against a program that does not ask.",
+  "guards.locks.none": "No agent holds a path right now.",
+  "guards.locks.folder": "Locked paths in {folder}",
+  "guards.locks.whole": "the whole folder",
+  "guards.locks.held": "held",
+  "guards.locks.left": "ends in {minutes} min unless it is still working",
+  "guards.locks.waiting": "waiting, place {position}",
+  "guards.locks.unlock": "Unlock",
+  "guards.locks.unlockPath": "Unlock {path}",
+  "guards.locks.unlocked": "Unlocked.",
 } as const;
 
 export type StringKey = keyof typeof EN_STRINGS;
