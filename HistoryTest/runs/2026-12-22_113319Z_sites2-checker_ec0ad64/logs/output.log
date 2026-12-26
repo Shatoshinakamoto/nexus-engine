@@ -1,0 +1,44 @@
+PASS  the unchanged copy passes
+PASS  refuses: page edited by hand (hash no longer matches)
+PASS  refuses: inline script
+PASS  refuses: style element
+PASS  refuses: style attribute
+PASS  refuses: event-handler attribute
+PASS  refuses: script-scheme link
+PASS  refuses: script from another origin
+PASS  refuses: picture from another origin
+PASS  refuses: link to a host that is not on the allow-list
+PASS  refuses: look-alike host (allow-listed name used as a prefix)
+PASS  refuses: outbound link without rel
+PASS  refuses: docs-site link with no page behind it
+PASS  refuses: GitHub link to a path that is not in the repository
+PASS  refuses: GitHub link that climbs out of the repository
+PASS  refuses: broken internal link
+PASS  refuses: internal link that climbs out of the site
+PASS  refuses: link to an unpublished build file
+PASS  refuses: link to a fragment that does not exist
+PASS  refuses: picture without a text alternative
+PASS  refuses: second h1
+PASS  refuses: iframe
+PASS  refuses: form
+PASS  refuses: sound that plays by itself
+PASS  refuses: e-mail address in a page
+PASS  refuses: home-folder path in a page
+PASS  refuses: private network address in a page
+PASS  refuses: media file swapped after it was recorded
+PASS  refuses: media file that nobody recorded
+PASS  refuses: style sheet import
+PASS  refuses: style sheet picture from another origin
+PASS  refuses: text colour too faint to read
+PASS  refuses: script that builds HTML from a string
+PASS  refuses: script that calls the network
+PASS  refuses: script that evaluates text
+PASS  refuses: policy that allows inline script
+PASS  refuses: policy that allows any picture host
+PASS  refuses: policy that lets the page be framed
+PASS  refuses: missing nosniff header
+PASS  refuses: prototype allowed into search engines
+PASS  refuses: rewrite added to the host configuration
+PASS  refuses: build tools no longer kept off the host
+PASS  refuses: unexpected file in the site folder
+test-check.mjs: 43 of 43 passed

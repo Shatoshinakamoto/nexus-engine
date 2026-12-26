@@ -1,0 +1,10 @@
+# Files the prototype site does not need at run time. Vercel uploads everything else in sites2/.
+# SECURITY: keeps build tools, their dependencies and page sources off the public host
+# (least functionality, NIST CM-7).
+# The builder, the checks and their dependencies (build time only).
+tools
+# Page templates and the media list: they are already rendered into the HTML.
+src
+# The list of generated files is a build aid.
+.generated.json
+README.md

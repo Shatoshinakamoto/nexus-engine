@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Models · NEXUS Engine</title>
+<meta name="description" content="What the NEXUS native runtime runs: text, vision, speech, listening, image and video models, shown with pictures and sound it really made.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070912">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f8">
+<link rel="icon" type="image/png" href="../assets/media/logo-64.png">
+<link rel="apple-touch-icon" href="../assets/media/logo-192.png">
+<link rel="preload" href="../assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to the content</a>
+<p class="announce"><a href="../index.html#get"><span class="announce-tag">Alpha 4</span><span>Pre-release engine builds for Windows, Linux and macOS are out. They are unsigned.&nbsp;<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></p>
+<header class="top" data-top>
+  <div class="top-in wrap">
+    <a class="brand" href="../index.html" aria-label="NEXUS Engine, home"><img src="../assets/media/logo-64.png" width="64" height="64" alt=""><span class="brand-name">NEXUS<span> Engine</span></span></a>
+    <button type="button" class="icon-btn nav-toggle" aria-expanded="false" aria-controls="site-nav" data-nav-toggle><span class="sr">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav id="site-nav" class="nav" aria-label="Main" data-nav>
+      <ul><li><a href="../models/" aria-current="page">Models</a></li><li><a href="../desktop/">Desktop</a></li><li><a href="../index.html#research">Research</a></li><li><a href="../index.html#evidence">Evidence</a></li><li><a href="https://nexus-engine-docs-sigma.vercel.app/" rel="noopener noreferrer">Docs<svg class="out" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></a></li></ul>
+      <div class="nav-cta">
+        <button type="button" class="icon-btn" data-theme-toggle hidden><span class="sr" data-theme-label>Switch between dark and light</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-sm" href="../index.html#get">Get the alpha</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main id="main">
+
+<section class="hero hero-models" aria-labelledby="hero-title">
+  <div class="wrap hero-in">
+    <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>The native runtime</p>
+    <h1 id="hero-title">See, speak, listen, draw.<br><span class="grad">One runtime.</span></h1>
+    <p class="lead">NEXUS runs each kind of model with its own code, in one process, on your computer. Everything pictured or played on this page was made by NEXUS and comes from an archived test run you can open.</p>
+    <nav class="tabstrip" aria-label="On this page">
+      <ul role="list">
+        <li><a href="#images">Images</a></li>
+        <li><a href="#vision">Vision</a></li>
+        <li><a href="#speech">Speech</a></li>
+        <li><a href="#listening">Listening</a></li>
+        <li><a href="#video">Video</a></li>
+        <li><a href="#text">Text</a></li>
+        <li><a href="#families">All families</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap">
+    <ul class="mosaic" role="list">
+      <li><img src="../assets/media/sd21-seed42-nexus.webp" width="512" height="512" alt="Painting of a white lighthouse with a red lamp room on a rocky islet under a blue sky with yellow-lit clouds." decoding="async" fetchpriority="high"></li>
+      <li><img src="../assets/media/sd21-cat.webp" width="512" height="512" alt="A grey tabby cat asleep, curled up on a green sofa on a wooden floor." decoding="async" fetchpriority="high"></li>
+      <li class="mosaic-big"><img src="../assets/media/sdxl-fox-nexus.webp" width="512" height="512" alt="A red fox sitting upright in snow beside a tree trunk, looking at the camera, in the style of a photo." decoding="async" fetchpriority="high"></li>
+      <li><img src="../assets/media/turbo-fruit.webp" width="512" height="512" alt="A still life painting of a bowl of apples, pears and dark grapes on a wooden table." decoding="async" fetchpriority="high"></li>
+      <li><img src="../assets/media/sd21-lighthouse-ddim.webp" width="512" height="512" alt="Oil painting of a red and white lighthouse on orange rocks above breaking waves, with a yellow sunset behind it." decoding="async" fetchpriority="high"></li>
+    </ul>
+    <p class="mosaic-note mono">Five pictures made by the NEXUS runtime, on the CPU. Their prompts and test runs are listed below.</p>
+  </div>
+</section>
+
+<section class="section" id="sdxl" aria-labelledby="sdxl-title">
+  <div class="wrap intro-grid">
+    <div class="intro-media reveal">
+      <div class="compare" data-compare>
+  <div class="compare-stage">
+    <div class="compare-b"><img src="../assets/media/sdxl-fox-diffusers.webp" width="512" height="512" alt="The same red fox in snow, as rendered by the diffusers reference from the same starting noise." decoding="async" loading="lazy"><span class="compare-tag compare-tag-b">diffusers</span></div>
+    <div class="compare-a" data-compare-a><img src="../assets/media/sdxl-fox-nexus.webp" width="512" height="512" alt="A red fox sitting upright in snow beside a tree trunk, looking at the camera, in the style of a photo." decoding="async" loading="lazy"><span class="compare-tag compare-tag-a">NEXUS</span></div>
+    <span class="compare-bar" data-compare-bar aria-hidden="true"><span class="compare-knob"></span></span>
+    <label class="compare-range"><span class="sr">SDXL, a red fox in the snow: move to compare NEXUS with diffusers</span><input type="range" min="0" max="100" value="50" step="1" data-compare-input></label>
+  </div>
+  <p class="compare-size mono">512 × 512 px</p>
+</div>
+      <p class="caption mono">Prompt: a red fox in the snow, photo · seed 42 · 512 px · 20 Euler steps · guidance 5</p>
+    </div>
+    <div class="intro-body reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Newest in the runtime</p>
+      <h2 id="sdxl-title">SDXL, rebuilt natively. Drag the line: you will not find the difference.</h2>
+      <p>Stable Diffusion XL base now runs inside NEXUS with both text encoders, the larger U-Net and its own sampler. From the same starting noise, the picture matches the diffusers float32 reference to within one step in 255 on every pixel.</p>
+      <dl class="figures">
+        <div><dt>1 / 255</dt><dd>largest difference on any pixel</dd></div>
+        <div><dt>77 dB</dt><dd>PSNR against the reference</dd></div>
+        <div><dt>231 s</dt><dd>for 20 steps on 4 CPU cores. diffusers needs about 150 s</dd></div>
+        <div><dt>10.5 GB</dt><dd>peak memory in low-memory mode</dd></div>
+      </dl>
+      <p class="meta-row"><span class="pill pill-optin"><span class="pill-dot" aria-hidden="true"></span>Opt-in</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-12_184306Z_runtime-diffusion_4885b55" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Parity run</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Speed run</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+      <p class="fine">It is off until you set <code>NEXUS_SDXL=1</code>. Not built yet for SDXL: the refiner, SDXL-Turbo, LoRA, image-to-image, inpainting and GPU. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-sdxl.md" rel="noopener noreferrer">Read the full write-up <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="checked" aria-labelledby="checked-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Image generation</p>
+      <h2 id="checked-title">Built to be checked</h2>
+      <p class="section-lead">Four things the image runtime does, each with the pictures from its own test run.</p>
+    </header>
+    <div class="numbered" data-tabs>
+      <ul class="num-tabs" role="tablist" aria-label="Image runtime examples" aria-orientation="vertical">
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-switch" aria-controls="panel-switch" aria-selected="true" data-tab><span class="num mono">01</span><span class="num-title">Change the prompt halfway through a picture</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-sampler" aria-controls="panel-sampler" aria-selected="false" tabindex="-1" data-tab><span class="num mono">02</span><span class="num-title">Choose the sampler, the steps and the guidance</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-reference" aria-controls="panel-reference" aria-selected="false" tabindex="-1" data-tab><span class="num mono">03</span><span class="num-title">Compared with the reference, and marked down when it misses</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-cache" aria-controls="panel-cache" aria-selected="false" tabindex="-1" data-tab><span class="num mono">04</span><span class="num-title">Faster steps, with the cost shown beside them</span></button></li>
+      </ul>
+      <div class="num-panels">
+        <section class="num-panel" id="panel-switch" role="tabpanel" aria-labelledby="tab-switch" tabindex="0" data-panel>
+          <h3 class="num-panel-title"><span class="num mono">01</span>Change the prompt halfway through a picture</h3>
+          <div class="num-media"><div class="trio">
+          <figure class="shot"><img src="../assets/media/turbo-fox.webp" width="512" height="512" alt="A red fox sitting on a snow-covered branch in a snowy forest." decoding="async" loading="lazy"><figcaption><span class="mono">Prompt A, all 4 steps</span>a red fox sitting in a snowy forest, photo</figcaption></figure>
+          <figure class="shot"><img src="../assets/media/turbo-switch.webp" width="512" height="512" alt="The same snowy forest and branch, but where the fox sat there are now two large pine cones." decoding="async" loading="lazy"><figcaption><span class="mono">Switched at step 2</span>A, then B from the second step</figcaption></figure>
+          <figure class="shot"><img src="../assets/media/turbo-fruit.webp" width="512" height="512" alt="A still life painting of a bowl of apples, pears and dark grapes on a wooden table." decoding="async" loading="lazy"><figcaption><span class="mono">Prompt B, all 4 steps</span>a bowl of fruit on a wooden table, still life</figcaption></figure>
+        </div></div>
+          <p>The same mid-answer correction that works for text works while a picture is being made. Here the prompt changes at step 2 of 4, and the result is a third picture that follows the new words from that step on.</p>
+          <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Run 2026-12-01</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+        </section>
+        <section class="num-panel" id="panel-sampler" role="tabpanel" aria-labelledby="tab-sampler" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">02</span>Choose the sampler, the steps and the guidance</h3>
+          <div class="num-media"><div class="trio">
+          <figure class="shot"><img src="../assets/media/sd21-lighthouse-ddim.webp" width="512" height="512" alt="Oil painting of a red and white lighthouse on orange rocks above breaking waves, with a yellow sunset behind it." decoding="async" loading="lazy"><figcaption><span class="mono">DDIM, 25 steps</span>592 s</figcaption></figure>
+          <figure class="shot"><img src="../assets/media/sd21-lighthouse-unipc.webp" width="512" height="512" alt="A very similar oil painting of a lighthouse on a rocky coast at sunset, made with a different sampler." decoding="async" loading="lazy"><figcaption><span class="mono">UniPC, 20 steps</span>465 s</figcaption></figure>
+          <figure class="shot"><img src="../assets/media/sd21-lighthouse-unguided.webp" width="512" height="512" alt="A hazy, washed-out painting in which a pale lighthouse can only just be made out: the same prompt without guidance." decoding="async" loading="lazy"><figcaption><span class="mono">UniPC, no guidance</span>283 s</figcaption></figure>
+        </div></div>
+          <p>Stable Diffusion 2.1 runs many-step sampling natively, with DDIM or UniPC and classifier-free guidance. The same prompt and seed give three different pictures here because the sampler or the guidance changed. On four CPU cores a guided step takes about 23 seconds.</p>
+          <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Run 2026-12-01</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+        </section>
+        <section class="num-panel" id="panel-reference" role="tabpanel" aria-labelledby="tab-reference" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">03</span>Compared with the reference, and marked down when it misses</h3>
+          <div class="num-media"><div class="compare" data-compare>
+  <div class="compare-stage">
+    <div class="compare-b"><img src="../assets/media/sd21-seed42-reference.webp" width="512" height="512" alt="The same lighthouse painting as rendered by the diffusers reference; the layout is identical." decoding="async" loading="lazy"><span class="compare-tag compare-tag-b">diffusers</span></div>
+    <div class="compare-a" data-compare-a><img src="../assets/media/sd21-seed42-nexus.webp" width="512" height="512" alt="Painting of a white lighthouse with a red lamp room on a rocky islet under a blue sky with yellow-lit clouds." decoding="async" loading="lazy"><span class="compare-tag compare-tag-a">NEXUS</span></div>
+    <span class="compare-bar" data-compare-bar aria-hidden="true"><span class="compare-knob"></span></span>
+    <label class="compare-range"><span class="sr">Stable Diffusion 2.1, seed 42: move to compare NEXUS with diffusers</span><input type="range" min="0" max="100" value="50" step="1" data-compare-input></label>
+  </div>
+  <p class="compare-size mono">512 × 512 px</p>
+</div></div>
+          <p>Stable Diffusion 2.1 against the diffusers reference from the same seed: 37.8 dB PSNR and 0.989 SSIM. The pictures look the same, but small floating-point differences on edges put it under the tolerance we set, so the run is filed as partial, not as a pass.</p>
+          <p class="meta-row"><span class="pill pill-measured"><span class="pill-dot" aria-hidden="true"></span>Measured</span><a class="ev ev-partial" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-07_214230Z_qa05-sd-reference_b15044d" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Run 2026-12-07</span><span class="ev-verdict">partial</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+        </section>
+        <section class="num-panel" id="panel-cache" role="tabpanel" aria-labelledby="tab-cache" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">04</span>Faster steps, with the cost shown beside them</h3>
+          <div class="num-media"><figure class="shot shot-wide"><img src="../assets/media/stepcache-strip.webp" width="1280" height="256" alt="Five versions of one picture of a red apple in front of grey wooden planks, side by side. In the last three the planks have turned from horizontal to vertical." decoding="async" loading="lazy"><figcaption><span class="mono">Left to right</span>no cache · whole-step cache · DeepCache at three settings</figcaption></figure></div>
+          <p>Reusing work between steps makes a picture sooner and changes it a little. The whole-step cache was 1.94 times faster at 25.7 dB from the uncached picture. A DeepCache-style cache did worse on both counts, so it stays an opt-in research mode and its run is filed as a fail.</p>
+          <p class="meta-row"><span class="pill pill-negative"><span class="pill-dot" aria-hidden="true"></span>Negative result</span><a class="ev ev-fail" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Run 2026-12-07</span><span class="ev-verdict">fail</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section cap" id="images" aria-labelledby="images-title">
+  <div class="wrap cap-grid">
+    <header class="cap-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Images</p>
+      <h2 id="images-title">Pictures from text</h2>
+      <p>Three diffusion models run natively: Stable Diffusion 2.1 for many-step work, SD-Turbo for pictures in one to four steps, and SDXL base as an opt-in. Every picture is made on the CPU. On four processor cores, once the model is loaded, SD-Turbo needs 40 seconds for a 512 pixel picture in two steps, or about 10 with its fast kernels switched on. Stable Diffusion 2.1 takes several minutes.</p>
+      <ul class="ticks" role="list">
+        <li>DDIM, UniPC and Euler samplers with guidance</li>
+        <li>Prompt changes while a picture is in progress</li>
+        <li>Step caching as an opt-in, with its quality cost measured</li>
+        <li>Fast SD-Turbo kernels with <code>NEXUS_SD_KERNELS=fast</code>, newer than alpha 4: no colour value moves by more than 1 step in 255</li>
+        <li>A low-memory mode that holds one part of SDXL at a time</li>
+      </ul>
+      <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>SD 2.1 run</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a><a class="ev ev-partial" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>SD-Turbo speed run</span><span class="ev-verdict">partial</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+      <p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-multistep-diffusion.md" rel="noopener noreferrer">How many-step diffusion works <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+    </header>
+    <div class="cap-media reveal">
+      <div class="duo">
+        <figure class="shot"><img src="../assets/media/sd21-cat.webp" width="512" height="512" alt="A grey tabby cat asleep, curled up on a green sofa on a wooden floor." decoding="async" loading="lazy"><figcaption><span class="mono">SD 2.1 · UniPC, 20 steps · 438 s</span>a photo of a grey cat sleeping on a green sofa</figcaption></figure>
+        <figure class="shot"><img src="../assets/media/sd21-lighthouse-ddim.webp" width="512" height="512" alt="Oil painting of a red and white lighthouse on orange rocks above breaking waves, with a yellow sunset behind it." decoding="async" loading="lazy"><figcaption><span class="mono">SD 2.1 · DDIM, 25 steps · 592 s</span>a lighthouse on a rocky coast at sunset, oil painting</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt cap" id="vision" aria-labelledby="vision-title">
+  <div class="wrap cap-grid cap-flip">
+    <header class="cap-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Vision</p>
+      <h2 id="vision-title">Models that look at pictures</h2>
+      <p>Seven families of vision model read pictures inside NEXUS. The picture encoder and its projector run in the same process as the text model, straight from the GGUF and projector files you already have.</p>
+      <ul class="chips chips-left" role="list">
+        <li>Gemma 3</li><li>SmolVLM</li><li>Qwen2-VL</li><li>Qwen2.5-VL</li><li>Qwen3-VL</li><li>Pixtral</li><li>Ministral 3</li>
+      </ul>
+      <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Gemma 3 run</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Qwen2-VL run</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+      <p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-vision.md" rel="noopener noreferrer">How native vision works <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+    </header>
+    <div class="cap-media reveal">
+      <div class="quotes">
+        <figure class="quote"><figcaption class="mono">Gemma 3 4B, shown a photo of a bee on a flower</figcaption><blockquote><p>A bumblebee.</p></blockquote></figure>
+        <figure class="quote"><figcaption class="mono">Gemma 3 4B, shown a photo of two kittens</figcaption><blockquote><p>Two tabby kittens are sprawled out on a bright pink sofa&hellip;</p></blockquote></figure>
+        <figure class="quote"><figcaption class="mono">Qwen2-VL 2B, shown the same kittens</figcaption><blockquote><p>Two cats are sleeping on a pink blanket.</p></blockquote></figure>
+        <p class="fine">These are the recorded answers. The test photos themselves are not kept in the repository, so they are not shown here. One picture took 116 s with Gemma 3 4B on four CPU cores.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section cap" id="speech" aria-labelledby="speech-title">
+  <div class="wrap cap-grid">
+    <header class="cap-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Speech</p>
+      <h2 id="speech-title">A voice that keeps up</h2>
+      <p>The native voice turns text into speech faster than the speech plays, with no GPU. Play the clips: they are the files the test run wrote, unedited.</p>
+      <dl class="figures figures-3">
+        <div><dt>0.39</dt><dd>seconds of work per second of speech, whole clip</dd></div>
+        <div><dt>354 ms</dt><dd>until the first sound when streamed</dd></div>
+        <div><dt>2.8%</dt><dd>of words misheard when Whisper listens back</dd></div>
+      </dl>
+      <p class="meta-row"><span class="pill pill-measured"><span class="pill-dot" aria-hidden="true"></span>Measured</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Run 2026-12-06</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+      <p class="fine">Measured on four CPU cores with six sentences. A second voice model, Parler-TTS, also runs but is about twelve times slower and misheard far more often, so the fast one is the default.</p>
+    </header>
+    <div class="cap-media reveal">
+      <div class="clips">
+        <figure class="clip">
+  <figcaption><span class="clip-who mono">Native voice</span><q class="clip-text">Hello there, how are you today?</q></figcaption>
+  <audio controls preload="none" src="../assets/media/voice-hello.wav"><a href="../assets/media/voice-hello.wav">Download the clip (WAV)</a></audio>
+</figure>
+        <figure class="clip">
+  <figcaption><span class="clip-who mono">Native voice</span><q class="clip-text">Please remember to water the plants before you leave.</q></figcaption>
+  <audio controls preload="none" src="../assets/media/voice-plants.wav"><a href="../assets/media/voice-plants.wav">Download the clip (WAV)</a></audio>
+</figure>
+        <figure class="clip">
+  <figcaption><span class="clip-who mono">Native voice, with numbers</span><q class="clip-text">The train leaves at 7:45, so we have 20 minutes to buy 3 tickets.</q></figcaption>
+  <audio controls preload="none" src="../assets/media/voice-train.wav"><a href="../assets/media/voice-train.wav">Download the clip (WAV)</a></audio>
+</figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt cap" id="listening" aria-labelledby="listening-title">
+  <div class="wrap cap-grid cap-flip">
+    <header class="cap-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Listening</p>
+      <h2 id="listening-title">Models that hear</h2>
+      <p>Voxtral Mini 3B, Qwen2-Audio and Gemma 3n take sound as part of the conversation and answer in text. A single request can also chain three models: one listens, one answers, one speaks.</p>
+      <ul class="ticks" role="list">
+        <li>Transcribe a clip or ask a question about it</li>
+        <li>Speech in, speech out through the voice cascade route</li>
+        <li>WAV files only for now</li>
+      </ul>
+      <p class="meta-row"><span class="pill pill-slow"><span class="pill-dot" aria-hidden="true"></span>Works, slowly</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-07_221933Z_runtime-voice-cascade_a8cfb94" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Cascade run</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+      <p class="fine">Voxtral needs 60 to 70 s on four CPU cores to answer about an 11 second clip. The small cascade shown here took 3.6 s. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-audio-input.md" rel="noopener noreferrer">How native audio input works <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+    </header>
+    <div class="cap-media reveal">
+      <ol class="chain" role="list">
+        <li><span class="chain-step mono">1 · Whisper listens · 1.47 s</span><p>A spoken question, transcribed with no word wrong.</p></li>
+        <li><span class="chain-step mono">2 · Qwen 2.5 answers · 1.12 s</span><p>&ldquo;The capital city of France is Paris.&rdquo;</p></li>
+        <li><span class="chain-step mono">3 · The native voice speaks · 1.04 s</span><figure class="clip">
+  <figcaption><span class="clip-who mono">The spoken answer</span><q class="clip-text">The capital city of France is Paris.</q></figcaption>
+  <audio controls preload="none" src="../assets/media/voice-cascade-answer.wav"><a href="../assets/media/voice-cascade-answer.wav">Download the clip (WAV)</a></audio>
+</figure></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section cap" id="video" aria-labelledby="video-title">
+  <div class="wrap cap-grid">
+    <header class="cap-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Video</p>
+      <h2 id="video-title">Short clips, early days</h2>
+      <p>NEXUS can turn text or a picture into a short animated GIF with a training-free method on top of Stable Diffusion 2.1. It works, it is slow on a CPU, and it is nowhere near a dedicated video model.</p>
+      <p class="meta-row"><span class="pill pill-experimental"><span class="pill-dot" aria-hidden="true"></span>Experimental</span></p>
+      <p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-video-generation.md" rel="noopener noreferrer">Read how it works <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+    </header>
+    <div class="cap-media reveal">
+      <div class="empty">
+        <p class="empty-title">No clip is shown here on purpose.</p>
+        <p>This site only shows media that is filed with a test run, and no generated clip is filed yet. When one is, it goes here.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt cap" id="text" aria-labelledby="text-title">
+  <div class="wrap cap-grid cap-flip">
+    <header class="cap-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Text</p>
+      <h2 id="text-title">Language models, from half a billion parameters to 671 billion</h2>
+      <p>Chat, tool calls, embeddings and reranking run natively, and a model larger than your memory can still run from disk. Gemma 4 26B was checked token by token against llama.cpp on the same file.</p>
+      <ul class="ticks" role="list">
+        <li>Tool calls parsed in each family&rsquo;s own format</li>
+        <li>Mid-answer correction and grounded sweeps over long documents</li>
+        <li>GGUF and safetensors files loaded directly, without converting</li>
+      </ul>
+      <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Gemma 4 26B</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>DeepSeek 671B</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+    </header>
+    <div class="cap-media reveal">
+      <table class="scores">
+        <caption>Tool calls on a five-task set, four CPU cores <a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Run 2026-12-07</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Right calls</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Qwen 2.5 0.5B</th><td><span class="score score-5" aria-hidden="true"></span>5 of 5</td></tr>
+          <tr><th scope="row">Qwen3.5 0.8B</th><td><span class="score score-5" aria-hidden="true"></span>5 of 5</td></tr>
+          <tr><th scope="row">Gemma 4 E2B</th><td><span class="score score-5" aria-hidden="true"></span>5 of 5</td></tr>
+          <tr><th scope="row">Voxtral Mini 3B</th><td><span class="score score-1" aria-hidden="true"></span>1 of 5</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="families" aria-labelledby="families-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Where each one stands</p>
+      <h2 id="families-title">Every family, with its status</h2>
+      <p class="section-lead">Shipped means it runs in the default build. Opt-in means you switch it on. Experimental means it works but is not ready to rely on.</p>
+    </header>
+    <div class="table-wrap reveal" tabindex="0" role="region" aria-label="Model families and their status">
+      <table class="families" role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Kind</th><th scope="col" role="columnheader">Families</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Notes</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row"><th scope="row" role="rowheader">Text</th><td role="cell">Qwen 2.5, Qwen3.5, Gemma 3, Gemma 4, DeepSeek-V3, LFM2</td><td role="cell"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></td><td role="cell">From 0.5B to 671B parameters. LFM2 asks you to accept its own licence first. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-gemma4.md" rel="noopener noreferrer">Details<span class="sr"> on Text</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Tool calls</th><td role="cell">Qwen, Qwen3.5, Gemma 4, Mistral-style</td><td role="cell"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></td><td role="cell">Each family&rsquo;s own call format is parsed. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-tool-calls.md" rel="noopener noreferrer">Details<span class="sr"> on Tool calls</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Embeddings and reranking</th><td role="cell">BERT, nomic-bert, cross-encoders</td><td role="cell"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></td><td role="cell">For search over your own documents. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-embeddings.md" rel="noopener noreferrer">Details<span class="sr"> on Embeddings and reranking</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Vision</th><td role="cell">Gemma 3, SmolVLM, Qwen2-VL, Qwen2.5-VL, Qwen3-VL, Pixtral, Ministral 3</td><td role="cell"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></td><td role="cell">LLaVA is planned. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-vision.md" rel="noopener noreferrer">Details<span class="sr"> on Vision</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Listening</th><td role="cell">Voxtral, Qwen2-Audio, Gemma 3n</td><td role="cell"><span class="pill pill-slow"><span class="pill-dot" aria-hidden="true"></span>Works, slowly</span></td><td role="cell">WAV input only. About a minute per answer on four CPU cores. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-audio-input.md" rel="noopener noreferrer">Details<span class="sr"> on Listening</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Speech</th><td role="cell">Native voice (VITS), Parler-TTS</td><td role="cell"><span class="pill pill-measured"><span class="pill-dot" aria-hidden="true"></span>Measured</span></td><td role="cell">The native voice is the fast default. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/omnimodal-generative-cortex.md" rel="noopener noreferrer">Details<span class="sr"> on Speech</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Images</th><td role="cell">Stable Diffusion 2.1, SD-Turbo</td><td role="cell"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></td><td role="cell">CPU only. SD-Turbo is fetched only after you accept its licence. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-multistep-diffusion.md" rel="noopener noreferrer">Details<span class="sr"> on Images</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Images</th><td role="cell">SDXL base</td><td role="cell"><span class="pill pill-optin"><span class="pill-dot" aria-hidden="true"></span>Opt-in</span></td><td role="cell">Set NEXUS_SDXL=1. Matches the reference picture. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-sdxl.md" rel="noopener noreferrer">Details<span class="sr"> on Images</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Video</th><td role="cell">Text2Video-Zero on SD 2.1</td><td role="cell"><span class="pill pill-experimental"><span class="pill-dot" aria-hidden="true"></span>Experimental</span></td><td role="cell">Short GIF clips. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-video-generation.md" rel="noopener noreferrer">Details<span class="sr"> on Video</span></a></td></tr>
+          <tr role="row"><th scope="row" role="rowheader">GPU for image, speech and vision models</th><td role="cell">The image, speech and vision families above</td><td role="cell"><span class="pill pill-planned"><span class="pill-dot" aria-hidden="true"></span>Planned</span></td><td role="cell">These run on the CPU today.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <header class="section-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Questions</p>
+      <h2 id="faq-title">Fair questions</h2>
+    </header>
+    <div class="faq reveal">
+      <details><summary>Is this a wrapper around llama.cpp or Ollama?</summary><p>No. The models run in NEXUS&rsquo;s own Rust runtime. llama.cpp and diffusers are used as references to check the results against, which is where numbers like &ldquo;the same token ids&rdquo; and &ldquo;1 step in 255&rdquo; come from.</p></details>
+      <details><summary>Do I need a GPU?</summary><p>No, and for pictures, speech and vision a GPU would not be used today. That is why the timings on this page are long. GPU support for these models is planned, and any GPU work in NEXUS asks for your yes first, because the same GPU usually draws your screen.</p></details>
+      <details><summary>Do I have to convert my models?</summary><p>No. NEXUS runs a GGUF file, a safetensors checkpoint or a model already installed for Ollama or LM Studio as it is, with no second copy. This is called direct loading, and it is on unless you switch it off. <a class="link" href="https://nexus-engine-docs-sigma.vercel.app/learn/direct-loading.html" rel="noopener noreferrer">How direct loading works</a></p></details>
+      <details><summary>Where do the pictures and clips on this page come from?</summary><p>Each one is a file written by a test run and kept in the repository&rsquo;s test history. The site&rsquo;s build checks every file against the checksum recorded by that run, and each picture links to the run it came from. Pictures are re-encoded as WebP to keep the page light; the originals are in the run folders.</p></details>
+      <details><summary>Does NEXUS come with the models?</summary><p>No. You bring the model files, and each model keeps its own licence. NEXUS records the licence it detects and will not fetch a model with special terms until you accept them.</p></details>
+      <details><summary>Why show a result that failed?</summary><p>Because it is true, and because it saves the next person the same experiment. Runs are never deleted or rewritten: a result that did not hold is kept and labelled.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="closing closing-slim" aria-labelledby="closing-title">
+  <div class="wrap closing-in">
+    <h2 id="closing-title">Bring a model. See what it does.</h2>
+    <div class="actions">
+      <a class="btn btn-lg" href="../index.html#get">Get the alpha</a>
+      <a class="btn btn-ghost btn-lg" href="../desktop/">See the desktop app <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="../index.html" aria-label="NEXUS Engine, home"><img src="../assets/media/logo-64.png" width="64" height="64" alt="" loading="lazy"><span class="brand-name">NEXUS<span> Engine</span></span></a>
+      <p>A local-first AI engine with its own native runtime. Open source under MIT or Apache-2.0.</p>
+      <p class="foot-proto mono">Prototype (sites2) · not the live site · no tracking, no cookies</p>
+    </div>
+    <nav aria-label="Product"><h2>Product</h2><ul>
+      <li><a href="../models/">Models</a></li>
+      <li><a href="../desktop/">NEXUS Desktop</a></li>
+      <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer">Releases</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/tutorials/" rel="noopener noreferrer">Tutorials</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/api/" rel="noopener noreferrer">API reference</a></li>
+    </ul></nav>
+    <nav aria-label="Research"><h2>Research</h2><ul>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/mid-prompt-injection.html" rel="noopener noreferrer">Mid-prompt injection</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/sweep-modes.html" rel="noopener noreferrer">Grounded sweeps</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/big-models.html" rel="noopener noreferrer">Models bigger than memory</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/generative-cortex.html" rel="noopener noreferrer">Pictures, music and speech</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/lab/" rel="noopener noreferrer">Visual Lab (example numbers)</a></li>
+    </ul></nav>
+    <nav aria-label="Evidence"><h2>Evidence</h2><ul>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/test-history/" rel="noopener noreferrer">Test history (2,800+ runs)</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/benchmarks/" rel="noopener noreferrer">Benchmarks</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/roadmap/" rel="noopener noreferrer">Roadmap and status</a></li>
+      <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/SECURITY.md" rel="noopener noreferrer">Security policy</a></li>
+    </ul></nav>
+    <nav aria-label="Ecosystem"><h2>Ecosystem</h2><ul>
+      <li><a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener noreferrer">Source on GitHub</a></li>
+      <li><a href="https://nexus-database-docs.vercel.app/" rel="noopener noreferrer">NEXUS Database</a></li>
+      <li><a href="https://p2p-ai-docs.vercel.app/" rel="noopener noreferrer">NEXUS P2P Network</a></li>
+      <li><a href="https://nexus-p2p-ide-docs.vercel.app/" rel="noopener noreferrer">NEXUS P2P IDE</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/credits.html" rel="noopener noreferrer">Credits and licences</a></li>
+    </ul></nav>
+  </div>
+</footer>
+</body>
+</html>

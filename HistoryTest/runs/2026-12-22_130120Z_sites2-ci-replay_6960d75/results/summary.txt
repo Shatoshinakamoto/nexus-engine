@@ -1,0 +1,11 @@
+id: 2026-12-22_130120Z_sites2-ci-replay_6960d75
+verdict: pass
+verdict_reason: All three commands exited 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 28.0
+commit: 6960d75a3f45054f4a6ec461c4404f0e2412f4b4
+machine: cloud

@@ -1,0 +1,673 @@
+{
+  "tool": "sites2/tools/test-browser.cjs",
+  "total": 133,
+  "passed": 130,
+  "failed": 3,
+  "results": [
+    {
+      "name": "response carries the content security policy with no unsafe source",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "response carries nosniff, frame denial, a referrer policy and noindex",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "build files, dot-files and paths outside the site are not served",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the preview server answers only GET and HEAD",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 320 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 320 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 320 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 390 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 390 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 390 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 768 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 768 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 768 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1024 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1024 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1024 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1440 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1440 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1440 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1920 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1920 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1920 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 2560 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 2560 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 2560 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 3440 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 3440 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 3440 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 320 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 320 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 320 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 390 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 390 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 390 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 768 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 768 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 768 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1024 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1024 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1024 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1440 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1440 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1440 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1920 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1920 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 1920 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 2560 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 2560 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 2560 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 3440 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 3440 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 3440 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 320 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 320 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 320 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 390 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 390 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 390 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 768 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 768 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 768 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1024 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1024 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1024 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1440 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1440 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1440 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1920 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1920 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 1920 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 2560 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 2560 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 2560 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 3440 px: no sideways scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 3440 px: every picture loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 3440 px: no browser error, policy violation or outside request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home, dark theme, 1440 px: text contrast (195 pieces of text judged, 8 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home, dark theme, 390 px: text contrast (188 pieces of text judged, 2 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home, light theme, 1440 px: text contrast (195 pieces of text judged, 8 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home, light theme, 390 px: text contrast (188 pieces of text judged, 2 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models, dark theme, 1440 px: text contrast (275 pieces of text judged, 4 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models, dark theme, 390 px: text contrast (264 pieces of text judged, 4 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models, light theme, 1440 px: text contrast (275 pieces of text judged, 4 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models, light theme, 390 px: text contrast (264 pieces of text judged, 4 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop, dark theme, 1440 px: text contrast (137 pieces of text judged, 1 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop, dark theme, 390 px: text contrast (125 pieces of text judged, 1 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop, light theme, 1440 px: text contrast (137 pieces of text judged, 1 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop, light theme, 390 px: text contrast (125 pieces of text judged, 1 on gradients or pictures skipped)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: the first Tab stop is a visible \"skip to the content\" link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: after the skip link, the next Tab stop is inside the main content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: the first 40 Tab stops all show a focus ring",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: the theme button switches to the light theme and says what it will do next",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: the chosen theme is still set after a reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: a tampered stored theme value is ignored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: the recorded-runs list moves with its buttons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: the recorded-runs list is a focusable, named region",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: the recorded run replays to the end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home: no browser error while using the controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models: the numbered tabs work with the arrow, Home and End keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models: the pictures of every tab load when the tab is chosen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models: the before/after slider has a name and moves with the arrow keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models: 4 sound clips have controls, stay silent until played, load, and show their words",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models: a question opens with the Enter key",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models: no browser error while using the controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: the numbered tabs work with the arrow, Home and End keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: the pictures of every tab load when the tab is chosen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: the copy button copies the command shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: no browser error while using the controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "phone: the menu button opens the menu, says so, and Escape closes it and returns focus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "phone: header and hero controls are at least 24 by 24 pixels",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "phone: no browser error while using the menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 1440 px: every download button shows the release link together with the whole note on what to know first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home at 390 px: every download button shows the release link together with the whole note on what to know first",
+      "ok": false,
+      "detail": "button 1: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]} | button 2: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]} | button 3: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]}"
+    },
+    {
+      "name": "models at 1440 px: every download button shows the release link together with the whole note on what to know first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models at 390 px: every download button shows the release link together with the whole note on what to know first",
+      "ok": false,
+      "detail": "button 1: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]} | button 2: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]} | button 3: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]}"
+    },
+    {
+      "name": "desktop at 1440 px: every download button shows the release link together with the whole note on what to know first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop at 390 px: every download button shows the release link together with the whole note on what to know first",
+      "ok": false,
+      "detail": "button 1: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]} | button 2: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]} | button 3: {\"at\":\"#get\",\"link\":true,\"note\":false,\"problems\":[]}"
+    },
+    {
+      "name": "home without scripts at 1440 px: every tab panel and section is shown, the menu links are reachable, no dead buttons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home without scripts at 1440 px: no browser error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home without scripts at 390 px: every tab panel and section is shown, the menu links are reachable, no dead buttons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home without scripts at 390 px: no browser error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models without scripts at 1440 px: every tab panel and section is shown, the menu links are reachable, no dead buttons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models without scripts at 1440 px: no browser error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models without scripts at 390 px: every tab panel and section is shown, the menu links are reachable, no dead buttons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models without scripts at 390 px: no browser error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop without scripts at 1440 px: every tab panel and section is shown, the menu links are reachable, no dead buttons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop without scripts at 1440 px: no browser error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop without scripts at 390 px: every tab panel and section is shown, the menu links are reachable, no dead buttons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop without scripts at 390 px: no browser error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "home with reduced motion: sections are shown at once and nothing loops",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "models with reduced motion: sections are shown at once and nothing loops",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop with reduced motion: sections are shown at once and nothing loops",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a path that does not exist gets the styled not-found page with links from the site root",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6f2f38c6911bbd2248490d6b547c79b932a52a98a795e50413b6dddc818599a",
+   "size": 5099
+  },
+  "artifacts/1-setup-opens.jpg": {
+   "sha256": "20a29ae75106f791a81a6163132c0a1e065e99357d6d9df8b0819249175a12c6",
+   "size": 58824
+  },
+  "artifacts/2-find-nexus-finds-nothing-by-itself.jpg": {
+   "sha256": "a9f53dbdb06b0a6e971bb583cb70322465bc1f97ad6e545e1ad63233b2900240",
+   "size": 86860
+  },
+  "artifacts/3-find-nexus-after-naming-the-folder.jpg": {
+   "sha256": "5972b71a0f24ac745309a693d90f6aff8eab6fe94ef03c5c8bcbe1742ef1e36a",
+   "size": 85796
+  },
+  "artifacts/4-asks-before-running-the-program.jpg": {
+   "sha256": "ce962d49da1df443152ed540c237551867e37839c5505bcb7ea069e46fee9077",
+   "size": 96337
+  },
+  "artifacts/5-asks-before-saving.jpg": {
+   "sha256": "06f0b30e37f027da6963d46f23ae81cda7b78db8c3e888ea82bdd1f966a0d42f",
+   "size": 85951
+  },
+  "artifacts/6-proxy-runs-after-setup.jpg": {
+   "sha256": "bd2e7fb366191d7ace38a2850862459115e511a40a71c48629e57b94f64fedaf",
+   "size": 88190
+  },
+  "artifacts/7-runtime-runs-after-start.jpg": {
+   "sha256": "52efcd9deef012e61676d7ea77556a847c8cd9d16b241a581710b4263bbde6ff",
+   "size": 123174
+  },
+  "artifacts/engine2.sh": {
+   "sha256": "9897b0efa41563e09e6546c4f0f4d975151fa0e653dc97740a786a8088674fb6",
+   "size": 656
+  },
+  "artifacts/look.sh": {
+   "sha256": "ed75ea48c96b0654786092e51259e964da33339f3fbc0ecc13b068981dbc0502",
+   "size": 465
+  },
+  "artifacts/step34.sh": {
+   "sha256": "88c3a18093eef0c64c1bdaf7883e92e231b5012cfb39e0a313307f6d3f44cd8d",
+   "size": 1742
+  },
+  "artifacts/timed.py": {
+   "sha256": "a6944ac4f503d8118a99469ea26ac4ab6a71aa4d1e50824757bca873d7755f74",
+   "size": 491
+  },
+  "command.txt": {
+   "sha256": "bc2cd04a5c75fbefdabddf6c68640e0d5464f5a6bc9a53eff4c502ccb5082d5a",
+   "size": 397
+  },
+  "environment.md": {
+   "sha256": "53da448cc1848bb0b37c5a8b4754ede418f59f34b71ddeda660e463d7b02e52d",
+   "size": 181
+  },
+  "logs/step1-get-the-source.log": {
+   "sha256": "0e04dcc48095716179d1a19c6a4ce396a47fa9f33f2bab11efaeeb195d6fc356",
+   "size": 272
+  },
+  "logs/step2-build-the-engine.log": {
+   "sha256": "047b862063c3502cf23fe30f2fa51e981fc24ccd7da7c09370429ea91ef0e7c6",
+   "size": 29957
+  },
+  "logs/step3-and-4-ordinary-account.log": {
+   "sha256": "10fbf397fd9dd72797b07770489c6efc8bfcb9ab0baa6bfcd7e64bf41238392f",
+   "size": 19574
+  },
+  "logs/step3-first-time-as-make-desktop-install.log": {
+   "sha256": "427f609c951f71d4bce1a24e5597ce93a3483f2a13a2ff11f15d70ad15babe67",
+   "size": 224
+  },
+  "results/measurements.json": {
+   "sha256": "dbcc14caa4bbc04d2a4d47cce7f8c3eba75ce1ccb271788da68f35ffeb6487d1",
+   "size": 960
+  },
+  "results/summary.txt": {
+   "sha256": "e881146ddf6ea2427c05e8db651490a5b9b0203e6eb3bbf821a33f8cc50a9b0b",
+   "size": 357
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd36597655efd863a91f436acd959e6cd7f00a06262732ed73ecb789da714b11",
+  "run_id": "2026-12-22_171218Z_browser-agent_2e6e6a9"
+ },
+ "run": {
+  "area": "sites2-build-steps",
+  "branch_or_pr": "claude/project-thread-5yyjlx",
+  "collected_utc": "2026-12-22T17:57:29Z",
+  "commit": "b0c9cb1335db8ae7cfc25f9e8348b268a2e92e31",
+  "count_unit": "",
+  "date_utc": "2026-12-22T17:38:18Z",
+  "dirty": false,
+  "duration_s": 1086.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_173818Z_sites2-build-steps_b0c9cb1",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {
+   "artifacts/step34.sh": {
+    "username": 2
+   }
+  },
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The four build steps of the sites2 desktop page, followed in an empty folder",
+  "verdict": "pass",
+  "verdict_reason": "Every command of the page ended with exit code 0 and the app opened with both engine programs running."
+ },
+ "schema": 1
+}

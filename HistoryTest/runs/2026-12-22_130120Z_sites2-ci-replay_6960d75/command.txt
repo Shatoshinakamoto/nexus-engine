@@ -1,0 +1,3 @@
+/tmp/s2venv/bin/python research/converter/test_gguf_reader.py
+/tmp/s2venv/bin/python research/weight-compiler/test_compile_weights.py
+/tmp/s2venv/bin/python -m unittest discover -s tests -p "test_*.py"

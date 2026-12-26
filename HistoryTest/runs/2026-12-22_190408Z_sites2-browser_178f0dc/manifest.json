@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7e53fe60c3da8964049911319460b9c10c3fb9dee38e8920c40d8461609ac1a6",
+   "size": 2925
+  },
+  "command.txt": {
+   "sha256": "67e1607febc9118f1b497c686479255c6e8749652ad27683a1acf2f2ec38554d",
+   "size": 67
+  },
+  "environment.md": {
+   "sha256": "201e3baa0de95051279640f26a15f9304fd13f850ef046d6b35655f525b2daef",
+   "size": 162
+  },
+  "logs/browser.log": {
+   "sha256": "78902a01c5486f9b790fecab171960aaeaf81d22024424f9a55507c68d74b6d1",
+   "size": 10244
+  },
+  "results/browser.json": {
+   "sha256": "278a25f120ee802866d9087934185b805a91430c27fb6f8534c5acba4a396c8c",
+   "size": 18224
+  },
+  "results/summary.txt": {
+   "sha256": "b23c4af34762ed4a92403828304233b29ff28e8074c710c7bcfda77e7d2ba493",
+   "size": 324
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91e3191e688db712ba2c49bccb96f1e107cfd84ee878c8e28a8bff886eae37b3",
+  "run_id": "2026-12-22_184833Z_runtime_9126202"
+ },
+ "run": {
+  "area": "sites2-browser",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-22T19:10:45Z",
+  "commit": "178f0dcfdcda1e51a825d498b8ccf1661588a0e7",
+  "count_unit": "",
+  "date_utc": "2026-12-22T19:04:08Z",
+  "dirty": false,
+  "duration_s": 98.0,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_190408Z_sites2-browser_178f0dc",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 130,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype in headless Chromium after longer words about the download: the note no longer fits a phone",
+  "verdict": "fail",
+  "verdict_reason": "Three checks failed because of a fault in the pages. It is fixed in the next commit."
+ },
+ "schema": 1
+}

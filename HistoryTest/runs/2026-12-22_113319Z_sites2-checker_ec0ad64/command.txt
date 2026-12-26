@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node sites2/tools/test-check.mjs

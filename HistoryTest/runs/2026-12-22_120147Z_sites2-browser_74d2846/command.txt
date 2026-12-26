@@ -1,0 +1,1 @@
+node sites2/tools/test-browser.cjs --json <scratch>/results/browser.json --shots <scratch>/shots

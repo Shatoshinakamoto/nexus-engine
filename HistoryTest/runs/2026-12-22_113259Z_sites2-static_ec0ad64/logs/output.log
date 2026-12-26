@@ -1,0 +1,5 @@
+media.py: 26 items up to date
+build.mjs: 5 files up to date; 14 test runs cited
+check.mjs: 4 pages (147 KiB), media 2,414 KiB, 12,767 checks
+check.mjs: faintest text colour pair is --muted on --bg-2, light at 4.90:1 (4.5:1 needed)
+check.mjs: all checks passed

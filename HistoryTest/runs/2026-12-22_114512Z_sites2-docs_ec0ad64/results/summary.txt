@@ -1,0 +1,11 @@
+id: 2026-12-22_114512Z_sites2-docs_ec0ad64
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 6
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: 1
+duration_s: 23.4
+commit: ec0ad64089c064fe80c469b4143daa71f91e249e
+machine: cloud

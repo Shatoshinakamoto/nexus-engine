@@ -137,6 +137,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
 - [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
 - [Security and source audit 2026-12-05 (AUD-NEX ids, open findings checklist)](../security/audit-2026-12-05.md)
+- [Runtime flags and settings: which ones the desktop app covers, and which stay with the operator (`CCR-2`)](../security/runtime-flags-settings-inventory.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 
@@ -170,6 +171,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Neuro-Synaptic diffusion step cache (`NNS-7`)](../features/neuro-synaptic-step-cache.md)
 - [ThalamusMux: wake-on-packet intake for live sessions (NNS-8)](../features/neuro-synaptic-thalamus.md)
 - [Public website (`site/`)](../features/public-website.md)
+- [sites2: prototype for the next NEXUS Engine website (`sites2/`, not published)](../features/sites2-prototype.md)
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
 - [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
 - [Coordinator workflows: threads, messages, resource queues, rules, decisions](../features/coordinator-workflows.md)
@@ -390,8 +392,11 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`nexus-stuns`: NEXUS public STUN server, rendezvous directory, relay and server-list signer](../commands/nexus-stuns.md)
 - [`scripts/real/ogec_sd_decode_check.sh`](../commands/ogec-sd-decode-check.md)
 - [Site tools: `build.mjs`, `check.mjs`, `serve.mjs`, `vendor.mjs`, `capture.mjs`](../commands/site-tools.md)
+- [sites2 tools: `build.mjs`, `check.mjs`, `serve.mjs`, `vendor.mjs`, `media.py`, `test-check.mjs`, `test-browser.cjs`](../commands/sites2-tools.md)
 - [`nexus-gpu-bench`: list GPUs per backend and compare backends](../commands/nexus-gpu-bench.md)
 - [Site publication rules (`site/tools/lib/docs.mjs`, `site/.vercelignore`, `site/vercel.json`)](../files/site-publication-rules.md)
+- [sites2 media and fonts: where every published file comes from](../files/sites2-media-provenance.md)
+- [sites2 link allow-list and upload exclusions (`sites2/tools/check.mjs`, `sites2/.vercelignore`)](../files/sites2-link-allowlist.md)
 - [GPU safety rules (standing, for all GPU code)](../security/gpu-safety-rules.md)
 - [Selectable GPU backends: wgpu default, CubeCL wgpu / CUDA / ROCm HIP (`MDC-19`)](../features/gpu-backends.md)
 - [Rubik's Cube runtime benchmarks (RCR-14), 2026-12-01](../reports/20261201-rubiks-cube-benchmarks.md)
@@ -486,6 +491,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 
 CI workflows, desktop configuration files, Tauri configuration, MCP servers and every environment variable.
 
+- [`sites2/vercel.json`: host settings for the sites2 prototype](../configuration/sites2-vercel-json.md)
 - [retrieval-settings.json (2026-11-30)](../configuration/retrieval-settings.md)
 - [direct-load.json (2026-11-30)](../configuration/direct-load-json.md)
 - [`.cargo/config.toml`: workspace build settings (rustc stack for Windows release builds, 2026-12-12)](../configuration/cargo-config.md)
@@ -755,6 +761,7 @@ Per-area READMEs for the deprecated desktop shells, the format registry, the Win
 - [NEXUS Public Registry (MCP Toolkits & Community Quorums)](../../registry/README.md)
 - [NEXUS Engine Windows 11 validation bundles](../../scripts/windows/README.md)
 - [NEXUS Engine — landing site](../../site/README.md)
+- [sites2: prototype for the next NEXUS Engine site](../../sites2/README.md)
 - [NEXUS Engine E2E Test Suite](../../tests/e2e/README.md)
 
 ## Project memory copy (`docs/project-memory/`)

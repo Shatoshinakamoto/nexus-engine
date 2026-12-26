@@ -1,0 +1,516 @@
+== step 3
+
+added 31 packages, and audited 32 packages in 1s
+
+10 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+{"exit": 0, "seconds": 1.3, "largest_process_gb": 0.24, "cpu_seconds": 1.8}
+== step 4a
+
+> @nexus-engine/claude-ui@1.0.0 build
+> npm run typecheck && vite build
+
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 239 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               1.73 kB │ gzip:   0.85 kB
+dist/assets/index-BbZS_1yR.css               56.80 kB │ gzip:  11.42 kB
+dist/assets/core-0_kFspMt.js                  0.19 kB │ gzip:   0.14 kB
+dist/assets/canonical-5L9tChRR.js             0.63 kB │ gzip:   0.38 kB
+dist/assets/redact-CF4bTjjV.js                0.68 kB │ gzip:   0.45 kB
+dist/assets/bridge-context-DopQSlw-.js        0.69 kB │ gzip:   0.43 kB
+dist/assets/images-DSwx7QaV.js                0.98 kB │ gzip:   0.55 kB
+dist/assets/event-CfcUJN_e.js                 1.06 kB │ gzip:   0.55 kB
+dist/assets/links-Bx5Q7oOu.js                 1.23 kB │ gzip:   0.69 kB
+dist/assets/catdb-BsOr3Sfg.js                 1.91 kB │ gzip:   1.06 kB
+dist/assets/TaskStatus-CoDSTRdf.js            2.42 kB │ gzip:   1.15 kB
+dist/assets/UsagePanel-DQkTwdgQ.js            2.85 kB │ gzip:   1.00 kB
+dist/assets/mention-2XjsNeFk.js               3.14 kB │ gzip:   1.62 kB
+dist/assets/DevelopAgents-Ct6yHl1p.js         3.33 kB │ gzip:   1.34 kB
+dist/assets/voice-D0ZhAL8w.js                 3.86 kB │ gzip:   1.82 kB
+dist/assets/localConnectors-D_XFC7wm.js       4.05 kB │ gzip:   1.96 kB
+dist/assets/DevelopNotes-D-1Dcbom.js          4.30 kB │ gzip:   1.77 kB
+dist/assets/DevelopRouting-BqRWWwph.js        4.65 kB │ gzip:   1.86 kB
+dist/assets/types-CzNOQzVy.js                 4.69 kB │ gzip:   1.60 kB
+dist/assets/AgentLibrary-5pZRVlwA.js          4.78 kB │ gzip:   2.12 kB
+dist/assets/config-diff-Br1xWmMK.js           5.06 kB │ gzip:   1.99 kB
+dist/assets/retrieval-CzCrPq3E.js             5.07 kB │ gzip:   2.15 kB
+dist/assets/Api-GXOeCutQ.js                   5.07 kB │ gzip:   2.27 kB
+dist/assets/DevelopChecks-DlANT5dS.js         5.23 kB │ gzip:   2.05 kB
+dist/assets/DevelopProject-MxQ0yo98.js        5.42 kB │ gzip:   2.26 kB
+dist/assets/markdown-onsxe4qR.js              5.68 kB │ gzip:   2.43 kB
+dist/assets/store-Bv369k8Q.js                 6.36 kB │ gzip:   2.64 kB
+dist/assets/Artex-JLQ6Mp86.js                 6.41 kB │ gzip:   2.47 kB
+dist/assets/DirectLoad-CPkkLLeR.js            6.78 kB │ gzip:   2.59 kB
+dist/assets/OutsideAgents-DbdDn_7a.js         7.49 kB │ gzip:   2.45 kB
+dist/assets/Research-B464H8Tt.js              8.32 kB │ gzip:   2.39 kB
+dist/assets/desktopTasks-Wn1BZJN2.js          8.64 kB │ gzip:   3.41 kB
+dist/assets/FourthMode-DjcJhAoR.js            8.94 kB │ gzip:   3.19 kB
+dist/assets/DevelopFast-DSYJLHru.js           9.00 kB │ gzip:   3.16 kB
+dist/assets/DevelopCredits-BAaJjPOT.js        9.18 kB │ gzip:   3.08 kB
+dist/assets/Studio-CoucFh5W.js               11.52 kB │ gzip:   4.33 kB
+dist/assets/Router-Ds9Qi9sO.js               11.60 kB │ gzip:   4.17 kB
+dist/assets/DevelopCoordinator-DJKqLsHs.js   11.61 kB │ gzip:   3.76 kB
+dist/assets/DevelopDocs-BWUwELqh.js          11.63 kB │ gzip:   3.99 kB
+dist/assets/Activity-Oteh7UBk.js             12.43 kB │ gzip:   4.31 kB
+dist/assets/NetworkTraining-BnHl5YvP.js      12.68 kB │ gzip:   4.74 kB
+dist/assets/Memory-Cj7iJDyC.js               14.87 kB │ gzip:   4.90 kB
+dist/assets/config-CSiDPH3A.js               18.04 kB │ gzip:   6.48 kB
+dist/assets/Develop-BodtAlRn.js              18.13 kB │ gzip:   6.13 kB
+dist/assets/macros-BKMDfANv.js               18.25 kB │ gzip:   6.48 kB
+dist/assets/DevelopQuality-DjzAGSsF.js       18.70 kB │ gzip:   6.48 kB
+dist/assets/DevelopHome-CgthWSr3.js          21.02 kB │ gzip:   6.13 kB
+dist/assets/RuntimeRetrieval-6Fhsf84C.js     22.73 kB │ gzip:   7.22 kB
+dist/assets/ui-l8H7DSXy.js                   23.85 kB │ gzip:   8.87 kB
+dist/assets/develop-Bl4QBlc6.js              25.46 kB │ gzip:  10.34 kB
+dist/assets/Setup-CDGGgutK.js                26.78 kB │ gzip:   8.71 kB
+dist/assets/playground-UpgdEO6F.js           29.19 kB │ gzip:   7.54 kB
+dist/assets/DevelopQueue-DVSoNt4P.js         31.08 kB │ gzip:   8.91 kB
+dist/assets/Workflows-DGUv33TT.js            31.94 kB │ gzip:  10.26 kB
+dist/assets/Router9-B43Att9M.js              35.26 kB │ gzip:  10.13 kB
+dist/assets/Settings-kyBc7ukX.js             51.16 kB │ gzip:  16.06 kB
+dist/assets/DevelopThreads-D5Qogpvi.js       55.09 kB │ gzip:  17.89 kB
+dist/assets/Chat-CenHZ496.js                 57.33 kB │ gzip:  18.09 kB
+dist/assets/Tools-_UTQw3I0.js                66.57 kB │ gzip:  19.45 kB
+dist/assets/Swarm-DJAwR107.js                71.68 kB │ gzip:  22.71 kB
+dist/assets/Connections-C6OQW_Fp.js          89.02 kB │ gzip:  24.01 kB
+dist/assets/Runtime-QQP9PvkD.js             111.44 kB │ gzip:  34.19 kB
+dist/assets/Models-BDBz5seW.js              181.78 kB │ gzip:  50.92 kB
+dist/assets/mock-CZ1bGJAK.js                186.87 kB │ gzip:  62.52 kB
+dist/assets/index-Dq0l-8sQ.js               331.04 kB │ gzip: 103.47 kB
+dist/assets/Help-CxBmrlFH.js                344.29 kB │ gzip: 116.60 kB
+
+✓ built in 301ms
+{"exit": 0, "seconds": 1.6, "largest_process_gb": 0.46, "cpu_seconds": 4.5}
+== step 4b
+2026-12-22T17:52:16Z
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling indexmap v2.14.2
+   Compiling smallvec v1.16.6
+   Compiling pkg-config v0.3.34
+   Compiling cfg-if v1.0.5
+   Compiling syn v2.0.119
+   Compiling heck v0.5.0
+   Compiling winnow v0.5.40
+   Compiling target-lexicon v0.12.16
+   Compiling cfg-expr v0.15.8
+   Compiling version-compare v0.2.1
+   Compiling memchr v2.8.3
+   Compiling synstructure v0.14.0
+   Compiling autocfg v1.5.1
+   Compiling pin-project-lite v0.2.19
+   Compiling futures-core v0.3.34
+   Compiling itoa v1.0.19
+   Compiling winnow v1.0.5
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling once_cell v1.21.4
+   Compiling utf_types v1.0.0
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling zerofrom v0.1.8
+   Compiling displaydoc v0.2.7
+   Compiling utf8_iter v1.1.0
+   Compiling siphasher v1.0.4
+   Compiling version_check v0.9.5
+   Compiling phf_shared v0.13.1
+   Compiling bitflags v2.13.2
+   Compiling slab v0.4.12
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling typenum v1.20.1
+   Compiling fastrand v2.5.0
+   Compiling phf_generator v0.13.1
+   Compiling bytes v1.12.2
+   Compiling stable_deref_trait v1.2.1
+   Compiling toml_parser v1.1.6+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling dunce v1.0.5
+   Compiling zmij v1.0.23
+   Compiling semver v1.0.28
+   Compiling yoke v0.8.4
+   Compiling log v0.4.35
+   Compiling toml_datetime v0.6.3
+   Compiling serde_spanned v0.6.9
+   Compiling http v1.5.0
+   Compiling toml_edit v0.20.2
+   Compiling futures-macro v0.3.34
+   Compiling fnv v1.0.7
+   Compiling scopeguard v1.2.0
+   Compiling futures-task v0.3.34
+   Compiling zerovec v0.11.9
+   Compiling futures-util v0.3.34
+   Compiling hybrid-array v0.4.15
+   Compiling parking_lot_core v0.9.12
+   Compiling phf_macros v0.13.1
+   Compiling getrandom v0.4.3
+   Compiling thiserror v2.0.21
+   Compiling toml v0.8.2
+   Compiling thiserror-impl v2.0.21
+   Compiling system-deps v6.2.2
+   Compiling futures-io v0.3.34
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling glib-sys v0.18.1
+   Compiling gobject-sys v0.18.0
+   Compiling gio-sys v0.18.1
+   Compiling tinystr v0.8.5
+   Compiling lock_api v0.4.14
+   Compiling phf_codegen v0.13.1
+   Compiling aho-corasick v1.1.5
+   Compiling base64 v0.23.1
+   Compiling ident_case v1.0.1
+   Compiling strsim v0.11.1
+   Compiling powerfmt v0.2.1
+   Compiling regex-syntax v0.8.12
+   Compiling typeid v1.0.3
+   Compiling deranged v0.5.9
+   Compiling darling_core v0.24.1
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling regex-automata v0.4.19
+   Compiling erased-serde v0.4.11
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling proc-macro-error-attr v1.0.4
+   Compiling futures-channel v0.3.34
+   Compiling web-time v1.1.0
+   Compiling new_debug_unreachable v1.0.6
+   Compiling syn v1.0.109
+   Compiling phf v0.13.1
+   Compiling string_cache_codegen v0.6.1
+   Compiling proc-macro-error v1.0.4
+   Compiling regex v1.13.2
+   Compiling serde_json v1.0.157
+   Compiling precomputed-hash v0.1.1
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling alloc-stdlib v0.3.0
+   Compiling web_atoms v0.2.6
+   Compiling darling_macro v0.24.1
+   Compiling parking_lot v0.12.5
+   Compiling darling v0.24.1
+   Compiling serde_with_macros v3.25.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling gdk-sys v0.18.2
+   Compiling quick-xml v0.42.0
+   Compiling anyhow v1.0.105
+   Compiling string_cache v0.9.0
+   Compiling brotli-decompressor v6.3.2
+   Compiling idna_adapter v1.2.2
+   Compiling serde_spanned v1.1.3
+   Compiling jobserver v0.1.35
+   Compiling dtoa v1.0.11
+   Compiling percent-encoding v2.3.2
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling same-file v1.0.6
+   Compiling crossbeam-utils v0.8.23
+   Compiling thiserror v1.0.69
+   Compiling walkdir v2.5.1
+   Compiling brotli v9.1.3
+   Compiling cc v1.11.3
+   Compiling form_urlencoded v1.2.3
+   Compiling dtoa-short v0.3.5
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling idna v1.1.0
+   Compiling tendril v0.5.1
+   Compiling selectors v0.38.0
+   Compiling uuid v1.29.3
+   Compiling proc-macro-crate v2.0.2
+   Compiling block-buffer v0.12.1
+   Compiling thiserror-impl v1.0.69
+   Compiling derive_more-impl v2.1.1
+   Compiling cssparser-macros v0.7.1
+   Compiling indexmap v1.9.3
+   Compiling errno v0.3.15
+   Compiling ctor v1.0.14
+   Compiling heck v0.4.1
+   Compiling foldhash v0.2.0
+   Compiling camino v1.2.6
+   Compiling glob v0.3.4
+   Compiling derive_more v2.1.1
+   Compiling glib-macros v0.18.5
+   Compiling signal-hook-registry v1.4.8
+   Compiling cssparser v0.37.0
+   Compiling markup5ever v0.39.0
+   Compiling url v2.5.9
+   Compiling gdk-pixbuf-sys v0.18.0
+   Compiling pango-sys v0.18.0
+   Compiling cairo-sys-rs v0.18.2
+   Compiling futures-executor v0.3.34
+   Compiling servo_arc v0.4.3
+   Compiling serde_derive_internals v0.29.1
+   Compiling bit-vec v0.8.0
+   Compiling rustc-hash v2.1.3
+   Compiling hashbrown v0.12.3
+   Compiling rand_core v0.10.1
+   Compiling schemars v0.8.22
+   Compiling schemars_derive v0.8.22
+   Compiling bit-set v0.8.0
+   Compiling html5ever v0.39.0
+   Compiling glib v0.18.5
+   Compiling cfb v0.14.0
+   Compiling jsonptr v0.7.1
+   Compiling time v0.3.55
+   Compiling atk-sys v0.18.2
+   Compiling cargo-platform v0.1.9
+   Compiling dyn-clone v1.0.20
+   Compiling tauri-utils v2.10.4
+   Compiling cargo_metadata v0.19.2
+   Compiling dom_query v0.28.0
+   Compiling serde-untagged v0.1.9
+   Compiling infer v0.22.0
+   Compiling plist v1.10.4
+   Compiling json-patch v4.2.0
+   Compiling urlpattern v0.6.0
+   Compiling serde_with v3.25.0
+   Compiling rustc_version v0.4.1
+   Compiling gio v0.18.4
+   Compiling crypto-common v0.2.2
+   Compiling gtk-sys v0.18.2
+   Compiling const-oid v0.10.3
+   Compiling rustix v1.1.6
+   Compiling cpufeatures v0.3.1
+   Compiling parking v2.2.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling tokio-macros v2.7.2
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling tokio v1.54.1
+   Compiling memoffset v0.9.1
+   Compiling cairo-rs v0.18.5
+   Compiling field-offset v0.3.6
+   Compiling cmake v0.1.58
+   Compiling toml_edit v0.19.15
+   Compiling tracing-attributes v0.1.31
+   Compiling tracing-core v0.1.36
+   Compiling cmov v0.5.4
+   Compiling fs_extra v1.3.0
+   Compiling atomic-waker v1.1.2
+   Compiling adler2 v2.0.1
+   Compiling aws-lc-sys v0.47.0
+   Compiling tracing v0.1.44
+   Compiling ctutils v0.4.8
+   Compiling proc-macro-crate v1.3.1
+   Compiling gdk-pixbuf v0.18.5
+   Compiling pango v0.18.3
+   Compiling javascriptcore-rs-sys v1.1.1
+   Compiling soup3-sys v0.5.0
+   Compiling toml_edit v0.25.20+spec-1.1.0
+   Compiling gdk v0.18.2
+   Compiling enumflags2_derive v0.7.12
+   Compiling gtk v0.18.2
+   Compiling simd-adler32 v0.3.10
+   Compiling proc-macro-crate v3.5.0
+   Compiling gtk3-macros v0.18.2
+   Compiling atk v0.18.2
+   Compiling event-listener v5.4.2
+   Compiling concurrent-queue v2.5.0
+   Compiling time-macros v0.2.32
+   Compiling webkit2gtk-sys v2.0.2
+   Compiling zvariant_utils v4.2.0
+   Compiling num-traits v0.2.19
+   Compiling x11 v2.21.0
+   Compiling crc32fast v1.5.5
+   Compiling option-ext v0.2.0
+   Compiling dirs-sys v0.5.0
+   Compiling zvariant_derive v5.15.1
+   Compiling event-listener-strategy v0.5.4
+   Compiling futures-lite v2.6.1
+   Compiling tauri-plugin v2.7.4
+   Compiling ring v0.17.14
+   Compiling gdkx11-sys v0.18.2
+   Compiling block-padding v0.4.2
+   Compiling endi v1.1.1
+   Compiling aws-lc-rs v1.19.0
+   Compiling zeroize v1.9.2
+   Compiling bitflags v1.3.2
+   Compiling inout v0.2.6
+   Compiling dirs v7.0.0
+   Compiling miniz_oxide v0.9.1
+   Compiling tauri v2.12.7
+   Compiling dpi v0.1.2
+   Compiling cookie v0.18.3
+   Compiling serde_repr v0.1.21
+   Compiling async-io v2.6.0
+   Compiling x11-dl v2.21.0
+   Compiling libdbus-sys v0.2.7
+   Compiling crunchy v0.2.4
+   Compiling flate2 v1.1.11
+   Compiling javascriptcore-rs v1.1.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling soup3 v0.5.0
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling enumflags2 v0.7.12
+   Compiling polling v3.11.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling zcheapstr v1.4.0
+   Compiling getrandom v0.2.17
+   Compiling raw-window-handle v0.6.2
+   Compiling async-task v4.7.1
+   Compiling tiny-keccak v2.0.2
+   Compiling untrusted v0.7.1
+   Compiling untrusted v0.9.0
+   Compiling digest v0.11.3
+   Compiling zvariant v5.15.1
+   Compiling png v0.18.1
+   Compiling webkit2gtk v2.0.2
+   Compiling num-integer v0.1.47
+   Compiling cipher v0.5.2
+   Compiling async-channel v2.5.0
+   Compiling http-body v1.1.0
+   Compiling generic-array v0.14.7
+   Compiling dlopen2_derive v0.4.3
+   Compiling cpubits v0.1.1
+   Compiling rustversion v1.0.23
+   Compiling httparse v1.10.1
+   Compiling byteorder v1.5.0
+   Compiling wry v0.57.3
+   Compiling tauri-runtime v2.12.4
+   Compiling futures-sink v0.3.34
+   Compiling rustls v0.23.46
+   Compiling tokio-util v0.7.20
+   Compiling ico v0.6.0
+   Compiling dlopen2 v0.8.2
+   Compiling dbus v0.9.12
+   Compiling rustls-webpki v0.103.17
+   Compiling zbus_names v4.3.5
+   Compiling async-signal v0.2.14
+   Compiling sha2 v0.11.1
+   Compiling gdkx11 v0.18.2
+   Compiling async-lock v3.5.0
+   Compiling piper v0.2.5
+   Compiling gdkwayland-sys v0.18.2
+   Compiling try-lock v0.2.5
+   Compiling tauri-runtime-wry v2.12.5
+   Compiling subtle v2.6.1
+   Compiling mime v0.3.18
+   Compiling tower-service v0.3.3
+   Compiling getrandom v0.3.4
+   Compiling muda v0.20.0
+   Compiling async-process v2.5.0
+   Compiling want v0.3.2
+   Compiling tao v0.37.3
+   Compiling blocking v1.7.0
+   Compiling tauri-codegen v2.7.6
+   Compiling zbus_macros v5.19.0
+   Compiling const-random-macro v0.1.18
+   Compiling h2 v0.4.20
+   Compiling hmac v0.13.0
+   Compiling num-bigint v0.4.8
+   Compiling async-executor v1.14.1
+   Compiling async-broadcast v0.7.2
+   Compiling keyboard-types v0.8.3
+   Compiling serialize-to-javascript-impl v0.1.2
+   Compiling async-recursion v1.2.0
+   Compiling async-trait v0.1.92
+   Compiling ordered-stream v0.2.0
+   Compiling hex v0.4.3
+   Compiling httpdate v1.0.3
+   Compiling hyper v1.12.0
+   Compiling zbus v5.19.0
+   Compiling serialize-to-javascript v0.1.2
+   Compiling num-rational v0.4.2
+   Compiling encoding_rs v0.8.44
+   Compiling tauri-macros v2.7.6
+   Compiling const-random v0.1.20
+   Compiling aes v0.9.4
+   Compiling num-iter v0.1.46
+   Compiling num-complex v0.4.6
+   Compiling sync_wrapper v1.0.2
+   Compiling openssl-probe v0.2.2
+   Compiling tower-layer v0.3.3
+   Compiling ipnet v2.12.2
+   Compiling tower v0.5.3
+   Compiling num v0.4.3
+   Compiling rustls-native-certs v0.8.5
+   Compiling hyper-util v0.1.21
+   Compiling dlv-list v0.5.2
+   Compiling hkdf v0.13.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling tokio-rustls v0.26.6
+   Compiling cbc v0.2.1
+   Compiling tauri-plugin-deep-link v2.6.3
+   Compiling universal-hash v0.6.1
+   Compiling embed-resource v3.0.12
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling hashbrown v0.14.5
+   Compiling ordered-multimap v0.7.3
+   Compiling tauri-winres v0.3.7
+   Compiling secret-service v5.2.0
+   Compiling polyval v0.7.3
+   Compiling hyper-rustls v0.27.10
+   Compiling digest v0.10.7
+   Compiling tower-http v0.6.11
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling http-body-util v0.1.5
+   Compiling tauri-plugin-global-shortcut v2.4.1
+   Compiling tauri-plugin-updater v2.14.1
+   Compiling gethostname v1.1.0
+   Compiling cargo_toml v1.0.1
+   Compiling keyring-core v1.1.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling x11rb-protocol v0.13.2
+   Compiling cpufeatures v0.2.17
+   Compiling static_vcruntime v3.0.0
+   Compiling tauri-build v2.7.6
+   Compiling sha2 v0.10.9
+   Compiling keyboard-types v0.7.0
+   Compiling zbus-secret-service-keyring-store v1.0.1
+   Compiling reqwest v0.13.5
+   Compiling ghash v0.6.0
+   Compiling rust-ini v0.21.3
+   Compiling ctr v0.10.1
+   Compiling aead v0.6.1
+   Compiling hashlink v0.12.3
+   Compiling xkeysym v0.2.1
+   Compiling arraydeque v0.5.1
+   Compiling yaml-rust2 v0.13.2
+   Compiling aes-gcm v0.11.1
+   Compiling claude-rust v0.1.0 (/tmp/s2steps/work/nexus-engine/claude-rust/src-tauri)
+   Compiling keyring v4.2.0
+   Compiling nexus-codescan v0.1.0 (/tmp/s2steps/work/nexus-engine/crates/nexus-codescan)
+   Compiling pbkdf2 v0.13.0
+   Compiling x11rb v0.13.2
+   Compiling global-hotkey v0.8.0
+   Compiling tempfile v3.27.0
+   Compiling nexus-redact v0.1.0 (/tmp/s2steps/work/nexus-engine/crates/nexus-redact)
+   Compiling qrcodegen v1.8.0
+   Compiling minisign-verify v0.3.0
+   Compiling claude-rust-core v0.1.0 (/tmp/s2steps/work/nexus-engine/claude-rust/core)
+   Compiling tauri-plugin-single-instance v2.5.5
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 20s
+     Running `target/debug/claude-rust`
+
+(claude-rust:23172): dbind-WARNING **: 17:54:36.872: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+2026-12-22T17:54:37.136Z [link] The nexus:// scheme could not be registered: No such file or directory (os error 2)
+
+** (process:2): WARNING **: 17:54:37.160: Can't connect to a11y bus: Could not connect: No such file or directory
+{"exit": 0, "seconds": 248.0, "largest_process_gb": 2.04, "cpu_seconds": 446.0}

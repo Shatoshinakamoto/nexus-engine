@@ -1,0 +1,11 @@
+id: 2026-12-26_123855Z_sites2-browser_b1c5837
+verdict: pass
+verdict_reason: All 148 checks passed.
+passed: 148
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 106.0
+commit: b1c58375e0bb43f14cfa91732e8f4992449822c0
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-12-22_113332Z_sites2-browser_ec0ad64
+verdict: pass
+verdict_reason: not recorded
+passed: 127
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 393.0
+commit: ec0ad64089c064fe80c469b4143daa71f91e249e
+machine: cloud

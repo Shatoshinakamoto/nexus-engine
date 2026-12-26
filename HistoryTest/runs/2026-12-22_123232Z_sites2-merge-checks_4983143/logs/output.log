@@ -1,0 +1,115 @@
+media.py: 26 items up to date
+exit 0: python3 -I sites2/tools/media.py --check
+stale: sites2/index.html
+stale: sites2/models/index.html
+stale: sites2/desktop/index.html
+stale: sites2/404.html
+stale: sites2/.generated.json
+build.mjs: 5 file(s) differ from the sources. Run: node sites2/tools/build.mjs
+exit 1: node sites2/tools/build.mjs --check
+check.mjs: 4 pages (147 KiB), media 2,414 KiB, 12,768 checks
+check.mjs: faintest text colour pair is --muted on --bg-2, light at 4.90:1 (4.5:1 needed)
+check.mjs: all checks passed
+exit 0: node sites2/tools/check.mjs
+PASS  the unchanged copy passes
+PASS  refuses: page edited by hand (hash no longer matches)
+PASS  refuses: inline script
+PASS  refuses: style element
+PASS  refuses: style attribute
+PASS  refuses: event-handler attribute
+PASS  refuses: script-scheme link
+PASS  refuses: script from another origin
+PASS  refuses: picture from another origin
+PASS  refuses: link to a host that is not on the allow-list
+PASS  refuses: look-alike host (allow-listed name used as a prefix)
+PASS  refuses: outbound link without rel
+PASS  refuses: docs-site link with no page behind it
+PASS  refuses: GitHub link to a path that is not in the repository
+PASS  refuses: GitHub link that climbs out of the repository
+PASS  refuses: broken internal link
+PASS  refuses: internal link that climbs out of the site
+PASS  refuses: link to an unpublished build file
+PASS  refuses: link to a fragment that does not exist
+PASS  refuses: picture without a text alternative
+PASS  refuses: second h1
+PASS  refuses: iframe
+PASS  refuses: form
+PASS  refuses: sound that plays by itself
+PASS  refuses: e-mail address in a page
+PASS  refuses: home-folder path in a page
+PASS  refuses: private network address in a page
+PASS  refuses: media file swapped after it was recorded
+PASS  refuses: media file that nobody recorded
+PASS  refuses: style sheet import
+PASS  refuses: style sheet picture from another origin
+PASS  refuses: text colour too faint to read
+PASS  refuses: script that builds HTML from a string
+PASS  refuses: script that calls the network
+PASS  refuses: script that evaluates text
+PASS  refuses: policy that allows inline script
+PASS  refuses: policy that allows any picture host
+PASS  refuses: policy that lets the page be framed
+PASS  refuses: missing nosniff header
+PASS  refuses: prototype allowed into search engines
+PASS  refuses: rewrite added to the host configuration
+PASS  refuses: automatic deployment on every push switched on
+PASS  refuses: automatic deployment setting removed
+PASS  refuses: build tools no longer kept off the host
+PASS  refuses: unexpected file in the site folder
+test-check.mjs: 45 of 45 passed
+exit 0: node sites2/tools/test-check.mjs
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+exit 0: python3 scripts/docs-tests.py
+==============================================================================
+NEXUS ENGINE — OPAQUE-BOX E2E SUITE VALIDATION SUMMARY
+==============================================================================
+  Tier 1 (Feature Coverage)           : 100 tests (min >= 100)
+  Tier 2 (Boundary, Corner & Security): 100 tests (min >= 100)
+  Tier 3 (Cross-Feature Combinations) :  22 tests (min >=  20)
+  Tier 4 (Real-World Scenarios)       :  12 tests (min >=  10)
+------------------------------------------------------------------------------
+  TOTAL REGISTERED E2E TESTS          : 234 tests (min >= 230)
+==============================================================================
+Feature  | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Total
+-------------------------------------------------------
+  F-01   |    5   |    5   |    2   |    2   |   14
+  F-02   |    5   |    5   |    1   |    2   |   13
+  F-03   |    5   |    5   |   14   |   11   |   35
+  F-04   |    5   |    5   |   12   |   10   |   32
+  F-05   |    5   |    5   |    8   |   10   |   28
+  F-06   |    5   |    5   |    5   |    7   |   22
+  F-07   |    5   |    5   |    1   |    1   |   12
+  F-08   |    5   |    5   |    3   |    5   |   18
+  F-09   |    5   |    5   |    2   |    2   |   14
+  F-10   |    5   |    5   |    4   |    3   |   17
+  F-11   |    5   |    5   |    4   |    4   |   18
+  F-12   |    5   |    5   |    5   |    6   |   21
+  F-13   |    5   |    5   |    5   |    6   |   21
+  F-14   |    5   |    5   |    6   |    8   |   24
+  F-15   |    5   |    5   |    1   |    1   |   12
+  F-16   |    5   |    5   |    6   |    5   |   21
+  F-17   |    5   |    5   |    2   |    4   |   16
+  F-18   |    5   |    5   |    2   |    2   |   14
+  F-19   |    5   |    5   |    2   |    3   |   15
+  F-20   |    5   |    5   |    3   |    2   |   15
+==============================================================================
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+exit 0: python3 tests/e2e/run_e2e.py --validate-suite
+PASS: 728 reachable Markdown documents, 140763 source entries
+exit 0: python3 -I scripts/master-roadmap-inventory.py --check
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 8.113s
+
+OK
+exit 0: python3 -m unittest tests.test_master_roadmap_inventory tests.test_coverage_audit
+OK   38 features, 559 routes (68 proxy + 491 runtime), 13 CLI commands covered.
+exit 0: python3 scripts/coverage-audit.py --check
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
+exit 0: python3 scripts/verify-fourth-mode-checklist.py
+exit 0: python3 -m compileall -q tests/e2e research/weight-compiler scripts

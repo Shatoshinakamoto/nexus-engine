@@ -1,0 +1,80 @@
+group: site; commit: b230668c4007e0bdc51826846cf45054f39f25ff; changed or untracked files: 0
+started: 2026-12-22T18:03:41Z
+media.py: 26 items up to date
+exit 0 (1 s): python3 -I sites2/tools/media.py --check
+build.mjs: 5 files up to date; 15 test runs cited
+exit 0 (0 s): node sites2/tools/build.mjs --check
+check.mjs: 4 pages (150 KiB), media 2,414 KiB, 12,915 checks
+check.mjs: faintest text colour pair is --muted on --bg-2, light at 4.90:1 (4.5:1 needed)
+check.mjs: the pages quote 2,600+ test runs 6 times and 220+ feature pages 1 time; the repository has 2,810 and 227
+check.mjs: the pages link to release v0.1.0-alpha.4 1 time, beside the note on what to know first, and speak of it by number 7 times
+check.mjs: all checks passed
+exit 0 (0 s): node sites2/tools/check.mjs
+PASS  the unchanged copy passes
+PASS  refuses: page edited by hand (hash no longer matches)
+PASS  refuses: inline script
+PASS  refuses: style element
+PASS  refuses: style attribute
+PASS  refuses: event-handler attribute
+PASS  refuses: script-scheme link
+PASS  refuses: script from another origin
+PASS  refuses: picture from another origin
+PASS  refuses: link to a host that is not on the allow-list
+PASS  refuses: look-alike host (allow-listed name used as a prefix)
+PASS  refuses: outbound link without rel
+PASS  refuses: docs-site link with no page behind it
+PASS  refuses: GitHub link to a path that is not in the repository
+PASS  refuses: GitHub link that climbs out of the repository
+PASS  refuses: broken internal link
+PASS  refuses: internal link that climbs out of the site
+PASS  refuses: link to an unpublished build file
+PASS  refuses: link to a fragment that does not exist
+PASS  refuses: picture without a text alternative
+PASS  refuses: second h1
+PASS  refuses: iframe
+PASS  refuses: form
+PASS  refuses: sound that plays by itself
+PASS  refuses: e-mail address in a page
+PASS  refuses: home-folder path in a page
+PASS  refuses: private network address in a page
+PASS  refuses: media file swapped after it was recorded
+PASS  refuses: media file that nobody recorded
+PASS  refuses: style sheet import
+PASS  refuses: style sheet picture from another origin
+PASS  refuses: text colour too faint to read
+PASS  refuses: script that builds HTML from a string
+PASS  refuses: script that calls the network
+PASS  refuses: script that evaluates text
+PASS  refuses: policy that allows inline script
+PASS  refuses: policy that allows any picture host
+PASS  refuses: policy that lets the page be framed
+PASS  refuses: missing nosniff header
+PASS  refuses: prototype allowed into search engines
+PASS  refuses: rewrite added to the host configuration
+PASS  refuses: automatic deployment on every push switched on
+PASS  refuses: automatic deployment setting removed
+PASS  refuses: more test runs claimed than the repository has
+PASS  refuses: more feature pages claimed than the repository has
+PASS  refuses: a claimed count that is not a whole number above zero
+PASS  refuses: a page quoting more test runs than the checked bound
+PASS  refuses: a page quoting more feature pages than the checked bound
+PASS  refuses: a page quoting a count that nothing checks
+PASS  refuses: a new release linked while the words still describe the old one
+PASS  refuses: two pages that link different releases
+PASS  refuses: a warning that is about another release than the one linked
+PASS  refuses: a download button that skips what to know first
+PASS  refuses: the note about the release taken away
+PASS  refuses: build tools no longer kept off the host
+PASS  refuses: unexpected file in the site folder
+PASS  the pages stay up to date when the repository gains 150 test runs and 15 feature pages
+test-check.mjs: 57 of 57 passed
+exit 0 (6 s): node sites2/tools/test-check.mjs
+GET /src/facts.mjs -> 404
+GET /src/media.json -> 404
+GET /tools/check.mjs -> 404
+GET /README.md -> 404
+GET /.generated.json -> 404
+GET / -> 200
+exit 0 (0 s): served
+finished: 2026-12-22T18:03:48Z
+group site: commands passed: 5; failed: 0

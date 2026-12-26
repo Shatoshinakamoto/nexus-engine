@@ -1,0 +1,1 @@
+node sites2/tools/test-browser.cjs --json /tmp/s2run4/browser.json

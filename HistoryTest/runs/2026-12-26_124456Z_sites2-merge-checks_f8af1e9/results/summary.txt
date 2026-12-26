@@ -1,0 +1,11 @@
+id: 2026-12-26_124456Z_sites2-merge-checks_f8af1e9
+verdict: pass
+verdict_reason: All nine commands exited 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 20.0
+commit: f8af1e9c74cbd63d09d60d529642dcdcfc50e043
+machine: cloud

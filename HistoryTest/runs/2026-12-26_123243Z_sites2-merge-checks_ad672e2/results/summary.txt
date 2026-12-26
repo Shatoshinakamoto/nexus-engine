@@ -1,0 +1,11 @@
+id: 2026-12-26_123243Z_sites2-merge-checks_ad672e2
+verdict: pass
+verdict_reason: All seventeen commands exited 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 35.0
+commit: ad672e23131f0a06f61145263c38bc7e4540c7f9
+machine: cloud

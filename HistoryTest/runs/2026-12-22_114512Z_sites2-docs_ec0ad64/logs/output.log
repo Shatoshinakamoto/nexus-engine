@@ -1,0 +1,75 @@
+FAIL master_roadmap_index_check :: 5 problem(s)
+      FIND: not linked from the roadmap: docs/commands/distil-auto.md
+      FIND: not linked from the roadmap: docs/commands/distil.md
+      FIND: not linked from the roadmap: docs/commands/nexus-distil.md
+      FIND: not linked from the roadmap: docs/features/autonomous-distillation.md
+      FIND: not linked from the roadmap: docs/files/distil-record-formats.md
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+==============================================================================
+NEXUS ENGINE — OPAQUE-BOX E2E SUITE VALIDATION SUMMARY
+==============================================================================
+  Tier 1 (Feature Coverage)           : 100 tests (min >= 100)
+  Tier 2 (Boundary, Corner & Security): 100 tests (min >= 100)
+  Tier 3 (Cross-Feature Combinations) :  22 tests (min >=  20)
+  Tier 4 (Real-World Scenarios)       :  12 tests (min >=  10)
+------------------------------------------------------------------------------
+  TOTAL REGISTERED E2E TESTS          : 234 tests (min >= 230)
+==============================================================================
+Feature  | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Total
+-------------------------------------------------------
+  F-01   |    5   |    5   |    2   |    2   |   14
+  F-02   |    5   |    5   |    1   |    2   |   13
+  F-03   |    5   |    5   |   14   |   11   |   35
+  F-04   |    5   |    5   |   12   |   10   |   32
+  F-05   |    5   |    5   |    8   |   10   |   28
+  F-06   |    5   |    5   |    5   |    7   |   22
+  F-07   |    5   |    5   |    1   |    1   |   12
+  F-08   |    5   |    5   |    3   |    5   |   18
+  F-09   |    5   |    5   |    2   |    2   |   14
+  F-10   |    5   |    5   |    4   |    3   |   17
+  F-11   |    5   |    5   |    4   |    4   |   18
+  F-12   |    5   |    5   |    5   |    6   |   21
+  F-13   |    5   |    5   |    5   |    6   |   21
+  F-14   |    5   |    5   |    6   |    8   |   24
+  F-15   |    5   |    5   |    1   |    1   |   12
+  F-16   |    5   |    5   |    6   |    5   |   21
+  F-17   |    5   |    5   |    2   |    4   |   16
+  F-18   |    5   |    5   |    2   |    2   |   14
+  F-19   |    5   |    5   |    2   |    3   |   15
+  F-20   |    5   |    5   |    3   |    2   |   15
+==============================================================================
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+PASS: 721 reachable Markdown documents, 140762 source entries
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 7.275s
+
+OK
+OK   38 features, 558 routes (68 proxy + 490 runtime), 13 CLI commands covered.
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
+Starting NEXUS Engine E2E Test Run (5 test(s), run_id=run_1797939935820_15119)...
+[PASS] T1-F20-01 (7.9ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (64.8ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (1.0ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (47.9ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+[FAIL] T1-F20-05 (0.1ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1444, in test_t1_f20_05_lockfiles_and_sha256_cryptography
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=5, passed=4, failed=1, duration=126.3ms

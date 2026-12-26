@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a251d23043125a64b22f7f47e7531c1a98208fba8fcbbe08f4f460a066b06eb8",
+   "size": 3805
+  },
+  "artifacts/checks.sh": {
+   "sha256": "7605ea5ef2683a213272d73236219c7087340a31a9b507318c2dbd2e689aa31c",
+   "size": 2096
+  },
+  "command.txt": {
+   "sha256": "f1ac4b3301daf4788ef10b8507635d0b4e6fc0065019e033c426b58a0b71d793",
+   "size": 807
+  },
+  "environment.md": {
+   "sha256": "2877dbdb6a5e9be44fd27113514b8dcac82c9e7f2e4e66f69bf6d4f0af97b12c",
+   "size": 196
+  },
+  "logs/output2.log": {
+   "sha256": "3ced53a99aaa83e13b8f97ced3b272774967cd10f945ce614e40c6669f5c0a8c",
+   "size": 7314
+  },
+  "results/summary.txt": {
+   "sha256": "8a22255a0ed38171ff08b1366803e604728e8681cc05554990148198ce488e76",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0405e26773d946d6ff3a39dd93dfc3b3113a89e12d73afb2a70035eef490483b",
+  "run_id": "2026-12-22_125048Z_sites2-merge-checks_28ca26e"
+ },
+ "run": {
+  "area": "sites2-merge-checks",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-22T12:58:23Z",
+  "commit": "e3cdb879d9c56f79759273f5ac389e31760ac79d",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:57:09Z",
+  "dirty": false,
+  "duration_s": 54.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_125709Z_sites2-merge-checks_e3cdb87",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: every check after the merge of main at c6c56bff",
+  "verdict": "pass",
+  "verdict_reason": "All thirteen commands exited 0."
+ },
+ "schema": 1
+}

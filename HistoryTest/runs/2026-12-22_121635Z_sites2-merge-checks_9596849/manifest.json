@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cfc7eea6a6c2957c8769209d08d2d3433204321a221df619e26d7962a0acb6bf",
+   "size": 3605
+  },
+  "command.txt": {
+   "sha256": "4293a740c6e9bc5a69fda245510bc572dea39d6ae1645f039a09557846917641",
+   "size": 720
+  },
+  "environment.md": {
+   "sha256": "503ebbd9dd05abb1e2ba4e167ae5a05a8934fa1f031e5ceae14f42adfa7cf7d3",
+   "size": 252
+  },
+  "logs/output.log": {
+   "sha256": "66cd561109946832c5cc94bc198dd98a6deb7debe4c9668c98b55545e2a7f76e",
+   "size": 5849
+  },
+  "results/summary.txt": {
+   "sha256": "e90f7eb6a81ebbc4510b41a892b39dfed47ea7b102cbff182fdb96db69a72145",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8426fa1f2bb02b87894c3b2b15a2ce6537e57c753608996d2c7dbb5052b63e9",
+  "run_id": "2026-12-22_120926Z_sites2-secret-scan_74d2846"
+ },
+ "run": {
+  "area": "sites2-merge-checks",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "",
+  "commit": "9596849c9c39a4139587fd18cd240862497eb21e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:16:35Z",
+  "dirty": false,
+  "duration_s": 27.5,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_121635Z_sites2-merge-checks_9596849",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: site, checker, docs and suite checks after merging main at fe9c163e",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

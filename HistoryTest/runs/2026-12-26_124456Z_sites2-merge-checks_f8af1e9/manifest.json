@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f5a9a6f06ea1390bb230dffee5b016ad0812d448303b657f858b1f4db04bc87b",
+   "size": 2363
+  },
+  "artifacts/checks.sh": {
+   "sha256": "997ddae6e8a3e4b43efbc813740441ba140e927a9a8414737a668a3033f3e594",
+   "size": 3284
+  },
+  "command.txt": {
+   "sha256": "3c9acfa513002f6f61b6f5496c9e52b6a781b6061956715451a25606617305ec",
+   "size": 434
+  },
+  "environment.md": {
+   "sha256": "3b6cb01d3f597df76ae1d394b5eff3ccbd117f77e4c51a1aec219fb9d6793833",
+   "size": 138
+  },
+  "logs/rec/docs.log": {
+   "sha256": "ce5dadfe97e2e2149df514bd214f63c8071cc610ebc28bff55df2938ed86659b",
+   "size": 3483
+  },
+  "results/summary.txt": {
+   "sha256": "b1a089a4b857da2b2a3b9b2748375511f870b3b93401834d54151d9137d499e2",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b877ebeb6c97acca998b7d86e28269d78ad6da6ad4c79ed6d926589eba2eef24",
+  "run_id": "2026-12-26_124227Z_sites2-merge-checks_dd6b0e8"
+ },
+ "run": {
+  "area": "sites2-merge-checks",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-26T12:46:20Z",
+  "commit": "f8af1e9c74cbd63d09d60d529642dcdcfc50e043",
+  "count_unit": "",
+  "date_utc": "2026-12-26T12:44:56Z",
+  "dirty": false,
+  "duration_s": 20.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_124456Z_sites2-merge-checks_f8af1e9",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: the docs checks again after the page from main was linked from the roadmap",
+  "verdict": "pass",
+  "verdict_reason": "All nine commands exited 0."
+ },
+ "schema": 1
+}

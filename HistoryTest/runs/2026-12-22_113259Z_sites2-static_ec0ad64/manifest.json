@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51e163615f4350f07e6274dc4f134aaed0b6126828fce70e2f8ae57e6a21e1ec",
+   "size": 2490
+  },
+  "command.txt": {
+   "sha256": "65a5a51dbd46a6588994c803677d70e8f5d92043a1d7842af9cd5e8a800c7e43",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "98a90d811436314c2e719419e452132fde1e605c4a30b057bf0def811ecb7be6",
+   "size": 267
+  },
+  "logs/output.log": {
+   "sha256": "11b0c6f6761ad31ba2c3638aaa43439d61ad85fc2f6dd7e96747b36ded4a7a11",
+   "size": 260
+  },
+  "results/summary.txt": {
+   "sha256": "944dca9f38e36db1333b3a4c1073ac3cd45c30294ae26127f4b4a0d771eb35d5",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c33ea2fe86f53de53365df1a81e853a89a22bcf1113e7556298056004147c427",
+  "run_id": "2026-12-22_110456Z_share-egress_0394d38"
+ },
+ "run": {
+  "area": "sites2-static",
+  "branch_or_pr": "claude/project-thread-5yyjlx",
+  "collected_utc": "",
+  "commit": "ec0ad64089c064fe80c469b4143daa71f91e249e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:32:59Z",
+  "dirty": true,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_113259Z_sites2-static_ec0ad64",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: media, build and static checks (policy, links, provenance, contrast, headers)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

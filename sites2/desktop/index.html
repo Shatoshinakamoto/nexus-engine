@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop · NEXUS Engine</title>
+<meta name="description" content="NEXUS Desktop: one window to chat, manage models, connect tools and see everything the engine did. It stays on your computer and asks before it acts.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070912">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f8">
+<link rel="icon" type="image/png" href="../assets/media/logo-64.png">
+<link rel="apple-touch-icon" href="../assets/media/logo-192.png">
+<link rel="preload" href="../assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to the content</a>
+<p class="announce"><a href="../index.html#get"><span class="announce-tag">Alpha 4</span><span>Pre-release engine builds for Windows, Linux and macOS are out. They are unsigned.&nbsp;<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></p>
+<header class="top" data-top>
+  <div class="top-in wrap">
+    <a class="brand" href="../index.html" aria-label="NEXUS Engine, home"><img src="../assets/media/logo-64.png" width="64" height="64" alt=""><span class="brand-name">NEXUS<span> Engine</span></span></a>
+    <button type="button" class="icon-btn nav-toggle" aria-expanded="false" aria-controls="site-nav" data-nav-toggle><span class="sr">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav id="site-nav" class="nav" aria-label="Main" data-nav>
+      <ul><li><a href="../models/">Models</a></li><li><a href="../desktop/" aria-current="page">Desktop</a></li><li><a href="../index.html#research">Research</a></li><li><a href="../index.html#evidence">Evidence</a></li><li><a href="https://nexus-engine-docs-sigma.vercel.app/" rel="noopener noreferrer">Docs<svg class="out" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></a></li></ul>
+      <div class="nav-cta">
+        <button type="button" class="icon-btn" data-theme-toggle hidden><span class="sr" data-theme-label>Switch between dark and light</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-sm" href="../index.html#get">Get the alpha</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main id="main">
+
+<section class="hero hero-desktop" aria-labelledby="hero-title">
+  <div class="wrap hero-in">
+    <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>NEXUS Desktop</p>
+    <h1 id="hero-title">The engine,<br><span class="grad">with a window on it.</span></h1>
+    <p class="lead">One window to chat, manage models, connect tools and see everything the engine did. It runs as you, stays on this computer and asks before it acts.</p>
+    <div class="actions">
+      <a class="btn btn-lg" href="#start">Build it from source</a>
+      <a class="btn btn-ghost btn-lg" href="../index.html#get">Get the engine alpha</a>
+    </div>
+    <p class="notice" role="note"><span class="pill pill-planned"><span class="pill-dot" aria-hidden="true"></span>Planned</span><span>Installers for the desktop app are not published yet. Today you build it from source. The alpha download holds the engine binaries only.</span></p>
+  </div>
+  <div class="wrap stage-wrap">
+    <figure class="stage">
+      <div class="stage-halo"><svg class="synapse stage-synapse stage-synapse-short" viewBox="0 0 1728 828" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line class="syn-l t1" x1="173.3" y1="156.6" x2="141.4" y2="90.7"/><circle class="syn-n t1 d4" cx="141.4" cy="90.7" r="6.3"/><line class="syn-l t1" x1="225.2" y1="156.8" x2="194.9" y2="89.1"/><circle class="syn-n t1 d3" cx="194.9" cy="89.1" r="3.5"/><line class="syn-l t1" x1="258.4" y1="156.9" x2="217.0" y2="59.5"/><circle class="syn-n t1 d5" cx="217.0" cy="59.5" r="5.5"/><line class="syn-l t1" x1="316.2" y1="157.1" x2="262.9" y2="18.2"/><circle class="syn-n t1 d5" cx="262.9" cy="18.2" r="3.8"/><line class="syn-l t1" x1="373.6" y1="157.2" x2="352.5" y2="95.8"/><circle class="syn-n t1 d1" cx="352.5" cy="95.8" r="5.1"/><line class="syn-l t1" x1="392.0" y1="157.3" x2="370.9" y2="93.3"/><circle class="syn-n t1 d2" cx="370.9" cy="93.3" r="2.9"/><line class="syn-l t1" x1="436.2" y1="157.4" x2="417.6" y2="95.6"/><circle class="syn-n t1 d3" cx="417.6" cy="95.6" r="4.3"/><line class="syn-l t2" x1="501.5" y1="157.6" x2="477.9" y2="64.8"/><circle class="syn-n t2 d3" cx="477.9" cy="64.8" r="6.3"/><line class="syn-l t2" x1="529.6" y1="157.6" x2="499.1" y2="27.2"/><circle class="syn-n t2 d4" cx="499.1" cy="27.2" r="2.7"/><line class="syn-l t2" x1="599.9" y1="157.8" x2="585.9" y2="82.2"/><circle class="syn-n t2 d1" cx="585.9" cy="82.2" r="6.0"/><line class="syn-l t2" x1="659.6" y1="157.9" x2="651.9" y2="104.0"/><circle class="syn-n t2 d4" cx="651.9" cy="104.0" r="4.5"/><line class="syn-l t2" x1="697.1" y1="157.9" x2="686.2" y2="64.7"/><circle class="syn-n t2 d4" cx="686.2" cy="64.7" r="5.4"/><line class="syn-l t2" x1="750.9" y1="158.0" x2="745.6" y2="90.8"/><circle class="syn-n t2 d6" cx="745.6" cy="90.8" r="6.3"/><line class="syn-l t2" x1="761.6" y1="158.0" x2="755.7" y2="75.7"/><circle class="syn-n t2 d2" cx="755.7" cy="75.7" r="5.6"/><line class="syn-l t2" x1="843.8" y1="158.0" x2="842.1" y2="42.1"/><circle class="syn-n t2 d2" cx="842.1" cy="42.1" r="5.1"/><line class="syn-l t3" x1="885.0" y1="158.0" x2="887.0" y2="23.1"/><circle class="syn-n t3 d5" cx="887.0" cy="23.1" r="5.6"/><line class="syn-l t3" x1="902.6" y1="158.0" x2="906.0" y2="32.4"/><circle class="syn-n t3 d3" cx="906.0" cy="32.4" r="5.9"/><line class="syn-l t3" x1="980.8" y1="158.0" x2="992.9" y2="10.6"/><circle class="syn-n t3 d5" cx="992.9" cy="10.6" r="3.1"/><line class="syn-l t3" x1="1031.0" y1="157.9" x2="1044.6" y2="42.5"/><circle class="syn-n t3 d4" cx="1044.6" cy="42.5" r="5.6"/><line class="syn-l t3" x1="1055.5" y1="157.9" x2="1072.7" y2="29.2"/><circle class="syn-n t3 d3" cx="1072.7" cy="29.2" r="2.5"/><line class="syn-l t3" x1="1113.2" y1="157.8" x2="1134.4" y2="36.6"/><circle class="syn-n t3 d3" cx="1134.4" cy="36.6" r="3.1"/><line class="syn-l t3" x1="1159.2" y1="157.7" x2="1177.0" y2="71.6"/><circle class="syn-n t3 d5" cx="1177.0" cy="71.6" r="3.1"/><line class="syn-l t3" x1="1202.1" y1="157.6" x2="1213.3" y2="110.4"/><circle class="syn-n t3 d6" cx="1213.3" cy="110.4" r="5.0"/><line class="syn-l t3" x1="1236.4" y1="157.5" x2="1262.0" y2="59.1"/><circle class="syn-n t3 d4" cx="1262.0" cy="59.1" r="6.1"/><line class="syn-l t4" x1="1272.1" y1="157.5" x2="1302.7" y2="50.5"/><circle class="syn-n t4 d5" cx="1302.7" cy="50.5" r="3.7"/><line class="syn-l t4" x1="1318.7" y1="157.3" x2="1354.5" y2="44.9"/><circle class="syn-n t4 d6" cx="1354.5" cy="44.9" r="5.9"/><line class="syn-l t4" x1="1394.2" y1="157.1" x2="1428.9" y2="63.7"/><circle class="syn-n t4 d6" cx="1428.9" cy="63.7" r="2.6"/><line class="syn-l t4" x1="1430.1" y1="157.0" x2="1475.9" y2="41.5"/><circle class="syn-n t4 d6" cx="1475.9" cy="41.5" r="5.9"/><line class="syn-l t4" x1="1498.9" y1="156.8" x2="1526.9" y2="94.0"/><circle class="syn-n t4 d3" cx="1526.9" cy="94.0" r="2.5"/><line class="syn-l t4" x1="1525.5" y1="156.7" x2="1582.7" y2="33.5"/><circle class="syn-n t4 d3" cx="1582.7" cy="33.5" r="5.5"/><line class="syn-l t4" x1="1566.6" y1="156.6" x2="1594.0" y2="100.9"/><circle class="syn-n t4 d6" cx="1594.0" cy="100.9" r="5.6"/><line class="syn-l t4" x1="1571.2" y1="175.3" x2="1648.3" y2="140.4"/><circle class="syn-n t4 d4" cx="1648.3" cy="140.4" r="4.7"/><line class="syn-l t4" x1="1570.7" y1="244.4" x2="1623.3" y2="227.4"/><circle class="syn-n t4 d1" cx="1623.3" cy="227.4" r="3.1"/><line class="syn-l t4" x1="1570.3" y1="300.2" x2="1625.9" y2="288.2"/><circle class="syn-n t4 d1" cx="1625.9" cy="288.2" r="3.2"/><line class="syn-l t4" x1="1570.2" y1="331.6" x2="1619.6" y2="323.9"/><circle class="syn-n t4 d5" cx="1619.6" cy="323.9" r="2.7"/><line class="syn-l t4" x1="1570.1" y1="357.5" x2="1708.4" y2="342.6"/><circle class="syn-n t4 d1" cx="1708.4" cy="342.6" r="3.9"/><line class="syn-l t4" x1="1570.0" y1="420.0" x2="1639.6" y2="420.8"/><circle class="syn-n t4 d2" cx="1639.6" cy="420.8" r="3.5"/><line class="syn-l t4" x1="1570.1" y1="464.8" x2="1677.8" y2="475.2"/><circle class="syn-n t4 d1" cx="1677.8" cy="475.2" r="3.3"/><line class="syn-l t4" x1="1570.2" y1="495.8" x2="1697.6" y2="515.6"/><circle class="syn-n t4 d3" cx="1697.6" cy="515.6" r="4.4"/><line class="syn-l t4" x1="1570.5" y1="562.2" x2="1681.8" y2="593.5"/><circle class="syn-n t4 d1" cx="1681.8" cy="593.5" r="3.9"/><line class="syn-l t4" x1="1570.8" y1="605.5" x2="1638.8" y2="630.2"/><circle class="syn-n t4 d1" cx="1638.8" cy="630.2" r="4.7"/><line class="syn-l t4" x1="1571.4" y1="671.7" x2="1678.9" y2="724.2"/><circle class="syn-n t4 d5" cx="1678.9" cy="724.2" r="2.9"/><line class="syn-l t4" x1="1548.2" y1="671.4" x2="1577.1" y2="731.7"/><circle class="syn-n t4 d2" cx="1577.1" cy="731.7" r="5.2"/><line class="syn-l t4" x1="1523.5" y1="671.3" x2="1565.8" y2="762.9"/><circle class="syn-n t4 d5" cx="1565.8" cy="762.9" r="3.1"/><line class="syn-l t4" x1="1442.8" y1="671.0" x2="1459.7" y2="712.7"/><circle class="syn-n t4 d2" cx="1459.7" cy="712.7" r="5.4"/><line class="syn-l t4" x1="1435.6" y1="671.0" x2="1467.0" y2="749.3"/><circle class="syn-n t4 d5" cx="1467.0" cy="749.3" r="3.9"/><line class="syn-l t4" x1="1386.2" y1="670.9" x2="1434.4" y2="802.4"/><circle class="syn-n t4 d1" cx="1434.4" cy="802.4" r="2.8"/><line class="syn-l t4" x1="1326.7" y1="670.7" x2="1367.9" y2="797.9"/><circle class="syn-n t4 d3" cx="1367.9" cy="797.9" r="6.4"/><line class="syn-l t4" x1="1278.1" y1="670.6" x2="1298.1" y2="739.4"/><circle class="syn-n t4 d2" cx="1298.1" cy="739.4" r="6.3"/><line class="syn-l t3" x1="1214.0" y1="670.4" x2="1241.6" y2="782.7"/><circle class="syn-n t3 d4" cx="1241.6" cy="782.7" r="6.4"/><line class="syn-l t3" x1="1170.9" y1="670.3" x2="1187.5" y2="747.2"/><circle class="syn-n t3 d4" cx="1187.5" cy="747.2" r="4.8"/><line class="syn-l t3" x1="1131.1" y1="670.2" x2="1140.2" y2="718.6"/><circle class="syn-n t3 d4" cx="1140.2" cy="718.6" r="5.6"/><line class="syn-l t3" x1="1088.9" y1="670.2" x2="1099.5" y2="737.6"/><circle class="syn-n t3 d4" cx="1099.5" cy="737.6" r="3.3"/><line class="syn-l t3" x1="1029.7" y1="670.1" x2="1044.1" y2="793.4"/><circle class="syn-n t3 d5" cx="1044.1" cy="793.4" r="5.0"/><line class="syn-l t3" x1="995.7" y1="670.1" x2="1001.9" y2="737.6"/><circle class="syn-n t3 d5" cx="1001.9" cy="737.6" r="5.7"/><line class="syn-l t3" x1="956.7" y1="670.0" x2="961.0" y2="735.5"/><circle class="syn-n t3 d1" cx="961.0" cy="735.5" r="4.8"/><line class="syn-l t3" x1="920.7" y1="670.0" x2="923.6" y2="744.3"/><circle class="syn-n t3 d5" cx="923.6" cy="744.3" r="3.9"/><line class="syn-l t2" x1="859.2" y1="670.0" x2="859.0" y2="729.5"/><circle class="syn-n t2 d3" cx="859.0" cy="729.5" r="3.4"/><line class="syn-l t2" x1="805.3" y1="670.0" x2="800.0" y2="799.5"/><circle class="syn-n t2 d3" cx="800.0" cy="799.5" r="5.3"/><line class="syn-l t2" x1="782.3" y1="670.0" x2="775.1" y2="795.6"/><circle class="syn-n t2 d3" cx="775.1" cy="795.6" r="4.3"/><line class="syn-l t2" x1="728.3" y1="670.1" x2="717.6" y2="782.6"/><circle class="syn-n t2 d6" cx="717.6" cy="782.6" r="6.3"/><line class="syn-l t2" x1="675.9" y1="670.1" x2="664.9" y2="753.6"/><circle class="syn-n t2 d2" cx="664.9" cy="753.6" r="4.6"/><line class="syn-l t2" x1="617.9" y1="670.2" x2="596.9" y2="791.6"/><circle class="syn-n t2 d2" cx="596.9" cy="791.6" r="4.5"/><line class="syn-l t2" x1="579.9" y1="670.3" x2="560.7" y2="766.5"/><circle class="syn-n t2 d3" cx="560.7" cy="766.5" r="5.9"/><line class="syn-l t2" x1="517.5" y1="670.4" x2="485.6" y2="801.7"/><circle class="syn-n t2 d6" cx="485.6" cy="801.7" r="3.5"/><line class="syn-l t2" x1="465.3" y1="670.5" x2="447.0" y2="735.8"/><circle class="syn-n t2 d4" cx="447.0" cy="735.8" r="4.5"/><line class="syn-l t1" x1="449.3" y1="670.6" x2="424.2" y2="757.0"/><circle class="syn-n t1 d4" cx="424.2" cy="757.0" r="4.0"/><line class="syn-l t1" x1="397.4" y1="670.7" x2="356.3" y2="796.4"/><circle class="syn-n t1 d2" cx="356.3" cy="796.4" r="5.0"/><line class="syn-l t1" x1="356.3" y1="670.8" x2="323.5" y2="763.2"/><circle class="syn-n t1 d5" cx="323.5" cy="763.2" r="5.3"/><line class="syn-l t1" x1="314.6" y1="670.9" x2="278.5" y2="764.5"/><circle class="syn-n t1 d6" cx="278.5" cy="764.5" r="4.0"/><line class="syn-l t1" x1="246.1" y1="671.2" x2="212.6" y2="748.5"/><circle class="syn-n t1 d3" cx="212.6" cy="748.5" r="4.1"/><line class="syn-l t1" x1="195.8" y1="671.3" x2="152.4" y2="764.0"/><circle class="syn-n t1 d4" cx="152.4" cy="764.0" r="3.8"/><line class="syn-l t1" x1="164.3" y1="671.4" x2="119.4" y2="763.1"/><circle class="syn-n t1 d3" cx="119.4" cy="763.1" r="3.4"/><line class="syn-l t1" x1="156.9" y1="632.5" x2="99.8" y2="656.1"/><circle class="syn-n t1 d4" cx="99.8" cy="656.1" r="5.9"/><line class="syn-l t1" x1="157.2" y1="597.8" x2="64.4" y2="630.3"/><circle class="syn-n t1 d4" cx="64.4" cy="630.3" r="3.0"/><line class="syn-l t1" x1="157.5" y1="553.9" x2="61.3" y2="579.5"/><circle class="syn-n t1 d1" cx="61.3" cy="579.5" r="4.4"/><line class="syn-l t1" x1="157.8" y1="498.3" x2="91.3" y2="509.0"/><circle class="syn-n t1 d5" cx="91.3" cy="509.0" r="3.7"/><line class="syn-l t1" x1="158.0" y1="454.8" x2="72.7" y2="461.4"/><circle class="syn-n t1 d2" cx="72.7" cy="461.4" r="3.1"/><line class="syn-l t1" x1="158.0" y1="411.8" x2="42.6" y2="411.4"/><circle class="syn-n t1 d1" cx="42.6" cy="411.4" r="4.0"/><line class="syn-l t1" x1="157.9" y1="357.0" x2="23.0" y2="342.4"/><circle class="syn-n t1 d1" cx="23.0" cy="342.4" r="3.3"/><line class="syn-l t1" x1="157.8" y1="322.1" x2="110.4" y2="313.8"/><circle class="syn-n t1 d3" cx="110.4" cy="313.8" r="4.9"/><line class="syn-l t1" x1="157.6" y1="286.8" x2="86.0" y2="269.5"/><circle class="syn-n t1 d5" cx="86.0" cy="269.5" r="2.5"/><line class="syn-l t1" x1="157.0" y1="203.1" x2="60.1" y2="164.3"/><circle class="syn-n t1 d1" cx="60.1" cy="164.3" r="5.0"/><line class="syn-l t1" x1="156.8" y1="176.0" x2="116.5" y2="157.8"/><circle class="syn-n t1 d5" cx="116.5" cy="157.8" r="6.4"/></svg><div class="stage-frame stage-frame-crop"><img src="../assets/media/desktop-first-run.png" width="1440" height="900" alt="NEXUS Desktop, first-run setup (the upper part of the window). A welcome step with three cards: NEXUS runs for you, it stays on this computer, and it asks before it acts." decoding="async" fetchpriority="high"></div></div>
+      <figcaption class="mono">The first thing the app shows (upper part of the window). Captured from the running app, like every screenshot on this page.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="views" aria-labelledby="views-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>A walk through the app</p>
+      <h2 id="views-title">Seven views of the real app</h2>
+      <p class="section-lead">Each screenshot shows the app running with the real engine behind it. The screenshots were added on 9 December 2026, and small things in the app have changed since. Its sidebar has more views than these seven. The ones it labels Experimental carry the same label here.</p>
+    </header>
+    <div class="numbered numbered-wide" data-tabs>
+      <ul class="num-tabs" role="tablist" aria-label="Views of NEXUS Desktop" aria-orientation="vertical">
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true" data-tab><span class="num mono">01</span><span class="num-title">Home</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="false" tabindex="-1" data-tab><span class="num mono">02</span><span class="num-title">Chat</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-models" aria-controls="panel-models" aria-selected="false" tabindex="-1" data-tab><span class="num mono">03</span><span class="num-title">Models</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false" tabindex="-1" data-tab><span class="num mono">04</span><span class="num-title">Tools and approvals</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-runtime" aria-controls="panel-runtime" aria-selected="false" tabindex="-1" data-tab><span class="num mono">05</span><span class="num-title">Runtime</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-swarm" aria-controls="panel-swarm" aria-selected="false" tabindex="-1" data-tab><span class="num mono">06</span><span class="num-title">Swarm and graph</span></button></li>
+          <li role="presentation"><button type="button" class="num-tab" role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1" data-tab><span class="num mono">07</span><span class="num-title">Activity</span></button></li>
+      </ul>
+      <div class="num-panels">
+        <section class="num-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home" tabindex="0" data-panel>
+          <h3 class="num-panel-title"><span class="num mono">01</span>Home</h3>
+          <div class="num-media"><div class="stage-frame"><img src="../assets/media/desktop-home.png" width="1440" height="900" alt="NEXUS Desktop, Home view. Cards show the NEXUS Proxy and the NEXUS Runtime running, the MCP Gateway and Ollama stopped, counters for tokens saved, a getting-started list and recent activity." decoding="async" loading="lazy"></div></div>
+          <p>What is running and what is not, at a glance: the proxy, the runtime, the tool gateway and Ollama if you use it. Below that, what to do first and what happened last.</p>
+          <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></p>
+        </section>
+        <section class="num-panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">02</span>Chat</h3>
+          <div class="num-media"><div class="stage-frame"><img src="../assets/media/desktop-chat.png" width="1440" height="900" alt="NEXUS Desktop, Chat view. A model picker, mode and tier switches, a Direct model files switch and an empty conversation that says Ask anything." decoding="async" loading="lazy"></div></div>
+          <p>Pick a model and talk to it. A switch lets you chat with model files straight from disk, with no conversion step.</p>
+          <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></p>
+        </section>
+        <section class="num-panel" id="panel-models" role="tabpanel" aria-labelledby="tab-models" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">03</span>Models</h3>
+          <div class="num-media"><div class="stage-frame"><img src="../assets/media/desktop-models.png" width="1440" height="900" alt="NEXUS Desktop, Models view. Tabs for installed models, models on this computer, getting models, verifying NEXUS files, the Model Workshop and storage, above a table with one installed model." decoding="async" loading="lazy"></div></div>
+          <p>The models you have installed, the ones NEXUS found already on this computer, ways to get more, and a checker for NEXUS model files.</p>
+          <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></p>
+        </section>
+        <section class="num-panel" id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">04</span>Tools and approvals</h3>
+          <div class="num-media"><div class="stage-frame"><img src="../assets/media/desktop-tools.png" width="1440" height="900" alt="NEXUS Desktop, Tools view. Tabs for registered tools, routing, toolkits and the gateway; the list says no tools are registered yet." decoding="async" loading="lazy"></div></div>
+          <p>Register MCP tools, set how they are routed and decide which ones must ask you first. Nothing is registered until you add it.</p>
+          <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></p>
+        </section>
+        <section class="num-panel" id="panel-runtime" role="tabpanel" aria-labelledby="tab-runtime" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">05</span>Runtime</h3>
+          <div class="num-media"><div class="stage-frame"><img src="../assets/media/desktop-runtime.png" width="1440" height="900" alt="NEXUS Desktop, Runtime view. An Experimental notice, then tiles for status Healthy, models, processor cores and memory, the current settings and a format self-test." decoding="async" loading="lazy"></div></div>
+          <p>The native runtime’s health, models, processor cores and memory, its current settings and a self-test of the model formats. The app marks this view Experimental, and so do we.</p>
+          <p class="meta-row"><span class="pill pill-experimental"><span class="pill-dot" aria-hidden="true"></span>Experimental</span></p>
+        </section>
+        <section class="num-panel" id="panel-swarm" role="tabpanel" aria-labelledby="tab-swarm" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">06</span>Swarm and graph</h3>
+          <div class="num-media"><div class="stage-frame"><img src="../assets/media/desktop-swarm.png" width="1440" height="900" alt="NEXUS Desktop, Swarm and Graph view. The peer swarm is shown as off, with a notice to read before turning it on, a kill switch and a list of switches for what this computer would share: finding computers on the local network and sharing model slices are preset on, the other five are off." decoding="async" loading="lazy"></div></div>
+          <p>The peer swarm starts switched off, with a plain notice of what turning it on means and a kill switch beside it. Letting peers run prompts or train on this computer stays off until you switch each one on.</p>
+          <p class="meta-row"><span class="pill pill-experimental"><span class="pill-dot" aria-hidden="true"></span>Experimental</span></p>
+        </section>
+        <section class="num-panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" tabindex="0" data-panel data-rest>
+          <h3 class="num-panel-title"><span class="num mono">07</span>Activity</h3>
+          <div class="num-media"><div class="stage-frame"><img src="../assets/media/desktop-activity.png" width="1440" height="900" alt="NEXUS Desktop, Activity view. A notice that approvals are system dialogs, then a table of recent approvals and changes with the time, the action, the service and the decision." decoding="async" loading="lazy"></div></div>
+          <p>Every approval and every change: when it happened, what was asked, which service asked and what you decided.</p>
+          <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="safety" aria-labelledby="safety-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Safe by default</p>
+      <h2 id="safety-title">It runs for you, not over you</h2>
+    </header>
+    <ul class="cards" role="list">
+      <li class="card reveal"><h3>Runs as you</h3><p>The app and the services it starts run under your own account. It does not need administrator rights.</p></li>
+      <li class="card reveal"><h3>Stays on this computer</h3><p>The proxy, the runtime and the gateway listen on 127.0.0.1 only. Other machines on your network cannot reach them.</p></li>
+      <li class="card reveal"><h3>Offline Mode ships on</h3><p>A fresh install makes no outside connections for you. You switch network features on one by one, when you want them.</p></li>
+      <li class="card reveal"><h3>Asks before it acts</h3><p>Sensitive actions wait for your answer in a dialog drawn by the operating system, not by the app’s own page. Its default answer is Cancel.</p></li>
+      <li class="card reveal"><h3>Keeps a record</h3><p>Approvals and changes go into an append-only activity log. Each entry is chained to the one before by hash, so a removed entry shows.</p></li>
+      <li class="card reveal"><h3>Peer sharing is opt-in</h3><p>The swarm is off until you turn it on, it tells you what that means first, and a kill switch turns it all off again.</p></li>
+    </ul>
+    <p class="section-foot reveal"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/claude-desktop.md" rel="noopener noreferrer">Read how the desktop app is secured <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+  </div>
+</section>
+
+<section class="section" id="start" aria-labelledby="start-title">
+  <div class="wrap start-grid">
+    <header class="section-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Getting started</p>
+      <h2 id="start-title">Build it in four steps</h2>
+      <p class="section-lead">The app runs two engine programs, the proxy and the runtime, so you build those first. Run every command as yourself: none of them needs administrator rights.</p>
+      <p class="meta-row"><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-22_173818Z_sites2-build-steps_b0c9cb1" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>These steps on Ubuntu 24.04</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+      <p class="meta-row"><span class="pill pill-planned"><span class="pill-dot" aria-hidden="true"></span>Planned</span><span class="src mono">Installers on the release page</span></p>
+    </header>
+    <div class="steps">
+      <div class="step reveal">
+        <h3>Before you start</h3>
+        <ul class="ticks" role="list">
+          <li>About 10 GB of free disk space, and 16 GB of memory: one part of the build needs 7 GB by itself.</li>
+          <li>Rust, installed with rustup. The repository picks the exact release.</li>
+          <li>Node.js 22.5 or newer. The tool gateway needs 22.13 or newer.</li>
+          <li>On Linux: a C++ compiler, the development packages of WebKitGTK 4.1 and D-Bus, and a keyring such as GNOME Keyring or KWallet.</li>
+          <li>On Windows: the Visual Studio C++ build tools.</li>
+        </ul>
+        <p class="step-foot"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/claude-rust.md" rel="noopener noreferrer">All requirements by system <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+      </div>
+      <ol class="steps" role="list">
+        <li class="step reveal">
+          <h3><span class="num mono">01</span>Get the source</h3>
+          <p>Two repositories, side by side: the engine is built with NEXUS Database from the folder next to it.</p>
+          <div class="code"><div class="code-bar"><span class="mono">Terminal</span><button type="button" class="code-copy" data-copy>Copy</button></div><pre tabindex="0"><code>git clone https://github.com/Shatoshinakamoto/nexus-engine.git
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
+cd nexus-engine</code></pre></div>
+        </li>
+        <li class="step reveal">
+          <h3><span class="num mono">02</span>Build the engine</h3>
+          <p>On four processor cores our first build took 13 minutes, after the download of its libraries.</p>
+          <div class="code"><div class="code-bar"><span class="mono">Terminal</span><button type="button" class="code-copy" data-copy>Copy</button></div><pre tabindex="0"><code>cargo build --release --locked -p nexus-proxy -p nexus-runtime</code></pre></div>
+        </li>
+        <li class="step reveal">
+          <h3><span class="num mono">03</span>Install what the app needs</h3>
+          <p>This installs exactly what the lock file lists and runs no install scripts.</p>
+          <div class="code"><div class="code-bar"><span class="mono">Terminal</span><button type="button" class="code-copy" data-copy>Copy</button></div><pre tabindex="0"><code>npm --prefix claude-ui ci --ignore-scripts</code></pre></div>
+        </li>
+        <li class="step reveal">
+          <h3><span class="num mono">04</span>Build and open it</h3>
+          <p>Compiling the app took us 2 more minutes. A short setup opens first, and nothing runs until you finish or skip it. In its step “Find NEXUS”, name your nexus-engine folder and choose the two programs you built.</p>
+          <div class="code"><div class="code-bar"><span class="mono">Terminal</span><button type="button" class="code-copy" data-copy>Copy</button></div><pre tabindex="0"><code>npm --prefix claude-ui run build
+cd claude-rust
+cargo run --locked -p claude-rust</code></pre></div>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <header class="section-head reveal">
+      <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Questions</p>
+      <h2 id="faq-title">Before you build</h2>
+    </header>
+    <div class="faq reveal">
+      <details><summary>Why is there no installer?</summary><p>The project is in alpha. Engine binaries are published for Windows and Linux PCs with an Intel or AMD processor and for Macs with an Apple chip, and they are unsigned. The Linux runtime in that download needs glibc 2.43 or newer. Ubuntu 26.04 has that version. Ubuntu 24.04 does not, so there it does not start, but one you build yourself does. No installer for the desktop app has been published yet. The repository holds the script that builds them, and publishing them is planned.</p></details>
+      <details><summary>Which systems does it run on?</summary><p>The app is built with Tauri. It is driven end to end in tests on Linux, and it is built and tested on Windows. It has not been tested on macOS yet, although engine binaries for Macs with an Apple chip are published.</p></details>
+      <details><summary>Does it send my chats anywhere?</summary><p>No. Models run on your computer, services listen on 127.0.0.1 only and Offline Mode is on from the start. There is no telemetry and no account.</p><p>The published alpha 4 has one known fault here. If a proxy server is set on your computer, that download can send your chats to it. The source you build from is fixed, but a new download is not out yet. <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/local-only-http.md" rel="noopener noreferrer">What happens and how to avoid it</a></p></details>
+      <details><summary>Can I use the models I already have?</summary><p>Yes. The Models view lists what it finds from Ollama and LM Studio, and direct loading runs GGUF and safetensors files as they are. <a class="link" href="https://nexus-engine-docs-sigma.vercel.app/learn/direct-loading.html" rel="noopener noreferrer">How direct loading works</a></p></details>
+      <details><summary>What do the Experimental labels mean?</summary><p>The view works and you can use it, but it may change and it has had less testing. The app marks these views itself, in its sidebar.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="closing closing-slim" aria-labelledby="closing-title">
+  <div class="wrap closing-in">
+    <h2 id="closing-title">See what it runs.</h2>
+    <div class="actions">
+      <a class="btn btn-lg" href="../models/">Explore the models <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-ghost btn-lg" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener noreferrer">Source on GitHub</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="../index.html" aria-label="NEXUS Engine, home"><img src="../assets/media/logo-64.png" width="64" height="64" alt="" loading="lazy"><span class="brand-name">NEXUS<span> Engine</span></span></a>
+      <p>A local-first AI engine with its own native runtime. Open source under MIT or Apache-2.0.</p>
+      <p class="foot-proto mono">Prototype (sites2) · not the live site · no tracking, no cookies</p>
+    </div>
+    <nav aria-label="Product"><h2>Product</h2><ul>
+      <li><a href="../models/">Models</a></li>
+      <li><a href="../desktop/">NEXUS Desktop</a></li>
+      <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer">Releases</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/tutorials/" rel="noopener noreferrer">Tutorials</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/api/" rel="noopener noreferrer">API reference</a></li>
+    </ul></nav>
+    <nav aria-label="Research"><h2>Research</h2><ul>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/mid-prompt-injection.html" rel="noopener noreferrer">Mid-prompt injection</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/sweep-modes.html" rel="noopener noreferrer">Grounded sweeps</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/big-models.html" rel="noopener noreferrer">Models bigger than memory</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/generative-cortex.html" rel="noopener noreferrer">Pictures, music and speech</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/lab/" rel="noopener noreferrer">Visual Lab (example numbers)</a></li>
+    </ul></nav>
+    <nav aria-label="Evidence"><h2>Evidence</h2><ul>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/test-history/" rel="noopener noreferrer">Test history (2,800+ runs)</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/benchmarks/" rel="noopener noreferrer">Benchmarks</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/roadmap/" rel="noopener noreferrer">Roadmap and status</a></li>
+      <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/SECURITY.md" rel="noopener noreferrer">Security policy</a></li>
+    </ul></nav>
+    <nav aria-label="Ecosystem"><h2>Ecosystem</h2><ul>
+      <li><a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener noreferrer">Source on GitHub</a></li>
+      <li><a href="https://nexus-database-docs.vercel.app/" rel="noopener noreferrer">NEXUS Database</a></li>
+      <li><a href="https://p2p-ai-docs.vercel.app/" rel="noopener noreferrer">NEXUS P2P Network</a></li>
+      <li><a href="https://nexus-p2p-ide-docs.vercel.app/" rel="noopener noreferrer">NEXUS P2P IDE</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/credits.html" rel="noopener noreferrer">Credits and licences</a></li>
+    </ul></nav>
+  </div>
+</footer>
+</body>
+</html>

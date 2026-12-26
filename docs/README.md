@@ -9,6 +9,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | Document | One-Line Description |
 |---|---|
 | [`docs/features/public-website.md`](./features/public-website.md) | The public website (`site/`): sections, generators, live panels, real-stack example apps, security controls, dependencies. Commands: [`commands/site-tools.md`](./commands/site-tools.md) (build, check, serve, vendor, capture). Publication rules: [`files/site-publication-rules.md`](./files/site-publication-rules.md). |
+| [`docs/features/sites2-prototype.md`](./features/sites2-prototype.md) | Prototype of a new NEXUS site (`sites2/`, not published): home, models and desktop pages built from archived test-run pictures, screenshots and sound, with a strict content policy. Commands: [`commands/sites2-tools.md`](./commands/sites2-tools.md). Host settings: [`configuration/sites2-vercel-json.md`](./configuration/sites2-vercel-json.md). Media sources: [`files/sites2-media-provenance.md`](./files/sites2-media-provenance.md). Link allow-list: [`files/sites2-link-allowlist.md`](./files/sites2-link-allowlist.md). |
 | [`docs/files/site-ecosystem.md`](./files/site-ecosystem.md) | `site/tools/ecosystem.json`: the list of public NEXUS sites every page links to, every entry and both allow-lists. |
 | [`docs/commands/site-check-ecosystem.md`](./commands/site-check-ecosystem.md) | `site/tools/check-ecosystem.mjs`: checks the links between the NEXUS sites, offline or with `--live`. |
 | [`docs/features/site-visual-lab.md`](./features/site-visual-lab.md) | The Visual Lab of the public site: labs whose numbers come from a model that follows named code, how they are checked, security controls and limits. |
@@ -296,6 +297,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/security/gpu-safety-rules.md`](./security/gpu-safety-rules.md) | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared `gpu_safety` helpers, bounded jobs and waits, one job at a time. |
 | [`docs/security/fuzzing.md`](./security/fuzzing.md) | Fuzz targets and the hostile-file corpus for every `nexus-detect` parser (`UNX-SEC-02`) and for `.nxu` updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI `fuzz` job and how to run and extend the corpus. |
 | [`docs/security/audit-2026-12-05.md`](./security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-NEX-01..05 (DNS-rebinding guard fixed), open checklist. |
+| [`docs/security/runtime-flags-settings-inventory.md`](./security/runtime-flags-settings-inventory.md) | Which `nexus-runtime` environment variables and `serve` flags the desktop app's settings cover, and which stay with the operator, with the reason (`CCR-2`). |
 
 ## 2. Exported Architecture & Roadmap Specifications (`docs/specs/`)
 
@@ -317,6 +319,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/sites2-prototype.md`](./features/sites2-prototype.md) | sites2 prototype site (`sites2/`, Experimental, not published): how the pages are built from templates, where every picture and sound clip comes from, the content policy and headers, the static and browser checks, dependencies and known limits. |
 | [`docs/features/project-memory-snapshot.md`](./features/project-memory-snapshot.md) | Project memory snapshot: the Claude project's memory, instructions and standing workflow rules copied into [`project-memory/`](./project-memory/README.md); refreshed with [`commands/sync-project-memory.md`](./commands/sync-project-memory.md). |
 | [`docs/features/router9.md`](./features/router9.md) | 9router routing ported into NEXUS (`nexus-router9`, Experimental, opt-in `/r9`): combos with fallback, round robin, smart switch (optional local router model), fusion, warm-first, swarm; warm pool planned from memory and kept loaded; setup benchmark with could/couldn't per task; NEXUS runtime auto-fill; fixes for local Ollama (prompts cut to 2,050 tokens, 60 s load/stop loops, round robin reloads); new desktop 9router tab (2026-12-06). |
 | [`docs/features/coordinator-workflows.md`](./features/coordinator-workflows.md) | Coordinator workflows (Experimental): coordinator + worker threads, thread messages delivered with every tool result (no polling), shared-resource queues with "your turn" hand-off, standing rules, decisions with auto-decide, directives, project memory export (2026-12-07). Plan: [`roadmap/COORDINATOR-WORKFLOWS-PLAN.md`](./roadmap/COORDINATOR-WORKFLOWS-PLAN.md). |
@@ -514,6 +517,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/commands/sites2-tools.md`](./commands/sites2-tools.md) | sites2 tools: `build.mjs` (`--check`), `check.mjs`, `serve.mjs` (`--port`, `--host`), `vendor.mjs`, `media.py` (`--check`), `test-check.mjs`, `test-browser.cjs` (`--json`, `--shots`); exit codes and dependency checks. |
 | [`docs/commands/nexus-router9.md`](./commands/nexus-router9.md) | `nexus-router9`: stand-alone 9router-compatible endpoint (`--host`, `--port`, `--config`, `--print-default-config`). |
 | [`docs/commands/nexus-catalog.md`](./commands/nexus-catalog.md) | `nexus-catalog`: `import-selfhosted`, `import-markdown`, `search`, `stats` for the tool catalog; refresh steps. |
 | [`docs/commands/nexus-settings.md`](./commands/nexus-settings.md) | `nexus-settings`: export, offline codes, share codes (folder or relay), import preview/apply, revoke, codec bench. |
@@ -588,6 +592,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/configuration/sites2-vercel-json.md`](./configuration/sites2-vercel-json.md) | `sites2/vercel.json`: every key, response header and content-security-policy directive for the prototype site, with its security impact. |
 | [`docs/configuration/router9-json.md`](./configuration/router9-json.md) | `router9.json`: providers, combos, aliases and routing settings for `nexus-router9`, every key and its security impact. |
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
@@ -609,6 +614,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/sites2-media-provenance.md`](./files/sites2-media-provenance.md) | sites2 media and fonts: every published picture, screenshot, sound clip and font with its source file, test run, licence and reason. |
+| [`docs/files/sites2-link-allowlist.md`](./files/sites2-link-allowlist.md) | sites2 outbound link allow-list, upload exclusions (`sites2/.vercelignore`) and allowed top-level names: every entry with its reason and date. |
 | [`docs/files/tool-catalog.md`](./files/tool-catalog.md) | `registry/catalog/`: shipped catalog data files, entry format, source lists and commits, refused lists, how to refresh. |
 | [`docs/files/router9-providers.md`](./files/router9-providers.md) | `registry/router9-providers.json`: the 69-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out. |
 | [`docs/files/settings-bundle-format.md`](./files/settings-bundle-format.md) | `nexus-settings/1` bundle, NXS packed form and offline code, NXE envelope, share token, folder store and relay protocol v1. |

@@ -1,0 +1,11 @@
+id: 2026-12-26_124227Z_sites2-merge-checks_dd6b0e8
+verdict: partial
+verdict_reason: Every check of the prototype and every step taken from GitHub Actions passed; one repository docs check failed because of a page from main.
+passed: 17
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 31.0
+commit: dd6b0e860e7e96e6d45e0d6578b3bb82d206eca9
+machine: cloud

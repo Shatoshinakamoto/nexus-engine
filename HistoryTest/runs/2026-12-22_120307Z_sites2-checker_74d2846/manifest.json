@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd981b312c477b37f31b4dda1d7f01e0f26421c4c2a73164efaa9864639e4904",
+   "size": 2186
+  },
+  "command.txt": {
+   "sha256": "4fe65b75b2c763cd424043ee01b1e5b884d8fd07b8118a325f0001a69637fb35",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "48160cff6d57a94ec66f1c4120c91824550099a0c61a3c7d1061cdd920864e00",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "5e32d356c1ffcc0df9c9aec7689c891c769a093f1a7bbaa03ab15aceb05968fe",
+   "size": 2099
+  },
+  "results/summary.txt": {
+   "sha256": "fba686a3274dd3221a496a218f6618c849e2210cc2ece13eb68563b28886b9af",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c86c515894be5e5989c875948299816e5eb911f125c3abbb5d2633a5f061c0ba",
+  "run_id": "2026-12-22_120304Z_sites2-static_74d2846"
+ },
+ "run": {
+  "area": "sites2-checker",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "",
+  "commit": "74d28468c4664ac45b3116c8b1ad0a70b18f0559",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:03:07Z",
+  "dirty": true,
+  "duration_s": 4.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_120307Z_sites2-checker_74d2846",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 45,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: the static checker refuses 44 broken copies, two of them with automatic deployment switched on or remo",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

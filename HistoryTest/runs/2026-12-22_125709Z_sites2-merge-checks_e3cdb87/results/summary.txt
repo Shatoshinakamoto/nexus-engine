@@ -1,0 +1,11 @@
+id: 2026-12-22_125709Z_sites2-merge-checks_e3cdb87
+verdict: pass
+verdict_reason: All thirteen commands exited 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 54.0
+commit: e3cdb879d9c56f79759273f5ac389e31760ac79d
+machine: cloud

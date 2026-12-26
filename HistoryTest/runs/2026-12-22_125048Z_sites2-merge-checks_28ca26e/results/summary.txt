@@ -1,0 +1,11 @@
+id: 2026-12-22_125048Z_sites2-merge-checks_28ca26e
+verdict: pass
+verdict_reason: All thirteen commands exited 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 56.0
+commit: 28ca26e9b60c5a31ca26414b7c8c2648316857eb
+machine: cloud

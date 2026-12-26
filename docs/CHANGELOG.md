@@ -1396,6 +1396,134 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   (`commands/site-check-ecosystem.md`, `configuration/site-vercel.md`, `files/site-ecosystem.md`). They are linked
   from `roadmap/MASTER-UNIFIED-ROADMAP.md` and the roadmap checklist is regenerated.
 
+## 2026-12-22 - sites2: prototype of a new NEXUS site (not published)
+
+### Added
+- **`sites2/`**: a prototype of a new product site, built beside the live one. Three pages (home, models, desktop)
+  and a not-found page, in NEXUS's own dark and light look, from phone to ultrawide widths. The live site in `site/`
+  is unchanged and nothing was deployed. (`sites2/index.html`, `sites2/models/`, `sites2/desktop/`, `sites2/assets/`)
+- **Models page with real output only:** 12 pictures, 4 sound clips and 8 desktop screenshots, each copied from a
+  file in this repository; the generated ones are checked against the manifest of the archived test run they come
+  from. Before/after sliders compare NEXUS with the reference output, and one failed experiment is shown as such.
+  Every claim carries a status (Works, Works slowly, Experimental, Planned) and a link to its test run.
+  (`sites2/src/media.json`, `sites2/tools/media.py`, `sites2/assets/media/manifest.json`)
+- **Tools:** `build.mjs` (templates to committed HTML, `--check`), `check.mjs` (static policy, link, provenance,
+  contrast and header checks), `serve.mjs` (loopback preview with the host's headers), `vendor.mjs` (two pinned
+  fonts), `test-check.mjs` (58 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
+  3440 px, keyboard, both themes, no script, reduced motion). (`sites2/tools/`)
+- **Line endings:** `.gitattributes` keeps the text files in `sites2/` at LF in every checkout, because the checks
+  compare SHA-256 digests of the committed pages. ([`files/gitattributes.md`](files/gitattributes.md))
+- **Host settings for a later preview:** strict content security policy with no outside source, `noindex`, no
+  build step, and automatic Git deployments switched off (`git.deploymentEnabled: false`), so the prototype is only
+  ever deployed on purpose. (`sites2/vercel.json`, `sites2/.vercelignore`)
+
+### Fixed
+- **The prototype's pages no longer depend on a live count.** `build.mjs` counted the folders in
+  `HistoryTest/runs/` and the pages in `docs/features/` when it built the pages. When other work archived the
+  2,700th test run (2026-12-22), `build.mjs --check` reported all committed pages as out of date although nothing
+  in `sites2/` had changed. The two numbers are now fixed lower bounds in `sites2/src/facts.mjs`. `check.mjs`
+  counts the real folders and fails if a bound is higher than the count, and it reads the published pages and
+  fails if a `<number>+` label is not one of the two bounds beside the thing it counts (CWE-345).
+  `test-check.mjs` has six new broken copies for this and one new case that rebuilds in a copy of the repository
+  with 150 more test runs and 15 more feature pages and expects the pages to stay up to date. The pages
+  themselves did not change ("2,600+" and "220+" as before). Found by run
+  `HistoryTest/runs/2026-12-22_123232Z_sites2-merge-checks_4983143` (fail); fixed tree checked in run
+  `HistoryTest/runs/2026-12-22_125048Z_sites2-merge-checks_28ca26e` (pass).
+  (`sites2/src/facts.mjs`, `sites2/tools/build.mjs`, `sites2/tools/check.mjs`, `sites2/tools/test-check.mjs`)
+- **Statements on the prototype's pages that were wrong or left something out.** Found by comparing the pages with
+  the source on `main` at `b0c9cb13` (`sites2/src/pages/home.mjs`, `models.mjs`, `desktop.mjs`):
+  - The desktop page's build steps did not work as written. They named an old Rust version, did not build the two
+    engine programs the app runs, and did not say that the engine is built with the NEXUS Database source beside it,
+    that Linux needs development packages, or that the app's setup must be told where the engine is. There are four
+    steps now, in commands that need no `make`. They were followed one by one in an empty folder until the app was
+    open with both programs running; the times and sizes on the page were measured there
+    (`HistoryTest/runs/2026-12-22_173818Z_sites2-build-steps_b0c9cb1`, pass).
+  - The pages offered the published alpha 4 without saying that it can send chats to a proxy server (fixed in the
+    source, see [`SECURITY-LOG.md`](SECURITY-LOG.md)) and that its Linux runtime needs glibc 2.43. Both facts now
+    stand above the download button and in the questions, with a link to the workaround. Every "Get the alpha" button
+    leads to that place first; before, most of them opened the release page directly.
+  - "Risky tool calls wait for your answer" promised too much. The page now says what the app does: the tools a
+    person marks "Ask me first" wait, and destructive tools are refused until they are on that list.
+  - "Seven views, nothing hidden" read as if the app had only seven views, and direct loading was described as
+    something to switch on although it is on by default.
+- **Three more statements, found by comparing the pages with the checked facts of the live site** (same three files,
+  and `sites2/src/layout.mjs` for the last one):
+  - The download was described as being for "macOS". It works only on Macs with an Apple chip, and on Windows and
+    Linux PCs with an Intel or AMD processor. The pages say so now, and name an Ubuntu release that has the glibc
+    version the Linux runtime needs (26.04) beside the one that has not (24.04).
+  - "A 512 pixel picture takes minutes, not seconds" was wrong for SD-Turbo, which needs 40 seconds on four processor
+    cores, or about 10 with the opt-in fast kernels that came to `main` the same day. The section now gives those
+    times with their run (`HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc`) and says that the fast
+    kernels are newer than alpha 4. Stable Diffusion 2.1 does take minutes.
+  - The footer link to the Visual Lab now says that the numbers there are examples: most labs still show drawings
+    with numbers that were chosen, not measured.
+- **The words about the download can no longer drift from the link.** `check.mjs` fails when the pages link to more
+  than one release, link it without the note on what to know first, or speak of another alpha than the one they
+  link to (CWE-345). `test-check.mjs` has six new broken copies for it, and `test-browser.cjs` clicks every
+  download button on two laptop and two phone screens and fails unless the link and the whole note are visible
+  together. On screens too small for both, the note comes first: it stands above the button, and both tools insist on
+  that order.
+  The places to change with a new release are listed in
+  [`features/sites2-prototype.md`](features/sites2-prototype.md).
+- **A jump to a section left up to a third of the screen empty above it.** The room for the header bar was counted
+  twice and the section's own top padding came on top. When the note under the download button grew by one line, its
+  end no longer fitted on a 390 px phone; `test-browser.cjs` found that
+  (`HistoryTest/runs/2026-12-22_190408Z_sites2-browser_178f0dc`, fail). Sections now start just below the bar, and the
+  sentence above the button and the note are shorter. The suite jumps to every section of every page and fails unless
+  its content starts close below the bar. (`sites2/assets/site.css`, `sites2/src/pages/home.mjs`,
+  `sites2/tools/test-browser.cjs`)
+- **The desktop page spoke of a label the app no longer uses.** Found on 2026-12-26 by comparing the pages with
+  `main` at `fcc34471`: no view in the app's sidebar is marked "Soon" any more, so the page stopped saying so. The
+  page now also says that its screenshots were added on 9 December 2026 and that small things in the app have
+  changed since (the picture of the Runtime view still shows that label). (`sites2/src/pages/desktop.mjs`)
+
+### Changed
+- The pages quote "2,800+" archived test runs instead of "2,600+": the repository held 2,840 on 2026-12-26.
+  (`sites2/src/facts.mjs`)
+- `test-browser.cjs` looks at independent pages side by side (at most four), so it takes less than two minutes on four
+  cores instead of six and a half. The keyboard and animation checks still run alone.
+- The footer links NEXUS Database as well, like the live site; the address is on the link allow-list.
+- The footer's links to the other NEXUS sites come from `site/tools/ecosystem.json`, the list all four sites share,
+  instead of a list of its own. `check.mjs` fails if a page lacks one of them or names it differently; which places a
+  page may link to is still decided by its own allow-list. `test-check.mjs` has three new cases for it (61 in all).
+  ([`files/site-ecosystem.md`](files/site-ecosystem.md),
+  [`files/sites2-link-allowlist.md`](files/sites2-link-allowlist.md))
+
+### Documentation
+- New pages: [`features/sites2-prototype.md`](features/sites2-prototype.md),
+  [`commands/sites2-tools.md`](commands/sites2-tools.md),
+  [`configuration/sites2-vercel-json.md`](configuration/sites2-vercel-json.md),
+  [`files/sites2-media-provenance.md`](files/sites2-media-provenance.md),
+  [`files/sites2-link-allowlist.md`](files/sites2-link-allowlist.md). Index rows in `docs/README.md`.
+- Test runs: `HistoryTest/runs/2026-12-22_113259Z_sites2-static_ec0ad64` (static checks, pass),
+  `2026-12-22_113319Z_sites2-checker_ec0ad64` (43 of 43), `2026-12-22_113332Z_sites2-browser_ec0ad64` (127 of 127),
+  `2026-12-22_114102Z_sites2-deps_ec0ad64` (partial: one open Pillow advisory, accepted),
+  `2026-12-22_114512Z_sites2-docs_ec0ad64` (docs and inventory checks; partial for two reasons outside this change),
+  `2026-12-22_114641Z_sites2-secret-scan_ec0ad64` (gitleaks, no leaks).
+- Follow-up test runs after automatic Git deployments were switched off in `sites2/vercel.json`:
+  `2026-12-22_120304Z_sites2-static_74d2846` (static checks, pass),
+  `2026-12-22_120307Z_sites2-checker_74d2846` (45 of 45), `2026-12-22_120147Z_sites2-browser_74d2846` (127 of 127),
+  `2026-12-22_120846Z_sites2-docs_74d2846` (docs and inventory checks, pass),
+  `2026-12-22_120926Z_sites2-secret-scan_74d2846` (gitleaks, no leaks).
+- Test runs after each merge of `main` into the branch: `2026-12-22_121635Z_sites2-merge-checks_9596849` and
+  `2026-12-22_121958Z_sites2-merge-checks_e0c67ad` (partial: the roadmap index check failed for three pages from
+  `main`), `2026-12-22_123232Z_sites2-merge-checks_4983143` (fail: found the live-count fault; its result text is
+  corrected by a dated note), `2026-12-22_125048Z_sites2-merge-checks_28ca26e` (pass: 13 of 13 commands,
+  `test-check.mjs` 52 of 52, 220 unit tests).
+- Test runs of the corrected pages: `2026-12-22_173818Z_sites2-build-steps_b0c9cb1` (the four build steps on
+  Ubuntu 24.04, 7 of 7), `2026-12-22_180005Z_sites2-merge-checks_5abb68b` (17 of 17 commands, `test-check.mjs`
+  57 of 57, 311 unit tests), `2026-12-22_180042Z_sites2-browser_5abb68b` (133 of 133),
+  `2026-12-22_190408Z_sites2-browser_178f0dc` (fail: 130 of 133, the download note no longer fitted a phone),
+  `2026-12-22_190757Z_sites2-browser_dc64a43` (145 of 145 with the new jump checks).
+- Test runs of 2026-12-26: with the note above the button, `2026-12-26_123049Z_sites2-browser_ad672e2` (148 of 148) and
+  `2026-12-26_123243Z_sites2-merge-checks_ad672e2` (17 of 17 commands); after the merge of `main` at `fcc34471` and the
+  corrected desktop page, `2026-12-26_123855Z_sites2-browser_b1c5837` (148 of 148) and
+  `2026-12-26_124227Z_sites2-merge-checks_dd6b0e8` (partial: 17 of 18 commands; a docs page from `main` was in no index).
+- `docs/security/runtime-flags-settings-inventory.md`, which came with pull request 579, is linked from
+  `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` and from `docs/README.md`. No index named it, so `scripts/docs-tests.py` failed.
+- Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
+  `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
+
 ## 2026-12-22 - Fix: `cargo clippy` failed on main under Rust 1.100 (IQ1 block writer)
 
 ### Fixed

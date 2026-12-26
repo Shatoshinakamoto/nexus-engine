@@ -11,6 +11,11 @@ header, the "NEXUS projects" row of the footer, the project cards and table on t
 on the credits page and the "Labs on the other NEXUS sites" cards. The check reads it to refuse links to pages a
 sister site never promised.
 
+In this repository the prototype of a new site reads the list as well: `sites2/tools/build.mjs` writes the other
+sites' names and addresses into its footer, and `sites2/tools/check.mjs` compares its pages with the list. After a
+change to the list, run `node sites2/tools/build.mjs` too
+([`features/sites2-prototype.md`](../features/sites2-prototype.md)).
+
 Before this file, each site kept its own hand-written list. They had drifted apart: one site linked to sections
 another site did not have, one footer listed a private repository, and one site said its own public repository was
 private.
