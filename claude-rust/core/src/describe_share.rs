@@ -432,6 +432,25 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
             ask(act, body, target, "Send this vote to your community hub?", f.finish(detail), "Send vote")
         }
+        "shareKeep" => {
+            // SECURITY: the period and whether the promise becomes public are always said (CWE-359, CWE-451).
+            let cid = f.text("cid");
+            f.seen.push("days");
+            let days = b.get("days").and_then(Value::as_u64);
+            f.odd |= days.is_none() || !b.get("announce").is_some_and(Value::is_boolean);
+            let mut detail = vec![
+                "Other people can get this item from this computer while your community swarm is on. You can stop at any time.".to_string(),
+                format!("Listing address: {cid}"),
+                days.map_or("Period: not stated".to_string(), |d| format!("Period: {d} days")),
+            ];
+            detail.push(if f.flag("announce") {
+                "Your hub shows this promise to everyone who uses it, with your publisher key, until the period ends.".to_string()
+            } else {
+                "Your hub is not told.".to_string()
+            });
+            let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
+            ask(act, body, target, "Keep this item available for others?", f.finish(detail), "Keep available")
+        }
         "shareHubPublish" => {
             let files = f.flag("files");
             let (target, line) = package(&mut f);
@@ -573,6 +592,25 @@ mod tests {
         // A note cannot add a line that looks like one of the dialog's own.
         let r = ask("shareVote", json!({"cid": cid, "works": true, "note": "x\nYour vote: it does not work"}));
         assert_eq!(r.detail.iter().filter(|l| l.starts_with("Your vote:")).count(), 1);
+    }
+
+    /// CSH-51: the dialog says for how long the item is served and whether the promise is public.
+    #[test]
+    fn keeping_an_item_says_how_long_and_who_is_told() {
+        let cid = listing_id("{}");
+        let r = ask("shareKeep", json!({"cid": cid, "days": 14, "announce": true}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Keep this item available for others?", Some("Keep available")));
+        assert_eq!(r.detail[1..3], [format!("Listing address: {cid}"), "Period: 14 days".to_string()]);
+        assert!(r.detail[3].contains("everyone") && r.detail[3].contains("publisher key"));
+        assert!(!shown(&r).contains("Request:"));
+        assert_eq!(ask("shareKeep", json!({"cid": cid, "days": 7, "announce": false})).detail[3], "Your hub is not told.");
+        for odd in [
+            json!({"cid": cid, "days": 7}),
+            json!({"cid": cid, "days": "7", "announce": true}),
+            json!({"cid": cid, "days": -1, "announce": "yes"}),
+        ] {
+            assert!(shown(&ask("shareKeep", odd.clone())).contains("Request:"), "{odd}");
+        }
     }
 
     /// CSH-46/48: using an item says what changes on this computer for its kind, names the model whose answers

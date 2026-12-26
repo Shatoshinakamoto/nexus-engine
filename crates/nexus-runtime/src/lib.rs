@@ -585,6 +585,8 @@ pub mod share_hub;
 pub mod share_installed;
 /// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
+/// "Keep this available": promised community items, who else keeps them, and the space for them (CSH-51, CSH-52).
+pub mod share_keep;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
 /// What the signed proof records inside a community package say: benchmark results, training runs, checks (CSH-28).

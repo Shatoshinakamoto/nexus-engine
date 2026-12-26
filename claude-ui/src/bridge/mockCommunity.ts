@@ -11,6 +11,7 @@
  * Inputs:  bodies already reduced to the listed keys by `shared/endpoints.ts`.
  * Outputs: answers with the runtime's shapes. A request to use an item runs for {@link WORK_MS}, then changes the state.
  *          Also the trusted publishers (CSH-54/57) and the votes (CSH-50). A demo vote stays on this page.
+ *          Kept items and the space for them (CSH-51/52) are made up too: nothing is shared.
  * Dependencies: bridge types only.
  */
 import type { CallResult } from "./types";
@@ -207,6 +208,12 @@ export interface CommunityDemo {
   votes(cid: unknown): CallResult;
   askVotes(cid: unknown): CallResult;
   vote(body: Record<string, unknown>): CallResult;
+  keeps(): CallResult;
+  /** @param hub a demo hub is set, so the promise can be announced */
+  keep(body: Record<string, unknown>, hub: boolean): CallResult;
+  stopKeeping(cid: unknown): CallResult;
+  keepers(cid: unknown): CallResult;
+  space(capGb: unknown): CallResult;
 }
 
 /**
@@ -240,6 +247,14 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       ? [{ ...DEMO_LISTINGS[0], cid: NEWER.cid, kind: NEWER.kind, name: NEWER.name, version: NEWER.version, title: NEWER.title, summary: NEWER.summary, bytes: NEWER.bytes, created_at: "2026-12-22T08:00:00Z", categories: ["quorums"], tags: [] }]
       : []),
   ];
+  /** CSH-51/52: the promised items by address, and the space for shared items in GB. */
+  const kept = new Map<string, { since: number; until: number; announced: boolean }>();
+  let capGb = 20;
+  const keepView = (notTold: string | null = null): CallResult => ok({
+    ok: true, running: true, cap_gb: capGb, not_told: notTold,
+    used_bytes: 1_240_000_000 + items.filter((i) => kept.has(i.cid)).reduce((n, i) => n + i.bytes, 0),
+    items: items.filter((i) => kept.has(i.cid)).map((i) => ({ cid: i.cid, held: true, title: i.title, name: i.name, version: i.version, kind: i.kind, bytes: i.bytes, ...kept.get(i.cid) })),
+  });
   const ballots = new Map<string, DemoVotes>();
   /** What the person used an item with. The demo adapter is in use from the start. */
   const tried = new Set<string>([DEMO_LORA_CID]);
@@ -374,6 +389,7 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (!item) return refuse("not_installed", 404);
       if (item.use === "quorum") item.uses.forEach((u) => dropQuorum(u.target));
       items = items.filter((i) => i !== item);
+      kept.delete(item.cid);
       return ok({ ok: true, kept: [] });
     },
     trusts: (key) => trusted.some((t) => t.key === key),
@@ -432,6 +448,33 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       ballots.set(cid, { ...old, given: [...old.given.filter((g) => g.with !== target), { works: body.works, ...(target ? { with: target } : {}), at: Math.floor(Date.now() / 1000) }] });
       countVotes(cid);
       return voteView(cid);
+    },
+    keeps: () => keepView(),
+    keep(body, hub) {
+      const { cid, days, announce } = body;
+      if (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > 30) return refuse("bad_days", 422);
+      const item = items.find((i) => i.cid === cid);
+      if (!item) return refuse("not_listed", 404);
+      if (item.withdrawn) return refuse("withdrawn", 409);
+      const since = Math.floor(Date.now() / 1000);
+      kept.set(item.cid, { since, until: since + days * 86400, announced: announce === true && hub });
+      return keepView(announce === true && !hub ? "no hub is set" : null);
+    },
+    stopKeeping: (cid) => (kept.delete(String(cid)) ? keepView() : refuse("not_kept", 404)),
+    keepers(cid) {
+      const item = items.find((i) => i.cid === cid);
+      if (!item) return refuse("not_listed", 404);
+      // Two made-up others keep the demo adapter, one of them its publisher.
+      const others = cid === DEMO_LORA_CID ? 2 : 0;
+      const mine = kept.get(item.cid);
+      const providers = others + (mine?.announced ? 1 : 0);
+      const until = Math.max(others ? Math.floor(Date.now() / 1000) + 9 * 86400 : 0, mine?.announced ? mine.until : 0);
+      return ok({ ok: true, cid, providers, publisher_online: others > 0, covered_until: until || null, state: providers >= 3 ? "healthy" : providers ? "few" : "none" });
+    },
+    space(cap) {
+      if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 1 || cap > 2000) return refuse("bad_cap", 422);
+      capGb = cap;
+      return keepView();
     },
   };
 }

@@ -109,7 +109,7 @@ pub fn plain_name(n: &str) -> bool {
 }
 
 /// Sorted plain, non-link sub-folder names of `dir` (at most 1,000).
-fn list_dirs(dir: &Path) -> Vec<String> {
+pub(crate) fn list_dirs(dir: &Path) -> Vec<String> {
     let mut v: Vec<String> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -144,7 +144,7 @@ pub async fn handle_status() -> Response {
         "ok": true,
         "running": node.is_some(),
         "store_bytes": node.as_ref().map_or(0, |(_, store, _)| store.used_bytes()),
-        "store_cap": share_node::DEFAULT_STORE_BYTES,
+        "store_cap": node.as_ref().map_or_else(|| crate::share_keep::cap_bytes(&swarm_dir), |(_, store, _)| store.max_bytes()),
         "packages": packages,
         "installed": installed,
         "last": last,
@@ -188,10 +188,11 @@ pub fn seed_checked(
 }
 
 /// Refuses a package folder whose signed manifest or publisher was revoked.
-fn revoked_folder(swarm_dir: &Path, dir: &Path) -> Result<(), String> {
+fn revoked_folder(swarm_dir: &Path, dir: &Path) -> Result<nexus_share::manifest::Manifest, String> {
     let mb = std::fs::read(dir.join("manifest.json")).map_err(|_| "no_manifest")?;
     let v = nexus_share::manifest::verify_bytes(&mb, nexus_pq_sign::hybrid::Policy::from_env())?;
-    crate::share_hub::check_revoked(swarm_dir, &v.manifest_cid.to_string(), &v.publisher_key)
+    crate::share_hub::check_revoked(swarm_dir, &v.manifest_cid.to_string(), &v.publisher_key)?;
+    Ok(v.manifest)
 }
 
 /// `POST /v1/nexus/swarm/share/seed` (management token).
@@ -208,7 +209,10 @@ pub async fn handle_seed(Json(req): Json<SeedRequest>) -> Response {
     let dir = share_root(&swarm_dir).join("packages").join(&req.package);
     let r = tokio::task::spawn_blocking(move || {
         // SECURITY: a revoked package is not offered to others (CSH-18).
-        let r = revoked_folder(&swarm_dir, &dir).and_then(|()| seed_checked(store.as_ref(), &dir));
+        let r = revoked_folder(&swarm_dir, &dir)
+            // CSH-52: items that nobody asked for lately make room.
+            .and_then(|m| crate::share_keep::room_for(&swarm_dir, &store, &m))
+            .and_then(|()| seed_checked(store.as_ref(), &dir));
         if r.is_ok() {
             // CSH-10: list what this node seeds so it shows in the desktop's search (best effort).
             if let Ok(mb) = std::fs::read(dir.join("manifest.json")) {
@@ -287,17 +291,24 @@ pub async fn handle_fetch(
         if let Some(p) = to.parent() {
             let _ = std::fs::create_dir_all(p);
         }
-        let r = share_node::fetch_package(
-            &net,
-            store,
-            bytes,
-            to,
-            policy,
-            // CSH-22: sized from the signed file sizes (large models).
-            nexus_share::licence::limits_for(&v.manifest),
-            Duration::from_secs(10),
-        )
-        .await;
+        // CSH-52: room first; the blocks of this download stay until it is complete.
+        let loading = crate::share_keep::Loading::start(&v.manifest.root_cid);
+        let limits = nexus_share::licence::limits_for(&v.manifest);
+        let (dir, st) = (swarm_dir.clone(), std::sync::Arc::clone(&store));
+        let room = tokio::task::spawn_blocking(move || {
+            crate::share_keep::room_for(&dir, &st, &v.manifest)
+        })
+        .await
+        .unwrap_or_else(|_| Err("join_failed".into()));
+        let r = match room {
+            Ok(()) => {
+                // CSH-22: `limits` are sized from the signed file sizes (large models).
+                let wait = Duration::from_secs(10);
+                share_node::fetch_package(&net, store, bytes, to, policy, limits, wait).await
+            }
+            Err(e) => Err(e),
+        };
+        drop(loading);
         match r {
             Ok(o) => {
                 // CSH-10: an installed package is listed locally (best effort).

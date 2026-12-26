@@ -805,6 +805,12 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "shareVote" => {
             EndpointCall::post("/v1/nexus/swarm/share/vote", Value::Object(pick_keys(&o, &["cid", "works", "with", "note"])))
         }
+        // CSH-51/52: items kept available and the space for them. SECURITY: only the listed keys pass (CWE-915).
+        "shareKeeps" => EndpointCall::get("/v1/nexus/swarm/share/keep"),
+        "shareKeep" => EndpointCall::post("/v1/nexus/swarm/share/keep", Value::Object(pick_keys(&o, &["cid", "days", "announce"]))),
+        "shareKeepStop" => EndpointCall::post("/v1/nexus/swarm/share/keep/stop", Value::Object(pick_keys(&o, &["cid"]))),
+        "shareKeepers" => EndpointCall::post("/v1/nexus/swarm/share/keepers", Value::Object(pick_keys(&o, &["cid"]))),
+        "shareSpace" => EndpointCall::post("/v1/nexus/swarm/share/space", Value::Object(pick_keys(&o, &["cap_gb"]))),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
         // NBS-47: smallest installed model meeting a minimum score here; same keys, caps and encoding as the
         // TypeScript table (CWE-74). The runtime validates every value.
@@ -1314,6 +1320,16 @@ mod tests {
             ("sharePublisherSet", "publishers", json!({"key": "k", "action": "trust", "name": "n"})),
             ("shareVotesAsk", "votes", json!({"cid": "c"})),
             ("shareVote", "vote", json!({"cid": "c", "works": true, "with": "w", "note": "t"})),
+        ] {
+            assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
+        }
+        assert_eq!(call("shareKeeps", json!({"cid": "x"})), ("GET", share("keep"), None));
+        let all = json!({"cid": "c", "days": 14, "announce": true, "cap_gb": 5, "root": "r", "until": 9});
+        for (action, path, body) in [
+            ("shareKeep", "keep", json!({"cid": "c", "days": 14, "announce": true})),
+            ("shareKeepStop", "keep/stop", json!({"cid": "c"})),
+            ("shareKeepers", "keepers", json!({"cid": "c"})),
+            ("shareSpace", "space", json!({"cap_gb": 5})),
         ] {
             assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
         }

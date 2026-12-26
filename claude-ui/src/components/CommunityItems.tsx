@@ -16,7 +16,8 @@
  *  - A withdrawn item has no use button. "Contains scripts" and "Mature" are always shown; no file is ever run here.
  *  - All runtime text renders as React text (CWE-79). Refusals become plain sentences without internals (CWE-209).
  * Dependencies: React, the shared component kit, lib/communityItems.ts, lib/communityShare.ts (parseDetail), ShareFit,
- *         ShareProof (what was measured, CSH-28), ShareUpdate (newer versions, CSH-47), ShareVotes (CSH-50).
+ *         ShareProof (what was measured, CSH-28), ShareUpdate (newer versions, CSH-47), ShareVotes (CSH-50),
+ *         ShareKeep (keeping an item available and the space for it, CSH-51 and CSH-52).
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -32,6 +33,7 @@ import { proofBadge } from "../lib/shareProof";
 import { navigate, toast, useAsync } from "../lib/store";
 import type { CallResult } from "../bridge/types";
 import { ShareFit } from "./ShareFit";
+import { ShareKeep, ShareSpace } from "./ShareKeep";
 import { ShareProof } from "./ShareProof";
 import { ShareUpdate } from "./ShareUpdate";
 import { ShareVotes } from "./ShareVotes";
@@ -237,6 +239,7 @@ export function CommunityItems({ installed, onGet }: { installed: string; onGet:
                 {i.proofs ? <ShareProof cid={i.cid} title={called(i)} /> : null}
                 {/* CSH-50: read again after a use, because a vote is only taken for an item that was used here. */}
                 {i.withdrawn ? null : <ShareVotes key={i.uses.map((u) => u.target).join("\n")} cid={i.cid} title={called(i)} />}
+                {i.withdrawn ? null : <ShareKeep cid={i.cid} title={called(i)} />}
                 {/* SECURITY: only models with a proven fit get a button in this list, and the runtime checks again. */}
                 {offer === "adapter" && choosing === i.cid ? <ShareFit cid={i.cid} onUse={(row) => void use(i, row)} useOff={locked} /> : null}
                 <div className="row" style={{ marginTop: 8 }}>
@@ -258,6 +261,7 @@ export function CommunityItems({ installed, onGet }: { installed: string; onGet:
           })}
         </ul>
       ) : null}
+      {got ? <ShareSpace /> : null}
       {got?.more ? <p className="muted small">You have more items than are listed here.</p> : null}
     </Card>
   );

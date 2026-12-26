@@ -604,6 +604,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareVotes: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/votes?cid=${enc(param(obj(b).cid, ""))}` }),
   shareVotesAsk: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/votes", body: pick(obj(b), ["cid"]) }),
   shareVote: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/vote", body: pick(obj(b), ["cid", "works", "with", "note"]) }),
+  // CSH-51/52: keep an item available, who else does, the space for shared items. shareKeep is a
+  // SENSITIVE_RUNTIME_ACTION: it serves the item to others, and the promise can be public.
+  shareKeeps: () => ({ method: "GET", path: "/v1/nexus/swarm/share/keep" }),
+  shareKeep: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep", body: pick(obj(b), ["cid", "days", "announce"]) }),
+  shareKeepStop: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/stop", body: pick(obj(b), ["cid"]) }),
+  shareKeepers: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keepers", body: pick(obj(b), ["cid"]) }),
+  shareSpace: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/space", body: pick(obj(b), ["cap_gb"]) }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
   // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.

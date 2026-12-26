@@ -102,7 +102,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 12] = [
+const LONG_ACTIONS: [&str; 15] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -121,6 +121,10 @@ const LONG_ACTIONS: [&str; 12] = [
     // CSH-50: a slow hub gets 30 s for each request, and a vote is followed by reading the votes again.
     "runtime.shareVote",
     "runtime.shareVotesAsk",
+    // CSH-51/52: every file of the item is read and hashed again; the hub gets 30 s; clearing space deletes many files.
+    "runtime.shareKeep",
+    "runtime.shareKeepers",
+    "runtime.shareSpace",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.

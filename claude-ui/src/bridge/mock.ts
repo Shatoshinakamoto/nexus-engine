@@ -1093,6 +1093,17 @@ export function createMockBridge(): Bridge {
       case "shareVote":
         if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
         return action === "shareVote" ? community.vote(b) : community.askVotes(b.cid);
+      // CSH-51/52 demo: keeping items available. Asking who else does needs the demo hub.
+      case "shareKeeps":
+        return community.keeps();
+      case "shareKeep":
+        return community.keep(b, Boolean(demoHub));
+      case "shareKeepStop":
+        return community.stopKeeping(b.cid);
+      case "shareKeepers":
+        return demoHub ? community.keepers(b.cid) : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+      case "shareSpace":
+        return community.space(b.cap_gb);
       // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
       case "shareInstalled":
         return community.installed();

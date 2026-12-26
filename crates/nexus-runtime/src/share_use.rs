@@ -1746,6 +1746,8 @@ pub async fn handle_remove(
             sweep_leftovers(&share);
             delete_folder(&share, &dir)?;
             forget_manifest(&share, &cid);
+            // CSH-51: its files are gone here, so the promise to keep it ends too.
+            crate::share_keep::forget(&swarm_dir, &cid);
             Ok(())
         })
         .await?;

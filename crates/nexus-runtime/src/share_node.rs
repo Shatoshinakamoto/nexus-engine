@@ -94,7 +94,16 @@ impl BlockAnswer for DiskAnswer {
             BlockAccess::Deny => Access::Deny,
             BlockAccess::Busy => Access::Busy,
         };
-        exchange::serve(self.store.as_ref(), req, a)
+        let answer = exchange::serve(self.store.as_ref(), req, a);
+        // CSH-52: remember when an item was asked for. A download begins with the top block, which is a folder node.
+        if access == BlockAccess::Allow && answer.first() == Some(&(exchange::Status::Ok as u8)) {
+            if let Some(c) = exchange::asked_block(req) {
+                if c.codec == nexus_share::cid::CODEC_DAG_PB {
+                    self.store.touch(&c);
+                }
+            }
+        }
+        answer
     }
 }
 

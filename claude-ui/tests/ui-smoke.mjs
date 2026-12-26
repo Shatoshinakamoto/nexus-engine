@@ -768,6 +768,22 @@ async function communityItems(browser, theme) {
   await button("Does it work? Careful reviewer").click();
   check(`[${theme}] votes: an item that was not used here takes no vote`, await shows(item("Careful reviewer").getByText("You can vote after you have used this item on this computer.")));
 
+  // CSH-51/52: keeping an item available, who else does, and the space for shared items.
+  await button("Keep available: SQL adapter").click();
+  check(`[${theme}] keep: nothing is promised by itself`, await shows(adapter.getByText("This computer has not promised to keep this item.")));
+  await button("Who else keeps it? SQL adapter").click();
+  check(`[${theme}] keep: the others are counted`, await shows(adapter.getByText("2 keys have promised to keep this item", { exact: false })));
+  await button("Keep it available: SQL adapter").click();
+  check(`[${theme}] keep: the promise is shown with its end`, await shows(adapter.getByText(/Others can get this item from this computer until \d{4}-\d\d-\d\d\. Your hub knows it\./)));
+  await card.getByRole("button", { name: "Space for sharing", exact: true }).click();
+  await card.getByRole("textbox", { name: "Most space for shared items, 1 to 2000 GB" }).fill("5");
+  await button("Save the space for sharing").click();
+  check(`[${theme}] keep: the space is saved`, await shows(card.getByText("of 5 GB. You keep 1 item available.", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, keeping an item`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-keep.png`) });
+  await button("Stop keeping: SQL adapter").click();
+  check(`[${theme}] keep: it can be stopped`, await shows(adapter.getByText("This computer has not promised to keep this item.")));
+
   await openView(page, "Runtime");
   await page.getByRole("tab", { name: "Quorums", exact: true }).click();
   check(`[${theme}] items: the quorum is in Runtime › Quorums`, await shows(page.getByText("Release review quorum").first()));

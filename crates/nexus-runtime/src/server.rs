@@ -1658,6 +1658,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/publisher",
     // SECURITY: CSH-50 the votes answer says what was tried on this computer (CWE-200).
     "/v1/nexus/swarm/share/votes",
+    // SECURITY: CSH-51 which items this computer serves, and until when (CWE-200).
+    "/v1/nexus/swarm/share/keep",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -3900,6 +3902,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/vote",
             post(crate::share_vote::handle_vote),
+        )
+        // CSH-51, CSH-52: items this computer promised to keep available, who else does, and the space for them.
+        .route(
+            "/v1/nexus/swarm/share/keep",
+            get(crate::share_keep::handle_list).post(crate::share_keep::handle_keep),
+        )
+        .route(
+            "/v1/nexus/swarm/share/keep/stop",
+            post(crate::share_keep::handle_stop),
+        )
+        .route(
+            "/v1/nexus/swarm/share/keepers",
+            post(crate::share_keep::handle_keepers),
+        )
+        .route(
+            "/v1/nexus/swarm/share/space",
+            post(crate::share_keep::handle_space),
         )
         // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
         .route(
@@ -15046,6 +15065,7 @@ mod tests {
             "/v1/nexus/swarm/share/publishers",
             "/v1/nexus/swarm/share/publisher",
             "/v1/nexus/swarm/share/votes",
+            "/v1/nexus/swarm/share/keep",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }

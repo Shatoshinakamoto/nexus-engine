@@ -367,6 +367,12 @@ pub const RUNTIME_ACTIONS: [&str; 203] = [
     "shareVotes",
     "shareVotesAsk",
     "shareVote",
+    // CSH-51/52: items this computer keeps available, who else does, and the space for shared items.
+    "shareKeeps",
+    "shareKeep",
+    "shareKeepStop",
+    "shareKeepers",
+    "shareSpace",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",
@@ -569,6 +575,9 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 76] = [
     // CSH-50: a vote is signed with this computer's publisher key and is public. `sharePublisherSet` is not here: a
     // trusted key only filters the search and gives notices.
     "shareVote",
+    // CSH-51: keeping an item serves it to others, and the announced promise is public. Stopping only ends that, and
+    // `shareSpace` only limits copies that can be fetched again.
+    "shareKeep",
     // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
     "shareHubSettings",
     "shareHubSync",

@@ -240,7 +240,7 @@ fn own_key() -> Option<String> {
 }
 
 /// The folder of the publisher key, the same one that packing uses.
-fn key_dir() -> Option<PathBuf> {
+pub(crate) fn key_dir() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .filter(|v| !v.is_empty())

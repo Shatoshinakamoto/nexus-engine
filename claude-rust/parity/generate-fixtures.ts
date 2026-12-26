@@ -616,6 +616,12 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareVotes",
   "shareVotesAsk",
   "shareVote",
+  // CSH-51/52: keeping items available and the space for them.
+  "shareKeeps",
+  "shareKeep",
+  "shareKeepStop",
+  "shareKeepers",
+  "shareSpace",
   "shareList",
   "benchPick",
   "sharePack",
