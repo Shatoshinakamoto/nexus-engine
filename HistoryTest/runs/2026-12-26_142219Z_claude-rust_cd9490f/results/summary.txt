@@ -1,0 +1,11 @@
+id: 2026-12-26_142219Z_claude-rust_cd9490f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1527
+failed: 0
+skipped: 23
+count_unit: not recorded
+exit_code: 0
+duration_s: 157.8
+commit: cd9490f9bbc8af317634d11b7b58e193e913d078
+machine: cloud

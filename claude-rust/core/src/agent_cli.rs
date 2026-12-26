@@ -31,6 +31,9 @@
 //!   [`QUIET_AFTER_REFUSALS`] refusals no more questions are asked at all; every later request is refused without a
 //!   prompt. The model is told a refusal is final and not to do the same thing another way. This counters approval
 //!   fatigue (asking until the person gives in) and route-around (NIST AC-3, OWASP LLM06 excessive agency).
+//! - SHP-1: before a file is changed (and before the person is asked about it) the run's [`RunGuard`] is asked. `nexus`
+//!   passes path locks, so two agents in one folder do not overwrite each other. A file that changed while the person
+//!   was reading the question is not written (CWE-362, CWE-367).
 //! - Bounded (CWE-400, CWE-770): steps, read size, search hits, transcript size and file size all have caps below.
 //!
 //! Dependencies: crate::work_loop (Model, HttpModel, path checks, EDIT parsing, command runner), crate::develop
@@ -114,6 +117,33 @@ pub trait Approver {
     /// piped standard input, CI) the model is told the truth: nobody was asked, nobody said no. Default true.
     fn can_ask(&self) -> bool {
         true
+    }
+}
+
+/// The seam for rules about a whole run (SHP-1 path locks; later rows such as checkpoints or a turn journal), so that
+/// the loop has no special case for each. Every method does nothing by default. A guard can refuse a write; it can never
+/// allow one that the mode, the path checks or the person refuse, because those run as well (NIST AC-3).
+pub trait RunGuard {
+    /// Before the file `rel` (checked, relative) is read for a change, and again right before it is written.
+    /// Err: the file is not changed and the model is told this sentence.
+    fn before_write(&mut self, _rel: &str) -> Result<(), String> {
+        Ok(())
+    }
+    /// At the start of each step, before the model is asked.
+    fn on_step(&mut self) {}
+}
+
+/// No rules (tests, and callers without a data folder).
+pub struct NoGuard;
+impl RunGuard for NoGuard {}
+
+impl RunGuard for crate::path_locks::TurnLocks {
+    fn before_write(&mut self, rel: &str) -> Result<(), String> {
+        self.claim(&[rel.to_string()])
+            .map_err(|e| format!("{rel}: not changed, {e}. Work on something else, or say in DONE what is left"))
+    }
+    fn on_step(&mut self) {
+        self.keep_alive();
     }
 }
 
@@ -880,12 +910,28 @@ fn write_project_file(abs: &Path, data: &[u8]) -> std::io::Result<()> {
     }
 }
 
+/// Right before a write: the claim still stands (the person may have thought about the question for longer than a lock
+/// lasts) and the file still holds `old` (None = it did not exist).
+/// Security: without this a change made while the question was open would be overwritten (CWE-367).
+fn still_the_same(run_guard: &mut dyn RunGuard, abs: &Path, rel: &str, old: Option<&str>) -> Result<(), String> {
+    run_guard.before_write(rel)?;
+    let now = match std::fs::symlink_metadata(abs) {
+        Ok(_) => Some(read_text(abs, rel)?),
+        Err(_) => None,
+    };
+    if now.as_deref() != old {
+        return Err(format!("{rel}: the file changed in the meantime, so it was not written; READ it again"));
+    }
+    Ok(())
+}
+
 /// Applies the answer's FILE and EDIT blocks under the mode's rules. Returns one result line per block.
 fn apply_changes(
     root: &Path,
     answer: &str,
     spec: &AgentSpec,
     approver: &mut dyn Approver,
+    run_guard: &mut dyn RunGuard,
     rep: &mut AgentReport,
 ) -> Vec<String> {
     let mut results = Vec::new();
@@ -926,6 +972,8 @@ fn apply_changes(
             if content.len() as u64 > MAX_FILE_BYTES {
                 return Err(format!("{rel}: new content is larger than {} KiB", MAX_FILE_BYTES / 1024));
             }
+            // SHP-1: claimed before the file is read and before the person is asked.
+            run_guard.before_write(&rel)?;
             let old = match std::fs::symlink_metadata(&abs) {
                 Ok(m) if m.is_file() => Some(read_text(&abs, &rel)?),
                 Ok(_) => return Err(format!("{rel}: exists and is not a file")),
@@ -945,6 +993,7 @@ fn apply_changes(
             if spec.mode == Mode::Ask && !plan_ok(&rel) && !approver.ask(&format!("Write {rel}?"), &detail) {
                 return Err(format!("{rel}: {}", no_text(approver)));
             }
+            still_the_same(run_guard, &abs, &rel, old.as_deref())?;
             if let Some(parent) = abs.parent() {
                 std::fs::create_dir_all(parent).map_err(|_| format!("{rel}: could not make its folder"))?;
             }
@@ -973,6 +1022,7 @@ fn apply_changes(
         let r = (|| -> Result<String, String> {
             let (rel, abs) = inside(root, &path)?;
             guard(&rel)?;
+            run_guard.before_write(&rel)?;
             let old = read_text(&abs, &rel)?;
             let new = work_loop::apply_edits(&old, &list).map_err(|e| format!("{rel}: {e}"))?;
             if new.len() as u64 > MAX_FILE_BYTES {
@@ -991,6 +1041,7 @@ fn apply_changes(
             if spec.mode == Mode::Ask && !plan_ok(&rel) && !approver.ask(&format!("Apply the edit to {rel}?"), &detail) {
                 return Err(format!("{rel}: {}", no_text(approver)));
             }
+            still_the_same(run_guard, &abs, &rel, Some(&old))?;
             write_project_file(&abs, new.as_bytes()).map_err(|_| format!("{rel}: could not be written"))?;
             rep.edits_applied += list.len();
             if !rep.files_written.contains(&rel) {
@@ -1456,6 +1507,8 @@ pub fn compact(model: &mut dyn Model, state: &mut AgentState, keep: usize) -> bo
     let text: String = text.chars().take(MAX_TRANSCRIPT_CHARS).collect();
     let summary = match model.chat_slot("compact", COMPACT_SYSTEM, &text) {
         Ok(s) if !s.trim().is_empty() => s,
+        // SHP-14: a budget ended the calls: the steps stay whole for the run that goes on later.
+        Err(_) if model.stopped().is_some() => return false,
         _ => state.steps[..cut]
             .iter()
             .map(|(a, _)| parse_action(a).map_or("(no action)".to_string(), |x| format!("{x:?}").chars().take(120).collect()))
@@ -1514,6 +1567,23 @@ pub fn run_state_tools(
     save: &mut dyn FnMut(&AgentState),
     tools: Option<&mut dyn crate::agent_tools::ToolGateway>,
 ) -> Result<(), String> {
+    run_state_guarded(spec, model, approver, store, log, state, save, tools, &mut NoGuard)
+}
+
+/// [`run_state_tools`] with a [`RunGuard`]. The programs use this one; the shorter forms are for tests and callers
+/// that have no data folder.
+#[allow(clippy::too_many_arguments)]
+pub fn run_state_guarded(
+    spec: &AgentSpec,
+    model: &mut dyn Model,
+    approver: &mut dyn Approver,
+    store: Option<&DevelopStore>,
+    log: &mut dyn Write,
+    state: &mut AgentState,
+    save: &mut dyn FnMut(&AgentState),
+    tools: Option<&mut dyn crate::agent_tools::ToolGateway>,
+    run_guard: &mut dyn RunGuard,
+) -> Result<(), String> {
     if spec.task.trim().is_empty() || spec.task.len() > 16_000 {
         return Err("Give a task (at most 16,000 bytes).".into());
     }
@@ -1570,6 +1640,7 @@ pub fn run_state_tools(
     let start = state.report.steps;
     let max = start + spec.max_steps.clamp(1, MAX_STEPS);
     while state.report.steps < max {
+        run_guard.on_step();
         // CLI-8: compact when the steps fill three quarters of the window (keeps the last 3 whole).
         let used: usize = state.steps.iter().map(|(a, r)| a.len() + r.len()).sum();
         if used > MAX_TRANSCRIPT_CHARS * 3 / 4 && compact(model, state, 3) {
@@ -1587,7 +1658,20 @@ pub fn run_state_tools(
         rep.model_calls += 1;
         rep.prompt_chars += conv.iter().map(|(_, t)| t.len() as u64).sum::<u64>() + system.len() as u64;
         // The same slot each step: a runtime that keeps the KV (warm) reuses the shared conversation prefix.
-        let answer = model.chat_turns("agent", &system, &conv)?;
+        let answer = match model.chat_turns("agent", &system, &conv) {
+            Ok(a) => a,
+            Err(e) => {
+                rep.seconds = base_secs + t0.elapsed().as_secs_f64();
+                // SHP-14: a used-up or paused budget is a clean end: this step did not happen, the rest is saved.
+                let Some(why) = model.stopped() else { return Err(e) };
+                rep.steps -= 1;
+                rep.model_calls -= 1;
+                let _ = writeln!(log, "stopped: {why}");
+                rep.summary = format!("stopped: {why}");
+                save(state);
+                break;
+            }
+        };
         rep.answer_chars += answer.len() as u64;
         let (pt, ct) = model.usage();
         rep.prompt_tokens = base_pt + pt;
@@ -1598,7 +1682,7 @@ pub fn run_state_tools(
             // SECURITY: control characters stripped before the model's text reaches the terminal (CWE-150).
             let _ = writeln!(log, "--- model, step {} ---\n{}\n---", rep.steps, develop::tail_text(answer.as_bytes(), 8 * 1024));
         }
-        let mut results = apply_changes(&root, &answer, spec, approver, rep);
+        let mut results = apply_changes(&root, &answer, spec, approver, run_guard, rep);
         // CLI-4: what the person typed into this answer stays in the record the model sees next time.
         for n in model.take_notes() {
             results.insert(0, format!("the person added while you answered ({n})"));
@@ -1732,6 +1816,8 @@ pub struct SessionMeta {
     pub endpoint: String,
     pub model: String,
     pub check: Vec<String>,
+    /// SHP-14: the budget this run spends from; empty = none. `--resume` goes on with it.
+    pub budget: String,
     pub created: u64,
     pub updated: u64,
 }
@@ -1769,7 +1855,7 @@ impl SessionStore {
         let skip = state.steps.len().saturating_sub(MAX_SESSION_STEPS);
         let v = json!({
             "v": 1, "id": meta.id, "task": meta.task, "root": meta.root, "mode": meta.mode,
-            "endpoint": meta.endpoint, "model": meta.model, "check": meta.check,
+            "endpoint": meta.endpoint, "model": meta.model, "check": meta.check, "budget": meta.budget,
             "created": meta.created, "updated": now_secs(),
             "summary": state.summary,
             "steps": state.steps.iter().skip(skip).map(|(a, r)| json!({"answer": a, "result": r})).collect::<Vec<_>>(),
@@ -1803,6 +1889,7 @@ impl SessionStore {
             endpoint: st("endpoint", 2048),
             model: st("model", 200),
             check: v.get("check").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).take(64).map(str::to_string).collect()).unwrap_or_default(),
+            budget: st("budget", 19),
             created: v.get("created").and_then(Value::as_u64).unwrap_or(0),
             updated: v.get("updated").and_then(Value::as_u64).unwrap_or(0),
         };
@@ -1889,6 +1976,98 @@ mod tests {
     }
     fn spec(root: &Path, mode: Mode) -> AgentSpec {
         AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false, persona: None, plan_files: false, challenge: None }
+    }
+
+    /// SHP-14: a budget that ends a run keeps every step; the run goes on after an extension, compaction included.
+    #[test]
+    fn a_used_up_budget_ends_the_run_well_and_loses_no_steps() {
+        use crate::task_budget::{with_budget, Budgets, Limits};
+        let (r, data) = (tmp(), tmp());
+        std::fs::write(r.join("a.txt"), "one\n").unwrap();
+        let book = Budgets::open(&data);
+        let id = book.create("t", None, Limits { turns: Some(4), ..Default::default() }).unwrap().id;
+        let purse = (book.clone(), id.clone());
+        let big = "x".repeat(MAX_TRANSCRIPT_CHARS / 4);
+        // Four different large steps fill the window, so the fifth round starts with a compaction that is not paid.
+        let mut answers: Vec<String> = (0..4).map(|i| format!("{i}{big}\nREAD: a.txt")).collect();
+        answers.push("DONE: never asked".into());
+        let mut m = Script(answers, vec![]);
+        let mut st = AgentState::default();
+        let mut saves = 0;
+        let mut go = |m: &mut Script, st: &mut AgentState, saves: &mut usize| {
+            with_budget(m, Some(&purse), "nexus", 100, |m| {
+                run_state(&spec(&r, Mode::Ask), m, &mut Yes(0, true), None, &mut std::io::sink(), st, &mut |_| *saves += 1)
+            })
+        };
+        let (out, why) = go(&mut m, &mut st, &mut saves).unwrap();
+        assert!(out.is_ok(), "not an error: {out:?}");
+        assert!(why.unwrap().contains("4 of 4 turns"));
+        assert_eq!((m.0.len(), m.1.len()), (1, 4), "the fifth call was not sent");
+        assert_eq!((st.steps.len(), st.report.steps, st.report.model_calls, st.report.compactions), (4, 4, 4, 0));
+        assert!(!st.report.finished && st.report.summary.contains("budget extend") && saves == 5);
+        assert!(go(&mut m, &mut st, &mut saves).is_err(), "nothing left: the run does not even start");
+        book.extend(&id, Limits { turns: Some(2), ..Default::default() }).unwrap();
+        m.0 = vec!["summary".into(), "DONE: finished".into()];
+        let (out, why) = go(&mut m, &mut st, &mut saves).unwrap();
+        assert!(out.is_ok() && why.is_none() && st.report.finished && st.report.compactions == 1);
+        assert_eq!(book.get(&id).unwrap().used.turns, 6, "the compaction was paid too");
+        std::fs::remove_dir_all(&r).unwrap();
+        std::fs::remove_dir_all(&data).unwrap();
+    }
+
+    /// SHP-1: the locks of a run in `root`, with the table in a folder of its own.
+    fn run_locks(data: &Path, root: &Path) -> crate::path_locks::TurnLocks {
+        let l = crate::path_locks::PathLocks::open(data, root).unwrap();
+        crate::path_locks::TurnLocks::for_run(l, "test").unwrap()
+    }
+
+    #[test]
+    fn a_held_file_is_refused_before_the_person_is_asked() {
+        let (r, data) = (tmp(), tmp());
+        std::fs::write(r.join("a.txt"), "one\n").unwrap();
+        let mut other = run_locks(&data, &r);
+        other.claim(&["a.txt".into()]).unwrap();
+        for answer in ["FILE: a.txt\n```\ntwo\n```\nLIST: .", "EDIT: a.txt\n```\n<<<<<<< SEARCH\none\n=======\ntwo\n>>>>>>> REPLACE\n```\nLIST: ."] {
+            let mut m = Script(vec![answer.into(), "FILE: b.txt\n```\nnew\n```\nDONE: b".into()], vec![]);
+            let (mut ap, mut mine) = (Yes(0, true), run_locks(&data, &r));
+            let mut st = AgentState::default();
+            run_state_guarded(&spec(&r, Mode::Ask), &mut m, &mut ap, None, &mut std::io::sink(), &mut st, &mut |_| {}, None, &mut mine).unwrap();
+            assert_eq!(ap.0, 1, "only b.txt was asked about");
+            assert!(st.report.refused[0].contains("a.txt is held by nexus run") && st.report.refused[0].contains("UTC"), "{:?}", st.report.refused);
+            assert_eq!(std::fs::read_to_string(r.join("a.txt")).unwrap(), "one\n");
+            std::fs::remove_file(r.join("b.txt")).unwrap();
+        }
+        std::fs::remove_dir_all(&r).unwrap();
+        std::fs::remove_dir_all(&data).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_changed_during_the_question_is_not_overwritten() {
+        /// Says yes, but someone changes the file while the question is open.
+        struct Slow(PathBuf);
+        impl Approver for Slow {
+            fn ask(&mut self, _q: &str, _d: &str) -> bool {
+                std::fs::write(&self.0, "someone else\n").unwrap();
+                true
+            }
+        }
+        let r = tmp();
+        let f = r.join("a.txt");
+        for (start, answer) in [
+            (Some("one\n"), "FILE: a.txt\n```\ntwo\n```\nLIST: ."),
+            (Some("one\n"), "EDIT: a.txt\n```\n<<<<<<< SEARCH\none\n=======\ntwo\n>>>>>>> REPLACE\n```\nLIST: ."),
+            (None, "FILE: a.txt\n```\ntwo\n```\nLIST: ."),
+        ] {
+            let _ = std::fs::remove_file(&f);
+            if let Some(t) = start {
+                std::fs::write(&f, t).unwrap();
+            }
+            let mut m = Script(vec![answer.into()], vec![]);
+            let rep = run(&spec(&r, Mode::Ask), &mut m, &mut Slow(f.clone()), None, &mut std::io::sink()).unwrap();
+            assert!(rep.refused[0].contains("changed in the meantime"), "{:?}", rep.refused);
+            assert_eq!(std::fs::read_to_string(&f).unwrap(), "someone else\n");
+        }
+        std::fs::remove_dir_all(&r).unwrap();
     }
 
     #[test]
@@ -2074,7 +2253,7 @@ mod tests {
         std::fs::write(r.join("a.txt"), "hello\n").unwrap();
         let store = SessionStore::new(r.join("sessions"));
         let id = SessionStore::new_id().unwrap();
-        let meta = SessionMeta { id: id.clone(), task: "t".into(), root: r.to_string_lossy().into(), mode: "ask".into(), endpoint: "http://127.0.0.1:1".into(), model: "m".into(), check: vec![], created: 1, updated: 1 };
+        let meta = SessionMeta { id: id.clone(), task: "t".into(), root: r.to_string_lossy().into(), mode: "ask".into(), endpoint: "http://127.0.0.1:1".into(), model: "m".into(), check: vec![], budget: String::new(), created: 1, updated: 1 };
         let mut state = AgentState::default();
         let sp = AgentSpec { max_steps: 2, ..spec(&r, Mode::AutoEdit) };
         let mut a = Yes(0, true);

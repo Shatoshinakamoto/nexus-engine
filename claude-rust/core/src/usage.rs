@@ -169,6 +169,7 @@ mod tests {
 
     fn run(model: &str, updated: u64, p: u64, c: u64) -> (SessionMeta, AgentReport) {
         let m = SessionMeta {
+            budget: String::new(),
             id: "0".repeat(16),
             task: "secret task text".into(),
             root: "/x".into(),

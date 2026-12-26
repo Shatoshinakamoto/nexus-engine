@@ -221,6 +221,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       act: (action, payload) => c("coord.act", { action, payload }),
       exportMemory: (projectId, privacy) => c("coord.export", { projectId, privacy }),
     },
+    guards: {
+      get: (projectId) => c("guards.get", { projectId }),
+      act: (action, payload) => c("guards.act", { action, payload }),
+    },
     roster: {
       get: ((slug?: string) => c("roster.get", slug ? { slug } : {})) as Bridge["roster"]["get"],
     },

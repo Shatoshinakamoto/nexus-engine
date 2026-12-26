@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 122] = [
+pub const BRIDGE_METHODS: [&str; 124] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -103,6 +103,9 @@ pub const BRIDGE_METHODS: [&str; 122] = [
     "coord.get",
     "coord.act",
     "coord.export",
+    // Path locks and task budgets of a project (SHP-1, SHP-14, 2026-12-26).
+    "guards.get",
+    "guards.act",
     // Documenter panel (plan DOC-10, 2026-12-07).
     "docs.get",
     "docs.act",

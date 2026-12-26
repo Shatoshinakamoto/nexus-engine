@@ -9,6 +9,7 @@
  */
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
+import { mockGuardsAct, mockGuardsGet } from "./mockGuards";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
 import { mockRosterGet } from "./mockRoster";
 import { createMediaRulesDemo } from "./mockMediaRules";
@@ -2191,6 +2192,10 @@ export function createMockBridge(): Bridge {
         // The browser demo has no folders: answer like the app does for a project without one.
         return delay({ ok: false as const, error: "Attach a folder to this project first: the export goes to its docs/project-memory.", code: "E_BAD_REQUEST" });
       },
+    },
+    guards: {
+      get: () => delay(mockGuardsGet()),
+      act: (action, payload) => delay(mockGuardsAct(action, payload)),
     },
     roster: {
       get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],

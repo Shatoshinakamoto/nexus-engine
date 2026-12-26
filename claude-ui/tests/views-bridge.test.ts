@@ -381,6 +381,8 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.coord.get(),
     bridge.coord.act("personSay", { projectId: "pj_0123456789abcdef", text: "x" }),
     bridge.coord.exportMemory("pj_0123456789abcdef", "private"),
+    bridge.guards.get("pj_0123456789abcdef"),
+    bridge.guards.act("unlock", { projectId: "pj_0123456789abcdef", folder: "/x", lease: "lk_0123456789abcdef" }),
     bridge.roster.get(),
     // A2A desktop entries.
     bridge.a2a.list(),

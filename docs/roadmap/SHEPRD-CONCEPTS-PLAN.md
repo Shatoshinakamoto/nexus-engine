@@ -68,7 +68,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.1 Parallel agents without collisions
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-1 | A | I, then E, T | **Agent path locks.** Path-scoped advisory leases (a path conflicts with itself and its component-prefix ancestors only: `src/foo` vs `src/foobar` do not conflict), atomic multi-path claim, idle expiry (15 min default), FIFO waiters so a big claim is not starved, **exact wait-for-graph cycle check** that refuses a deadlocking wait at once, turn-scoped locks released at turn end, force-unlock only by the person. Agent tools check the lock before each write | [~] I built incl. UI 2026-12-22 (Path locks panel, person-only force unlock; the chat agent claims before each proposal and on Accept, releases at turn end); E, T open |
+| SHP-1 | A | I, then E, T | **Agent path locks.** Path-scoped advisory leases (a path conflicts with itself and its component-prefix ancestors only: `src/foo` vs `src/foobar` do not conflict), atomic multi-path claim, idle expiry (15 min default), FIFO waiters so a big claim is not starved, **exact wait-for-graph cycle check** that refuses a deadlocking wait at once, turn-scoped locks released at turn end, force-unlock only by the person. Agent tools check the lock before each write | [~] I built incl. UI 2026-12-22 (Path locks panel, person-only force unlock; the chat agent claims before each proposal and on Accept, releases at turn end); E built 2026-12-26 (`nexus`, `work`, `schedule`, window saves, MCP tool `path_locks`, `nexus-develop locks`, Locked paths card); T and Windows (SHP-PC-E1) open |
 | SHP-2 | A | I, E | **Turn checkpoints as hidden Git refs** (`refs/nexus/checkpoints/<branch>/<n>`): a temporary index captures tracked + untracked non-ignored files without touching the person's index; newest 50 per branch; diff between two; restore saves the current state first and refuses during merge/rebase | [~] I built incl. UI 2026-12-22 (Checkpoints in Source Control; automatic checkpoints around agent turns, opt-in per folder; likely secrets left out, restore never touches an unsaved file); E open |
 | SHP-3 | B | I, E | **Agent worktrees.** "New worktree for this agent / mission" (git worktree add under the app's data folder, never inside the repo), one branch per agent, cleanup on finish; Develop threads and IDE missions can each own one | [~] I built incl. UI 2026-12-22 (Source Control > Agent worktrees; removal only after a report and a second click); Missions wiring and E open |
 | SHP-4 | B | I, E | **Overlap reports ("pods").** Each agent announces `plan PATH [SYMBOL]`; the store reports other agents (other worktrees, and via swarm other machines) touching the same path or symbol; `staged` check before commit. Hint only, never permission | [~] I built incl. UI 2026-12-22 (plans shared by a repository's worktrees, staged check, chat agent announces its proposed paths); other machines over swarm, Missions and E open |
@@ -93,7 +93,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.4 Budgets, usage and failover
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core `agent_turn.rs`, tested against a fake gateway; tokens estimated); Missions, plain chat, E, T open |
+| SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core `agent_turn.rs`, tested against a fake gateway; tokens estimated); E built 2026-12-26 (`nexus`, `work`, `runner`, nested runs on one ledger, `nexus-develop budget`, Budgets card); Missions, plain chat, T, engine schedules and window chats, Windows (SHP-PC-E14) open |
 | SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [ ] |
 | SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [ ] |
 
@@ -245,6 +245,10 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   keeper inside the node's main loop, Windows (SHP-PC-N1). Runs `2026-12-22_120832Z_fleet_995160a` (full replay; fail on a port clash in an untouched reach
   test) and `2026-12-22_122608Z_fleet_995160a` (node module again, 37 of 37 packages); after the rebase
   `2026-12-22_123639Z_fleet_60d51cc` (fail on an untouched lab test) and `2026-12-22_125058Z_fleet_60d51cc` (37 of 37).
+* 2026-12-26: SHP-1 and SHP-14 engine halves built in nexus-engine (`claude-rust/core/src/path_locks.rs`,
+  `task_budget.rs`), written new, and used by the command line and the desktop; see `docs/features/agent-path-locks.md`
+  and `docs/features/task-budgets.md`. Tested on Linux with real processes and a fake model server; Windows not yet.
+  Run `2026-12-26_142219Z_claude-rust_cd9490f` (pass).
 
 ## 7. PC checks
 
@@ -302,3 +306,10 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   list` and `forwards close`; that `--listen 0.0.0.0:PORT` is refused; and that Windows Firewall does not ask to open
   the loopback listeners. Unknown there: Unix-socket support and who can open the socket file (no POSIX modes), and
   SIGHUP for the key list (Windows has none, so a key removal needs a restart).
+* SHP-PC-E1: agent path locks on Windows (nexus-engine, SHP-1). Not run yet. Check: `cargo test -p claude-rust-core
+  --test guard_rails_cli`; two `nexus --mode auto-edit` runs in one folder at the same time; `locks claim SRC\A.PY` and
+  `locks claim src/a.py` are the same path; in the window, Develop, Coordinator, Locked paths: Unlock asks in a native
+  dialog and a save of a locked file says who has it. Unknown there: how the lock file behaves on a network drive.
+* SHP-PC-E14: task budgets on Windows (nexus-engine, SHP-14). Not run yet. Check: the same test; `nexus
+  --budget-turns 2` stops, and the two printed commands go on; in the window, Budgets: Pause works at once, Resume and
+  Extend ask in a native dialog. Unknown there: replacing `budgets.json` while the window reads it.

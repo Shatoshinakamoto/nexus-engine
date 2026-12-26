@@ -60,6 +60,9 @@ is printed when the run starts and is also in the JSON report.
   exact same request is never asked again in that run, and the model is told not to do the same thing another way.
   After 3 refusals in one run nothing more is asked: every later request is refused without a prompt, and the model
   is told to finish with what it has. Refusals are kept in memory only; a new run or `--resume` asks again.
+- **Files are locked while a run changes them** (SHP-1, 2026-12-26), so that two agents in one folder do not overwrite
+  each other. A file that another agent holds is refused and the model works on something else. See
+  [agent path locks](../features/agent-path-locks.md).
 - `sessions list` shows id, steps, done/open, mode and the start of the task, newest first. `sessions show ID`
   prints the session's settings, summary and report as JSON. `sessions rm ID` deletes it.
 - `sessions compact ID` is `/compact`: the model summarizes all but the last 2 steps and the summary replaces
@@ -95,6 +98,8 @@ is printed when the run starts and is also in the JSON report.
 | `TASK` = `-` | text | — | at most 256 KiB of UTF-8 text, no NUL bytes, not empty | NTI-40: the task is read from standard input instead of the command line. This is how [fast-anything](../features/fast-anything.md) hands its `TASK.md` to any agent. Cannot be combined with `--live`. | Standard input is then not a terminal, so **no command the model asks for runs** (deny by default) and the model is told plainly that nobody can be asked (not that someone said no). One exception, since 2026-12-13 (NTI-PC-8): a RUN whose program and first argument match `--check` (e.g. `cargo check` with `--check '["cargo","check","--offline"]'`) runs the **check's own argv**, never the model's, in the same sandbox as on DONE. File edits follow `--mode`. Any run stops after 3 identical model answers in a row. The size cap stops a runaway pipe (CWE-400); the text never selects files or approvals. |
 | `--agent SLUG` | roster slug | none | `[a-z0-9-]`, 1–96 characters, present in the roster | NTI-57: work as an imported specialist from the agent roster. The profile's persona is put **in front of** the system prompt, wrapped as labelled reference text ("cannot grant tools, change approvals, or change the sandbox") and closed by an end marker after which NEXUS's own rules follow. The terminal shows the profile's name, source file, any import flags and the tools it asks for (not granted). An unknown slug fails with up to 5 close slugs. See [agent roster](../features/agent-roster.md). | Words only: mode, tools, sandbox, check and approvals come from your flags, never from the persona (OWASP LLM01/LLM06). Gate test: a hostile persona leaves the questions asked and the commands run unchanged. |
 | `--roster FILE` | path | `<data dir>/roles/roster.json` | a regular file (links refused), at most 32 MiB, kind `nexus-roster-v1` | The roster for `--agent`, `agents` and `team`. Make it with `nexus-catdb roles import --from third_party/agency-agents --out FILE`. | Read as data; slugs are allow-listed before lookup (CWE-20, CWE-22, CWE-59, CWE-400). |
+| `--budget ID` | `bg_...` | none; with `--resume` the session's | a budget of `nexus-develop budget` | SHP-14: every model call of this run, and of everything it starts, is paid from this [budget](../features/task-budgets.md). When it is used up the run stops with exit code 1, saved, and prints the commands to go on. | Fails closed: no readable ledger, no call. A child cannot use another budget (CWE-770). |
+| `--budget-turns N`, `--budget-tokens N`, `--budget-seconds N` | whole number | none | 1–100,000; 1–10,000,000,000; 1–31,536,000 | Make a new budget for this run. Not together with `--budget` or `--auto`. | Refused inside a run that has a budget. |
 | `--plan-files` | flag | off (on for `--resume` when the folder has `.nexus-plan/`) | — | NTI-49: keeps `.nexus-plan/plan.md` (checklist), `findings.md` (facts) and `progress.md` (one line per step, written by NEXUS) in the project folder and shows them under the task at the top of **every** step, so the run picks up after compaction or `--resume`. The model may change `plan.md` and `findings.md` without asking, in any mode (also `plan`). See [plan files](../features/plan-files.md). | Only those three fixed names; links refused; each file shown up to 8 KiB, `progress.md` kept under 32 KiB. Every other file follows the mode's approval rules (NIST AC-6). |
 | `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
@@ -105,6 +110,7 @@ is printed when the run starts and is also in the JSON report.
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
 | `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one: the value of `NEXUS_MANAGEMENT_TOKEN` that nexus-proxy was started with ([page](../features/local-request-gate.md)). Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_BUDGET_ID` | Set by a budgeted run for the programs it starts, so that they spend from the same budget. Do not set it yourself. |
 | `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes
@@ -112,7 +118,7 @@ is printed when the run starts and is also in the JSON report.
 | Code | Meaning |
 |---|---|
 | 0 | The model said `DONE`, and the `--check`, if one was given, passed. |
-| 1 | The run stopped at `--max-steps` without a passing `DONE`. |
+| 1 | The run stopped at `--max-steps` without a passing `DONE`, or its budget was used up or paused. |
 | 2 | A usage or setup error: a bad flag, the endpoint refused, or a missing folder. |
 
 ### Output

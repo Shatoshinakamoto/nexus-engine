@@ -18,6 +18,7 @@ import { useBridge } from "../../lib/bridge-context";
 import { toast } from "../../lib/store";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Skeleton, Switch } from "../ui";
 import type { DevPanelProps } from "../../views/Develop";
+import DevelopGuards from "./DevelopGuards";
 
 const STATUS_TONE = { working: "ok", waiting: "warn", blocked: "danger", review: "info", done: "neutral" } as const;
 const TRUST_TONE = { person: "ok", model: "neutral", system: "info" } as const;
@@ -169,6 +170,8 @@ export default function DevelopCoordinator(props: DevPanelProps) {
           </EmptyState>
         )}
       </Card>
+
+      <DevelopGuards projectId={pj} name={name} />
 
       {view.resources.map((res) => {
         const queue = res.queue.map((w) => w.threadId);

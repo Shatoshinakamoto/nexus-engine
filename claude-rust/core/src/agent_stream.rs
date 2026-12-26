@@ -27,7 +27,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use crate::agent_cli::Approver;
-use crate::work_loop::Model;
+use crate::work_loop::{Model, Sent};
 
 /// Largest line typed into a running answer (the inject routes' cap).
 pub const MAX_INJECT_BYTES: usize = 32 * 1024;
@@ -165,6 +165,9 @@ pub struct StreamModel<'a> {
     notes: Vec<String>,
     prompt_tokens: u64,
     completion_tokens: u64,
+    /// SHP-14: see [`Model::last_send`] and [`Model::limit_call`].
+    last_send: Sent,
+    call_limit: Option<Duration>,
 }
 
 impl<'a> StreamModel<'a> {
@@ -197,6 +200,8 @@ impl<'a> StreamModel<'a> {
             notes: Vec::new(),
             prompt_tokens: 0,
             completion_tokens: 0,
+            last_send: Sent::Unknown,
+            call_limit: None,
         })
     }
 }
@@ -212,6 +217,14 @@ impl Model for StreamModel<'_> {
 
     fn take_notes(&mut self) -> Vec<String> {
         std::mem::take(&mut self.notes)
+    }
+
+    fn last_send(&self) -> Sent {
+        self.last_send
+    }
+
+    fn limit_call(&mut self, max: Option<Duration>) {
+        self.call_limit = max;
     }
 
     fn chat_turns(&mut self, _slot: &str, system: &str, turns: &[(String, String)]) -> Result<String, String> {
@@ -230,11 +243,24 @@ impl Model for StreamModel<'_> {
         if let Some(k) = &self.key {
             req = req.bearer_auth(k);
         }
+        if let Some(t) = self.call_limit {
+            req = req.timeout(t);
+        }
+        self.last_send = Sent::Unknown;
+        let sent = &mut self.last_send;
         let (base, key, client, lines, echo) = (self.base.clone(), self.key.clone(), self.client.clone(), self.lines, self.echo);
         let mut notes = Vec::new();
         let (answer, pt, ct) = self.rt.block_on(async {
-            let mut r = req.send().await.map_err(|e| format!("The model endpoint did not answer: {e}"))?;
+            let mut r = req.send().await.map_err(|e| {
+                if e.is_connect() {
+                    *sent = Sent::NotSent;
+                }
+                format!("The model endpoint did not answer: {e}")
+            })?;
             if !r.status().is_success() {
+                if r.status().is_client_error() {
+                    *sent = Sent::Refused;
+                }
                 return Err(format!("The model endpoint said {}.", r.status()));
             }
             let (mut buf, mut answer, mut sid) = (Vec::<u8>::new(), String::new(), None::<String>);

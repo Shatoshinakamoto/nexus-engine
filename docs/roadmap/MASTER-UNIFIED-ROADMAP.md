@@ -174,6 +174,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
 - [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
 - [Coordinator workflows: threads, messages, resource queues, rules, decisions](../features/coordinator-workflows.md)
+- [Agent path locks: agents do not overwrite each other's files (SHP-1)](../features/agent-path-locks.md)
+- [Task budgets: one limit for a run and everything it starts (SHP-14)](../features/task-budgets.md)
 - [Workflow-v1 distributed runtime: durable DAG contract, operator ingress and remaining dispatch gates](../features/workflow-v1-runtime.md)
 - [Quality hub: security, optimization and latency auditor; universal sub-panel views](../features/quality-hub.md)
 - [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)

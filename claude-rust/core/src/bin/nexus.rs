@@ -20,6 +20,8 @@ use std::process::ExitCode;
 use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
 use claude_rust_core::develop::{self, DevelopStore};
 use claude_rust_core::roster;
+use claude_rust_core::guards_cli;
+use claude_rust_core::task_budget::with_budget;
 use claude_rust_core::work_loop::HttpModel;
 
 /// The desktop app's bundle id: its data folder holds the Develop board (same rule as nexus-develop).
@@ -96,6 +98,11 @@ fn usage() -> &'static str {
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
+     \x20 --budget ID             pay every model call of this run, and of everything it starts, from this budget\n\
+     \x20                         (nexus-develop budget --help); when it is used up the run stops and can be resumed\n\
+     \x20 --budget-turns N        make a new budget for this run: at most N model calls\n\
+     \x20 --budget-tokens N       the same for tokens (reported by the server, else estimated)\n\
+     \x20 --budget-seconds N      the same for seconds of model time\n\
      \x20 --plan-files            keep .nexus-plan/plan.md, progress.md and findings.md in the folder and show them every\n\
      \x20                         step, so the run picks up after compaction or --resume (the model may edit plan.md\n\
      \x20                         and findings.md without asking; NEXUS writes progress.md)\n\
@@ -113,7 +120,7 @@ fn usage() -> &'static str {
      \x20            NEXUS_FAST_ANYTHING_BIN  absolute path of the fast-anything program for `nexus fast`\n"
 }
 
-fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
+fn sessions_cmd(store: &SessionStore, rest: &[String], develop_dir: Option<&std::path::Path>) -> ExitCode {
     let fail = |m: &str| {
         eprintln!("nexus: {m}");
         ExitCode::from(2)
@@ -149,7 +156,14 @@ fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
                 Ok(x) => x,
                 Err(e) => return fail(&e),
             };
-            if agent_cli::compact(&mut model, &mut st, 2) {
+            // SHP-14: a compaction is a model call too: paid from the session's budget, if it has one.
+            let paid = guards_cli::budget_for_nexus(None, [None; 3], &m.budget, develop_dir, None, std::path::Path::new(&m.root))
+                .and_then(|p| with_budget(&mut model, p.as_ref(), "compact", 1024, |x| agent_cli::compact(x, &mut st, 2)));
+            let made = match paid {
+                Ok((_, Some(why))) | Err(why) => return fail(&why),
+                Ok((made, None)) => made,
+            };
+            if made {
                 if let Err(e) = store.save(&m, &st) {
                     return fail(&e);
                 }
@@ -1047,6 +1061,12 @@ fn team_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
     }
 }
 
+/// SHP-1: the path locks of one run in `root` (claude_rust_core::path_locks), kept in the Develop data folder.
+fn run_locks(data_dir: &std::path::Path, root: &std::path::Path) -> Result<claude_rust_core::path_locks::TurnLocks, String> {
+    use claude_rust_core::path_locks::{PathLocks, TurnLocks};
+    TurnLocks::for_run(PathLocks::open(&data_dir.join("develop"), root)?, "")
+}
+
 /// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
 ///
 /// Security: nobody is at the terminal during a scheduled run, so every question is answered no and recorded
@@ -1106,7 +1126,7 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
             challenge: None,
         };
         let id = SessionStore::new_id().ok();
-        let meta = id.as_ref().map(|id| SessionMeta { id: id.clone(), task: s.task.clone(), root: s.root.clone(), mode: s.mode.clone(), endpoint: s.endpoint.clone(), model: s.model.clone(), check: s.check.clone(), created: at, updated: at });
+        let meta = id.as_ref().map(|id| SessionMeta { id: id.clone(), task: s.task.clone(), root: s.root.clone(), mode: s.mode.clone(), endpoint: s.endpoint.clone(), model: s.model.clone(), check: s.check.clone(), budget: String::new(), created: at, updated: at });
         let mut state = AgentState::default();
         let mut ap = Unattended::default();
         let mut save = |st: &AgentState| {
@@ -1114,7 +1134,12 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
                 let _ = sessions.save(m, st);
             }
         };
-        let out = agent_cli::run_state_tools(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None);
+        // SHP-1: a scheduled run locks what it changes, like a run by hand.
+        let mut locks = match run_locks(d, &spec.root) {
+            Ok(l) => l,
+            Err(e) => return rec(None, false, 0, vec![], Some(e)),
+        };
+        let out = agent_cli::run_state_guarded(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None, &mut locks);
         rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
     };
     match sub {
@@ -1278,6 +1303,11 @@ fn main() -> ExitCode {
         println!("nexus {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
+    // SHP-14: a child of a budgeted run may not call models where no budget counts them (CWE-770).
+    if let Some(why) = guards_cli::refused_in_a_budget(&args) {
+        eprintln!("nexus: {why}");
+        return ExitCode::from(2);
+    }
     // NTI-40: `nexus fast ARGS...` runs the fast-anything fork with the person's own ARGS (its --help included), as an
     // argument vector with no shell (CWE-78); the program is found only at absolute locations (agent_fast::locate).
     if args.first().map(String::as_str) == Some("fast") {
@@ -1346,7 +1376,7 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("sessions") {
         let Some(st) = &sessions else { return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH") };
         let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
-        return sessions_cmd(st, &rest);
+        return sessions_cmd(st, &rest, data_dir.as_ref().map(|d| d.join("develop")).as_deref());
     }
     // NTI-55: `nexus team list|show|deploy` turns The Agency's runbooks into team templates.
     if args.first().map(String::as_str) == Some("team") {
@@ -1367,7 +1397,7 @@ fn main() -> ExitCode {
         return agents_cmd(&args[1..], data_dir.as_deref());
     }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster"];
+    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster", "--budget", "--budget-turns", "--budget-tokens", "--budget-seconds"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
@@ -1436,6 +1466,15 @@ fn main() -> ExitCode {
     let mut model = from("--model", |m| m.model.clone());
     // CLI-7 --auto: pick the model (and answer length, warm KV) that fits this computer; measured once, cached.
     let mut auto_max_tokens = None;
+    let fresh = ["--budget-turns", "--budget-tokens", "--budget-seconds"].map(|k| opts.get(k).map(String::as_str));
+    let budgeted = claude_rust_core::task_budget::is_child()
+        || opts.contains_key("--budget")
+        || fresh.iter().any(Option::is_some)
+        || meta.as_ref().is_some_and(|m| !m.budget.is_empty());
+    if auto && budgeted && !opts.contains_key("--model") {
+        // The measuring calls of --auto are not paid from a budget (SHP-14).
+        return fail("--auto measures models outside a budget; name one with --model");
+    }
     if auto && opts.get("--model").is_none() {
         let Some(ep) = &endpoint else { return fail("--auto needs --endpoint (the server whose models to choose from)") };
         let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
@@ -1566,14 +1605,25 @@ fn main() -> ExitCode {
         let iso = claude_rust_core::mcp_stdio::Isolation::detect();
         eprintln!("The check and the checkers run by themselves. {}", agent_cli::sandbox_line(sandbox, net, &iso));
     }
+    // SHP-14: every model call of this run is paid from this budget, and so are the calls of everything it starts.
+    let develop_dir = data_dir.as_ref().map(|d| d.join("develop"));
+    let session_budget = meta.as_ref().map(|m| m.budget.clone()).unwrap_or_default();
+    let purse = match guards_cli::budget_for_nexus(opts.get("--budget").map(String::as_str), fresh, &session_budget, develop_dir.as_deref(), spec.project_id.as_deref(), &root) {
+        Ok(p) => p,
+        Err(e) => return fail(&e),
+    };
+    let budget_id = purse.as_ref().map(|(_, id)| id.clone()).unwrap_or_default();
+    if purse.is_some() {
+        eprintln!("budget {budget_id} (see: nexus-develop budget show {budget_id})");
+    }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let session = if no_save {
         None
     } else {
         match (&sessions, meta) {
-            (Some(st), Some(m)) => Some((st, SessionMeta { task: task.clone(), root: root.to_string_lossy().into(), mode: mode_s.clone(), endpoint: endpoint.clone(), model: model.clone(), check: check.clone(), ..m })),
+            (Some(st), Some(m)) => Some((st, SessionMeta { task: task.clone(), root: root.to_string_lossy().into(), mode: mode_s.clone(), endpoint: endpoint.clone(), model: model.clone(), check: check.clone(), budget: budget_id.clone(), ..m })),
             (Some(st), None) => match SessionStore::new_id() {
-                Ok(id) => Some((st, SessionMeta { id, task: task.clone(), root: root.to_string_lossy().into(), mode: mode_s.clone(), endpoint: endpoint.clone(), model: model.clone(), check: check.clone(), created: now, updated: now })),
+                Ok(id) => Some((st, SessionMeta { id, task: task.clone(), root: root.to_string_lossy().into(), mode: mode_s.clone(), endpoint: endpoint.clone(), model: model.clone(), check: check.clone(), budget: budget_id.clone(), created: now, updated: now })),
                 Err(e) => return fail(&e),
             },
             (None, _) => {
@@ -1607,6 +1657,19 @@ fn main() -> ExitCode {
         },
     };
     let tools_ref = tools.as_mut().map(|t| t as &mut dyn claude_rust_core::agent_tools::ToolGateway);
+    // SHP-1: files are locked before they are changed and given back when the run ends, also after an error.
+    let mut locks = match data_dir.as_deref().map(|d| run_locks(d, &root)).transpose() {
+        Ok(l) => l,
+        Err(e) => return fail(&e),
+    };
+    if locks.is_none() {
+        eprintln!("nexus: no data folder, so files are not locked against other agents in this folder");
+    }
+    let mut none = agent_cli::NoGuard;
+    let guard: &mut dyn agent_cli::RunGuard = match locks.as_mut() {
+        Some(l) => l,
+        None => &mut none,
+    };
     let outcome = if live {
         use std::io::IsTerminal;
         if !std::io::stdin().is_terminal() {
@@ -1619,13 +1682,27 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         };
         let mut ap = claude_rust_core::agent_stream::LineApprover { lines: &lines };
-        agent_cli::run_state_tools(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
+        with_budget(&mut sm, purse.as_ref(), "nexus", max_tokens, |m| {
+            agent_cli::run_state_guarded(&spec, m, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard)
+        })
     } else {
-        agent_cli::run_state_tools(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
+        with_budget(&mut m, purse.as_ref(), "nexus", max_tokens, |m| {
+            agent_cli::run_state_guarded(&spec, m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard)
+        })
+    };
+    let (outcome, stopped) = match outcome {
+        Ok((r, why)) => (r, why),
+        Err(e) => return fail(&e),
     };
     match outcome {
         Ok(()) => {
             let mut out = state.report.to_json();
+            if purse.is_some() {
+                out["budget"] = serde_json::json!({ "id": budget_id, "stopped": stopped });
+            }
+            if let (Some(why), Some((_, m))) = (&stopped, &session) {
+                eprintln!("nexus: {why}\nThen go on with: nexus --resume {} --budget {budget_id}", m.id);
+            }
             if let Some((_, m)) = &session {
                 out["session"] = serde_json::json!(m.id);
             }

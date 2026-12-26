@@ -13,6 +13,7 @@
 import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
+import type { GuardsAction, GuardsActResult, GuardsFail, GuardsView } from "./guards-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
 import type { A2AAgentAction, A2AAgentsResult, A2ADirectory, A2AFail, A2AList, A2ATaskAction, A2ATaskView } from "./a2a-types";
@@ -1248,6 +1249,11 @@ export interface Bridge extends HubBridgeParts {
     act(action: CoordAction, payload: Record<string, unknown>): Promise<CoordActResult>;
     /** CWF-9 export button: writes docs/project-memory/ in the project's first folder after a native dialog. */
     exportMemory(projectId: string, privacy: "private" | "public"): Promise<{ ok: true; folder: string; files: string[] } | CoordFail>;
+  };
+  /** Guard rails of a project (plan SHP-1, SHP-14): who holds which path, and what agents spent. Unlock, resume and extend ask in the app's own dialog first. */
+  guards: {
+    get(projectId: string): Promise<GuardsView | GuardsFail>;
+    act(action: GuardsAction, payload: Record<string, unknown>): Promise<GuardsActResult>;
   };
   /**
    * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).
