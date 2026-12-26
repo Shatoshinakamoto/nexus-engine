@@ -595,6 +595,13 @@ jobs:
       - name: Install Rust toolchain (cargo metadata is exercised by F-01 tests)
         uses: dtolnay/rust-toolchain@stable
 
+      # The step above installs the newest stable release; the checkout pins its own (rust-toolchain.toml), and rustup
+      # installs that one at the first `cargo` call. The checks of a tier start side by side, and two first calls at once
+      # got in each other's way ("detected conflict: 'bin/cargo-clippy'", run 51963995672). So the first call is made
+      # here, alone.
+      - name: Install the release pinned in rust-toolchain.toml
+        run: cargo --version
+
       - name: Install Track 2 Python dependencies
         run: |
           python3 -m venv .venv
