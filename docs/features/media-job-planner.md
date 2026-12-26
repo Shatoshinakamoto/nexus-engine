@@ -506,7 +506,7 @@ or changed.
   one 12-core Windows PC. Memory carried over within a few percent; **time does not** and needs the stage factors
   (section 2f). With them the worst held-out picture on the PC was still 31 % off.
 * **The fast kernels were measured on one processor type only**, with AVX-512. The code picks AVX2 or plain instructions where
-  AVX-512 is missing; the speed there is not measured yet (`LTX-PC-4` in the plan).
+  AVX-512 is missing. The owner's PC (no AVX-512) reported 2.1 to 2.5 times the default's speed on 2026-12-26 (`LTX-PC-4` in the plan).
 * **The fast kernels are for SD-Turbo.** SDXL keeps its own set, now with cache-sized bands and unchanged bits. SD 2.1 multi-step
   and image-to-image encoding keep the tensor library's convolutions.
 * **Video is unmeasured.** `video-zero` has limits but no law, so it answers `unmeasured`.
@@ -543,6 +543,6 @@ or changed.
 * [`2026-12-22_182555Z_runtime-media-plan_66a80cc`](../../HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc/RUN.md): the fast kernels (`LTX-E32`): 19 measured pictures with and without the switch, the picture comparisons of section 2k and the tests. Pass.
 * [`2026-12-22_160500Z_runtime-media-plan_e31bc61`](../../HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61/RUN.md): the owner's Windows PC (`LTX-PC-2`): 25 pictures against the cloud's law, the time factors of section 2f, the two loaders, and the attention and hook comparisons. Pass.
 
-* @@RUN@@: Sana-Sprint: the ten measured pictures behind section 2l, the unit tests of planner and hook, and the real server with the hook on. Pass.
+* [`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md): Sana-Sprint: the ten measured pictures behind section 2l, the unit tests of planner and hook, and the real server with the hook on. Pass.
 
-Not run: the fast kernels on Windows (`LTX-PC-4` in the plan), and the test suites of crates this work did not touch.
+Reported by the PC pass, raw files not archived yet: the fast kernels on Windows (`LTX-PC-4` in the plan). Not run: Sana-Sprint on Windows (`LTX-PC-5`), and the test suites of crates this work did not touch.

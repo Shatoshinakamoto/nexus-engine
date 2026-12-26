@@ -1,0 +1,226 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3afdaa49a0caabbb380ee66b87410feab40c561ac3b61acfae801df7e234873d",
+   "size": 6021
+  },
+  "artifacts/boat-1024.png": {
+   "sha256": "c21352858d7142c38df71607b442a0827a57f0fd77017767fe09d87676b65de4",
+   "size": 1027192
+  },
+  "artifacts/boat-512.png": {
+   "sha256": "a2f3a7bc107808384002284f3ae1eb5923341caab7647dadb429e50fc9a80362",
+   "size": 217777
+  },
+  "artifacts/cat-1024x640.png": {
+   "sha256": "f3aa98c7e0b32ab39ec440d7612819a9da9fcff89b41e27ed2aec4e6ba293c7f",
+   "size": 570442
+  },
+  "artifacts/sana-evidence.sh": {
+   "sha256": "972ac874751348dcd55d3d77a757d091df540d1b068d0ea48818bd6637b94bfd",
+   "size": 2199
+  },
+  "artifacts/sana-fit.py": {
+   "sha256": "9bc69f606f6cb7a2d5cc4dafb38facb1e01869b99487fb2b3cc4bf68c348e51f",
+   "size": 2799
+  },
+  "artifacts/sana-grid.sh": {
+   "sha256": "b3137de3be865bbed8965f4e26ec0e56dab866af653581dcd38da4faa62807e4",
+   "size": 712
+  },
+  "command.txt": {
+   "sha256": "2844daadfcddf6bc561dddaf723a7d9fd87bd43175a4cca924d1e9284a41401a",
+   "size": 419
+  },
+  "environment.md": {
+   "sha256": "9192ff683b2ae3c2f31954cf63d71c95289debc309f3ad55861d80a8fe95d945",
+   "size": 135
+  },
+  "logs/clippy.log": {
+   "sha256": "74cd6cdf3dfe7f736cd319bdfd00f23c371eb6f42e9a5b1b3d30128bba3a5d42",
+   "size": 241
+  },
+  "logs/dep-desktop-rust.log": {
+   "sha256": "352e2d3dc984f6227671a0e7ec337c06ebc5cf92a0968914e2da308e9c16ad5d",
+   "size": 735
+  },
+  "logs/dep-nexus-desktop.log": {
+   "sha256": "cd78dba2d84fea8cee6acde8e236cf7026e39ee85433d69041a8bf4a57ff0ccf",
+   "size": 350
+  },
+  "logs/desktop-core.log": {
+   "sha256": "239aee96617ba64e24144a220ffaf8832dc7d813af297f24d8826a4313b8320a",
+   "size": 5974
+  },
+  "logs/doc.log": {
+   "sha256": "4f9063f79b223282e3a46cd08d8e32e9ce2d729207fa4b8065980da36b52134b",
+   "size": 1014
+  },
+  "logs/e2e-tier1.log": {
+   "sha256": "c8e06ea5ff2fb2fa5470ef6b2540ab0af9fb25bfb4ba43a1698cc1efaf2b1053",
+   "size": 233
+  },
+  "logs/e2e-tier2.log": {
+   "sha256": "231d09a333b9aeb8908971a36d45c823178f1b4de46d18f6eb82f4484664e1b7",
+   "size": 233
+  },
+  "logs/e2e-tier3.log": {
+   "sha256": "49d371069057b2b59e7fa749d7c52798fab01479b83c2ee702036e4f024a8c71",
+   "size": 229
+  },
+  "logs/e2e-tier4.log": {
+   "sha256": "9f40bfe866eae2f3ef2b87564c6abbd685c47cc84f7cdf4c4bf7fd82ca12bc41",
+   "size": 229
+  },
+  "logs/gateway-proxy.log": {
+   "sha256": "e3822879d2ef5a2d73455577a2c6c5bf60fc975c13707df03a277c6ea9d974f5",
+   "size": 1869
+  },
+  "logs/js-desktop-scripts-summary.txt": {
+   "sha256": "e8241bd56326591f1c0f241f8b2687cc29b9ac5df1bb8228e92bcbce49c8ba9d",
+   "size": 541
+  },
+  "logs/lib.log": {
+   "sha256": "d1271d9489dfbce3c8662cbacf181b7ba91b3869b434cbc3d50043a02eef3242",
+   "size": 2029
+  },
+  "logs/real-model.log": {
+   "sha256": "a8b76bfce306af4afd857fcac307cfee365e47dfc7eae6efe366b4ec17a6060a",
+   "size": 1498
+  },
+  "logs/release-build.log": {
+   "sha256": "f7e4ed53ea23e20440227b6986c5d3c5b4ff605fe7d1fd096ef394d11fe8aa2a",
+   "size": 198
+  },
+  "logs/rerun.log": {
+   "sha256": "01e35f2fc874710e6c5cda63ebf6626a1fb300fbbb0736d80c06d04e46dba3ca",
+   "size": 1886
+  },
+  "logs/runtime-clippy.log": {
+   "sha256": "f942eb1bc9350daaa285d09f25abcf35158b7bab69aa9a296bd45f14de376b16",
+   "size": 262
+  },
+  "logs/runtime-summary.txt": {
+   "sha256": "70b5cc05c83a842bfb56751919e1089ab1bfd1906b2ba061259db46d1a036430",
+   "size": 499
+  },
+  "logs/script-tests-after-census.log": {
+   "sha256": "12d87d7968b2689cd988d303dc2b268a71441c0cad5babbe3d9081dfa643a274",
+   "size": 925
+  },
+  "logs/tests-0.log": {
+   "sha256": "de4fbfc53c036102f6bfc8f070f545630635209940ba3dc27a29a843efbc9b65",
+   "size": 13485
+  },
+  "logs/tests-120.log": {
+   "sha256": "d832b1a1a954afdc0ab06337f67d29bb3f625e4e31f0607f3c727d9a1a23691f",
+   "size": 10091
+  },
+  "logs/tests-160.log": {
+   "sha256": "5f62e3c03e4d221410059ae2446c763abf6db714e863128a58124dffc6bb08ea",
+   "size": 10029
+  },
+  "logs/tests-200.log": {
+   "sha256": "d48ac6be386906f741b51ccdaaf1bd10a542d0500b1b635ea29e500a13b659f0",
+   "size": 5666
+  },
+  "logs/tests-40.log": {
+   "sha256": "a371003c1328fe5bb7b72f087de792df9fc160f9945acf639f1343ac3192f3ba",
+   "size": 12540
+  },
+  "logs/tests-80.log": {
+   "sha256": "ac83685043543293a2731af5258fca1c97a3068fab207f4765b2b616e16aad2a",
+   "size": 9905
+  },
+  "logs/tests-other-crates.log": {
+   "sha256": "c61942faa5b1cf668fedbde0c3b3a46076ae9371b3a1ea86388c61308a8b9185",
+   "size": 47934
+  },
+  "logs/wasi-timing-alone.log": {
+   "sha256": "f18f6985ec713c90339450ed451cd5357e83e32091862f56c1a8751dd2e2d191",
+   "size": 170
+  },
+  "results/chat-after.json": {
+   "sha256": "fd4c3f3d2c59e7c1fb1a2139e562b6bffe4bbe7514be3a5876866f719a83cb02",
+   "size": 1033
+  },
+  "results/chat-before.json": {
+   "sha256": "c07b6e1d4e8b72f690cec490ee668dd0dc00c0d6487b5c5cd05912c024574216",
+   "size": 1157
+  },
+  "results/compare.jsonl": {
+   "sha256": "af8aa75f2e7d6553637232114386928e30a4236eac2eaa9a708d6fed2ab1b5c9",
+   "size": 2073
+  },
+  "results/convert-payload.jsonl": {
+   "sha256": "87dc7a930a3df0f288b2c417a593dc4bd809dc17fde935702dfc2b72d7ae2e4d",
+   "size": 1045
+  },
+  "results/convert.jsonl": {
+   "sha256": "c99024dfe520aac1180b806056bfab0eddddbfa2319c71bd2bdbec4721e0c240",
+   "size": 1756
+  },
+  "results/live-server.jsonl": {
+   "sha256": "e12976a68319655d27bc27d69dff4d5de49a2764a970da5c7958ed9ae303931b",
+   "size": 3968
+  },
+  "results/paint.jsonl": {
+   "sha256": "a539cd9c3a2c03ca7892238a5cb23aff70f5a9097503a5821280c2166feb7a0d",
+   "size": 2144
+  },
+  "results/plan-cells.jsonl": {
+   "sha256": "5dda4003483ff08e4d52a85a7ae7b490c43749c825bd2b916452c6148e82b28e",
+   "size": 5740
+  },
+  "results/plan-fit.txt": {
+   "sha256": "c435f52c91e01e7996d828b950440e971de56ddb086a7f28b75fb8af1d177605",
+   "size": 2003
+  },
+  "results/reference.jsonl": {
+   "sha256": "a75a9faa3f7467b9921051a1c54606e89e65cebf39002dc63e5ed7390d1bb3a4",
+   "size": 984
+  },
+  "results/summary.txt": {
+   "sha256": "5636f35bb724b5207085c388d60179ef2f5935a2bcb7056690598ffc85c9a2fd",
+   "size": 358
+  },
+  "results/word-lists.txt": {
+   "sha256": "e2730d4eb89cb60022f16ee4a9dd34753efa1450800c7a4c2b38e94796e01599",
+   "size": 606
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "runtime-ltx-sana",
+  "branch_or_pr": "claude/project-thread-uc50h4",
+  "collected_utc": "2026-12-26T14:50:14Z",
+  "commit": "1c78f1da6ad6d345a35e5431c3037e4217b82a52",
+  "count_unit": "",
+  "date_utc": "2026-12-26T12:57:00Z",
+  "dirty": true,
+  "duration_s": 6600.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_125700Z_runtime-ltx-sana_1c78f1d",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 7531,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-E31 step 1, LTX-E33)",
+  "shortened_logs": [],
+  "skipped": 172,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTX-E31 step 1 and LTX-E33: native Sana-Sprint engine against the authors' code, the job planner, and the whole workflow",
+  "verdict": "pass",
+  "verdict_reason": "Every check passes; the engine is faster than the reference at both sizes and equal to it from the same inputs."
+ },
+ "schema": 1
+}

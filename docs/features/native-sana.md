@@ -26,6 +26,8 @@ The same machine was a third slower that day than on 22 December (the reference 
 counts: a picture takes about two thirds of the reference's time. All of that is won in the decoder (1.7 to 1.8 times as
 fast) and in reading the prompt. The denoising steps are as fast as PyTorch's at 512 pixels and take 10 to 30 % longer at
 1,024.
+The table's reference reads the prompt in `bf16`, as its authors ship it. An earlier session with exact text numbers gave the
+same picture: 38.5 against 24.0 s at 1,024 pixels, 14.3 against 7.0 s at 512.
 
 | Memory of its own, 1,024 px | GiB |
 |---|---|
@@ -163,8 +165,8 @@ arXiv:2503.09641); the text model is under the Gemma Terms of Use. NEXUS ships n
 
 ## 8. Test evidence
 
-@@RUN@@: times and memory of both programs in turn, the comparison part by part, the server test (25 of 25), conversion before
-and after, one chat before and after the word-list fix, and the two pictures.
+[`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md): times and memory of both programs in turn, the comparison part by part, the server test (25 of 25), conversion before
+and after, one chat before and after the word-list fix, and three pictures.
 
 Tests that run with every `cargo test`: `image_diffusion_sana` (limits of every request field, configs of other models, files
 with a missing, extra or wrongly shaped tensor, sampler, seeds), `sd_blocks` (every kernel against the tensor library or its

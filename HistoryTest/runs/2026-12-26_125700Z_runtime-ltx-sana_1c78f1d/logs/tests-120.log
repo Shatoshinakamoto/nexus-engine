@@ -1,0 +1,225 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 1m 02s
+     Running tests/native_backends.rs (target/debug/build/nexus-runtime/a11d4b8f1e03e39d/out/native_backends-a11d4b8f1e03e39d)
+
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.53s
+
+     Running tests/network_training_desktop_contract.rs (target/debug/build/nexus-runtime/a5bec3fb696df3d6/out/network_training_desktop_contract-a5bec3fb696df3d6)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/network_training_lab.rs (target/debug/build/nexus-runtime/bc526f60a9b3b7b8/out/network_training_lab-bc526f60a9b3b7b8)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/network_training_relay_lab.rs (target/debug/build/nexus-runtime/1c7e09e3206aef58/out/network_training_relay_lab-1c7e09e3206aef58)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/network_training_sybil_lab.rs (target/debug/build/nexus-runtime/d9dc5a1f633623b4/out/network_training_sybil_lab-d9dc5a1f633623b4)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+     Running tests/nns_audio_reuse_real.rs (target/debug/build/nexus-runtime/79ee6605fbad1bfd/out/nns_audio_reuse_real-79ee6605fbad1bfd)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_duplex_voice_real.rs (target/debug/build/nexus-runtime/6d8f82a8a2a51e77/out/nns_duplex_voice_real-6d8f82a8a2a51e77)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_frame_reuse_real.rs (target/debug/build/nexus-runtime/58d790875b388015/out/nns_frame_reuse_real-58d790875b388015)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_gate.rs (target/debug/build/nexus-runtime/6c49f5a91ccae57d/out/nns_gate-6c49f5a91ccae57d)
+
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/nns_matvec_pool_real.rs (target/debug/build/nexus-runtime/add13195b7fa867b/out/nns_matvec_pool_real-add13195b7fa867b)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_moe.rs (target/debug/build/nexus-runtime/2bf0b0ddf397817e/out/nns_moe-2bf0b0ddf397817e)
+
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/nns_nxn.rs (target/debug/build/nexus-runtime/9bdd039e678e69c3/out/nns_nxn-9bdd039e678e69c3)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.94s
+
+     Running tests/nns_plasticity_real.rs (target/debug/build/nexus-runtime/a80a873a58ef6831/out/nns_plasticity_real-a80a873a58ef6831)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_recover.rs (target/debug/build/nexus-runtime/f35a2ed4d55ec7ba/out/nns_recover-f35a2ed4d55ec7ba)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/nns_reuse.rs (target/debug/build/nexus-runtime/e58bcfb2d7c28e8a/out/nns_reuse-e58bcfb2d7c28e8a)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_server.rs (target/debug/build/nexus-runtime/9cdfff152ad6369c/out/nns_server-9cdfff152ad6369c)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/nns_step_cache_real.rs (target/debug/build/nexus-runtime/b352dd53b0e51010/out/nns_step_cache_real-b352dd53b0e51010)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_token_reuse_real.rs (target/debug/build/nexus-runtime/91846aba8ea19690/out/nns_token_reuse_real-91846aba8ea19690)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_tpred.rs (target/debug/build/nexus-runtime/8f2b24fa459f699c/out/nns_tpred-8f2b24fa459f699c)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/nrt11_adapter_export.rs (target/debug/build/nexus-runtime/f7b94c02d9eeaa15/out/nrt11_adapter_export-f7b94c02d9eeaa15)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+
+     Running tests/nti104_ocr.rs (target/debug/build/nexus-runtime/4412d0e95b35e85f/out/nti104_ocr-4412d0e95b35e85f)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti14_lmstudio_api.rs (target/debug/build/nexus-runtime/b0f514d3f33dea72/out/nti14_lmstudio_api-b0f514d3f33dea72)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running tests/nti1_html_json.rs (target/debug/build/nexus-runtime/7f96a776eab206d8/out/nti1_html_json-7f96a776eab206d8)
+
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s
+
+     Running tests/nti34_model_ttl.rs (target/debug/build/nexus-runtime/2d9be00e1c1303cc/out/nti34_model_ttl-2d9be00e1c1303cc)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/nti45_docconv.rs (target/debug/build/nexus-runtime/3d851aa0271b9a40/out/nti45_docconv-3d851aa0271b9a40)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti71_documents_in_catdb.rs (target/debug/build/nexus-runtime/96ac57881df91bff/out/nti71_documents_in_catdb-96ac57881df91bff)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti73_token_count.rs (target/debug/build/nexus-runtime/ca0f076bb0250cc7/out/nti73_token_count-ca0f076bb0250cc7)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/nti79_lmstudio_ws.rs (target/debug/build/nexus-runtime/395476767846a13d/out/nti79_lmstudio_ws-395476767846a13d)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/nti97_header_facts.rs (target/debug/build/nexus-runtime/cb0624e05d4c2411/out/nti97_header_facts-cb0624e05d4c2411)
+
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb32_prefix_disk.rs (target/debug/build/nexus-runtime/d472eac562d162ba/out/nxdb32_prefix_disk-d472eac562d162ba)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/nxdb41_sd_partitions_real.rs (target/debug/build/nexus-runtime/9bbe09715c34e10e/out/nxdb41_sd_partitions_real-9bbe09715c34e10e)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb45_bundle_real.rs (target/debug/build/nexus-runtime/a4b8c8255f0a4135/out/nxdb45_bundle_real-a4b8c8255f0a4135)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb47_lineage_real.rs (target/debug/build/nexus-runtime/de7ad18f80b31b0b/out/nxdb47_lineage_real-de7ad18f80b31b0b)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb48_selftrain_round_real.rs (target/debug/build/nexus-runtime/2c1b37cdb55d1333/out/nxdb48_selftrain_round_real-2c1b37cdb55d1333)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb49_distil_savings_real.rs (target/debug/build/nexus-runtime/2ed78499fe61c54d/out/nxdb49_distil_savings_real-2ed78499fe61c54d)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb49_heal_vs_scratch_real.rs (target/debug/build/nexus-runtime/b3a2c558900b3f72/out/nxdb49_heal_vs_scratch_real-b3a2c558900b3f72)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb80_repack_lowbit.rs (target/debug/build/nexus-runtime/7c86351faf5772b6/out/nxdb80_repack_lowbit-7c86351faf5772b6)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/nxdb_api_chat_http.rs (target/debug/build/nexus-runtime/aafd96ae97939835/out/nxdb_api_chat_http-aafd96ae97939835)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_direct_load.rs (target/debug/build/nexus-runtime/be91d9d50e72096d/out/nxdb_direct_load-be91d9d50e72096d)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/nxdb_model_families.rs (target/debug/build/nexus-runtime/8fe12f8572f17045/out/nxdb_model_families-8fe12f8572f17045)
+
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+

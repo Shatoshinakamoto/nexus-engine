@@ -1,0 +1,131 @@
+    Finished `test` profile [unoptimized] target(s) in 1m 12s
+     Running unittests src/lib.rs (target/debug/build/claude-rust-core/fe7d222df4ba022c/out/claude_rust_core-fe7d222df4ba022c)
+
+
+test result: ok. 691 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 31.41s
+
+     Running unittests src/bin/nexus.rs (target/debug/build/claude-rust-core/e1af45bd249b8087/out/nexus-e1af45bd249b8087)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-develop.rs (target/debug/build/claude-rust-core/4165fc4468620237/out/nexus_develop-4165fc4468620237)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-settings.rs (target/debug/build/claude-rust-core/42fedbc4fbf09594/out/nexus_settings-42fedbc4fbf09594)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/a2a_client_e2e.rs (target/debug/build/claude-rust-core/1b90c440fdb2cf2d/out/a2a_client_e2e-1b90c440fdb2cf2d)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/develop_channel_cli.rs (target/debug/build/claude-rust-core/d5ab8d326a8ac268/out/develop_channel_cli-d5ab8d326a8ac268)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/local_only.rs (target/debug/build/claude-rust-core/c751cfb3dc069849/out/local_only-c751cfb3dc069849)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+     Running tests/nti116_real_filters.rs (target/debug/build/claude-rust-core/0c9c301529e7e9d0/out/nti116_real_filters-0c9c301529e7e9d0)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti119_real_modelscope.rs (target/debug/build/claude-rust-core/8d14e0b08bbfcc69/out/nti119_real_modelscope-8d14e0b08bbfcc69)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti120_real_ollama.rs (target/debug/build/claude-rust-core/f8d500455a724cf3/out/nti120_real_ollama-f8d500455a724cf3)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti121_real_dockerhub.rs (target/debug/build/claude-rust-core/31cac15696788ad1/out/nti121_real_dockerhub-31cac15696788ad1)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti122_real_civitai.rs (target/debug/build/claude-rust-core/e5aa8cc6182b550c/out/nti122_real_civitai-e5aa8cc6182b550c)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti124_real_collection.rs (target/debug/build/claude-rust-core/96a8059d6b59bdc0/out/nti124_real_collection-96a8059d6b59bdc0)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti125_real_openrouter.rs (target/debug/build/claude-rust-core/0129d635fba57a11/out/nti125_real_openrouter-0129d635fba57a11)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti127_real_filters.rs (target/debug/build/claude-rust-core/bde9b4117a41f901/out/nti127_real_filters-bde9b4117a41f901)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti128_real_import.rs (target/debug/build/claude-rust-core/47db4625213aeb39/out/nti128_real_import-47db4625213aeb39)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti32_real_hub.rs (target/debug/build/claude-rust-core/cb215289e4c4755e/out/nti32_real_hub-cb215289e4c4755e)
+
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti55_runbook.rs (target/debug/build/claude-rust-core/e982fe05e1e7b938/out/nti55_runbook-e982fe05e1e7b938)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/nti74_pack_window.rs (target/debug/build/claude-rust-core/157c8cf1b8231b04/out/nti74_pack_window-157c8cf1b8231b04)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/nti81_command_risk_gate.rs (target/debug/build/claude-rust-core/fdd31ef229157a26/out/nti81_command_risk_gate-fdd31ef229157a26)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti82_converge.rs (target/debug/build/claude-rust-core/2d76a35882801818/out/nti82_converge-2d76a35882801818)
+
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/nti90_post_quantum_tls.rs (target/debug/build/claude-rust-core/05154b69a51f4264/out/nti90_post_quantum_tls-05154b69a51f4264)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/nti95_clean_tree.rs (target/debug/build/claude-rust-core/56e43d003aea10b4/out/nti95_clean_tree-56e43d003aea10b4)
+
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/nti97_header_fit.rs (target/debug/build/claude-rust-core/4dbca9bcf77ba882/out/nti97_header_fit-4dbca9bcf77ba882)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parity.rs (target/debug/build/claude-rust-core/095f999e430497aa/out/parity-095f999e430497aa)
+
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+   Doc-tests claude_rust_core
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
