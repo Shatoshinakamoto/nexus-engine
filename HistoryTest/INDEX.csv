@@ -2837,3 +2837,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
 2026-12-26_153514Z_uncensor_58dd145,2026-12-26T15:35:14Z,uncensor,58dd145,,cloud container,pass,,,,"Uncensored variants of three Qwen2.5 files, with LiveCodeBench before and after"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
+2026-12-26_163407Z_ci-replay_c1e8523,2026-12-26T16:34:07Z,ci-replay,c1e8523,,cloud container,pass,6192,0,148,Local replay of the Actions jobs for uncensored variants

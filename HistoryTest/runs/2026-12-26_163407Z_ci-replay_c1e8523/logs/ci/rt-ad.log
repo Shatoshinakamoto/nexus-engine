@@ -1,0 +1,124 @@
+    Finished `test` profile [unoptimized] target(s) in 31.26s
+     Running tests/gemma3n_audio_native.rs (target/debug/build/nexus-runtime/a4e0c9ab3f7c82ef/out/gemma3n_audio_native-a4e0c9ab3f7c82ef)
+test gemma3n_audio_matches_reference_and_listens ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gemma3n_native.rs (target/debug/build/nexus-runtime/41276111b07e785c/out/gemma3n_native-41276111b07e785c)
+test gemma3n_matches_reference_and_answers ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gemma4_e2b_native.rs (target/debug/build/nexus-runtime/8ff4ceb773c12724/out/gemma4_e2b_native-8ff4ceb773c12724)
+test gemma4_e2b_batched_prefill_matches_token_path ... ok
+test gemma4_e2b_answers_natively ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gemma4_moe_synthetic.rs (target/debug/build/nexus-runtime/7d87a5f8e3fb39c6/out/gemma4_moe_synthetic-7d87a5f8e3fb39c6)
+test gemma4_moe_matches_layout_and_reference ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests/graceful_shutdown.rs (target/debug/build/nexus-runtime/d45d85b4838f445e/out/graceful_shutdown-d45d85b4838f445e)
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+     Running tests/grow_native.rs (target/debug/build/nexus-runtime/f4f93ec539fadcc0/out/grow_native-f4f93ec539fadcc0)
+test depth_stacks_layer_ranges_in_order ... ok
+test growth_writes_go_through_the_drive_write_guard ... ok
+test growth_limits_refuse_before_writing_and_allow_an_exact_fit ... ok
+test incompatible_sources_are_refused ... ok
+test moe_stacks_expert_ffns_and_adds_a_router ... ok
+test net2net_widen_of_one_model_is_function_preserving ... ok
+test qwen2_moe_relabels_to_llama_with_rope_row_order ... ok
+test widen_concatenates_neurons_and_scales_down ... ok
+test grow_from_and_into_an_nxm_composite ... ok
+test unrelated_sources_are_refused_unless_allowed ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/hands_presence_http.rs (target/debug/build/nexus-runtime/d34eba91201c2c4a/out/hands_presence_http-d34eba91201c2c4a)
+test a_symlink_at_the_marker_path_is_not_the_switch ... ok
+test only_one_boolean_is_accepted ... ok
+test switch_creates_and_removes_the_marker ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/hot_expert_cache.rs (target/debug/build/nexus-runtime/36dce44cff0a137a/out/hot_expert_cache-36dce44cff0a137a)
+test elastic_on_refuses_the_hot_cache ... ok
+test hot_expert_cache_serves_repeats_from_ram_and_changes_nothing ... ok
+test tiny_budget_caches_nothing_and_stays_identical ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/integrity_watch_task.rs (target/debug/build/nexus-runtime/9e1034aaf41e6f2c/out/integrity_watch_task-9e1034aaf41e6f2c)
+test integrity_watch_baselines_then_stops_a_run_on_silent_change ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/kquant_native.rs (target/debug/build/nexus-runtime/87a870edf0f9090f/out/kquant_native-87a870edf0f9090f)
+test real_kquant_model_runs_in_place ... ok
+test block_decoders_equal_the_load_time_dequantiser ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/lat11_prefill_attention.rs (target/debug/build/nexus-runtime/52c2c1cddab65eb6/out/lat11_prefill_attention-52c2c1cddab65eb6)
+test shared_prefix_tiles_are_bit_identical ... ok
+test prefill_attention_for_all_items_is_bit_identical ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running tests/lat_prefill_logits.rs (target/debug/build/nexus-runtime/0ca09427f201fc5c/out/lat_prefill_logits-0ca09427f201fc5c)
+test no_logit_tokens_leave_the_same_cache ... ok
+test chunked_prefill_without_intermediate_logits_is_bit_identical ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests/lc40_prefix_cache_default.rs (target/debug/build/nexus-runtime/cc8be5b3ea239bc2/out/lc40_prefix_cache_default-cc8be5b3ea239bc2)
+test server_turns_prefix_cache_on_locally_off_when_shared_and_it_is_byte_capped ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+     Running tests/lessons_share_lab.rs (target/debug/build/nexus-runtime/72c8f2a47cc57864/out/lessons_share_lab-72c8f2a47cc57864)
+test verified_lessons_share_over_swarm_with_egress_guard_and_trust_controls ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+     Running tests/lfm2_native.rs (target/debug/build/nexus-runtime/88d50f953a16c71b/out/lfm2_native-88d50f953a16c71b)
+test lfm2_answers_natively ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/library_dirs.rs (target/debug/build/nexus-runtime/684ae62b8e9f52d3/out/library_dirs-684ae62b8e9f52d3)
+test chosen_and_default_library_folders_are_both_listed ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/load_singleflight.rs (target/debug/build/nexus-runtime/e62fdb36e770ca9d/out/load_singleflight-e62fdb36e770ca9d)
+test failing_loads_release_every_waiter ... ok
+test concurrent_first_requests_share_one_load ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/lora_deepseek.rs (target/debug/build/nexus-runtime/29404308593b007d/out/lora_deepseek-29404308593b007d)
+test real_deepseek_trainer_matches_engine ... ok
+test deepseek_models_are_trainable_and_layouts_are_recognised ... ok
+test trainer_forward_equals_engine_forward ... ok
+test swept_training_equals_resident_training ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.79s
+     Running tests/lora_dp.rs (target/debug/build/nexus-runtime/af4f4c9bc7d646da/out/lora_dp-af4f4c9bc7d646da)
+test bad_dp_settings_are_refused_before_training ... ok
+test swept_dp_training_runs_and_stays_finite ... ok
+test dp_noise_is_fresh_while_plain_training_repeats ... ok
+test the_training_job_signs_the_dp_claim ... ok
+test dp_training_learns_and_signs_its_epsilon ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.60s
+     Running tests/lora_moe_gemma.rs (target/debug/build/nexus-runtime/ce4010f88088a00f/out/lora_moe_gemma-ce4010f88088a00f)
+test real_gemma3_trainer_matches_engine ... ok
+test layouts_are_recognised_as_trainable ... ok
+test unsupported_layouts_stay_refused ... ok
+test trainer_forward_equals_engine_forward ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.87s
+     Running tests/lora_native.rs (target/debug/build/nexus-runtime/2a1b943617094b87/out/lora_native-2a1b943617094b87)
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+test update_replay_accepts_only_the_same_training ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.67s
+     Running tests/media_plan_route.rs (target/debug/build/nexus-runtime/b1a7f57ab921ecef/out/media_plan_route-b1a7f57ab921ecef)
+test media_plan_route_is_off_by_default_then_plans_and_refuses ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/memory_arbiter_engine_loads.rs (target/debug/build/nexus-runtime/1184158462811d97/out/memory_arbiter_engine_loads-1184158462811d97)
+test a_load_that_cannot_fit_is_refused_before_it_is_cached ... ok
+test without_a_ceiling_loads_are_unchanged_and_unrecorded ... ok
+test an_engine_in_use_is_never_a_victim_and_unload_releases ... ok
+test over_the_ceiling_unloads_the_least_recently_used_idle_engine ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/ministral3_real.rs (target/debug/build/nexus-runtime/e5b86cf6a48b2efa/out/ministral3_real-e5b86cf6a48b2efa)
+test ministral3_matches_references ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mla_kv_compressed.rs (target/debug/build/nexus-runtime/34c5f8d1ee2522d9/out/mla_kv_compressed-34c5f8d1ee2522d9)
+test latent_cache_refuses_bad_rows_and_formats ... ok
+test mla_kernel_speed ... ignored, speed probe
+test compressed_kernel_equals_plain_kernel_on_decoded_pages ... ok
+test compressed_latents_stay_close_and_shrink_memory ... ok
+test batched_serial_and_rollback_agree_under_every_format ... ok
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.37s
