@@ -404,13 +404,20 @@ pub(crate) mod tests {
     pub(crate) fn tmp(tag: &str) -> std::path::PathBuf {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static N: AtomicUsize = AtomicUsize::new(0);
-        let d = std::env::temp_dir().join(format!(
-            "nxshare-{tag}-{}-{}",
-            std::process::id(),
-            N.fetch_add(1, Ordering::SeqCst)
-        ));
-        std::fs::create_dir_all(&d).unwrap();
-        d
+        std::fs::create_dir_all(std::env::temp_dir()).unwrap();
+        loop {
+            let d = std::env::temp_dir().join(format!(
+                "nxshare-{tag}-{}-{}",
+                std::process::id(),
+                N.fetch_add(1, Ordering::SeqCst)
+            ));
+            // A process id comes back after some time, so a folder of an older run can have this name: take the next.
+            match std::fs::create_dir(&d) {
+                Ok(()) => return d,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(e) => panic!("{e}"),
+            }
+        }
     }
 
     #[test]

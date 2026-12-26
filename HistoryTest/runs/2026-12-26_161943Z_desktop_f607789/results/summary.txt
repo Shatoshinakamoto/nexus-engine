@@ -1,0 +1,11 @@
+id: 2026-12-26_161943Z_desktop_f607789
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 403
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 164.2
+commit: f607789c506d8b22b23902450da8911d6e505402
+machine: cloud

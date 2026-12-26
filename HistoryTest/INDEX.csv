@@ -2859,3 +2859,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_161440Z_runtime_576df40,2026-12-26T16:14:40Z,runtime,576df40,,cloud container,fail,1855,2,13,"Runtime with keeping items (CSH-51, CSH-52), after merging main"
 2026-12-26_161528Z_share_576df40,2026-12-26T16:15:28Z,share,576df40,,cloud container,pass,92,0,0,"Hub gate with keeping items (CSH-51, CSH-52)"
 2026-12-26_161547Z_runtime_576df40,2026-12-26T16:15:47Z,runtime,576df40,,cloud container,pass,65,0,3,"The two programs that met too little free disk space, again"
+2026-12-26_161909Z_desktop_f607789,2026-12-26T16:19:09Z,desktop,f607789,,cloud container,pass,813,0,2,Desktop window after merging #599
+2026-12-26_161943Z_desktop_f607789,2026-12-26T16:19:43Z,desktop,f607789,,cloud container,pass,403,0,0,Browser check after merging #599
+2026-12-26_162242Z_desktop_f607789,2026-12-26T16:22:42Z,desktop,f607789,,cloud container,pass,838,0,20,Desktop core after merging #599
+2026-12-26_162242Z_runtime_f607789,2026-12-26T16:22:42Z,runtime,f607789,,cloud container,fail,1889,1,10,"Runtime library, nexus-share and nexus-redact after merging #599"
