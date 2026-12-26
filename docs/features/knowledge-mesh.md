@@ -130,10 +130,14 @@ reads it yet. The SSM coupling column (3): DiLoCo uses the plain check. The Nois
 with O(1) carried state (session key, frame counter, meter accumulator), but it seals each call's bytes into its own
 frames, so it uses the stream form `check_ssm_coupling_stream` (added 2026-12-12): the two-chunk run re-frames
 differently, yet decrypting each call's frames from the state it started with gives exactly the one-pass plaintext,
-and the meter accumulator is bit-identical (8 ids). Sync, skill and bundle stay open (24 ids) because no fair reading
-exists: what they carry between calls is their item set, which grows with the input (not O(1) state), and the skill
-engine replaces its capsule on every call. Column 16 (GPU co-execution) is written (`deep_vi_gpu_*`, `#[ignore]`d,
-shared module `fourth_mode_gpu_coexec`) and runs only on the owner's PC (FM-PC-VI-15; passed 2026-12-12, run `2026-12-12_131235Z_fourth-mode-caps_001c0d2`). CAP-236 (TPM) passed on the PC the same day (`2026-12-12_133525Z_fourth-mode-caps_b8e8264`). Domain VI: 1,093 / 1,117; only the 24 column-3 ids above remain. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
+and the meter accumulator is bit-identical (8 ids). Sync, skill and bundle gained a signed streaming form on 2026-12-26
+(24 ids): `stream_run` turns each call into one record, `[u16 length][content][Ed25519 signature]`, where the signature
+(mesh key, purpose `deep-stream`) covers a SHA-256 chain over engine, copy, previous link, sequence number and content;
+`open_stream` checks the chain with the pinned public key and returns the content. Between calls the stream carries only
+the chain link, the counter and the meter (under 2 KiB, checked), not the item set, so a chunked run gives the same
+content as one pass. A changed, shortened or dropped record is refused (CWE-345, CWE-353; NIST SI-7). The batch `run`
+and its item set are unchanged: a receiver feeds the opened content to it and reaches the same output. Column 16 (GPU co-execution) is written (`deep_vi_gpu_*`, `#[ignore]`d,
+shared module `fourth_mode_gpu_coexec`) and runs only on the owner's PC (FM-PC-VI-15; passed 2026-12-12, run `2026-12-12_131235Z_fourth-mode-caps_001c0d2`). CAP-236 (TPM) passed on the PC the same day (`2026-12-12_133525Z_fourth-mode-caps_b8e8264`). Domain VI: 1,117 / 1,117. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
 use the generic checks in `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII, added
 2026-12-08). For column 12 the sync and bundle engines (JSON output) use the shared check: a small output passes
 through and a >250-token output is intercepted and archived byte-exact. The Noise, skill and DiLoCo engines emit
