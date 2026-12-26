@@ -308,6 +308,7 @@ async fn handle_start(
     let exec = LocalAuditExecutor {
         workspace_root: ws,
         target_host: req.target_scope.clone(),
+        authorization: req.authorization.clone(),
         allow_exec: req.allow_exec,
     };
     let mut session =
@@ -330,12 +331,27 @@ async fn handle_start(
                 .into_response();
         }
     }
-    let passive_results = match session.run_passive_phase(now_ms()) {
-        Ok(r) => r,
-        Err(e) => {
+    // Scanners can run for minutes: keep them off the threads that serve other requests (CWE-400).
+    let ran = tokio::task::spawn_blocking(move || {
+        let r = session
+            .run_passive_phase(now_ms())
+            .map_err(|e| e.to_string());
+        (session, r)
+    })
+    .await;
+    let (session, passive_results) = match ran {
+        Ok((s, Ok(r))) => (s, r),
+        Ok((_, Err(e))) => {
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"ok": false, "error": e.to_string()})),
+                Json(json!({"ok": false, "error": e})),
+            )
+                .into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"ok": false, "error": "the audit stopped unexpectedly"})),
             )
                 .into_response();
         }
@@ -384,35 +400,51 @@ async fn handle_approve(
                 .into_response();
         }
     };
-    let mut map = state.sessions.lock().unwrap();
-    let Some(session) = map.get_mut(&req.session_id) else {
-        return (
-            StatusCode::NOT_FOUND,
-            Json(json!({"ok": false, "error": "session not found"})),
-        )
-            .into_response();
+    let sessions = state.sessions.clone();
+    let ran = tokio::task::spawn_blocking(move || {
+        // Out of the table while it runs, so that other sessions are not held up and one session runs one step.
+        let Some(mut session) = sessions.lock().unwrap().remove(&req.session_id) else {
+            return Err((
+                StatusCode::NOT_FOUND,
+                "session not found, or a step of it is running",
+            ));
+        };
+        let in_range = req.step_index < session.plan.steps.len();
+        let r = in_range.then(|| {
+            session
+                .approve_and_run_active(req.step_index, &approval, now_ms())
+                .map_err(|e| e.to_string())
+                .map(|res| {
+                    json!({
+                        "ok": true,
+                        "step": session.plan.steps[req.step_index],
+                        "result": step_result_json(&res),
+                        "audit_valid": session.engagement.verify_audit(),
+                    })
+                })
+        });
+        sessions.lock().unwrap().insert(req.session_id, session);
+        r.ok_or((StatusCode::BAD_REQUEST, "step_index out of range"))
+    })
+    .await;
+    let r = match ran {
+        Ok(Ok(r)) => r,
+        Ok(Err((code, why))) => {
+            return (code, Json(json!({"ok": false, "error": why}))).into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"ok": false, "error": "the step stopped unexpectedly"})),
+            )
+                .into_response();
+        }
     };
-    if req.step_index >= session.plan.steps.len() {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({"ok": false, "error": "step_index out of range"})),
-        )
-            .into_response();
-    }
-    match session.approve_and_run_active(req.step_index, &approval, now_ms()) {
-        Ok(res) => (
-            StatusCode::OK,
-            Json(json!({
-                "ok": true,
-                "step": session.plan.steps[req.step_index],
-                "result": step_result_json(&res),
-                "audit_valid": session.engagement.verify_audit(),
-            })),
-        )
-            .into_response(),
+    match r {
+        Ok(body) => (StatusCode::OK, Json(body)).into_response(),
         Err(e) => (
             StatusCode::BAD_REQUEST,
-            Json(json!({"ok": false, "error": e.to_string()})),
+            Json(json!({"ok": false, "error": e})),
         )
             .into_response(),
     }

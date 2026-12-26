@@ -127,6 +127,21 @@ pub struct MemberFacts {
     pub tools: Option<bool>,
     pub vision: Option<bool>,
     pub ctx_max: Option<u32>,
+    pub price: Option<crate::spend::Price>,
+    /// Requests this member is answering now.
+    pub active: u32,
+    /// Usual time to the first content, milliseconds.
+    pub first_ms: Option<f64>,
+}
+
+/// Output length assumed when prices are compared; the real one is not known before the answer.
+const TYPICAL_ANSWER: u64 = 500;
+
+/// Sorts by a number, smallest first; equal members keep their listed order.
+fn by_number(list: &[String], key: impl Fn(&str) -> f64) -> Vec<String> {
+    let mut l = list.to_vec();
+    l.sort_by(|a, b| key(a).total_cmp(&key(b)));
+    l
 }
 
 /// Smart score of one member for a request, 0..1, plus the reason words.
@@ -215,6 +230,36 @@ pub fn order(
         Strategy::WarmFirst => {
             why = "warm first: loaded models before cold ones".into();
             float_up(names.clone(), |m| is_warm(m))
+        }
+        Strategy::LowestCost => {
+            let l = by_number(&names, |m| {
+                fact(m)
+                    .price
+                    .map_or(f64::INFINITY, |p| p.cost(n.prompt_tokens, TYPICAL_ANSWER))
+            });
+            why = match fact(&l[0]).price {
+                Some(p) => format!(
+                    "lowest cost: {} at about ${:.5}",
+                    l[0],
+                    p.cost(n.prompt_tokens, TYPICAL_ANSWER)
+                ),
+                None => "lowest cost: no price is known, listed order".into(),
+            };
+            l
+        }
+        Strategy::LeastBusy => {
+            let l = by_number(&names, |m| f64::from(fact(m).active));
+            why = format!("least busy: {} with {} running", l[0], fact(&l[0]).active);
+            l
+        }
+        Strategy::LowestLatency => {
+            // A member without a measurement goes first once, so that every member gets one.
+            let l = by_number(&names, |m| fact(m).first_ms.unwrap_or(-1.0));
+            why = match fact(&l[0]).first_ms {
+                Some(ms) => format!("lowest latency: {} usually starts after {ms:.0} ms", l[0]),
+                None => format!("lowest latency: measuring {}", l[0]),
+            };
+            l
         }
         Strategy::RoundRobin => {
             // NEXUS fix: rotating among cold local models reloads one model per request (the thrash seen with
@@ -314,6 +359,19 @@ pub fn order(
     if n.tools {
         list = float_up(list, |m| fact(m).tools != Some(false));
     }
+    // ECO-REF-10: a member whose window is known to be too small for this prompt goes last instead of failing first.
+    let fits = |m: &str| {
+        fact(m)
+            .ctx_max
+            .is_none_or(|c| u64::from(c) >= n.prompt_tokens + 512)
+    };
+    if combo.strategy != Strategy::Fusion
+        && list.iter().any(|m| !fits(m))
+        && list.iter().any(|m| fits(m))
+    {
+        list = float_up(list, fits);
+        why.push_str("; too small windows last");
+    }
     if warm_first_everywhere
         && combo.strategy != Strategy::Fusion
         && !list.first().is_some_and(|m| is_warm(m) || !fact(m).local)
@@ -369,6 +427,48 @@ mod tests {
         for _ in 0..4 {
             assert_eq!(order(&mut st, &c, &n, &f, None, true, false).0[0], "o/a");
         }
+    }
+
+    #[test]
+    fn cost_load_latency_and_window() {
+        use crate::spend::Price;
+        let member = |cost: Option<f64>, active, first_ms, ctx_max| MemberFacts {
+            price: cost.map(|c| Price {
+                input: c,
+                output: c,
+            }),
+            active,
+            first_ms,
+            ctx_max,
+            ..Default::default()
+        };
+        let f: HashMap<String, MemberFacts> = [
+            ("a", member(None, 2, Some(900.0), None)),
+            ("b", member(Some(5.0), 1, Some(300.0), Some(8_000))),
+            ("c", member(Some(1.0), 1, Some(400.0), Some(100_000))),
+        ]
+        .map(|(k, v)| (k.to_string(), v))
+        .into();
+        let go = |s, prompt_tokens| {
+            let n = Needs {
+                prompt_tokens,
+                ..Default::default()
+            };
+            order(
+                &mut StrategyState::default(),
+                &combo(s, &["a", "b", "c"]),
+                &n,
+                &f,
+                None,
+                false,
+                false,
+            )
+            .0
+        };
+        assert_eq!(go(Strategy::LowestCost, 10), ["c", "b", "a"]);
+        assert_eq!(go(Strategy::LeastBusy, 10), ["b", "c", "a"]);
+        assert_eq!(go(Strategy::LowestLatency, 10), ["b", "c", "a"]);
+        assert_eq!(go(Strategy::LowestLatency, 9_000), ["c", "a", "b"]);
     }
 
     #[test]

@@ -350,7 +350,9 @@ export function createMockBridge(): Bridge {
     combos: [{ name: "local-coding", strategy: "fallback", models: ["ollama-local/qwen3:8b", { model: "ollama-local/qwen2.5-coder:7b", tags: ["code"] }], sticky_limit: 1, smart: { policy: "smart", threshold: 0.8 }, judge: null }],
     aliases: { "claude-*": "local-coding" },
     default_model: null,
-    settings: { keep_alive: "30m", load_timeout_s: 900, first_token_timeout_s: 900, stall_timeout_s: 300, min_num_ctx: 8192, max_num_ctx: 32768, heartbeat_s: 5, ollama_think: "request", local_round_robin_warm_only: true, warm_first_everywhere: false },
+    settings: { keep_alive: "30m", load_timeout_s: 900, first_token_timeout_s: 900, stall_timeout_s: 300, min_num_ctx: 8192, max_num_ctx: 32768, heartbeat_s: 5, ollama_think: "request", local_round_robin_warm_only: true, warm_first_everywhere: false, failure_limit: 3 },
+    prices: { "groq/*": { in: 0.59, out: 0.79 } },
+    budgets: [{ scope: "all", usd: 5, period: "month" }],
   };
   const sessionRoots = new Map<string, string>();
 
@@ -521,6 +523,11 @@ export function createMockBridge(): Bridge {
         ] });
       case "r9ProviderModels":
         return ok({ provider: "ollama-local", models: ["ollama-local/qwen3:8b", "ollama-local/qwen2.5-coder:7b", "ollama-local/llama3.2:3b", "ollama-local/qwen3:1.7b"] });
+      case "r9Spend": {
+        const today = new Date().toISOString().slice(0, 10);
+        const row = (calls: number, tokens_in: number, tokens_out: number, usd: number) => ({ calls, tokens_in, tokens_out, usd, unpriced: 0 });
+        return ok({ today, days: { [today]: { "": { "ollama-local/qwen3:8b": row(14, 182_000, 9_400, 0) }, editor: { "groq/llama-3.3-70b": row(6, 88_000, 5_100, 0.0559) } } }, budgets: router9Cfg.budgets.map((x) => ({ ...x, spent: 0.0559 })), prices: { "ollama-local/qwen3:8b": { in: 0, out: 0 }, "ollama-local/qwen2.5-coder:7b": { in: 0, out: 0 } }, price_file: "", problem: null });
+      }
       case "r9PoolGet":
         return ok({ pool: { enabled: true, members: [{ model: "ollama-local/qwen3:8b", role: "lead", num_ctx: 16384 }, { model: "ollama-local/qwen3:1.7b", role: "fast", num_ctx: 16384 }], vram_gb: 12, headroom_pct: 15, protect: true },
           keeper: { members: [{ model: "ollama-local/qwen3:8b", state: "warm", loads: 1, evictions: 0, last_load_ms: 21_400, measured_bytes: 7_900_000_000, note: "" }, { model: "ollama-local/qwen3:1.7b", state: "warm", loads: 1, evictions: 0, last_load_ms: 4_100, measured_bytes: 2_600_000_000, note: "" }], warnings: [] },

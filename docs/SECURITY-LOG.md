@@ -1,3 +1,14 @@
+## 2026-12-26 — Decepticon steps run isolated and report honestly; audits and router keys with their controls
+- **Type:** patch (the first two points) and hardening (new features with their controls)
+- **CVE / CWE / advisory:** none assigned. CWE-250 and CWE-693 (scanners ran with the person's rights and without a sandbox), CWE-400 (no memory limit), CWE-778 and CWE-754 (steps reported as performed that checked nothing). New features: CWE-862, CWE-367, CWE-78, CWE-918, CWE-829, CWE-256, CWE-770
+- **Severity:** our own assessment: 4.4 medium, `CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:L/I:N/A:L`; no EPSS without a CVE; KEV no. The route is off by default (`NEXUS_DECEPTICON=1`).
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/decepticon.rs`, `crates/nexus-proxy/src/routes/decepticon.rs`; new: `crates/nexus-audit`, `crates/nexus-router9/src/spend.rs`
+- **What changed:** (1) Scanner steps go through `nexus-audit`: bubblewrap or a digest-pinned container, no network, read-only project, limits. (2) Steps for radare2, binwalk, tshark and ffuf, which started a program that did nothing, now say "not performed". Active probes reach only this computer. (3) `nexus-audit` asks for a typed approval in a terminal before a step runs the project's code; the approval fits one plan and one step, once. (4) 9router: app keys stored as SHA-256, limits that fail closed.
+- **Why it is secure now:** a hostile file that breaks a scanner stays in the sandbox (NIST SC-39, SC-7), a report no longer claims work that was not done (AU-3), and no agent can approve by itself (AC-3).
+- **Residual risk:** bubblewrap shares the kernel of this computer; use a pinned container or the virtual machine for code you do not trust. Findings are leads. App keys are only as safe as the program that holds them.
+- **Dependencies:** no crate that was not in the workspace already. OSV looked up on 2026-12-26 for all 929 locked crates: the six advisories already known in the workspace (chrono, paste, proc-macro-error, rsa, rustls-pemfile, ttf-parser); none is a dependency of `nexus-audit`.
+- **Verification:** [kernel laboratory](../HistoryTest/runs/2026-12-26_141423Z_audit-kernel_d6c051d/RUN.md), [all tests of the three crates](../HistoryTest/runs/2026-12-26_141423Z_proxy_d6c051d/RUN.md), [desktop](../HistoryTest/runs/2026-12-26_141424Z_claude-ui_d6c051d/RUN.md), [end-to-end](../HistoryTest/runs/2026-12-26_141424Z_e2e_d6c051d/RUN.md).
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

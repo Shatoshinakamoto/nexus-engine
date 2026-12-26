@@ -7,7 +7,7 @@ served inside `nexus-proxy` at `/r9` when `NEXUS_ROUTER9=1`.
 ## Synopsis
 
 ```
-nexus-router9 [--host IP] [--port N] [--config PATH] [--print-default-config]
+nexus-router9 [--host IP] [--port N] [--config PATH] [--print-default-config] [--new-key APP]
 ```
 
 Privileges: none. Run as a normal user; it needs no root and binds an unprivileged port.
@@ -20,6 +20,7 @@ Privileges: none. Run as a normal user; it needs no root and binds an unprivileg
 | `--port` | 1-65535 | `20129` | Port. 9router uses 20128, so both can run side by side. | — |
 | `--config` | path | `$NEXUS_ROUTER9_CONFIG`, else `~/.nexus/router9.json` | Config file ([reference](../configuration/router9-json.md)). Missing file = defaults; invalid file = exit 2. | The file names key *variables*, never keys. |
 | `--print-default-config` | — | off | Print the default config as JSON and exit. | — |
+| `--new-key` | app name | — | Print a new app key once, with the entry for `clients` in the config, and exit. | The key is a secret: only its SHA-256 belongs in the config (CWE-256). |
 | `-h`, `--help` | — | — | Help. | — |
 
 ## Environment variables

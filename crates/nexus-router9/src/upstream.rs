@@ -131,6 +131,7 @@ pub struct OllamaOpts<'a> {
 
 /// Sends the request. Returns once response headers arrive (Ollama sends them after load + prefill).
 /// `think_budget` is the client's thinking budget, passed on as [`think_wish`] says (`BML-11`).
+/// `count` asks an OpenAI-format provider to report the tokens at the end of the stream, for the spending record.
 pub async fn open(
     http: &nexus_tls::RoutedClient,
     p: &Provider,
@@ -138,6 +139,7 @@ pub async fn open(
     body: &Value,
     ol: Option<OllamaOpts<'_>>,
     think_budget: Option<u64>,
+    count: bool,
 ) -> Result<UpStream, Fail> {
     let base = p.base_url.trim_end_matches('/');
     let key = p
@@ -189,6 +191,12 @@ pub async fn open(
             b["stream"] = Value::Bool(true);
             if let Some(o) = b.as_object_mut() {
                 o.remove("stream_options");
+                if count {
+                    o.insert(
+                        "stream_options".into(),
+                        serde_json::json!({"include_usage": true}),
+                    );
+                }
             }
             let mut r = http.post(format!("{base}/chat/completions")).json(&b);
             for (name, value) in p2p_headers {

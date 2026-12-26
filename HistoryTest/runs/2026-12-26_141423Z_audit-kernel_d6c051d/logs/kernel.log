@@ -1,0 +1,64 @@
+warning: unused workspace dependency `nexus-audit`
+   --> Cargo.toml:108:1
+    |
+108 | nexus-audit = { path = "crates/nexus-audit" }
+    | ^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-audit`
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:98:1
+   |
+98 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:97:1
+   |
+97 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:90:1
+   |
+90 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+
+running 1 test
+nx-ci              done     0 findings
+nx-container       done     0 findings
+nx-elf             done     0 findings
+nx-kconfig         done     0 findings
+nx-ci              done     0 findings
+nx-container       done     0 findings
+nx-elf             done     0 findings
+nx-kconfig         done     0 findings
+nx-patch           done     0 findings
+gitleaks           skipped  0 findings (gitleaks is not installed, and no image was given for it)
+nx-patch           done     0 findings
+semgrep            skipped  0 findings (needs a folder of rules (--rules): runs have no network)
+osv-scanner        skipped  0 findings (needs a downloaded advisory database (--advisory-db): runs have no network)
+gitleaks           skipped  0 findings (gitleaks is not installed, and no image was given for it)
+semgrep            skipped  0 findings (needs a folder of rules (--rules): runs have no network)
+osv-scanner        skipped  0 findings (needs a downloaded advisory database (--advisory-db): runs have no network)
+nx-rules           done     0 findings
+nx-rules           done     0 findings
+kernel-apply       done     0 findings
+kernel-apply       done     0 findings
+kernel-checkpatch  done     0 findings
+kernel-checkpatch  done     0 findings
+kernel-warnings    done     0 findings
+kernel-warnings    done     0 findings
+test kernel_patch_with_a_planted_fault_is_caught_and_the_repaired_one_passes has been running for over 60 seconds
+kernel-build       done     0 findings
+kernel-build       done     0 findings
+kernel-boot        done     0 findings
+kernel-boot        done     1 findings
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 363.65s
+

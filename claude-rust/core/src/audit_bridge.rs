@@ -20,12 +20,16 @@ impl Bridge {
             Err(v) => return Ok(v),
         };
         let root = w.root.clone();
+        let own_audit = super::fast_bridge::find_program("nexus-audit", self.bundled_bin());
         let folder = root
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         blocking(move || {
-            let mut plan = crate::audit_kit::plan(&root, &folder, &crate::audit_kit::on_path);
+            let mut plan = crate::audit_kit::plan(&root, &folder, &|program| {
+                // AUDIT-SEC-09: the audit program ships with the app; every other tool is looked up on PATH.
+                crate::audit_kit::on_path(program) || (program == "nexus-audit" && own_audit.is_some())
+            });
             if let Some(o) = plan.as_object_mut() {
                 o.insert("ok".into(), Value::Bool(true));
             }

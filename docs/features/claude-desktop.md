@@ -334,7 +334,7 @@ make the app certified against any of them; that needs a formal assessment.
 ## 4. How to use it
 
 Requirements: Node.js 22.5 or newer, npm, and the NEXUS services built from this repository
-(`cargo build --release -p nexus-proxy -p nexus-runtime`). Linux needs a running keyring (GNOME Keyring or KWallet)
+(`cargo build --release -p nexus-proxy -p nexus-runtime -p nexus-audit`). Linux needs a running keyring (GNOME Keyring or KWallet)
 for keys and the vault. The MCP gateway bundle needs `npm ci --ignore-scripts` once in the repository root (its
 packages, from the root `package-lock.json`); the Tauri shell runs the gateway with Node.js 22.13 or newer.
 
@@ -370,7 +370,7 @@ node ../scripts/build-gateway-bundle.mjs target/release/gateway   # the MCP gate
 ### Making installers (plan PR 5)
 
 ```bash
-cargo build --release --locked -p nexus-proxy -p nexus-runtime        # the service programs to bundle
+cargo build --release --locked -p nexus-proxy -p nexus-runtime -p nexus-audit        # the service programs to bundle
 node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --services target/release
 sudo apt-get install /tmp/nexus-tauri/nexus-desktop_*_amd64.deb
 xvfb-run -a dbus-run-session -- node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources "/usr/lib/NEXUS Desktop" --bundled-gateway

@@ -447,6 +447,31 @@ pub fn describe_proxy(
             }
             let combos = b.get("combos").and_then(Value::as_array).map_or(0, Vec::len);
             let aliases = b.get("aliases").and_then(Value::as_object).map_or(0, |m| m.len());
+            // Spending settings: a save can lift a limit or let another program in, so the person sees them all.
+            let words = |v: &Value, k: &str| quote(v.get(k).and_then(Value::as_str).unwrap_or("?"), FULL);
+            let list = |k: &str| b.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
+            let limits: Vec<String> = list("budgets")
+                .iter()
+                .map(|l| format!("{} ${} per {}", words(l, "scope"), l.get("usd").and_then(Value::as_f64).unwrap_or(0.0), words(l, "period")))
+                .collect();
+            lines.extend(pack_list("Spending limits: ", &limits, "; "));
+            let apps: Vec<String> = list("clients")
+                .iter()
+                .map(|c| {
+                    let models: Vec<String> = c
+                        .get("models")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .map(|m| quote(m.as_str().unwrap_or("?"), FULL))
+                        .collect();
+                    format!("{} ({})", words(c, "name"), if models.is_empty() { "every model".into() } else { models.join(", ") })
+                })
+                .collect();
+            lines.extend(pack_list("Apps with a key: ", &apps, "; "));
+            if let Some(f) = b.get("price_file").and_then(Value::as_str).filter(|f| !f.is_empty()) {
+                lines.push(format!("Reads prices from {}", quote(f, FULL)));
+            }
             lines.push(format!("{combos} combo(s), {aliases} alias(es). Prompts sent to the router may go to any provider above that is not off."));
             req(act, body, "9router routing".into(), "Change where the 9router endpoint sends prompts?".into(), lines, "Save")
         }
@@ -1638,6 +1663,21 @@ mod tests {
         assert!(d.contains(&"Remote provider c: http://localhost.evil.example/v1".to_string()), "{d:?}");
         assert!(d.contains(&"Remote provider d: http://127.0.0.1.evil.example/v1".to_string()), "{d:?}");
         assert!(d.iter().any(|l| l.ends_with("/end")), "a long address is shown whole");
+    }
+
+    #[test]
+    fn router9_save_question_names_limits_apps_and_price_file() {
+        let body = json!({
+            "providers": [], "combos": [],
+            "budgets": [{"scope": "all", "usd": 5, "period": "month"}, {"scope": "client:editor", "usd": 0.5, "period": "day"}],
+            "clients": [{"name": "editor", "key_sha256": "00", "models": ["fast", "groq/*"]}, {"name": "bot", "key_sha256": "00"}],
+            "price_file": "/data/prices.json"
+        });
+        let call = resolve_endpoint(Table::Proxy, Some(&json!("r9ConfigSet")), Some(&body)).unwrap();
+        let d = describe_proxy("r9ConfigSet", &call, &default_config()).detail;
+        assert!(d.contains(&"Spending limits: all $5 per month; client:editor $0.5 per day".to_string()), "{d:?}");
+        assert!(d.contains(&"Apps with a key: editor (fast, groq/*); bot (every model)".to_string()), "{d:?}");
+        assert!(d.contains(&"Reads prices from /data/prices.json".to_string()), "{d:?}");
     }
 
     #[test]

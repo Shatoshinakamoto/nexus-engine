@@ -165,7 +165,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 61] = [
+pub const PROXY_ACTIONS: [&str; 62] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -210,6 +210,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
     "r9Test",
     "r9Discover",
     "r9ProviderModels",
+    "r9Spend",
     "r9PoolGet",
     "r9PoolPlan",
     "r9PoolApply",

@@ -79,6 +79,23 @@ key. The warm pool refuses network models (nothing loads on this computer); the 
 network models on the same single tasks (`network_models`). This tab only sends free requests; paid network use is in
 the separate 9Router app (Network Wallet). Own code: nothing is shared with the 9Router fork (owner rule 2026-12-19).
 
+### 1c. Prices, limits, app keys and new orders (ECO-REF-06..11, 2026-12-26)
+
+Ideas from [LiteLLM](https://github.com/BerriAI/litellm) (MIT part only), own code:
+
+- **Prices** per model, typed in or read from LiteLLM's public price file that you downloaded. The router never downloads it.
+- **Spending limits** per day or month for everything, one provider or one app. When a limit is reached, paid models are refused
+  and free models on this computer go on. A paid model with no known price is refused while a limit applies to it.
+- **A key per app**, with its own models and requests per minute. Make one in the desktop's 9router tab or with
+  `nexus-router9 --new-key APP`. Once one app has a key, every program needs one.
+- **New orders** for a combo: `lowest-cost`, `least-busy`, `lowest-latency`. Members with a window too small for the prompt go last.
+- **Rest after failures:** a member that failed `failure_limit` times in a row goes to the end of the order for a short time.
+- **Desktop:** 9router tab > Spending shows calls, tokens and cost per app and model. `GET /api/spend` gives the same as JSON.
+
+Limits count what this router sees. Your provider's invoice is what you pay.
+
+Evidence: [all tests of the three crates](../../HistoryTest/runs/2026-12-26_141423Z_proxy_d6c051d/RUN.md).
+
 ## 2. How it works
 
 ```mermaid
@@ -165,6 +182,7 @@ output is untrusted text; status text is shown in the UI.
 |---|---|---|
 | Off by default | `/r9` returns 404 `router9_off` unless `NEXUS_ROUTER9=1`; a bad config keeps it off (fail closed). | NIST CM-7, SSDF PW.9 |
 | Loopback bind | The binary binds `127.0.0.1`; any other address needs `NEXUS_ROUTER9_KEY` of at least 16 characters. | NIST SC-7, AC-3 |
+| App keys and limits | A key has 256 random bits, is shown once, and only its SHA-256 is stored and compared in constant time. Limits fail closed: with an unreadable spending record or an unknown price, paid models are refused. The record holds names, counts and money, never prompts or keys. | CWE-256, CWE-208, CWE-636, CWE-770, CWE-532 |
 | Client key | Optional `NEXUS_ROUTER9_KEY` (Bearer, `x-api-key` or, for Gemini clients, `x-goog-api-key`), constant-time compare. A key in the URL (`?key=`) is never accepted, so it cannot end up in logs. | ASVS V2, CWE-208, CWE-598 |
 | Gemini surface (`NTI-99`) | The model name in the path is allow-listed (letters, digits, `-._:/@+`, 256 characters) and only three methods exist; the body must be a JSON object; contents (4,096), parts per content (4,096), function declarations (256), text per part (4 MiB) and schema depth (32) are capped; tool names must match `^[A-Za-z0-9_-]{1,64}$`; inline images, file links, executable code and hosted tools are dropped, never forwarded or run; `safetySettings` from the client are ignored, so a client cannot loosen a NEXUS guard (the locked child-safety rule stays); every SSE frame is one JSON object on one `data:` line (model text cannot add frames); a failure after streaming started is sent as a Gemini error object, so the client fails closed. | CWE-20, CWE-400, CWE-93, CWE-209, OWASP API4 |
 | Management calls | Cross-origin requests refused unless the Origin is localhost/Tauri; `NEXUS_MANAGEMENT_TOKEN` required when set. Desktop saves go through the native approval dialog, which lists every provider (up to 128) with its whole address, whether it is on this computer, the name of the key it gets and whether it is off. "Local" is decided from the host of the address, so `http://localhost.example.com` is Remote. | CWE-352, CWE-862, NIST AC-6 |
@@ -300,6 +318,9 @@ curl -s http://127.0.0.1:20129/api/bench
 - P2P network models (NSR-40..42): the router does not pay; a gateway that answers 402 for a model fails that
   attempt. Served-by facts (job id, served model) are not shown in this tab yet. Checked only against a loopback fake
   gateway in tests, not a live network.
+
+- Spending: a limit stops new calls. Calls that already run finish, so the total can end slightly above it. Providers that send no
+  token counts are estimated from the text length.
 
 ## 7. Troubleshooting
 

@@ -123,6 +123,7 @@ export const PROXY_ACTIONS = [
   // Warm pool, benchmark and auto-fill (2026-12-06).
   "r9Discover",
   "r9ProviderModels",
+  "r9Spend",
   "r9PoolGet",
   "r9PoolPlan",
   "r9PoolApply",

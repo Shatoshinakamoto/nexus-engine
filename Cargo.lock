@@ -5171,6 +5171,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-audit"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "nexus-redact",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "nexus-bench"
 version = "0.1.0"
 dependencies = [
@@ -5448,6 +5460,7 @@ dependencies = [
  "hex",
  "libc",
  "nexus-airlock",
+ "nexus-audit",
  "nexus-catdb",
  "nexus-codescan",
  "nexus-embodb",
@@ -5496,6 +5509,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
 ]
 

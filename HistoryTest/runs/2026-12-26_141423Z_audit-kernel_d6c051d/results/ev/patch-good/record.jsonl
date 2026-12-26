@@ -1,0 +1,16 @@
+{"at":1798289696,"detail":"plan 15e3970de2fda73f8ba5bf637f7fdbbb63be2c5e4f11b5716ec3446c9890c62b; Own; test project written for this test","event":"start","previous":"0000000000000000000000000000000000000000000000000000000000000000","step":""}
+{"at":1798289696,"detail":"0 findings;","event":"done","previous":"27c592c8e360ec41164951f4d409167cda1e7896242fb06f8faba344c8ab83f5","step":"nx-ci"}
+{"at":1798289696,"detail":"0 findings;","event":"done","previous":"618ca2548e2690d23c8159e21add5b8d5a3db57e0fdcd723b63380866679082d","step":"nx-container"}
+{"at":1798289696,"detail":"0 findings;","event":"done","previous":"473df5969c1fcc99f942c7f4cb99a582b604f8df56c450cd3fd51b368c21b3de","step":"nx-elf"}
+{"at":1798289696,"detail":"0 findings;","event":"done","previous":"72b6b02de84c701fec98edcdc2cbd1f6410079a514f960042f3eb78f463b0fcf","step":"nx-kconfig"}
+{"at":1798289696,"detail":"0 findings;","event":"done","previous":"938a01131fb16be1cffabb89d4bb92d6a426740b860dce56dd0d6b43dbe3ede9","step":"nx-patch"}
+{"at":1798289696,"detail":"0 findings; gitleaks is not installed, and no image was given for it","event":"skipped","previous":"3567400034544518705b05ba436bc09024ec62a85e8ea16269534bbff6833d52","step":"gitleaks"}
+{"at":1798289696,"detail":"0 findings; needs a folder of rules (--rules): runs have no network","event":"skipped","previous":"e062688b24f86fd6a950b3c93e719e67a77c0ec8e3c795a76610c9a064264bf7","step":"semgrep"}
+{"at":1798289696,"detail":"0 findings; needs a downloaded advisory database (--advisory-db): runs have no network","event":"skipped","previous":"0d8dfb6b73788bfb4bbf4c1c854b1fbc3690ee6a769a346333fdc6fa098ffe17","step":"osv-scanner"}
+{"at":1798289696,"detail":"0 findings;","event":"done","previous":"3901fa23ea61b1f853625f80246b27e2b1cdbf5b21629297aa13734bec700537","step":"nx-rules"}
+{"at":1798289700,"detail":"0 findings;","event":"done","previous":"3b7c0614827456e866b45ea4feb57b4c2910a2c187841012d146e4f279f81a07","step":"kernel-apply"}
+{"at":1798289700,"detail":"0 findings;","event":"done","previous":"538e4a83b28c03153289001371836b79fc71c4790f6b18eff0a7e7b8444b4ad6","step":"kernel-checkpatch"}
+{"at":1798289719,"detail":"0 findings;","event":"done","previous":"0585901b40101fd266d574756f3155d9ae1085f18d41a9c1466316ade5a9fd83","step":"kernel-warnings"}
+{"at":1798290035,"detail":"0 findings;","event":"done","previous":"c21342bad97f85cafbb600239f2bf025a92a47ec336451de55eb7f80c8c46aec","step":"kernel-build"}
+{"at":1798290045,"detail":"0 findings;","event":"done","previous":"3a36d833f01d2bdfa9c909d9b0f1cbe711fc77505ad8dd1feffe9831f2d68f80","step":"kernel-boot"}
+{"at":1798290045,"detail":"0 findings","event":"end","previous":"5277bd41ba0b0e85f745f6ed6659ae917fd8bc061e7c3968911daaafea4f7d5c","step":""}

@@ -1,3 +1,23 @@
+## 2026-12-26 - Audits for any project, and spending limits for the router
+
+### Added
+- `nexus-audit`: audits a project you own, whatever it is. It recognises 51 kinds of project, from web apps and contracts to
+  firmware, chip designs and Linux kernel patches, runs the fitting checks isolated and without a network, and lists the questions
+  a reviewer has to answer ([features/any-project-audit.md](features/any-project-audit.md), [commands/nexus-audit.md](commands/nexus-audit.md)).
+- Kernel laboratory: applies your patches, builds the kernel with memory and lock checking, boots it in a virtual machine with your
+  test program, and does the same without the patches to show what they caused.
+- Desktop, Develop > Quality > Security: "Full project audit (NEXUS)". The program ships with the app.
+- 9router: prices per model, spending limits per day or month, a key per app, and three new orders: lowest cost, least busy,
+  quickest to answer. Desktop tab "Spending" ([features/router9.md](features/router9.md), section 1c).
+
+### Changed
+- 9router asks paid OpenAI-style providers for token counts, and puts a model to the end of the order after three failures in a row.
+- The question before a 9router save also names spending limits, apps with a key and the price file.
+
+### Fixed
+- Decepticon routes: scanners ran without isolation, and some steps were reported as done although they had checked nothing. Both
+  are repaired ([SECURITY-LOG.md](SECURITY-LOG.md)).
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

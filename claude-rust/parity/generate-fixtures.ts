@@ -510,6 +510,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "r9Test",
   "r9Discover",
   "r9ProviderModels",
+  "r9Spend",
   "r9PoolGet",
   "r9PoolPlan",
   "r9PoolApply",

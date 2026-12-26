@@ -846,6 +846,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 
 ## Universal Expansions, Decepticon, NFL & Hardware Research (2026-12-17)
 
+- [Audits for any project, and router ideas from LiteLLM (`AUDIT-SEC-05`..`22`, `ECO-REF-06`..`15`)](ANY-PROJECT-AUDIT-PLAN.md)
 - [Decepticon Security Pentesting Integration Plan (`DCP-1`..`DCP-6`)](DECEPTICON-INTEGRATION-PLAN.md)
 - [Universal Ecosystem & GUI Expansion Plan (`UEG-1`..`UEG-12`, `GUI-EXP-1`..`GUI-EXP-10`)](UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md)
 - [Universal 10K Expansion Matrix (`UEG-10K-00001`..`10200`)](UNIVERSAL-10K-EXPANSION-MATRIX.md)

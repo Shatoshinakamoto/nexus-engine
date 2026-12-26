@@ -62,6 +62,7 @@ pub(crate) async fn call_collect(
     id: &str,
     body: Value,
     cand: &str,
+    client: Option<&str>,
     status: Option<(&mpsc::Sender<Out>, String)>,
 ) -> Result<Collected, String> {
     let n = strategy::needs(&body, ollama::estimate_tokens(&body), false);
@@ -89,6 +90,7 @@ pub(crate) async fn call_collect(
         wants_thinking: false,
         session: None,
         think_budget: None,
+        client: client.map(str::to_string),
     };
     let r = attempt(state, cfg, &job, cand, &n, None, &tx, true).await;
     drop(tx);
@@ -229,6 +231,7 @@ pub(crate) async fn router_pick(
             &format!("{}_router", job.id),
             body,
             &router,
+            job.client.as_deref(),
             None,
         ),
     )
@@ -358,6 +361,7 @@ pub(crate) async fn swarm(
             &job.id,
             b,
             &lead,
+            job.client.as_deref(),
             Some((&tx, format!("lead {}: ", split_model(&lead).1))),
         )
         .await
@@ -429,6 +433,7 @@ pub(crate) async fn swarm(
             let cfg = cfg.clone();
             let tx = tx.clone();
             let jid = job.id.clone();
+            let client = job.client.clone();
             let max_t = w.worker_max_tokens;
             futs.push(async move {
                 if !allowed {
@@ -443,7 +448,7 @@ pub(crate) async fn swarm(
                     {"role":"user","content": clip(&task, MAX_TASK_CHARS)}
                 ]});
                 let t0 = Instant::now();
-                let r = call_collect(&state, &cfg, &jid, hb, &worker, Some((&tx, format!("helper {}: ", split_model(&worker).1)))).await;
+                let r = call_collect(&state, &cfg, &jid, hb, &worker, client.as_deref(), Some((&tx, format!("helper {}: ", split_model(&worker).1)))).await;
                 state.st(|st| st.attempt(&jid, &worker, if r.is_ok() { "ok (helper)" } else { "helper failed" }, t0.elapsed().as_millis()));
                 (id, worker, r.map(|c| strip_think(&c.text)))
             });
