@@ -8,6 +8,8 @@
 //          1. On-demand specialist workload lifecycle (`SpecialistWorkload`:
 //             `CoreCli`, `KaliHeadless`, `ReaBinary`, `NetworkAudit`) — heavy
 //             workloads start only when a planned step needs them and stop cleanly.
+//             Steps run through `nexus-audit`: isolated, limited, never directly on
+//             the host (docs/features/any-project-audit.md).
 //          2. Language-specific & universal network tool selection via
 //             `nexus_codescan::pentest_catalog::select_tools_for_project`.
 //          3. Structured `OperationPlan -> Recon/PassiveAudit -> ActiveGate -> Report`
@@ -17,7 +19,7 @@
 //             offensive payloads).
 // =============================================================================
 //
-// Security references in this file: CWE-78, CWE-400 (cited in the comments below).
+// Security references in this file: CWE-250, CWE-400, NIST SP 800-53 SC-39 (cited in the comments below).
 
 use super::engagement::{
     DryRunExecutor, Engagement, EngagementSpec, Executor, HumanApproval, Intent, OffensiveClass,
@@ -30,7 +32,6 @@ use nexus_codescan::pentest_catalog::{
 };
 use serde::Serialize;
 use std::path::PathBuf;
-use std::process::Command;
 
 /// Specialist workload kind (Decepticon pattern: start heavy tools on demand, never always-on).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -83,170 +84,98 @@ pub struct OperationPlan {
     pub steps: Vec<PlannedStep>,
 }
 
-/// Real local executor for bundled Kali / security-audit CLI tools, strictly confined to a workspace root
-/// and loopback/authorized target (no shell `sh -c`, CWE-78; bounded output, CWE-400).
+/// Runs the steps of a session on this computer through `nexus-audit`: every program is isolated, has limits, and its
+/// report is parsed and redacted. No step runs directly on the host (CWE-250, CWE-400, NIST SP 800-53 SC-39).
 #[derive(Debug, Clone)]
 pub struct LocalAuditExecutor {
     pub workspace_root: PathBuf,
     pub target_host: String,
+    /// The person's statement of authorization; it is written into the record of every step.
+    pub authorization: String,
     pub allow_exec: bool,
 }
 
 impl LocalAuditExecutor {
-    pub fn command_for(tool_id: &str, target_host: &str) -> Option<(&'static str, Vec<String>)> {
-        let safe_host = if target_host.trim().is_empty() {
-            "127.0.0.1"
-        } else {
-            target_host.trim()
-        };
-        match tool_id {
-            "cargo-audit" => Some(("cargo", vec!["audit".into()])),
-            "gitleaks" => Some((
-                "gitleaks",
-                vec![
-                    "detect".into(),
-                    "--no-git".into(),
-                    "--source".into(),
-                    ".".into(),
-                ],
-            )),
-            "semgrep" => Some((
-                "semgrep",
-                vec!["scan".into(), "--config".into(), "auto".into(), ".".into()],
-            )),
-            "bandit" => Some(("bandit", vec!["-r".into(), ".".into()])),
-            "trivy" => Some(("trivy", vec!["fs".into(), ".".into()])),
-            "checksec" => Some(("checksec", vec!["--dir".into(), ".".into()])),
-            "radare2" => Some(("r2", vec!["-v".into()])),
-            "binwalk" => Some(("binwalk", vec!["--help".into()])),
-            "tshark" => Some(("tshark", vec!["-v".into()])),
-            "nmap" => Some((
-                "nmap",
-                vec![
-                    "-sT".into(),
-                    "-Pn".into(),
-                    "--top-ports".into(),
-                    "100".into(),
-                    safe_host.into(),
-                ],
-            )),
-            "nuclei" => Some(("nuclei", vec!["-u".into(), format!("http://{safe_host}")])),
-            "nikto" => Some(("nikto", vec!["-h".into(), safe_host.into()])),
-            "ffuf" => Some(("ffuf", vec!["-V".into()])),
-            "testssl" => Some(("testssl.sh", vec!["--fast".into(), safe_host.into()])),
-            "sqlmap" => Some((
-                "sqlmap",
-                vec![
-                    "-u".into(),
-                    format!("http://{safe_host}"),
-                    "--batch".into(),
-                    "--level=1".into(),
-                ],
-            )),
-            _ => None,
-        }
+    /// The passive audit step of `nexus-audit` that does this tool's work. `None`: the tool needs a capture, a chosen
+    /// file or a person at the keyboard, so there is nothing to run here, and it must not count as performed.
+    pub fn audit_step(tool_id: &str) -> Option<&'static str> {
+        Some(match tool_id {
+            "cargo-audit" => "cargo-audit",
+            "gitleaks" => "gitleaks",
+            "semgrep" => "semgrep",
+            "bandit" => "bandit",
+            "trivy" => "trivy-config",
+            // Built in: reads the hardening flags of every ELF file.
+            "checksec" => "nx-elf",
+            _ => return None,
+        })
     }
 
-    /// NTI-140: builds a hardened rootless container argv (`kali-linux-headless` image) confined to
-    /// `workspace_root` with `--network=none` for passive tools and `--network=host` only for loopback probes.
-    pub fn build_kali_sandbox_command(
-        tool_id: &str,
-        workspace_root: &std::path::Path,
-        target_host: &str,
-        risk: RiskClass,
-    ) -> Option<Vec<String>> {
-        let (bin, args) = Self::command_for(tool_id, target_host)?;
-        let ws = workspace_root.to_str()?;
-        let net = match risk {
-            RiskClass::PassiveAudit => "--network=none",
-            RiskClass::ActiveProbe | RiskClass::ExploitValidation => {
-                let h = target_host.trim().to_ascii_lowercase();
-                if matches!(h.as_str(), "localhost" | "127.0.0.1" | "::1" | "") {
-                    "--network=host"
-                } else {
-                    return None;
-                }
-            }
+    /// The fixed command of an active probe. It always names this computer.
+    pub fn probe(tool_id: &str) -> Option<(&'static str, Vec<String>)> {
+        let (program, args): (_, &[&str]) = match tool_id {
+            "nmap" => ("nmap", &["-sT", "-Pn", "--top-ports", "100", "127.0.0.1"]),
+            "nuclei" => ("nuclei", &["-disable-update-check", "-no-interactsh", "-u", "http://127.0.0.1"]),
+            "nikto" => ("nikto", &["-nocheck", "-h", "127.0.0.1"]),
+            "testssl" => ("testssl.sh", &["--fast", "127.0.0.1"]),
+            "sqlmap" => ("sqlmap", &["-u", "http://127.0.0.1", "--batch", "--level=1"]),
+            _ => return None,
         };
-        let mut cmd = vec![
-            "run".into(),
-            "--rm".into(),
-            "--read-only".into(),
-            "--cap-drop=ALL".into(),
-            "--security-opt=no-new-privileges".into(),
-            net.into(),
-            "-v".into(),
-            format!("{ws}:/workspace:ro"),
-            "-w".into(),
-            "/workspace".into(),
-            "kalilinux/kali-rolling".into(),
-            bin.into(),
-        ];
-        cmd.extend(args);
-        Some(cmd)
+        Some((program, args.iter().map(|a| a.to_string()).collect()))
+    }
+
+    /// Whether the session's target is this computer. SECURITY: anything else is refused, whatever was approved.
+    fn target_is_local(&self) -> bool {
+        matches!(
+            self.target_host.trim().to_ascii_lowercase().as_str(),
+            "localhost" | "127.0.0.1" | "::1"
+        )
+    }
+
+    fn run_step(&self, tool_id: &str) -> std::result::Result<String, String> {
+        if let Some(step) = Self::audit_step(tool_id) {
+            if !self.allow_exec {
+                return Err(format!("dry-run: audit step {step}"));
+            }
+            let r = nexus_audit::run::single(step, &self.workspace_root, &self.authorization)?;
+            let first: Vec<String> = r
+                .findings
+                .iter()
+                .take(5)
+                .map(|f| format!("{} {}:{} {}", f.level, f.path, f.line, f.message))
+                .collect();
+            return Ok(format!("{} findings; {}", r.findings.len(), first.join("; ")));
+        }
+        let Some((program, args)) = Self::probe(tool_id) else {
+            return Err(format!("{tool_id} needs a chosen file or capture and a person; nothing was run"));
+        };
+        if !self.target_is_local() {
+            return Err("active probes reach only this computer".into());
+        }
+        if !self.allow_exec {
+            return Err(format!("dry-run: {program} {}", args.join(" ")));
+        }
+        let (exit, text) = nexus_audit::run::probe_local(program, &args)?;
+        Ok(format!("exit={exit}; {}", text.trim()))
     }
 }
 
 impl Executor for LocalAuditExecutor {
     fn execute(&mut self, action: &Action) -> super::engagement::ExecOutcome {
-        let tool_id = match action {
-            Action::Tool { tool, .. } => tool.strip_prefix("kali:").unwrap_or(tool.as_str()),
-            _ => {
-                return super::engagement::ExecOutcome {
-                    performed: false,
-                    note: "unsupported non-tool action".into(),
-                };
-            }
+        let refused = |note: String| super::engagement::ExecOutcome { performed: false, note };
+        let Action::Tool { tool, .. } = action else {
+            return refused("unsupported non-tool action".into());
         };
+        let tool_id = tool.strip_prefix("kali:").unwrap_or(tool);
         if KALI_PENTEST_CATALOG.iter().all(|t| t.id != tool_id) {
-            return super::engagement::ExecOutcome {
-                performed: false,
-                note: format!("unknown tool refused: {tool_id}"),
-            };
+            return refused(format!("unknown tool refused: {tool_id}"));
         }
-        let Some((bin, args)) = Self::command_for(tool_id, &self.target_host) else {
-            return super::engagement::ExecOutcome {
-                performed: false,
-                note: format!("no command mapping for {tool_id}"),
-            };
-        };
-        if !self.allow_exec {
-            return super::engagement::ExecOutcome {
-                performed: false,
-                note: format!("dry-run: {bin} {}", args.join(" ")),
-            };
-        }
-        match Command::new(bin)
-            .args(&args)
-            .current_dir(&self.workspace_root)
-            .output()
-        {
-            Ok(out) => {
-                let mut combined = String::from_utf8_lossy(&out.stdout).to_string();
-                if !out.stderr.is_empty() {
-                    if !combined.is_empty() {
-                        combined.push('\n');
-                    }
-                    combined.push_str(&String::from_utf8_lossy(&out.stderr));
-                }
-                let snippet: String = combined.chars().take(1200).collect();
-                super::engagement::ExecOutcome {
-                    performed: true,
-                    note: format!(
-                        "exit={}; {}",
-                        out.status.code().unwrap_or(-1),
-                        snippet.trim()
-                    ),
-                }
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => super::engagement::ExecOutcome {
-                performed: false,
-                note: format!("tool-not-installed: {bin}"),
+        match self.run_step(tool_id) {
+            Ok(text) => super::engagement::ExecOutcome {
+                performed: true,
+                note: text.chars().take(1200).collect(),
             },
-            Err(e) => super::engagement::ExecOutcome {
-                performed: false,
-                note: format!("exec-error ({bin}): {e}"),
-            },
+            Err(why) => refused(why.chars().take(400).collect()),
         }
     }
 }
@@ -605,26 +534,47 @@ mod tests {
         );
     }
 
+    fn run(e: &mut LocalAuditExecutor, tool: &str) -> super::super::engagement::ExecOutcome {
+        e.execute(&Action::Tool {
+            tool: format!("kali:{tool}"),
+            level: Level::Readonly,
+            est_tokens: 1,
+        })
+    }
+
     #[test]
-    fn nti140_kali_sandbox_command_is_network_none_for_passive() {
-        let ws = std::path::Path::new("/tmp/nexus-proj");
-        let cmd = LocalAuditExecutor::build_kali_sandbox_command(
-            "gitleaks",
-            ws,
-            "localhost",
-            RiskClass::PassiveAudit,
-        )
-        .unwrap();
-        assert!(cmd.contains(&"--network=none".to_string()));
-        assert!(cmd.contains(&"kalilinux/kali-rolling".to_string()));
-        assert!(cmd.contains(&"gitleaks".to_string()));
-        // Active probe on non-loopback host refused by sandbox builder.
-        assert!(LocalAuditExecutor::build_kali_sandbox_command(
-            "nmap",
-            ws,
-            "example.com",
-            RiskClass::ActiveProbe,
-        )
-        .is_none());
+    fn steps_that_would_do_nothing_are_not_reported_as_performed() {
+        // The mcp_nx sources: a small folder without any ELF file.
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/mcp_nx");
+        let mut e = LocalAuditExecutor {
+            workspace_root: dir,
+            target_host: "localhost".into(),
+            authorization: "the owner of this test folder".into(),
+            allow_exec: true,
+        };
+        for tool in ["radare2", "binwalk", "tshark", "ffuf"] {
+            let r = run(&mut e, tool);
+            assert!(!r.performed, "{tool}: {}", r.note);
+        }
+        // The built-in reader of ELF files needs no installed program.
+        let r = run(&mut e, "checksec");
+        assert!(r.performed, "{}", r.note);
+        assert!(r.note.starts_with("0 findings"), "{}", r.note);
+    }
+
+    #[test]
+    fn active_probes_reach_only_this_computer() {
+        for t in ["nmap", "nuclei", "nikto", "testssl", "sqlmap"] {
+            let (_, args) = LocalAuditExecutor::probe(t).unwrap();
+            assert!(args.iter().any(|a| a.contains("127.0.0.1")), "{t}");
+        }
+        let mut e = LocalAuditExecutor {
+            workspace_root: ".".into(),
+            target_host: "example.com".into(),
+            authorization: "the owner of this test folder".into(),
+            allow_exec: true,
+        };
+        let r = run(&mut e, "nmap");
+        assert!(!r.performed && r.note.contains("only this computer"), "{}", r.note);
     }
 }
