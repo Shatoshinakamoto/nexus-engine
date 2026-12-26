@@ -146,8 +146,8 @@ then the lower CID.
 | `answers` | Any two models | The teacher answers each prompt; answers that fail the row's check are dropped; the student trains on the rest |
 
 Chunk-aligned on-policy distillation across tokenizers ([paper](https://arxiv.org/pdf/2606.09456)) scored higher than
-training on teacher answers in its authors' tests (40.7 against 35.1 on average for Qwen3-8B to Llama3.1-8B). It is a later
-row, DST-12.
+training on teacher answers in its authors' tests (40.7 against 35.1 on average for Qwen3-8B to Llama3.1-8B). It is not
+built; the [study DST-12](../research/dst12-cross-tokenizer-distillation.md) says when to look again.
 
 **Gate.** The adapter is kept only when the student's held-out loss falls by at least 1 % (the passive trainer's rule), the
 adapter passes the node's own verifier (at most 5 % change per weight matrix) and the measured answers do not get clearly
@@ -247,7 +247,7 @@ needs the plain text in memory.
 | `trusted` | **yes** | you chose the machine; data is encrypted to that machine's key and deleted after the job |
 | `open` | **yes, and so may others** | only data marked public is accepted |
 | split over peers (SWM-19) | **treat as yes** | labels and the output head stay home, but published attacks rebuild the text from the values that are sent |
-| confidential hardware | no, if the attestation holds | study row LTS-9, not built |
+| confidential hardware | **treat as yes** when the provider can open the case | not built, because such a provider can forge the attestation ([LTS-9](../research/lts9-confidential-hardware.md)) |
 
 - For split training, [a 2026 study](https://arxiv.org/html/2605.23158) reports above 98 % precision and recall rebuilding
   text from the hidden states of split inference without a defence, and about 70 % with seven layers kept on the client. NEXUS
@@ -371,7 +371,7 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-9 | engine | Exchange of records between machines without a gateway | 4, NBS-34 | done 2026-12-26: swarm request types 52 and 53, switch `share_distil` (off), only records of believed signers are taken, status in the desktop card ([page](../features/training-record-swarm.md)). It moves records. A LoRA job for a stranger still goes over a gateway's training board. Not tried between two networks yet |
 | DST-10 | P2P | Go verifier with shared vectors; gateway as optional relay; demand per task class from `climb_best.go` | 4 | done 2026-12-26: the Go verifier `VerifyDistilRecord` reads the records of this crate (shared vectors, 2026-12-22); the training board of the gateway, off by default, passes signed ledger records on, and `GET /v1/training/demand` says which task classes lack a good model (nexus-p2p-network, `docs/features/training-board.md`); `distil-auto` orders its lessons by it ([how](../commands/distil-auto.md#what-a-gateway-is-asked-for-most)) |
 | DST-11 | Private, IDE | Head witness; lineage view | 9 | open |
-| DST-12 | engine | Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain | 5 | open |
+| DST-12 | engine | Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain | 5 | done 2026-12-26, decision: not built ([study](../research/dst12-cross-tokenizer-distillation.md)). To look at again when `--text student` shows a proven gain with one vocabulary |
 | DST-13 | all | Add `output-naming` to Llama 3.3 and 4 in every mirror of the licence table | 2 | done 2026-12-26: engine table (both licence texts read again) and the mirrors in nexus-p2p-network and nexus-p2p-private |
 | DST-14 | engine, P2P | Answer check that compares the same held-out answers row by row and drops only on a clear loss, as the choice of the teacher does (4.1) | 5 | done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the same whole-number rule in the Go reader. The long lesson that shows whether answers improve is a PC check (section 13) |
 | DST-15 | engine | Lessons that build on each other. Today every lesson starts from the plain student and a kept adapter stays switched off, so the 5 % size cap of one adapter is also the most a student can ever learn. A second lesson would start from the student with its kept adapters; the cap, the answer check and the lineage then have to count the whole chain, not the last step. Build only when a long lesson (DST-PC-1) shows a gain worth chaining | 5, 8, 14 | open |
@@ -385,7 +385,7 @@ Formal compliance with any of the named standards needs an assessment.
 | LTS-6 | both | Provider advert, optional relay, credits on acceptance | 3 | done 2026-12-26: the engine writes the signed offer `nexus-lora-offer-v1` ([format](../files/distil-record-formats.md)); the board on the gateway (off by default), credits on acceptance and `p2pai train` are in nexus-p2p-network (`docs/features/training-board.md`) |
 | LTS-7 | engine | Second-provider replay for a drawn share of jobs | 3, NT-16 | done 2026-12-26: `nexus-distil repeat` draws and signs the second job, `nexus-runtime lora-compare` measures the distance and signs `nexus-lora-replay-v1`; a disputed result counts for nobody and cannot be shared ([how](../features/lora-training-service.md#repeating-a-job)). Two really different machines were compared on 2026-12-26 (LTS-PC-2, passed: 0.30 % apart, limit 2 %) |
 | LTS-8 | engine | Desktop: "Train on my machine / on machines I trust / on the network", with the data table of 6.2 in plain words | 3 | done 2026-12-26: the choice *Where to train* in Model Workshop › Train LoRA, jobs with offers, release and check through `/v1/nexus/training/orders` ([how](../features/lora-training-service.md#from-nexus-desktop)); `p2pai train carry` moves the files over a gateway |
-| LTS-9 | engine | Study: confidential hardware with remote attestation for private data | 3 | open |
+| LTS-9 | engine | Study: confidential hardware with remote attestation for private data | 3 | done 2026-12-26, decision: not built ([study](../research/lts9-confidential-hardware.md)). Whoever can open the case can forge the statement with a device for a few hundred dollars; private data stays at home |
 
 ## 13. Tests
 
