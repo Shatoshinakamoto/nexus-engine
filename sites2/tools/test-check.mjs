@@ -250,6 +250,11 @@ const CASES = [
     apply: () => editPage('index.html', (h) => swap(h, /<span class="announce-tag">Alpha \d+<\/span><span>Two/, '<span class="announce-tag">Alpha 99</span><span>Two')) },
   { name: 'a download button that skips what to know first', expect: 'links the release without the note',
     apply: () => editPage('models/index.html', (h) => swap(h, 'href="../index.html#get">Get the alpha', `href="${releaseUrl()}" rel="noopener noreferrer">Get the alpha`)) },
+  { name: 'the note about the release moved below the download button', expect: 'links the release before the note',
+    apply: () => editPage('index.html', (h) => {
+      const [note] = /<p class="notice" id="alpha-\d+"[\s\S]*?<\/p>/.exec(h);
+      return swap(swap(h, note, ''), /(<a [^>]*\/releases\/tag\/[\s\S]*?<\/div>)/, `$1${note.replaceAll('$', '$$$$')}`);
+    }) },
   { name: 'the note about the release taken away', expect: '" points at an id that does not exist',
     apply: () => editPage('index.html', (h) => swap(h, /<p class="notice" id="alpha-\d+"[\s\S]*?<\/p>/, '')) },
   { name: 'a sister site missing from one page', expect: 'as the list all NEXUS sites share does',

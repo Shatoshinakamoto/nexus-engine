@@ -75,6 +75,10 @@ flowchart LR
 - **Fluid from 320 px to ultrawide.** The root font size grows gently with the screen and the layout is set in
   `rem`, so a 3440 px monitor gets a larger page, not a small one in the middle. Tables turn into cards on phones
   and upright tablets.
+- **A jump lands on the section, not on the empty space above it.** The header bar stays at the top of the screen, so
+  `html` has a scroll padding for it, and every section takes its own top padding off again with a negative
+  `scroll-margin-top`. After a click on "Get the alpha" the whole note about the release and the download button are
+  on one screen, from a 360 by 800 px phone up. `test-browser.cjs` jumps to every section of every page.
 - **The sister sites come from the shared list.** The footer names NEXUS Database, NEXUS P2P Network and NEXUS P2P
   IDE with the names and addresses in `site/tools/ecosystem.json`, the one list from which all four NEXUS sites write
   their links to each other ([`files/site-ecosystem.md`](../files/site-ecosystem.md)). `build.mjs` reads it through
@@ -120,7 +124,7 @@ framing these pages, and a build tool fed a hostile path.
 | A sister site that moved or was renamed, still linked under its old name | The names and addresses are read from the list all NEXUS sites share, through its validating loader (https only, fixed hosts, public repositories only). `check.mjs` fails if a page lacks one of the sites or names it differently, or if the list cannot be read | `site/tools/ecosystem.json`, `build.mjs`, `check.mjs` | CWE-345, CWE-20, NIST CM-3 |
 | A claim that does not match the evidence | A test-run chip can only name a run that exists; its verdict is read from the run. A media file must match its recorded SHA-256, and a run artifact must match the run's own manifest | `build.mjs`, `media.py`, `check.mjs` | CWE-345, NIST SI-7, AU-10 |
 | A number on a page that the repository does not back | The two quoted counts are fixed lower bounds; `check.mjs` counts the real run folders and feature pages and fails if a bound is above the count or is not a whole number above zero, so the site can understate but not overstate. It also reads the published pages: every `<number>+` label must be one of the two bounds, beside the thing it counts | `src/facts.mjs`, `build.mjs`, `check.mjs` | CWE-345 |
-| A visitor downloads a release with a known fault and is not told | Every "Get the alpha" button on every page leads to one section of the home page (`#get`). It names the known privacy fault of the published alpha 4 and the Linux version its runtime needs, with a link to the workaround, right beside the only link to the release. The questions on the desktop page say the same. `check.mjs` fails if a page links the release without that note, or names another release than the one it links to | `src/layout.mjs`, `src/pages/home.mjs`, `src/pages/desktop.mjs`, `check.mjs` | CWE-345, CWE-200, NIST SI-2, SI-5 |
+| A visitor downloads a release with a known fault and is not told | Every "Get the alpha" button on every page leads to one section of the home page (`#get`). It names the known privacy fault of the published alpha 4 and the Linux version its runtime needs, with a link to the workaround, right above the only link to the release: on a screen too small for both, a visitor passes the note on the way to the button. The questions on the desktop page say the same. `check.mjs` fails if a page links the release without that note or before it, or names another release than the one it links to; `test-browser.cjs` checks what a visitor sees at seven screen sizes | `src/layout.mjs`, `src/pages/home.mjs`, `src/pages/desktop.mjs`, `check.mjs`, `test-browser.cjs` | CWE-345, CWE-200, NIST SI-2, SI-5 |
 | Committed pages going out of date because of unrelated work | Nothing is counted at build time. `test-check.mjs` rebuilds in a copy of the repository that has 150 more test runs and 15 more feature pages and fails unless the pages are still up to date | `build.mjs`, `test-check.mjs` | NIST CM-3 |
 | A page or picture changed after review | `.generated.json` and `assets/media/manifest.json` hold SHA-256 digests; `check.mjs` recomputes them | `check.mjs` | CWE-494, NIST SI-7, CM-3 |
 | Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY` | `vercel.json` | CWE-1021 |
@@ -132,7 +136,7 @@ framing these pages, and a build tool fed a hostile path.
 | Stored theme value tampered with | Only the two strings `light` and `dark` are ever read from or written to storage | `assets/theme.js` | CWE-20 |
 | Prototype mistaken for the public site | `noindex, nofollow` in the header and in each page; the footer says "Prototype" | `vercel.json`, `src/layout.mjs` | NIST CM-3 |
 | Prototype published by accident on a Git push | `git.deploymentEnabled` is `false` in the host settings, and `check.mjs` fails if it is changed or removed | `vercel.json`, `check.mjs` | NIST CM-3 |
-| The checker itself going soft | `test-check.mjs` breaks a copy of the site 57 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
+| The checker itself going soft | `test-check.mjs` breaks a copy of the site 58 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
 
 Accessibility is treated as part of correctness (WCAG 2.2 AA): a skip link, landmarks, one `h1` per page, headings
 in order, text alternatives for every picture and a visible transcript for every sound clip, real `input
@@ -178,8 +182,8 @@ together. `check.mjs` fails while they disagree. Go through these places:
 | `src/layout.mjs`, `LINKS.release` | The link behind "Download from GitHub". The "Get the alpha" buttons lead to the section that holds it, so they need no change |
 | `src/layout.mjs`, the announcement line | "Alpha 4", for which systems it is published, and that it is unsigned |
 | `src/pages/home.mjs`, "Local by default" | That the published alpha 4 has one known exception (a link to the next row) |
-| `src/pages/home.mjs`, the sentence above "Download from GitHub" | For which computers there is a file: Windows and Linux on x86-64, macOS on Apple chips only |
-| `src/pages/home.mjs`, the note under "Download from GitHub" (its id `alpha-4`, the links to that id and the button's `aria-describedby`) | Its privacy fault with a link to the workaround ([`local-only-http.md`](local-only-http.md)), and that its Linux runtime needs glibc 2.43 or newer, which Ubuntu 26.04 has and Ubuntu 24.04 does not |
+| `src/pages/home.mjs`, the sentence under the heading of the download section | For which computers there is a file: Windows and Linux on x86-64, macOS on Apple chips only |
+| `src/pages/home.mjs`, the note above "Download from GitHub" (its id `alpha-4`, the links to that id and the button's `aria-describedby`) | Its privacy fault with a link to the workaround ([`local-only-http.md`](local-only-http.md)), and that its Linux runtime needs glibc 2.43 or newer, which Ubuntu 26.04 has and Ubuntu 24.04 does not |
 | `src/pages/desktop.mjs`, questions 1 to 3 | The same three facts, in more words |
 | `src/pages/models.mjs`, the list under "Pictures from text" | That the fast SD-Turbo kernels are newer than alpha 4 (they came to `main` on 2026-12-22) |
 
@@ -250,6 +254,8 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
   system they were tried on.
 - **The warnings about alpha 4 are kept by hand.** `check.mjs` makes sure they are about the release the pages link
   to. It cannot know whether that release has a fault nobody has written down yet.
+- **On a very small phone, or a phone held sideways, the download button is below the screen after the jump.** The note
+  stands above it and is seen first; the button follows after a short scroll (320 by 568 and 844 by 390 px).
 
 ## 7. Troubleshooting
 
@@ -302,6 +308,8 @@ of the pages with the source later that day. Past runs are never rewritten, so a
 | Corrected statements: the four build steps of the desktop page, typed into an empty folder until the app was open with both engine programs running. **It found one missing instruction** (the setup must be told which folder the engine is in), which the page has now | pass: 7 of 7 checks; the times, the disk space and the memory on the page are from this run | [`2026-12-22_173818Z_sites2-build-steps_b0c9cb1`](../../HistoryTest/runs/2026-12-22_173818Z_sites2-build-steps_b0c9cb1/RUN.md) |
 | Corrected statements: every quick check on the corrected pages, with the merge of `main` at `bddc814b` (now with the check for plain-HTTP addresses that the js job runs) | pass: 17 of 17 commands, 12,915 single checks in `check.mjs`, `test-check.mjs` 57 of 57 | [`2026-12-22_180005Z_sites2-merge-checks_5abb68b`](../../HistoryTest/runs/2026-12-22_180005Z_sites2-merge-checks_5abb68b/RUN.md) |
 | Corrected statements: the browser suite, which now also clicks every download button on a laptop and a phone screen | pass: 133 of 133 | [`2026-12-22_180042Z_sites2-browser_5abb68b`](../../HistoryTest/runs/2026-12-22_180042Z_sites2-browser_5abb68b/RUN.md) |
+| Corrected statements, second round (which computers the download is for, how long a picture takes): the same browser suite. **It found a fault:** the longer note under the download button ended 12 px below a 390 px phone's screen, because every jump to a section left too much empty space above it | fail: 130 of 133 | [`2026-12-22_190408Z_sites2-browser_178f0dc`](../../HistoryTest/runs/2026-12-22_190408Z_sites2-browser_178f0dc/RUN.md) |
+| After the fix (sections start just below the header bar, shorter words): the browser suite with 12 more checks, for every jump on every page and for the note on two more screen sizes | pass: 145 of 145 | [`2026-12-22_190757Z_sites2-browser_dc64a43`](../../HistoryTest/runs/2026-12-22_190757Z_sites2-browser_dc64a43/RUN.md) |
 
 Not tested: a deployment on the host (none was made), real phones and tablets (sizes were emulated in Chromium
 only), Firefox and Safari, and a screen reader session with a person. These are listed in section 6.

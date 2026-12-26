@@ -1363,7 +1363,7 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
     (`HistoryTest/runs/2026-12-22_173818Z_sites2-build-steps_b0c9cb1`, pass).
   - The pages offered the published alpha 4 without saying that it can send chats to a proxy server (fixed in the
     source, see [`SECURITY-LOG.md`](SECURITY-LOG.md)) and that its Linux runtime needs glibc 2.43. Both facts now
-    stand beside the download and in the questions, with a link to the workaround. Every "Get the alpha" button
+    stand above the download button and in the questions, with a link to the workaround. Every "Get the alpha" button
     leads to that place first; before, most of them opened the release page directly.
   - "Risky tool calls wait for your answer" promised too much. The page now says what the app does: the tools a
     person marks "Ask me first" wait, and destructive tools are refused until they are on that list.
@@ -1382,18 +1382,27 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
     with numbers that were chosen, not measured.
 - **The words about the download can no longer drift from the link.** `check.mjs` fails when the pages link to more
   than one release, link it without the note on what to know first, or speak of another alpha than the one they
-  link to (CWE-345). `test-check.mjs` has five new broken copies for it, and `test-browser.cjs` clicks every
-  download button on a laptop and a phone screen and fails unless the link and the whole note are visible together.
+  link to (CWE-345). `test-check.mjs` has six new broken copies for it, and `test-browser.cjs` clicks every
+  download button on two laptop and two phone screens and fails unless the link and the whole note are visible
+  together. On screens too small for both, the note comes first: it stands above the button, and both tools insist on
+  that order.
   The places to change with a new release are listed in
   [`features/sites2-prototype.md`](features/sites2-prototype.md).
+- **A jump to a section left up to a third of the screen empty above it.** The room for the header bar was counted
+  twice and the section's own top padding came on top. When the note under the download button grew by one line, its
+  end no longer fitted on a 390 px phone; `test-browser.cjs` found that
+  (`HistoryTest/runs/2026-12-22_190408Z_sites2-browser_178f0dc`, fail). Sections now start just below the bar, and the
+  sentence above the button and the note are shorter. The suite jumps to every section of every page and fails unless
+  its content starts close below the bar. (`sites2/assets/site.css`, `sites2/src/pages/home.mjs`,
+  `sites2/tools/test-browser.cjs`)
 
 ### Changed
-- `test-browser.cjs` looks at independent pages side by side (at most four), so it takes a minute and a half on four
+- `test-browser.cjs` looks at independent pages side by side (at most four), so it takes less than two minutes on four
   cores instead of six and a half. The keyboard and animation checks still run alone.
 - The footer links NEXUS Database as well, like the live site; the address is on the link allow-list.
 - The footer's links to the other NEXUS sites come from `site/tools/ecosystem.json`, the list all four sites share,
   instead of a list of its own. `check.mjs` fails if a page lacks one of them or names it differently; which places a
-  page may link to is still decided by its own allow-list. `test-check.mjs` has three new cases for it (60 in all).
+  page may link to is still decided by its own allow-list. `test-check.mjs` has three new cases for it (61 in all).
   ([`files/site-ecosystem.md`](files/site-ecosystem.md),
   [`files/sites2-link-allowlist.md`](files/sites2-link-allowlist.md))
 
@@ -1420,7 +1429,9 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   `test-check.mjs` 52 of 52, 220 unit tests).
 - Test runs of the corrected pages: `2026-12-22_173818Z_sites2-build-steps_b0c9cb1` (the four build steps on
   Ubuntu 24.04, 7 of 7), `2026-12-22_180005Z_sites2-merge-checks_5abb68b` (17 of 17 commands, `test-check.mjs`
-  57 of 57, 311 unit tests), `2026-12-22_180042Z_sites2-browser_5abb68b` (133 of 133).
+  57 of 57, 311 unit tests), `2026-12-22_180042Z_sites2-browser_5abb68b` (133 of 133),
+  `2026-12-22_190408Z_sites2-browser_178f0dc` (fail: 130 of 133, the download note no longer fitted a phone),
+  `2026-12-22_190757Z_sites2-browser_dc64a43` (145 of 145 with the new jump checks).
 - Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
   `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
 

@@ -1,0 +1,11 @@
+id: 2026-12-22_190408Z_sites2-browser_178f0dc
+verdict: fail
+verdict_reason: Three checks failed because of a fault in the pages. It is fixed in the next commit.
+passed: 130
+failed: 3
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 98.0
+commit: 178f0dcfdcda1e51a825d498b8ccf1661588a0e7
+machine: cloud

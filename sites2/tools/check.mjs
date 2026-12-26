@@ -51,7 +51,8 @@
  *     known privacy fault, the Linux it needs). All release links must name one release and
  *     every "alpha <number>" in the text must be that release, so a new release cannot be
  *     linked while the pages still describe the old one. A link to the release must be
- *     described by the note that names those facts, so no download button skips them.
+ *     described by the note that names those facts and must come after it, so no download
+ *     button skips them, on the smallest phone either.
  *   - CWE-200 / CWE-532: no e-mail address, private network address or home-folder path in
  *     anything that is published.
  *   - CWE-693 / CWE-1021: the security headers in vercel.json are present and the policy has
@@ -546,11 +547,16 @@ for (const [file, { doc }] of pages) {
 }
 // The note has the id "alpha-<number>". A release link names it in aria-describedby, which also makes a screen
 // reader read the note with the button. The page checks above make sure that the id exists on the same page.
+// SECURITY: the note stands before the link. On a screen too small for both, and with the Tab key, a visitor then
+// passes the note on the way to the download and never the other way round (NIST SI-5).
 let releaseLinks = 0;
 for (const [file, { doc }] of pages) {
+  let noteSeen = false;
   for (const t of doc.tags) {
+    if (!t.close && t.attrs.get('id') === `alpha-${linkedAlpha}`) noteSeen = true;
     if (t.close || t.name !== 'a' || !unescape(t.attrs.get('href') || '').includes('/releases/tag/')) continue;
     releaseLinks += 1;
+    expect(noteSeen, file, 'links the release before the note that says what to know first; the note must come first');
     expect((t.attrs.get('aria-describedby') || '').split(/\s+/).includes(`alpha-${linkedAlpha}`), file, 'links the release without the note that says what to know first (aria-describedby="alpha-<number>")');
   }
 }

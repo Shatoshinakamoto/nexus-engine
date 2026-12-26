@@ -43,7 +43,7 @@ not edit them by hand: the check below notices.
 python3 -I sites2/tools/media.py --check   # media files match their sources and the test-run manifests
 node sites2/tools/build.mjs --check        # the committed pages match the templates
 node sites2/tools/check.mjs                # links, link allow-list, policy, contrast, provenance, headers
-node sites2/tools/test-check.mjs           # the checker refuses 57 kinds of broken site
+node sites2/tools/test-check.mjs           # the checker refuses 58 kinds of broken site
 node sites2/tools/test-browser.cjs         # real browser: 320 to 3440 px, keyboard, no scripts, reduced motion
 ```
 

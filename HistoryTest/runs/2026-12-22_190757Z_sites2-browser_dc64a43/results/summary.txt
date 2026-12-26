@@ -1,0 +1,11 @@
+id: 2026-12-22_190757Z_sites2-browser_dc64a43
+verdict: pass
+verdict_reason: All 145 checks passed.
+passed: 145
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 106.0
+commit: dc64a439cbf06ea340a1d6c9cb54faeacd992f5c
+machine: cloud

@@ -480,8 +480,8 @@ function findFaintText() {
     }
 
     // ---- 5b. Every download button leads to what to know first (CWE-345)
-    // The release has a known privacy fault, so its link and the whole note about it must be on the screen together,
-    // on two laptop and two phone screens, whichever button was used.
+    // SECURITY: the release has a known privacy fault, so its link and the whole note about it must be on the screen
+    // together, on two laptop and two phone screens, whichever button was used.
     await sideBySide(PAGES.flatMap((p) => [{ w: 1440, h: 900 }, { w: 1280, h: 720 }, { w: 390, h: 844 }, { w: 360, h: 800 }].map((size) => async (report) => {
       const wrong = [];
       let count = 1;
@@ -507,6 +507,20 @@ function findFaintText() {
       }
       report(`${p.key} at ${size.w} px: every download button shows the release link together with the whole note on what to know first`, count >= 3 && wrong.length === 0, wrong.join(' | ') || `only ${count} buttons found`);
     })));
+    // A small phone, or one held sideways, cannot show both at once. There the note must come first: it starts on the
+    // screen after the jump and ends above the link, so nobody reaches the download without passing it.
+    await sideBySide([{ w: 320, h: 568 }, { w: 375, h: 667 }, { w: 844, h: 390 }].map((size) => async (report) => {
+      const { context, page } = await open(browser, `${base}#get`, { viewport: { width: size.w, height: size.h }, colorScheme: 'dark', reducedMotion: 'reduce' });
+      const seen = await page.evaluate(() => {
+        const link = document.querySelector('a[href*="/releases/tag/"]');
+        const note = link && document.getElementById(link.getAttribute('aria-describedby'));
+        if (!note) return null;
+        const [l, n] = [link.getBoundingClientRect(), note.getBoundingClientRect()];
+        return { noteStarts: Math.round(n.top), noteEnds: Math.round(n.bottom), linkStarts: Math.round(l.top), screenEnds: window.innerHeight };
+      });
+      report(`home at ${size.w} by ${size.h} px: the note on what to know first starts on the screen and stands above the download link`, Boolean(seen) && seen.noteStarts < seen.screenEnds && seen.noteEnds <= seen.linkStarts, JSON.stringify(seen));
+      await context.close();
+    }));
 
     // ---- 5c. A jump inside a page shows the beginning of the section
     // The header bar covers the top of the screen. After a jump the section's content must start below the bar and

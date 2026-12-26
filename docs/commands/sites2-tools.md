@@ -78,7 +78,7 @@ What it checks:
 | Links | Internal links and `#fragment` targets exist and are published files. Outbound links start with an allow-listed prefix and carry `rel="noopener noreferrer"`. A docs-site link has a page behind it in `site/`. A GitHub `blob/main` or `tree/main` link points at a path in this repository | CWE-601, CWE-1022, CWE-22 |
 | Sister sites | Every page links each other NEXUS site in `site/tools/ecosystem.json` with the name and address given there, and that list names this repository's own site and source. A list that cannot be read or is not valid fails. The list cannot add a place to the allow-list | CWE-345, CWE-601, NIST CM-3 |
 | Claims | The two counts the pages quote (`src/facts.mjs`) are whole numbers above zero and are not higher than the number of run folders in `HistoryTest/runs/` and of pages in `docs/features/` (names are counted, no file is read). Every `<number>+` label in the text of a published page is one of the two, beside the thing it counts (a number after a dot, such as a version, is left alone) | CWE-345 |
-| Release | All links to a release name the same one, and every "alpha <number>" in the text of a page is that release. The pages warn about the download they link to, so a new release cannot be linked while the words still describe the old one. Each release link names the note with that warning (`aria-describedby="alpha-<number>"`), so no download button skips it and a screen reader reads it with the button | CWE-345, NIST SI-5, WCAG 1.3.1 |
+| Release | All links to a release name the same one, and every "alpha <number>" in the text of a page is that release. The pages warn about the download they link to, so a new release cannot be linked while the words still describe the old one. Each release link names the note with that warning (`aria-describedby="alpha-<number>"`) and comes after it on the page, so no download button skips it, on the smallest phone either, and a screen reader reads it with the button | CWE-345, NIST SI-5, WCAG 1.3.1 |
 | Integrity | Each page matches its SHA-256 in `.generated.json`; each media file matches its SHA-256 in the provenance manifest; no unrecorded file sits in `assets/media/` | CWE-345, CWE-494, NIST SI-7 |
 | Privacy | No e-mail address, private network address or home-folder path in pages, style sheet or scripts | CWE-200, CWE-532 |
 | Structure | One `h1`, no skipped heading level, unique ids, ARIA references resolve, balanced tags, title, description, `lang`, a viewport that allows zoom, `type="button"` on buttons | WCAG 2.2 1.3.1, 2.4.6, 4.1.2, 1.4.4 |
@@ -175,7 +175,7 @@ node sites2/tools/test-browser.cjs [--json FILE] [--shots DIR]
 ```
 
 `test-check.mjs` takes no flags (exit 2 if one is given). It copies `sites2/` to a scratch folder made with
-`mkdtemp`, links the rest of the repository beside it, breaks the copy 57 different ways (one at a time) and runs
+`mkdtemp`, links the rest of the repository beside it, breaks the copy 58 different ways (one at a time) and runs
 the copied `check.mjs` on each. Two more cases change the repository around the copy. One gives the copied
 `build.mjs --check` a repository with 150 more test runs and 15 more feature pages (folders and files made in the
 scratch folder) and expects the committed pages to be reported as up to date. The other renames a sister site in a
@@ -200,17 +200,20 @@ and no browser error, policy violation or outside request on each page at 320, 3
 and 3440 px; rendered text contrast in both themes; the skip link; visible focus; the theme switch (including a
 tampered stored value); tabs with arrow, Home and End keys; the before/after slider from the keyboard; sound
 clips; the copy button; the phone menu with Escape; tap-target sizes; that every "Get the alpha" button brings the
-link to the release and the whole note on what to know first onto the screen together, on a laptop and on a phone;
-every page with scripts switched off; every page with reduced motion; and the not-found page at depth.
+link to the release and the whole note on what to know first onto the screen together (1440 by 900, 1280 by 720, 390
+by 844 and 360 by 800), and that on smaller screens the note comes first (320 by 568, 375 by 667 and a phone held
+sideways, 844 by 390); that a jump to any section of a page shows it from its beginning, with its content between 8
+and 64 px below the header bar; every page with scripts switched off; every page with reduced motion; and the
+not-found page at depth.
 
-The checks that only look at one freshly opened page (widths, contrast, download buttons, scripts off, reduced
-motion) run side by side, up to four at a time and never more than the computer has cores, and are reported in a fixed order. The
-keyboard and animation checks run alone, so a busy computer does not disturb them. On the four-core cloud machine
-the whole suite takes about a minute and a half; one after the other it took six and a half.
+The checks that only look at one freshly opened page (widths, contrast, download buttons, jumps, scripts off, reduced
+motion) run side by side, up to four at a time and never more than the computer has cores, and are reported in a
+fixed order. The keyboard and animation checks run alone, so a busy computer does not disturb them. On the four-core
+cloud machine the whole suite takes about a minute and three quarters; one after the other it took six and a half.
 
 ```bash
 node sites2/tools/test-check.mjs                                  # basic
-node sites2/tools/test-browser.cjs                                # common: the whole browser suite (about a minute and a half)
+node sites2/tools/test-browser.cjs                                # common: the whole browser suite (less than two minutes)
 mkdir -p /tmp/shots && node sites2/tools/test-browser.cjs --json /tmp/browser.json --shots /tmp/shots   # advanced: results and screenshots
 ```
 

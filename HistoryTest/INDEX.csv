@@ -2832,3 +2832,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_184755Z_distil_117a282,2026-12-22T18:47:55Z,distil,117a282,,cloud container,pass,,,,LTS-2: gate of the data hand-over with the real program and the GSM8K training rows
 2026-12-22_184809Z_distil_117a282,2026-12-22T18:48:09Z,distil,117a282,,cloud container,pass,5,0,0,"LTS-2: lock, format, tests and lint of nexus-distil, roadmap checks"
 2026-12-22_184833Z_runtime_9126202,2026-12-22T18:48:33Z,runtime,9126202,,cloud container,pass,2066,0,13,P2P-AI profile keeps the owner's databases and its reply limit; daily minutes hold while a model loads
+2026-12-22_190408Z_sites2-browser_178f0dc,2026-12-22T19:04:08Z,sites2-browser,178f0dc,PR 529,cloud container,fail,130,3,0,sites2 prototype in headless Chromium after longer words about the download: the note no longer fits a phone
+2026-12-22_190757Z_sites2-browser_dc64a43,2026-12-22T19:07:57Z,sites2-browser,dc64a43,PR 529,cloud container,pass,145,0,0,"sites2 prototype in headless Chromium: every jump lands just below the header bar, the download note fits four screens"
