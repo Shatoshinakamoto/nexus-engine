@@ -235,7 +235,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 195] = [
+pub const RUNTIME_ACTIONS: [&str; 200] = [
     "health",
     "models",
     "safeguardsGet",
