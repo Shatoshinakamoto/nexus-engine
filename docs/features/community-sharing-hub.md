@@ -1095,6 +1095,15 @@ the signed test records (section 4h): the runtime already contained the readers 
 
 ## 8. Test evidence
 
+- CSH-51 and CSH-52, on the code after the merge with #598 (2026-12-26):
+  - the runtime library and seven test programs: 1,855 passed, 2 failed because less than 16 GiB of disk space was free:
+    [2026-12-26_161440Z_runtime_576df40](../../HistoryTest/runs/2026-12-26_161440Z_runtime_576df40/RUN.md)
+  - the program with those 2 tests again, with more free space: 65 passed: [2026-12-26_161547Z_runtime_576df40](../../HistoryTest/runs/2026-12-26_161547Z_runtime_576df40/RUN.md)
+  - nexus-share, nexus-distil and nexus-bench: 347 passed: [2026-12-26_161013Z_share_576df40](../../HistoryTest/runs/2026-12-26_161013Z_share_576df40/RUN.md)
+  - two real runtimes and a real hub: 92 checks: [2026-12-26_161528Z_share_576df40](../../HistoryTest/runs/2026-12-26_161528Z_share_576df40/RUN.md)
+  - desktop core: 743 passed: [2026-12-26_160119Z_desktop_a516882](../../HistoryTest/runs/2026-12-26_160119Z_desktop_a516882/RUN.md)
+  - desktop window: 797 passed: [2026-12-26_160304Z_desktop_a516882](../../HistoryTest/runs/2026-12-26_160304Z_desktop_a516882/RUN.md)
+  - the window in a real browser: 401 of 401 checks: [2026-12-26_160340Z_desktop_a516882](../../HistoryTest/runs/2026-12-26_160340Z_desktop_a516882/RUN.md)
 - CSH-28, CSH-37, CSH-43, CSH-47, CSH-50, CSH-54 and CSH-57 (commit `5231bc4`, 2026-12-26):
   - after the merge with the new access check of the server (#594), runtime tests: 1,846 passed:
     [2026-12-26_150806Z_runtime_12526c4](../../HistoryTest/runs/2026-12-26_150806Z_runtime_12526c4/RUN.md)

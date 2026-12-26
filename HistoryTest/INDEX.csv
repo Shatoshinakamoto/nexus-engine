@@ -2850,3 +2850,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_160119Z_desktop_a516882,2026-12-26T16:01:19Z,desktop,a516882,,cloud container,pass,743,0,20,"Desktop core with keeping items (CSH-51, CSH-52), after merging main"
 2026-12-26_160304Z_desktop_a516882,2026-12-26T16:03:04Z,desktop,a516882,,cloud container,pass,797,0,2,"Desktop window with keeping items (CSH-51, CSH-52), after merging main"
 2026-12-26_160340Z_desktop_a516882,2026-12-26T16:03:40Z,desktop,a516882,,cloud container,pass,401,0,0,"Browser check with keeping items (CSH-51, CSH-52)"
+2026-12-26_161013Z_share_576df40,2026-12-26T16:10:13Z,share,576df40,,cloud container,pass,347,0,0,"nexus-share, nexus-distil and nexus-bench with the store limit (CSH-52), after merging main"
+2026-12-26_161440Z_runtime_576df40,2026-12-26T16:14:40Z,runtime,576df40,,cloud container,fail,1855,2,13,"Runtime with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_161528Z_share_576df40,2026-12-26T16:15:28Z,share,576df40,,cloud container,pass,92,0,0,"Hub gate with keeping items (CSH-51, CSH-52)"
+2026-12-26_161547Z_runtime_576df40,2026-12-26T16:15:47Z,runtime,576df40,,cloud container,pass,65,0,3,"The two programs that met too little free disk space, again"

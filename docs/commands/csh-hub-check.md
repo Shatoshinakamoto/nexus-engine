@@ -78,6 +78,7 @@ python3 scripts/history_test.py run --area share --kind integration --machine cl
 - `hub_refused:429`: the hub takes one listing per 2 seconds from a key; the script waits 2.1 seconds between them.
 - The gateway does not build: use the Go toolchain version that nexus-p2p-network's `go.mod` names.
 
-Test evidence: [2026-12-26_143405Z_share](../../HistoryTest/runs/2026-12-26_143405Z_share_5231bc4/RUN.md) (pass, 68 checks); before the packs, publishers and
+Test evidence: [2026-12-26_161528Z_share](../../HistoryTest/runs/2026-12-26_161528Z_share_576df40/RUN.md) (pass, 92 checks); before keeping items was added:
+[2026-12-26_143405Z_share](../../HistoryTest/runs/2026-12-26_143405Z_share_5231bc4/RUN.md) (pass, 68 checks); before the packs, publishers and
 votes were added: [`2026-12-22_095821Z_share_253c1e4`](../../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md)
 (pass, 36 checks).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b8126a8c7c83d78f23e1098061d985f70318e02b0d227274e26966ada709a035",
+   "size": 1338
+  },
+  "command.txt": {
+   "sha256": "921cd88ff8f022590c8480a019b7db7e5cce62956bfa944108f814d68bd5a22c",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "c763b4fc38827bcb8f83c2f27ed4ba717575f9177d4a7637a7f70fff389a5b0e",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f84e6efa078338711952d1b48642f492f0e139c9da8c6f6bbaf3fcd7da212405",
+   "size": 6151
+  },
+  "results/summary.txt": {
+   "sha256": "a713811415672be1955be593e8cb1890d0268caca2dc44f36b9f8f8078b89ef0",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c0db3cfae32dc0ad532df7cb7026c7c04f5c4433722df427b44f9fd02b93f2a3",
+  "run_id": "2026-12-26_161528Z_share_576df40"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "576df40696ad3ffc4cff3e58c9861dca5e4db937",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T16:15:47Z",
+  "dirty": false,
+  "duration_s": 4.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161547Z_runtime_576df40",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 65,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The two programs that met too little free disk space, again",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
