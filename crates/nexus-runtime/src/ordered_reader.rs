@@ -14,8 +14,14 @@
 //   The engine submits jobs (lists of byte ranges inside its own mapping): the next layer's non-expert weights while
 //   the current layer runs, and the chosen experts of a layer before they are multiplied. Ranges are sorted by
 //   address (the mapping is the file, so address order is file order) and adjacent ranges merged
-//   ([`plan_ranges`]). The reader pages each range in by touching one byte per 4 KiB page; on Linux it first sends
-//   `madvise(MADV_WILLNEED)` for the piece so the kernel can queue the read in one request.
+//   ([`plan_ranges`]). The reader pages each range in by touching one byte per 4 KiB page; before it does, it tells the
+//   operating system about the piece, so that the kernel can queue the read in one request (Linux
+//   `madvise(MADV_WILLNEED)`, Windows `PrefetchVirtualMemory`).
+//
+//   BML-13 (docs/features/prompt-blocks.md): on Linux the reader starts by itself for a model larger than half the
+//   memory. A long prompt of such a model needs nearly every weight of each layer, so the engine then hands over the
+//   whole next layer. Measured with DeepSeek-V2-Lite (10.4 GB) and 6 GB of memory: a prompt of 289 tokens in 16.6 s
+//   against 22.6 s, writing with 1.54 against 1.26 tokens per second.
 //
 // Inputs / outputs / trust boundaries
 //   Input: byte ranges the engine took from `NexusFile::tensor_bytes`, which bounds-checks each tensor against the
@@ -28,11 +34,12 @@
 //     joins the thread, and `Drop for OrderedReader` does the same as a second line of defence.
 //   - CWE-400: bounded queue ([`QUEUE_DEPTH`] jobs, extra jobs are dropped and counted, never block compute), bounded
 //     job size ([`MAX_RANGES_PER_JOB`]), stale jobs skipped, optional read-rate cap (`NEXUS_ORDERED_READER_MAX_MIBS`).
-//   - Fail safe: off by default (`NEXUS_ORDERED_READER`); any failure to start leaves the engine on plain demand
-//     paging, which is the measured-good default. `madvise` errors are ignored (it is advice only).
+//   - Fail safe: any failure to start leaves the engine on plain demand paging, and so does any value of
+//     `NEXUS_ORDERED_READER` that is not on its list. Errors of the hints are ignored (they are advice only).
 //   - NIST SP 800-53 SC-5 (resource availability): one reader per engine, so a model cannot flood the drive queue.
 //
-// Dependencies: std only, plus `libc` (already a dependency of this crate) for `madvise` on Linux.
+// Dependencies: std only, plus `libc` for `madvise` on Linux and `windows-sys` for `PrefetchVirtualMemory` on Windows
+//   (both already dependencies of this crate).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
@@ -106,24 +113,26 @@ pub struct ReaderConfig {
 }
 
 impl ReaderConfig {
-    /// Reads `NEXUS_ORDERED_READER` / `NEXUS_ORDERED_READER_MAX_MIBS`. Returns `None` (reader off) unless the switch
-    /// is `1`, `on` or `true`, so the measured-good demand paging stays the default.
+    /// Reads `NEXUS_ORDERED_READER` / `NEXUS_ORDERED_READER_MAX_MIBS`. `1`, `on` or `true` turns the reader on. Without
+    /// the switch, `automatic` decides (a model larger than half the memory, on a system where the reader was measured
+    /// faster). Any other value means off (`None`).
     ///
     /// # Security
     /// Allow-list parse: anything else means off; the rate cap is a bounded integer (values above 1,000,000 MiB/s
     /// are clamped, garbage means no cap). CWE-20.
-    pub fn from_env() -> Option<Self> {
+    pub fn from_env(automatic: bool) -> Option<Self> {
         Self::parse(
             std::env::var("NEXUS_ORDERED_READER").ok().as_deref(),
             std::env::var("NEXUS_ORDERED_READER_MAX_MIBS")
                 .ok()
                 .as_deref(),
+            automatic,
         )
     }
 
     /// Pure form of [`Self::from_env`] for tests.
-    pub fn parse(switch: Option<&str>, max_mib_s: Option<&str>) -> Option<Self> {
-        let on = matches!(switch.map(str::trim), Some("1") | Some("on") | Some("true"));
+    pub fn parse(switch: Option<&str>, max_mib_s: Option<&str>, automatic: bool) -> Option<Self> {
+        let on = switch.map_or(automatic, |v| matches!(v.trim(), "1" | "on" | "true"));
         if !on {
             return None;
         }
@@ -307,7 +316,8 @@ fn run(
     }
 }
 
-/// Pages in `[addr, addr + len)` with one load per 4 KiB page, after a `MADV_WILLNEED` hint on Linux.
+/// Pages in `[addr, addr + len)` with one load per 4 KiB page, after a hint to the operating system (Linux and Windows)
+/// that lets it read the whole piece at once.
 fn touch(addr: usize, len: usize) {
     #[cfg(target_os = "linux")]
     {
@@ -318,6 +328,20 @@ fn touch(addr: usize, len: usize) {
         // owner's live mapping per the `submit` contract.
         unsafe {
             libc::madvise(start as *mut libc::c_void, span, libc::MADV_WILLNEED);
+        }
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Memory::{PrefetchVirtualMemory, WIN32_MEMORY_RANGE_ENTRY};
+        use windows_sys::Win32::System::Threading::GetCurrentProcess;
+        let piece = WIN32_MEMORY_RANGE_ENTRY {
+            VirtualAddress: addr as *mut core::ffi::c_void,
+            NumberOfBytes: len,
+        };
+        // SECURITY: advice only, never changes contents; errors are ignored (fail safe). `piece` is the one entry that
+        // the call is told about and outlives it (CWE-125), and it lies in the owner's live mapping as above.
+        unsafe {
+            PrefetchVirtualMemory(GetCurrentProcess(), 1, &piece, 0);
         }
     }
     let mut acc = 0u8;
@@ -340,28 +364,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_is_off_by_default_and_allow_listed() {
-        assert_eq!(ReaderConfig::parse(None, None), None);
-        assert_eq!(ReaderConfig::parse(Some("yes"), None), None);
-        assert_eq!(ReaderConfig::parse(Some("0"), Some("100")), None);
-        assert_eq!(
-            ReaderConfig::parse(Some("on"), None),
-            Some(ReaderConfig { max_mib_s: 0 })
-        );
-        assert_eq!(
-            ReaderConfig::parse(Some("1"), Some("300")),
-            Some(ReaderConfig { max_mib_s: 300 })
-        );
-        assert_eq!(
-            ReaderConfig::parse(Some("true"), Some("junk")),
-            Some(ReaderConfig { max_mib_s: 0 })
-        );
-        assert_eq!(
-            ReaderConfig::parse(Some("true"), Some("99999999")),
-            Some(ReaderConfig {
-                max_mib_s: 1_000_000
-            })
-        );
+    fn the_switch_is_allow_listed_and_the_model_decides_without_it() {
+        let on = |max_mib_s| Some(ReaderConfig { max_mib_s });
+        // Without the switch the model and the system decide (BML-13).
+        assert_eq!(ReaderConfig::parse(None, None, false), None);
+        assert_eq!(ReaderConfig::parse(None, Some("300"), true), on(300));
+        for automatic in [false, true] {
+            let parse = |switch, max| ReaderConfig::parse(Some(switch), max, automatic);
+            // A value that is not on the list turns the reader off, also where it would start by itself.
+            assert_eq!(parse("yes", None), None);
+            assert_eq!(parse("0", Some("100")), None);
+            assert_eq!(parse("on", None), on(0));
+            assert_eq!(parse("1", Some("300")), on(300));
+            assert_eq!(parse("true", Some("junk")), on(0));
+            assert_eq!(parse("true", Some("99999999")), on(1_000_000));
+        }
     }
 
     #[test]

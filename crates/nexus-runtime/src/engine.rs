@@ -76,21 +76,13 @@ pub const MAX_CHAT_IMAGES: usize = 8;
 /// Most audio clips one chat request may carry (`CWE-400`; each costs up to four encoder windows, NRT-8).
 pub const MAX_CHAT_AUDIO: usize = 4;
 
-/// Prompt tokens per batched prefill pass inside `GenSession::prefill`. LAT-A15 measured 128 against 64 on the
-/// owner's PC (2026-12-06, SmolLM2 135M and Qwen2.5 0.5B, 1,536-token prompts): no gain (1.00x and 0.98x), so 64 stays.
-const PREFILL_SUBCHUNK: usize = 64;
-
-/// LAT-19: prompt tokens per batched prefill pass, `NEXUS_PREFILL_SUBCHUNK` (8..=128, default 64). Chunking never
-/// changes results (batched forward is bit-identical to token-by-token); it only trades cache use for fewer passes.
-fn prefill_subchunk() -> usize {
-    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *N.get_or_init(|| {
-        std::env::var("NEXUS_PREFILL_SUBCHUNK")
-            .ok()
-            .and_then(|v| v.trim().parse::<usize>().ok())
-            // SECURITY: bounded batch (CWE-400); at most MAX_BATCH_ITEMS items per pass.
-            .map_or(PREFILL_SUBCHUNK, |n| n.clamp(8, crate::MAX_BATCH_ITEMS))
-    })
+/// LAT-19: most prompt tokens per pass, `NEXUS_PREFILL_SUBCHUNK` (8 to 512; at most 128 for a model without experts that
+/// fits in memory). `None` = not set, then [`crate::prompt_blocks::PassRule`] chooses. The size of the passes never
+/// changes results (batched forward is bit-identical to token-by-token).
+fn prefill_subchunk() -> Option<usize> {
+    std::env::var("NEXUS_PREFILL_SUBCHUNK")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
 }
 
 /// NRT-4: most threads [`NexusEngine::prefetch_tensors`] uses to page weights in (reads in flight, `CWE-400`).
@@ -295,20 +287,21 @@ pub fn batched_verify_enabled() -> bool {
 ///
 /// * `forward_on` - `NEXUS_BATCHED_FORWARD` is not off.
 /// * `supported` - the model's architecture has a batched pass.
-/// * `fits_ram` - the weights fit in half the RAM (or `NEXUS_BATCHED_FORWARD=1` forces it).
-/// * `verify_on` - `NEXUS_BATCHED_VERIFY=1`: chains of 2..=[`BML3_SHORT_CHAIN_MAX`] tokens also batch when the model
-///   does not fit, so a verify window reads each distinct expert once.
+/// * `shortest` - the shortest chain for which a pass pays off for this model on this machine
+///   ([`crate::prompt_blocks::PassRule`]): 1 when the weights fit in half the RAM or `NEXUS_BATCHED_FORWARD=1` forces it.
+/// * `verify_on` - `NEXUS_BATCHED_VERIFY=1`: chains of 2..=[`BML3_SHORT_CHAIN_MAX`] tokens also batch when they are
+///   shorter than that, so a verify window reads each distinct expert once.
 ///
 /// Pure function so the rule is unit-tested without a model larger than RAM. Outputs do not depend on the answer.
 pub fn chain_takes_batched_pass(
     len: usize,
     forward_on: bool,
     supported: bool,
-    fits_ram: bool,
+    shortest: usize,
     verify_on: bool,
 ) -> bool {
     let short_chain = verify_on && (2..=BML3_SHORT_CHAIN_MAX).contains(&len);
-    forward_on && supported && (fits_ram || short_chain)
+    forward_on && supported && (len >= shortest || short_chain)
 }
 
 /// One cached prompt prefix: whole pages of KV for `tokens`, shared (not copied) with sessions that reuse it.
@@ -1872,10 +1865,10 @@ pub struct NexusEngine {
     reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
     reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
-    /// LAT-A9: [`Self::batched_prefill_fits_ram`], decided once (it summed every manifest tensor on each forward
-    /// call, which is once per decode step and ~44k tensors on the 671B). The manifest and RAM size never change
-    /// for a loaded engine, so the cached answer is the same answer.
-    batched_fit: std::sync::OnceLock<bool>,
+    /// LAT-A9: [`Self::pass_rule`], decided once (it summed every manifest tensor on each forward call, which is once
+    /// per decode step and ~44k tensors on the 671B). The manifest and RAM size never change for a loaded engine, so
+    /// the cached answer is the same answer.
+    pass_rule: std::sync::OnceLock<crate::prompt_blocks::PassRule>,
     /// DRV-6 (opt-in, `NEXUS_ORDERED_READER`): one background reader that pages the next layer's weights in, in
     /// file order. Started on first use; `None` inside = off. Shut down in `Drop` before `file` is unmapped.
     ordered_reader: std::sync::OnceLock<Option<crate::ordered_reader::OrderedReader>>,
@@ -2649,7 +2642,7 @@ impl NexusEngine {
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
-            batched_fit: std::sync::OnceLock::new(),
+            pass_rule: std::sync::OnceLock::new(),
             ordered_reader: std::sync::OnceLock::new(),
             expert_tier: std::sync::OnceLock::new(),
             route_tail: std::sync::OnceLock::new(),
@@ -3939,7 +3932,8 @@ impl NexusEngine {
             crate::qos::layer_boundary();
             // NRT-4: page this layer's attention / router / shared weights in with a deep read queue first (only for
             // models larger than RAM, see `prefetch_on`).
-            self.prefetch_layer_dense(layer);
+            let next = manifest.layers[..layers.end].get(layer_pos + 1);
+            self.prefetch_layer(layer, next, false);
             match layer.kind {
                 LayerKind::AttentionMlp => {
                     let t0 = layer_profile::start();
@@ -4097,7 +4091,7 @@ impl NexusEngine {
     /// disabled with `NEXUS_BATCHED_FORWARD=0` or the model does not support it; results are identical either way.
     ///
     /// # Security
-    /// Chunk size is bounded by [`crate::MAX_BATCH_ITEMS`] (`CWE-400`); all inputs are validated by `forward_batch`.
+    /// Chunk size is bounded by [`crate::MAX_PROMPT_BLOCK`] (`CWE-400`); all inputs are validated by `forward_batch`.
     pub fn forward_chain(
         &self,
         tokens: &[u32],
@@ -4145,22 +4139,18 @@ impl NexusEngine {
         want_last: bool,
     ) -> Result<Vec<Vec<f32>>> {
         let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
-        // BML-3 (opt-in `NEXUS_BATCHED_VERIFY=1`): a SHORT chain (speculative verify windows, tiny prompts) of a model
-        // larger than RAM/2 also takes the batched pass. Long prefills of such models stay token by token (measured
-        // slower batched, see `batched_prefill_fits_ram`), but a verify of k tokens run token by token reads every
-        // routed expert k times, while the batched pass groups items by expert (`batch_moe_block`) and reads each
-        // DISTINCT expert once. Results are identical either way; this only changes the read order and count.
-        let batched = chain_takes_batched_pass(
-            tokens.len(),
-            batched_forward_enabled(),
-            self.batched_forward_supported(),
-            self.batched_prefill_fits_ram(),
-            batched_verify_enabled(),
-        );
+        // One pass for many tokens reads each weight matrix once, and each expert that any of them chose once
+        // (`batch_moe_block`); one token at a time reads them again for every token. For a model larger than RAM/2 a
+        // chain must be long enough to be worth it (BML-13, `prompt_blocks.rs`), and `NEXUS_BATCHED_VERIFY=1` adds the
+        // short chains of speculative verification (BML-3). Results are identical either way; this only changes the
+        // read order and count.
+        let batched = self.takes_batched_pass(tokens.len());
+        // SECURITY: bounded tokens per pass (CWE-400).
+        let most = self.pass_rule().longest.max(crate::MAX_BATCH_ITEMS);
         let mut done = 0usize;
         while done < tokens.len() {
             let end = if batched {
-                (done + crate::MAX_BATCH_ITEMS).min(tokens.len())
+                (done + most).min(tokens.len())
             } else {
                 done + 1
             };
@@ -5626,36 +5616,65 @@ impl NexusEngine {
         Ok(h)
     }
 
-    /// True when [`Self::forward_batch`] can run this model: every layer is an attention layer with a dense MLP or a
-    /// sparse MoE block, and no GPU tensor is selected. Other models (SSM, GPU offload, variants) fall back to one
-    /// `forward_token` per item.
-    /// NRT-4: whether one sequence's prompt should take the batched pass, given where the weights live.
-    ///
-    /// When the weights are larger than half the physical RAM they are read from disk through the memory map. On the
-    /// owner's PC (DeepSeek 671B, 377.8 GB on 96 GB RAM, 2026-12-01) batched prefill was then slower than token by
-    /// token in both measurements (260 s and 346 s to the first token, against 176 s and 197 s): it reads as many
-    /// bytes, but in a bursty order with near-idle stretches, and a page-in prefetch made it worse. So such models prefill token by
-    /// token unless `NEXUS_BATCHED_FORWARD=1|on|true` asks for the batched pass. Results are identical either way;
-    /// this only picks the faster order. Models that fit in RAM are unaffected.
-    pub(crate) fn batched_prefill_fits_ram(&self) -> bool {
+    /// BML-13 / NRT-4: how chains of tokens go through this model on this machine: from which length as a block, and how
+    /// many tokens per pass. Weights larger than half the physical RAM may come from the disk through the memory map
+    /// again for every pass, so there the length decides (measurements in `prompt_blocks.rs`).
+    pub(crate) fn pass_rule(&self) -> crate::prompt_blocks::PassRule {
         // LAT-A9: decided once per engine (environment, RAM and manifest are fixed once loaded).
-        *self.batched_fit.get_or_init(|| {
-            if matches!(
-                std::env::var("NEXUS_BATCHED_FORWARD").as_deref(),
-                Ok("1") | Ok("on") | Ok("true")
-            ) {
-                return true;
-            }
-            let ram = self.hardware.total_ram_bytes;
+        *self.pass_rule.get_or_init(|| {
+            let manifest = self.file.manifest();
             // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
-            let model: u64 = self
-                .file
-                .manifest()
+            let weights: u64 = manifest
                 .tensors
                 .iter()
                 .fold(0u64, |a, t| a.saturating_add(t.byte_len));
-            ram == 0 || model <= ram / 2
+            crate::prompt_blocks::PassRule::new(
+                weights,
+                self.hardware.total_ram_bytes,
+                manifest.architecture.num_experts.unwrap_or(0),
+                manifest.architecture.num_experts_per_tok.unwrap_or(0),
+                matches!(
+                    std::env::var("NEXUS_BATCHED_FORWARD").as_deref(),
+                    Ok("1") | Ok("on") | Ok("true")
+                ),
+                prefill_subchunk(),
+            )
         })
+    }
+
+    /// Whether a chain of `len` tokens of one sequence goes through the model as blocks ([`chain_takes_batched_pass`]
+    /// with this engine's switches and [`Self::pass_rule`]).
+    pub(crate) fn takes_batched_pass(&self, len: usize) -> bool {
+        chain_takes_batched_pass(
+            len,
+            batched_forward_enabled(),
+            self.batched_forward_supported(),
+            self.pass_rule().shortest,
+            batched_verify_enabled(),
+        )
+    }
+
+    /// BML-13: whether a pass with `tokens` tokens over a model from the disk needs nearly every weight of each layer.
+    /// The ordered reader can then fetch the next layer whole, before the router has chosen its experts.
+    fn reads_whole_layers(&self, tokens: usize) -> bool {
+        let arch = &self.file.manifest().architecture;
+        self.pass_rule().from_disk
+            && crate::prompt_blocks::expert_share(
+                tokens,
+                arch.num_experts.unwrap_or(0),
+                arch.num_experts_per_tok.unwrap_or(0),
+            ) >= 0.9
+    }
+
+    /// How many of the `rest` prompt tokens [`GenSession::prefill`] hands to one [`Self::forward_chain_opt`]. When they
+    /// would go one at a time anyway, a short run lets it look for a client that has gone more often (NTI-115).
+    fn next_prompt_pass(&self, rest: usize) -> usize {
+        let n = self.pass_rule().next_pass(rest);
+        if self.takes_batched_pass(n) {
+            n
+        } else {
+            n.min(crate::prompt_blocks::SHORT_PASS)
+        }
     }
 
     /// BSL-4 step 2a (opt-in `NEXUS_SPEC_RECURRENT=1`): whether greedy draft-and-verify may run on this model although
@@ -5862,6 +5881,9 @@ impl NexusEngine {
         Ok(o)
     }
 
+    /// True when [`Self::forward_batch`] can run this model: every layer is an attention layer with a dense MLP or a
+    /// sparse MoE block, and no GPU tensor is selected. Other models (SSM, GPU offload, variants) fall back to one
+    /// `forward_token` per item.
     pub fn batched_forward_supported(&self) -> bool {
         // RCR-3: the batched layers run every per-family step of the token path (biases, sandwich norms, GeGLU,
         // residual / embedding / logit scales, soft-caps, sliding windows, Gemma 4 layer scale, model-specific
@@ -5940,10 +5962,15 @@ impl NexusEngine {
     ) -> Result<Vec<Option<Vec<f32>>>> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
-        if items.is_empty() || items.len() > crate::MAX_BATCH_ITEMS {
+        // SECURITY: bounded work per call (CWE-400). Only a prompt may be longer, and it has one sequence (BML-13).
+        let most = if states.len() == 1 {
+            crate::MAX_PROMPT_BLOCK
+        } else {
+            crate::MAX_BATCH_ITEMS
+        };
+        if items.is_empty() || items.len() > most {
             return Err(RuntimeError::InvalidInput(format!(
-                "batch must hold 1..={} items",
-                crate::MAX_BATCH_ITEMS
+                "batch must hold 1..={most} items"
             )));
         }
         for it in items {
@@ -6163,6 +6190,10 @@ impl NexusEngine {
         let shared_kv = arch.variant.kv_shared_from.is_some();
         let mut source_lens: std::collections::HashMap<usize, Vec<usize>> =
             std::collections::HashMap::new();
+        let whole = self.reads_whole_layers(n);
+        // BML-13: a prompt this long can take minutes, more so when the weights come from the disk for it.
+        let slow =
+            n > crate::MAX_BATCH_ITEMS || (n > BML3_SHORT_CHAIN_MAX && self.pass_rule().from_disk);
         // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
         for (layer_pos, layer) in manifest
             .layers
@@ -6171,6 +6202,12 @@ impl NexusEngine {
             .skip(layers.start)
             .take(layers.end - layers.start)
         {
+            // A client that has gone stops a slow pass between two layers. The error ends the session, so nobody uses its
+            // unfinished cache.
+            // SECURITY: abandoned requests do not keep the disk and the processor busy (CWE-400).
+            if slow && crate::request_cancel::requested() {
+                return Err(crate::request_cancel::cancelled_error());
+            }
             // --- attention block ---
             let attn_norm = self.get_norm(require_role(layer, "attn_norm")?)?;
             let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
@@ -6183,7 +6220,8 @@ impl NexusEngine {
             let rs = arch.variant.residual_scale.unwrap_or(1.0);
             let mut scratch = vec![0.0f32; hs];
             let t_attn = layer_profile::start();
-            self.prefetch_layer_dense(layer);
+            let next = manifest.layers[..layers.end].get(layer_pos + 1);
+            self.prefetch_layer(layer, next, whole);
             if layer.kind == LayerKind::GatedDeltaNet {
                 // BSL-4 step 1: Gated DeltaNet mixer, same arithmetic per item as `run_gated_delta_block`.
                 self.batch_gated_delta_block(
@@ -6583,7 +6621,7 @@ impl NexusEngine {
         let t_experts = layer_profile::start();
         layer_profile::EXPERT_PASSES
             .fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
-        self.prefetch_experts(layer, groups.keys().copied());
+        self.prefetch_experts(layer, groups.keys().copied(), self.reads_whole_layers(n));
         let run_expert = |e: usize, members: &[usize]| -> Result<Vec<(usize, Vec<f32>)>> {
             let xs: Vec<&[f32]> = members.iter().map(|&i| norms2[i].as_slice()).collect();
             let mads: Vec<_> = members.iter().map(|&i| ads[i].clone()).collect();
@@ -6758,7 +6796,7 @@ impl NexusEngine {
         let t_experts = layer_profile::start();
         layer_profile::EXPERT_PASSES
             .fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
-        self.prefetch_experts(layer, groups.keys().copied());
+        self.prefetch_experts(layer, groups.keys().copied(), self.reads_whole_layers(n));
         // One expert's SwiGLU over every item routed to it: one read of its weights for all of them.
         let run_expert = |e: usize, members: &[usize]| -> Result<Vec<(usize, Vec<f32>)>> {
             let gate_name = require_role(layer, &format!("expert.{e}.gate_proj"))?;
@@ -8230,11 +8268,15 @@ impl NexusEngine {
         });
     }
 
-    /// DRV-6: the ordered reader, started on first use when `NEXUS_ORDERED_READER=1|on|true`; `None` = off (default).
+    /// DRV-6: the ordered reader, started on first use when `NEXUS_ORDERED_READER=1|on|true`. BML-13: for a model larger
+    /// than half the memory it also starts without the switch on Linux, where it was measured faster (Windows waits for
+    /// its measurement), unless the person asked for the many readers of [`Self::prefetch_on`]. `None` = off.
     fn ordered_reader(&self) -> Option<&crate::ordered_reader::OrderedReader> {
         self.ordered_reader
             .get_or_init(|| {
-                crate::ordered_reader::ReaderConfig::from_env()
+                let automatic =
+                    cfg!(target_os = "linux") && self.pass_rule().from_disk && !self.prefetch_on();
+                crate::ordered_reader::ReaderConfig::from_env(automatic)
                     .and_then(crate::ordered_reader::OrderedReader::start)
             })
             .as_ref()
@@ -8534,47 +8576,51 @@ impl NexusEngine {
     }
 
     /// NRT-4: pages in every non-expert weight of `layer` (attention, norms, router, shared expert) when
-    /// [`Self::prefetch_on`].
-    fn prefetch_layer_dense(&self, layer: &LayerDescriptor) {
-        if let Some(reader) = self.ordered_reader() {
-            // DRV-6: the single ordered reader replaces the many-thread prefetch (they would compete). While this
-            // layer runs, it reads the NEXT layer's non-expert weights in file order.
-            let layers = &self.file.manifest().layers;
-            if let Some(next) = layers
-                .iter()
-                .position(|l| l.index == layer.index)
-                .and_then(|p| layers.get(p + 1))
-            {
-                let names: Vec<&str> = next
-                    .tensors
-                    .iter()
-                    .filter(|(role, _)| !role.starts_with("expert."))
-                    .map(|(_, n)| n.as_str())
-                    .collect();
-                reader.submit(self.tensor_ranges(&names));
-            }
-            return;
-        }
-        if self.prefetch_on() {
-            let names: Vec<&str> = layer
+    /// [`Self::prefetch_on`]. When the ordered reader is on, it reads those of the `next` layer of this pass instead, and
+    /// with `whole` (BML-13) also its experts.
+    pub(crate) fn prefetch_layer(
+        &self,
+        layer: &LayerDescriptor,
+        next: Option<&LayerDescriptor>,
+        whole: bool,
+    ) {
+        let names = |layer: &'_ LayerDescriptor, whole: bool| -> Vec<String> {
+            layer
                 .tensors
                 .iter()
-                .filter(|(role, _)| !role.starts_with("expert."))
-                .map(|(_, n)| n.as_str())
-                .collect();
-            self.prefetch_tensors(&names);
+                .filter(|(role, _)| whole || !role.starts_with("expert."))
+                .map(|(_, n)| n.clone())
+                .collect()
+        };
+        if let Some(reader) = self.ordered_reader() {
+            // DRV-6: the single ordered reader replaces the many-thread prefetch (they would compete). While this
+            // layer runs, it reads the NEXT layer's weights in file order.
+            if let Some(next) = next {
+                reader.submit(self.tensor_ranges(&names(next, whole)));
+            }
+        } else if self.prefetch_on() {
+            self.prefetch_tensors(&names(layer, false));
         }
     }
 
     /// NRT-4: pages in the gate / up / down weights of the chosen `experts` of `layer` when [`Self::prefetch_on`].
     ///
     /// Every MoE routing path calls this once per routing step with the experts it is about to run, so it is also
-    /// where the BSL-9 tier and the routing trace observe the choice (both off by default).
-    fn prefetch_experts(&self, layer: &LayerDescriptor, experts: impl Iterator<Item = usize>) {
+    /// where the BSL-9 tier and the routing trace observe the choice (both off by default). With `whole` (BML-13) the
+    /// ordered reader already has all experts of this layer on its list ([`Self::prefetch_layer`]).
+    fn prefetch_experts(
+        &self,
+        layer: &LayerDescriptor,
+        experts: impl Iterator<Item = usize>,
+        whole: bool,
+    ) {
         let experts: Vec<usize> = experts.collect();
         self.expert_tier_observe(layer, &experts);
         let experts = experts.into_iter();
         let reader = self.ordered_reader();
+        if whole && reader.is_some() {
+            return;
+        }
         if reader.is_some() || self.prefetch_on() {
             let mut names: Vec<&str> = Vec::new();
             for e in experts {
@@ -9111,6 +9157,7 @@ impl NexusEngine {
                 .iter()
                 .map(|&(e, _)| e)
                 .filter(|e| !remote.contains(e)),
+            false,
         );
         layer_profile::EXPERT_PASSES
             .fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
@@ -9413,7 +9460,7 @@ impl NexusEngine {
         )?;
         let escale = self.get_norm(require_role(layer, "expert_scale")?)?;
         let t_experts = layer_profile::start();
-        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e));
+        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e), false);
         layer_profile::EXPERT_PASSES
             .fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
         let mut moe = vec![0.0f32; h];
@@ -11563,6 +11610,18 @@ impl<'e> GenSession<'e> {
         self.prompt_ids.len().saturating_sub(self.prefill_pos)
     }
 
+    /// BML-13: how many prompt tokens a caller should give [`Self::prefill`] at a time when it wants to do something else
+    /// about every `asked` tokens. When each pass reads the model from the disk, a short pass takes about as long as a
+    /// long one, so the answer is then at least one whole pass.
+    pub fn prefill_chunk(&self, asked: usize) -> usize {
+        let rule = self.engine.pass_rule();
+        if rule.from_disk && self.engine.takes_batched_pass(rule.longest) {
+            asked.max(rule.longest)
+        } else {
+            asked
+        }
+    }
+
     /// Bytes the KV pages of this session hold in their stored format, summed over all attention layers.
     pub fn kv_stored_bytes(&self) -> usize {
         self.state
@@ -11665,8 +11724,8 @@ impl<'e> GenSession<'e> {
             .saturating_add(max_tokens)
             .min(self.prompt_ids.len());
         while self.prefill_pos < end {
-            // NTI-115: a client that has gone stops prompt reading at the next sub-chunk (at most 64 tokens), so an
-            // abandoned long prompt does not keep the CPU busy for minutes (CWE-400).
+            // NTI-115: a client that has gone stops prompt reading at the next sub-chunk (at most 64 tokens, or the next
+            // layer of a longer pass), so an abandoned long prompt does not keep the CPU busy for minutes (CWE-400).
             if crate::request_cancel::requested() {
                 return Err(crate::request_cancel::cancelled_error());
             }
@@ -11693,9 +11752,8 @@ impl<'e> GenSession<'e> {
                 .filter(|&st| st > self.prefill_pos)
                 .min()
                 .unwrap_or(usize::MAX);
-            let stop = end
-                .min(self.prefill_pos + prefill_subchunk())
-                .min(next_span);
+            let rest = end.min(next_span) - self.prefill_pos;
+            let stop = self.prefill_pos + self.engine.next_prompt_pass(rest);
             let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
             // LAT-A2: only the chunk that ends the prompt needs logits; earlier chunks (and a chunk that stops at an
             // image span, which sets `last_logits` itself) skip the LM head. Same KV cache, same final logits.
@@ -13723,7 +13781,7 @@ pub fn matvec_tensor_group_threads(
 ///
 /// # Security
 /// Shapes, byte lengths and the shard plan are validated before any slicing (`CWE-125`, `CWE-190`); the batch size
-/// is bounded by the caller (`MAX_BATCH_ITEMS`, `CWE-400`).
+/// is bounded by `MAX_PROMPT_BLOCK` (`CWE-400`).
 pub fn matvec_tensor_batch(
     nf: &NexusFile,
     tensor_name: &str,
@@ -13740,7 +13798,7 @@ pub fn matvec_tensor_batch(
         )));
     }
     let (rows, cols) = (entry.shape[0], entry.shape[1]);
-    if xs.len() != outs.len() || xs.is_empty() || xs.len() > crate::MAX_BATCH_ITEMS {
+    if xs.len() != outs.len() || xs.is_empty() || xs.len() > crate::MAX_PROMPT_BLOCK {
         return Err(RuntimeError::InvalidInput(
             "batched matvec: bad batch size".into(),
         ));
@@ -15044,6 +15102,141 @@ mod latent_kv_tests {
             let mut bad = v;
             bad[5] += 1.0;
             assert!(c.from_rows(&k, &bad, n).is_err());
+        }
+    }
+}
+
+/// BML-13: prompts longer than one ordinary batch in one pass, and models that count as larger than half the memory.
+#[cfg(test)]
+mod long_pass_tests {
+    use super::{BatchToken, NexusEngine, Result};
+    use crate::ordered_reader::ReaderSnapshot;
+    use crate::prompt_blocks::PassRule;
+    use crate::request_cancel::CancelGuard;
+    use nexus_ollama::{
+        build_synthetic_deepseek2_gguf, build_synthetic_packed_moe_gguf,
+        build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy,
+    };
+
+    /// Longer than the 128 items that a pass over several sequences may have.
+    const LONG: usize = 300;
+
+    /// Token `i` of the test prompt, inside the 128-word vocabulary of the synthetic models.
+    fn token(i: usize) -> u32 {
+        1 + (i * 37 % 120) as u32
+    }
+
+    /// The first `n` tokens of the prompt for the sequence `state`, as one batch.
+    fn items(state: usize, n: usize) -> Vec<BatchToken> {
+        (0..n)
+            .map(|pos| BatchToken {
+                state,
+                token: token(pos),
+                pos,
+                want_logits: true,
+            })
+            .collect()
+    }
+
+    /// A small model without experts, one with experts, and one shaped like DeepSeek-V3.
+    fn engine(kind: &str, test: &str) -> NexusEngine {
+        let dir = std::env::temp_dir().join(format!(
+            "nexus-long-pass-{test}-{kind}-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (gguf, out) = (dir.join("m.gguf"), dir.join("m.nexus"));
+        match kind {
+            "dense" => build_synthetic_transformer_gguf(&gguf),
+            "experts" => build_synthetic_packed_moe_gguf(&gguf),
+            _ => build_synthetic_deepseek2_gguf(&gguf, true),
+        }
+        .unwrap();
+        let options = CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        };
+        compile_gguf(&gguf, &out, &options).unwrap();
+        let engine = NexusEngine::load(&out, None).unwrap();
+        // The mapping keeps the file alive on Linux; elsewhere the folder stays until the next clean-up.
+        let _ = std::fs::remove_dir_all(dir);
+        engine
+    }
+
+    /// The same model as if its weights were larger than half the memory.
+    fn from_disk(engine: NexusEngine) -> NexusEngine {
+        let rule = PassRule::new(2, 2, 0, 0, false, None);
+        assert!(rule.from_disk && engine.pass_rule.set(rule).is_ok());
+        engine
+    }
+
+    /// Logits of the first `n` tokens of the prompt, read one at a time.
+    fn one_at_a_time(engine: &NexusEngine, n: usize) -> Vec<Vec<f32>> {
+        let mut state = engine.new_state().unwrap();
+        (0..n)
+            .map(|pos| engine.forward_token(token(pos), pos, &mut state).unwrap())
+            .collect()
+    }
+
+    /// Logits of the first `n` tokens of the prompt, read in one pass.
+    fn in_one_pass(engine: &NexusEngine, n: usize) -> Result<Vec<Vec<f32>>> {
+        let mut state = engine.new_state()?;
+        let out = engine.forward_batch(&mut [&mut state], &items(0, n))?;
+        Ok(out.into_iter().map(|logits| logits.unwrap()).collect())
+    }
+
+    #[test]
+    fn one_long_pass_gives_the_bits_of_single_tokens() {
+        for kind in ["dense", "experts", "deepseek"] {
+            let small = engine(kind, "small");
+            let want = one_at_a_time(&small, LONG);
+            assert_eq!(small.ordered_reader_stats(), None, "{kind}: fits in memory");
+
+            let large = from_disk(engine(kind, "large"));
+            assert!(in_one_pass(&large, LONG).unwrap() == want, "{kind}");
+            // On Linux the next layers were read ahead without a switch; elsewhere the reader waits for its switch.
+            let after_pass = large.ordered_reader_stats();
+            assert_eq!(after_pass.is_some(), cfg!(target_os = "linux"), "{kind}");
+            let jobs = |s: ReaderSnapshot| s.jobs_submitted + s.jobs_dropped_full;
+            assert!(
+                after_pass.is_none_or(|s| jobs(s) > 0),
+                "{kind}: {after_pass:?}"
+            );
+
+            assert!(one_at_a_time(&large, LONG) == want, "{kind}: reading ahead");
+            let after_all = large.ordered_reader_stats();
+            assert!(
+                after_all.map(jobs) >= after_pass.map(|s| jobs(s) + 1),
+                "{kind}"
+            );
+        }
+    }
+
+    #[test]
+    fn long_passes_are_bounded_and_only_for_one_sequence() {
+        let engine = engine("dense", "bounds");
+        assert!(in_one_pass(&engine, crate::MAX_PROMPT_BLOCK + 1).is_err());
+        let (mut a, mut b) = (engine.new_state().unwrap(), engine.new_state().unwrap());
+        let mut both = items(0, crate::MAX_BATCH_ITEMS);
+        both.extend(items(1, 1));
+        assert!(engine.forward_batch(&mut [&mut a, &mut b], &both).is_err());
+        // Nothing was written for the refused batch, so the same sequences still take one of the right size.
+        both.remove(crate::MAX_BATCH_ITEMS - 1);
+        assert!(engine.forward_batch(&mut [&mut a, &mut b], &both).is_ok());
+    }
+
+    #[test]
+    fn a_client_that_has_gone_stops_a_slow_pass_between_two_layers() {
+        let engine_in_memory = engine("dense", "gone");
+        let engine_from_disk = from_disk(engine("dense", "gone-disk"));
+        let _gone = CancelGuard::set(|| true);
+        // Short passes finish, also the ones that check a few drafted tokens of a model from the disk.
+        assert!(in_one_pass(&engine_in_memory, crate::MAX_BATCH_ITEMS).is_ok());
+        assert!(in_one_pass(&engine_from_disk, super::BML3_SHORT_CHAIN_MAX).is_ok());
+        for (engine, n) in [(&engine_in_memory, LONG), (&engine_from_disk, 9)] {
+            let error = in_one_pass(engine, n).unwrap_err().to_string();
+            assert!(error.contains("client-disconnected"), "{error}");
         }
     }
 }

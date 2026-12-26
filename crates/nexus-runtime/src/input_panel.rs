@@ -13,7 +13,7 @@
 // Trust boundaries: weight bytes come from model files; the kernels check every length before they read or write.
 // Security controls:
 //   - CWE-125 / CWE-787: weight bytes and outputs that do not have exactly the expected size are refused by the kernels.
-//   - CWE-400: a panel is at most one copy of its inputs (`MAX_BATCH_ITEMS` at most) and is freed with the product.
+//   - CWE-400: a panel is at most one copy of its inputs (`MAX_PROMPT_BLOCK` at most) and is freed with the product.
 //   - CWE-20: both switches are matched against allow-lists in nexus-ternary-kernels.
 // Dependencies: `nexus_ollama` (tensor types) and `nexus_ternary_kernels`.
 // Remove: delete this file, its lines in lib.rs and the lines marked BML-13 in `engine.rs`.

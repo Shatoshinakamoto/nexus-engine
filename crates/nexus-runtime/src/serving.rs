@@ -56,7 +56,8 @@ pub struct BatchingConfig {
     pub max_queued: usize,
     /// Total KV budget in tokens across all running requests (rounded to whole pages).
     pub kv_tokens: u64,
-    /// Prompt tokens prefilled per request per tick.
+    /// Prompt tokens prefilled per request per tick. A model that is read from the disk gets a whole pass per tick
+    /// instead when this is less ([`crate::GenSession::prefill_chunk`]).
     pub prefill_chunk: usize,
     /// AR-18 (opt-in): prompt tokens prefilled per tick across ALL requests, first come first served; `0` = no
     /// global budget (each prefilling request gets `prefill_chunk` every tick, the old behaviour).
@@ -2259,7 +2260,8 @@ fn scheduler_thread(
                     } else if prefill_left == 0 {
                         Ok(()) // AR-18: budget spent; this request continues its prefill next tick.
                     } else {
-                        let n = cfg.prefill_chunk.min(prefill_left);
+                        // BML-13: at least one whole pass when the weights come from the disk for every pass.
+                        let n = session.prefill_chunk(cfg.prefill_chunk).min(prefill_left);
                         prefill_left -= n.min(session.prefill_remaining()).max(1);
                         session.prefill(n).map(|_| ())
                     }

@@ -6,9 +6,10 @@
 //! runtime fell further behind with each retry.
 //!
 //! How: the request handler installs a probe for the worker thread that runs the generation ([`CancelGuard`]); the
-//! prompt-reading loop (`GenSession::prefill`, once per sub-chunk of at most 64 tokens) and the per-token callbacks
-//! ask [`requested`]. A streaming handler's probe is "the stream's receiver is gone"; a plain handler holds an
-//! [`AliveGuard`] in its future, so when the server drops the future (the connection closed) the flag flips.
+//! prompt-reading loop (`GenSession::prefill`, once per sub-chunk of at most 64 tokens, and between two layers when a
+//! model from the disk takes more tokens per pass) and the per-token callbacks ask [`requested`]. A streaming
+//! handler's probe is "the stream's receiver is gone"; a plain handler holds an [`AliveGuard`] in its future, so when
+//! the server drops the future (the connection closed) the flag flips.
 //!
 //! Trust boundaries: none crossed; the probe reads only local state of this request. A thread-local is used so the
 //! many generation entry points need no new parameter; the guard removes the probe when the worker's job ends, so

@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-218 PW.8, CWE-20.
 // File: crates/nexus-runtime/tests/bml13_int16_kernels.rs
 // Purpose: BML-13 with `NEXUS_CPU_KERNELS=int16`: Q4_K, Q5_K, Q6_K and Q8_0 products run in whole numbers on inputs that
 //          were rounded to 16 bits (`panel_int16.rs`). Results differ a little from the default kernels, so two things

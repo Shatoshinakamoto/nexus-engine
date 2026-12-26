@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-218 PW.4, CWE-125, CWE-787, CWE-190, CWE-400, CWE-20.
 // File: crates/nexus-ternary-kernels/src/panel.rs
 // Purpose: BML-13 (docs/research/tpu-big-model-lessons.md). Matrix products for up to 8 inputs at once: the tokens of a
 //          prompt block, a batch of requests or a draft window that all meet the same weight matrix. The kernels of

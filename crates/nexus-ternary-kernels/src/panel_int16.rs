@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-218 PW.4, CWE-125, CWE-787, CWE-190, CWE-20, CWE-754, CWE-400.
 // File: crates/nexus-ternary-kernels/src/panel_int16.rs
 // Purpose: BML-13 (docs/research/tpu-big-model-lessons.md). Matrix products with whole-number arithmetic for 1 to 8
 //          inputs and Q4_K, Q5_K, Q6_K or Q8_0 weights. In use with `NEXUS_CPU_KERNELS=int16` (opt-in).

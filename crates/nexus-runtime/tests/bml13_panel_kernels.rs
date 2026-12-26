@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-218 PW.8, CWE-20.
 // File: crates/nexus-runtime/tests/bml13_panel_kernels.rs
 // Purpose: BML-13 with `NEXUS_PANEL_KERNELS=1`: the engine lays the inputs of a product out once and runs the panel
 //          kernels of `nexus-ternary-kernels` on them. The switch may only change the speed: every product must have the

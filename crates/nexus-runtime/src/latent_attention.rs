@@ -1,4 +1,5 @@
 // =============================================================================
+// @security CWE-125, CWE-787, CWE-754, CWE-400, CWE-20.
 // File: crates/nexus-runtime/src/latent_attention.rs
 // Purpose: BML-14 (docs/research/tpu-big-model-lessons.md). The attention step of models with latent attention (MLA:
 //          DeepSeek-V2 and later, Kimi K2) for one token or for a whole prompt block, with the bits of
@@ -703,9 +704,13 @@ mod tests {
         assert!(attend(&new(None).layer(), &new(None).tokens()).is_ok());
         type Change = fn(&mut Step);
         let changes: [(&str, Change); 12] = [
-            ("a query too short", |s| drop(s.tokens[1].0.pop())),
+            ("a query too short", |s| {
+                s.tokens[1].0.pop();
+            }),
             ("a query too long", |s| s.tokens[1].0.push(0.0)),
-            ("a rotated part too short", |s| drop(s.tokens[0].1.pop())),
+            ("a rotated part too short", |s| {
+                s.tokens[0].1.pop();
+            }),
             ("no visible row", |s| s.tokens[0].3 = 0),
             ("more rows than cached", |s| s.tokens[0].3 = 21),
             ("no heads", |s| s.heads = 0),

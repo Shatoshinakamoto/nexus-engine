@@ -1,4 +1,5 @@
 // =============================================================================
+// @security NIST SP 800-218 PW.4, CWE-125, CWE-787, CWE-190, CWE-400.
 // File: crates/nexus-ternary-kernels/src/ordered_product.rs
 // Purpose: BML-14 (docs/research/tpu-big-model-lessons.md). Products of f32 matrices whose sums run in index order, and
 //          a transposed copy. Latent attention (DeepSeek-V2 and later, Kimi K2; `latent_attention.rs` in

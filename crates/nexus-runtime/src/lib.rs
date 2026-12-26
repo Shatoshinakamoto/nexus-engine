@@ -436,6 +436,8 @@ pub mod neuro_trained_predictor;
 pub mod ordered_reader;
 /// BSL-6: opt-in pinning of pool workers one per physical core (`NEXUS_POOL_AFFINITY=physical`).
 pub mod pool_affinity;
+/// BML-13: how many tokens of a prompt go through the model in one pass over its weights.
+pub mod prompt_blocks;
 pub mod sd_blocks;
 /// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
 mod spin_pool;
@@ -709,6 +711,9 @@ pub use tokenizer::{ChatMessageInput, RuntimeTokenizer};
 pub const MATVEC_MAX_THREADS: usize = 64;
 /// Most tokens one batched forward pass may carry (`CWE-400`).
 pub const MAX_BATCH_ITEMS: usize = 128;
+/// BML-13: most tokens in one pass when all of them belong to one sequence (`CWE-400`). Only prompts use passes above
+/// [`MAX_BATCH_ITEMS`], see `prompt_blocks.rs`.
+pub const MAX_PROMPT_BLOCK: usize = 512;
 /// Matrices smaller than this many elements stay serial: thread start-up would cost more than it saves.
 pub const MATVEC_PARALLEL_MIN_ELEMS: usize = 512 * 1024;
 /// LAT-21: the serial threshold when the spinning matvec pool is on (dispatch costs microseconds, not ~50-100 us).
