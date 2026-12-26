@@ -54,7 +54,8 @@ letters do not matter. If the numbers differ, the file is damaged or not ours: d
 Windows or macOS may warn you.
 
 The Linux runtime needs the system library **glibc 2.43**, as in Ubuntu 26.04. `ldd --version` shows yours. On an older system, build the
-program yourself.
+program yourself. The next release will
+also start on Ubuntu 24.04 and Debian 13. The files that are already published stay as they are.
 ::::
 
 ::::step Or build it from the source code

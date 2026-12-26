@@ -1,6 +1,15 @@
 ## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
 
+### Added
+- Guide "Training on other computers" (`site/content/learn/training-on-other-computers.page`): order a LoRA training, offer a
+  computer for it, check the result and take it in, with a complete job file. The whole way was run with the programs and
+  a tiny test model on Linux.
+- The roadmap page says that 53 source modules are built and tested but not used by any program yet
+  ([list](qa/unused-modules-2026-12-26.md)).
+
 ### Changed
+- The pages about distillation, model production, network training, the desktop and the community hub follow the automatic
+  lessons (#606), and the runtime tutorial says which Linux systems the next release will start on (#592).
 - 63 guides, tutorials, examples and overview pages and 13 labs of the public site were compared with the entry below and
   corrected: approval at the proxy, the boxes on Windows, saved runtime settings, sweeps, Strict Offline Mode, sharing in
   the swarm, second signatures, passive training, growth limits, job records and what the desktop shows. A second reader
