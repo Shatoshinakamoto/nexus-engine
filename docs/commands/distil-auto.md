@@ -30,6 +30,7 @@ nexus-runtime distil-auto --config FILE.json [--every-minutes N] [--growth-limit
 | `models` | yes | | `path`, `cid`, `name`, `licence`, `rung`, `vocabulary` ([meaning](nexus-distil.md#model-list)) |
 | `data` | yes | | Per skill: `train`, `heldout`, `benchmark` row files. A skill without rows is never trained |
 | `demand` | no | every skill 1 | Share of your requests per skill, 0..1 |
+| `demand_file` | no | | What a gateway is asked for most, written by `p2pai train demand` ([how](#what-a-gateway-is-asked-for-most)). A skill in `demand` goes before it |
 | `believe` | no | own key | Other signers whose finished runs count as done |
 | `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (Linux and Windows report it; other systems, such as macOS, do not) |
 | `idle_minutes` | no | 10 | 0..=1440. Only [inside the server](#inside-the-server): minutes without a request before a lesson may start. The command itself ignores it |
@@ -75,6 +76,26 @@ meaning is on the page of [`distil`](distil.md#output). `kept` with `no_clear_di
 loss and did no measurable harm; it is not proven better.
 
 Exit codes: 0 step done, 1 refused or failed, 2 wrong usage.
+
+## What a gateway is asked for most
+
+When several skills have a proven teacher, the lesson that saves the most work goes first. A gateway of nexus-p2p-network with a
+training board knows what its agents are asked for. Let a timer write that down, and name the file in `demand_file`:
+
+```bash
+p2pai train demand > demand.json.new && mv demand.json.new demand.json
+```
+
+| Task class of the gateway | Skill of the benchmarks |
+|---|---|
+| `code`, `test` | `coding` |
+| `tool_call` | `agents` |
+| `research` | `knowledge` |
+| `docs`, `any` | none; their share counts for every skill that has no class of its own |
+
+The file changes the order of lessons and nothing else: scores, licences and limits decide as before whether a pair may train.
+`demand_file` in the output is `used` or `unusable`. It is unusable when it is missing, larger than 256 KiB
+or lists no class yet; the step then goes on with `demand` alone.
 
 ## Inside the server
 

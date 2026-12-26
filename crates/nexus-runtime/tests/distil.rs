@@ -401,6 +401,16 @@ fn nothing_trains_when_a_limit_or_a_check_says_no() {
     };
     assert_eq!(with(&c, &free(), Some(false)).unwrap().state, "on_battery");
     assert_eq!(with(&c, &free(), None).unwrap().state, "power_unknown");
+    // A gateway's numbers only order the skills; without them the choice goes on, and the step says so.
+    c.demand_file = Some(d.at("demand.json"));
+    for (text, says) in [
+        (r#"{"data": [{"task"#, "unusable"),
+        (r#"{"data": [{"task_class": "code", "share": 1}]}"#, "used"),
+    ] {
+        std::fs::write(d.at("demand.json"), text).unwrap();
+        let t = with(&c, &free(), None).unwrap();
+        assert_eq!((t.demand_file, t.plan.is_some()), (Some(says), true));
+    }
     for l in [
         GrowthLimits {
             max_parameters: Some(10),

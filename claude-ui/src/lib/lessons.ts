@@ -42,6 +42,8 @@ export interface LessonOutcome {
   answers?: string | null;
   missing?: LessonMissing[];
   refused_records?: number;
+  /** `used`, or `unusable`: the skills were ordered without the gateway's numbers. */
+  demand_file?: string | null;
   generation?: { model: string; update_id: string };
   not_stored?: string;
 }
@@ -97,8 +99,12 @@ export function reasonText(code: string | undefined | null): string {
 
 const pct = (part: number, whole: number) => ((part / whole) * 100).toFixed(1);
 
-/** One outcome in one or two sentences. */
+/** One outcome in a few sentences. */
 export function outcomeText(o: LessonOutcome): string {
+  return resultText(o) + (o.demand_file === "unusable" ? " The file with the gateway's most wanted skills has no usable numbers, so it was left out." : "");
+}
+
+function resultText(o: LessonOutcome): string {
   if (Object.hasOwn(STATES, o.state)) return STATES[o.state];
   const lead = typeof o.lead_micro === "number" ? `, ${pct(o.lead_micro, 1_000_000)} points ahead` : "";
   const pair = o.teacher && o.student ? `${o.teacher} teaches ${o.student} (${o.skill ?? "?"}${lead})` : "A lesson";

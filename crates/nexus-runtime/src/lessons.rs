@@ -329,7 +329,7 @@ pub(crate) fn public(e: &str) -> String {
 fn view(t: &Tick, at: i64, stored: Option<Result<(String, String), String>>) -> Value {
     let mut v = json!({
         "at": at, "state": t.state, "refused_records": t.refused_records, "missing": t.missing,
-        "result_cid": t.result_cid, "answers": t.answers, "largest_change": t.largest_change,
+        "result_cid": t.result_cid, "answers": t.answers, "largest_change": t.largest_change, "demand_file": t.demand_file,
     });
     if let Some(p) = &t.plan {
         v["teacher"] = json!(p.teacher.name);

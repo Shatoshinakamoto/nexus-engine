@@ -116,6 +116,9 @@ pub struct AutoConfig {
     /// Share of your requests per skill, 0..=1.
     #[serde(default)]
     pub demand: BTreeMap<String, f64>,
+    /// The answer of a gateway's `GET /v1/training/demand`, saved by `p2pai train demand`. `demand` goes first.
+    #[serde(default)]
+    pub demand_file: Option<PathBuf>,
     /// Other signers whose finished runs count as done.
     #[serde(default)]
     pub believe: BTreeSet<String>,
@@ -188,6 +191,24 @@ pub struct Tick {
     /// Benchmark runs that would let more pairs be judged.
     pub missing: Vec<Missing>,
     pub refused_records: usize,
+    /// `used`, or `unusable`: then the skills are ordered without the gateway's numbers. Absent without such a file.
+    pub demand_file: Option<&'static str>,
+}
+
+/// Shares of the work per skill: the person's own numbers first, then the gateway's file.
+fn demand(c: &AutoConfig) -> (BTreeMap<String, f64>, Option<&'static str>) {
+    let Some(path) = &c.demand_file else {
+        return (c.demand.clone(), None);
+    };
+    let read = crate::passive_train::read_small(path, "demand").and_then(|t| {
+        nexus_distil::demand::shares(t.unwrap_or_default().as_bytes(), c.data.keys())
+    });
+    // The file only changes the order of lessons, so a missing or half-written one is reported and does not stop them.
+    let Ok(mut all) = read else {
+        return (c.demand.clone(), Some("unusable"));
+    };
+    all.extend(c.demand.clone());
+    (all, Some("used"))
 }
 
 /// Checks that the file at `path` has the content id `cid` (the file that was benchmarked, or that a job names), and
@@ -277,6 +298,7 @@ pub fn tick(
         .collect();
     let mut believed = c.believe.clone();
     believed.insert(own.clone());
+    let (demand, demand_file) = demand(c);
     let mut list = candidates(
         "t2t",
         &found,
@@ -285,7 +307,7 @@ pub fn tick(
         &Options {
             reach: Reach::Local,
             ladder: default_ladder(),
-            demand: c.demand.clone(),
+            demand,
             operator_ok: false,
             believed,
         },
@@ -296,6 +318,7 @@ pub fn tick(
         plan: group.first().map(|k| k.plan.clone()),
         missing: found.iter().flat_map(|f| f.missing.clone()).collect(),
         refused_records: refused.len(),
+        demand_file,
         ..Tick::default()
     };
     let state = |state| {

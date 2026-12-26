@@ -89,37 +89,27 @@ export function LoraOrderForm({ place, onOrdered }: { place: "trusted" | "open";
         <Field label="Rows for your own check (.jsonl)" hint="Other rows of the same kind. They never leave this computer and judge the adapter">
           <PathPicker ariaLabel="Job check rows" placeholder="/home/you/data/check.jsonl" value={form.heldout} onChange={set("heldout")} />
         </Field>
-        <Field label="Rank and alpha" hint="1-64; strength of the adapter (alpha / rank)">
-          <div className="row" style={{ gap: 8 }}>
-            {text("rank", "Job rank")}
-            {text("alpha", "Job alpha")}
-          </div>
-        </Field>
-        <Field label="Learning rate, steps and batch" hint="A rate that is too high makes a change your check refuses">
-          <div className="row" style={{ gap: 8 }}>
-            {text("lr", "Job learning rate")}
-            {text("steps", "Job steps")}
-            {text("batch", "Job batch")}
-          </div>
-        </Field>
-        <Field label="Hours, days and credits" hint="Longest training (1-24 hours), how long the job waits for a machine (1-30 days), most credits it may cost (0: only free offers)">
-          <div className="row" style={{ gap: 8 }}>
-            {text("maxHours", "Job hours")}
-            {text("validDays", "Job days")}
-            {text("priceCap", "Job credits")}
-          </div>
-        </Field>
-        {place === "trusted" ? (
-          <Field label="Machines you trust" hint="The provider key of each machine, from its owner; one per line">
-            <TextArea aria-label="Machines you trust" rows={3} value={form.machines} onChange={(e) => set("machines")(e.target.value)} />
-          </Field>
-        ) : (
-          <div className="row" style={{ gap: 8, alignItems: "center" }}>
-            <Switch checked={form.isPublic} onChange={set("isPublic")} label="Everybody may read this data" />
-            <span className="small">Everybody may read this data: it holds nothing private, and I may share it</span>
-          </div>
-        )}
       </div>
+      <div className="grid cols-4">
+        <Field label="Rank" hint="1-64; higher learns more">{text("rank", "Job rank")}</Field>
+        <Field label="Alpha" hint="Strength (alpha / rank)">{text("alpha", "Job alpha")}</Field>
+        <Field label="Learning rate" hint="Too high: your check refuses">{text("lr", "Job learning rate")}</Field>
+        <Field label="Steps" hint="1-100,000">{text("steps", "Job steps")}</Field>
+        <Field label="Batch" hint="Examples per step, 1-64">{text("batch", "Job batch")}</Field>
+        <Field label="Hours" hint="Longest training, 1-24">{text("maxHours", "Job hours")}</Field>
+        <Field label="Days" hint="Waits for a machine, 1-30">{text("validDays", "Job days")}</Field>
+        <Field label="Credits" hint="Most it may cost; 0: free">{text("priceCap", "Job credits")}</Field>
+      </div>
+      {place === "trusted" ? (
+        <Field label="Machines you trust" hint="The provider key of each machine, from its owner; one per line">
+          <TextArea aria-label="Machines you trust" rows={3} value={form.machines} onChange={(e) => set("machines")(e.target.value)} />
+        </Field>
+      ) : (
+        <div className="row" style={{ gap: 8, alignItems: "center" }}>
+          <Switch checked={form.isPublic} onChange={set("isPublic")} label="Everybody may read this data" />
+          <span className="small">Everybody may read this data: it holds nothing private, and I may share it</span>
+        </div>
+      )}
       {"problem" in made ? <span className="small muted">{made.problem}</span> : null}
       <div className="row" style={{ gap: 8 }}>
         <Button icon="play" busy={task.busy || task.view?.state === "running"} disabled={"problem" in made} onClick={() => void send()}>

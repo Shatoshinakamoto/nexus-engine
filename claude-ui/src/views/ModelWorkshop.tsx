@@ -824,9 +824,11 @@ function TrainLora({ models }: { models: LocalModel[] }) {
   return (
     <Card title="Train LoRA" subtitle="Train a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
       {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to train.</Callout> : null}
-      <TrainPlaceChoice value={place} onChange={setPlace} />
-      {place !== "local" && runtimeUp ? <LoraOrderForm place={place} onOrdered={() => setOrders((n) => n + 1)} /> : null}
-      {runtimeUp ? <LoraOrderList place={place} version={orders} /> : null}
+      <div className="stack" style={{ margin: "12px 0" }}>
+        <TrainPlaceChoice value={place} onChange={setPlace} />
+        {place !== "local" && runtimeUp ? <LoraOrderForm place={place} onOrdered={() => setOrders((n) => n + 1)} /> : null}
+        {runtimeUp ? <LoraOrderList place={place} version={orders} /> : null}
+      </div>
       {place === "local" ? (
         <>
           <div className="grid cols-2">
