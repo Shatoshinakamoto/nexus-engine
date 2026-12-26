@@ -7,6 +7,16 @@
 - **Why it is secure now:** no new request and no new dependency. Every added name or date is a span of the document and passes the same grounding; the readers look only at the capped head and tail in one pass, without regular expressions.
 - **Verification:** 1 ungrounded values in 48 unseen documents (a title that joins the label "Re:" with its subject from the next table cell; no invented text) and 4 non-loopback endpoints refused (`HistoryTest/runs/2026-12-26_122946Z_front-matter-nti153_98a3c34`); unit and privacy tests (`HistoryTest/runs/2026-12-26_133757Z_front-matter-nti153-unit_47763ac`).
 
+## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
+- **Type:** hardening (resource limits on by default)
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.
+- **Severity:** not scored; local availability only. The owner saw the runtime use all the RAM of the PC.
+- **Affected:** `crates/nexus-runtime/src/{memory_release,listing_cache,residency,model_ttl,idle_suspend,direct_load,hardware,ogec_lazy,server}.rs`, `crates/nexus-ollama/src/{direct,native_weights}.rs`, `crates/nexus-proxy/src/{routes/tags,upstream}.rs`, `claude-rust/core/src/{loaded_models,hub_bridge}.rs`, `claude-ui/src`. No new dependency.
+- **What changed:** a shared memory budget, an idle unload and a low-memory rule are on by default; an invalid budget keeps the default instead of removing the limit. An eject finds the model under the name the lists show and reports whether something was unloaded. Requests that only read (`GET`, `HEAD`, `OPTIONS`) no longer keep idle weights in RAM.
+- **Why it is secure now:** memory use is bounded without a setting (SC-5, SC-6). The model to unload is chosen and removed under one lock, and a model that a request holds is never taken (CWE-362). The list cache serves lists only: every load still opens and verifies the file (CWE-345). The desktop shell caps the number of listed models and the length of their names, and sets the service of each row itself, so an answer cannot send an eject to the other service (CWE-20, CWE-400).
+- **Residual risk:** the default budget is soft, so a single model larger than the budget still loads. The figures are estimates. Windows is not measured yet.
+- **Verification:** see "Test evidence" in `docs/features/model-residency-budget.md`.
+
 ## 2026-12-26 — Settings of the wrong kind are refused, and a program cannot write a formula into a sheet by accident (OMS-E2 to OMS-E10)
 - **Type:** hardening (new features with their controls)
 - **CVE / CWE / advisory:** none; CWE-1284 (quantity in input), CWE-94 / CWE-116 (formulas and table cells from outside text), CWE-22 (report includes), CWE-354 / CWE-1328 (dated catalog copies), CWE-636 (missing golden program), CWE-862 / CWE-367 (saving a sheet), CWE-400 / CWE-674 / CWE-776 (caps, YAML aliases); NIST SP 800-53 SI-7, SI-10, AC-3, CM-3

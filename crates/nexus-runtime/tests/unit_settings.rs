@@ -22,7 +22,7 @@ fn with<T>(name: &str, value: &str, f: impl Fn() -> T) -> T {
 
 #[test]
 fn settings_read_units_and_refuse_wrong_ones() {
-    // Residency budget: MiB. A refused value means no budget, as before.
+    // Residency budget: MiB. A refused value means the default budget, never none.
     let budget = |v: &str| {
         with("NEXUS_RESIDENCY_BUDGET_MB", v, || {
             ResidencyPolicy::from_env().budget_bytes
@@ -30,8 +30,10 @@ fn settings_read_units_and_refuse_wrong_ones() {
     };
     assert_eq!(budget("8192"), Some(8 << 30));
     assert_eq!(budget("8GiB"), Some(8 << 30));
+    let default_budget = ResidencyPolicy::from_env().budget_bytes;
+    assert_eq!(budget("0"), None);
     for bad in ["8s", "8tok", "8GiB/s", "-8", "1MiB", "8 potatoes", "1e99"] {
-        assert_eq!(budget(bad), None, "{bad}");
+        assert_eq!(budget(bad), default_budget, "{bad}");
     }
 
     // Idle time: seconds. A refused value means the default.

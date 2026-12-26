@@ -192,7 +192,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     },
     runtimeModels: {
       load: (model) => c("models.load", { model }),
-      eject: (model) => c("models.eject", { model }),
+      eject: (model, source) => c("models.eject", source ? { model, source } : { model }),
       loaded: () => c("models.loaded"),
       estimate: (path, contextLength) => c("models.estimate", contextLength ? { path, contextLength } : { path }),
       importFiles: (mode, publisher, model) => c("models.import", { mode, ...(publisher ? { publisher } : {}), ...(model ? { model } : {}) }),

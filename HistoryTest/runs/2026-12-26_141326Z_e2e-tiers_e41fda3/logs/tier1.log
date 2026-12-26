@@ -1,0 +1,103 @@
+Starting NEXUS Engine E2E Test Run (100 test(s), run_id=run_1798294292583_10099)...
+[PASS] T1-F01-01 (1860.7ms) - Verify .gitignore exists and excludes .agents/, target/, node_modules/, .venv/, *.db*, and .env*
+[PASS] T1-F01-02 (166.3ms) - Verify Cargo workspace manifest and all 6 member crates via cargo metadata
+[PASS] T1-F01-03 (0.2ms) - Verify Node/TypeScript workspace manifest, tsconfig.json, and compiled dist entrypoints
+[PASS] T1-F01-04 (68.4ms) - Verify Dual-Track architectural decoupling between Track 1 middleware and Track 2 runtime crates
+[PASS] T1-F01-05 (0.2ms) - Verify compiled Rust binaries (nexus-proxy, nexus-ir, nexus-ternary) and docs/ directory structure
+[PASS] T1-F02-01 (531.3ms) - Verify baseline-runner --mode mock executes end-to-end and writes valid JSON report
+[PASS] T1-F02-02 (743.6ms) - Verify 20 MCP tool schemas evaluated and >= 90% tool schema token reduction in benchmark report
+[PASS] T1-F02-03 (487.0ms) - Verify Data Airlock large tool output token reduction (>= 85%) in comparative benchmark
+[PASS] T1-F02-04 (627.0ms) - Verify TTFT, tokens/sec, RAM footprint, and readonly cache hit rate metrics in benchmark report
+[PASS] T1-F02-05 (580.0ms) - Verify redundant tool calls and failure loop prevention in comparative benchmark
+[PASS] T1-F03-01 (58.0ms) - Verify SQLite WAL mode, 5 core tables, and 2 FTS5 virtual tables on nexus-proxy startup
+[PASS] T1-F03-02 (64.7ms) - Verify artifacts table lossless BLOB persistence, byte_size, SHA-256 args_hash, and structure_map
+[PASS] T1-F03-03 (75.4ms) - Verify episodic_memories and episodic_memories_fts persistence across all 5 entry_type values
+[PASS] T1-F03-04 (518.7ms) - Verify task_nodes and task_edges transactional persistence and graph inspection
+[PASS] T1-F03-05 (1008.9ms) - Verify tool_cards and tool_cards_fts persistence and hybrid routing via nexus-cli
+[PASS] T1-F04-01 (73.2ms) - Verify GET /health and GET /nexus/state/summary HTTP endpoints on nexus-proxy
+[PASS] T1-F04-02 (64.1ms) - Verify POST /api/chat non-streaming (stream: false) returns valid Ollama chat completion
+[PASS] T1-F04-03 (54.4ms) - Verify POST /api/chat streaming (stream: true) delivers multi-chunk NDJSON/SSE stream
+[PASS] T1-F04-04 (61.5ms) - Verify POST /v1/chat/completions OpenAI JSON (stream: false) and SSE (stream: true)
+[PASS] T1-F04-05 (66.2ms) - Verify POST /api/embed returns L2-normalized float32 embeddings and GET /api/tags lists models
+[PASS] T1-F05-01 (56.7ms) - Verify small tool output (<= 250 tokens) passes through Airlock without creating an artifact
+[PASS] T1-F05-02 (74.8ms) - Verify large JSON payload (> 250 tokens) is intercepted, archived losslessly, and mapped
+[PASS] T1-F05-03 (77.4ms) - Verify large Markdown payload (> 250 tokens) interception extracts line count and section headers
+[PASS] T1-F05-04 (79.1ms) - Verify deterministic 64-hex SHA-256 args_hash and artifact_id generation in Airlock
+[PASS] T1-F05-05 (85.0ms) - Verify automatic Airlock interception during POST /nexus/tools/execute on bulky tool output
+[PASS] T1-F06-01 (132.7ms) - Verify ordered context sections and role-preserving upstream forwarding
+[PASS] T1-F06-02 (40.5ms) - Verify KV-cache prefix_hash stability across multi-turn conversations when Task Graph is unchanged
+[PASS] T1-F06-03 (93.0ms) - Verify active Working Memory token/word budget enforcement on multi-turn history
+[PASS] T1-F06-04 (63.4ms) - Verify Context Packer preserves exact file paths, numbers, identifiers, and latest errors
+[PASS] T1-F06-05 (152.1ms) - Verify AVAILABLE_TOOL_ENGRAMS mounts 4 virtual tools + top-k summaries and 0 raw MCP schemas
+[PASS] T1-F07-01 (91.9ms) - Verify capability.find discovers matching tool by natural language and mounts full_schema_json
+[PASS] T1-F07-02 (150.8ms) - Verify capability.find lookup by exact capability_tags mounts target tool schema
+[PASS] T1-F07-03 (72.3ms) - Verify automatic lazy schema expansion when NEED_CAPABILITY: <tag> is emitted
+[PASS] T1-F07-04 (96.6ms) - Verify capability.find ranks filesystem:read_file #1 for reading text file from disk
+[PASS] T1-F07-05 (122.8ms) - Verify capability.find includes side_effect_level, compact_signature, and full_schema_json
+[PASS] T1-F08-01 (91.4ms) - Verify 1-indexed inclusive line range extraction (lines:15-25) via artifact.query
+[PASS] T1-F08-02 (82.0ms) - Verify JSONPath extraction ($.clusters[1].endpoint and jsonpath:$.meta.version) via artifact.query
+[PASS] T1-F08-03 (84.2ms) - Verify Markdown section header extraction (section:Security Controls) via artifact.query
+[PASS] T1-F08-04 (74.0ms) - Verify bounded regex extraction (regex:CRITICAL_ERR_[0-9]{3}) via artifact.query
+[PASS] T1-F08-05 (459.1ms) - Verify nexus-cli airlock query extracts artifact slices with provenance citation
+[PASS] T1-F09-01 (65.9ms) - Verify FTS5 BM25 keyword recall accuracy via memory.recall
+[PASS] T1-F09-02 (67.0ms) - Verify hybrid FTS5 BM25 + float32 cosine similarity rank fusion in memory.recall
+[PASS] T1-F09-03 (175.7ms) - Verify strict budget_tokens truncation in memory.recall
+[PASS] T1-F09-04 (72.5ms) - Verify memory.recall preserves source_artifact_id provenance and confidence score
+[PASS] T1-F09-05 (75.8ms) - Verify memory.recall retrieves across all 5 entry_type categories
+[PASS] T1-F10-01 (72.5ms) - Verify task.update(status='completed') marks subgoal completed and creates verified Fact node
+[PASS] T1-F10-02 (68.7ms) - Verify derived_from edge is linked in task_edges between verified Fact and completed Subgoal
+[PASS] T1-F10-03 (209.2ms) - Verify Working Memory Scrubber prunes intermediate ToolCall/Observation nodes on subgoal completion
+[PASS] T1-F10-04 (95.4ms) - Verify task.update non-completion status transitions (active, pruned, failed)
+[PASS] T1-F10-05 (81.5ms) - Verify sequential multi-subgoal scrubbing accumulates verified Facts in Task Graph
+[PASS] T1-F11-01 (365.3ms) - Verify compilation of a single readonly MCP tool into ToolCard with L2-normalized float32 embedding
+[PASS] T1-F11-02 (346.3ms) - Verify batch compilation of 6 MCP tools across 3 servers and all 3 side_effect_level values with FTS5 sync
+[PASS] T1-F11-03 (367.9ms) - Verify verbose 120-word description compression to <= 15 words and signature minification
+[PASS] T1-F11-04 (341.1ms) - Verify secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) during tool registration
+[PASS] T1-F11-05 (659.6ms) - Verify idempotent ToolCard upsert and FTS5 refresh on re-registration
+[PASS] T1-F12-01 (686.0ms) - Verify top-k hybrid routing over 20 registered MCP tools via nexus-cli tools route
+[PASS] T1-F12-02 (1314.0ms) - Verify multi-domain hybrid tool routing accuracy across sql, git, web, and slack queries
+[PASS] T1-F12-03 (88.6ms) - Verify >= 90% tool schema token reduction in nexus-proxy POST /api/chat with 20 tools registered
+[PASS] T1-F12-04 (94.0ms) - Verify lazy full_schema_json expansion via capability.find on routed tool
+[PASS] T1-F12-05 (619.4ms) - Verify deterministic offline embedding fallback reproducibility across /api/embed and tools route
+[PASS] T1-F13-01 (93.0ms) - Verify exact cache miss (cache_hit: false) followed by cache hit (cache_hit: true) on readonly tool
+[PASS] T1-F13-02 (68.7ms) - Verify canonical JSON argument key normalization produces cache_hit: true on reordered keys
+[PASS] T1-F13-03 (81.0ms) - Verify server_version / ETag change invalidates readonly tool cache entry
+[PASS] T1-F13-04 (78.4ms) - Verify write calls bypass cache and unsupported idempotency keys fail closed
+[PASS] T1-F13-05 (103.4ms) - Verify Failure Memory blocks repeated broken tool calls and records an Error node in task_nodes
+[PASS] T1-F14-01 (68.8ms) - Verify Verifier JSON Schema validation passes on valid tool call arguments
+[PASS] T1-F14-02 (85.5ms) - Verify Verifier provenance check and Scrubber on task.update(status='completed') with valid artifact_id
+[PASS] T1-F14-03 (316.6ms) - Verify persistence and CLI inspection of all 9 TaskNode types and all 6 TaskEdge relations
+[PASS] T1-F14-04 (17.9ms) - Verify Fact supersession and contradiction edge linking preserves audit history
+[PASS] T1-F14-05 (84.0ms) - Verify Verifier tracks produced_by provenance chains across airlocked tool execution
+[PASS] T1-F15-01 (78.3ms) - Verify 3-step readonly declarative workflow executes in a single turn via POST /nexus/workflows/execute
+[PASS] T1-F15-02 (112.7ms) - Verify workflow Airlock integration when an intermediate step produces > 250 tokens
+[PASS] T1-F15-03 (72.2ms) - Verify declarative workflow records step execution nodes in task_nodes
+[PASS] T1-F15-04 (159.6ms) - Verify workflow writes require an operator grant and then execute to completion
+[PASS] T1-F15-05 (86.9ms) - Verify declarative workflow step reuses readonly tool cache (cache_hit: true)
+[PASS] T1-F16-01 (454.5ms) - Verify nexus-cli status --db reports exact row counts across all 5 core tables
+[PASS] T1-F16-02 (550.4ms) - Verify nexus-cli tools register and nexus-cli tools route end-to-end workflow
+[PASS] T1-F16-03 (243.8ms) - Verify nexus-cli graph inspect --session outputs session nodes and edges
+[PASS] T1-F16-04 (237.3ms) - Verify nexus-cli airlock query --artifact-id --query extracts lines with provenance
+[PASS] T1-F16-05 (492.4ms) - Verify nexus-cli benchmark --mode mock --output generates comparative JSON report
+[PASS] T1-F17-01 (2.9ms) - Verify nexus-ir inspect on valid .safetensors fixture produces complete .nexus-ir manifest
+[PASS] T1-F17-02 (2.3ms) - Verify nexus-ir inspect on valid GGUF v3 model fixture extracts topology and tensor offsets
+[PASS] T1-F17-03 (2.0ms) - Verify nexus-ir inspect on valid GGUF v2 model fixture with F16 and F32 tensors
+[PASS] T1-F17-04 (3.8ms) - Verify nexus-ir route CPU Lookahead Router (L0-L3) maintains 2%-15% active parameter ratio
+[PASS] T1-F17-05 (10.8ms) - Verify domain-specific paged block selection across coding, math, tool_routing, and summarization
+[PASS] T1-F18-01 (433.4ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights
+[PASS] T1-F18-02 (479.1ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix
+[PASS] T1-F18-03 (400.2ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity
+[PASS] T1-F18-04 (430.1ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains
+[PASS] T1-F18-05 (375.0ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture
+[PASS] T1-F19-01 (2.7ms) - Verify nexus-ternary quantize computes Absmean alpha and 2-bit physical packing (4 weights/byte)
+[PASS] T1-F19-02 (2.3ms) - Verify nexus-ternary matmul --backend cpu performs exact zero-skipping addition/subtraction
+[PASS] T1-F19-03 (9.1ms) - Verify nexus-ternary matmul --backend simd matches scalar --backend cpu on 64x128 matrix
+[PASS] T1-F19-04 (7.6ms) - Verify nexus-ternary matmul --backend wgpu and --backend auto portable execution / CPU fallback
+[PASS] T1-F19-05 (4.6ms) - Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul
+[PASS] T1-F20-01 (9.2ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (251.7ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (1.2ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (50.4ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+[PASS] T1-F20-05 (64.4ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=100, failed=0, duration=25070.0ms
