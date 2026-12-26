@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95d62cd4651f285da262a3ed1aeb7ee39d8858480e1ca2852231c3923802cd2e",
+   "size": 2296
+  },
+  "command.txt": {
+   "sha256": "305556675f440ced9c418c12e81e698aaa9e3b713e7957183d67a1fabfa5e976",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "2ebcc7a0ab7e76fdf1b62ce0cf75e82a92a753417b39a530027a77e47cf80788",
+   "size": 125
+  },
+  "logs/e2e-12.log": {
+   "sha256": "7c09920580ad2e54453678610421531101b8bbe20cc69c959470188f15dd2d5e",
+   "size": 23639
+  },
+  "logs/m-fed.log": {
+   "sha256": "68a00fd49774ab55bc8bea9bc9bc14f75f5e10994dc598a9e10aed0fc3298bd4",
+   "size": 2640
+  },
+  "logs/m-ui2.log": {
+   "sha256": "6793b988ccb4be0e906d05596dd5b28a776e257c2aaabd4aaa5cdd660abf2d9a",
+   "size": 177744
+  },
+  "logs/ut2.log": {
+   "sha256": "6e5fee8fafc989735ca22517ef90197487bcf06c8d3786ee063c1811098a6b08",
+   "size": 934
+  },
+  "results/summary.txt": {
+   "sha256": "3438ed2caaa2c6a63da10cbf51cc54eaf7b15f416b8681e93adcad23350976f1",
+   "size": 315
+  }
+ },
+ "previous": {
+  "manifest_sha256": "53baa45906e96ba1b36064d3b7bf5c3b8016f8765acb621a4398a393df46de56",
+  "run_id": "2026-12-26_194027Z_engine_a1a16ab"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "588",
+  "collected_utc": "2026-12-26T19:58:43Z",
+  "commit": "dff4c165c476a9446ec4d90dbbf5d7c5b127b259",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:58:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_195843Z_engine_dff4c16",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1368,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Support security audits for any project",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 588 after the third merge of main: desktop, script, end-to-end tiers 1 and 2, federation test file",
+  "verdict": "partial",
+  "verdict_reason": "Two tests could not run here because their database program is missing."
+ },
+ "schema": 1
+}
