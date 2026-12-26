@@ -38,3 +38,4 @@ pub mod replay;
 pub mod scores;
 pub mod select;
 pub mod service;
+pub mod swarm;

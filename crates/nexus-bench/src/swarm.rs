@@ -5,7 +5,8 @@
 //          and a sync step that pulls what a peer has and this node lacks. Every node that pulls also serves, so a
 //          record reaches everyone and no server is needed.
 //          The module does no networking: the swarm session layer (nexus-swarm request types 50 and 51) or a test
-//          moves the bytes.
+//          moves the bytes. Another kind of signed record can use the same store and protocol with its own request types
+//          and verifier (`Family`; training records, crate nexus-distil swarm.rs, plan row DST-9).
 // Security (summary; details below): CWE-347, CWE-345, CWE-400, CWE-770; NIST SI-7, SC-5.
 // Inputs / trust boundaries: requests, answers and records from peers are UNTRUSTED; the store folder is local.
 // Outputs: answers to peers; verified records in the local store.
@@ -72,6 +73,8 @@ pub enum Kind {
     Claim,
     Result,
     Host,
+    /// A record of another [`Family`], by the name its verifier gives it.
+    Other(&'static str),
 }
 
 impl Kind {
@@ -83,10 +86,11 @@ impl Kind {
             Kind::Claim => "claim",
             Kind::Result => "result",
             Kind::Host => "host",
+            Kind::Other(name) => name,
         }
     }
 
-    /// The kind with this name.
+    /// The kind of benchmark record with this name.
     pub fn parse(s: &str) -> Option<Kind> {
         [
             Kind::Job,
@@ -175,6 +179,25 @@ pub fn check(bytes: &[u8], policy: Policy, now: i64) -> Result<Meta, String> {
     })
 }
 
+/// One family of records: how peers ask for them and what makes one valid.
+#[derive(Debug, Clone, Copy)]
+pub struct Family {
+    /// Request type of LIST, and of GET.
+    pub list: u8,
+    pub get: u8,
+    /// Verifies the bytes of one record and says how long to keep it.
+    ///
+    /// Security: everything a store keeps or passes on went through this function (CWE-347).
+    pub check: fn(&[u8], Policy, i64) -> Result<Meta, String>,
+}
+
+/// Benchmark records.
+pub const BENCH: Family = Family {
+    list: TYPE_LIST,
+    get: TYPE_GET,
+    check,
+};
+
 /// Caps of a [`RecordStore`].
 #[derive(Debug, Clone, Copy)]
 pub struct StoreLimits {
@@ -183,6 +206,8 @@ pub struct StoreLimits {
     /// Per signer key, known or not.
     pub key_records: usize,
     pub key_bytes: u64,
+    /// Whether records of signers this node does not know are kept, in at most half of each cap.
+    pub strangers: bool,
 }
 
 impl Default for StoreLimits {
@@ -192,6 +217,7 @@ impl Default for StoreLimits {
             max_bytes: 512 << 20,
             key_records: 5_000,
             key_bytes: 64 << 20,
+            strangers: true,
         }
     }
 }
@@ -218,9 +244,10 @@ struct Index {
 /// Verified records on disk, one file per record, named by CID.
 pub struct RecordStore {
     dir: PathBuf,
+    family: Family,
     policy: Policy,
     lim: StoreLimits,
-    /// Signer keys this node trusts to be real participants. The others together may use at most half of each cap.
+    /// Signer keys this node trusts to be real participants. [`StoreLimits::strangers`] decides about the others.
     known: HashSet<String>,
     /// Random per opening: tells a peer that arrival numbers start again.
     epoch: u64,
@@ -258,6 +285,21 @@ impl RecordStore {
         known: HashSet<String>,
         now: i64,
     ) -> Result<RecordStore, String> {
+        Self::open_family(dir, BENCH, policy, lim, known, now)
+    }
+
+    /// As [`RecordStore::open`], for the records of `family`.
+    ///
+    /// # Errors
+    /// The same codes.
+    pub fn open_family(
+        dir: &Path,
+        family: Family,
+        policy: Policy,
+        lim: StoreLimits,
+        known: HashSet<String>,
+        now: i64,
+    ) -> Result<RecordStore, String> {
         match std::fs::symlink_metadata(dir) {
             Ok(m) if m.file_type().is_symlink() || !m.is_dir() => return Err("is_link".into()),
             Ok(_) => {}
@@ -273,6 +315,7 @@ impl RecordStore {
         SystemRandom::new().fill(&mut e).map_err(|_| "no_random")?;
         let s = RecordStore {
             dir: dir.to_path_buf(),
+            family,
             policy,
             lim,
             known,
@@ -295,7 +338,7 @@ impl RecordStore {
             };
             let fits = read_file(&dir.join(&n))
                 .filter(|b| cid.verify_block(b))
-                .and_then(|b| check(&b, policy, now).ok())
+                .and_then(|b| (family.check)(&b, policy, now).ok())
                 .is_some_and(|m| s.lock().insert(cid, m, &s.lim, &s.known).is_ok());
             if !fits {
                 let _ = std::fs::remove_file(dir.join(&n));
@@ -315,7 +358,8 @@ impl RecordStore {
     /// Verifies and keeps one record.
     ///
     /// # Errors
-    /// The codes of [`check`]; `store_full`, `signer_full`, `strangers_full` at a cap; `io_error`.
+    /// The codes of the family's check; `store_full`, `signer_full`, `strangers_full` at a cap; `stranger` when this
+    /// store keeps known signers only; `io_error`.
     pub fn add(&self, bytes: &[u8], now: i64) -> Result<Added, String> {
         let cid = Cid::of(CODEC_RAW, bytes);
         let mut ix = self.lock();
@@ -327,7 +371,7 @@ impl RecordStore {
             });
         }
         drop(ix); // signature work runs without the lock, so one peer can't block the others (CWE-400)
-        let meta = check(bytes, self.policy, now)?;
+        let meta = (self.family.check)(bytes, self.policy, now)?;
         let kind = meta.kind;
         ix = self.lock();
         if ix.seq_of.contains_key(&cid) {
@@ -431,7 +475,7 @@ impl RecordStore {
         }
         let body = &req[2..];
         match req[1] {
-            TYPE_LIST if body.len() == 16 => {
+            t if t == self.family.list && body.len() == 16 => {
                 let (epoch, after) = (be64(body), be64(&body[8..]));
                 // A cursor of another epoch is worthless: start over.
                 let after = if epoch == self.epoch { after } else { 0 };
@@ -449,7 +493,7 @@ impl RecordStore {
                 }
                 out
             }
-            TYPE_GET => {
+            t if t == self.family.get => {
                 let n = body.first().copied().unwrap_or(0) as usize;
                 if n == 0 || n > MAX_GET || body.len() != 1 + n * CID_LEN {
                     return vec![BAD_REQUEST];
@@ -502,6 +546,10 @@ impl Index {
         known: &HashSet<String>,
     ) -> Result<(), String> {
         let len = meta.len as u64;
+        let stranger = !known.contains(&meta.key);
+        if stranger && !lim.strangers {
+            return Err("stranger".into());
+        }
         if self.by_seq.len() >= lim.max_records || self.bytes + len > lim.max_bytes {
             return Err("store_full".into());
         }
@@ -511,7 +559,6 @@ impl Index {
         }
         // SECURITY: throw-away keys are free, so a cap per key alone does not stop a flood: signers this node does not
         // know share half of the store and can't push known ones out (CWE-770).
-        let stranger = !known.contains(&meta.key);
         if stranger
             && (self.strangers.0 >= lim.max_records / 2
                 || self.strangers.1 + len > lim.max_bytes / 2)
@@ -652,7 +699,7 @@ pub fn pull(
             _ => Err(PullError::Bad("bad_answer")),
         }
     };
-    let mut req = vec![VERSION, TYPE_LIST];
+    let mut req = vec![VERSION, store.family.list];
     req.extend_from_slice(&cursor.epoch.to_be_bytes());
     req.extend_from_slice(&cursor.after.to_be_bytes());
     let a = ask(&req)?;
@@ -697,7 +744,7 @@ pub fn pull(
     let mut at = 0;
     while at < want.len() {
         let batch = &want[at..want.len().min(at + MAX_GET)];
-        let mut req = vec![VERSION, TYPE_GET, batch.len() as u8];
+        let mut req = vec![VERSION, store.family.get, batch.len() as u8];
         for c in batch {
             req.extend_from_slice(&c.to_bytes());
         }
