@@ -75,10 +75,15 @@ Rows without a sensible use here: Domain XI rows about schedulers, KV prefixes, 
 - No file, network or model access; pure functions of the request. Errors are sanitised `InvalidInput`.
 Standards: NIST SI-10, OWASP ASVS V5.1, OWASP API4.
 
+## How to use it
+Start the runtime (it listens on loopback), then send the management token and the checks you want:
+`curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "Content-Type: application/json" -d '{"answer": "...", "checks": {"secrets": {}, "circular": {"edges": [["a", "b"]]}}}' http://127.0.0.1:<port>/v1/nexus/answer/check`.
+Each check name and its inputs are in the table above; the test file shows a passing and a failing call for every one.
+
 ## Dependencies
 None new (serde_json, axum already in the crate). No third-party CVE check needed for this change.
 
-## Limits and risks
+## Limitations and known risks
 Route reach is not model quality: the checks judge the text and inputs the caller sends. The desktop has no page for it yet.
 
 ## Troubleshooting
