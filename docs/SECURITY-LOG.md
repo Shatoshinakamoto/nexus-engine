@@ -1,3 +1,13 @@
+## 2026-12-26 — A usage limit is typed, and a key stays with its provider (SHP-15)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-522, CWE-694, CWE-20, CWE-150, CWE-400, CWE-367; NIST SP 800-53 AC-3, AC-4, AC-6; OWASP LLM01, LLM06
+- **Severity:** not scored; one small gap was closed (see below).
+- **Affected:** `claude-rust/core/src/{usage_limit.rs,work_loop.rs,agent_stream.rs,turn_journal.rs,agent_cli.rs,coord_runner.rs,terminal_bridge.rs,chat.rs,remote_chat_bridge.rs}`, `claude-rust/core/src/bin/nexus.rs`, `claude-ui/src/components/{UsageLimitNote.tsx,develop/HeldTurns.tsx}`
+- **What changed:** a refused question with a known usage-limit code is held as not sent. Only the person can send it to another model. Gap closed: `sessions resend ID --no-save` sent a held turn without recording the decision, so it could be sent again.
+- **Why it is secure now:** a closed list of codes decides, not the provider's text (CWE-20). `NEXUS_API_KEY` goes only to the address the session had (CWE-522). The held turns are checked again under the session's lock (CWE-367, CWE-694).
+- **Residual risk:** the new provider sees the whole saved context; the person is told before.
+- **Verification:** @RUN@. Windows: not run yet.
+
 ## 2026-12-26 — Automations run only as approved, within required limits (SHP-20)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-862, CWE-367, CWE-345, CWE-770, CWE-94, CWE-532, CWE-362; NIST SP 800-53 AC-3, AC-6, CM-5, SC-7; OWASP LLM06, LLM10

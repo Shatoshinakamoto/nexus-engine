@@ -164,6 +164,7 @@ pub mod model_yaml;
 pub mod models;
 pub mod paths;
 pub mod plan_files;
+pub mod usage_limit; // SHP-15: a provider's typed usage limit: switch and share the context, or stay
 pub mod turn_journal; // SHP-11: what was sent and what came back, for the time after a crash
 pub mod rail; // SHP-8: `nexus rail`, a test command with its results beside it
 pub mod rng;

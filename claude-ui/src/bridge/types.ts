@@ -602,7 +602,8 @@ export type ChatEvent =
   /** `followUpsDropped` (MPX-5): queued follow-ups that were not sent because the answer did not end normally. */
   /** `nxdb` (NXDB-PC-26): the NXDB store and sources the runtime used for this reply, cleaned by the shell. */
   | { streamId: string; type: "done"; stats: ChatStats; followUpsDropped?: number; stopReason?: "length"; nxdb?: { store: string; sources: { n: number; label: string }[]; skipped?: string } }
-  | { streamId: string; type: "error"; error: string }
+  /** `limit` (SHP-15): the provider refused because the account's usage limit is reached. */
+  | { streamId: string; type: "error"; error: string; limit?: { code: string; retryAfter: number | null } }
   /** MPI-12: the reply accepts added messages from now on. */
   | { streamId: string; type: "inject-ready"; mode: InjectMode }
   /** MPI-12: an added message entered the reply (sent by the proxy when it re-prompts). */
@@ -1164,7 +1165,7 @@ export interface Bridge extends HubBridgeParts {
       model: string,
       messages: { role: "system" | "user" | "assistant"; content: string }[],
       options?: { temperature?: number; top_p?: number },
-    ): Promise<{ ok: true; content: string; usage: { promptTokens: number | null; completionTokens: number | null } } | WorkspaceFail>;
+    ): Promise<{ ok: true; content: string; usage: { promptTokens: number | null; completionTokens: number | null } } | (WorkspaceFail & { limit?: { code: string; retryAfter: number | null } })>;
   };
   /**
    * Connectors: saved Connections of kind "mcp" (remote MCP servers, 2026-12-06). `call` asks in a native dialog

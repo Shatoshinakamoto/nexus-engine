@@ -419,7 +419,11 @@ When a program dies in the middle of a turn, the turn is held for review and nev
 |---|---|---|
 | `nexus sessions held [--json]` | Lists held turns: turn id, session or thread id, `not sent` or `dispatch uncertain`, origin, what it was, attached files. Removes journals older than 30 days that hold nothing | Shows hash and length of a prompt, never its text |
 | `nexus sessions resend ID [options]` | ID is a turn, session or thread id. A session goes on as with `--resume`, and the run options above may follow. A thread gets its messages back as unread | This is your yes to a possible second sending |
+| `nexus sessions switch ID --endpoint URL --model NAME [--key-env VAR] [options]` | SHP-15: only for a session held by a provider's usage limit. Goes on with the named endpoint and model and the saved context ([page](../features/usage-limit-switch.md)). Run options may follow, except `--no-save` | The new endpoint sees the whole context. `NEXUS_API_KEY` is sent only when the address stays the same; `--key-env` names the variable (A-Z, 0-9, `_`) with the key for the new one |
 | `nexus sessions drop ID` | Closes what is held under ID | Sends nothing |
+
+`resend` and `switch` refuse `--no-save`. A run that meets a usage limit ends with exit code 1 and has
+`"usageLimit": {"code", "retryAfter"}` in its JSON line.
 
 `nexus --resume ID` stops with exit code 2 while the session holds a turn or another program uses it. Exit codes: 0 done, 2 not
 possible; `resend` of a session ends with the code of the run.

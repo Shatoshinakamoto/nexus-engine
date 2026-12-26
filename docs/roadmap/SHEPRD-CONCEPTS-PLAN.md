@@ -94,7 +94,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
 | SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core `agent_turn.rs`, tested against a fake gateway; tokens estimated); E built 2026-12-26 (`nexus`, `work`, `runner`, nested runs on one ledger, `nexus-develop budget`, Budgets card); Missions, plain chat, T, engine schedules and window chats, Windows (SHP-PC-E14) open |
-| SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [ ] |
+| SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [~] E built 2026-12-26 (`usage_limit.rs`, `nexus sessions switch`, Held for review, a note in both chats); open: the proxy drops the provider's code, PC check SHP-PC-E15 |
 | SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [ ] |
 
 ### 4.5 Fleet and machines
@@ -268,6 +268,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-20 engine half built (`claude-rust/core/src/automations.rs`): JSON definitions with required limits, an
   approval of the SHA-256, one budget for each run, queue class automation; a nudge and a missed run (FQK-32) only ask.
   Page: [automations](../features/automations.md).
+* 2026-12-26: SHP-15 built in nexus-engine (`claude-rust/core/src/usage_limit.rs`): a provider's typed usage limit holds the
+  question as not sent; the person switches with the saved context or stays. The old key never goes to the new address.
+  Page: [usage limit](../features/usage-limit-switch.md).
 
 ## 7. PC checks
 
@@ -356,3 +359,6 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   definition with pull and a check, approve it in the window (the dialog lists each step), Run now, close the window: the
   run ends and its log shows. Then `nexus-develop automation approve` in a terminal and in a pipe (refused), and
   `run-due` from Task Scheduler. Unknown there: replacing `automations.json` while the window reads it.
+* SHP-PC-E15: usage limit on Windows (nexus-engine, SHP-15). Not run yet. `cargo test -p claude-rust-core --test
+  shp15_usage_limit`; in the desktop with a Connection whose credit is used up: the note under the answer, switch to a
+  local model, the chat goes on. Held for review: switch a run; the dialog names both addresses.

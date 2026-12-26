@@ -258,6 +258,7 @@ export function bypassRefusal(argv: string[]): string | null {
 let mockHeld: HeldTurn[] = [
   { id: "tn_00000000000000a1", session: "0123456789abcdef", uncertain: true, origin: "person", kind: "command", what: 'the command ["make","deploy"]', title: "Prepare the release", files: [], changed: 1_800_000_000 },
   { id: "tn_00000000000000a2", session: "th_0000000000000001", uncertain: false, origin: "message", kind: "model", what: "a question to the model (0 bytes)", title: "Docs worker", files: [], changed: 1_800_000_000 },
+  { id: "tn_00000000000000a3", session: "0123456789abcde0", uncertain: false, origin: "person", kind: "model", what: "a question to the model (5210 bytes). The provider's usage limit is reached (insufficient_quota).", title: "Tidy the parser", files: [], changed: 1_800_000_000, limit: { code: "insufficient_quota", until: 1_800_010_800 } },
 ];
 
 export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>, as?: "person" | "model"): DevelopActResult {
@@ -331,11 +332,16 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
   const automation = mockAutomation(action, p, model);
   if (automation) return automation;
   // SHP-11: one held run and one held thread turn to look at in the browser preview; each can be decided once.
-  if (action === "turnsHeld" || action === "turnsDrop" || action === "turnsResend") {
+  if (action === "turnsHeld" || action === "turnsDrop" || action === "turnsResend" || action === "turnsSwitch") {
     if (model) return fail("Only the person can do that.");
     if (action === "turnsHeld") return { ok: true, value: { held: mockHeld } } as unknown as DevelopActResult;
     const hit = mockHeld.filter((h) => h.id === p.id || h.session === p.id);
     if (!hit.length) return fail("Nothing is held under that id.");
+    if (action === "turnsSwitch") {
+      if (!hit.every((h) => h.limit)) return fail("This session does not wait for a usage limit.");
+      if (!str(p.endpoint).trim() || !str(p.model).trim()) return fail("Name the endpoint and the model to go on with.");
+      if (!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)(:|\/|$))/.test(str(p.endpoint))) return fail("The endpoint must be https, or http on this computer (127.0.0.1 / localhost).");
+    }
     mockHeld = mockHeld.filter((h) => !hit.includes(h));
     return { ok: true, value: action === "turnsDrop" ? { dropped: hit.length } : { resent: hit.length } } as unknown as DevelopActResult;
   }

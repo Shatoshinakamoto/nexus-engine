@@ -522,7 +522,14 @@ impl ChatStreams {
                 content_type: res.content_type.clone(),
                 text: String::from_utf8_lossy(&text).into_owned(),
             };
-            return self.finish(id, slot, error(reply_error(&reply).message), false);
+            let mut event = error(reply_error(&reply).message);
+            // SHP-15: a used-up plan or credit is typed, so the window can offer the two choices instead of "failed".
+            let wait = res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("retry-after"));
+            if let Some(l) = crate::usage_limit::from_reply(reply.status, wait.map(|(_, v)| v.as_str()), &text) {
+                event["error"] = json!(l.message());
+                event["limit"] = json!({ "code": l.code, "retryAfter": l.retry_after });
+            }
+            return self.finish(id, slot, event, false);
         }
         let headers =
             filter_nexus_headers(res.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())));
@@ -551,16 +558,16 @@ impl ChatStreams {
             };
             if let Some(msg) = failure {
                 let text = clean_upstream(&msg);
-                self.finish(
-                    id,
-                    slot,
-                    error(if text.is_empty() {
-                        "The model stopped with an error.".into()
-                    } else {
-                        text
-                    }),
-                    false,
-                );
+                let mut event = error(if text.is_empty() {
+                    "The model stopped with an error.".into()
+                } else {
+                    text
+                });
+                // SHP-15: the same, for a service that reports it inside the stream (exact codes only).
+                if let Some(code) = obj.get("error").and_then(|e| crate::usage_limit::code_in(&json!({ "error": e }))) {
+                    event["limit"] = json!({ "code": code, "retryAfter": null });
+                }
+                self.finish(id, slot, event, false);
                 return false;
             }
             // MPI-12: the proxy's first line of an injectable stream carries its session id and mode.
@@ -1328,6 +1335,25 @@ mod tests {
         chats.start(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "inject": true}));
         let events = wait_done(&seen).await;
         assert_eq!(events.iter().filter(|e| e["type"] == "injected").count(), MAX_ANNOUNCED_INJECTIONS);
+    }
+
+    /// SHP-15: a used-up plan reaches the window typed, before the stream and inside it; other errors stay errors.
+    #[tokio::test]
+    async fn a_usage_limit_is_typed() {
+        for (status, kind, body, code) in [
+            ("429 Too Many Requests", "application/json", r#"{"error":{"code":"insufficient_quota","message":"m"}}"#, "insufficient_quota"),
+            ("200 OK", "application/x-ndjson", "{\"error\":{\"code\":\"billing_error\",\"message\":\"m\"}}\n", "billing_error"),
+            ("429 Too Many Requests", "application/json", r#"{"error":"usage limit"}"#, ""),
+        ] {
+            let (port, _) = serve(move |_| crate::http::testserver::reply(status, kind, body)).await;
+            let (emit, seen) = collector();
+            let chats = ChatStreams::new(Arc::new(move || port), emit, ChatLimits::default());
+            chats.start(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}]}));
+            let events = wait_done(&seen).await;
+            let last = events.last().unwrap();
+            assert_eq!(last["type"], "error");
+            assert_eq!(last["limit"]["code"].as_str().unwrap_or(""), code);
+        }
     }
 
     #[tokio::test]

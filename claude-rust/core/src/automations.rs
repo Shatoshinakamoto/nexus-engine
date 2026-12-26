@@ -468,6 +468,9 @@ impl Model for Until<'_> {
     fn stopped(&self) -> Option<String> {
         self.inner.stopped()
     }
+    fn limit(&self) -> Option<crate::usage_limit::UsageLimit> {
+        self.inner.limit()
+    }
 }
 
 /// Makes the model of an agent step; tests give a scripted one.

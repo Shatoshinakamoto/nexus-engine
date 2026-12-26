@@ -58,6 +58,8 @@ export interface ChatTurn extends ChatMessage {
   headers?: Record<string, string>;
   stats?: { promptTokens: number | null; completionTokens: number | null; totalMs: number | null } | null;
   error?: string | null;
+  /** SHP-15: the provider refused this answer because the account's usage limit is reached. */
+  limit?: import("./usageLimit").UsageLimit | null;
   streaming?: boolean;
   /** MPI-12: set while a streaming reply accepts added messages, and how it applies them. */
   injectMode?: "native" | "restart" | null;

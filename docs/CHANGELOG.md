@@ -1,3 +1,15 @@
+## 2026-12-26 - Usage limit: switch and share the context, or stay (SHP-15)
+
+### Added
+- When a provider says with a known code that your quota or credit is used up, a `nexus` run ends cleanly and its question
+  is held as not sent ([page](features/usage-limit-switch.md)). `nexus sessions switch ID --endpoint URL --model NAME`
+  goes on with another model and the saved context; `resend` stays with the same one. Nothing switches by itself.
+- The same choice in the desktop: in Develop › Held for review, and under the answer in a chat over a saved Connection.
+
+### Security
+- The key of the old endpoint is not sent to the new one. `--key-env VAR` names the variable with the new key.
+- `nexus sessions resend` refuses `--no-save`: without the session the held turn could be sent a second time.
+
 ## 2026-12-26 - Automations with a token and a time limit (SHP-20)
 
 ### Added

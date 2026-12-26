@@ -323,6 +323,7 @@ pub const COMMANDS: &[Command] = &[
     window("turnsHeld", "Show turns held for review", "", At("nexus sessions held"), At("agents")),
     window("turnsDrop", "Drop a held turn", "id*:text", At("nexus sessions drop"), At("agents")),
     window("turnsResend", "Send a held turn again", "id*:text", At("nexus sessions resend"), At("agents")),
+    window("turnsSwitch", "Go on with another model after a usage limit", "id*:text endpoint*:text model*:text keyEnv:text", At("nexus sessions switch"), At("agents")),
     window("eventsWait", "Wait for a change of the stores", "after:text timeoutSecs:int", At("nexus-develop events wait"), No(ONLY_WINDOW)),
     window("mergeQueueList", "Show the merge queue", "projectId*:project", At("nexus-develop queue list"), At("coordinator")),
     window("mergeQueueRun", "Test an entry of the merge queue", "key*:text target:text checkId:id allowNet:flag", At("nexus-develop queue run"), At("coordinator")),

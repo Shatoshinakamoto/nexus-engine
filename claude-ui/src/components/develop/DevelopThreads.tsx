@@ -90,6 +90,7 @@ import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
 import { useBridge } from "../../lib/bridge-context";
 import { Badge, Button, Callout, Card, EmptyState, Input, Select, TextArea } from "../ui";
+import UsageLimitNote from "../UsageLimitNote";
 import { Icon } from "../Icon";
 import type { DevPanelProps } from "../../views/Develop";
 import { ensureConversation } from "../../views/developConversation";
@@ -840,6 +841,15 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     await send(lastUser.t.content);
   };
 
+  // SHP-15: after a usage limit the person picked another model. The message goes out once, when this chat really uses
+  // that model; tool results are part of it as text, so no tool runs again (CWE-694).
+  const [switchTo, setSwitchTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!switchTo || currentModel !== switchTo) return;
+    setSwitchTo(null);
+    void retry();
+  }, [switchTo, currentModel]);
+
   const editTurn = (t: ChatTurn, i: number) => {
     setText(t.content);
     setEditFrom(i);
@@ -1130,6 +1140,19 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                     </details>
                   ) : null}
                   {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={(t.role === "assistant" ? stripFileBlocks(parts.answer) : parts.answer) || (t.streaming ? "…" : "")} />}
+                  {t.limit && conv && t.id === lastAssistant?.id && !streaming ? (
+                    <UsageLimitNote
+                      limit={t.limit}
+                      current={currentModel}
+                      models={modelOptions}
+                      busy={switchTo !== null}
+                      onSwitch={(m) => {
+                        setConversationModel(conv.id, m);
+                        void act("threadUpdate", { id: thread.id, model: m });
+                        setSwitchTo(m);
+                      }}
+                    />
+                  ) : null}
                   {t.role === "assistant" && !t.streaming && !t.error && workspaces[0] && thread
                     ? (() => {
                         // DEV-19: proposed file changes in this answer become a reviewable task card.

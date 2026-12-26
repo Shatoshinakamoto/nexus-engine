@@ -42,12 +42,20 @@ test("hostile text is text", () => {
 });
 
 test("the preview decides each turn once and refuses a model", () => {
-  const act = (a: "turnsHeld" | "turnsDrop" | "turnsResend", p = {}, as: "person" | "model" = "person") => mockDevelopAct(a, p, as) as { ok: boolean; value?: { held: HeldTurn[] } };
+  const act = (a: "turnsHeld" | "turnsDrop" | "turnsResend" | "turnsSwitch", p = {}, as: "person" | "model" = "person") => mockDevelopAct(a, p, as) as { ok: boolean; value?: { held: HeldTurn[] } };
   assert.equal(act("turnsHeld", {}, "model").ok, false);
   const held = act("turnsHeld").value!.held;
-  assert.equal(held.length, 2);
+  assert.equal(held.length, 3);
   assert.equal(act("turnsResend", { id: held[0]!.id }).ok, true);
   assert.equal(act("turnsResend", { id: held[0]!.id }).ok, false);
   assert.equal(act("turnsDrop", { id: held[1]!.session }).ok, true);
+  // SHP-15: only the run that waits for a usage limit can switch, and only to a named, allowed address.
+  const limited = held[2]!;
+  assert.ok(limited.limit);
+  const to = { id: limited.id, endpoint: "https://two.example", model: "two" };
+  assert.equal(act("turnsSwitch", to, "model").ok, false);
+  assert.equal(act("turnsSwitch", { ...to, model: "" }).ok, false);
+  assert.equal(act("turnsSwitch", { ...to, endpoint: "http://two.example" }).ok, false);
+  assert.equal(act("turnsSwitch", to).ok, true);
   assert.equal(act("turnsHeld").value!.held.length, 0);
 });

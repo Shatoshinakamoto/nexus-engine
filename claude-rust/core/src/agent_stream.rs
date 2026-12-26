@@ -168,6 +168,8 @@ pub struct StreamModel<'a> {
     /// SHP-14: see [`Model::last_send`] and [`Model::limit_call`].
     last_send: Sent,
     call_limit: Option<Duration>,
+    /// SHP-15: the provider's typed usage limit, from the last request.
+    usage_limit: Option<crate::usage_limit::UsageLimit>,
 }
 
 impl<'a> StreamModel<'a> {
@@ -202,6 +204,7 @@ impl<'a> StreamModel<'a> {
             completion_tokens: 0,
             last_send: Sent::Unknown,
             call_limit: None,
+            usage_limit: None,
         })
     }
 }
@@ -221,6 +224,10 @@ impl Model for StreamModel<'_> {
 
     fn last_send(&self) -> Sent {
         self.last_send
+    }
+
+    fn limit(&self) -> Option<crate::usage_limit::UsageLimit> {
+        self.usage_limit
     }
 
     fn limit_call(&mut self, max: Option<Duration>) {
@@ -247,7 +254,8 @@ impl Model for StreamModel<'_> {
             req = req.timeout(t);
         }
         self.last_send = Sent::Unknown;
-        let sent = &mut self.last_send;
+        self.usage_limit = None;
+        let (sent, over) = (&mut self.last_send, &mut self.usage_limit);
         let (base, key, client, lines, echo) = (self.base.clone(), self.key.clone(), self.client.clone(), self.lines, self.echo);
         let mut notes = Vec::new();
         let (answer, pt, ct) = self.rt.block_on(async {
@@ -261,7 +269,9 @@ impl Model for StreamModel<'_> {
                 if r.status().is_client_error() {
                     *sent = Sent::Refused;
                 }
-                return Err(format!("The model endpoint said {}.", r.status()));
+                let (why, limit) = crate::usage_limit::refused(r).await;
+                *over = limit;
+                return Err(why);
             }
             let (mut buf, mut answer, mut sid) = (Vec::<u8>::new(), String::new(), None::<String>);
             let (mut pt, mut ct) = (0u64, 0u64);

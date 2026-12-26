@@ -235,6 +235,8 @@ export type DevelopAction =
   | "turnsHeld"
   | "turnsDrop"
   | "turnsResend"
+  // SHP-15: go on with another endpoint and model after a usage limit.
+  | "turnsSwitch"
   // SHP-13: wait until a Develop store changes; SHP-24: the local merge queue (claude-rust core/src/queue_bridge.rs).
   // All for the person only.
   | "eventsWait"
@@ -310,6 +312,8 @@ export interface HeldTurn {
   files: string[];
   /** Seconds since 1970. */
   changed: number;
+  /** SHP-15: refused by the provider's usage limit; `until` (seconds since 1970) when it said how long. */
+  limit?: { code: string; until: number | null } | null;
 }
 
 /** SHP-8: one test line of a rail; `count` is above 1 when the runner gave only a number. */
