@@ -391,3 +391,8 @@ Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-
 
 
 
+
+
+## Cross-project agent workflows and world models
+
+The shared proposal for deterministic multi-agent orchestration, P2P worker execution, model routing, RSCode-inspired workspace performance, connectome research, and JEPA/world-model adapters is maintained in [Cross-Project Agent Workflows, World Models, and Research Directions](docs/research/cross-project-agent-workflows-and-world-models.md). Treat these as research and staged implementation targets, not shipped capabilities. Hermes LanceDB remains optional retrieval-pattern context; Hermes PM Autopilot remains an optional design reference.

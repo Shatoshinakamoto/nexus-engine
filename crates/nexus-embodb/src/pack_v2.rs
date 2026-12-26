@@ -355,7 +355,10 @@ pub fn export(
     pq: Option<&nexus_pq_sign::PqSigningKey>,
     created_at: i64,
 ) -> Result<Pack, EmbError> {
-    if apps.is_empty() || apps.len() > 64 {
+    if apps.is_empty()
+        || apps.len() > 64
+        || apps.iter().any(|a| crate::atlas::check_app(a).is_err())
+    {
         return Err(EmbError("bad_app"));
     }
     check_app_fps(apps, &v2.app_fps)?;

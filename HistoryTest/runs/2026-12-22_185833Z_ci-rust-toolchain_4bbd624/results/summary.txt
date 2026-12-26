@@ -1,0 +1,11 @@
+id: 2026-12-22_185833Z_ci-rust-toolchain_4bbd624
+verdict: pass
+verdict_reason: Every check passes on the merged code, and the image does what its page says.
+passed: 833
+failed: 0
+skipped: 12
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1500.0
+commit: 4bbd624cb8f49614b5f67be9618c8814c1c66d29
+machine: cloud

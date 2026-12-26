@@ -66,6 +66,8 @@ pub const USAGE: &str = "usage:
   nexus-bench host export-check FILE
   nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
   nexus-bench evidence-check FILE
+  nexus-bench connectome [--neurons N] [--ticks N]
+  nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
 Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
 take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
@@ -400,6 +402,8 @@ pub const COMMANDS: &[Command] = &[
     row("host export-check", 1, 1, &[]),
     row("evidence", 1, MANY, &["--model-file", "--require-pq"]),
     row("evidence-check", 1, 1, &[]),
+    row("connectome", 0, 0, &["--neurons", "--ticks"]),
+    row("router-compare", 0, 0, &["--repetitions", "--seed"]),
 ];
 
 /// The options of a command line in the order given, each with its value.

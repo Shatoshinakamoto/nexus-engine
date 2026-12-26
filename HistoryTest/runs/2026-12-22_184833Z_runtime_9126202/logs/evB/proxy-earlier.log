@@ -1,0 +1,225 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-share v0.1.0 (/home/user/wt68/crates/nexus-share)
+   Compiling nexus-bench v0.1.0 (/home/user/wt68/crates/nexus-bench)
+   Compiling nexus-distil v0.1.0 (/home/user/wt68/crates/nexus-distil)
+   Compiling nexus-runtime v0.1.0 (/home/user/wt68/crates/nexus-runtime)
+   Compiling nexus-proxy v0.1.0 (/home/user/wt68/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 2m 49s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-proxy/45b89bbd71a037a9/out/nexus_proxy-45b89bbd71a037a9)
+
+running 175 tests
+test artex::tests::config_requires_token_and_authorization ... ok
+test artex::tests::debug_never_prints_token ... ok
+test artex::tests::api_url_blocks_traversal_and_offhost ... ok
+test artex::tests::config_rejects_bad_endpoint ... ok
+test artex::tests::from_env_master_switch ... ok
+test artex::tests::engagement_body_requires_scope_and_auth ... ok
+test artex::tests::redact_scrubs_bearer ... ok
+test artex::tests::install_url_is_fixed_host_and_validated ... ok
+test artex::tests::verify_sha256_matches_and_rejects ... ok
+test decepticon::tests::is_private_ip_classifies_ranges ... ok
+test decepticon::tests::opplan_enforces_human_approval_and_rejects_ip_literals ... ok
+test decepticon::tests::validate_endpoint_rejects_public_resolving_hostnames ... ok
+test artex::tests::download_disabled_without_optin ... ok
+test events::tests::labels_lose_control_characters_and_are_capped ... ok
+test events::tests::events_reach_a_subscriber_in_order_and_carry_no_content ... ok
+test events::tests::slots_are_capped ... ok
+test events::tests::take_below_stops_at_the_cap_even_when_raced ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_rejects_absolute_paths_outside_root ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_stays_inside_configured_root ... ok
+test executor::filesystem_sandbox_tests::math_calculator_enforces_precedence_parentheses_and_rejects_invalid_inputs ... ok
+test executor::nti8_fold_tests::ask_wins_then_args_stand_in_and_length_is_capped ... ok
+test executor::nti8_fold_tests::folded_view_keeps_the_answer_line_byte_exact ... ok
+test decepticon::tests::config_rejects_public_host_and_redacts_token ... ok
+test ledger::tests::counts_saturate ... ok
+test ledger::tests::full_map_drops_the_oldest_entry ... ok
+test ledger::tests::totals_add_up_per_session_and_model ... ok
+test executor::failure_lessons_tests::fix_recorded_after_the_failure_shows_on_the_blocked_retry ... ok
+test mcp_nx::browser_agent::tests::a_typed_password_is_found_in_every_form_an_address_can_give_it ... ok
+test mcp_nx::browser_agent::tests::a_typed_password_is_masked_in_every_field_of_the_report ... ok
+test executor::failure_lessons_tests::blocked_call_carries_known_fix_and_success_verifies_lesson ... ok
+test mcp_nx::browser_agent::tests::card_approver_binds_cards_to_one_action ... ok
+test mcp_nx::browser_agent::tests::nti132_addresses_normalize_and_stay_on_one_site ... ok
+test mcp_nx::browser_agent::tests::nti132_missing_pages_are_short_error_pages ... ok
+test mcp_nx::browser_agent::tests::nti132_password_fields_show_filled_never_the_value ... ok
+test mcp_nx::browser_agent::tests::nti132_loop_guards ... ok
+test mcp_nx::browser_agent::tests::page_text_loses_control_and_invisible_characters ... ok
+test mcp_nx::browser_agent::tests::page_state_is_recapped_and_renumbered_and_never_carries_a_password ... ok
+test mcp_nx::browser_agent::tests::parses_actions_with_prose_fences_and_aliases ... ok
+test mcp_nx::browser_agent::tests::planner_endpoint_is_loopback_only ... ok
+test mcp_nx::browser_agent::tests::refuses_bad_actions_with_fixed_codes ... ok
+test mcp_nx::browser_agent::tests::risk_classification ... ok
+test mcp_nx::browser_agent::tests::typed_passwords_are_redacted_in_the_log ... ok
+test mcp_nx::browser_agent::tests::relative_links_resolve_on_the_same_site_only ... ok
+test mcp_nx::browser_memory::tests::app_ids_are_hashed_hosts_and_allow_listed ... ok
+test mcp_nx::browser_memory::tests::hostile_files_and_folders_are_refused ... ok
+test executor::tuning_honored_tests::execute_tool_pipeline_honors_cache_failure_guard_and_airlock_tuning ... ok
+test mcp_nx::browser_memory::tests::nothing_readable_is_stored_in_the_tree_or_keys ... ok
+test mcp_nx::browser_memory::tests::replay_finds_the_same_element_by_hash_and_refuses_ambiguity ... ok
+test mcp_nx::browser_memory::tests::a_learnt_route_is_planned_and_a_task_goal_survives_reopen ... ok
+test mcp_nx::decepticon::tests::nti140_kali_sandbox_command_is_network_none_for_passive ... ok
+test mcp_nx::engagement::tests::active_intent_cannot_run_via_passive_path ... ok
+test mcp_nx::browser_memory::tests::nti133_route_memory_replays_same_page_extract ... ok
+test mcp_nx::engagement::tests::active_intent_needs_approval_then_runs ... ok
+test mcp_nx::decepticon::tests::decepticon_session_runs_passive_gates_active_and_stops_workloads ... ok
+test mcp_nx::engagement::tests::approval_threshold_clamped_to_destructive ... ok
+test mcp_nx::engagement::tests::empty_approval_is_rejected ... ok
+test mcp_nx::engagement::tests::engagement_requires_authorization ... ok
+test mcp_nx::engagement::tests::out_of_scope_active_refused_even_with_approval ... ok
+test mcp_nx::engagement::tests::passive_in_scope_runs_in_dry_run ... ok
+test mcp_nx::engagement::tests::passive_out_of_scope_refused ... ok
+test mcp_nx::exec_gate::tests::destructive_refused_without_opt_in ... ok
+test mcp_nx::exec_gate::tests::readonly_proceeds ... ok
+test mcp_nx::exec_gate::tests::unknown_level_fails_closed ... ok
+test mcp_nx::guardrail::tests::approval_threshold ... ok
+test mcp_nx::guardrail::tests::argv_prefix_matching_is_token_exact ... ok
+test mcp_nx::guardrail::tests::audit_trail_is_chained_and_verifiable ... ok
+test mcp_nx::exec_gate::tests::write_needs_card_then_runs_once ... ok
+test mcp_nx::guardrail::tests::empty_scope_denies_everything ... ok
+test mcp_nx::guardrail::tests::host_scope_exact_and_suffix ... ok
+test mcp_nx::guardrail::tests::ip_literals_never_in_scope ... ok
+test mcp_nx::guardrail::tests::model_cannot_downgrade_destructive_tool ... ok
+test mcp_nx::guardrail::tests::noise_governor_limits_one_host ... ok
+test mcp_nx::guardrail::tests::normalize_path_cases ... ok
+test mcp_nx::guardrail::tests::path_scope_blocks_traversal ... ok
+test mcp_nx::guardrail::tests::side_effect_budget ... ok
+test mcp_nx::guardrail::tests::token_budget_not_spent_on_refusal ... ok
+test mcp_nx::loop_engine::tests::loop_audit_catches_main_branch_and_same_model ... ok
+test mcp_nx::guardrail::tests::turn_budget_counts_even_refusals ... ok
+test mcp_nx::loop_engine::tests::ralph_loop_council_to_kanban_with_recovery ... ok
+test mcp_nx::rustyfiles::tests::exec_rejects_path_programs_that_share_a_stem_with_the_allowlist ... ok
+test mcp_nx::rustyfiles::tests::recursive_rules_and_denied_override ... ok
+test mcp_nx::rustyfiles::tests::resolve_access_rejects_symlink_escape_out_of_root ... ok
+test mcp_nx::tool_gate::tests::level_mapping ... ok
+test mcp_nx::tool_gate::tests::malformed_tool_id_refused ... ok
+test mcp_nx::tool_gate::tests::needs_approval_is_treated_as_proceed ... ok
+test mcp_nx::tool_gate::tests::readonly_calls_pass_and_are_audited ... ok
+test mcp_nx::rustyfiles::tests::write_only_atomic_and_structured_patch ... ok
+test mcp_nx::tool_gate::tests::side_effect_budget_enforced ... ok
+test offline::tests::allow_lan_p2p_is_carried_but_not_yet_enforced_here ... ok
+test offline::tests::loopback_detection_is_strict ... ok
+test offline::tests::offline_off_allows_everything ... ok
+test offline::tests::refusal_message_never_echoes_the_path_or_query ... ok
+test power_budget::tests::absurd_temperature_ignored ... ok
+test offline::tests::offline_on_allows_only_loopback ... ok
+test power_budget::tests::battery_below_20_drops_width_factor ... ok
+test power_budget::tests::meminfo_parse ... ok
+test routes::artex::tests::token_eq_is_length_safe ... ok
+test routes::artex::tests::error_mapping_codes_and_statuses ... ok
+test routes::authors::tests::labels_and_rate_limit ... ok
+test routes::chat::tests::chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest ... ok
+test routes::chat::tests::compact_field_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::confidence_field_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::context_store_fields_are_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::generate_without_prompt_only_loads_the_model ... ok
+test mcp_nx::rustyfiles::tests::exec_requires_exec_allowed_and_allowlisted_program ... ok
+test routes::chat::tests::inject_flag_needs_a_live_stream ... ok
+test routes::chat::tests::authors_inject_labelled_turns_and_are_revocable ... ok
+test mcp_nx::browser::tests::the_websocket_port_refuses_and_cuts_when_the_gate_closes ... ok
+test routes::chat::tests::inject_before_the_runtime_session_line_waits_and_is_relayed ... ok
+test routes::chat::tests::inject_restart_mode_reprompts_ollama_with_the_partial_answer_and_the_new_turn ... ok
+test routes::chat::tests::licence_pool_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::linger_fields_are_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::live_api_chat_fails_closed_and_defers_vision_cache_until_success ... ok
+test routes::chat::tests::inject_restart_mode_attaches_follow_ups_and_context_updates ... ok
+test routes::chat::tests::ollama_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::openai_live_fails_closed_for_json_and_streaming ... ok
+test routes::chat::tests::openai_live_forwards_and_emits_telemetry_headers ... ok
+test routes::chat::tests::openai_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::packer_preview_is_read_only_and_returns_six_sections ... ok
+test routes::chat::tests::inject_native_mode_relays_to_the_runtime_and_hides_its_session_id ... ok
+test routes::chat::tests::native_inject_forwards_boundary_when ... ok
+test routes::chat::tests::plain_stream_stalled_upstream_is_dropped_after_idle_limit ... ok
+test routes::chat::tests::inject_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::chat::tests::runtime_store_refusal_and_models_without_ollama ... ok
+test routes::chat::tests::runtime_store_refusal_passes_only_an_allow_listed_code ... ok
+test routes::chat::tests::synthetic_signals_are_not_sent_as_system_instructions ... ok
+test routes::chat::tests::think_budget_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::params_are_relayed_for_native_streams_only ... ok
+test routes::chat::tests::upstream_preserves_budgeted_chat_roles_and_separates_context ... ok
+test routes::chat::tests::vision_airlock_deduplicates_repeated_images_and_emits_headers ... ok
+test routes::decepticon::tests::decepticon_routes_full_lifecycle_works ... ok
+test routes::embed::tests::empty_embedding_batch_is_rejected_in_both_modes ... ok
+test routes::chat::tests::plain_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::embed::tests::mock_embeddings_are_explicitly_labeled ... ok
+test routes::health::tests::health_reports_version_and_nothing_else ... ok
+test routes::inject::tests::ids_are_allow_listed_and_random ... ok
+test routes::inject::tests::restart_tool_result_becomes_a_tool_message ... ok
+test routes::loop_engine::tests::loop_state_starts_empty ... ok
+test routes::rustyfiles::tests::default_policy_starts_deny_by_default ... ok
+test routes::swarm::tests::token_compare_is_exact ... ok
+test routes::tags::tests::live_catalog_passthrough_and_fail_closed ... ok
+test routes::embed::tests::live_embedding_passthrough_and_failures_are_never_mock_vectors ... ok
+test routes::tags::tests::mock_catalog_is_labeled ... ok
+test routes::tools::approval_tests::approval_ids_are_exact ... ok
+test routes::tools::approval_tests::held_calls_wait_for_approval_and_run_with_the_id ... ok
+test routes::tags::tests::runtime_models_are_listed_and_survive_an_ollama_outage ... ok
+test server::gateway_registry_tests::rejects_ambiguous_and_invalid_policy_ids ... ok
+test server::gateway_registry_tests::requires_exact_complete_unique_registry_and_policy ... ok
+test routes::chat::tests::rewind_and_branch_are_relayed_for_native_streams ... ok
+test session_roots::tests::roots_must_be_existing_folders_inside_an_allowed_parent ... ok
+test session_roots::tests::session_ids_are_checked ... ok
+test stagnation::tests::orthogonal_pick_prefers_smallest_abs_cosine ... ok
+test stagnation::tests::units_normalise_whitespace ... ok
+test tests::test_canonical_json_args_hash_is_order_independent ... ok
+test tests::test_declarative_workflow_execution ... ok
+test tests::test_default_proxy_config_is_loopback_bound ... ok
+test session_roots::tests::the_file_tools_read_inside_the_session_folder_only ... ok
+test tests::test_failure_memory_blocks_exact_and_allows_changed_args ... ok
+test tests::test_readonly_cache_ttl_and_version_invalidation ... ok
+test tests::test_verifier_provenance_check_on_completed_subgoal ... ok
+test tests::test_verifier_schema_validation ... ok
+test tests::test_verifier_side_effect_permissions ... ok
+test server::router_inspector_tests::inspector_maintenance_cors_and_compat_routes_work_end_to_end ... ok
+test upstream::tests::catalog_keeps_only_valid_names_and_marks_the_runtime ... ok
+test upstream::tests::merge_puts_runtime_first_and_drops_ollama_duplicates ... ok
+test tests::test_readonly_cache_default_ttl_and_capacity ... ok
+test tests::tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution ... ok
+test xiv_api_shape::tests::depth_scan_ignores_strings ... ok
+test verifier::schema_upgrade_tests::enforces_pattern_boolean_schema_combinators_and_collection_bounds ... ok
+test xiv_api_shape::tests::patch_round_trip ... ok
+test xiv_engine::tests::art_names ... ok
+test xiv_api_shape::tests::trace_records_fields_types_and_required ... ok
+test xiv_engine::tests::fixed_point_is_exact_and_platform_free ... ok
+test verifier::provenance_tests::test_verify_task_update_enforces_session_provenance_and_allows_memory ... ok
+test routes::chat::tests::undo_is_relayed_for_native_streams_only ... ok
+
+test result: ok. 175 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.57s
+
+     Running tests/p2p_profile.rs (/home/user/nexus-engine/target/debug/build/nexus-proxy/7b6668de14a2389e/out/p2p_profile-7b6668de14a2389e)
+
+running 1 test
+test p2p_profile_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/p2p_sandbox_stage_and_tools.rs (/home/user/nexus-engine/target/debug/build/nexus-proxy/6587ab8279d6535c/out/p2p_sandbox_stage_and_tools-6587ab8279d6535c)
+
+running 1 test
+test nx_p3_p4_p6_live_proxy_and_upstream_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

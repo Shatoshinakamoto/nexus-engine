@@ -10,7 +10,10 @@
  *          parameterized nxmacro/1 DAG shown as a graph with a parameter form and a one-click Run.
  * Security:
  *  - Macros are stored sealed and re-parsed (seal + structure) on every load; Run re-checks every tool's pin
- *    against the current tool list and runs each step through toolsExecute (native confirm + proxy policy).
+ *    against the current tool list and runs each step through toolsExecute (native confirm + proxy policy). A step
+ *    whose tool failed or did not run ends the macro.
+ *  - A workflow step whose tool is set to "Ask me first" gets its own native dialog with its whole arguments; the
+ *    shell asks it (gateway_approvals_bridge.rs). A no stops the workflow there, and the record says so.
  *  - Running goes through bridge.proxy.call("workflowsExecute"), which the shell confirms in a native dialog and
  *    writes to the audit log; the proxy then applies its own policy and pauses write/destructive steps it was not
  *    granted (defence in depth, CWE-862).
@@ -21,13 +24,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
-import { asLoad, useBridge } from "../lib/bridge-context";
+import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { newId, toast, useAsync } from "../lib/store";
+import { formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
 import { redact } from "../shared/redact";
 import type { Bridge } from "../bridge/types";
 import { ToolResultCard } from "../components/ToolCards";
 import { LoopEnginePanel } from "../components/LoopEnginePanel";
-import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
+import { cardFor, executeOutcome, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
 
@@ -456,6 +460,15 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
       </Card>
       <Card title="Result" subtitle="Output of the last run in this window.">
         {last ? <RunResult run={last} /> : <EmptyState icon="play" title="Not run yet">Run the workflow to see each step's output here.</EmptyState>}
+        <div className="card flat" style={{ marginTop: 12, padding: 10 }}>
+          <div className="row" style={{ marginBottom: 6 }}>
+            <strong>Stage Model Routing & Budget Policy (workflow-v1)</strong>
+            <Badge tone="info">Fail-closed</Badge>
+          </div>
+          <div className="small muted">
+            Extract / Classify → Fast / Cheap · Implement (Isolated Worktree) → Balanced Worker · Plan Architecture, Security Audit & Final Verify → Strong Orchestrator.
+          </div>
+        </div>
       </Card>
     </div>
   );
@@ -722,6 +735,9 @@ function Macros({ store, save }: WorkflowStore) {
       await runMacro(m, values[key] ?? {}, pinnable(), async (tool, args) => {
         const r = await bridge.proxy.call("toolsExecute", { tool_name: tool, args });
         if (!r.ok) throw new Error(r.error ?? "tool failed");
+        // SECURITY: a step that failed or did not run ends the macro; the next steps would build on nothing (CWE-754).
+        const outcome = executeOutcome(r.data);
+        if (!outcome.ok) throw new Error(outcome.error);
         return unwrapExecuteResult(r.data);
       }, (r) => {
         progress.push(r);
@@ -792,8 +808,208 @@ function Macros({ store, save }: WorkflowStore) {
   );
 }
 
+function DistributedWorkflowsV1() {
+  const bridge = useBridge();
+  const { specs } = useLocalModelSpecs();
+  const [jobId, setJobId] = useState("job_demo_001");
+  const [tenantId, setTenantId] = useState("tenant_local");
+  const [ownerId, setOwnerId] = useState("owner_local");
+  const [projectId, setProjectId] = useState("project_sample");
+  const [modelName, setModelName] = useState("");
+  const [taskId, setTaskId] = useState("task_inspect_001");
+  const [taskKind, setTaskKind] = useState("repository.inspect");
+  const [approvalId, setApprovalId] = useState("appr_001");
+  const [digestHex, setDigestHex] = useState("0".repeat(64));
+  const [statusOut, setStatusOut] = useState<string>("");
+  const [eventsOut, setEventsOut] = useState<string>("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const authHint = (msg: string) =>
+    msg.toLowerCase().includes("management token")
+      ? `${msg} — store your proxy bearer token in Settings -> Keys under name 'nexus_workflow_token'.`
+      : msg;
+
+  const submitJob = async () => {
+    setErr("");
+    setBusy(true);
+    const chosenModel = modelName.trim() || specs[0]?.id || "";
+    const contract = {
+      schema_version: "1.0",
+      job_id: jobId.trim(),
+      tenant_id: tenantId.trim(),
+      owner_id: ownerId.trim(),
+      project_id: projectId.trim(),
+      created_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      correlation_id: `corr_${jobId.trim()}`,
+      policy_snapshot_id: "policy_local_default",
+      requested_egress: "none",
+      budget: {
+        max_wall_time_ms: 30000,
+        max_memory_bytes: 536870912,
+        max_network_bytes: 0,
+        max_artifact_bytes: 1048576,
+        max_input_tokens: 4096,
+        max_output_tokens: 1024,
+      },
+      tasks: [
+        {
+          task_id: taskId.trim(),
+          kind: taskKind,
+          description: chosenModel ? `Run ${taskKind} (model: ${chosenModel})` : `Run ${taskKind}`,
+          input_artifacts: [],
+          output_artifacts: [],
+          required_capabilities: ["filesystem.read"],
+          depends_on: [],
+          budget: { max_wall_time_ms: 10000 },
+          timeout_ms: 10000,
+          retry_policy: "idempotent_only",
+          side_effect_class: "read_only",
+        },
+      ],
+      input_artifacts: [],
+      metadata: chosenModel ? { source: "nexus-desktop", model: chosenModel } : { source: "nexus-desktop" },
+    };
+    const r = await act(bridge.proxy.call("workflowV1Submit", contract), "Workflow-v1 job queued");
+    setBusy(false);
+    if (r === null) return;
+    setStatusOut(JSON.stringify(r, null, 2));
+  };
+
+  const inspectStatus = async () => {
+    setErr("");
+    setBusy(true);
+    const r = await bridge.proxy.call("workflowV1Status", { job_id: jobId.trim(), tenant_id: tenantId.trim() });
+    setBusy(false);
+    if (!r.ok) {
+      setErr(authHint(r.error));
+      return;
+    }
+    setStatusOut(JSON.stringify(r.data, null, 2));
+  };
+
+  const inspectEvents = async () => {
+    setErr("");
+    setBusy(true);
+    const r = await bridge.proxy.call("workflowV1Events", { job_id: jobId.trim(), tenant_id: tenantId.trim(), after_sequence: 0, limit: 50 });
+    setBusy(false);
+    if (!r.ok) {
+      setErr(authHint(r.error));
+      return;
+    }
+    setEventsOut(JSON.stringify(r.data, null, 2));
+  };
+
+  const cancelJob = async () => {
+    setErr("");
+    const r = await act(bridge.proxy.call("workflowV1Cancel", { job_id: jobId.trim(), tenant_id: tenantId.trim() }), "Cancellation recorded");
+    if (r !== null) setStatusOut(JSON.stringify(r, null, 2));
+  };
+
+  const recordApproval = async (decision: "approved" | "denied") => {
+    setErr("");
+    const r = await act(
+      bridge.proxy.call("workflowV1Approve", {
+        job_id: jobId.trim(),
+        tenant_id: tenantId.trim(),
+        task_id: taskId.trim(),
+        approval_id: approvalId.trim(),
+        approver_id: ownerId.trim(),
+        decision,
+        approved_digest: digestHex.trim(),
+        expires_at_ms: Date.now() + 600_000,
+      }),
+      `Approval (${decision}) recorded`,
+    );
+    if (r !== null) setStatusOut(JSON.stringify(r, null, 2));
+  };
+
+  const recordVerify = async (verdict: "passed" | "failed") => {
+    setErr("");
+    const r = await act(
+      bridge.proxy.call("workflowV1Verify", {
+        job_id: jobId.trim(),
+        tenant_id: tenantId.trim(),
+        task_id: taskId.trim(),
+        verdict,
+        evidence_digest: digestHex.trim(),
+        checks_passed: verdict === "passed",
+      }),
+      `Verification (${verdict}) recorded`,
+    );
+    if (r !== null) setStatusOut(JSON.stringify(r, null, 2));
+  };
+
+  return (
+    <div className="stack">
+      <Callout tone="info" title="Durable workflow-v1 control plane (WFR-4..WFR-9)">
+        Submits tenant-isolated DAG contracts, inspects durable event replay, records digest-bound approvals, and logs verification verdicts. If the proxy requires auth, add key <span className="mono">nexus_workflow_token</span> in Settings → Keys.
+      </Callout>
+      {err ? <Callout tone="danger">{err}</Callout> : null}
+      <Card title="Contract & target job">
+        <div className="grid cols-3">
+          <Field label="Job ID" htmlFor="wfr-job-id">
+            <Input id="wfr-job-id" value={jobId} maxLength={128} onChange={(e) => setJobId(e.target.value)} />
+          </Field>
+          <Field label="Tenant ID" htmlFor="wfr-tenant-id">
+            <Input id="wfr-tenant-id" value={tenantId} maxLength={128} onChange={(e) => setTenantId(e.target.value)} />
+          </Field>
+          <Field label="Owner / Approver ID" htmlFor="wfr-owner-id">
+            <Input id="wfr-owner-id" value={ownerId} maxLength={128} onChange={(e) => setOwnerId(e.target.value)} />
+          </Field>
+          <Field label="Project ID" htmlFor="wfr-project-id">
+            <Input id="wfr-project-id" value={projectId} maxLength={128} onChange={(e) => setProjectId(e.target.value)} />
+          </Field>
+          <Field label="Task ID" htmlFor="wfr-task-id">
+            <Input id="wfr-task-id" value={taskId} maxLength={128} onChange={(e) => setTaskId(e.target.value)} />
+          </Field>
+          <Field label="Task kind" htmlFor="wfr-task-kind">
+            <Select
+              id="wfr-task-kind"
+              value={taskKind}
+              onChange={(e) => setTaskKind(e.target.value)}
+              options={[
+                { value: "repository.inspect", label: "repository.inspect (read-only)" },
+                { value: "analysis.summarize", label: "analysis.summarize (read-only)" },
+                { value: "verification.test", label: "verification.test (check)" },
+              ]}
+            />
+          </Field>
+          <Field label="Preferred model (picker)" htmlFor="wfr-model">
+            <Select
+              id="wfr-model"
+              value={modelName}
+              onChange={(e) => setModelName(e.target.value)}
+              options={[
+                { value: "", label: "Default / auto" },
+                ...specs.map((s) => ({ value: s.id, label: formatModelOptionLabel(s) })),
+              ]}
+            />
+          </Field>
+          <Field label="Approval ID" htmlFor="wfr-appr-id">
+            <Input id="wfr-appr-id" value={approvalId} maxLength={128} onChange={(e) => setApprovalId(e.target.value)} />
+          </Field>
+          <Field label="Artifact / evidence SHA-256" htmlFor="wfr-digest">
+            <Input id="wfr-digest" value={digestHex} maxLength={128} onChange={(e) => setDigestHex(e.target.value)} />
+          </Field>
+        </div>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+          <Button variant="primary" icon="play" busy={busy} onClick={() => void submitJob()}>Queue workflow-v1 job</Button>
+          <Button busy={busy} onClick={() => void inspectStatus()}>Read status</Button>
+          <Button busy={busy} onClick={() => void inspectEvents()}>Read events</Button>
+          <Button variant="danger" onClick={() => void cancelJob()}>Cancel job</Button>
+          <Button onClick={() => void recordApproval("approved")}>Approve task</Button>
+          <Button onClick={() => void recordVerify("passed")}>Verify passed</Button>
+        </div>
+      </Card>
+      {statusOut ? <Card title="Workflow status / receipt"><CodeBlock code={statusOut} /></Card> : null}
+      {eventsOut ? <Card title="Durable event log"><CodeBlock code={eventsOut} /></Card> : null}
+    </div>
+  );
+}
+
 export function WorkflowsView() {
-  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("build");
+  const [tab, setTab] = useState<"build" | "v1" | "saved" | "templates" | "missions" | "macros" | "loop" | "history">("build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
   const open = (wf: SavedWorkflow) => {
@@ -817,6 +1033,7 @@ export function WorkflowsView() {
         onChange={setTab}
         tabs={[
           { value: "build", label: "Build and run" },
+          { value: "v1", label: "Distributed v1" },
           { value: "saved", label: "Saved", count: store.items.length },
           { value: "templates", label: "Templates", count: TEMPLATES.length },
           { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
@@ -826,6 +1043,7 @@ export function WorkflowsView() {
         ]}
       />
       {tab === "build" ? <Builder key={loaded.key} initial={loaded.wf} onRun={recordRun} store={store} save={save} /> : null}
+      {tab === "v1" ? <DistributedWorkflowsV1 /> : null}
       {tab === "saved" ? <SavedList onLoad={open} store={store} save={save} /> : null}
       {tab === "templates" ? (
         <div className="grid cols-3">

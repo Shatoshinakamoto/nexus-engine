@@ -43,7 +43,8 @@ import {
   type NetTrainingView,
 } from "../lib/networkTraining";
 import { toast, useAsync } from "../lib/store";
-import { Badge, Button, Callout, Card, Field, Input, KeyValues, Skeleton, Switch, fmtBytes } from "./ui";
+import { Badge, Button, Callout, Card, Field, KeyValues, Skeleton, Switch, fmtBytes } from "./ui";
+import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 /** How often the network card refreshes itself (the runtime's loop ticks every 30 s by default). */
 const REFRESH_MS = 15_000;
@@ -55,6 +56,7 @@ export function NetworkTrainingCard() {
   const swarm = useAsync(() => asLoad(bridge.runtime.call<{ ok: boolean; settings?: { share_nxu?: boolean } }>("swarmSettingsGet")), [], REFRESH_MS);
   const [busy, setBusy] = useState<string | null>(null);
   const [newModel, setNewModel] = useState("");
+  const { specs: localModels } = useLocalModelSpecs();
 
   const toggle = async (model: string, enabled: boolean, publish: boolean) => {
     const body = networkToggleBody(model, enabled, publish);
@@ -117,8 +119,16 @@ export function NetworkTrainingCard() {
         ))}
         {v?.ok ? (
           <div className="stack" style={{ gap: 6 }} aria-label="Add a model to network training">
-            <Field label="Add a model" hint="The name of a .nexus model in your models folder. It starts receive-only; sharing is a separate switch.">
-              <Input aria-label="Network training model name" placeholder="support-assistant" value={newModel} onChange={(e) => setNewModel(e.target.value)} />
+            <Field label="Add a model" hint="Pick a discovered local model or switch to manual entry for a .nexus model name. It starts receive-only; sharing is a separate switch.">
+              <ModelPicker
+                ariaLabel="Network training model name"
+                value={newModel}
+                onChange={setNewModel}
+                specs={localModels}
+                allowEmpty
+                emptyLabel="Select a local model…"
+                placeholder="support-assistant"
+              />
             </Field>
             {addProblem ? <span className="small muted">{addProblem}</span> : null}
             <div className="row">

@@ -543,7 +543,7 @@ responder may be used for reflection attacks.
 | Gate settings on stage open: wire allow-list `[a-z0-9=.]{1,32}`, then the runtime parser and a stage allow-list (no `profile`, `ekeep`, `lpred`, calibration); applied to the stage's own state, never to the shared engine | `stage::gate_setting_ok`, `swarm_stage::stage_gate`, `InferenceState::set_gate` | CWE-20, NIST AC-3 |
 | A received profile is used only after signature, trusted key and base digest pass; a refusal strikes the sender | `swarm_profile::verify_received` | CWE-345, CWE-347, NIST SI-7; `SWM-SR-6` |
 | `nexus-stuns`: public mode by default (`--lab` is dev only), rate limits, bounded answers, counters-only logs, unknown flags refused, clean SIGTERM stop | `bin/nexus-stuns.rs`, `responder` | CWE-406, CWE-770, CWE-117, CWE-20; `SWM-SR-2` |
-| Image: digest-pinned bases, UBI micro (no shell or package manager), static binary, UID 10001, no capabilities, read-only root, one writable 0700 key volume | `deploy/nexus-stuns/Containerfile` | CIS Docker 4.1, 4.3, 5.3, 5.12; OpenShift restricted-v2; NIST AC-6, CM-7 |
+| Image: digest-pinned bases, UBI micro (no package manager and no download tool; `bash` and coreutils are in it), static binary, UID 10001, no capabilities, read-only root, one writable 0700 key volume | `deploy/nexus-stuns/Containerfile` | CIS Docker 4.1, 4.3, 5.3, 5.12; OpenShift restricted-v2; NIST AC-6, CM-7 |
 | Relay sees ciphertext only: callers pin the callee's key in an inner TLS 1.3 handshake over the spliced stream, callees require the caller's key; the relay holds no session key | `relay::connect`, `relay::RelayListener` | NIST SC-8, SC-13, IA-3; CWE-300, CWE-319; `SWM-G4`, `SWM-SR-4` |
 | The relay's claim of who is calling is only a hint; the callee checks the key from the inner handshake against its caller policy and bans | `relay::answer_call`, `manager::serve` | CWE-290 |
 | A node registers at a relay only under the key its QUIC session proved; relay keys are pinned in `swarm.json` | `relay::RelayServer`, `settings` | CWE-290, CWE-295 |
@@ -734,9 +734,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   not shared yet. A fetch names its files; there is no browse-by-name of what peers offer (swarm ids come from the
   sharing user).
 - `nexus-stuns` has not been deployed on a public host yet, and no signed list has been published (there is no list
-  key yet). The container image itself was not built in the cloud (no container engine there). Its static build and
-  unprivileged run were checked; the image build and a rootless podman run are part of `SWM-13` on the owner's PC.
-  Clients do not read signed lists yet; that comes with the first published list.
+  key yet). The container image was built and run in the cloud with Docker on 2026-12-22 (read-only disk, no capabilities,
+  user 10001, key on a volume); a run with rootless Podman has not been done yet. Clients do not read signed lists yet;
+  that comes with the first published list.
 - The rendezvous keeps its peer table in memory; a restart forgets registrations until nodes register again (every
   30 s).
 - Blob topics are pull-only from the node that published: a subscriber does not re-share what it received, so an
@@ -796,7 +796,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | Status `networking: not running` with the swarm on | `NEXUS_SWARM_NETWORK=0`, the port in use (`last_event: swarm-socket`) or an unreadable key | Unset the variable, set `port` to 0 or a free port, check `swarm/identity.pk8` |
 | `last_event: swarm-fetch-failed: swarm-no-peers` | Nobody offering that swarm was heard on the LAN or at a rendezvous | Check the id; add the sharer's rendezvous; wait a minute for LAN adverts |
 | `last_event: ...exchange-too-large` | The model is larger than the room left in `max_disk_mb` | Raise `max_disk_mb` or delete downloaded models |
-| `nexus-stuns: cannot bind a --listen address` | Port in use, or a port below 1024 without privileges | Use 3478 (no privileges needed) or free the port |
+| `nexus-stuns: cannot bind --listen ADDRESS` | Port in use, a port below 1024 without privileges, or an IPv6 address on a machine (or in a container network) without IPv6 | Use 3478 (no privileges needed), free the port, or leave out the IPv6 address |
 | `nexus-stuns` answers nothing from the internet | Firewall or the container port not published as UDP | Publish `-p 3478:3478/udp`; allow inbound UDP 3478 |
 | `list-untrusted-signer` | The list was signed with another key | Check `--signer` is the list key's node id |
 | `swarm settings: a rendezvous entry is not <64-hex node id>@host:port` | An old `host:port` entry | Prefix it with the rendezvous's node id |
@@ -886,6 +886,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   key; clippy clean.
 - [`2026-12-01_100744Z_swarm_b4a28eb`](../../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md): the Containerfile's static musl build runs as UID 10001 with no capabilities
   and no-new-privs, answers STUN and stops cleanly on SIGTERM (no container engine in the cloud).
+- [`2026-12-22_185833Z_ci-rust-toolchain_4bbd624`](../../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md): the container
+  image built with Docker and run as its page says (read-only disk, no capabilities, user 10001, key on a volume); IPv4
+  and IPv6 on one port, before and after the fix, on a kernel with IPv6; 163 of 163 `nexus-swarm` tests.
 - [`2026-12-02_005835Z_swarm_1f95f0e`](../../HistoryTest/runs/2026-12-02_005835Z_swarm_1f95f0e/RUN.md): `SWM-12` relay:
   103 of 103 (94 `nexus-swarm` including the relay lab and `nexus-stuns --relay-listen`, 9 runtime swarm tests),
   clippy clean. A random 48-byte marker in a 20 kB payload never appeared in the bytes the relay forwarded; two

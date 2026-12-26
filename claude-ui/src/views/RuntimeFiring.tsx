@@ -18,9 +18,9 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, Stat, fmtNumber } from "../components/ui";
+import { Badge, Button, Callout, Card, Segmented, Stat, fmtNumber } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
-import { addToScene, b64ToBytes, decodeFiringFrame, emptyScene, parseFiringPage, project, type Scene } from "../lib/firing";
+import { addToScene, b64ToBytes, decodeFiringFrame, emptyScene, parseFiringPage, project, type ProjectionMode, type Scene } from "../lib/firing";
 
 /** Poll interval: new frames arrive about 10 times a second; the canvas itself redraws on every display frame. */
 const POLL_MS = 100;
@@ -35,6 +35,9 @@ export function Firing() {
   const after = useRef(0);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<ProjectionMode>("ring");
+  const modeRef = useRef<ProjectionMode>("ring");
+  modeRef.current = mode;
   const [error, setError] = useState<string | null>(null);
   const [counts, setCounts] = useState({ events: 0, missed: 0, bad: 0, layers: 0, cellSize: 64, topCells: 16 });
 
@@ -99,7 +102,7 @@ export function Firing() {
       ctx.fillRect(0, 0, w, h);
       const s = scene.current;
       const angle = ((now % TURN_MS) / TURN_MS) * Math.PI * 2;
-      const pts = s.points.map((p) => project(p, s, angle, now, w, h)).filter((p) => p.alpha > 0.01);
+      const pts = s.points.map((p) => project(p, s, angle, now, w, h, modeRef.current)).filter((p) => p.alpha > 0.01);
       pts.sort((a, b) => a.depth - b.depth); // far points first
       for (const p of pts) {
         ctx.beginPath();
@@ -150,7 +153,19 @@ export function Firing() {
       >
         <div className="stack">
           {error && <Callout tone="warn" title="The runtime did not answer.">{error}</Callout>}
-          <canvas ref={canvas} role="img" aria-label="3D view of the neuron groups firing in each layer" style={{ width: "100%", height: 420, borderRadius: 8, display: "block" }} />
+          <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <Segmented<ProjectionMode>
+              label="Projection geometry"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "ring", label: "Ring" },
+                { value: "riemann", label: "Riemann sphere" },
+                { value: "poincare", label: "Poincaré ball" },
+              ]}
+            />
+          </div>
+          <canvas ref={canvas} role="img" aria-label={`3D ${mode} view of the neuron groups firing in each layer`} style={{ width: "100%", height: 420, borderRadius: 8, display: "block" }} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
             <Stat label="Firing events" value={fmtNumber(counts.events)} />
             <Stat label="Layers seen" value={fmtNumber(counts.layers)} />

@@ -1,0 +1,137 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Containerfile
+#1 transferring dockerfile: 4.69kB done
+#1 DONE 0.0s
+
+#2 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] load metadata for test-rust-with-proxy-ca:1
+#2 DONE 0.0s
+
+#3 [internal] load metadata for registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+#3 DONE 0.4s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 648B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/3] FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+#6 resolve registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db 0.0s done
+#6 DONE 0.0s
+
+#7 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] test-rust-with-proxy-ca:1
+#7 resolve docker.io/library/test-rust-with-proxy-ca:1
+#7 resolve docker.io/library/test-rust-with-proxy-ca:1 0.7s done
+#7 DONE 0.7s
+
+#7 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] test-rust-with-proxy-ca:1
+#7 DONE 0.8s
+
+#5 [internal] load build context
+#5 transferring context: 36.39MB 0.3s done
+#5 DONE 0.3s
+
+#8 [build 1/8] COPY rust-toolchain.toml /tmp/rust-pin.toml
+#8 DONE 0.0s
+
+#9 [build 2/8] RUN grep -Fxq "channel = \"$(rustc --version | cut -d ' ' -f 2)\"" /tmp/rust-pin.toml
+#9 DONE 0.1s
+
+#10 [build 3/8] RUN apt-get update     && apt-get install -y --no-install-recommends musl-tools     && rm -rf /var/lib/apt/lists/*     && rustup target add x86_64-unknown-linux-musl
+#10 0.610 Get:1 https://deb.debian.org/debian bookworm InRelease [151 kB]
+#10 0.725 Get:2 https://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#10 0.745 Get:3 https://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#10 0.792 Get:4 https://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+#10 1.184 Get:5 https://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+#10 1.185 Get:6 https://deb.debian.org/debian-security bookworm-security/main amd64 Packages [385 kB]
+#10 2.036 Fetched 9424 kB in 2s (4872 kB/s)
+#10 2.036 Reading package lists...
+#10 2.568 Reading package lists...
+#10 3.143 Building dependency tree...
+#10 3.405 Reading state information...
+#10 3.605 The following additional packages will be installed:
+#10 3.605   musl musl-dev
+#10 3.607 Recommended packages:
+#10 3.607   linux-musl-dev
+#10 3.638 The following NEW packages will be installed:
+#10 3.638   musl musl-dev musl-tools
+#10 4.046 0 upgraded, 3 newly installed, 0 to remove and 2 not upgraded.
+#10 4.046 Need to get 1036 kB of archives.
+#10 4.046 After this operation, 3954 kB of additional disk space will be used.
+#10 4.046 Get:1 https://deb.debian.org/debian bookworm/main amd64 musl amd64 1.2.3-1 [406 kB]
+#10 4.149 Get:2 https://deb.debian.org/debian bookworm/main amd64 musl-dev amd64 1.2.3-1 [587 kB]
+#10 4.193 Get:3 https://deb.debian.org/debian bookworm/main amd64 musl-tools amd64 1.2.3-1 [42.3 kB]
+#10 4.332 debconf: delaying package configuration, since apt-utils is not installed
+#10 4.360 Fetched 1036 kB in 1s (1890 kB/s)
+#10 4.375 Selecting previously unselected package musl:amd64.
+#10 4.375 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 23261 files and directories currently installed.)
+#10 4.389 Preparing to unpack .../musl_1.2.3-1_amd64.deb ...
+#10 4.390 Unpacking musl:amd64 (1.2.3-1) ...
+#10 4.436 Selecting previously unselected package musl-dev:amd64.
+#10 4.438 Preparing to unpack .../musl-dev_1.2.3-1_amd64.deb ...
+#10 4.439 Unpacking musl-dev:amd64 (1.2.3-1) ...
+#10 4.499 Selecting previously unselected package musl-tools.
+#10 4.501 Preparing to unpack .../musl-tools_1.2.3-1_amd64.deb ...
+#10 4.502 Unpacking musl-tools (1.2.3-1) ...
+#10 4.529 Setting up musl:amd64 (1.2.3-1) ...
+#10 4.535 Setting up musl-dev:amd64 (1.2.3-1) ...
+#10 4.540 Setting up musl-tools (1.2.3-1) ...
+#10 4.617 info: downloading component rust-std
+#10 DONE 8.7s
+
+#11 [build 4/8] WORKDIR /build
+#11 DONE 0.0s
+
+#12 [build 5/8] COPY Cargo.toml Cargo.lock ./
+#12 DONE 0.0s
+
+#13 [build 6/8] COPY crates ./crates
+#13 DONE 0.1s
+
+#14 [build 7/8] RUN cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl     && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns     && mkdir -p /state
+#14 0.108 error: failed to load manifest for workspace member `/build/crates/nexus-proxy`
+#14 0.108 referenced by workspace at `/build/Cargo.toml`
+#14 0.108 
+#14 0.108 Caused by:
+#14 0.108   failed to load manifest for dependency `nexus-runtime`
+#14 0.108 
+#14 0.108 Caused by:
+#14 0.108   failed to load manifest for dependency `nexus-bench`
+#14 0.108 
+#14 0.108 Caused by:
+#14 0.108   failed to load manifest for dependency `nexus-share`
+#14 0.108 
+#14 0.108 Caused by:
+#14 0.108   failed to load manifest for dependency `nxdb`
+#14 0.108 
+#14 0.108 Caused by:
+#14 0.108   failed to read `/nexus-database/crates/nxdb/Cargo.toml`
+#14 0.108 
+#14 0.108 Caused by:
+#14 0.108   No such file or directory (os error 2)
+#14 ERROR: process "/bin/sh -c cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl     && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns     && mkdir -p /state" did not complete successfully: exit code: 101
+------
+ > [build 7/8] RUN cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl     && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns     && mkdir -p /state:
+0.108   failed to load manifest for dependency `nexus-share`
+0.108 
+0.108 Caused by:
+0.108   failed to load manifest for dependency `nxdb`
+0.108 
+0.108 Caused by:
+0.108   failed to read `/nexus-database/crates/nxdb/Cargo.toml`
+0.108 
+0.108 Caused by:
+0.108   No such file or directory (os error 2)
+------
+Containerfile:40
+--------------------
+  39 |     ENV CC_x86_64_unknown_linux_musl=musl-gcc
+  40 | >>> RUN cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl \
+  41 | >>>     && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns \
+  42 | >>>     && mkdir -p /state
+  43 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl     && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns     && mkdir -p /state" did not complete successfully: exit code: 101
+build exit 1 after 11 s

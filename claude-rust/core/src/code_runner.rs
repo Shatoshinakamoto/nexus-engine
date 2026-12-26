@@ -56,7 +56,9 @@ impl Lang {
             // NTI-PC-64: on Windows `python3` is often the Microsoft Store alias (exit 9009); the `py` launcher that
             // python.org installs picks the real interpreter. NTI-PC-64b: the launcher can pick a registered Python
             // whose folder was deleted (exit 101), so `run` probes the candidates first (`windows_python`).
-            Lang::Python if cfg!(windows) => ("main.py", vec!["py".into(), "-3".into(), "-I".into()]),
+            Lang::Python if cfg!(windows) => {
+                ("main.py", vec!["py".into(), "-3".into(), "-I".into()])
+            }
             Lang::Python => ("main.py", vec!["python3".into(), "-I".into()]),
             Lang::JavaScript => ("main.mjs", vec!["node".into()]),
             Lang::Shell => ("main.sh", vec!["sh".into()]),
@@ -74,7 +76,8 @@ impl Lang {
 
 /// Windows Python candidates in order (NTI-PC-64b): the python.org launcher, then a `python` / `python3` on PATH.
 /// The Microsoft Store alias fails the probe (exit 9009), and so does a launcher entry whose folder is gone (101).
-pub const WINDOWS_PYTHONS: &[&[&str]] = &[&["py", "-3", "-I"], &["python", "-I"], &["python3", "-I"]];
+pub const WINDOWS_PYTHONS: &[&[&str]] =
+    &[&["py", "-3", "-I"], &["python", "-I"], &["python3", "-I"]];
 
 /// Seconds one interpreter probe may take.
 const PROBE_SECS: u64 = 10;
@@ -101,7 +104,10 @@ fn probe_interpreter(argv: &[&str]) -> bool {
     };
     let child = std::process::Command::new(prog)
         .args(args)
-        .args(["-c", "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)"])
+        .args([
+            "-c",
+            "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)",
+        ])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -135,7 +141,12 @@ pub fn blocks(markdown: &str) -> Vec<(String, String)> {
         match &mut cur {
             None if fence >= 3 => {
                 cur = Some((
-                    t[fence..].trim().split_whitespace().next().unwrap_or("").to_string(),
+                    t[fence..]
+                        .trim()
+                        .split_whitespace()
+                        .next()
+                        .unwrap_or("")
+                        .to_string(),
                     String::new(),
                     fence,
                 ))
@@ -174,9 +185,10 @@ pub struct RunResult {
 }
 
 /// Checks, without asking anything or starting a program, that a block of `lang` could run here under `sandbox`:
-/// a POSIX `sh` for shell blocks and real isolation for untrusted code (refuses a Windows Job under
-/// `Sandbox::On`). Callers that show their own question (the desktop "Run in sandbox" dialog) call this FIRST, so
-/// the dialog never promises a sandbox that is then refused (PC check 2026-12-13).
+/// a POSIX `sh` for shell blocks and real isolation for untrusted code (Windows AppContainer for Python/JS,
+/// NTI-109; bubblewrap/Seatbelt on Linux/macOS; refuses a Windows Job elsewhere under `Sandbox::On`). Callers
+/// that show their own question (the desktop "Run in sandbox" dialog) call this FIRST, so the dialog never
+/// promises a sandbox that is then refused (PC check 2026-12-13).
 ///
 /// # Security
 /// CWE-693 / NIST SC-39: no question is put for a run that cannot happen with the isolation it names.
@@ -184,9 +196,71 @@ pub fn preflight(lang: Lang, sandbox: Sandbox, allow_net: bool) -> Result<(), St
     if cfg!(windows) && lang == Lang::Shell {
         return Err("shell blocks need a POSIX `sh`, which Windows does not have".into());
     }
+    #[cfg(windows)]
+    if sandbox != Sandbox::Off {
+        let _ = allow_net;
+        return crate::win_sandbox::app_container::available();
+    }
     let (file, mut argv) = lang.command();
     argv.push(file.to_string());
     jail_untrusted(&argv, &std::env::temp_dir(), sandbox, allow_net).map(|_| ())
+}
+
+/// Resolves the actual `python.exe` path for a Windows Python candidate (handles the `py -3` launcher cleanly
+/// and rejects Microsoft Store aliases / deleted launcher targets).
+#[cfg(windows)]
+fn resolve_windows_python_exe() -> Result<PathBuf, String> {
+    for cand in WINDOWS_PYTHONS {
+        let Some((prog, args)) = cand.split_first() else {
+            continue;
+        };
+        let child = std::process::Command::new(prog)
+            .args(args)
+            .args([
+                "-c",
+                "import sys; print(sys.executable if sys.version_info[0] == 3 else '')",
+            ])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+        let Ok(mut child) = child else { continue };
+        let start = std::time::Instant::now();
+        let ok = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status.success(),
+                Ok(None) if start.elapsed().as_secs() < PROBE_SECS => {
+                    std::thread::sleep(std::time::Duration::from_millis(50))
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break false;
+                }
+            }
+        };
+        if !ok {
+            continue;
+        }
+        let mut out = String::new();
+        if let Some(mut stdout) = child.stdout.take() {
+            let _ = std::io::Read::read_to_string(&mut stdout, &mut out);
+        }
+        let exe = PathBuf::from(out.trim());
+        if exe.is_file() {
+            return Ok(exe);
+        }
+    }
+    Err("no working Python 3 was found (tried `py -3`, `python`, `python3`); install Python from python.org".into())
+}
+
+#[cfg(windows)]
+fn resolve_windows_node_exe() -> Result<PathBuf, String> {
+    let path_var = std::env::var("PATH").unwrap_or_default();
+    let prog = crate::win_sandbox::plan::resolve(&["node".to_string()], &path_var, &|p| {
+        std::path::Path::new(p).is_file()
+    })?;
+    Ok(PathBuf::from(prog.exe))
 }
 
 /// The network word of the question. Without a sandbox nothing can switch the network off, so it never says "off"
@@ -213,28 +287,45 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     }
     // Resolve the sandbox before asking, so the question says what protects the person.
     let (file, mut argv) = req.lang.command();
-    if cfg!(windows) && req.lang == Lang::Python {
-        argv = pick_python(WINDOWS_PYTHONS, &probe_interpreter).ok_or(
-            "no working Python 3 was found (tried `py -3`, `python`, `python3`); install Python from python.org",
-        )?;
+    #[cfg(windows)]
+    let use_app_container = req.sandbox != Sandbox::Off;
+    #[cfg(not(windows))]
+    let use_app_container = false;
+    if !use_app_container {
+        if cfg!(windows) && req.lang == Lang::Python {
+            argv = pick_python(WINDOWS_PYTHONS, &probe_interpreter).ok_or(
+                "no working Python 3 was found (tried `py -3`, `python`, `python3`); install Python from python.org",
+            )?;
+        }
+        argv.push(file.to_string());
     }
-    argv.push(file.to_string());
     let name = crate::rng::random_hex(12).map_err(|e| e.to_string())?;
     let dir = std::env::temp_dir().join(format!("nexus-run-{name}"));
     // SECURITY: "network off" and "in the sandbox" are said only when a sandbox is really used; with `--sandbox auto`
     // on a computer without one, or `--sandbox off`, nothing blocks the network (CWE-693, CWE-451).
-    let confined = req.sandbox != Sandbox::Off && crate::mcp_stdio::Isolation::detect().confines();
+    let (confined, iso_label): (bool, &'static str) = if use_app_container {
+        #[cfg(windows)]
+        {
+            crate::win_sandbox::app_container::available()?;
+            (true, "windows-appcontainer")
+        }
+        #[cfg(not(windows))]
+        unreachable!()
+    } else {
+        let c = req.sandbox != Sandbox::Off && crate::mcp_stdio::Isolation::detect().confines();
+        let (_, _, lbl) = jail_untrusted(&argv, &std::env::temp_dir(), req.sandbox, req.allow_net)?;
+        (c, lbl)
+    };
     let detail = format!(
         "{} block, {} lines; network {}; it runs in an empty temporary folder.\n{}",
         req.lang.name(),
         req.code.lines().count(),
         network_word(confined, req.allow_net),
-        crate::develop::tail_text(req.code.chars().take(4000).collect::<String>().as_bytes(), 4000)
+        crate::develop::tail_text(
+            req.code.chars().take(4000).collect::<String>().as_bytes(),
+            4000
+        )
     );
-    // Check that a sandbox exists before asking (no question for something that cannot run).
-    // SECURITY (NTI-PC-64 fix): `jail_untrusted` refuses a Windows Job under `Sandbox::On`: it isolates neither files
-    // nor the network, so the question must never promise what it cannot give (CWE-693).
-    let (_, _, iso_label) = jail_untrusted(&argv, &std::env::temp_dir(), req.sandbox, req.allow_net)?;
     let detail = format!("Isolation: {iso_label}\n{detail}");
     // SECURITY: deny by default; the person's yes is required for every run (CWE-862).
     let question = if confined {
@@ -245,7 +336,8 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     if !approver.ask(question, &detail) {
         return Err("not run: the person said no".into());
     }
-    crate::fsutil::ensure_private_dir(&dir).map_err(|_| "a temporary folder could not be created".to_string())?;
+    crate::fsutil::ensure_private_dir(&dir)
+        .map_err(|_| "a temporary folder could not be created".to_string())?;
     struct Cleanup(PathBuf);
     impl Drop for Cleanup {
         fn drop(&mut self) {
@@ -260,7 +352,47 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
         }
     }
     let _cleanup = Cleanup(dir.clone());
-    std::fs::write(dir.join(file), &req.code).map_err(|_| "the block could not be written".to_string())?;
+    std::fs::write(dir.join(file), &req.code)
+        .map_err(|_| "the block could not be written".to_string())?;
+    #[cfg(windows)]
+    if use_app_container {
+        let (staged_exe, run_args) = match req.lang {
+            Lang::Python => {
+                let src = resolve_windows_python_exe()?;
+                let staged = crate::win_sandbox::app_container::stage_python(&src)?;
+                (staged, vec!["-I".to_string(), file.to_string()])
+            }
+            Lang::JavaScript => {
+                let src = resolve_windows_node_exe()?;
+                let staged = crate::win_sandbox::app_container::stage_node(&src)?;
+                (
+                    staged,
+                    vec![
+                        "--preserve-symlinks-main".to_string(),
+                        "--preserve-symlinks".to_string(),
+                        file.to_string(),
+                    ],
+                )
+            }
+            Lang::Shell => {
+                return Err("shell blocks need a POSIX `sh`, which Windows does not have".into())
+            }
+        };
+        let (passed, exit, output) = crate::win_sandbox::app_container::run_confined(
+            &staged_exe,
+            &run_args,
+            &dir,
+            req.allow_net,
+            req.timeout_secs,
+            MAX_OUTPUT,
+        )?;
+        return Ok(RunResult {
+            passed,
+            exit,
+            output,
+            sandbox: "windows-appcontainer".to_string(),
+        });
+    }
     let (argv, job, label) = jail_untrusted(&argv, &dir, req.sandbox, req.allow_net)?;
     let spec = CheckSpec {
         id: String::new(),
@@ -311,26 +443,141 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn windows_refuses_sandbox_on_before_asking() {
-        // The test that would have caught NTI-PC-64: on Windows, Sandbox::On must refuse and ask nothing.
-        struct Never(usize);
-        impl Approver for Never {
+    fn windows_appcontainer_runs_and_blocks_escapes() {
+        struct Yes(usize);
+        impl Approver for Yes {
             fn ask(&mut self, _q: &str, _d: &str) -> bool {
                 self.0 += 1;
                 true
             }
         }
-        let mut a = Never(0);
-        let req = RunRequest {
-            lang: Lang::Python,
-            code: "print(1)".into(),
+        let mut ask_sh = Yes(0);
+        let sh_req = RunRequest {
+            lang: Lang::Shell,
+            code: "echo hi".into(),
             sandbox: Sandbox::On,
             allow_net: false,
             timeout_secs: 5,
         };
-        let e = run(&req, &mut a).unwrap_err();
-        assert!(e.contains("Job Object"), "{e}");
-        assert_eq!(a.0, 0, "nothing is asked for a run that cannot be isolated");
+        assert!(run(&sh_req, &mut ask_sh)
+            .unwrap_err()
+            .contains("POSIX `sh`"));
+        assert_eq!(ask_sh.0, 0, "shell refused before asking");
+
+        assert!(preflight(Lang::Python, Sandbox::On, false).is_ok());
+
+        let mut yes = Yes(0);
+        let py_ok = run(
+            &RunRequest {
+                lang: Lang::Python,
+                code: "print(21 * 2)".into(),
+                sandbox: Sandbox::On,
+                allow_net: false,
+                timeout_secs: 30,
+            },
+            &mut yes,
+        )
+        .expect("python appcontainer run");
+        assert!(py_ok.passed, "py_ok={py_ok:?} exit_hex={:?}", py_ok.exit.map(|c| format!("0x{:08x}", c as u32)));
+        assert_eq!(py_ok.sandbox, "windows-appcontainer");
+        assert!(py_ok.output.contains("42"), "{}", py_ok.output);
+
+        let js_ok = run(
+            &RunRequest {
+                lang: Lang::JavaScript,
+                code: "console.log(6 * 7)".into(),
+                sandbox: Sandbox::On,
+                allow_net: false,
+                timeout_secs: 30,
+            },
+            &mut yes,
+        )
+        .expect("js appcontainer run");
+        assert!(js_ok.passed, "js_ok={js_ok:?} exit_hex={:?}", js_ok.exit.map(|c| format!("0x{:08x}", c as u32)));
+        assert_eq!(js_ok.sandbox, "windows-appcontainer");
+        assert!(js_ok.output.contains("42"), "{}", js_ok.output);
+
+        // Escape 1: cannot write outside scratch folder.
+        let nonce = crate::rng::random_hex(6).unwrap();
+        let outside = std::env::temp_dir().join(format!("nti109-escape-{nonce}"));
+        std::fs::create_dir_all(&outside).unwrap();
+        let target = outside.join("pwn.txt");
+        let secret = outside.join("secret.txt");
+        std::fs::write(&secret, "TOP-SECRET-NTI109").unwrap();
+
+        let wr = run(
+            &RunRequest {
+                lang: Lang::Python,
+                code: format!("open(r'{}', 'w').write('x')", target.display()),
+                sandbox: Sandbox::On,
+                allow_net: false,
+                timeout_secs: 15,
+            },
+            &mut yes,
+        )
+        .unwrap();
+        assert!(
+            !wr.passed && !target.exists(),
+            "outside write leaked: {}",
+            wr.output
+        );
+
+        // Escape 2: cannot read secret outside scratch folder.
+        let rd = run(
+            &RunRequest {
+                lang: Lang::Python,
+                code: format!("print(open(r'{}').read())", secret.display()),
+                sandbox: Sandbox::On,
+                allow_net: false,
+                timeout_secs: 15,
+            },
+            &mut yes,
+        )
+        .unwrap();
+        assert!(
+            !rd.passed && !rd.output.contains("TOP-SECRET-NTI109"),
+            "secret read leaked: {}",
+            rd.output
+        );
+
+        // Escape 3: cannot connect to loopback TCP socket when allow_net == false.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let net = run(
+            &RunRequest {
+                lang: Lang::Python,
+                code: format!(
+                    "import socket\nsocket.create_connection(('127.0.0.1', {port}), timeout=3)\n"
+                ),
+                sandbox: Sandbox::On,
+                allow_net: false,
+                timeout_secs: 15,
+            },
+            &mut yes,
+        )
+        .unwrap();
+        assert!(!net.passed, "network leaked: {}", net.output);
+        drop(listener);
+
+        // Escape 4: timeout kills infinite loop and reports timeout.
+        let to = run(
+            &RunRequest {
+                lang: Lang::Python,
+                code: "while True:\n    pass\n".into(),
+                sandbox: Sandbox::On,
+                allow_net: false,
+                timeout_secs: 2,
+            },
+            &mut yes,
+        )
+        .unwrap();
+        assert!(
+            !to.passed && to.exit.is_none() && to.output.contains("timed out"),
+            "timeout failed: {:?}",
+            to
+        );
+
+        let _ = std::fs::remove_dir_all(&outside);
     }
 
     use super::*;
@@ -357,7 +604,10 @@ mod tests {
             Some(vec!["python3".to_string(), "-I".to_string()])
         );
         assert_eq!(pick_python(WINDOWS_PYTHONS, &|_: &[&str]| false), None);
-        assert_eq!(pick_python(WINDOWS_PYTHONS, &|_: &[&str]| true).unwrap()[0], "py");
+        assert_eq!(
+            pick_python(WINDOWS_PYTHONS, &|_: &[&str]| true).unwrap()[0],
+            "py"
+        );
         // The real probe: a missing program is not a Python; this machine's python3 is (Linux CI).
         assert!(!probe_interpreter(&["nexus-no-such-python-xyz"]));
         if cfg!(unix) {
@@ -435,7 +685,8 @@ mod tests {
             eprintln!("skip: no bubblewrap");
             return;
         }
-        let outside = std::env::temp_dir().join(format!("nti64-out-{}", crate::rng::random_hex(4).unwrap()));
+        let outside =
+            std::env::temp_dir().join(format!("nti64-out-{}", crate::rng::random_hex(4).unwrap()));
         std::fs::create_dir_all(&outside).unwrap();
         let mut yes = Answer(true, 0);
         let go = |code: String, yes: &mut Answer| {
@@ -459,7 +710,10 @@ mod tests {
         // The home folder is not the real one.
         let home = std::env::var("HOME").unwrap_or_default();
         if !home.is_empty() {
-            let probe = PathBuf::from(&home).join(format!("nti64-probe-{}", crate::rng::random_hex(4).unwrap()));
+            let probe = PathBuf::from(&home).join(format!(
+                "nti64-probe-{}",
+                crate::rng::random_hex(4).unwrap()
+            ));
             let _ = go(format!("touch {}\n", probe.display()), &mut yes);
             assert!(!probe.exists());
         }
@@ -470,7 +724,8 @@ mod tests {
             let r = run(
                 &RunRequest {
                     lang: Lang::Python,
-                    code: "import socket\nsocket.create_connection(('1.1.1.1', 53), timeout=3)\n".into(),
+                    code: "import socket\nsocket.create_connection(('1.1.1.1', 53), timeout=3)\n"
+                        .into(),
                     sandbox: Sandbox::On,
                     allow_net: false,
                     timeout_secs: 30,

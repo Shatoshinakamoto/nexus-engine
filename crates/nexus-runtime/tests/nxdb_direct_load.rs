@@ -130,3 +130,107 @@ fn non_model_folder_is_refused() {
     let msg = err.to_string();
     assert!(!msg.is_empty());
 }
+
+#[test]
+fn nxdb75_bench_pick_discovers_nxdb_model_folder_without_hashing_layers() {
+    use nexus_bench::host::MinScore;
+    use nexus_bench::record::{ResultRecord, RunConfig, RESULT_FORMAT};
+    use nexus_bench::registry::Registry;
+    use nexus_runtime::bench_pick::{installed, load_results, pick, CidCache};
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+
+    let s = Scratch::new("nxdb75_pick");
+    let src_dir = s.path().join("src");
+    let models_dir = s.path().join("models");
+    let rec_dir = s.path().join("rec");
+    fs::create_dir_all(&src_dir).unwrap();
+    fs::create_dir_all(&models_dir).unwrap();
+    fs::create_dir_all(&rec_dir).unwrap();
+
+    let src = src_dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let expected_bytes = fs::metadata(&src).unwrap().len();
+    let nxdb_dir = models_dir.join("my-nxdb");
+    let report = nexus_nxdb::model::import_gguf(&src, &nxdb_dir).expect("import_gguf");
+    let expected_cid = nexus_bench::host::nxdb_root_cid(&report.model_root).unwrap();
+
+    // Non-NXDB subfolder must still be ignored.
+    fs::create_dir_all(models_dir.join("empty.gguf")).unwrap();
+
+    let found = installed(&models_dir);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].name, "my-nxdb");
+    assert_eq!(found[0].bytes, expected_bytes);
+    assert!(found[0].unchanged());
+
+    let k = Ed25519KeyPair::from_seed_unchecked(&[7u8; 32]).unwrap();
+    let own_key: String = k
+        .public_key()
+        .as_ref()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let mut r = ResultRecord {
+        format: RESULT_FORMAT.into(),
+        model_cid: expected_cid.clone(),
+        model_name: "my-nxdb".into(),
+        benchmark: "gsm8k".into(),
+        benchmark_version: "1".into(),
+        data_sha256: "a".repeat(64),
+        config: RunConfig {
+            shots: 0,
+            chain_of_thought: true,
+            tools: false,
+            thinking: "off".into(),
+            temperature_milli: 0,
+            seed: 1,
+            harness: "h".into(),
+            harness_version: "1".into(),
+        },
+        value_micro: 800_000,
+        ci_low_micro: None,
+        ci_high_micro: None,
+        n_items: 100,
+        item_scores_micro: (0..100)
+            .map(|i| if i < 80 { 1_000_000 } else { 0 })
+            .collect(),
+        hardware: "cpu".into(),
+        created_at: "2026-12-23T00:00:00Z".into(),
+        usage: None,
+        sig: None,
+    };
+    fs::write(rec_dir.join("r.json"), r.sign(&k, None).unwrap()).unwrap();
+    let (results, skipped) = load_results(&rec_dir, nexus_pq_sign::hybrid::Policy::default());
+    assert_eq!((results.len(), skipped), (1, 0));
+
+    let reg = Registry::builtin();
+    let mut cache = CidCache::default();
+    let req = MinScore {
+        benchmark: "gsm8k",
+        limit_micro: 700_000,
+        min_items: 100,
+        max_age_secs: 30 * 86_400,
+        confident: false,
+        confirm: None,
+    };
+    let out = pick(
+        &reg,
+        &found,
+        &results,
+        (&own_key, None),
+        &req,
+        1_798_070_400, // 2026-12-24T00:00:00Z
+        &mut cache,
+    )
+    .unwrap();
+    assert_eq!(
+        out.hashed, 0,
+        "NXDB model folder must resolve via catalog root without hashing weight files"
+    );
+    let (name, cid, bytes, met) = out.pick.expect("picked");
+    assert_eq!(
+        (name, cid, bytes, met.value_micro),
+        ("my-nxdb".into(), expected_cid, expected_bytes, 800_000)
+    );
+    assert_eq!(out.path, Some(nxdb_dir));
+}

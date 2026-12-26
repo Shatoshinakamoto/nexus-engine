@@ -135,3 +135,8 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 - `CLAUDE.md` — coding/security standards
 
 Keep this handoff current after meaningful progress.
+
+
+## 2026-12-23 Cross-project workflow and world-model planning
+
+Added [Cross-Project Agent Workflows, World Models, and Research Directions](docs/research/cross-project-agent-workflows-and-world-models.md) and indexed it in the master roadmap. It defines the shared job/task/event/artifact/approval contract, security invariants, performance requirements, staged integration points for P2P, TandemForge, 9router, ARTEX, and optional NXDB storage, plus RSCode, connectome, and JEPA research tracks. These are plans, not verified integrations. Kairos-IDE was excluded from direct changes; stable Nexus Engine APIs are the only planned future connection. No implementation claim should be made until code, tests, and recorded runs prove it.

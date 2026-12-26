@@ -1,0 +1,36 @@
+ok   unchanged: passes
+ok   Dockerfile: back to Rust 1.90: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line
+ok   Dockerfile: moving tag, no digest: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line
+ok   Dockerfile: tag without digest: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line
+ok   Dockerfile: another registry: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line, test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   Dockerfile: image from a variable: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line, test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   Dockerfile: compiler not compared: refused by test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   Dockerfile: comparison without effect: refused by test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   deploy/nexus-stuns/Containerfile: back to Rust 1.90: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line
+ok   deploy/nexus-stuns/Containerfile: moving tag, no digest: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line
+ok   deploy/nexus-stuns/Containerfile: tag without digest: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line
+ok   deploy/nexus-stuns/Containerfile: another registry: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line, test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   deploy/nexus-stuns/Containerfile: image from a variable: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line, test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   deploy/nexus-stuns/Containerfile: compiler not compared: refused by test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   deploy/nexus-stuns/Containerfile: comparison without effect: refused by test_the_image_build_stops_when_the_image_brings_another_compiler
+ok   pin raised alone: refused by test_every_container_file_builds_with_the_pinned_release, test_file_checks_pass_from_the_command_line
+ok   new container file with Rust, not on the list: refused by test_no_container_file_with_rust_is_missing_from_the_list
+ok   check forgets a file: refused by test_a_pull_request_that_changes_one_of_these_files_starts_it, test_it_downloads_every_file_that_the_check_reads_and_nothing_else, test_no_container_file_with_rust_is_missing_from_the_list
+ok   weekly job does not download Dockerfile: refused by test_it_downloads_every_file_that_the_check_reads_and_nothing_else
+ok   weekly job does not download the Containerfile: refused by test_it_downloads_every_file_that_the_check_reads_and_nothing_else
+ok   weekly job downloads more: refused by test_it_downloads_every_file_that_the_check_reads_and_nothing_else
+ok   a pull request that changes Dockerfile is not checked: refused by test_a_pull_request_that_changes_one_of_these_files_starts_it
+ok   job may write: refused by test_it_may_only_read_the_repository
+ok   extra permission: refused by test_it_may_only_read_the_repository
+ok   top level grants: refused by test_it_may_only_read_the_repository
+ok   pull_request_target: refused by test_only_a_schedule_a_person_or_a_pull_request_starts_it
+ok   push trigger: refused by test_only_a_schedule_a_person_or_a_pull_request_starts_it
+ok   hourly schedule: refused by test_it_runs_once_a_week_and_not_at_the_full_hour
+ok   action by tag: refused by test_the_only_action_is_the_checkout_pinned_to_a_commit
+ok   token left on disk: refused by test_it_uses_no_secret_and_no_token
+ok   looser limit: refused by test_it_only_runs_the_check_with_its_normal_limit
+ok   always green: refused by test_an_old_pin_fails_and_says_what_to_do, test_every_other_result_fails_too, test_not_knowing_is_a_failure_with_its_own_sentence
+ok   event text in the shell: refused by test_a_current_pin_passes_without_an_error_line, test_an_old_pin_fails_and_says_what_to_do, test_every_other_result_fails_too, test_it_uses_no_secret_and_no_token, test_not_knowing_is_a_failure_with_its_own_sentence
+ok   Makefile builds without the second folder: refused by test_every_build_command_passes_the_folder_of_the_second_repository
+ok   Compose names an image instead of a folder: refused by test_docker_compose_passes_the_same_folder
+forbidden changes: 34 not refused: 0

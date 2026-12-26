@@ -262,6 +262,58 @@ pub fn open_nxdb_parts_direct_with_projector(
     source_digest: String,
     opts: &DirectLoadOptions,
 ) -> Result<NexusFile> {
+    open_nxdb_parts_direct_internal(
+        dir,
+        header_bytes,
+        part_paths,
+        placements,
+        random_ranges,
+        projector,
+        source_digest,
+        opts,
+        None,
+    )
+}
+
+/// [`open_nxdb_parts_direct_with_projector`] with an explicit [`NativeWeights`] policy (`NXDB-80`
+/// repack keeps K-quant tensors when `NEXUS_LOWBIT_NATIVE=1`).
+#[allow(clippy::too_many_arguments)]
+pub fn open_nxdb_parts_direct_with_native(
+    dir: &Path,
+    header_bytes: &[u8],
+    part_paths: &[PathBuf],
+    placements: &[(String, usize, u64, u64)],
+    random_ranges: &[(usize, u64, u64)],
+    projector: Option<&NxdbParts>,
+    source_digest: String,
+    opts: &DirectLoadOptions,
+    native: NativeWeights,
+) -> Result<NexusFile> {
+    open_nxdb_parts_direct_internal(
+        dir,
+        header_bytes,
+        part_paths,
+        placements,
+        random_ranges,
+        projector,
+        source_digest,
+        opts,
+        Some(native),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn open_nxdb_parts_direct_internal(
+    dir: &Path,
+    header_bytes: &[u8],
+    part_paths: &[PathBuf],
+    placements: &[(String, usize, u64, u64)],
+    random_ranges: &[(usize, u64, u64)],
+    projector: Option<&NxdbParts>,
+    source_digest: String,
+    opts: &DirectLoadOptions,
+    native_override: Option<NativeWeights>,
+) -> Result<NexusFile> {
     let gguf = GgufFile::from_nxdb_parts(dir.to_path_buf(), header_bytes, part_paths, placements)?;
     let mut maps = Vec::with_capacity(part_paths.len());
     for p in part_paths {
@@ -323,7 +375,7 @@ pub fn open_nxdb_parts_direct_with_projector(
         mm.as_ref(),
         GgufTextMeta::default(),
         &opts.compile_opts(),
-        opts.native_weights(&gguf),
+        native_override.unwrap_or_else(|| opts.native_weights(&gguf)),
         &mut sink,
     )?;
     let (entries, regions) = sink.finish();
@@ -351,7 +403,30 @@ pub fn open_gguf_direct(
         digest: None,
         quant_policy: opts.transcode.to_string(),
     };
-    load_gguf(path, mmproj, GgufTextMeta::default(), source, opts)
+    load_gguf_internal(path, mmproj, GgufTextMeta::default(), source, opts, None)
+}
+
+/// [`open_gguf_direct`] with an explicit [`NativeWeights`] policy (`NXDB-80` fallback path).
+pub fn open_gguf_direct_with_native(
+    path: &Path,
+    mmproj: Option<&Path>,
+    opts: &DirectLoadOptions,
+    native: NativeWeights,
+) -> Result<NexusFile> {
+    let source = NexusSourceInfo {
+        format: "gguf-direct".into(),
+        origin: file_label(path),
+        digest: None,
+        quant_policy: opts.transcode.to_string(),
+    };
+    load_gguf_internal(
+        path,
+        mmproj,
+        GgufTextMeta::default(),
+        source,
+        opts,
+        Some(native),
+    )
 }
 
 /// Opens the GGUF weights inside a llamafile (PRC-12b) without running it: the stored `.gguf` ZIP member is found
@@ -370,7 +445,15 @@ pub fn open_llamafile_direct(path: &Path, opts: &DirectLoadOptions) -> Result<Ne
         digest: None,
         quant_policy: opts.transcode.to_string(),
     };
-    load_parsed_gguf(gguf, path, None, GgufTextMeta::default(), source, opts)
+    load_parsed_gguf(
+        gguf,
+        path,
+        None,
+        GgufTextMeta::default(),
+        source,
+        opts,
+        None,
+    )
 }
 
 /// Opens an installed Ollama model (`name:tag`) directly from its blob, with the chat template, system prompt,
@@ -445,7 +528,19 @@ fn load_gguf(
 ) -> Result<NexusFile> {
     // A split set (`*-00001-of-0000N.gguf`) is opened whole and each shard is mapped as its own source.
     let gguf = GgufFile::open_split(path)?;
-    load_parsed_gguf(gguf, path, mmproj, meta, source, opts)
+    load_parsed_gguf(gguf, path, mmproj, meta, source, opts, None)
+}
+
+fn load_gguf_internal(
+    path: &Path,
+    mmproj: Option<&Path>,
+    meta: GgufTextMeta,
+    source: NexusSourceInfo,
+    opts: &DirectLoadOptions,
+    native_override: Option<NativeWeights>,
+) -> Result<NexusFile> {
+    let gguf = GgufFile::open_split(path)?;
+    load_parsed_gguf(gguf, path, mmproj, meta, source, opts, native_override)
 }
 
 /// Shared tail of [`load_gguf`] and [`open_llamafile_direct`]: maps every source and runs the conversion loop.
@@ -456,6 +551,7 @@ fn load_parsed_gguf(
     meta: GgufTextMeta,
     source: NexusSourceInfo,
     opts: &DirectLoadOptions,
+    native_override: Option<NativeWeights>,
 ) -> Result<NexusFile> {
     if gguf.architecture() == Some("clip") {
         return fmt_err(format!(
@@ -517,7 +613,7 @@ fn load_parsed_gguf(
         projector.as_ref(),
         meta,
         &opts.compile_opts(),
-        opts.native_weights(&gguf),
+        native_override.unwrap_or_else(|| opts.native_weights(&gguf)),
         &mut sink,
     )?;
     if let Some((src, prefix)) = audio_source.as_ref() {

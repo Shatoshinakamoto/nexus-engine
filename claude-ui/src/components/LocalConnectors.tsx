@@ -13,6 +13,7 @@
  */
 
 import { AddFromLink } from "./AddFromLink";
+import { PathPicker } from "./PathPicker";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Select, Switch } from "./ui";
 import { useBridge } from "../lib/bridge-context";
@@ -149,11 +150,11 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
         ) : null}
         {isolation === "bubblewrap" ? (
           <Callout tone="info" title="Isolated with bubblewrap">
-            Each program sees the system read-only and an empty home folder. It can change only its own folder and the folder you share.
+            Each program sees the system read-only, and of your home folder only the program folders on your PATH (for example ~/.cargo). It can change only its own folder and the folder you share.
           </Callout>
         ) : isolation === "seatbelt" ? (
           <Callout tone="info" title="Isolated with the macOS sandbox">
-            Each program cannot read your home folder and can change only its own folder and the folder you share. The network is open only when you allow it.
+            Each program can read nothing in your home folder but the program folders on your PATH (for example ~/.cargo), and can change only its own folder and the folder you share. The network is open only when you allow it.
           </Callout>
         ) : isolation === "windows-low-integrity" ? (
           <Callout tone="warn" title="Low-integrity isolation on Windows (test mode)">
@@ -234,7 +235,13 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
               </div>
             ) : null}
             <Field label="Shared folder" htmlFor="local-folder" hint="Optional. A full path the program may read and change; {folder} in the command line is replaced by it.">
-              <Input id="local-folder" value={form.folder} spellCheck={false} maxLength={512} onChange={(e) => setForm({ ...form, folder: e.target.value })} />
+              <PathPicker
+                id="local-folder"
+                value={form.folder}
+                suggestions={items.flatMap((c) => c.folders.map((f) => ({ value: f, label: `${c.name} — ${f}` })))}
+                suggestionsLabel="Known shared folder"
+                onChange={(v) => setForm({ ...form, folder: v.slice(0, 512) })}
+              />
             </Field>
             {form.env.map((e, i) => (
               <div className="grid cols-2" key={i}>

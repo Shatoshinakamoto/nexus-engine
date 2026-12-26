@@ -108,6 +108,7 @@ FEATURE_PLANS = {
  'docs/roadmap/LATENCY-PLAN.md': r'LAT-D?\d+[a-z]?',
  # 2026-12-07: coordinator workflows (thread "Build coordinator workflows into NEXUS").
  'docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md': r'CWF-\d+[a-z]?',
+ 'docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md': r'WFR-\d+[a-z]?',
  # 2026-12-07: native documenter and summaries (thread "Build native documenter and project summaries").
  'docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md': r'DOC-\d+[a-z]?',
  'docs/roadmap/QUALITY-HUB-PLAN.md': r'QAH-\d+[a-z]?',
@@ -414,7 +415,7 @@ SCOPE AND COUNTING
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI, MDC, ALR; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI, MDC, ALR, WFR; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
@@ -520,7 +521,7 @@ BY CATEGORY (states sum to the category total)
 ''' + '\n'.join(by_group) + '\n\nBY SOURCE DOCUMENT (source entries, not deduplicated)\n' + '\n'.join(source_rows) + '''
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.

@@ -494,6 +494,58 @@ pub fn describe_proxy(
             }
             req(act, body, "9router benchmark".into(), "Run the local model benchmark?".into(), lines, "Run")
         }
+        "workflowV1Submit" => {
+            let jid = quote_value(nullish_or(b.get("job_id"), Some(&empty)), FULL);
+            let tenant = quote_value(nullish_or(b.get("tenant_id"), Some(&empty)), FULL);
+            req(
+                act,
+                body,
+                if jid.is_empty() { "workflow-v1 job".into() } else { jid.clone() },
+                format!("Queue durable workflow-v1 job {}?", if jid.is_empty() { "job" } else { &jid }),
+                vec![format!("Tenant: {tenant}. Tasks remain gated by worker capability leases and verification.")],
+                "Queue job",
+            )
+        }
+        "workflowV1Cancel" => {
+            let path_id = call.path.split('/').nth(4).unwrap_or("");
+            req(
+                act,
+                body,
+                format!("workflow {}", quote(path_id, FULL)),
+                "Cancel durable workflow-v1 job?".into(),
+                vec![format!(
+                    "Requests cooperative cancellation for {}.",
+                    quote(path_id, FULL)
+                )],
+                "Cancel job",
+            )
+        }
+        "workflowV1Approve" => {
+            let dec = quote_value(nullish_or(b.get("decision"), Some(&empty)), FULL);
+            let task = quote_value(nullish_or(b.get("task_id"), Some(&empty)), FULL);
+            req(
+                act,
+                body,
+                format!("approval {dec}"),
+                format!("Record workflow approval ({dec})?"),
+                vec![format!(
+                    "Task: {task}. Bound to the exact approved_digest and expiry."
+                )],
+                "Record approval",
+            )
+        }
+        "workflowV1Verify" => {
+            let verdict = quote_value(nullish_or(b.get("verdict"), Some(&empty)), FULL);
+            let task = quote_value(nullish_or(b.get("task_id"), Some(&empty)), FULL);
+            req(
+                act,
+                body,
+                format!("verify {verdict}"),
+                format!("Record workflow verification verdict ({verdict})?"),
+                vec![format!("Task: {task}.")],
+                "Record verdict",
+            )
+        }
         // Only SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
         _ => req(
             act,

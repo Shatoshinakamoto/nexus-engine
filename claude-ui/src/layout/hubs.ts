@@ -37,8 +37,9 @@ export const HUBS: Hub[] = [
     members: [
       { view: "router", label: "Local router" },
       { view: "router9", label: "9router" },
+      { view: "omniroute", label: "OmniRoute & Compare" },
     ],
-    why: "Both pick which model or provider answers a request.",
+    why: "Compare and pick which model or provider answers a request.",
   },
   {
     id: "tools",

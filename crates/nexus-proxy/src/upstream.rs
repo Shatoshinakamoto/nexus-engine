@@ -46,22 +46,47 @@ pub enum Upstream {
     Ollama(String),
     /// The native NEXUS runtime (`runtime_url`).
     Runtime(String),
+    /// An operator-registered engine from `NEXUS_REGISTERED_ENGINES` (`ALR-2`).
+    Registered {
+        label: String,
+        url: String,
+        token: Option<String>,
+    },
 }
 
 impl Upstream {
     /// The base URL without a trailing slash.
     pub fn base(&self) -> &str {
         match self {
-            Upstream::Ollama(u) | Upstream::Runtime(u) => u.trim_end_matches('/'),
+            Upstream::Ollama(u) | Upstream::Runtime(u) | Upstream::Registered { url: u, .. } => {
+                u.trim_end_matches('/')
+            }
         }
     }
 
-    /// `"ollama"` or `"runtime"`, for the `x-nexus-upstream` header and the catalog.
+    /// `"ollama"`, `"runtime"`, or `"registered"`, for the `x-nexus-upstream` header and the catalog.
     pub fn label(&self) -> &'static str {
         match self {
             Upstream::Ollama(_) => "ollama",
             Upstream::Runtime(_) => "runtime",
+            Upstream::Registered { .. } => "registered",
         }
+    }
+
+    /// Optional bearer token attached when forwarding to a registered engine.
+    pub fn bearer_token(&self) -> Option<&str> {
+        match self {
+            Upstream::Registered { token, .. } => token.as_deref(),
+            Upstream::Ollama(_) | Upstream::Runtime(_) => None,
+        }
+    }
+}
+
+/// Applies the upstream's configured bearer token (if any) onto an outgoing reqwest builder.
+pub fn apply_auth(req: reqwest::RequestBuilder, upstream: &Upstream) -> reqwest::RequestBuilder {
+    match upstream.bearer_token() {
+        Some(tok) if !tok.is_empty() => req.bearer_auth(tok),
+        _ => req,
     }
 }
 
@@ -215,11 +240,38 @@ pub async fn runtime_models(state: &AppState) -> Vec<Value> {
     models
 }
 
-/// Picks the upstream for `model`: the runtime when it lists the model, else Ollama.
+/// Catalog entries declared by operator-configured `NEXUS_REGISTERED_ENGINES` (`ALR-2`).
+pub fn registered_models() -> Result<Vec<Value>, crate::error::ProxyError> {
+    let reg = crate::engine_registry::EngineRegistry::from_env()
+        .map_err(crate::error::ProxyError::Upstream)?;
+    let Some(reg) = reg else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    for eng in reg.engines() {
+        for model in &eng.models {
+            let trimmed = model.trim();
+            if !valid_name(trimmed) {
+                continue;
+            }
+            out.push(json!({
+                "name": trimmed,
+                "model": trimmed,
+                "nexus_upstream": eng.label,
+            }));
+        }
+    }
+    Ok(out)
+}
+
+/// Picks the upstream for `model`: checked version that fails closed if `NEXUS_REGISTERED_ENGINES` is invalid.
 ///
 /// # Security
-/// Only the two configured upstreams can be returned; the model name is compared, never used to build a host.
-pub async fn for_model(state: &AppState, model: &str) -> Upstream {
+/// Only operator-configured, validated upstreams can be returned; the model name is compared, never used to build a host.
+pub async fn for_model_checked(
+    state: &AppState,
+    model: &str,
+) -> Result<Upstream, crate::error::ProxyError> {
     if let Some(rt) = state.config.runtime_url.as_deref() {
         let wanted = base_name(model);
         let listed = runtime_models(state).await.iter().any(|m| {
@@ -228,21 +280,52 @@ pub async fn for_model(state: &AppState, model: &str) -> Upstream {
                 .is_some_and(|n| base_name(n) == wanted)
         });
         if listed {
-            return Upstream::Runtime(rt.to_string());
+            return Ok(Upstream::Runtime(rt.to_string()));
         }
     }
-    Upstream::Ollama(state.config.ollama_url.clone())
+    if let Some(reg) = crate::engine_registry::EngineRegistry::from_env()
+        .map_err(crate::error::ProxyError::Upstream)?
+    {
+        if let Some(eng) = reg.route_model(model) {
+            return Ok(Upstream::Registered {
+                label: eng.label.clone(),
+                url: eng.url.clone(),
+                token: eng.token.clone(),
+            });
+        }
+    }
+    Ok(Upstream::Ollama(state.config.ollama_url.clone()))
 }
 
-/// Merges the runtime's models into an Ollama `/api/tags` answer. Runtime entries come first and win on a name
-/// clash (requests for that name are routed to the runtime). `ollama` is `None` when Ollama did not answer.
-pub fn merge_catalog(ollama: Option<Value>, runtime: &[Value]) -> Value {
-    let mut models: Vec<Value> = runtime.to_vec();
-    let taken: std::collections::HashSet<String> = runtime
+/// Picks the upstream for `model`: the runtime when it lists the model, else a registered engine, else Ollama.
+///
+/// # Security
+/// Only the configured upstreams can be returned; the model name is compared, never used to build a host.
+pub async fn for_model(state: &AppState, model: &str) -> Upstream {
+    for_model_checked(state, model)
+        .await
+        .unwrap_or_else(|_| Upstream::Ollama(state.config.ollama_url.clone()))
+}
+
+/// Merges runtime and registered engines' models into an Ollama `/api/tags` answer.
+pub fn merge_catalog_with_registered(
+    ollama: Option<Value>,
+    runtime: &[Value],
+    registered: &[Value],
+) -> Value {
+    let mut combined = runtime.to_vec();
+    let mut taken: std::collections::HashSet<String> = runtime
         .iter()
         .filter_map(|m| m.get("name").and_then(Value::as_str))
         .map(|n| base_name(n).to_string())
         .collect();
+    for m in registered {
+        let name = m.get("name").and_then(Value::as_str).unwrap_or("");
+        if !name.is_empty() && taken.insert(base_name(name).to_string()) {
+            combined.push(m.clone());
+        }
+    }
+    let mut models: Vec<Value> = combined;
     let mut out = match ollama {
         Some(Value::Object(o)) => o,
         _ => Map::new(),
@@ -262,6 +345,12 @@ pub fn merge_catalog(ollama: Option<Value>, runtime: &[Value]) -> Value {
     }
     out.insert("models".into(), Value::Array(models));
     Value::Object(out)
+}
+
+/// Merges the runtime's models into an Ollama `/api/tags` answer. Runtime entries come first and win on a name
+/// clash (requests for that name are routed to the runtime). `ollama` is `None` when Ollama did not answer.
+pub fn merge_catalog(ollama: Option<Value>, runtime: &[Value]) -> Value {
+    merge_catalog_with_registered(ollama, runtime, &[])
 }
 
 #[cfg(test)]

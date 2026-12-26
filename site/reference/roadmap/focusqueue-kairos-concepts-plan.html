@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -86,7 +86,7 @@ out of public releases until four conditions are met (4.2), and after that it is
 <li><strong>An honest limit: today no computer is known to open both IDEs.</strong> Our IDE runs on Windows and Linux. Kairos has a
 tested window only on its author's Mac and has no desktop app package for Windows. On the owner's Windows PC there
 will be two tiles, but only our IDE can open. A real two-way choice needs a Linux tester, a Windows build of
-Kairos, or a Mac build of our IDE. A plan for the Windows build is the first job of the fork (4.6).</li>
+Kairos, or a Mac build of our IDE. A first Windows test build is the first job of the fork (4.6).</li>
 <li><strong>We recommend &quot;find and open&quot;, not bundling.</strong> Kairos is alpha and is built from source only. Shipping it inside
 our installer would make us its distributor.</li>
 <li><strong>Sharing a project between the two is partly real.</strong> Our own IDE will read the hand-off folder (FQK-8). Kairos
@@ -707,10 +707,12 @@ matching source (AGPL section 6). A changed version that people use over a netwo
 that its failure reports cannot reach the author's repository.</li>
 <li><strong>The author's repository.</strong> Agents open no pull request, issue or discussion there. A pull request accepts the
 author's contributor agreement, so that is the owner's step.</li>
-<li><strong>First job.</strong> A plan for a Windows desktop build, written in the fork (a draft since 2026-12-22, see 8.2 item 13).
-Until a build exists, everything this plan says about Windows stays as it is. After that, the changes in 4.7 apply.
-The tile then says whose build it opens, &quot;unofficial build, made by this project&quot; or &quot;by haelyra&quot;. For our build the
-badge and the warning box get their own text: we made it, we answer for it, and haelyra has not tested it.</li>
+<li><strong>First job.</strong> A Windows desktop build. The plan for it is a draft in the fork since 2026-12-22, and the owner chose
+on the same day to build a test installer first (8.1 item 9). The work is on a branch with a draft pull request
+inside the fork. The main branch there stays equal to the original, and no build is published. Until a build exists,
+everything this plan says about Windows stays as it is. After that, the changes in 4.7 apply. The tile then says
+whose build it opens, &quot;unofficial build, made by this project&quot; or &quot;by haelyra&quot;. For our build the badge and the
+warning box get their own text: we made it, we answer for it, and haelyra has not tested it.</li>
 </ul>
 <p>If the author grants written permission for named parts under Apache-2.0 or MIT, those parts may go into our own
 products too. Without a grant nothing changes: the fork may use Kairos code under AGPL-3.0, and these three products
@@ -727,8 +729,8 @@ thread that made this plan. The agent also says that the option name and the num
 the public command guide of Kairos, so the page has its own option names, reason words and numbers (0 for done and
 1 for failed are the usual ones).</li>
 <li><strong>One exception.</strong> This is the one exception to the rule &quot;no formats&quot; in 4.6. The rule for both sides is:
-descriptions of behaviour only, no source. From now on every change starts on the page. The owner's answer to 8.2
-item 13 covers this exception too.</li>
+descriptions of behaviour only, no source. From now on every change starts on the page. The owner can still object to
+this exception (8.2 item 13).</li>
 <li><strong>What it is.</strong> The IDE brings one small command-line program. NEXUS calls it with <code>version</code>, <code>health</code> or <code>open</code>. For
 <code>health</code> and <code>open</code> the exit code alone decides. For <code>version</code> NEXUS also compares three fields of one short text
 line with its own table. Any IDE may implement the page. haelyra/Kairos-IDE does not offer it, as far as we know, so
@@ -850,7 +852,7 @@ the secret check in FQK-13 and the export scrub in FQK-6. Only the person can sw
 <td>ask</td>
 <td><strong>Find and open a Windows build of the fork</strong> through the external IDE contract (4.7). NEXUS side only, in the opt-in module of FQK-4 and behind the same switch and conditions. Our own code, written from the contract page, with a stub program of our own for the tests and a small test program for the fork's side. The tile then says &quot;unofficial build, made by this project&quot;</td>
 <td><em>Safety.</em> Every case in the table of section 10 of the contract page gives the listed result against the stub; the stub receives exactly the allowed environment; 0 processes started before consent; 0 values from the text line used in a command, a link or a prompt; after <code>open</code>, the stub's own child is still alive when NEXUS has closed, in 20 of 20 tries. Then once by hand on the owner's Windows PC with a real build (FQK-PC-9)</td>
-<td>[ ] after FQK-3, FQK-4, the owner's yes to the Windows plan of the fork (8.2 item 13), the names in section 2 of the contract page (approved by the owner after the author has been asked about the fork's name), and a first build</td>
+<td>[ ] after FQK-3, FQK-4, the owner's yes to the part of the fork's Windows plan that builds the commands (8.2 item 13), the names in section 2 of the contract page (approved by the owner after the author has been asked about the fork's name), and a first build</td>
 </tr>
 <tr>
 <td>FQK-5</td>
@@ -1426,6 +1428,9 @@ replaces an existing page once its gate passes.</li>
 Kairos goes only into the separate AGPL-3.0 fork (4.6). The author is asked for permission in parallel. No
 <code>LICENSE</code> file changes. A change of licence would not have helped with FocusQueue, which needs its author's
 permission.</li>
+<li><strong>A Windows test installer first (the owner's own decision, 2026-12-22).</strong> The fork builds a first Windows version
+that installs and opens. It cannot add a Windows project yet. Nothing is published, and the owner is asked before
+each install on the PC. The later parts of that plan are still open (8.2 item 13).</li>
 </ol>
 <h3 id="82-open-for-the-owner">8.2 Open for the owner</h3>
 <ol>
@@ -1449,9 +1454,10 @@ should that become &quot;proposal only&quot; (FQK-14)?</li>
 <li><strong>A lawyer's check</strong> of section 9.4 before any public release that shows the Kairos tile.</li>
 <li><em>Decided on 2026-12-22, see 8.1 item 8:</em> the licence route for code derived from Kairos.</li>
 <li><strong>The fork's first published build.</strong> Say yes before any build of the fork is offered for download (4.6).</li>
-<li><strong>The fork's Windows plan.</strong> Say yes or no before work on a Windows build starts. Row FQK-43 waits for this. A yes
-also covers the contract page and where its outline came from (4.7). The names of the fork's program come to you
-separately, after the author has been asked about the fork's name.</li>
+<li><strong>The rest of the fork's Windows plan.</strong> You chose the test installer on 2026-12-22 (8.1 item 9). Still open: the
+later parts (daily use, and the commands that NEXUS calls, which row FQK-43 waits for); the contract page and where
+its outline came from (4.7); and the final names of the fork's program. Until then the build has a neutral working
+name. The final names come to you after the author has been asked.</li>
 <li><strong>May NEXUS pass a project folder to the fork's <code>open</code> command on Windows?</strong> The path tells the other program where
 the project is. Until you say yes, Open only shows the window. This is a smaller step than handing over a task
 (item 4).</li>
@@ -1520,8 +1526,8 @@ contributing guide sends questions and ideas there. The post is public.</p>
 <li>This version of the plan is on the public main branch of nexus-engine and on the project website. Versions before
 the owner's decision said that we have no plan to change Kairos.</li>
 <li>No public repository of ours still marks FocusQueue as MIT, as a port or as verified work (FQK-1 part b).</li>
-<li>Nothing has been built or published from the fork that the letter does not mention. The Windows plan there is still a
-plan, and no program code has changed.</li>
+<li>The letter still fits the fork: no build, release or download is published, and program changes are only on a branch
+with a draft pull request there. If the work there has gone further, change the letter first.</li>
 <li>The contract page (4.7) is on the public main branch of nexus-engine, both links in the letter open without signing
 in, and the page and the letter say the same about where the page came from.</li>
 <li>You agree with the paragraph about the two sides (8.2 item 13). If not, take it out before you send the letter.</li>
@@ -1556,18 +1562,21 @@ of your main branch at commit <code>70c2dd9b</code>.</li>
 agent status, and a review tied to one commit before a push. The AI agents that write this code will work from our
 plan and from pages made from your public documents.</li>
 <li><strong>Use the fork for an unofficial, changed version of Kairos under AGPL-3.0.</strong> It is a whole program of its own,
-not a plug-in. The first step is a plan for a Windows desktop build. That plan is public in the fork as a draft,
-and no program code has been changed yet. The fork keeps your licence and copyright notices, marks our changes with
-dated notices, and says that it is not affiliated with you. It is never built into our MIT and Apache programs.
-Problems with it belong on the fork's own issue page, not on yours. Before any build is published, we will check
-that its failure reports cannot reach your repository.</li>
+not a plug-in. The first step is a Windows desktop build. We wrote a plan for it, and work on a first test build
+has started. The plan and the changes are public, on a branch with a draft pull request in the fork. The main
+branch there still equals yours at the commit above. Nothing has been released. The fork keeps your licence and
+copyright notices, marks our changes with dated notices, and says that it is not affiliated with you. The test
+build gets a working name of its own, so that nobody takes it for yours. The fork is never built into our MIT and
+Apache programs. Problems with it belong on the fork's own issue page, not on yours. Before any build is
+published, we will check that its failure reports cannot reach your repository.</li>
 <li><strong>List Kairos as an optional second IDE in NEXUS.</strong> The person installs it. NEXUS would find it, ask for its
 version and status, and open it. The tile shows a warning box (alpha, no sandbox of its own, login services, not
 affiliated). On Windows it could later open the unofficial build from the fork, clearly labelled as ours and not
 yours.</li>
 </ul>
-<p>None of this is built yet. The plan also holds two later ideas. One is a helper that downloads your source at a
-fixed commit so that the person can build it. The other hands a task to Kairos through its command line.</p>
+<p>Apart from the test work in the fork, none of this is built yet. The plan also holds two later ideas. One is a
+helper that downloads your source at a fixed commit so that the person can build it. The other hands a task to
+Kairos through its command line.</p>
 <p>I direct both sides myself. My rule from now on is this. The AI agents that work on the fork change nothing in our
 other repositories. The AI agents that write code for our other projects open neither your repositories nor the
 fork. Only the agents that prepare the pages mentioned above read your public documents, and they do not open your
@@ -1583,11 +1592,11 @@ looks taken from Kairos, tell me and we will change it.</p>
 <p><strong>Four answers would help most</strong></p>
 <ol>
 <li>Please say yes or no to each part: (a) the public fork, (b) an unofficial Windows build made from it, (c) the
-Kairos tile in NEXUS. Should the fork use another name? A no to (c) keeps Kairos out of our public releases. As I
-understand the AGPL, (a) and (b) do not need your permission, but I want to know your view before we publish any
-build. If I hear nothing, we may go on, always marked as not affiliated with you.</li>
+Kairos tile in NEXUS. Is there anything we should use or avoid in the fork's final name? A no to (c) keeps Kairos
+out of our public releases. As I understand the AGPL, (a) and (b) do not need your permission, but I want to know
+your view before we publish any build. If I hear nothing, we may go on, always marked as not affiliated with you.</li>
 <li>Are you or your contributors already making a Windows desktop package? If so, please tell me, so that we do not
-build a second one.</li>
+do the same work twice.</li>
 <li>Will FocusQueue get a licence? A short written permission for its task file format alone would already help.</li>
 <li>Would you consider a written permission to use named parts of Kairos-IDE in our MIT and Apache projects, under
 Apache-2.0 or MIT? I would send a short list of files at a fixed commit, and you could say yes or no to each one.
@@ -1702,6 +1711,9 @@ No product code, <code>LICENSE</code>, <code>NOTICE</code> or <code>third_party/
 draft. AI reviewers checked the page twice (42 and 34 points), and it was corrected. The letter now says that the
 Windows plan is public, where the contract page came from, and what happens without an answer. Nothing built.
 Nothing was sent to the author.</li>
+<li>2026-12-22: the owner chose to build a Windows test installer in the fork first (8.1 item 9). The letter now says that
+this work has started on a branch with a draft pull request, that nothing has been released, and that the test build
+gets a working name of its own. The question about the name asks for the final one. Nothing was sent to the author.</li>
 </ul>
 
 </article>

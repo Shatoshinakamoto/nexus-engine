@@ -1560,6 +1560,12 @@ fn main() -> ExitCode {
         sandbox,
         allow_net: net,
     };
+    // The check and the checkers start without a question on DONE, so what confines them is said before the run (a
+    // command question has the same line). SECURITY: nobody relies on a sandbox that is not there (CWE-693).
+    if !spec.check.is_empty() || spec.challenge.is_some() {
+        let iso = claude_rust_core::mcp_stdio::Isolation::detect();
+        eprintln!("The check and the checkers run by themselves. {}", agent_cli::sandbox_line(sandbox, net, &iso));
+    }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let session = if no_save {
         None
