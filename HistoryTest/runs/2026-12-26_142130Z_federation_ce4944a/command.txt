@@ -1,0 +1,1 @@
+NEXUS_FED_MARIADB_DIR=<mariadb-11.4.14-linux-systemd-x86_64> CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo test --workspace --test fourth_mode_federation
