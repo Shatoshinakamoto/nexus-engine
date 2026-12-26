@@ -1,3 +1,12 @@
+## 2026-12-26 — Front matter: rules after the model's answers only remove names or use text of the document (NTI-153)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-1333, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** rules that drop customers, companies and picture credits from the authors, read the closing lines of minutes, and read a labelled date.
+- **Why it is secure now:** no new request and no new dependency. Every added name or date is a span of the document and passes the same grounding; the readers look only at the capped head and tail in one pass, without regular expressions.
+- **Verification:** 1 ungrounded values in 48 unseen documents (a title that joins the label "Re:" with its subject from the next table cell; no invented text) and 4 non-loopback endpoints refused (`HistoryTest/runs/2026-12-26_122946Z_front-matter-nti153_98a3c34`); unit and privacy tests (`HistoryTest/runs/2026-12-26_133757Z_front-matter-nti153-unit_47763ac`).
+
 ## 2026-12-26 — Projects leave and enter as a checked folder, and nothing in it is trusted (FQK-6, FQK-42)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-59 and CWE-73 (paths and links), CWE-367 (a file or record that changes after the check), CWE-400 (sizes and depth), CWE-20 (values), CWE-345 (claims about who wrote or approved something), CWE-200 (what leaves the computer), CWE-276 and CWE-377 (rights of the new folder), CWE-862 (person only); OWASP LLM01; NIST SP 800-53 AC-6, SI-7, SI-10, AU-2; OWASP ASVS 4.0.3 V5.1.3, V8, V12.1.1, V12.3.1

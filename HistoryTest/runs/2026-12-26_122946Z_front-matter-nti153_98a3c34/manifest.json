@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "48fbcc0209643a707979013455fe562c5a36a4ba45766532294e7d025d311431",
+   "size": 1919
+  },
+  "command.txt": {
+   "sha256": "9e943939b0e1972489ac86017b9f82b26ebd0e7f96b894dccff37feb7e24a522",
+   "size": 332
+  },
+  "environment.md": {
+   "sha256": "37a8ad2dfbd1a47c0ee2ff18adb726579d25e133670568dd116f8603921e9d01",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "8a8855cc5cbb5cc42e444022437a9b3f38675183f1a38b207369aaaa3e53b9d5",
+   "size": 671
+  },
+  "results/summary.txt": {
+   "sha256": "9e9fab603dd85cf9f3fadff60da9377d2f14e74f4d27f9431d85587d53b0d1f2",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3035f690b05fa1d1fd5d75246d13e7e4eac1e178f3504718cbe4346f6f544ab",
+  "run_id": "2026-12-22_175913Z_child-safety-nti154_bddc814"
+ },
+ "run": {
+  "area": "front-matter-nti153",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "98a3c34d26ec23275e85274ec00a4b4a72ce3fa3",
+  "count_unit": "",
+  "date_utc": "2026-12-26T12:29:46Z",
+  "dirty": false,
+  "duration_s": 2015.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_122946Z_front-matter-nti153_98a3c34",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-153",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "front-matter-nti153",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

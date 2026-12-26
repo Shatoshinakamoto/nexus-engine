@@ -377,8 +377,13 @@ pub fn dates_in(text: &str) -> Vec<String> {
         .filter(|t| !t.is_empty())
         .collect();
     let num = |t: &str| -> Option<u32> {
-        // NTI-153: accept Romance ordinal suffixes such as "1° luglio 2025".
-        let t = t.trim_end_matches(['.', ',', '°', 'º', 'ª']);
+        let t = t.trim_end_matches(['.', ',']);
+        // NTI-153: an ordinal day ("1° luglio", "1er mars", "3rd March") is a number too.
+        let digits = t.trim_end_matches(|c: char| !c.is_ascii_digit());
+        let t = match &t[digits.len()..] {
+            "°" | "º" | "ª" | "er" | "st" | "nd" | "rd" | "th" if digits.len() <= 2 => digits,
+            _ => t,
+        };
         (!t.is_empty() && t.len() <= 4 && t.bytes().all(|b| b.is_ascii_digit()))
             .then(|| t.parse().ok())
             .flatten()
@@ -395,7 +400,7 @@ pub fn dates_in(text: &str) -> Vec<String> {
             let (y, m, d) = iso_date(t).unwrap_or_default();
             push(y, m, d);
         }
-        // NTI-153: also accept day-month-year separated by '-' (e.g. "31-10-2025"); ISO YYYY-MM-DD has len 2 last part.
+        // NTI-153: day-month-year with hyphens ("31-10-2025") is usual in Portuguese and Dutch.
         for sep in ['.', '/', '-'] {
             let parts: Vec<&str> = t.split(sep).collect();
             if parts.len() == 3 && parts[2].len() == 4 {
@@ -438,6 +443,77 @@ pub fn dates_in(text: &str) -> Vec<String> {
     out.sort();
     out.dedup();
     out
+}
+
+/// Words that label a document's own date, in the seven languages ("Invoice date", "Rechnungsdatum", "Fecha").
+const DATE_LABELS: &[&str] = &[
+    "date",
+    "dated",
+    "datum",
+    "fecha",
+    "data",
+    "issued",
+    "emissão",
+    "emissione",
+    "emisión",
+];
+/// Words in a date label that mean another date: when to pay, a delivery, an event.
+const OTHER_DATE_LABELS: &[&str] = &[
+    "due",
+    "payment",
+    "delivery",
+    "verval",
+    "leverdatum",
+    "fällig",
+    "liefer",
+    "zahl",
+    "échéance",
+    "livraison",
+    "vencimiento",
+    "vencimento",
+    "entrega",
+    "scadenza",
+    "consegna",
+    "pagamento",
+    "pago",
+    "next",
+    "birth",
+    "geburt",
+    "geboorte",
+    "naissance",
+    "nacimiento",
+    "nascimento",
+    "nascita",
+    "start",
+    "end",
+];
+
+/// NTI-153: the date on the first line of the form "label: date" whose label names the document's own date, or None.
+///
+/// Used only when the model gave no usable date. The label is one to four words before the first colon. A line with
+/// more than one readable date (an ambiguous "04/03/2025", a period) is skipped.
+///
+/// Security: reads only the first [`PROMPT_CHARS`] characters, one pass (CWE-400); the value is a date in the
+/// document, so it stays grounded (OWASP LLM09).
+fn labelled_date(markdown: &str) -> Option<String> {
+    let head: String = markdown.chars().take(PROMPT_CHARS).collect();
+    head.lines().find_map(|line| {
+        let plain = line.replace(['*', '|', '#'], " ");
+        let (label, rest) = plain.split_once(':')?;
+        let label = label.to_lowercase();
+        let words: Vec<&str> = label.split_whitespace().collect();
+        let own = words
+            .iter()
+            .any(|w| DATE_LABELS.contains(w) || w.ends_with("datum"));
+        let other = OTHER_DATE_LABELS.iter().any(|o| label.contains(o));
+        if words.len() > 4 || !own || other {
+            return None;
+        }
+        match dates_in(rest).as_slice() {
+            [only] => Some(only.clone()),
+            _ => None,
+        }
+    })
 }
 
 /// Text normalised for "does the document say this": lower case, typographic quotes made plain, Markdown marks
@@ -654,6 +730,7 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let names = signers::keep_signers(kept.iter().map(|k| k.0.clone()).collect(), markdown);
     let names = signers::drop_beside_quotes(names, markdown);
     let names = signers::drop_addressed(names, markdown);
+    let names = signers::drop_illustrators(names, markdown);
     // NTI-149: a person the reader may contact ("ask Tomas if the form does not open") is not an author when the
     // document has a writer or signer; a press release whose only named person is its contact keeps that person.
     let primary: Vec<String> = names
@@ -694,11 +771,26 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
         }
         rules
     };
+    // NTI-153: minutes end with the people who sign them ("Il presidente: ...", "Il segretario: ..."). Those lines
+    // are better evidence than the roles of people who spoke at the meeting.
+    if fm.doc_type.as_deref() == Some("minutes") {
+        let signed: Vec<String> = signers::closing_signers(markdown)
+            .iter()
+            .filter_map(|raw| tidy(raw))
+            .collect();
+        if signed.len() >= 2 {
+            fm.authors = signed;
+        }
+    }
     if let Some(d) = &fm.date {
         if !dates_in(markdown).contains(d) {
             fm.date = None;
             fm.dropped.push("date".into());
         }
+    }
+    // NTI-153: no usable date from the model, but the document labels its own ("Factuurdatum: 30 mei 2025").
+    if fm.date.is_none() {
+        fm.date = labelled_date(markdown);
     }
     fm
 }
@@ -911,19 +1003,32 @@ fn apply_organisations(fm: &mut FrontMatter, listed: &[(String, String)], markdo
     let body = norm(markdown);
     let first = fm.organization.as_deref().map(norm).unwrap_or_default();
     let known = !first.is_empty() && body.contains(&first);
-    // A signer's own name is sometimes listed as an "organisation" too; the first answer already has it as a person
-    // with an honorific or as a plain name, so compare without honorifics.
-    let people: Vec<String> = fm
-        .authors
-        .iter()
-        .map(|a| norm(&strip_honorific(a)))
-        .collect();
-    let is_author = |n: &str| people.contains(&norm(&strip_honorific(n)));
     let named: Vec<&(String, String)> = listed
         .iter()
         // A phrase all in lower case ("parish council", "the canteen") is a common noun, not a name.
         .filter(|(n, _)| body.contains(&norm(n)) && n.chars().any(char::is_uppercase))
         .collect();
+    // NTI-153: the customer never wrote the document ("Cliente: Hotel ..."). Any other listed organisation goes only
+    // while somebody who is not listed remains, because a signer is sometimes listed as an organisation too. A list
+    // without an issuer is not trusted here: models then list the people of the document as "clients".
+    let has_issuer = named.iter().any(|(_, r)| r == "issuer");
+    let in_list = |a: &str, client: bool| {
+        let a = norm(&strip_honorific(a));
+        named
+            .iter()
+            .any(|(n, r)| (!client || r == "client") && norm(&strip_honorific(n)) == a)
+    };
+    let somebody_else = fm.authors.iter().any(|a| !in_list(a, false));
+    let authors: Vec<String> = fm
+        .authors
+        .iter()
+        .filter(|a| !has_issuer || (!in_list(a, true) && !(somebody_else && in_list(a, false))))
+        .cloned()
+        .collect();
+    // A signer's own name is sometimes listed as an "organisation" too; the first answer already has it as a person
+    // with an honorific or as a plain name, so compare without honorifics.
+    let people: Vec<String> = authors.iter().map(|a| norm(&strip_honorific(a))).collect();
+    let is_author = |n: &str| people.contains(&norm(&strip_honorific(n)));
     // With no organisation known, a listed "issuer" that the first answer gave as the only person ("Tern Bay
     // Boatyard" on an invoice) is the company. With other candidates in the list, a person is never the issuer.
     let others: Vec<&&(String, String)> = named.iter().filter(|(n, _)| !is_author(n)).collect();
@@ -954,6 +1059,7 @@ fn apply_organisations(fm: &mut FrontMatter, listed: &[(String, String)], markdo
             }
         }
     }
+    fm.authors = authors;
 }
 
 /// The most names per document that are sent to the model for the title question (CWE-400).
@@ -1119,6 +1225,107 @@ mod tests {
                 .doc_type
                 .as_deref(),
             Some("other")
+        );
+    }
+
+    #[test]
+    fn nti153_ordinal_and_hyphen_dates_are_read() {
+        for (t, d) in [
+            ("In vigore dal 1° luglio 2025", "2025-07-01"),
+            ("Paris, le 1er mars 2025", "2025-03-01"),
+            ("3rd March 2025", "2025-03-03"),
+            ("Data de emissão: 31-10-2025", "2025-10-31"),
+        ] {
+            assert_eq!(dates_in(t), [d], "{t}");
+        }
+        // Not dates: a phone number, a range of years, an impossible day.
+        for t in ["020-55-1234", "2021-2023", "32-10-2025", "5th floor 2025"] {
+            assert!(dates_in(t).is_empty(), "{t}");
+        }
+    }
+
+    #[test]
+    fn nti153_the_documents_own_date_label_fills_a_missing_date() {
+        let own = "# Factuur 12\n\nVervaldatum: 13 juni 2025\n\n**Factuurdatum:** 30 mei 2025\n";
+        assert_eq!(labelled_date(own).as_deref(), Some("2025-05-30"));
+        // Another kind of date, an ambiguous one, a period and running text are left alone.
+        for t in [
+            "Due date: 13 June 2025",
+            "Date: 04/03/2025",
+            "Date: 4 March 2025 to 6 March 2025",
+            "The exhibition with its opening date: 4 March 2025",
+            "Fecha de entrega: 4 de marzo de 2025",
+            "no label, 4 March 2025",
+        ] {
+            assert_eq!(labelled_date(t), None, "{t}");
+        }
+        // SECURITY: a date the document does not contain is still dropped, never replaced by a guess.
+        let fm = FrontMatter {
+            date: Some("2025-01-01".into()),
+            ..FrontMatter::default()
+        };
+        let got = ground(fm, "Written on 4 March 2025.");
+        assert_eq!((got.date, got.dropped), (None, vec!["date".to_string()]));
+    }
+
+    #[test]
+    fn nti153_customers_and_companies_leave_the_authors() {
+        let list = |v: &[(&str, &str)]| -> Vec<(String, String)> {
+            v.iter()
+                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .collect()
+        };
+        let text =
+            "Fatura. Espuma Clara, Lda. Cliente: Hotel Bela Vista. Studio Energia Viva. Ada Ferri";
+        let fm = |authors: &[&str], org: Option<&str>| FrontMatter {
+            authors: authors.iter().map(|a| a.to_string()).collect(),
+            organization: org.map(Into::into),
+            ..FrontMatter::default()
+        };
+        // The customer goes, also when nobody else is left.
+        let mut a = fm(&["Hotel Bela Vista"], Some("Espuma Clara, Lda."));
+        let both = list(&[
+            ("Espuma Clara, Lda.", "issuer"),
+            ("Hotel Bela Vista", "client"),
+        ]);
+        apply_organisations(&mut a, &both, text);
+        assert!(a.authors.is_empty());
+        assert_eq!(ground(a, text).authors, Vec::<String>::new());
+        // A company beside a person goes, and it becomes the issuer in place of the customer.
+        let mut b = fm(
+            &["Studio Energia Viva", "Ada Ferri"],
+            Some("Hotel Bela Vista"),
+        );
+        let both = list(&[
+            ("Hotel Bela Vista", "client"),
+            ("Studio Energia Viva", "issuer"),
+        ]);
+        apply_organisations(&mut b, &both, text);
+        assert_eq!(b.authors, ["Ada Ferri"]);
+        assert_eq!(b.organization.as_deref(), Some("Studio Energia Viva"));
+        // A list without an issuer is not trusted: people stay.
+        let mut c = fm(&["Ada Ferri"], None);
+        apply_organisations(&mut c, &list(&[("Ada Ferri", "client")]), text);
+        assert_eq!(c.authors, ["Ada Ferri"]);
+    }
+
+    #[test]
+    fn nti153_minutes_take_the_people_who_sign_at_the_end() {
+        let text = "Verbale. L'amministratore Silvio Conti illustra le spese.\n\n\
+                    Il presidente: Laura Pini\n\nIl segretario: Kofi Mensah\n";
+        let fm = |kind: &str| FrontMatter {
+            authors: vec!["Kofi Mensah".into(), "Silvio Conti".into()],
+            doc_type: Some(kind.into()),
+            ..FrontMatter::default()
+        };
+        assert_eq!(
+            ground(fm("minutes"), text).authors,
+            ["Laura Pini", "Kofi Mensah"]
+        );
+        // Other kinds of document keep the model's people.
+        assert_eq!(
+            ground(fm("report"), text).authors,
+            ["Kofi Mensah", "Silvio Conti"]
         );
     }
 

@@ -1,0 +1,119 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+    Finished `test` profile [unoptimized] target(s) in 3m 32s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/97a970a3fca3b10c/out/nexus_runtime-97a970a3fca3b10c)
+
+running 59 tests
+test adapter_bind::tests::the_strength_stays_in_range_without_losing_value ... ok
+test audio_musicgen_candle::tests::sampling_is_greedy_at_zero_temperature_and_stays_in_top_k ... ok
+test api_surface::tests::file_handles_stay_inside_the_media_root ... ok
+test capability_router::tests::apply_records_bookkeeping_only_and_state_stays_display_safe ... ok
+test engine_allowlist::tests::accepts_allowlisted_loopback_spec ... ok
+test engine_allowlist::tests::refuses_shell_traversal_non_loopback_and_secret_env ... ok
+test aggregate::tests::every_method_stays_near_the_honest_mean_with_30_percent_bad_updates ... ok
+test farm_placement::tests::fast_lan_offloads_while_slow_wan_keeps_local ... ok
+test farm_placement::tests::memory_budget_and_failover_keep_work_local ... ok
+test front_matter::tests::a_missing_or_generic_title_comes_from_the_headline ... ok
+test front_matter::tests::dates_in_many_forms ... ok
+test front_matter::tests::endpoint_and_model_checks ... ok
+test front_matter::tests::grounding_drops_what_the_document_does_not_say ... ok
+test front_matter::tests::nti113_more_honorifics_and_trailing_roles ... ok
+test front_matter::tests::nti151_the_title_answer_can_only_shorten_a_name ... ok
+test front_matter::tests::nti113_authors_strip_honorifics_keep_companies_out_and_read_signers ... ok
+test front_matter::tests::nti152_the_issuer_is_found_and_a_company_is_not_an_author ... ok
+test front_matter::tests::nti153_customers_and_companies_leave_the_authors ... ok
+test front_matter::tests::nti153_ordinal_and_hyphen_dates_are_read ... ok
+test front_matter::tests::nti153_minutes_take_the_people_who_sign_at_the_end ... ok
+test front_matter::tests::nti153_the_documents_own_date_label_fills_a_missing_date ... ok
+test front_matter::tests::parse_is_strict_and_never_fails ... ok
+test front_matter::tests::yaml_cannot_be_broken_by_a_value ... ok
+test front_matter::tests::nti153_set7_gaps_covered ... ok
+test front_matter_signers::tests::a_name_ends_at_the_line_break ... ok
+test front_matter_signers::tests::addressed_people_and_the_labelled_line ... ok
+test front_matter_signers::tests::headline_skips_a_generic_heading ... ok
+test front_matter_signers::tests::mailboxes_departments_and_prose_are_not_signers ... ok
+test front_matter_signers::tests::nti151_title_marks_by_shape_and_trimming ... ok
+test front_matter_signers::tests::nti152_organisation_article ... ok
+test front_matter_signers::tests::nti152_quoted_people_and_lower_case_offices ... ok
+test front_matter_signers::tests::nti153_picture_credits_and_closing_lines ... ok
+test front_matter_signers::tests::organisation_tail_and_initials ... ok
+test front_matter_signers::tests::roles_and_quoted_people_are_removed ... ok
+test front_matter_signers::tests::signers_from_contact_lines_in_several_languages ... ok
+test guard_override_ttl::tests::zero_ttl_is_rejected_and_guard_stays_on ... ok
+test lora_train::media_tests::row_media_stays_inside_the_data_folder ... ok
+test media_plan::tests::the_frontier_stays_small ... ok
+test media_provenance::tests::a_wav_is_marked_in_the_file_and_the_riff_size_stays_correct ... ok
+test merge_backend::run31_tests::merge_recipes_use_absolute_local_paths_for_the_offline_run ... ok
+test merge_backend::run31_tests::the_backend_env_blocks_the_network_and_forces_absolute_local_paths ... ok
+test metadata_hygiene::tests::real_producer_keys_case_and_local_values_do_not_leak ... ok
+test metadata_hygiene::tests::the_acceptance_corpus_leaves_no_local_detail ... ok
+test neuro_elastic::tests::requant_matches_the_reference_rounding_and_stays_close ... ok
+test bandwidth_vs_capacity_physics::tests::higher_bandwidth_less_ram_beats_lower_bandwidth_more_ram_and_local_probe_works ... ok
+test ogec_vits::tests::sentences_split_and_stay_bounded ... ok
+test p2p_node_setup::tests::config_is_loopback_only_never_pulls_and_never_serves_master ... ok
+test paged_attention_kernel::tests::forked_parent_tail_stays_out_through_the_kernel ... ok
+test produced_component::cmp12_tests::cmp12_component_has_own_digest_local_provenance_and_no_inherited_trust ... ok
+test produced_component::cmp12_tests::cmp12_non_commercial_base_stays_non_commercial ... ok
+test adapter_generations::tests::a_community_adapter_may_change_more_but_is_bounded_and_stays_marked ... ok
+test server::desktop_routes::tests::model_references_stay_in_the_models_folder_or_are_real_nexus_files ... ok
+test server::tests::test_localhost_cors_allow_list ... ok
+test tool_share_connector::tests::gateway_urls_are_https_or_loopback_http_only ... ok
+test remote_records::tests::insert_refuses_local_and_upstream_local_records ... ok
+test voice_cascade_run::tests::defaults_are_the_small_local_models ... ok
+test training_consent_link::tests::a_job_without_a_folder_is_stamped_so_a_late_output_stays_quarantined ... ok
+test ogec_decode::tests::tiled_equals_full_for_a_local_decoder ... ok
+test front_matter_signers::tests::a_contact_line_deep_inside_a_long_document_is_ignored ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 1698 filtered out; finished in 0.08s
+
+     Running tests/front_matter_stays_local.rs (target/debug/build/nexus-runtime/5e77c057db35b22b/out/front_matter_stays_local-5e77c057db35b22b)
+
+running 3 tests
+test an_address_that_is_not_local_is_refused ... ok
+test a_proxy_setting_never_receives_the_document ... ok
+test a_redirect_never_receives_the_document ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

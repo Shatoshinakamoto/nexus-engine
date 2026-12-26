@@ -453,7 +453,13 @@ on unseen layouts.
    (`front_matter::organisation_prompt`): every organisation in the text with its role. At most 20 are read. The first
    answer stays unless the document does not contain it, or the list calls it a client and names an issuer. A listed
    organisation is taken out of the authors. A failed request leaves the first answer as it was.
-8. The block ends with `generated: "local-model <id>"`.
+8. `NTI-153`, rules after the answers. A customer ("client" in the list of organisations, or a name only after "Cliente:",
+   "Kunde:" ...) is not an author. A listed organisation beside a person is not an author and can become the issuer. Both
+   hold only when the list names an issuer. A name that only follows a picture credit ("drawings by") goes while another
+   name remains. For minutes, two or more names on the last lines of the form "Label: Name" are the authors. Dates with an
+   ordinal ("1° luglio 2025") or hyphens ("31-10-2025") are read, and when the model gives no usable date, one from the
+   document's own date label ("Factuurdatum:") is used, never from a due or delivery date.
+9. The block ends with `generated: "local-model <id>"`.
 
 ```yaml
 ---
@@ -497,17 +503,11 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 
 ### 11.6 Limitations and known risks
 
-- **Latest gate not met, by one document** (2026-12-22, set 7, `NTI-152`): authors 89.6% (43 of 48; target 90%).
-  Organisation 91.7% (target 85%) and overall 90.6% (target 90%) are met; see 11.8.
-- Wrong authors that remain: a company named after "Studio Associato", an illustrator beside the writer, minutes with
-  the administrator who only spoke in place of the chair who signed, and the customer on an invoice without a person.
-  Follow-up: plan row `NTI-153`.
-- A date is dropped when it is written with an ordinal ("1° luglio 2025"), as day-month-year with hyphens
-  ("31-10-2025"), and in one more document of set 7 (`NTI-153`).
-- **A harmless document can be refused.** The runtime's broad child-safety word screen, which can be switched off
-  (`docs/features/child-safety-broad-screen.md`), refused a Spanish festival notice that has "menores de 18 años" and
-  "Asociación Cultural Sexta Cuerda": "Sexta" (sixth) begins with "sex". The conversion then stops with
-  `front-matter-model-status:400`. Follow-up: plan row `NTI-154`.
+- **Latest gate NOT met** (2026-12-26, set 8, `NTI-153`): authors 85.4% (41 of 48; target 90%), organisation
+  79.2% (target 85%), overall 88.5% (target 90%); see 11.8. With 48 documents one document is 2 points,
+  so the true rate can be several points higher or lower.
+- A safety screen of the runtime can refuse a harmless document; the conversion then stops with
+  `front-matter-model-status:400`. The false flag on "Sexta" found with set 7 is fixed (`NTI-154`).
 - A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
 - The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
   find a signer at the end; anything between those two parts is missed.
@@ -584,6 +584,20 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   saved answers were kept unread and the last 8 were asked with the same program and rules, so each document was asked
   once. Set 7 is now spent.
 - `HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e` (unit tests and the privacy test).
+- **Gate** `HistoryTest/runs/2026-12-26_122946Z_front-matter-nti153_98a3c34` (7B, set 8, `NTI-153`): authors **85.4%** (41 of 48, target 90%), organisation 79.2 (target 85), overall **88.5** (target 90), title 83.3, date 93.8, type 89.6, language 100.0; 1 ungrounded values. **FAIL**. 4/4 non-loopback endpoints
+  refused; mean 103.3 s per document (p50 88.48, p95 182.86), 368 CPU-seconds per document on the last 19 (the
+  report divides that part by all 48). Every document was asked once: a machine
+  restart on 2026-12-22 stopped the first part after 29 documents, the answers stayed unread, and the same program finished the rest.
+  The gate ran the rules of 98a3c34d. The code on main also holds rules that another contributor wrote for the same gaps (#573); both were
+  joined before the score existed, and gave the same output on 130 documents of the spent sets with saved model answers. The joined
+  version itself was not scored on set 8.
+  The one value the gate could not find is the title of h01, "Re: Winter shift bids ...": the label and the subject stand in two
+  cells of one table row and the model joined them, so nothing was invented, but it counts as a failure. A clear fault left in the
+  reading of minutes: in h36 the words "La Presidente" and "Il Segretario" were taken for names. No rule was changed after this run.
+  Set 8 (`tests/fixtures/nti105/heldout8.py`, 48 documents) was written by a separate helper that saw neither rules nor
+  earlier sets, and committed in 316f6fc4 before the rules (98a3c34d). It is now spent.
+- `HistoryTest/runs/2026-12-26_133757Z_front-matter-nti153-unit_47763ac` (unit tests and the privacy test for `NTI-153`).
+- `HistoryTest/runs/2026-12-26_135500Z_runtime-nti153-local-ci_29a44ae` (all tests of the runtime crate and the other checks run before the pull request).
 - Set 6 was **not fully blind**: the shape rule accepts "º", "ª" and the article "Le", which its author knew from
   writing set 6. Checked after the run: the title question alone cuts the title in those three documents (f08, f13,
   f17), so the score does not depend on it. A future set should be written by someone who does not write the rules.

@@ -1,3 +1,14 @@
+## 2026-12-26 - Front matter: fewer wrong authors and more dates; gate on set 8 not met (NTI-153)
+
+### Changed
+- `nexus-docconv --front-matter`: customers, companies beside a person and illustrators are not authors; minutes take the
+  people who sign at the end; dates such as "1° luglio 2025" and "31-10-2025" are read, and a missing date is taken from the
+  document's own date label.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 8`, now the default.
+
+### Measured
+- New set 8 (48 documents, written blind, each asked once): authors **85.4%** (41 of 48, target 90%), organisation 79.2 (target 85), overall **88.5** (target 90), title 83.3, date 93.8, type 89.6, language 100.0; 1 ungrounded values. [Run](../HistoryTest/runs/2026-12-26_122946Z_front-matter-nti153_98a3c34/RUN.md).
+
 ## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
 
 ### Added

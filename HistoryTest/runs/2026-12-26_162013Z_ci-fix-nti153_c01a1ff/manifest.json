@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "856f8b574fe16ecacf52adf973a1c2424bc788bc86d442e23ba934f7619078c1",
+   "size": 2021
+  },
+  "command.txt": {
+   "sha256": "5ed8315a9567f8ea1349f8ade4f7a4565ff7b6545a32c4b35a4077b261a8db19",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "81381bcffbf8e283dea40d48eee54903a31313b2bef7abe10d2670f46a70c30c",
+   "size": 132
+  },
+  "logs/clippy2.log": {
+   "sha256": "3fe60a32cd8b6a6d4115de7a05e8a4b7fff37b3040862cc4eb410e02b79ed398",
+   "size": 2561
+  },
+  "logs/fm2.log": {
+   "sha256": "03e3abef4a887db83aa302496ae6e25e2493f1aefb294812c36c7cc7d70177fc",
+   "size": 138412
+  },
+  "results/summary.txt": {
+   "sha256": "ab223f302c03f96440090661e5c5865600534b7b5558e8e332ca3ad8f85bf1f9",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "282cf0dd2a8ac6d5e511a245a7bbf3b6930ca3f3a0478f9bba443c8d488e117d",
+  "run_id": "2026-12-26_154154Z_e2e_e64f10d"
+ },
+ "run": {
+  "area": "ci-fix-nti153",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:20:13Z",
+  "commit": "c01a1ffbc1eb09d01b417cc2f43a863279ffe3ed",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:20:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_162013Z_ci-fix-nti153_c01a1ff",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1760,
+  "record": "imported",
+  "redactions": {
+   "logs/fm2.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "NTI-153",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Main merged into the NTI-153 branch: runtime library tests, and the database start test under load",
+  "verdict": "pass",
+  "verdict_reason": "The new test and the merged code pass."
+ },
+ "schema": 1
+}

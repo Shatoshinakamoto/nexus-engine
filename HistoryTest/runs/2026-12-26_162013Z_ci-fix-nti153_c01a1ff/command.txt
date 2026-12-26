@@ -1,0 +1,1 @@
+cargo test -p nexus-runtime --features docconv --lib; cargo test -p nexus-federation --test fourth_mode_federation
