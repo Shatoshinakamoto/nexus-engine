@@ -39,6 +39,9 @@ import { dpLabel, loraDpFields } from "../lib/networkTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
 import { CategoryDatabase } from "../components/CategoryDatabase";
 import { NxdbStores } from "../components/NxdbStores";
+import { OpenKnowledgePanel } from "../components/OpenKnowledgePanel";
+import { AbliterationCard } from "../components/AbliterationCard";
+import { PathPicker } from "../components/PathPicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
@@ -822,10 +825,10 @@ function TrainLora({ models }: { models: LocalModel[] }) {
           <Input aria-label="LoRA output name" value={output} onChange={(e) => setOutput(e.target.value)} />
         </Field>
         <Field label="Training data (.jsonl)" hint={'Full path; one {"prompt": "…", "answer": "…"} per line, at most 16 MiB'}>
-          <Input aria-label="LoRA training data" placeholder="/home/you/data/train.jsonl" value={data} onChange={(e) => setData(e.target.value)} />
+          <PathPicker ariaLabel="LoRA training data" placeholder="/home/you/data/train.jsonl" value={data} onChange={setData} />
         </Field>
         <Field label="Held-out data (.jsonl, optional)" hint="Its loss is measured before and after; the adapter is kept only if it does not get worse">
-          <Input aria-label="LoRA held-out data" placeholder="/home/you/data/eval.jsonl" value={evalPath} onChange={(e) => setEvalPath(e.target.value)} />
+          <PathPicker ariaLabel="LoRA held-out data" placeholder="/home/you/data/eval.jsonl" value={evalPath} onChange={setEvalPath} />
         </Field>
         <Field label="Rank" hint="1-64; higher learns more and is larger">
           <Input aria-label="LoRA rank" value={rank} onChange={(e) => setRank(e.target.value)} />
@@ -1282,7 +1285,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
       <div className="stack" style={{ gap: 6, marginTop: 12 }} aria-label="Check one update">
         <strong className="small">Check one update</strong>
         <Field label="Update file (.nxu)" hint="Full path. Verify runs every check against the model; Inspect reads only the signed manifest">
-          <Input aria-label="Update file to check" placeholder="/home/you/updates/peer1.nxu" value={file} onChange={(e) => setFile(e.target.value)} />
+          <PathPicker ariaLabel="Update file to check" placeholder="/home/you/updates/peer1.nxu" value={file} onChange={setFile} />
         </Field>
         <div className="row" style={{ gap: 8 }}>
           <Button icon="check" disabled={!runtimeUp || !chosen || !nxuPath(file)} onClick={() => void check(true)}>Verify against model</Button>
@@ -1305,10 +1308,10 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
         <strong className="small">Combine updates</strong>
         <div className="grid cols-2">
           <Field label="Inbox folder (optional)" hint="Its .nxu files are added (not its subfolders); links are left out">
-            <Input aria-label="Updates inbox folder" placeholder="/home/you/updates/inbox" value={form.inbox} onChange={(e) => set("inbox", e.target.value)} />
+            <PathPicker ariaLabel="Updates inbox folder" placeholder="/home/you/updates/inbox" value={form.inbox} onChange={(v) => set("inbox", v)} />
           </Field>
           <Field label="Your own update (optional)" hint="Updates pointing away from it count for nothing">
-            <Input aria-label="Reference update" placeholder="/home/you/updates/mine.nxu" value={form.reference} onChange={(e) => set("reference", e.target.value)} />
+            <PathPicker ariaLabel="Reference update" placeholder="/home/you/updates/mine.nxu" value={form.reference} onChange={(v) => set("reference", v)} />
           </Field>
         </div>
         <Field label="Update files" hint="Full .nxu paths, one per line (at most 256)">
@@ -1362,7 +1365,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
 
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb" | "nxdb">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "abliterate" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb" | "nxdb" | "knowledge">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   const activeStep = step === "fuse" ? "merge" : step;
@@ -1382,6 +1385,7 @@ export function ModelWorkshop() {
         options={[
           { value: "convert", label: "Convert" },
           { value: "merge", label: "Merge (was Fuse)" },
+          { value: "abliterate", label: "Variant (Abliterate)" },
           { value: "big", label: "Big models" },
           { value: "grow", label: "Grow" },
           { value: "train", label: "Train LoRA" },
@@ -1396,9 +1400,11 @@ export function ModelWorkshop() {
           { value: "catdb", label: "Category database" },
           // NXDB-39b (2026-12-13): the owner's own NXDB database format as chat context, with numbered sources.
           { value: "nxdb", label: "NXDB stores" },
+          // KNOW-04 (2026-12-26): license-gated open-knowledge catalog, preview, and one-button ingest/train planner.
+          { value: "knowledge", label: "Open knowledge" },
         ]}
       />
-      {activeStep === "convert" ? <Convert models={models} /> : activeStep === "merge" ? <Fuse key="merge" models={models} mode="fuse" /> : activeStep === "big" ? (
+      {activeStep === "convert" ? <Convert models={models} /> : activeStep === "merge" ? <Fuse key="merge" models={models} mode="fuse" /> : activeStep === "abliterate" ? <AbliterationCard /> : activeStep === "big" ? (
         <div className="stack">
           <div style={{ fontSize: 12, opacity: 0.85 }}>
             Slicing and streamed merging for big models. For 2–8 model merges,{" "}
@@ -1418,7 +1424,7 @@ export function ModelWorkshop() {
           <UpdateTools models={models} />
           <UpdatePackaging />
         </>
-      ) : activeStep === "compose" ? <Compose models={models} /> : activeStep === "limits" ? <GrowthLimitsCard /> : activeStep === "retrieval" ? <ModelDefaultsCard /> : activeStep === "catdb" ? <CategoryDatabase models={models} /> : activeStep === "nxdb" ? <NxdbStores models={models} /> : <Provenance />}
+      ) : activeStep === "compose" ? <Compose models={models} /> : activeStep === "limits" ? <GrowthLimitsCard /> : activeStep === "retrieval" ? <ModelDefaultsCard /> : activeStep === "catdb" ? <CategoryDatabase models={models} /> : activeStep === "nxdb" ? <NxdbStores models={models} /> : activeStep === "knowledge" ? <OpenKnowledgePanel /> : <Provenance />}
     </div>
   );
 }

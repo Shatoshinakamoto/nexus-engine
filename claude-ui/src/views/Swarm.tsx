@@ -19,6 +19,7 @@ import { PeerSwarm } from "../components/PeerSwarm";
 import { CommunityShare } from "../components/CommunityShare";
 import { BenchPick } from "../components/BenchPick";
 import { ShareCompute } from "../components/ShareCompute";
+import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import { addNode, compileSwarmRun, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph, type SwarmNodeKind } from "../lib/swarmGraph";
 import { swarmGenerateBody, swarmGenerateProblem, swarmGenerateResult, type SwarmGenerateResult } from "../lib/desktopTasks";
 
@@ -65,6 +66,7 @@ export function SwarmView() {
   const [json, setJson] = useState("");
   const [jsonErr, setJsonErr] = useState("");
   const [routerModel, setRouterModel] = useState("");
+  const { specs: localModels } = useLocalModelSpecs();
   const [graphPrompt, setGraphPrompt] = useState("");
   const [graphBusy, setGraphBusy] = useState(false);
   const [graphOut, setGraphOut] = useState<SwarmGenerateResult | null>(null);
@@ -188,7 +190,17 @@ export function SwarmView() {
           <Button onClick={() => addKind("router")} disabled={graph.nodes.some((n) => n.kind === "router")}>Add router</Button>
           <Button onClick={() => addKind("cluster")}>Add cluster</Button>
           <Button onClick={() => addKind("peer")}>Add peer stage</Button>
-          <Input aria-label="Router model file" placeholder="Router model (.gguf in models folder)" value={routerModel} onChange={(e) => setModelOnRouter(e.target.value)} />
+          <div style={{ minWidth: 260, flex: "1 1 260px" }}>
+            <ModelPicker
+              ariaLabel="Router model file"
+              value={routerModel}
+              onChange={setModelOnRouter}
+              specs={localModels}
+              allowEmpty
+              emptyLabel="Pick a router model…"
+              placeholder="Router model (.gguf in models folder)"
+            />
+          </div>
         </div>
         <Field label="Message for a graph run" htmlFor="swarm-graph-prompt">
           <TextArea id="swarm-graph-prompt" rows={2} value={graphPrompt} onChange={(e) => setGraphPrompt(e.target.value)} />

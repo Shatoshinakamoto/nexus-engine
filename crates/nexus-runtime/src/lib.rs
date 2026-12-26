@@ -52,6 +52,8 @@ pub mod classical_quantum_math;
 pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
+/// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math core (immutable NTI-154 core untouched).
+pub mod direction_ablate;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
@@ -70,6 +72,8 @@ pub mod numa_pools;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
 pub mod ocr;
 pub(crate) mod ocr_trocr_model;
+/// KNOW-02 (Section A-8): license-gated open-knowledge catalog search and ingestion planning.
+pub mod open_knowledge;
 pub mod openbot_nubobot_staff;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
