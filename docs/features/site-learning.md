@@ -445,7 +445,7 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 ## 8. Test evidence
 
 - `tests/secret_links.rs` (2026-12-26): links that hold a secret, in the request, on pages, in sitemaps, after redirects and in
-  bundles. Run: @RUN1@.
+  bundles. Run: [HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d](../../HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md).
 
 - Desktop Render JavaScript switch (2026-12-13): `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI
   suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (bridge parity, 13 passed).

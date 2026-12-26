@@ -129,7 +129,7 @@ route uses the same crate. Dependency check: no change to `Cargo.lock` (OSV.dev 
 ## 8. Test evidence
 
 - `tests/notebook_sources.rs` and `tests/shown_text_and_taught_state.rs` (2026-12-26): numbers, quotes and dates only with a
-  passage that holds them; stored text as data. Run: @RUN1@.
+  passage that holds them; stored text as data. Run: [HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d](../../HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md).
 - Unit tests: `nexus-catdb` `notebook::tests` (words, spans, sentence split, attribution, label stripping; 5),
   runtime `catdb_routes::tests::notebook_ops_answer_from_picked_sources_with_system_citations` (fake loopback chat:
   an unpicked source never reaches the model, a made-up sentence is not cited, the citation opens its passage, no

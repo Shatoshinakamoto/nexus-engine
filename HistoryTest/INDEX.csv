@@ -2871,3 +2871,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
 2026-12-26_191750Z_body-and-catdb_d98c5a7,2026-12-26T19:17:50Z,body-and-catdb,d98c5a7,,cloud container,pass,681,0,0,"Embodied databases, category database, site learning and the crates that use them"
 2026-12-26_193820Z_body-and-catdb_a7fe5ac,2026-12-26T19:38:20Z,body-and-catdb,a7fe5ac,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
+2026-12-26_195510Z_body-and-catdb_388859d,2026-12-26T19:55:10Z,body-and-catdb,388859d,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
+2026-12-26_195814Z_body-and-catdb-runtime_388859d,2026-12-26T19:58:14Z,body-and-catdb-runtime,388859d,,cloud container,fail,3696,32,122,nexus-runtime with the changed database crates
+2026-12-26_202048Z_body-and-catdb-proxy_388859d,2026-12-26T20:20:48Z,body-and-catdb-proxy,388859d,,cloud container,pass,645,0,15,nexus-proxy with the changed category database
+2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d,2026-12-26T20:28:23Z,body-and-catdb-runtime-disk,388859d,,cloud container,pass,105,0,3,nexus-runtime programs that need free disk space

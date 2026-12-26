@@ -18,7 +18,9 @@
   inside a button. A site's own redirect to an address with a secret is followed; only the plain address is written down. A
   secret in the path of a link is not recognised, except for the well-known session forms. Data that older versions stored is left as it is.
 - **Dependencies:** no third-party crate added or raised. nexus-catdb now uses the workspace crate nexus-nxdb.
-- **Verification:** failing tests first, then @RUN1@, @RUN2@ and @RUN3@.
+- **Verification:** failing tests first, then [HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d](../HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md), 
+  [HistoryTest/runs/2026-12-26_195814Z_body-and-catdb-runtime_388859d](../HistoryTest/runs/2026-12-26_195814Z_body-and-catdb-runtime_388859d/RUN.md)
+  (27 of its tests stopped because the drive was nearly full; they pass in [HistoryTest/runs/2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d](../HistoryTest/runs/2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d/RUN.md); the 5 with real models in the release run) and [HistoryTest/runs/2026-12-26_202048Z_body-and-catdb-proxy_388859d](../HistoryTest/runs/2026-12-26_202048Z_body-and-catdb-proxy_388859d/RUN.md).
 
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
