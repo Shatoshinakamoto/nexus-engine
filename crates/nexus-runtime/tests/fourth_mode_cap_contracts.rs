@@ -2575,6 +2575,7 @@ fn cap436_mount_probe_known_answers_and_scalar_fallback() {
         CpuKernelMode::Exact,
         CpuKernelMode::Fast,
         CpuKernelMode::Int8,
+        CpuKernelMode::Int16,
         CpuKernelMode::Classic,
     ] {
         let r = check_q8_known_answer(|rows, cols, data, x| {

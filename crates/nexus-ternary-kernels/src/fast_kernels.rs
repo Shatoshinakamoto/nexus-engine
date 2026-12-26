@@ -18,6 +18,9 @@
 //            int8    - `fast` plus activations quantised to Q8 per 32 values and integer
 //                      dot products (the llama.cpp `vec_dot_q8_0_q8_0` scheme); lossy in the
 //                      activation, about 0.8 % of RMS in the lab (opt-in).
+//            int16   - whole-number dot products on activations rounded to 16 bits per 256 values, for
+//                      Q8_0 here and for Q4_K, Q5_K and Q6_K in the engine (`panel_int16.rs`, BML-13).
+//                      Faster than `int8` in the lab and off by about 0.003 % of RMS (opt-in).
 //            classic - the original kernels in `simd.rs` (this file is bypassed).
 //          Every mode falls back to the classic kernels when AVX2+FMA+F16C are missing (all
 //          non-x86_64 targets keep their NEON/scalar paths).
@@ -38,6 +41,8 @@
 // Dependencies: `std::arch` only.
 // =============================================================================
 
+use crate::panel::{PanelKind, PANEL_MAX};
+use crate::panel_int16::Int16Panel;
 use crate::TernaryError;
 use std::sync::OnceLock;
 
@@ -52,6 +57,8 @@ pub enum CpuKernelMode {
     Fast,
     /// `Fast` plus int8 activations (lossy).
     Int8,
+    /// Whole-number arithmetic on 16-bit activations, see `panel_int16.rs` (lossy, far less than half precision).
+    Int16,
 }
 
 impl CpuKernelMode {
@@ -62,6 +69,7 @@ impl CpuKernelMode {
             "exact" | "" => Some(Self::Exact),
             "fast" => Some(Self::Fast),
             "int8" => Some(Self::Int8),
+            "int16" => Some(Self::Int16),
             _ => None,
         }
     }
@@ -72,6 +80,7 @@ impl CpuKernelMode {
             Self::Exact => "exact",
             Self::Fast => "fast",
             Self::Int8 => "int8",
+            Self::Int16 => "int16",
         }
     }
 }
@@ -201,6 +210,10 @@ pub fn q8_with_mode(
     if rows.checked_mul(row_bytes)? != data.len() {
         return None;
     }
+    // BML-13: its own checks run again inside; `None` (no panel) falls back to the classic kernel like the other modes.
+    if mode == CpuKernelMode::Int16 {
+        return Int16Panel::new(&[x]).map(|p| p.matvec(PanelKind::Q8, rows, data, &mut [out]));
+    }
     #[cfg(target_arch = "x86_64")]
     {
         // SAFETY: AVX2+FMA+F16C detected by `features_ok`; sizes checked above.
@@ -224,7 +237,7 @@ pub fn q8_with_mode(
                         q8_int8(rows, cols / 32, row_bytes, data, scales, quants, out)
                     }
                 }),
-                CpuKernelMode::Classic => return None,
+                CpuKernelMode::Classic | CpuKernelMode::Int16 => return None,
             }
         }
         Some(Ok(()))
@@ -333,6 +346,15 @@ pub fn q8_multi_with_mode(
     if rows.checked_mul(row_bytes)? != data.len() {
         return None;
     }
+    // BML-13: the engine builds its panels once per product; this is the path of every other caller.
+    if mode == CpuKernelMode::Int16 {
+        for (xg, og) in xs.chunks(PANEL_MAX).zip(outs.chunks_mut(PANEL_MAX)) {
+            if let Err(e) = Int16Panel::new(xg)?.matvec(PanelKind::Q8, rows, data, og) {
+                return Some(Err(e));
+            }
+        }
+        return Some(Ok(()));
+    }
     #[cfg(target_arch = "x86_64")]
     {
         let bpr = cols / 32;
@@ -357,7 +379,7 @@ pub fn q8_multi_with_mode(
                             q8_int8_multi(rows, bpr, row_bytes, data, &b[..xg.len()], og)
                         }
                     }),
-                    CpuKernelMode::Classic => return None,
+                    CpuKernelMode::Classic | CpuKernelMode::Int16 => return None,
                 }
             }
         }
@@ -1394,9 +1416,9 @@ mod tests {
         }
     }
 
-    /// `fast` and `int8` against an f64 reference: max deviation over the RMS of outputs.
+    /// `fast`, `int8` and `int16` against an f64 reference: max deviation over the RMS of outputs.
     #[test]
-    fn fast_and_int8_stay_close_to_reference() {
+    fn other_modes_stay_close_to_reference() {
         if !features_ok() {
             return;
         }
@@ -1418,7 +1440,11 @@ mod tests {
             })
             .collect();
         let rms = (reference.iter().map(|v| v * v).sum::<f64>() / rows as f64).sqrt();
-        for (mode, tol) in [(CpuKernelMode::Fast, 1e-5), (CpuKernelMode::Int8, 3e-2)] {
+        for (mode, tol) in [
+            (CpuKernelMode::Fast, 1e-5),
+            (CpuKernelMode::Int8, 3e-2),
+            (CpuKernelMode::Int16, 2e-4),
+        ] {
             let mut o = vec![0f32; rows];
             q8_with_mode(mode, rows, cols, &d, &x, &mut o)
                 .unwrap()
@@ -1450,6 +1476,7 @@ mod tests {
                 CpuKernelMode::Exact,
                 CpuKernelMode::Fast,
                 CpuKernelMode::Int8,
+                CpuKernelMode::Int16,
             ] {
                 let mut multi: Vec<Vec<f32>> = (0..n).map(|_| vec![0f32; rows]).collect();
                 {
@@ -1478,6 +1505,7 @@ mod tests {
         let x = vec![0f32; 32];
         let mut o = vec![0f32; 2];
         assert!(q8_with_mode(CpuKernelMode::Exact, 2, 32, &d, &x, &mut o).is_none());
+        assert!(q8_with_mode(CpuKernelMode::Int16, 2, 32, &d, &x, &mut o).is_none());
         assert!(q8_with_mode(CpuKernelMode::Classic, 1, 32, &d, &x, &mut o[..1]).is_none());
     }
 

@@ -337,6 +337,8 @@ pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;
 pub mod isolation;
+// BML-13: opt-in matrix kernels that lay their inputs out first (`NEXUS_PANEL_KERNELS=1`, `NEXUS_CPU_KERNELS=int16`).
+mod input_panel;
 pub mod jobs;
 pub mod json_constraint;
 pub mod lora_job;
@@ -620,14 +622,13 @@ pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats
 pub use engine::{
     batched_forward_enabled, batched_verify_enabled, chain_takes_batched_pass, compaction_marker,
     embed_lookup, matvec_tensor, matvec_tensor_batch, matvec_tensor_group_threads,
-    matvec_tensor_threads, panel_matvec_count, server_prefix_cache_default,
-    set_prefix_cache_default, sharded_matvec_count, BatchToken, CompactReport, GenSession,
-    GenerationResult, ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats,
-    SessionCheckpoint, SpecOptions, SpecReport, StepPlan, COMPACT_MARGIN, KV_PAGE_TOKENS,
-    MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_COMPACTIONS, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK,
-    MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_PROMPT_BYTES,
-    MAX_THINK_EXTENSIONS, MIN_COMPACT_TAIL, PREFIX_CACHE_DEFAULT_ENTRIES, SWA_RECLAIM_MARGIN,
-    THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
+    matvec_tensor_threads, server_prefix_cache_default, set_prefix_cache_default,
+    sharded_matvec_count, BatchToken, CompactReport, GenSession, GenerationResult, ImageSpan,
+    InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
+    SpecReport, StepPlan, COMPACT_MARGIN, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES,
+    MAX_COMPACTIONS, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS,
+    MAX_MIN_THINK_TOKENS, MAX_PROMPT_BYTES, MAX_THINK_EXTENSIONS, MIN_COMPACT_TAIL,
+    PREFIX_CACHE_DEFAULT_ENTRIES, SWA_RECLAIM_MARGIN, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
 };
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
@@ -673,6 +674,7 @@ pub use hardware::{
     LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier, StorageKind,
     StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
+pub use input_panel::panel_matvec_count;
 pub use linger::{LingerStats, MAX_LINGER_SECS};
 pub use sampler::{
     GenParams, LiveParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS, MAX_LOGIT_BIAS,

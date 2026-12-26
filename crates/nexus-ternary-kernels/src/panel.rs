@@ -1,6 +1,6 @@
 // =============================================================================
 // File: crates/nexus-ternary-kernels/src/panel.rs
-// Purpose: BML-13 (docs/research/tpu-big-model-lessons.md). Matrix products for 2 to 8 inputs at once: the tokens of a
+// Purpose: BML-13 (docs/research/tpu-big-model-lessons.md). Matrix products for up to 8 inputs at once: the tokens of a
 //          prompt block, a batch of requests or a draft window that all meet the same weight matrix. The kernels of
 //          BSL-7 (`kquant.rs`) and RTM-6 (`fast_kernels.rs`) already decode a weight block only once for all inputs.
 //          This file also lays the INPUTS out for the processor:
@@ -27,8 +27,9 @@
 //   - CWE-20: the switch is matched against an allow-list; anything else keeps the default.
 //   - NIST SP 800-218 PW.4: intrinsics only behind the run-time check of AVX2, FMA and F16C (`features_ok`).
 // Dependencies: `std::arch` only.
-// Remove: delete this file, its `pub mod panel;` line in lib.rs, and the block marked BML-13 in
-//          `matvec_tensor_batch` (nexus-runtime `engine.rs`).
+// Remove: together with `panel_int16.rs`, which shares its formats, size checks and block headers: delete both files,
+//          their lines in lib.rs, the `Int16` mode of `fast_kernels.rs`, and in nexus-runtime `input_panel.rs` with the
+//          lines marked BML-13 in `engine.rs`.
 // =============================================================================
 
 use crate::kquant::{Q4_K_BLOCK_BYTES, Q5_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, QK_K};
@@ -91,15 +92,10 @@ impl PanelKind {
             Self::Q8 => "Q8_0",
         }
     }
-
-    /// Whether the format subtracts a minimum per 32 weights, which needs the sums of the inputs.
-    fn has_min(self) -> bool {
-        matches!(self, Self::Q4K | Self::Q5K)
-    }
 }
 
-/// Whether batched products use the panel kernels: `NEXUS_PANEL_KERNELS` = `1` / `on`. Off by default and for every
-/// other value. Read once per process. The switch never changes a result, only the speed.
+/// Whether products use the panel kernels: `NEXUS_PANEL_KERNELS` = `1` / `on`. Off by default and for every other
+/// value. Read once per process. The switch never changes a result, only the speed.
 ///
 /// Security: allow-list parse; the value is never echoed (CWE-20, CWE-117).
 pub fn panel_kernels_enabled() -> bool {
@@ -121,40 +117,93 @@ pub fn panel_sizes(n: usize) -> impl Iterator<Item = usize> {
     (0..panels).map(move |p| n / panels + usize::from(p < n % panels))
 }
 
+/// Checks the sizes of a product before the unsafe kernels of this file and of `panel_int16.rs` see them.
+///
+/// # Errors
+/// Zero rows, a width that is not a whole number of blocks, a byte length that is not exactly `rows` rows of `cols`
+/// weights, or outputs that are not one slice of `rows` floats per input.
+///
+/// # Security
+/// Overflow-checked arithmetic and exact lengths (CWE-125, CWE-190, CWE-787).
+pub(crate) fn check_product(
+    kind: PanelKind,
+    inputs: usize,
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    outs: &[&mut [f32]],
+) -> Result<(), TernaryError> {
+    if rows == 0 || cols == 0 {
+        return Err(TernaryError::ZeroDimensions { rows, cols });
+    }
+    if !cols.is_multiple_of(kind.block_elems()) {
+        return Err(TernaryError::CorruptData(format!(
+            "{} needs rows of whole blocks of {} weights",
+            kind.as_str(),
+            kind.block_elems()
+        )));
+    }
+    let expected = (cols / kind.block_elems())
+        .checked_mul(kind.block_bytes())
+        .and_then(|row| row.checked_mul(rows))
+        .ok_or_else(|| {
+            TernaryError::CorruptData(format!("{} total byte overflow", kind.as_str()))
+        })?;
+    // SECURITY: exact length, as the row shard planner computes it (CWE-125).
+    if data.len() != expected {
+        return Err(TernaryError::PackedBytesMismatch {
+            expected,
+            found: data.len(),
+        });
+    }
+    if outs.len() != inputs {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: inputs,
+            found: outs.len(),
+        });
+    }
+    if let Some(o) = outs.iter().find(|o| o.len() != rows) {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: rows,
+            found: o.len(),
+        });
+    }
+    Ok(())
+}
+
 /// Eight floats at a 32-byte boundary, so no load of the kernels crosses a cache line.
 #[derive(Debug, Clone, Copy)]
 #[repr(C, align(32))]
 struct Lane8([f32; LANES]);
 
-/// 2 to [`PANEL_MAX`] inputs of equal length, laid out for the panel kernels of one weight format.
+/// 1 to [`PANEL_MAX`] inputs of equal length, laid out for the panel kernels. The layout fits every weight format.
 ///
-/// Built once per batched product and then only read, so all threads of the product share it.
+/// Built once and then only read, so all threads of a product, and all matrices that meet the same inputs, share it.
 ///
 /// # Security
 /// The fields are private and only [`Panel::new`] fills them, so their lengths always match `cols` and `inputs`;
 /// the unsafe kernels rely on that (CWE-125).
 #[derive(Debug, Clone)]
 pub struct Panel {
-    kind: PanelKind,
     inputs: usize,
     cols: usize,
     /// `lanes[k * inputs + i]` holds columns `8 k .. 8 k + 8` of input `i`.
     lanes: Vec<Lane8>,
-    /// `sums[s].0[i]` is the sum of columns `32 s .. 32 s + 32` of input `i`; empty for a format without minimum.
+    /// `sums[s].0[i]` is the sum of columns `32 s .. 32 s + 32` of input `i`, for formats that subtract a minimum.
     sums: Vec<Lane8>,
 }
 
 impl Panel {
-    /// Lays `xs` out for `kind`. `None` when there are fewer than 2 or more than [`PANEL_MAX`] inputs, when their
-    /// lengths differ or do not fit the format, or when the processor lacks AVX2, FMA or F16C. The caller then uses
-    /// the kernels it used before; both give the same bits.
-    pub fn new(kind: PanelKind, xs: &[&[f32]]) -> Option<Self> {
+    /// Lays `xs` out. `None` when there are no or more than [`PANEL_MAX`] inputs, when their lengths differ or are not
+    /// a multiple of 32, or when the processor lacks AVX2, FMA or F16C. The caller then uses the kernels it used
+    /// before; both give the same bits.
+    pub fn new(xs: &[&[f32]]) -> Option<Self> {
         let inputs = xs.len();
         let cols = xs.first()?.len();
         // SECURITY: one checked length for every input; everything below and in the kernels follows from it (CWE-125).
-        if !(2..=PANEL_MAX).contains(&inputs)
+        if inputs > PANEL_MAX
             || cols == 0
-            || !cols.is_multiple_of(kind.block_elems())
+            || !cols.is_multiple_of(32)
             || xs.iter().any(|x| x.len() != cols)
             || !crate::fast_kernels::features_ok()
         {
@@ -167,18 +216,14 @@ impl Panel {
                 dst.0 = *c;
             }
         }
-        let mut sums = Vec::new();
-        if kind.has_min() {
-            sums = vec![Lane8([0.0; LANES]); cols / 32];
-            for (i, x) in xs.iter().enumerate() {
-                // The same function as in the one-input kernels, so the minimum term has the same bits.
-                for (dst, s) in sums.iter_mut().zip(crate::kquant::xsums32(x)) {
-                    dst.0[i] = s;
-                }
+        let mut sums = vec![Lane8([0.0; LANES]); cols / 32];
+        for (i, x) in xs.iter().enumerate() {
+            // The same function as in the one-input kernels, so the minimum term has the same bits.
+            for (dst, s) in sums.iter_mut().zip(crate::kquant::xsums32(x)) {
+                dst.0[i] = s;
             }
         }
         Some(Self {
-            kind,
             inputs,
             cols,
             lanes,
@@ -191,26 +236,28 @@ impl Panel {
         self.inputs
     }
 
-    /// `outs[i] = W x_i` for every input `i` of the panel and `rows` rows of the matrix.
+    /// `outs[i] = W x_i` for every input `i` of the panel and `rows` rows of a matrix in the format `kind`.
     ///
     /// # Parameters
     /// - `rows`: rows in `data`; at least 1.
-    /// - `data`: exactly `rows` rows of the panel's format, `cols` wide.
+    /// - `data`: exactly `rows` rows of format `kind`, as wide as the inputs.
     /// - `outs`: one slice of `rows` floats per input, in input order.
     ///
     /// # Errors
-    /// Zero rows, a byte length that is not exactly `rows` rows, or outputs that do not match.
+    /// Zero rows, a width that is not a whole number of blocks, a byte length that is not exactly `rows` rows, or
+    /// outputs that do not match.
     ///
     /// # Security
     /// All sizes are checked with overflow-checked arithmetic before the unsafe kernels start (CWE-125, CWE-190,
     /// CWE-787).
     pub fn matvec(
         &self,
+        kind: PanelKind,
         rows: usize,
         data: &[u8],
         outs: &mut [&mut [f32]],
     ) -> Result<(), TernaryError> {
-        self.matvec_with_part(rows, data, outs, PART_FLOATS)
+        self.matvec_with_part(kind, rows, data, outs, PART_FLOATS)
     }
 
     /// [`Panel::matvec`] with an explicit part size in floats, for the kernel lab. The part size never changes a
@@ -218,47 +265,18 @@ impl Panel {
     #[doc(hidden)]
     pub fn matvec_with_part(
         &self,
+        kind: PanelKind,
         rows: usize,
         data: &[u8],
         outs: &mut [&mut [f32]],
         part_floats: usize,
     ) -> Result<(), TernaryError> {
-        if rows == 0 {
-            return Err(TernaryError::ZeroDimensions {
-                rows,
-                cols: self.cols,
-            });
-        }
-        let expected = (self.cols / self.kind.block_elems())
-            .checked_mul(self.kind.block_bytes())
-            .and_then(|row| row.checked_mul(rows))
-            .ok_or_else(|| {
-                TernaryError::CorruptData(format!("{} total byte overflow", self.kind.as_str()))
-            })?;
-        // SECURITY: exact length, as the row shard planner computes it (CWE-125).
-        if data.len() != expected {
-            return Err(TernaryError::PackedBytesMismatch {
-                expected,
-                found: data.len(),
-            });
-        }
-        if outs.len() != self.inputs {
-            return Err(TernaryError::InputLengthMismatch {
-                expected: self.inputs,
-                found: outs.len(),
-            });
-        }
-        if let Some(o) = outs.iter().find(|o| o.len() != rows) {
-            return Err(TernaryError::InputLengthMismatch {
-                expected: rows,
-                found: o.len(),
-            });
-        }
+        check_product(kind, self.inputs, rows, self.cols, data, outs)?;
         #[cfg(target_arch = "x86_64")]
         {
             // SAFETY: a `Panel` exists only when `features_ok` found AVX2, FMA and F16C; its lengths follow from
             // `new`; `data` and `outs` were checked just above.
-            unsafe { avx2::matvec(self, rows, data, outs, part_floats) };
+            unsafe { avx2::matvec(self, kind, rows, data, outs, part_floats) };
             Ok(())
         }
         #[cfg(not(target_arch = "x86_64"))]
@@ -271,7 +289,7 @@ impl Panel {
 }
 
 #[cfg(target_arch = "x86_64")]
-mod avx2 {
+pub(crate) mod avx2 {
     //! AVX2 bodies of [`Panel::matvec`].
     //!
     //! # Safety
@@ -317,20 +335,19 @@ mod avx2 {
     /// # Safety
     /// `p` must point to four readable bytes.
     #[inline(always)]
-    unsafe fn word(p: *const u8) -> u32 {
+    pub(crate) unsafe fn word(p: *const u8) -> u32 {
         u32::from_le_bytes(*(p as *const [u8; 4]))
     }
 
-    /// Scales and minimums of a Q4_K or Q5_K block, whose first 16 bytes have the same layout: two half floats `d` and
-    /// `dmin`, then eight 6-bit scale codes and eight 6-bit minimum codes. Codes 0 to 3 sit in the low six bits of
-    /// their bytes; the upper two bits of those bytes and one nibble each make up codes 4 to 7 (ggml
-    /// `get_scale_min_k4`). Here the four codes of a word are moved together.
+    /// Scale codes and minimum codes of a Q4_K or Q5_K block, one byte each, group 0 first. The first 16 bytes of both
+    /// formats have the same layout: two half floats `d` and `dmin`, then eight 6-bit scale codes and eight 6-bit
+    /// minimum codes. Codes 0 to 3 sit in the low six bits of their bytes; the upper two bits of those bytes and one
+    /// nibble each make up codes 4 to 7 (ggml `get_scale_min_k4`). Here the four codes of a word are moved together.
     ///
     /// # Safety
-    /// AVX2 and F16C must be available and `blk` must point to 16 readable bytes.
-    #[inline]
-    #[target_feature(enable = "avx2,f16c")]
-    unsafe fn header(blk: *const u8, b: &mut Block) {
+    /// `blk` must point to 16 readable bytes.
+    #[inline(always)]
+    pub(crate) unsafe fn scale_and_min_codes(blk: *const u8) -> (u64, u64) {
         let (scales, mins, nibbles) = (word(blk.add(4)), word(blk.add(8)), word(blk.add(12)));
         let first = |w: u32| w & 0x3f3f_3f3f;
         let upper = |w: u32| (w >> 2) & 0x3030_3030;
@@ -338,6 +355,17 @@ mod avx2 {
             u64::from(first(scales)) | (u64::from((nibbles & 0x0f0f_0f0f) | upper(scales)) << 32);
         let m = u64::from(first(mins))
             | (u64::from(((nibbles >> 4) & 0x0f0f_0f0f) | upper(mins)) << 32);
+        (s, m)
+    }
+
+    /// Scales and minimums of a Q4_K or Q5_K block ([`scale_and_min_codes`]) as floats.
+    ///
+    /// # Safety
+    /// AVX2 and F16C must be available and `blk` must point to 16 readable bytes.
+    #[inline]
+    #[target_feature(enable = "avx2,f16c")]
+    unsafe fn header(blk: *const u8, b: &mut Block) {
+        let (s, m) = scale_and_min_codes(blk);
         // Half to single precision is exact, so this is `ops::f16_to_f32` for every finite scale (tested there).
         let d = _mm_cvtph_ps(_mm_cvtsi32_si128(word(blk) as i32));
         let times = |factor: __m256, codes: u64| {
@@ -544,7 +572,7 @@ mod avx2 {
                             }
                             if F::MIN {
                                 // The minimum terms of all inputs share one register, one lane per input.
-                                // SAFETY: `sums` holds `cols / 32` registers for a format with a minimum.
+                                // SAFETY: `sums` holds `cols / 32` registers.
                                 let s =
                                     _mm256_load_ps((*p.sums.as_ptr().add(bi * 8 + g)).0.as_ptr());
                                 m = _mm256_add_ps(
@@ -637,6 +665,7 @@ mod avx2 {
     /// per input of `p`.
     pub(super) unsafe fn matvec(
         p: &Panel,
+        kind: PanelKind,
         rows: usize,
         data: &[u8],
         outs: &mut [&mut [f32]],
@@ -645,6 +674,7 @@ mod avx2 {
         macro_rules! by_inputs {
             ($name:ident $(, $t:tt)*) => {
                 match p.inputs {
+                    1 => $name::<$($t,)* 1>(p, rows, data, outs, part_floats),
                     2 => $name::<$($t,)* 2>(p, rows, data, outs, part_floats),
                     3 => $name::<$($t,)* 3>(p, rows, data, outs, part_floats),
                     4 => $name::<$($t,)* 4>(p, rows, data, outs, part_floats),
@@ -652,12 +682,12 @@ mod avx2 {
                     6 => $name::<$($t,)* 6>(p, rows, data, outs, part_floats),
                     7 => $name::<$($t,)* 7>(p, rows, data, outs, part_floats),
                     8 => $name::<$($t,)* 8>(p, rows, data, outs, part_floats),
-                    // SECURITY: `Panel::new` allows 2 to 8 only; a wrong count must never pass silently (CWE-697).
+                    // SECURITY: `Panel::new` allows 1 to 8 only; a wrong count must never pass silently (CWE-697).
                     n => unreachable!("a panel of {n} inputs"),
                 }
             };
         }
-        match p.kind {
+        match kind {
             PanelKind::Q4K => by_inputs!(k_rows, Q4k, 4),
             PanelKind::Q5K => by_inputs!(k_rows, Q5k, 4),
             PanelKind::Q6K => by_inputs!(k_rows, Q6k, 2),
@@ -729,13 +759,13 @@ mod tests {
     /// Runs the panel kernel and compares every output with the one-input kernel, bit for bit.
     fn check(kind: PanelKind, rows: usize, cols: usize, data: &[u8], xs: &[Vec<f32>], part: usize) {
         let refs: Vec<&[f32]> = xs.iter().map(Vec::as_slice).collect();
-        let panel = Panel::new(kind, &refs).expect("2 to 8 inputs of a fitting length");
+        let panel = Panel::new(&refs).expect("1 to 8 inputs of a fitting length");
         assert_eq!(panel.inputs(), xs.len());
         // Outputs start as garbage: a row that is not written must not look right by chance.
         let mut outs = vec![vec![f32::MAX; rows]; xs.len()];
         let mut slices: Vec<&mut [f32]> = outs.iter_mut().map(Vec::as_mut_slice).collect();
         panel
-            .matvec_with_part(rows, data, &mut slices, part)
+            .matvec_with_part(kind, rows, data, &mut slices, part)
             .unwrap();
         for (i, (x, got)) in xs.iter().zip(&outs).enumerate() {
             for (row, (g, w)) in got.iter().zip(one(kind, rows, cols, data, x)).enumerate() {
@@ -759,7 +789,7 @@ mod tests {
         for kind in PanelKind::ALL {
             for (rows, cols) in [(1, 256), (31, 512), (32, 768), (33, 1024), (70, 2304)] {
                 let data = weights(kind, rows, cols, &mut r);
-                for n in 2..=PANEL_MAX {
+                for n in 1..=PANEL_MAX {
                     let xs: Vec<Vec<f32>> = (0..n).map(|_| input(cols, &mut r)).collect();
                     // The part size (tiny, the default, never reached) may not change a bit.
                     for part in [1, PART_FLOATS, usize::MAX] {
@@ -808,7 +838,7 @@ mod tests {
                     }
                 }
             }
-            for n in [2, 5, 8] {
+            for n in [1, 2, 5, 8] {
                 let xs: Vec<Vec<f32>> = (0..n)
                     .map(|i| {
                         (0..cols)
@@ -838,21 +868,20 @@ mod tests {
         for kind in PanelKind::ALL {
             let data = weights(kind, rows, cols, &mut r);
             let x = input(cols, &mut r);
-            // Inputs: too few, too many, different lengths, a length that is no whole block, empty.
-            assert!(Panel::new(kind, &[]).is_none());
-            assert!(Panel::new(kind, &[&x]).is_none());
-            assert!(Panel::new(kind, &[x.as_slice(); 9]).is_none());
-            assert!(Panel::new(kind, &[&x, &x[1..]]).is_none());
-            assert!(Panel::new(kind, &[&x[..24], &x[..24]]).is_none());
-            assert!(Panel::new(kind, &[&x[..0], &x[..0]]).is_none());
-            let Some(p) = Panel::new(kind, &[&x, &x]) else {
+            // Inputs: none, too many, different lengths, a length that is no multiple of 32, empty.
+            assert!(Panel::new(&[]).is_none());
+            assert!(Panel::new(&[x.as_slice(); 9]).is_none());
+            assert!(Panel::new(&[&x, &x[1..]]).is_none());
+            assert!(Panel::new(&[&x[..24], &x[..24]]).is_none());
+            assert!(Panel::new(&[&x[..0], &x[..0]]).is_none());
+            let Some(p) = Panel::new(&[&x, &x]) else {
                 assert!(!features_ok());
                 continue;
             };
             let run = |rows: usize, data: &[u8], lens: &[usize]| {
                 let mut own: Vec<Vec<f32>> = lens.iter().map(|&l| vec![0.0; l]).collect();
                 let mut outs: Vec<&mut [f32]> = own.iter_mut().map(Vec::as_mut_slice).collect();
-                p.matvec(rows, data, &mut outs)
+                p.matvec(kind, rows, data, &mut outs)
             };
             assert!(run(rows, &data, &[rows, rows]).is_ok());
             // Weights: short, long, no rows, more rows than fit in the address space.
@@ -865,6 +894,16 @@ mod tests {
             assert!(run(rows, &data, &[rows, rows, rows]).is_err());
             assert!(run(rows, &data, &[rows, rows - 1]).is_err());
             assert!(run(rows, &data, &[rows, rows + 1]).is_err());
+        }
+        // Inputs of 32 columns fit Q8_0 but no K-quant, whose blocks are 256 wide.
+        if let Some(p) = Panel::new(&[&[1.0f32; 32]]) {
+            let mut out = [0.0f32];
+            assert!(p
+                .matvec(PanelKind::Q8, 1, &[0; 34], &mut [&mut out])
+                .is_ok());
+            assert!(p
+                .matvec(PanelKind::Q4K, 1, &[0; 144], &mut [&mut out])
+                .is_err());
         }
     }
 

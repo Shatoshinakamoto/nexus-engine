@@ -619,8 +619,8 @@ mod avx2 {
 }
 
 /// True when the AVX2 forms run (x86-64 with AVX2, unless `NEXUS_KQUANT_PORTABLE=1` forces the portable form,
-/// for A/B checks). Both give the same bits.
-fn use_avx2() -> bool {
+/// for A/B checks). Both give the same bits. Public for callers that choose between these and other kernels.
+pub fn use_avx2() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
         std::env::var("NEXUS_KQUANT_PORTABLE").map_or(true, |v| v != "1")
