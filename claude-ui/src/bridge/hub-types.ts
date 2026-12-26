@@ -245,6 +245,33 @@ export interface ModelYamlSummary {
   ignored: string[];
 }
 
+/** The service that holds a loaded model. */
+export type LoadedSource = "runtime" | "ollama";
+
+/** One entry of `models.loaded` (Ollama `/api/ps` shape plus the runtime's own fields, which Ollama does not send). */
+export interface LoadedReplyModel {
+  name: string;
+  size?: number;
+  size_vram?: number;
+  expires_at?: string;
+  /** Set by the shell, never by the service. */
+  nexus_source?: LoadedSource;
+  /** Every name the model lists use for it (`foo`, `foo.nxm`, `llama3.2:latest`). */
+  nexus_names?: string[];
+  /** `text`, `image`, `music`, `speech` or `speech-to-text`. */
+  nexus_kind?: string;
+  nexus_in_use?: boolean;
+  nexus_idle_secs?: number;
+  nexus_memory?: { estimated_bytes?: number; private_bytes?: number };
+}
+
+/** The data of `models.loaded` (claude-rust/core/src/loaded_models.rs). */
+export interface LoadedReply {
+  models: LoadedReplyModel[];
+  nexus_memory?: { budget_bytes?: number | null; total_bytes?: number; available_bytes?: number; process_bytes?: number | null } | null;
+  nexus_sources?: Partial<Record<LoadedSource, { state: "ok" | "off" | "error"; error?: string }>>;
+}
+
 /** The hub-related parts of the bridge. */
 export interface HubBridgeParts {
   hub: {
@@ -273,8 +300,11 @@ export interface HubBridgeParts {
   };
   runtimeModels: {
     load(model: string): Promise<{ ok: true; data: unknown } | HubFail>;
-    eject(model: string): Promise<{ ok: true; data: unknown } | HubFail>;
-    loaded(): Promise<{ ok: true; data: { models: { name: string; size: number; expires_at: string }[] } } | HubFail>;
+    /** Unloads now. `source` is the service that holds the model (from `loaded()`); the runtime when left out. */
+    eject(model: string, source?: LoadedSource): Promise<{ ok: true; data: unknown } | HubFail>;
+    /** Everything in memory now: the runtime's models and media engines, and Ollama's models. Read it with
+     *  lib/loadedModels `parseLoaded`. */
+    loaded(): Promise<{ ok: true; data: LoadedReply } | HubFail>;
     estimate(path: string, contextLength?: number): Promise<{ ok: true; data: unknown } | HubFail>;
     /** NTI-128: native file dialog, then a native confirmation, then copy / hard link / move into
      *  `<models>/imported/<publisher>/<model>/`. The window names only the mode and optional names. */

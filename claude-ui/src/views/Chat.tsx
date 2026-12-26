@@ -22,6 +22,7 @@ import { splitThinking } from "../lib/develop";
 import { keepWarmEnabled, mcpContainmentBackend, mcpRouteMode } from "../lib/layoutPrefs";
 import { formatMcpRouteBadge } from "../lib/mcpRouting";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { findLoaded, parseLoaded } from "../lib/loadedModels";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
@@ -446,9 +447,9 @@ export function ChatView() {
   // NSR-16: what the proxy has in memory right now (Ollama /api/ps shape), refreshed on window focus, after each
   // turn ends and every 30 s. Only names are read; sizes are not shown here.
   const loaded = useAsync(async () => {
-    const r = await bridge.proxy.call<{ models?: { name?: string; model?: string }[] }>("ps");
+    const r = await bridge.proxy.call<unknown>("ps");
     if (!r.ok) return { ok: false as const, error: r.error };
-    return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? m.model ?? "")).filter(Boolean) };
+    return { ok: true as const, data: parseLoaded(r.data).rows };
   }, [proxyState], 30_000);
   const refreshLoaded = loaded.refresh;
   useEffect(() => {
@@ -462,9 +463,9 @@ export function ChatView() {
     wasStreaming.current = streaming;
   }, [streaming, refreshLoaded]);
   const loadState: "loaded" | "loading" | "unloaded" | "unknown" = (() => {
-    if (!loaded.data) return loaded.loading ? "loading" : "unknown";
-    const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
-    if (loaded.data.some((n) => bare(n) === bare(selectedModel))) return "loaded";
+    // A failed refresh keeps the last answer in `data`; that is old news, so it counts as unknown.
+    if (!loaded.data || loaded.stale) return loaded.loading ? "loading" : "unknown";
+    if (findLoaded(loaded.data, selectedModel)) return "loaded";
     return streaming ? "loading" : "unloaded";
   })();
 

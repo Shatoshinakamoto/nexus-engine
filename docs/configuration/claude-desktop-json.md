@@ -132,7 +132,7 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `failure_loop_guard` | boolean | | on | Stops repeating a tool call that already failed. |
 | `strict_schema_validation` | boolean | | on | Rejects tool arguments that do not match the schema. |
 | `require_fact_provenance` | boolean | | on | Keeps only facts that point back to their source. |
-| `vision_dedup_enabled` | boolean | | on | Sends an identical image once per conversation. |
+| `vision_dedup_enabled` | boolean | | on | Sends an image that is in one request several times only once. |
 | `active_model_mode` | string | `standard_proxy`, `native_nexus`, `mamba_hybrid`, `fourth_mode` | `standard_proxy` | Model mode; the last three are experimental. |
 | `quality_tier` | string | `low`, `medium`, `high`, `ultra`, `custom` | | Preset for budgets and thresholds. |
 | `system_instructions_override` | string or null | up to 16,384 characters, no control characters except tab and newline; empty means null | null | Replaces the engine's system instructions. |

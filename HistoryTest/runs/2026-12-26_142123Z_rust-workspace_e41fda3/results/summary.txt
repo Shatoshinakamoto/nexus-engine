@@ -1,0 +1,11 @@
+id: 2026-12-26_142123Z_rust-workspace_e41fda3
+verdict: pass
+verdict_reason: Every test passed, five of them on the second try for the stated reasons.
+passed: 6059
+failed: 0
+skipped: 148
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e41fda3cc91946b64c2482c3564e01783ec48663
+machine: cloud

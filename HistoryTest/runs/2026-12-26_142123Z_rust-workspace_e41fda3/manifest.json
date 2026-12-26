@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7125a9a975f4c0c7c3cf8fb972d199346b8de77964c210a41cef2320c0cd9cab",
+   "size": 2414
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "535e8146498296b664f11ee5cd3899cd7b8f0d5807c534b9cd77dae8bec54320",
+   "size": 133
+  },
+  "logs/dep1.log": {
+   "sha256": "429db8180f4f5e8b19a6c3d68f24b0b675d671dae2c2c8b402e447463e6c32c4",
+   "size": 2083
+  },
+  "logs/dep2.log": {
+   "sha256": "08841b99d6082a65e505c62fc1e0a6d36da3dc2af1812588b4787dac4342dd77",
+   "size": 1056
+  },
+  "logs/re1.log": {
+   "sha256": "cb4a14769010d6b2cc18f6c80f2737c73e01803e2cd156db45226eb8d1153703",
+   "size": 1749
+  },
+  "logs/re2.log": {
+   "sha256": "6e2279ea9e4020c7f79977b16566c5a94646d18391252e5576335abbf1b978c8",
+   "size": 1370
+  },
+  "logs/real.log": {
+   "sha256": "ac2e7155bd4c6dbf97de5b859795209fbf84676823e25685d27ce8716136180a",
+   "size": 1965
+  },
+  "logs/tproxy.log": {
+   "sha256": "0989666e490fd57e60bedf8288239f949c3fd4884902f61215dc03eb98764eac",
+   "size": 46266
+  },
+  "logs/ws.log": {
+   "sha256": "25a13706c649cf177bd726513db8e280d3c28327123005e8ab2d82edf9f70181",
+   "size": 473057
+  },
+  "results/summary.txt": {
+   "sha256": "2424b2daf62fcff8033aa0022c8c9c98c7cd216058df02861e11e0e51ca46d4f",
+   "size": 324
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40ba2128b15106778af398b8de4fae70f0133a639ef01241519efb2cb4c85969",
+  "run_id": "2026-12-26_141326Z_e2e-tiers_e41fda3"
+ },
+ "run": {
+  "area": "rust-workspace",
+  "branch_or_pr": "claude/project-thread-b7mhkm",
+  "collected_utc": "2026-12-26T14:21:23Z",
+  "commit": "e41fda3cc91946b64c2482c3564e01783ec48663",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:21:23Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142123Z_rust-workspace_e41fda3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6059,
+  "record": "imported",
+  "redactions": {
+   "logs/ws.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Fix Desktop RAM spike and model eject",
+  "shortened_logs": [],
+  "skipped": 148,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Whole Rust workspace and real-model tests",
+  "verdict": "pass",
+  "verdict_reason": "Every test passed, five of them on the second try for the stated reasons."
+ },
+ "schema": 1
+}

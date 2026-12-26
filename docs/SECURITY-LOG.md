@@ -1,3 +1,13 @@
+## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
+- **Type:** hardening (resource limits on by default)
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.
+- **Severity:** not scored; local availability only. The owner saw the runtime use all the RAM of the PC.
+- **Affected:** `crates/nexus-runtime/src/{memory_release,listing_cache,residency,model_ttl,idle_suspend,direct_load,hardware,ogec_lazy,server}.rs`, `crates/nexus-ollama/src/{direct,native_weights}.rs`, `crates/nexus-proxy/src/{routes/tags,upstream}.rs`, `claude-rust/core/src/{loaded_models,hub_bridge}.rs`, `claude-ui/src`. No new dependency.
+- **What changed:** a shared memory budget, an idle unload and a low-memory rule are on by default; an invalid budget keeps the default instead of removing the limit. An eject finds the model under the name the lists show and reports whether something was unloaded. Requests that only read (`GET`, `HEAD`, `OPTIONS`) no longer keep idle weights in RAM.
+- **Why it is secure now:** memory use is bounded without a setting (SC-5, SC-6). The model to unload is chosen and removed under one lock, and a model that a request holds is never taken (CWE-362). The list cache serves lists only: every load still opens and verifies the file (CWE-345). The desktop shell caps the number of listed models and the length of their names, and sets the service of each row itself, so an answer cannot send an eject to the other service (CWE-20, CWE-400).
+- **Residual risk:** the default budget is soft, so a single model larger than the budget still loads. The figures are estimates. Windows is not measured yet.
+- **Verification:** see "Test evidence" in `docs/features/model-residency-budget.md`.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

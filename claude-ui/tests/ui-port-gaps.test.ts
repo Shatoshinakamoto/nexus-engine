@@ -16,7 +16,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaultLayoutPrefs, normalizeLayoutPrefs, visibleNavItems, SIMPLE_MODE_VIEWS } from "../src/lib/layoutPrefs.ts";
 import { normalizeNxmcpToolkit } from "../src/components/McpStudioCard.tsx";
-import { validateNxQuorumJson } from "../src/components/QuorumStudio.tsx";
+import { quorumFromDesign, validateNxQuorumJson } from "../src/components/QuorumStudio.tsx";
 import { INTERACTIVE_TUTORIALS, PLAIN_ENGLISH_SUMMARIES } from "../src/views/help-tutorials.ts";
 import { resolveEndpoint, RUNTIME_ENDPOINTS } from "../src/shared/endpoints.ts";
 import { createMockBridge } from "../src/bridge/mock.ts";
@@ -60,8 +60,11 @@ test("normalizeNxmcpToolkit converts secret env vars to keychain references", ()
 test("validateNxQuorumJson rejects bad ids and parses valid quorums", () => {
   assert.equal(validateNxQuorumJson("{bad").ok, false);
   assert.equal(validateNxQuorumJson(JSON.stringify({ id: "../evil", name: "X" })).ok, false);
-  const ok = validateNxQuorumJson(JSON.stringify({ id: "audit-2", name: "Audit Quorum", pass_threshold: 0.8 }));
+  const ok = validateNxQuorumJson(JSON.stringify({ id: "audit-2", name: "Audit Quorum", pass_threshold: 0.8, members: [{ id: "a", role_name: "Auditor" }] }));
   assert.equal(ok.ok, true);
+  // The runtime takes lower-case ids and 1 to 16 members; say so before sending.
+  assert.equal(validateNxQuorumJson(JSON.stringify({ id: "Audit.2", name: "X", members: [{ id: "a", role_name: "A" }] })).ok, false);
+  assert.equal(validateNxQuorumJson(JSON.stringify({ id: "audit-2", name: "X", members: [] })).ok, false);
 });
 
 test("ported endpoint parity & security guards match server expectations", () => {
@@ -82,8 +85,12 @@ test("mock bridge handles all newly ported runtime actions cleanly", async () =>
   assert.equal(conv.ok, true);
   const sweep = await bridge.runtime.call("sweepsStep", { sweep_id: "s1", steps: 1, exhaust: true });
   assert.equal(sweep.ok, true);
-  const savedQ = await bridge.runtime.call("quorumsSave", { id: "demo-q", name: "Demo Q", pass_threshold: 0.7 });
+  const savedQ = await bridge.runtime.call("quorumsSave", quorumFromDesign({ id: "demo-q", name: "Demo Q", rule: "majority", threshold: "0.7", tags: "a, b", leadRole: "Judge", leadWeight: "99", leadVeto: true }));
   assert.equal(savedQ.ok, true);
+  // The shape of CustomQuorumDefinition in the runtime; it answered 422 to `seats` (fixed 2026-12-26).
+  const q = (savedQ as { data: { quorum: { members: { id: string; role_name: string; weight: number; has_veto: boolean }[] } } }).data.quorum;
+  assert.deepEqual(q.members.map((m) => [m.role_name, m.weight, m.has_veto]), [["Judge", 10, true], ["Builder", 1, false], ["Verifier", 1, false]]);
+  assert.equal((await bridge.runtime.call("quorumsSave", { id: "demo-q", name: "Demo Q" })).ok, false);
   const diff = await bridge.runtime.call("stateDiff", { commit_a: "a", commit_b: "b" });
   assert.equal(diff.ok, true);
   const surface = await bridge.runtime.call("apiSurface");

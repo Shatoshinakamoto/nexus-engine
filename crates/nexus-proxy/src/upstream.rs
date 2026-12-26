@@ -131,7 +131,7 @@ pub fn sanitize_catalog(val: &Value) -> Vec<Value> {
 }
 
 /// Reads at most `cap` bytes of a response body; `None` when it is larger or the read fails.
-async fn read_capped(mut resp: reqwest::Response, cap: usize) -> Option<Vec<u8>> {
+pub(crate) async fn read_capped(mut resp: reqwest::Response, cap: usize) -> Option<Vec<u8>> {
     let mut buf = Vec::new();
     while let Ok(Some(chunk)) = resp.chunk().await {
         // SECURITY: stop as soon as the cap is passed instead of buffering an unbounded body (CWE-400).

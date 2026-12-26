@@ -84,8 +84,8 @@ test("status bar text: memory, CPU and the soonest TTL unload", () => {
   assert.equal(cpuText({ memTotal: 1, memAvailable: 1, cpuPercent: 12.6, cores: 8 }), "CPU 13 %");
   assert.equal(cpuText({ memTotal: 1, memAvailable: 1, cpuPercent: null, cores: 8 }), "CPU …");
   const now = Date.parse("2026-12-12T10:00:00Z");
-  assert.equal(soonestUnloadMinutes([{ expires_at: "2026-12-12T10:30:00Z" }, { expires_at: "2026-12-12T10:05:00Z" }, { expires_at: "0001-01-01T00:00:00Z" }], now), 5);
-  assert.equal(soonestUnloadMinutes([{ expires_at: "not a date" }], now), null);
+  assert.equal(soonestUnloadMinutes(["2026-12-12T10:30:00Z", "2026-12-12T10:05:00Z", "0001-01-01T00:00:00Z"].map((t) => ({ expiresAt: Date.parse(t) })), now), 5);
+  assert.equal(soonestUnloadMinutes([{ expiresAt: null }], now), null);
 });
 
 test("experience levels: Simple hides advanced, Power hides developer-only views, Developer shows all", () => {

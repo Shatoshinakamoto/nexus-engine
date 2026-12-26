@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "05b9a96a2be5fd1c0b66342aa2022b23f2cc09c5d8592aa6925728c050462de0",
+   "size": 1549
+  },
+  "artifacts/models-loaded.png": {
+   "sha256": "50f72cce3c9d6842d1c95146958865b825b745c22d13a99e16ae633e8c9c1f18",
+   "size": 398681
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "eaa17e41c3c61d78cba262dba6c1be28fe4459e2dbe647b4964b54d21e461ecf",
+   "size": 128
+  },
+  "logs/ui2.log": {
+   "sha256": "6b649122d76bcbdad81d0e99764795b269d3b8f32d1e63bcb37696a157b3793b",
+   "size": 159932
+  },
+  "results/summary.txt": {
+   "sha256": "f80f34d9d889db39b12170b270e5632093e83feb39ce611fd76e8ac2502d9459",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29c0c2e7496b58378439976ebee7be2e96e38666e93d0738dd09ff4e2de124ce",
+  "run_id": "2026-12-26_142123Z_rust-workspace_e41fda3"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-b7mhkm",
+  "collected_utc": "2026-12-26T14:21:24Z",
+  "commit": "e41fda3cc91946b64c2482c3564e01783ec48663",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:21:24Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142124Z_claude-ui_e41fda3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix Desktop RAM spike and model eject",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS Desktop UI tests and the Models > Loaded page",
+  "verdict": "pass",
+  "verdict_reason": "All tests pass."
+ },
+ "schema": 1
+}

@@ -542,11 +542,8 @@ impl TierPlanner {
         // admitted while the combined RSS ran over (PC pass, 1500 MB case). Floor-with-fraction so
         // small models get the measured ~160 MiB and large models scale up; conservative (over-
         // counting) is the safe direction for an anti-OOM admission budget.
-        let private_working_set_bytes = MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES
-            .max(disk_footprint_bytes / MODEL_PRIVATE_WORKING_SET_DIVISOR);
-        let estimated_ram_footprint_bytes = disk_footprint_bytes
-            .saturating_add(stream_overhead)
-            .saturating_add(private_working_set_bytes);
+        let estimated_ram_footprint_bytes =
+            footprint_estimate(disk_footprint_bytes).saturating_add(stream_overhead);
         let recommended_sparsity_ratio = (1.0 - active_param_ratio).clamp(0.0, 0.99);
 
         // MDC-9: derive an N-device placement plan from declared device facts.
@@ -815,6 +812,14 @@ fn probe_ram_macos() -> Option<(u64, u64)> {
         .and_then(|o| parse_macos_vm_stat(&o))
         .unwrap_or(total / 2);
     Some((total, avail.min(total)))
+}
+
+/// Memory a model with `weights` bytes of weights needs: the weights plus its private working memory (PRC-46d).
+/// Saturating (CWE-190).
+pub(crate) fn footprint_estimate(weights: u64) -> u64 {
+    weights.saturating_add(
+        MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES.max(weights / MODEL_PRIVATE_WORKING_SET_DIVISOR),
+    )
 }
 
 /// Probes `(total_ram_bytes, available_ram_bytes)`: Linux `/proc/meminfo`, Windows `GlobalMemoryStatusEx`, macOS

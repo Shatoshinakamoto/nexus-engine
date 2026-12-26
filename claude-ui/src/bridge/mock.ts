@@ -1521,20 +1521,12 @@ export function createMockBridge(): Bridge {
         });
       }
       case "quorumsSave": {
-        const def = (b ?? {}) as { id?: string; name?: string; description?: string; voting_rule?: string; quorum_threshold?: number; tags?: string[]; seats?: unknown[] };
-        const id = String(def.id ?? `custom-${hex(3)}`);
+        const def = (b ?? {}) as { id?: string; members?: unknown[] };
+        // The runtime refuses a body without members, so the demo does too.
+        if (!Array.isArray(def.members)) return err("missing field `members`", "E_UPSTREAM", 422);
+        const id = String(def.id ?? "");
         const existingIdx = rt.quorums.quorums.findIndex((q) => q.id === id);
-        const entry = {
-          id,
-          name: def.name ?? id,
-          description: def.description ?? "Custom user quorum policy",
-          voting_rule: def.voting_rule ?? "weighted_consensus",
-          quorum_threshold: Number(def.quorum_threshold ?? 0.67),
-          is_builtin: false,
-          is_community: false,
-          tags: Array.isArray(def.tags) ? def.tags : ["custom"],
-          seats: Array.isArray(def.seats) && def.seats.length > 0 ? def.seats : [{ seat_id: "architect", role: "Architect", weight: 1, veto_power: false, min_confidence: 0.6 }],
-        };
+        const entry = { name: id, description: "", author: "Local Operator", version: "1.0.0", voting_rule: "weighted_consensus", pass_threshold: 0.67, min_concurrency_m: 2, tags: [], ...def, id, is_builtin: false, is_community: false };
         if (existingIdx >= 0) (rt.quorums.quorums as unknown[])[existingIdx] = entry;
         else (rt.quorums.quorums as unknown[]).push(entry);
         return ok({ ok: true, persisted: true, count: rt.quorums.quorums.length, quorum: entry });

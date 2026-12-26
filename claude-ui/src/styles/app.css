@@ -3547,6 +3547,22 @@ button.unstyled {
 .statusbar .spacer {
   flex: 1;
 }
+/* The loaded-models text is a button (opens Models > Loaded) that looks like the text around it. */
+.statusbar-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.statusbar-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 
 /* NTI-31/32/33: Discover page layout (results list beside the detail pane). */
 .discover-grid {

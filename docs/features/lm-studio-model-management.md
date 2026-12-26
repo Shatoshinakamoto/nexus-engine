@@ -14,6 +14,7 @@ documentation** only (model search and downloads, per-model defaults, idle TTL, 
 | `NTI-32` | **Download manager**: one download at a time, pause / resume / cancel / retry / remove; partial files resume with HTTP Range after a pause, a crash or an app restart; every file's SHA-256 is checked against the Hub's LFS hash before it is kept; disk space is checked first | `claude-rust/core/src/hub_downloads.rs` |
 | `NTI-33` | **Model shelf**: 15 reviewed models (Apache-2.0 / MIT, not gated) pinned to exact commits, files and SHA-256s, shipped inside the app so the shelf shows **with no network**; "recommended for this PC" and memory-sized packs (8 / 16 / 32 / 64 GiB) | `claude-rust/core/model-shelf/model-shelf.json`, `hub_shelf.rs`; builder `scripts/research/nti33_shelf_build.py` |
 | `NTI-34` | **My Models**: Load / Eject per row, chips with the saved settings, per-model defaults (context length, idle unload TTL, temperature, top-p, system prompt) kept per model, "Estimate memory" before loading, and the runtime unloads a model after its TTL of idle time | `claude-rust/core/src/model_prefs.rs`; `claude-ui/src/components/MyModels.tsx`; `crates/nexus-runtime/src/model_ttl.rs` |
+| Loaded models (2026-12-26) | **Models › Loaded**: every model in memory, from the NEXUS runtime and from Ollama, with its size, state and time to unload, an **Eject** button per row and **Eject all**, and a memory bar. The status bar opens it. A model that cannot be read from a service is shown as unknown, never as still loaded | `claude-ui/src/lib/loadedModels.ts`, `components/LoadedModels.tsx`; `claude-rust/core/src/loaded_models.rs` |
 | `NTI-35` | **Chat upgrades**: two-model **split view** (one composer, both answer), **Branch** at any message, **Edit and resend** / edit an answer in place, **per-message speed** (tok/s, tokens, time, prompt tokens), **presets** (system prompt + temperature + top-p) with import/export | `claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx`, `views/Chat.tsx` |
 | `NTI-36` | **Experience levels** Simple / Power / Developer (Settings strip in the shell) and a **status bar** with RAM, CPU and the next idle unload | `claude-ui/src/lib/layoutPrefs.ts`, `layout/StatusBar.tsx`; `claude-rust/core/src/sysstats.rs` |
 | `NTI-37` | **"Add from link"**: a `nexus://add_mcp?name=...&config=<base64 JSON>` (or LM Studio's `lmstudio://add_mcp`) link is read into the normal local-connector form; nothing is saved until the person presses Save and confirms the native dialog | `claude-rust/core/src/mcp_link.rs`; `claude-ui/src/components/AddFromLink.tsx` |
@@ -220,7 +221,8 @@ flowchart LR
 - **Experience levels.** Simple shows the six everyday views and hides load parameters; Power shows everything
   except developer-only views (API, routers, swarm, fourth mode, ARTEX, research, IDE); Developer shows all.
 - **Status bar.** `system.stats` reads memory and CPU ticks (`/proc/stat` on Linux, `GetSystemTimes` on Windows)
-  every 3 s; `models.loaded` every 10 s for the next idle unload. GPU memory is **not** probed (GPU rule: creating
+  every 3 s; `models.loaded` every 10 s for the next idle unload. `models.loaded` asks the runtime and Ollama at the same
+  time and names a service that failed; `models.eject` takes the service (`runtime` or `ollama`) of the row. GPU memory is **not** probed (GPU rule: creating
   a device is GPU work).
 
 ## 3. How it is secure

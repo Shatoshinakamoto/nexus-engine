@@ -331,14 +331,27 @@ pub fn maybe_suspend<'a>(
     reports
 }
 
-/// Axum middleware: every request counts as activity and as in-flight work until its handler returns.
+/// Whether a request with this method uses a model. Reading a list or a status does not.
+///
+/// Until 2026-12-26 every request counted. NEXUS Desktop asks for `/api/ps` and `/health` every few seconds, so the
+/// idle time never passed while its window was open and the weight pages of idle models were never given back.
+/// A WebSocket session starts with a GET; its generations hold their own [`busy`] guard.
+pub fn is_use(method: &axum::http::Method) -> bool {
+    !matches!(
+        *method,
+        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+    )
+}
+
+/// Axum middleware: a request that can use a model ([`is_use`]) counts as activity and as in-flight work until its
+/// handler returns.
 /// A streamed body keeps running after that; the generation worker holds its own `busy()` guard
 /// (through `request_cancel::CancelGuard`), so streams stay covered too.
 pub async fn activity_middleware(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
-    let _busy = busy();
+    let _busy = is_use(req.method()).then(busy);
     next.run(req).await
 }
 

@@ -41,6 +41,7 @@ fn models_dir(label: &str, names: &[&str]) -> PathBuf {
 fn budget(bytes: u64, pins: &[&str]) -> ResidencyPolicy {
     ResidencyPolicy {
         budget_bytes: Some(bytes),
+        soft: false,
         pinned: pins.iter().map(|s| s.to_string()).collect(),
     }
 }

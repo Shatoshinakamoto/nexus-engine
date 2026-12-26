@@ -53,6 +53,46 @@ export interface QuorumReport {
   member_outcomes: { member_id: string; role_name: string; support_score: number; weight: number; approved_seat: boolean; vetoed: boolean; rationale: string }[];
 }
 
+/** The ids that the runtime accepts (`valid_quorum_slug` in crates/nexus-runtime/src/fourth_mode.rs). */
+export const QUORUM_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const QUORUM_ID_HINT = "1 to 64 lower-case letters, digits, underscores or hyphens, starting with a letter or digit.";
+
+/** What a person fills in to design a quorum; numbers are still text. */
+export interface QuorumDesign {
+  id: string;
+  name: string;
+  rule: string;
+  threshold: string;
+  tags: string;
+  leadRole: string;
+  leadWeight: string;
+  leadVeto: boolean;
+}
+
+/**
+ * The body of `quorumsSave` for a design: the lead seat plus a builder and a verifier.
+ * The runtime names the seats `members` and refuses a body without them (422); numbers are kept in its ranges (CWE-20).
+ */
+export function quorumFromDesign(d: QuorumDesign): Record<string, unknown> {
+  const member = (id: string, role_name: string, weight: number, has_veto: boolean) => ({ id, role_name, archetype: "specialist", weight, has_veto, instructions: "" });
+  return {
+    id: d.id.trim(),
+    name: d.name.trim(),
+    description: "User-designed custom governance quorum.",
+    author: "Local operator",
+    version: "1.0.0",
+    voting_rule: d.rule,
+    pass_threshold: Math.min(1, Math.max(0.1, Number(d.threshold) || 0.67)),
+    min_concurrency_m: 3,
+    tags: d.tags.split(",").map((s) => s.trim()).filter(Boolean),
+    members: [
+      member("seat-lead", d.leadRole.trim() || "Auditor", Math.min(10, Math.max(0.1, Number(d.leadWeight) || 1)), d.leadVeto),
+      member("seat-builder", "Builder", 1, false),
+      member("seat-verifier", "Verifier", 1, false),
+    ],
+  };
+}
+
 export function validateNxQuorumJson(raw: string): { ok: true; draft: Partial<QuorumDef> & { id: string; name: string } } | { ok: false; error: string } {
   let parsed: unknown;
   try {
@@ -66,8 +106,12 @@ export function validateNxQuorumJson(raw: string): { ok: true; draft: Partial<Qu
   const o = parsed as Record<string, unknown>;
   const id = String(o.id ?? "").trim();
   const name = String(o.name ?? id).trim();
-  if (!/^[A-Za-z0-9._-]{1,64}$/.test(id)) return { ok: false, error: "Quorum `id` must be 1–64 letters, digits, dots, underscores or hyphens." };
+  if (!QUORUM_ID.test(id)) return { ok: false, error: `Quorum \`id\`: ${QUORUM_ID_HINT}` };
   if (!name) return { ok: false, error: "Quorum `name` is required." };
+  const members = Array.isArray(o.members) ? (o.members as QuorumMember[]) : [];
+  if (members.length < 1 || members.length > 16 || !members.every((m) => m && typeof m === "object" && m.id && m.role_name)) {
+    return { ok: false, error: "A quorum needs 1 to 16 `members`, each with an `id` and a `role_name`." };
+  }
   return {
     ok: true,
     draft: {
@@ -80,7 +124,7 @@ export function validateNxQuorumJson(raw: string): { ok: true; draft: Partial<Qu
       pass_threshold: Math.min(1, Math.max(0.1, Number(o.pass_threshold) || 0.67)),
       min_concurrency_m: Math.max(1, Math.round(Number(o.min_concurrency_m) || 3)),
       tags: Array.isArray(o.tags) ? o.tags.map(String) : ["custom"],
-      members: Array.isArray(o.members) ? (o.members as QuorumMember[]) : [],
+      members,
     },
   };
 }
@@ -171,22 +215,9 @@ export function QuorumStudio({
   };
 
   const saveCustom = async (payload?: Record<string, unknown>) => {
-    const def = payload ?? {
-      id: customId.trim(),
-      name: customName.trim(),
-      description: "User-designed custom governance quorum.",
-      author: "Local operator",
-      version: "1.0.0",
-      voting_rule: customRule,
-      pass_threshold: Math.min(1, Math.max(0.1, Number(customThresh) || 0.67)),
-      min_concurrency_m: 3,
-      tags: customTags.split(",").map((s) => s.trim()).filter(Boolean),
-      seats: [
-        { seat_id: "seat-lead", role: seatRole.trim() || "Auditor", weight: Number(seatWeight) || 1, veto_power: seatVeto, min_confidence: 0.6 },
-        { seat_id: "seat-builder", role: "Builder", weight: 1, veto_power: false, min_confidence: 0.5 },
-        { seat_id: "seat-verifier", role: "Verifier", weight: 1, veto_power: false, min_confidence: 0.6 },
-      ],
-    };
+    const def =
+      payload ??
+      quorumFromDesign({ id: customId, name: customName, rule: customRule, threshold: customThresh, tags: customTags, leadRole: seatRole, leadWeight: seatWeight, leadVeto: seatVeto });
     setBusy(true);
     const r = await act(bridge.runtime.call("quorumsSave", def), `Saved quorum ${String(def.id ?? "")}`);
     setBusy(false);
@@ -228,7 +259,7 @@ export function QuorumStudio({
           <Card title="Custom Quorum Seat Designer" subtitle="Creates a reusable seat topology saved in nexus-runtime">
             <div className="stack">
               <div className="grid cols-2">
-                <Field label="Quorum id" htmlFor="qd-id">
+                <Field label="Quorum id" htmlFor="qd-id" hint={QUORUM_ID.test(customId.trim()) ? undefined : QUORUM_ID_HINT}>
                   <Input id="qd-id" value={customId} maxLength={64} onChange={(e) => setCustomId(e.target.value)} />
                 </Field>
                 <Field label="Display name" htmlFor="qd-name">
@@ -264,7 +295,7 @@ export function QuorumStudio({
                   <Switch label="Lead seat has veto" checked={seatVeto} onChange={setSeatVeto} />
                 </Field>
               </div>
-              <Button variant="primary" icon="check" busy={busy} disabled={!/^[A-Za-z0-9._-]{1,64}$/.test(customId.trim())} onClick={() => void saveCustom()}>
+              <Button variant="primary" icon="check" busy={busy} disabled={!QUORUM_ID.test(customId.trim()) || !customName.trim()} onClick={() => void saveCustom()}>
                 Save quorum
               </Button>
             </div>
@@ -273,7 +304,7 @@ export function QuorumStudio({
           <Card title="Import / Publish .nxquorum.json" subtitle="Validate a .nxquorum.json manifest before saving">
             <div className="stack">
               <Field label=".nxquorum.json" htmlFor="qd-import">
-                <TextArea id="qd-import" rows={5} spellCheck={false} value={importJson} onChange={(e) => setImportJson(e.target.value)} placeholder='{"id":"audit-pair","name":"Audit Pair","pass_threshold":0.7,"members":[]}' />
+                <TextArea id="qd-import" rows={5} spellCheck={false} value={importJson} onChange={(e) => setImportJson(e.target.value)} placeholder='{"id":"audit-pair","name":"Audit Pair","pass_threshold":0.7,"members":[{"id":"auditor","role_name":"Auditor"}]}' />
               </Field>
               {imported ? (
                 imported.ok ? (

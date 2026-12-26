@@ -139,6 +139,10 @@ impl DirectLoadSettings {
             verify_digest: self.verify_ollama_digest,
             // Every load through these settings runs the model, so the measured choice per file applies (BML-1).
             measured_defaults: true,
+            // One model's copy may not be larger than what all loaded models share; a larger model runs from its file.
+            // The figure depends on the computer and the setting only, so a model gets the same rounding at every
+            // start (BML-12).
+            copy_limit: crate::residency::ResidencyPolicy::from_env().budget_bytes,
         }
     }
 
@@ -579,6 +583,18 @@ pub fn extra_roots() -> Vec<PathBuf> {
         }
     }
     out
+}
+
+/// About how many bytes of weights the model will hold in memory: the file, or the wider copy a quantised GGUF is
+/// converted into when that is larger. Used to make room before the load; the header only is read.
+pub fn memory_estimate(m: &DirectModel) -> u64 {
+    let copy = match nexus_ollama::sniff_direct_source(&m.path) {
+        Some(nexus_ollama::DirectSourceKind::Gguf) => {
+            nexus_ollama::planned_copy_bytes(&m.path, &settings().options()).unwrap_or(0)
+        }
+        _ => 0,
+    };
+    m.size_bytes.max(copy)
 }
 
 /// Resolves an incoming HTTP model identifier (which may be a safe server name, an Ollama/HF label like
