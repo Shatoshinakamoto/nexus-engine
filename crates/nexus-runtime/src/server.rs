@@ -1008,6 +1008,79 @@ impl RuntimeAppState {
         }
     }
 
+    /// LTX-E6: unloads chat models that no request holds, least recently used first, until `fits` says that the free
+    /// memory is enough. Pinned models (`NEXUS_RESIDENCY_PIN`) stay. Returns how many were unloaded.
+    ///
+    /// Call it on a blocking thread: it waits for the lock around the loaded models.
+    ///
+    /// # Security
+    /// CWE-362: decided and done under the write lock, so no request can take an engine that is being dropped.
+    /// CWE-400: nothing is unloaded when even all idle models together would not be enough.
+    pub(crate) fn unload_idle_models(&self, fits: &dyn Fn(u64) -> bool) -> usize {
+        let free = crate::media_plan_route::available_now;
+        let mut guard = self.engines.blocking_write();
+        let mut idle = self.idle_models(&guard);
+        let all = idle.iter().map(|r| r.bytes).fold(0, u64::saturating_add);
+        if idle.is_empty() || !fits(free().saturating_add(all)) {
+            return 0;
+        }
+        idle.sort_by_key(|r| (r.last_used, r.name.clone()));
+        let mut dropped = 0;
+        for r in idle {
+            if dropped > 0 && fits(free()) {
+                break;
+            }
+            guard.remove(&r.name);
+            self.residency.evicted(&r.name);
+            crate::model_ttl::forget(&r.name);
+            let _ = self
+                .memory_arbiter
+                .blocking_write()
+                .release(&engine_arbiter_owner(&r.name));
+            crate::ogec_lazy::trim_heap();
+            dropped += 1;
+            // Names are validated model names (no paths, CWE-532).
+            eprintln!(
+                "[nexus-runtime] unloaded idle model {} to make room for a picture",
+                r.name
+            );
+        }
+        dropped
+    }
+
+    /// Whether a chat model is loaded that [`Self::unload_idle_models`] may drop. Same thread rule.
+    pub(crate) fn has_idle_models(&self) -> bool {
+        !self.idle_models(&self.engines.blocking_read()).is_empty()
+    }
+
+    /// The loaded chat models that no request holds and nobody pinned.
+    fn idle_models(
+        &self,
+        engines: &HashMap<String, Arc<NexusEngine>>,
+    ) -> Vec<crate::residency::Resident> {
+        let pinned = self.residency.policy().pinned;
+        let mut idle = self.residents(engines);
+        idle.retain(|r| !r.in_use && !pinned.contains(&r.name));
+        idle
+    }
+
+    /// The loaded chat models as the residency rules see them.
+    fn residents(
+        &self,
+        engines: &HashMap<String, Arc<NexusEngine>>,
+    ) -> Vec<crate::residency::Resident> {
+        engines
+            .iter()
+            .map(|(n, e)| crate::residency::Resident {
+                name: n.clone(),
+                bytes: e.tier_plan().estimated_ram_footprint_bytes,
+                last_used: self.residency.last_used(n),
+                // The cache holds one handle; any other handle is a request in flight.
+                in_use: Arc::strong_count(e) > 1,
+            })
+            .collect()
+    }
+
     /// Takes one engine out of the cache with its bookkeeping. The caller holds the engines write lock and drops the
     /// engine after releasing it, because freeing gigabytes takes time.
     async fn take_engine(
@@ -1076,16 +1149,7 @@ impl RuntimeAppState {
         if policy.budget_bytes.is_none() {
             return Ok(Vec::new());
         }
-        let residents: Vec<crate::residency::Resident> = guard
-            .iter()
-            .map(|(n, e)| crate::residency::Resident {
-                name: n.clone(),
-                bytes: e.tier_plan().estimated_ram_footprint_bytes,
-                last_used: self.residency.last_used(n),
-                // The cache holds one handle; any other handle is a request in flight.
-                in_use: Arc::strong_count(e) > 1,
-            })
-            .collect();
+        let residents = self.residents(guard);
         let evict = policy
             .plan_evictions(&residents, clean, need)
             .map_err(|no_room| RuntimeError::Security(no_room.to_string()))?;
@@ -1794,6 +1858,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     // SECURITY: the consent records name real people and the purpose they agreed to (UNX-SR-22, CWE-200, CWE-359);
     // found unguarded while adding the child-safety broad-screen switch (2026-12-13).
     "/v1/nexus/media/consent",
+    // SECURITY: the recipe list says which media models and adapters are installed here (LTX-E12, CWE-200).
+    "/v1/nexus/media/recipes",
     // SECURITY: the local diagnostics log describes this computer's runs (DIAG-4, CWE-200).
     "/v1/nexus/diagnostics",
     // SECURITY: the last drive reports and the models drive's temperature describe this computer (DRV-11, CWE-200).
@@ -1849,6 +1915,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
 /// route needs no entry here; the list says why these are, and keeps them out of reach of a mistake in `OPEN_WRITES`.
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: resolving a recipe reads and hashes adapter files (LTX-E12, CWE-306, CWE-400).
+    "/v1/nexus/media/recipes/",
     // SECURITY: LM Studio-compatible load, unload and download (NTI-14) change which models sit in memory or
     // on disk (CWE-306, CWE-400). `/api/v1/chat` is inference and stays outside this list, like /v1/chat/completions.
     "/api/v1/models/",
@@ -2953,6 +3021,20 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         // Read-only fit prediction for one listed model; 404 unless NEXUS_FIT_ROUTE=1 (fit_route_http.rs).
         .route("/v1/nexus/fit", get(crate::fit_route_http::handle_fit_get))
+        // LTX-E12, LTX-E14: recipes and an assistant's numbered jobs; 404 unless NEXUS_MEDIA_STUDIO=1
+        // (media_recipes.rs, media_turn.rs).
+        .route(
+            "/v1/nexus/media/recipes",
+            get(crate::media_recipes::handle_recipes_get),
+        )
+        .route(
+            "/v1/nexus/media/recipes/resolve",
+            post(crate::media_recipes::handle_recipe_resolve_post),
+        )
+        .route(
+            "/v1/nexus/jobs/media-turn",
+            get(crate::media_turn::handle_turn_get).post(crate::media_turn::handle_turn_post),
+        )
         // Read-only media job plan (will it run, how long); 404 unless NEXUS_MEDIA_PLAN_ROUTE=1 (media_plan_route.rs).
         .route(
             "/v1/nexus/media/plan",
@@ -8700,7 +8782,7 @@ async fn handle_nexus_models_convert(
 
 /// Spawns the right runner for a queued/resumed job. The registry owns the
 /// record; the runner only ever moves it forward to a terminal state.
-fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
+pub(crate) fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
     let Some((spec, _cancel)) = state.jobs.runner_handle(id) else {
         return;
     };
@@ -10976,6 +11058,10 @@ struct ImageGenerateRequest {
     /// decoder. Any other value is refused (`decode-invalid`).
     #[serde(default)]
     decode: Option<String>,
+    /// LTX-E12: `sd-turbo`, `sd2`, `sdxl`, `sana` or `instruct-pix2pix`: this engine and no other. Absent, the
+    /// request decides. An engine that is missing, off or unable refuses (`engine-cannot-serve-this-request`).
+    #[serde(default)]
+    engine: Option<String>,
     /// UNX-RUN-09 G3: picture guidance of an instruction edit (1.0..=5.0, default 1.5; higher keeps more of the
     /// original picture). Only read for `instruction-editing`.
     #[serde(default)]
@@ -11122,6 +11208,7 @@ async fn handle_image_generate_post(
             negative: req.negative_prompt.clone(),
             guidance: req.cfg_scale,
             sampler: req.sampler_name.clone(),
+            engine: req.engine.clone(),
         };
         if let Some(done) = crate::image_produce::produce_image(&state, ireq).await {
             return match done {
@@ -11233,6 +11320,7 @@ async fn handle_openai_image_generations(
         preview: false,
         instruct: None,
         adapters: Vec::new(),
+        engine: None,
     };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {
@@ -11640,6 +11728,9 @@ struct ImageJobStartRequest {
     /// The device lease (`cpu` or `gpu:<n>`); default `cpu`.
     #[serde(default)]
     device: Option<String>,
+    /// LTX-E14: the stored picture (`out_...`) an edit starts from.
+    #[serde(default)]
+    init_output_id: Option<String>,
 }
 
 /// `POST /v1/nexus/jobs/image` (`UNX-API-08`): start an image
@@ -11697,6 +11788,13 @@ async fn handle_jobs_image_post(
                 denoising_strength: req.denoising_strength,
                 model: req.model.clone(),
                 device: device.clone(),
+                adapters: Vec::new(),
+                source: req
+                    .init_output_id
+                    .clone()
+                    .map(crate::jobs::PictureSource::Output),
+                image_cfg_scale: None,
+                engine: None,
             }),
         )
         .map_err(job_registry_error)?;

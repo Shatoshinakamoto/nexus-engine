@@ -214,6 +214,48 @@ fn nxdb_config_body(o: &Map<String, Value>) -> Result<Map<String, Value>, String
     Ok(body)
 }
 
+/// The path that reads a media turn, or one of its jobs (the same rule as mediaTurnPath in claude-ui endpoints.ts).
+///
+/// # Errors
+/// `"Invalid turn"` or `"Invalid number"`.
+///
+/// # Security
+/// The turn has the runtime's own id shape, so nothing here can add another query field (CWE-20, CWE-74).
+fn media_turn_path(o: &Map<String, Value>) -> Result<String, String> {
+    let turn = o
+        .get("turn")
+        .and_then(Value::as_str)
+        .filter(|t| (1..=64).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+        .ok_or("Invalid turn")?;
+    let path = format!("/v1/nexus/jobs/media-turn?turn={turn}");
+    let Some(n) = o.get("number") else {
+        return Ok(path);
+    };
+    // JSON 3.0 is the whole number 3 in JavaScript, so it is here too.
+    match n.as_f64() {
+        Some(n) if n.fract() == 0.0 && (1.0..=64.0).contains(&n) => Ok(format!("{path}&number={n}")),
+        _ => Err("Invalid number".to_string()),
+    }
+}
+
+/// The path of one stored output (LTX-D2; the same rule as outputPath in claude-ui endpoints.ts).
+///
+/// # Errors
+/// `"Invalid output"`.
+///
+/// # Security
+/// Exactly the runtime's id shape, `out_` and 16 lower-case hex digits, so the path cannot leave the route (CWE-22).
+fn output_path(o: &Map<String, Value>) -> Result<String, String> {
+    o.get("output")
+        .and_then(Value::as_str)
+        .filter(|id| {
+            id.strip_prefix("out_")
+                .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+        })
+        .map(|id| format!("/v1/nexus/production/outputs/{id}"))
+        .ok_or_else(|| "Invalid output".to_string())
+}
+
 fn enc(units: &[u16]) -> Result<String, String> {
     encode_uri_component_units(units)
 }
@@ -951,6 +993,28 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/tasks/image",
             Value::Object(pick_keys(&o, &["prompt", "width", "height", "steps", "seed", "decode"])),
         ),
+        // Studio recipes and the memory plan (LTX-D1, LTX-E7). SECURITY: same rules as endpoints.ts: documented keys only,
+        // also inside `ask` and `job` (CWE-915); `mode` and `confirmed` of a plan are never passed on.
+        "mediaRecipes" => EndpointCall::get("/v1/nexus/media/recipes"),
+        "mediaTurnQueue" => {
+            let mut m = pick_keys(&o, &["turn", "key", "recipe", "ask", "from"]);
+            let ask = pick_keys(&obj(m.get("ask")), &["prompt", "avoid", "seed", "strength", "settings"]);
+            m.insert("ask".into(), Value::Object(ask));
+            EndpointCall::post("/v1/nexus/jobs/media-turn", Value::Object(m))
+        }
+        "mediaTurnGet" => EndpointCall::get(media_turn_path(&o)?),
+        "mediaPlan" => {
+            let mut m = pick_keys(&o, &["job", "resident", "allow_preview", "allow_sliced"]);
+            let job = pick_keys(
+                &obj(m.get("job")),
+                &["engine", "width", "height", "steps", "frames", "decode", "attention"],
+            );
+            m.insert("job".into(), Value::Object(job));
+            EndpointCall::post("/v1/nexus/media/plan", Value::Object(m))
+        }
+        "generatorsGet" => EndpointCall::get("/v1/nexus/generators"),
+        "outputsList" => EndpointCall::get("/v1/nexus/production/outputs"),
+        "outputGet" => EndpointCall::get(output_path(&o)?),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
         // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,

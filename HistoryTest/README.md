@@ -184,6 +184,7 @@ runs.
 | 2026-12-26 18:23:24 | desktop | `64beeaf` | pass | [NEXUS Desktop: where to train a LoRA adapter (LTS-8)](runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md) |
 | 2026-12-26 18:13:28 | lora-service | `64beeaf` | pass | [nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand](runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) |
 | 2026-12-26 18:08:08 | distil | `64beeaf` | pass | [Distillation and LoRA records with the gateway's demand](runs/2026-12-26_180808Z_distil_64beeaf/RUN.md) |
+| 2026-12-26 17:45:00 | runtime-ltx-studio | `465aee1` | pass | [LTX batch 2: media recipes, the assistant's queue, Studio's gallery and stored files, room before a refusal, licence lis](runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md) |
 | 2026-12-26 17:43:33 | lora-service | `d615c74` | invalid | [INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a](runs/2026-12-26_174333Z_lora-service_d615c74/RUN.md) |
 | 2026-12-26 17:43:18 | distil | `d615c74` | pass | [Distillation and LoRA records: one release for the command and the desktop](runs/2026-12-26_174318Z_distil_d615c74/RUN.md) |
 | 2026-12-26 17:22:44 | lora-service | `e98924c` | pass | [nexus-runtime: lessons inside the server, second provider, compared adapters](runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) |
@@ -226,10 +227,12 @@ runs.
 | 2026-12-26 13:59:03 | distil | `b736f35` | pass | [nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider](runs/2026-12-26_135903Z_distil_b736f35/RUN.md) |
 | 2026-12-26 13:44:34 | lora-service | `b736f35` | pass | [LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model](runs/2026-12-26_134434Z_lora-service_b736f35/RUN.md) |
 | 2026-12-26 13:40:00 | distil | `fcc3447` | pass | [LTS-PC-1: nexus-distil on the owner's Windows PC](runs/2026-12-26_134000Z_distil_fcc3447/RUN.md) |
+| 2026-12-26 13:32:00 | runtime-media-plan | `fcc3447` | pass | [LTX-PC-4: fast SD-Turbo kernels on a Windows PC without AVX-512](runs/2026-12-26_133200Z_runtime-media-plan_fcc3447/RUN.md) |
 | 2026-12-26 13:11:03 | site | `e4d55fb` | pass | [Documentation site: the guides, the home page and the lists in a real browser](runs/2026-12-26_131103Z_site_e4d55fb/RUN.md) |
 | 2026-12-26 13:06:32 | site | `e4d55fb` | fail | [Documentation site: every page opened in a real browser, page checks, site tools](runs/2026-12-26_130632Z_site_e4d55fb/RUN.md) |
 | 2026-12-26 13:05:16 | ci-replay | `e4d55fb` | pass | [GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers](runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md) |
 | 2026-12-26 12:57:13 | lora-dp | `d22ddcc` | pass | [Spread of the private-training test: 300 learning runs and 300 noise-only runs](runs/2026-12-26_125713Z_lora-dp_d22ddcc/RUN.md) |
+| 2026-12-26 12:57:00 | runtime-ltx-sana | `1c78f1d` | pass | [LTX-E31 step 1 and LTX-E33: native Sana-Sprint engine against the authors' code, the job planner, and the whole workflow](runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md) |
 | 2026-12-26 12:56:33 | site-workflows | `e050d6d` | pass | [The commands of the site guide 'Workflows and missions' against a real nexus-proxy](runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md) |
 | 2026-12-22 19:04:06 | runtime-nxdb49-heal-real-pc | `0bc2a85` | pass | [PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on](runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) |
 | 2026-12-22 19:01:01 | approval-desktop | `1f3e627` | pass | [Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels](runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) |

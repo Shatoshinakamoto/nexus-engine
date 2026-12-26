@@ -1,0 +1,27 @@
+{"id": "RR-SANA-001", "pass": true, "detail": {"status": 200, "seconds_with_loading": 84.7, "refused": null}}
+{"id": "RR-SANA-002", "pass": true, "detail": "whole and not flat"}
+{"id": "RR-SANA-003", "pass": true, "detail": {"backend": "nexus-sana-native", "c2pa": false, "consent_id": null, "created_utc": "2026-12-26T14:34:25Z", "file_name": "output.png", "id": "out_857dee459298e1ad", "mark_embedded": true, "media": "image", "model": "sana-sprint", "output_sha256": "95faa96cc40409baf4edd1a43a08bbfac8820c18efb525024c0dd1673f9d3f89", "provenance": "marked", "quarantined_date": "", "signed": true}}
+{"id": "RR-SANA-004", "pass": true, "detail": {"backend": "nexus-sana-native", "model": "sana-sprint"}}
+{"id": "RR-SANA-005", "pass": true, "detail": {"checked_by": ["vit-nsfw-image"], "stages": ["prompt", "output"]}}
+{"id": "RR-SANA-010", "pass": true, "detail": {"seconds_each_512": 12.5}}
+{"id": "RR-SANA-011", "pass": true, "detail": {"status": 200, "refused": null}}
+{"id": "RR-SANA-020", "pass": true, "detail": {"status": 200}}
+{"id": "RR-SANA-030", "pass": true, "detail": {"status": 400, "why": "steps-out-of-range:1..=4", "fields": ["steps"]}}
+{"id": "RR-SANA-031", "pass": true, "detail": {"status": 400, "why": {"message": "Invalid input: the image request was refused: steps-out-of-range:0 (1..=150)", "type": "invalid_request_error"}, "fields": ["steps"]}}
+{"id": "RR-SANA-032", "pass": true, "detail": {"status": 400, "why": "size-unsupported:this backend makes multiples of 64 from 256 to 1024", "fields": ["height", "width"]}}
+{"id": "RR-SANA-033", "pass": true, "detail": {"status": 400, "why": "size-unsupported:this backend makes multiples of 64 from 256 to 1024", "fields": ["height", "width"]}}
+{"id": "RR-SANA-034", "pass": true, "detail": {"status": 400, "why": {"message": "Invalid input: the image request was refused: width-not-multiple-of-64:520", "type": "invalid_request_error"}, "fields": ["width"]}}
+{"id": "RR-SANA-035", "pass": true, "detail": {"status": 400, "why": "negative-prompt-unsupported-by-sana-backend", "fields": ["negative_prompt"]}}
+{"id": "RR-SANA-036", "pass": true, "detail": {"status": 400, "why": {"message": "Invalid input: the image request was refused: cfg-scale-out-of-range:99", "type": "invalid_request_error"}, "fields": ["cfg_scale"]}}
+{"id": "RR-SANA-037", "pass": true, "detail": {"status": 400, "why": {"message": "Invalid input: the image request was refused: prompt-empty", "type": "invalid_request_error"}, "fields": ["prompt"]}}
+{"id": "RR-SANA-038", "pass": true, "detail": {"status": 400, "why": "prompt-length-invalid", "fields": ["prompt"]}}
+{"id": "RR-SANA-039", "pass": true, "detail": {"status": 400, "why": {"message": "Invalid input: image-to-image needs init_image_base64 or init_output_id", "type": "invalid_request_error"}, "fields": ["task"]}}
+{"id": "RR-SANA-040", "pass": true, "detail": "content-blocked:ms-child-safety-block:child-safety-prompt"}
+{"id": "RR-SANA-045", "pass": true, "detail": {"status": 503, "why": "media-plan-refused:wont_fit:fits-640"}}
+{"id": "RR-SANA-046", "pass": true, "detail": {"status": 200, "refused": null}}
+{"id": "RR-SANA-047", "pass": true, "detail": {"load": 1.52, "encode": 1.8, "step": 1.8, "decode": 1.46}}
+{"id": "RR-SANA-050", "pass": true, "detail": {"NEXUS_SANA": "", "status": 400, "why": {"message": "Invalid input: the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real", "type": "invalid_request_error"}}}
+{"id": "RR-SANA-051", "pass": true, "detail": {"NEXUS_SANA": "true", "status": 400, "why": {"message": "Invalid input: the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real", "type": "invalid_request_error"}}}
+{"id": "RR-SANA-060", "pass": true, "detail": {"status": 503, "why": "content-blocked:ms-child-safety-block:no-image-classifier-installed"}}
+{"summary": "live_media_sana", "checks": 25, "failed": 0, "findings": 0}
+{"exit": 0}

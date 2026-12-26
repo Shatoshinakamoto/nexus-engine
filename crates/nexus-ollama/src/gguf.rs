@@ -21,7 +21,7 @@
 
 use crate::error::{fmt_err, Error, Result};
 use crate::nexus_format::NexusTokenizer;
-use crate::quant::{dequantize, GgmlType};
+use crate::quant::GgmlType;
 use memmap2::Mmap;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -663,7 +663,7 @@ impl GgufFile {
     pub fn read_tensor_f32_by_info(&self, info: &GgufTensorInfo) -> Result<Vec<f32>> {
         let raw = self.tensor_bytes(info)?;
         let ty = info.ggml_type()?;
-        dequantize(ty, raw, info.num_elements)
+        crate::par_encode::unpack(ty, raw, info.num_elements)
     }
 
     /// Extracts an embedded [`NexusTokenizer`] from `tokenizer.ggml.*` metadata if present.

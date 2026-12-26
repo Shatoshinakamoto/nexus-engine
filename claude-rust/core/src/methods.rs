@@ -243,7 +243,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 203] = [
+pub const RUNTIME_ACTIONS: [&str; 210] = [
     "health",
     "models",
     "safeguardsGet",
@@ -427,6 +427,15 @@ pub const RUNTIME_ACTIONS: [&str; 203] = [
     "musicStart",
     "speechStart",
     "imageStart",
+    // Studio recipes and the memory plan (LTX-D1, LTX-E7).
+    "mediaRecipes",
+    "mediaTurnQueue",
+    "mediaTurnGet",
+    "mediaPlan",
+    "generatorsGet",
+    // Studio's stored files (LTX-D2).
+    "outputsList",
+    "outputGet",
     "tasksList",
     "taskGet",
     "taskCancel",

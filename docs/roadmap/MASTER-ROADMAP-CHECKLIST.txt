@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-788 reachable local Markdown documents traced recursively from
+795 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -380,7 +380,9 @@ docs/features/lora-training-service.md | checkbox-only | total=0 | source-claime
 docs/features/mcp-gateway.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mcp-nx.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mdns-dns-sd.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/media-assistant-queue.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/media-job-planner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/media-recipes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mesh-egress.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-extensions.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-injection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -406,6 +408,7 @@ docs/features/native-prequant-safetensors.md | checkbox-only | total=0 | source-
 docs/features/native-production-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-qwen35.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-rerank.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-sana.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-sdxl.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-tool-calls.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -488,6 +491,8 @@ docs/features/sqlite-nx.md | checkbox-only | total=0 | source-claimed complete=0
 docs/features/stagnation-escape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/step-clock.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/structured-output.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/studio-assets.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/studio-recipes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/suffix-drafter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/swarm-grants.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sweep-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -526,6 +531,7 @@ docs/files/gitleaks-ignore.md | checkbox-only | total=0 | source-claimed complet
 docs/files/helper-sandbox-calls.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/local-http-reviewed.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/localai-collection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/media-recipes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/model-shelf.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nexus-handoff-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nexus-ir-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -555,6 +561,7 @@ docs/files/unx-license-flag-table.md | checkbox-only | total=0 | source-claimed 
 docs/files/unx-registries-and-corpora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-taxonomy-and-format-registries.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/guides/alternative-engines-guide.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/guides/measuring-on-a-pc.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/PROJECT-INSTRUCTIONS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/STANDING-RULES.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -4328,20 +4335,20 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=.github/PULL_REQUEST_TEMPLATE.md:15 | source-unchecked | independently-verified=no | section=Checks
 [ ] .github/PULL_REQUEST_TEMPLATE.md:16 | No secrets, DBs, build output, or absolute environment paths added
     source=.github/PULL_REQUEST_TEMPLATE.md:16 | source-unchecked | independently-verified=no | section=Checks
-[ ] CONTRIBUTING.md:101 | `cargo test --workspace` passes
-    source=CONTRIBUTING.md:101 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:102 | `npm test` passes
-    source=CONTRIBUTING.md:102 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:103 | `python3 tests/e2e/run_e2e.py --validate-suite` passes
-    source=CONTRIBUTING.md:103 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:104 | affected E2E tiers pass
-    source=CONTRIBUTING.md:104 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:105 | docs updated (feature + command + changelog when behaviour changes)
-    source=CONTRIBUTING.md:105 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:106 | no secrets, no generated artifacts, no `antigravity` paths
-    source=CONTRIBUTING.md:106 | source-unchecked | independently-verified=no | section=7. Pull requests
-[ ] CONTRIBUTING.md:107 | CI is green
-    source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:121 | `cargo test --workspace` passes
+    source=CONTRIBUTING.md:121 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:122 | `npm test` passes
+    source=CONTRIBUTING.md:122 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:123 | `python3 tests/e2e/run_e2e.py --validate-suite` passes
+    source=CONTRIBUTING.md:123 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:124 | affected E2E tiers pass
+    source=CONTRIBUTING.md:124 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:125 | docs updated (feature + command + changelog when behaviour changes)
+    source=CONTRIBUTING.md:125 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:126 | no secrets, no generated artifacts, no `antigravity` paths
+    source=CONTRIBUTING.md:126 | source-unchecked | independently-verified=no | section=7. Pull requests
+[ ] CONTRIBUTING.md:127 | CI is green
+    source=CONTRIBUTING.md:127 | source-unchecked | independently-verified=no | section=7. Pull requests
 
 ===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=16577 | needs review=283 | independently verified=0 | not independently verified=16860 =====
 [folded] docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | 16577 source-checked rows not listed here | sha256=0d8d6cf7d4f99a1cced55a71f76ddc8577b8ef95681567e0d4e98730c39e8c69

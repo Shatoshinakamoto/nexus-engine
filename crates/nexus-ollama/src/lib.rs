@@ -48,6 +48,7 @@ pub mod integrity_watch;
 pub mod iq_dequant;
 pub mod moe_engram_converter;
 pub mod paging_guard;
+pub(crate) mod par_encode;
 pub mod resource_monitor;
 pub mod stall_probe;
 pub mod storage_guard;

@@ -319,6 +319,8 @@ fn run_engine(
         .lock()
         .map_err(|_| "engine-lock-poisoned".to_string())?;
     if slot.is_none() {
+        // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+        crate::licence_gate::enforce_media("speech-model", dir, &[])?;
         *slot = Some(ParlerTts::load_with(dir, PRECISION)?);
     }
     let engine = slot.as_mut().ok_or("engine-missing")?;
@@ -443,6 +445,8 @@ fn run_vits(
         .lock()
         .map_err(|_| "engine-lock-poisoned".to_string())?;
     if slot.is_none() {
+        // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+        crate::licence_gate::enforce_media("speech-model", dir, &[])?;
         *slot = Some(v::VitsTts::load(dir)?);
     }
     let engine = slot.as_mut().ok_or("engine-missing")?;
@@ -653,11 +657,14 @@ pub async fn synthesize_native(
     let (samples, sha) = match res {
         Ok(Ok((s, sha, _))) => (s, sha),
         Ok(Err(e)) => {
+            if let Some((status, refusal)) = crate::licence_gate::media_answer(&e) {
+                return Some(openai_err(status, &refusal, "licence-gate-refused"));
+            }
             return Some(openai_err(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 &format!("speech synthesis failed:{e}"),
                 "backend-error",
-            ))
+            ));
         }
         Err(_) => {
             return Some(openai_err(
@@ -770,10 +777,10 @@ pub(crate) async fn realtime_speak(
     .await;
     match res {
         Ok(Ok((samples, sha, _))) => Ok((samples, sha, rate, model_name, backend)),
-        Ok(Err(_)) => Err((
+        Ok(Err(e)) => Err(crate::licence_gate::media_answer(&e).unwrap_or((
             StatusCode::INTERNAL_SERVER_ERROR,
             "speech synthesis failed".into(),
-        )),
+        ))),
         Err(_) => Err((
             StatusCode::INTERNAL_SERVER_ERROR,
             "speech synthesis task failed".into(),

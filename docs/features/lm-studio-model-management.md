@@ -191,7 +191,8 @@ flowchart LR
   `nexus://add_mcp?...`, 16 KiB cap, no user, password, port or fragment), reveals the window and sends a `link`
   event; the window checks the shape again (`lib/deepLink.ts`), opens the Connections page (Local connectors card) and puts the link
   into "Add from link", which reads it. Saving still needs Save plus the native dialog. A link that started the app
-  is sent after 2.5 s, once the window listens. `lmstudio://` is not registered, so LM Studio's own links keep
+  is sent after 2.5 s, once the window listens. Since 2026-12-26 one more link passes: `nexus://studio/<recipe>`, which
+  only picks a [Studio recipe](studio-recipes.md). `lmstudio://` is not registered, so LM Studio's own links keep
   opening LM Studio.
 - **Downloads.** `hub.download {repo, revision, variant}` (or `{shelf: id}`) re-reads the tree itself (the page's
   copy is never trusted), asks the person in a native dialog (repository, variant, size, folder, Offline Mode
