@@ -92,6 +92,21 @@ pub trait DialogPort: Send + Sync {
         Box::pin(async { None })
     }
 
+    /// Shows the native file dialog for one program file ("Choose your IDE", plan FQK-3) and resolves with its
+    /// absolute path, or None when the person cancelled or the platform has no dialog. crate::ide_program checks the
+    /// file before anything uses it. The default has no dialog (headless).
+    fn pick_program(&self) -> BoxFuture<Option<std::path::PathBuf>> {
+        Box::pin(async { None })
+    }
+
+    /// Shows the native dialog for one folder with `title` as its caption, and resolves with the absolute path, or
+    /// None when the person cancelled or the platform has no dialog. The caller checks the folder before it is used
+    /// (crate::handoff). The default has no dialog (headless).
+    fn pick_folder(&self, title: &str) -> BoxFuture<Option<std::path::PathBuf>> {
+        let _ = title;
+        Box::pin(async { None })
+    }
+
     /// Shows the native "Save as" dialog with `suggested` as the file name (PC check NTI-PC-7, 2026-12-13: a pack
     /// was saved straight into Downloads with no choice) and resolves with the chosen absolute path, or None when
     /// the person cancelled or the platform has no dialog. The person chooses the place; the page never names a
@@ -602,6 +617,15 @@ pub(crate) mod testdialog {
                     None => std::future::pending().await,
                 }
             })
+        }
+
+        fn pick_program(&self) -> BoxFuture<Option<std::path::PathBuf>> {
+            let first = self.picks.lock().unwrap().as_ref().and_then(|p| p.first().cloned());
+            Box::pin(async move { first })
+        }
+
+        fn pick_folder(&self, _title: &str) -> BoxFuture<Option<std::path::PathBuf>> {
+            self.pick_program()
         }
 
         fn pick_paths(&self, _folder: bool) -> BoxFuture<Option<Vec<std::path::PathBuf>>> {

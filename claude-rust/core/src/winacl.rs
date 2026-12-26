@@ -30,9 +30,9 @@ use windows_sys::Win32::Security::Authorization::{
     SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_USER, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::{
-    EqualSid, GetTokenInformation, IsWellKnownSid, TokenUser, WinBuiltinAdministratorsSid, WinLocalSystemSid, ACL,
-    DACL_SECURITY_INFORMATION, NO_INHERITANCE, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION,
-    PSECURITY_DESCRIPTOR, PSID, TOKEN_QUERY, TOKEN_USER,
+    EqualSid, GetAce, GetTokenInformation, IsWellKnownSid, TokenUser, WinBuiltinAdministratorsSid, WinLocalSystemSid,
+    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, OWNER_SECURITY_INFORMATION,
+    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, TOKEN_QUERY, TOKEN_USER,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -165,4 +165,98 @@ fn restrict(path: &Path, inheritance: u32) -> io::Result<()> {
         return Err(io::Error::from_raw_os_error(rc as i32));
     }
     Ok(())
+}
+
+/// Checks a program file and every folder above it, up to and including the person's profile folder: each belongs to
+/// the person, Administrators or SYSTEM, and no other account may write, add files, delete, change the permissions or
+/// take ownership there. Used by crate::ide_program before NEXUS starts an IDE (plan FQK-3, launch rule 3).
+///
+/// `file` and `profile` are true paths (from `fs::canonicalize`), and `file` lies inside `profile`.
+///
+/// Security: CWE-732. It fails closed: a missing access list (everyone may do everything), an entry that cannot be
+/// read, and an entry of a kind that is not known all count as "others can change it" (CWE-636).
+pub fn only_person_can_change(file: &Path, profile: &Path) -> Result<(), crate::ide_program::Problem> {
+    use crate::ide_program::Problem;
+    let user = token_user().map_err(|_| Problem::Unreadable)?;
+    // SAFETY: as in `restrict`: `user` is aligned, filled, and outlives every use of the SID inside it.
+    let me = unsafe { (*(user.as_ptr() as *const TOKEN_USER)).User.Sid };
+    // SAFETY (all three calls): both SIDs are valid while `user` and the security descriptor of the caller live.
+    let trusted = |sid: PSID| unsafe {
+        !sid.is_null()
+            && (EqualSid(sid, me) != 0
+                || IsWellKnownSid(sid, WinBuiltinAdministratorsSid) != 0
+                || IsWellKnownSid(sid, WinLocalSystemSid) != 0)
+    };
+    for part in file.ancestors() {
+        let wide: Vec<u16> = part.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        let (mut owner, mut dacl): (PSID, *mut ACL) = (null_mut(), null_mut());
+        let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+        // SAFETY: NUL-terminated path, valid out pointers; `owner` and `dacl` point into `sd`, freed below.
+        let rc = unsafe {
+            GetNamedSecurityInfoW(
+                wide.as_ptr(),
+                SE_FILE_OBJECT,
+                OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                &mut owner,
+                null_mut(),
+                &mut dacl,
+                null_mut(),
+                &mut sd,
+            )
+        };
+        if rc != ERROR_SUCCESS {
+            return Err(Problem::Unreadable);
+        }
+        let answer = if !trusted(owner) {
+            Err(Problem::OtherOwner)
+        } else if dacl.is_null() || others_may_change(dacl, &trusted) {
+            Err(Problem::OthersCanChange)
+        } else {
+            Ok(())
+        };
+        // SAFETY: allocated by GetNamedSecurityInfoW with LocalAlloc; freed once.
+        unsafe { LocalFree(sd) };
+        answer?;
+        if part == profile {
+            return Ok(());
+        }
+    }
+    // The profile folder was never reached, so the file is not inside it.
+    Err(Problem::OutsideProfile)
+}
+
+/// True when an entry of the access list `dacl` gives an account outside `trusted` a right that changes the object.
+fn others_may_change(dacl: *const ACL, trusted: &dyn Fn(PSID) -> bool) -> bool {
+    /// Write or add a file, append or add a folder, write extended attributes, delete a child, write attributes,
+    /// delete, change permissions, take ownership, and the two general rights that contain them.
+    const CHANGE: u32 = 0x2 | 0x4 | 0x10 | 0x40 | 0x100 | 0x1_0000 | 0x4_0000 | 0x8_0000 | 0x1000_0000 | 0x4000_0000;
+    /// The entry only applies to things that are made inside later, not to this object.
+    const INHERIT_ONLY: u8 = 0x8;
+    // Entry kinds from winnt.h: 0 allow, 1 deny, 2 audit, 3 alarm, 9 allow with a condition, 10 deny with one.
+    const ALLOW: u8 = 0;
+    const ALLOW_CALLBACK: u8 = 9;
+    // SAFETY: a non-null access list that Windows returned; it stays allocated in the caller.
+    let count = unsafe { (*dacl).AceCount };
+    for i in 0..u32::from(count) {
+        let mut ace: *mut c_void = null_mut();
+        // SAFETY: `i` is below AceCount of a valid list; the out pointer is valid.
+        if unsafe { GetAce(dacl, i, &mut ace) } == 0 || ace.is_null() {
+            return true;
+        }
+        // SAFETY: every entry starts with an ACE_HEADER.
+        let head = unsafe { *(ace as *const ACE_HEADER) };
+        if head.AceFlags & INHERIT_ONLY != 0 || matches!(head.AceType, 1..=3 | 10) {
+            continue;
+        }
+        if !matches!(head.AceType, ALLOW | ALLOW_CALLBACK) {
+            return true;
+        }
+        // SAFETY: both allow kinds have the layout header, mask, SID.
+        let allow = unsafe { &*(ace as *const ACCESS_ALLOWED_ACE) };
+        let sid = std::ptr::addr_of!(allow.SidStart) as PSID;
+        if allow.Mask & CHANGE != 0 && !trusted(sid) {
+            return true;
+        }
+    }
+    false
 }

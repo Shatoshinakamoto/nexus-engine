@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6266d78fd2fef8f27f8d8b7b0e54f9ae8f1ce9920d73e2cb8abd75438684e253",
+   "size": 1823
+  },
+  "command.txt": {
+   "sha256": "702bf6b8416113acab70dbaee04ed53298de38bdb707ea223ef4cdcec444ea7e",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "5bdb8dc18512ee40aa1c8f19aef07f7fba35393f82a1a1e5f40b448de351eedd",
+   "size": 132
+  },
+  "logs/fqk-ide-part1.txt": {
+   "sha256": "2b9e07add3d8f72242a7ae1f8335c852f30b2152d33ec00b64bc79ead2b443b8",
+   "size": 3951
+  },
+  "logs/fqk-ide-part2.txt": {
+   "sha256": "d7660ec93be3c84edd1accf23eee40d4673719188de1ddc7903a229ff6f93e38",
+   "size": 2814
+  },
+  "results/summary.txt": {
+   "sha256": "372857131c5dd17038266f409d06542c1792bc04cbe6d9301f2631ad87581a34",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d72260e7dda24878c6bcd90711cca2e6612d5596ed9c15699f9bba9372e9244",
+  "run_id": "2026-12-26_145558Z_runtime_d87a3c4"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T15:01:33Z",
+  "commit": "2ccec09fc1e183dd1a32b7787b1dc18b0815a73c",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:01:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_150133Z_claude-rust_2ccec09",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "FocusQueue and Kairos-IDE concepts plan",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Choose your IDE on Windows: 24 tests and a real start of a stand-in program",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
