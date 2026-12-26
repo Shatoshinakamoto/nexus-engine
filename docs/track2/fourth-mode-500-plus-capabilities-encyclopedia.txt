@@ -49927,7 +49927,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16359. [x] CAP-16359 — GET /v1/nexus/artifacts/{id}/slice × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
-16360. [ ] CAP-16360 — GET /v1/nexus/artifacts/{id}/slice × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
+16360. [x] CAP-16360 — GET /v1/nexus/artifacts/{id}/slice × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with instant cancellation & preemptive qos yield (<2ms interrupt).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and aborts in-flight background work immediately when an interactive request arrives.
 16361. [x] CAP-16361 — GET /v1/nexus/artifacts/{id}/exists × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
@@ -50002,7 +50002,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16384. [x] CAP-16384 — GET /v1/nexus/artifacts/{id}/exists × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
-16385. [ ] CAP-16385 — GET /v1/nexus/artifacts/{id}/exists × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
+16385. [x] CAP-16385 — GET /v1/nexus/artifacts/{id}/exists × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with instant cancellation & preemptive qos yield (<2ms interrupt).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and aborts in-flight background work immediately when an interactive request arrives.
 16386. [x] CAP-16386 — POST /v1/nexus/mcp/tools/route × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
