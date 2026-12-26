@@ -1,0 +1,11 @@
+id: 2026-12-26_135908Z_runtime_b736f35
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 101
+duration_s: 382.8
+commit: b736f35a44df5ff0ea80fd525128732be0705891
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-12-26_134434Z_lora-service_b736f35
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 868.2
+commit: b736f35a44df5ff0ea80fd525128732be0705891
+machine: cloud
