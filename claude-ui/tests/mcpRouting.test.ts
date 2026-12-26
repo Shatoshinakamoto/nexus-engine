@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/tests/mcpRouting.test.ts
- * Purpose: Unit tests for MCP-ROUTE-01..04 and SBX-CLOUD-01 (default-safe peer sandbox,
+ * Purpose: Unit tests for MCP-ROUTE-01..05 and SBX-CLOUD-01 (default-safe peer sandbox,
  *          containment guard, per-tool allowlist, and live route badge).
  */
 import assert from "node:assert/strict";
@@ -10,6 +10,8 @@ import {
   authorizePeerLocalMcpCall,
   defaultMcpRoutingPolicy,
   formatMcpRouteBadge,
+  formatMcpSessionPolicySummary,
+  validateMcpSessionPolicy,
 } from "../src/lib/mcpRouting";
 
 describe("MCP routing & containment policy (MCP-ROUTE-01..04)", () => {
@@ -67,5 +69,45 @@ describe("MCP routing & containment policy (MCP-ROUTE-01..04)", () => {
       sandboxTemplate: "kernel-microvm",
     });
     assert.equal(badge, "Hybrid MCP · vm · kernel-microvm");
+  });
+
+  it("validates one complete session envelope and emits a safe summary", () => {
+    const result = validateMcpSessionPolicy({
+      sessionId: "session-1",
+      modelId: "nexus/qwen",
+      routing: {
+        routeMode: "hybrid",
+        containment: "podman",
+        sandboxTemplate: "language-runtime",
+        allowUncontainedDirect: false,
+        approvedLocalTools: ["filesystem.read"],
+      },
+      peerId: "peer-1",
+      sandboxSessionId: "sandbox-1",
+      filesystemScope: "workspace-read",
+      filesystemPaths: ["src", "README.md"],
+      networkScope: "none",
+      approvalState: "required",
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.match(formatMcpSessionPolicySummary(result.policy), /Hybrid MCP/);
+      assert.match(formatMcpSessionPolicySummary(result.policy), /peer=peer-1/);
+      assert.match(formatMcpSessionPolicySummary(result.policy), /approval=required/);
+    }
+  });
+
+  it("fails closed for missing peer binding, traversal and local egress hosts", () => {
+    const base = {
+      sessionId: "session-1",
+      modelId: "nexus/qwen",
+      routing: { ...defaultMcpRoutingPolicy() },
+      filesystemScope: "none" as const,
+      networkScope: "none" as const,
+      approvalState: "required" as const,
+    };
+    assert.equal(validateMcpSessionPolicy({ ...base, routing: { ...base.routing, routeMode: "peer-sandbox" } }).ok, false);
+    assert.equal(validateMcpSessionPolicy({ ...base, filesystemScope: "explicit-paths", filesystemPaths: ["../secret"] }).ok, false);
+    assert.equal(validateMcpSessionPolicy({ ...base, networkScope: "allow-listed", networkHosts: ["localhost"] }).ok, false);
   });
 });
