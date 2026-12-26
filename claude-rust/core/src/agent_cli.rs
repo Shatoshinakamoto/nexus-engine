@@ -1293,6 +1293,8 @@ pub struct RecoveryPacket {
     pub goal: String,
     pub settled_decisions: Vec<String>,
     pub touched_files: Vec<String>,
+    /// Files whose change was really applied (from the step's result, not from what the model says it did).
+    pub changed_files: Vec<String>,
     pub last_checks: Vec<String>,
     pub open_work: Vec<String>,
 }
@@ -1306,6 +1308,20 @@ fn push_unique_bounded(out: &mut Vec<String>, item: String, max_items: usize, ma
         out.remove(0);
     }
     out.push(clean);
+}
+
+/// True when the answer holds a `FILE:` or `EDIT:` line.
+fn answer_changes_files(answer: &str) -> bool {
+    normalize_blocks(answer).lines().any(|l| l.starts_with("FILE: ") || l.starts_with("EDIT: "))
+}
+
+/// True when one of the answer's `FILE:`/`EDIT:` lines names `path` (a leading `./` does not matter).
+fn names_block(answer: &str, path: &str) -> bool {
+    normalize_blocks(answer).lines().any(|l| {
+        l.strip_prefix("FILE: ")
+            .or_else(|| l.strip_prefix("EDIT: "))
+            .is_some_and(|p| p.trim_start_matches("./") == path.trim_start_matches("./"))
+    })
 }
 
 /// Extracts a bounded structured `RecoveryPacket` from compacted steps (and any prior packet).
@@ -1323,7 +1339,36 @@ pub fn build_recovery_packet(
         let res_ok = !first_res.to_ascii_lowercase().contains("error")
             && !first_res.to_ascii_lowercase().contains("exit 1")
             && !first_res.to_ascii_lowercase().contains("failed");
-        match parse_action(answer) {
+        let action = parse_action(answer);
+        for line in result.lines().take(64) {
+            let line = line.trim();
+            // apply_changes answers "wrote PATH (...)" or "edited PATH (...)" for each file it really changed.
+            // Only an answer that carries FILE or EDIT blocks can have changed a file, so a command's output or a
+            // file's text that looks the same is not counted (CWE-345).
+            let mut words = line.split_whitespace();
+            let verb = words.next().unwrap_or("");
+            if (verb.eq_ignore_ascii_case("wrote") || verb.eq_ignore_ascii_case("edited")) && answer_changes_files(answer) {
+                if let Some(p) = words.next().filter(|p| names_block(answer, p)) {
+                    push_unique_bounded(&mut pkt.changed_files, p.to_string(), 24, 160);
+                }
+            }
+        }
+        // A "no" from the person is final for the run, so it must outlive the compacted step.
+        let low = first_res.to_ascii_lowercase();
+        if low.contains("the person said no") || low.starts_with("the person declined") {
+            let what = match &action {
+                Some(Action::Run { argv }) => argv.join(" "),
+                other => format!("{other:?}"),
+            };
+            let note = format!(
+                "the person said no to: {} ({})",
+                what.chars().take(80).collect::<String>(),
+                first_res.chars().take(200).collect::<String>()
+            );
+            push_unique_bounded(&mut pkt.settled_decisions, note, 8, 320);
+            continue;
+        }
+        match action {
             Some(Action::Read { path, .. }) | Some(Action::List { path }) => {
                 push_unique_bounded(&mut pkt.touched_files, path, 24, 160);
             }
@@ -1353,6 +1398,36 @@ pub fn build_recovery_packet(
     pkt
 }
 
+/// The packet as JSON for the session file, so a resumed session still knows what was changed and refused.
+fn recovery_to_json(p: &RecoveryPacket) -> Value {
+    json!({
+        "goal": p.goal, "settled_decisions": p.settled_decisions, "touched_files": p.touched_files,
+        "changed_files": p.changed_files, "last_checks": p.last_checks, "open_work": p.open_work,
+    })
+}
+
+/// Reads a packet back from a session file; `None` when there is none (sessions saved before 2026-12-26).
+/// Security: the file is data: at most 24 lines per list and 320 characters per line, control characters dropped
+/// (CWE-400, CWE-150).
+fn recovery_from_json(v: &Value) -> Option<RecoveryPacket> {
+    v.as_object()?;
+    let list = |k: &str| {
+        let mut out = Vec::new();
+        for s in v.get(k).and_then(Value::as_array).into_iter().flatten().take(24).filter_map(Value::as_str) {
+            push_unique_bounded(&mut out, s.to_string(), 24, 320);
+        }
+        out
+    };
+    Some(RecoveryPacket {
+        goal: develop::tail_text(v.get("goal").and_then(Value::as_str).unwrap_or("").as_bytes(), 300),
+        settled_decisions: list("settled_decisions"),
+        touched_files: list("touched_files"),
+        changed_files: list("changed_files"),
+        last_checks: list("last_checks"),
+        open_work: list("open_work"),
+    })
+}
+
 /// Formats a `RecoveryPacket` as a bounded structured block (at most 2000 chars).
 pub fn format_recovery_packet(p: &RecoveryPacket) -> String {
     let mut lines = vec!["RECOVERY PACKET (structured, bounded):".to_string()];
@@ -1364,6 +1439,9 @@ pub fn format_recovery_packet(p: &RecoveryPacket) -> String {
     }
     if !p.touched_files.is_empty() {
         lines.push(format!("- Touched files: {}", p.touched_files.join(", ")));
+    }
+    if !p.changed_files.is_empty() {
+        lines.push(format!("- Files already changed: {}", p.changed_files.join(", ")));
     }
     if !p.last_checks.is_empty() {
         lines.push(format!("- Last checks: {}", p.last_checks.join(" | ")));
@@ -1772,6 +1850,7 @@ impl SessionStore {
             "endpoint": meta.endpoint, "model": meta.model, "check": meta.check,
             "created": meta.created, "updated": now_secs(),
             "summary": state.summary,
+            "recovery": state.recovery.as_ref().map(recovery_to_json),
             "steps": state.steps.iter().skip(skip).map(|(a, r)| json!({"answer": a, "result": r})).collect::<Vec<_>>(),
             "report": state.report.to_json(),
         });
@@ -1822,6 +1901,7 @@ impl SessionStore {
         let state = AgentState {
             steps,
             summary: st("summary", 4000),
+            recovery: v.get("recovery").and_then(recovery_from_json),
             report: AgentReport::from_json(v.get("report").unwrap_or(&Value::Null)),
             ..Default::default()
         };
@@ -2714,6 +2794,48 @@ mod tests {
     }
 
     #[test]
+    fn nti144_the_packet_keeps_applied_changes_and_a_no_from_the_person() {
+        let edit = |p: &str| format!("EDIT: {p}\n```\n<<<<<<< SEARCH\na\n=======\nb\n>>>>>>> REPLACE\n```\nREAD: {p}");
+        let steps = vec![
+            (edit("src/a.rs"), "edited src/a.rs (1 change(s))\nsrc/a.rs (3 lines):\nb".to_string()),
+            (edit("src/b.rs"), "refused: src/b.rs: the SEARCH text is not in the file".to_string()),
+            // A command that prints the same words changed nothing.
+            (r#"RUN: ["cat", "log.txt"]"#.to_string(), "exit 0 (passed; sandbox: on)\nwrote src/c.rs (9 lines)".to_string()),
+            (r#"RUN: ["cargo", "publish"]"#.to_string(), format!("refused: {}", no_text(&Yes(0, false)))),
+        ];
+        let pkt = build_recovery_packet("Change a and b", &steps, None);
+        assert_eq!(pkt.changed_files, vec!["src/a.rs".to_string()]);
+        assert_eq!(pkt.settled_decisions.len(), 1, "{:?}", pkt.settled_decisions);
+        assert!(pkt.settled_decisions[0].starts_with("the person said no to: cargo publish"));
+        assert!(pkt.last_checks.iter().all(|c| !c.contains("publish")), "a command that never ran is no check");
+        let text = format_recovery_packet(&pkt);
+        assert!(text.contains("- Files already changed: src/a.rs"), "{text}");
+        // A session saved and resumed keeps the packet; an older session file has none.
+        assert_eq!(recovery_from_json(&recovery_to_json(&pkt)), Some(pkt));
+        assert_eq!(recovery_from_json(&Value::Null), None);
+    }
+
+    /// Writes the first turn of each scripted NTI-83 session exactly as this program builds it, for the model gate
+    /// (`scripts/research/nti83_recovery_packet.py --first-turns`). The summary, which the model writes, is left as
+    /// the mark `@@SUMMARY@@`. Input: NTI144_SESSIONS (JSON from `--dump-sessions`); output: NTI144_FIRST_TURNS.
+    #[test]
+    #[ignore = "writes a file for the model gate"]
+    fn nti144_write_the_first_turns_of_the_scripted_sessions() {
+        let read = std::fs::read(std::env::var("NTI144_SESSIONS").unwrap()).unwrap();
+        let sessions: Vec<serde_json::Value> = serde_json::from_slice(&read).unwrap();
+        let mut out = serde_json::Map::new();
+        for s in &sessions {
+            let steps: Vec<(String, String)> = serde_json::from_value(s["steps"].clone()).unwrap();
+            let cut = steps.len() - s["keep"].as_u64().unwrap() as usize;
+            let task = s["task"].as_str().unwrap();
+            let pkt = build_recovery_packet(task, &steps[..cut], None);
+            let first = turns(task, "", Mode::AutoEdit, "@@SUMMARY@@", Some(&pkt), &[]).remove(0).1;
+            out.insert(s["id"].as_str().unwrap().into(), first.into());
+        }
+        std::fs::write(std::env::var("NTI144_FIRST_TURNS").unwrap(), serde_json::to_vec_pretty(&out).unwrap()).unwrap();
+    }
+
+    #[test]
     fn nti144_resumed_after_compact_uses_resume_framing_and_uncompacted_keeps_first_step() {
         let fresh = turns("Fix parser bug", "", Mode::Ask, "", None, &[]);
         assert!(fresh[0].1.ends_with("MODE: ask\nGive your first step."));
@@ -2727,6 +2849,7 @@ mod tests {
         let pkt = RecoveryPacket {
             goal: "Fix parser bug".into(),
             touched_files: vec!["src/parser.rs".into()],
+            changed_files: vec![],
             last_checks: vec![],
             settled_decisions: vec![],
             open_work: vec!["update tests".into()],

@@ -1932,6 +1932,69 @@ fn nti156_a_tick_box_takes_a_click_and_a_sent_form_says_so() {
     );
 }
 
+/// NTI-156: a run that kept opening the same pages (steps refused for it) and then says `done` has its answer worked
+/// out once more from the pages it opened. A run without such a refusal keeps its own answer and gets no extra call.
+#[test]
+fn nti156_an_answer_after_going_round_is_worked_out_again() {
+    let (port, _) = site();
+    let press = "{\"action\":\"navigate\",\"url\":\"/company/press\"}";
+    let lyon = "{\"action\":\"navigate\",\"url\":\"/company/press/lyon\"}";
+    let wrong = "{\"action\":\"done\",\"answer\":\"New website launched\"}";
+    let right = "{\"action\":\"done\",\"list\":[\"Shop opens in Lyon - 12 September\"],\"why\":\"pick the latest date\",\
+                 \"answer\":\"Shop opens in Lyon\"}";
+    let run = |replies: Vec<&'static str>| {
+        let mut planner = Recorder(replies, Vec::new());
+        let mut c = cfg(12);
+        c.scout_off = true;
+        let rep = run_task(
+            &mut session(port),
+            &mut planner,
+            &mut approve_all(),
+            "What is the title of the newest press release?",
+            Some(&url(port, "/company/press")),
+            &c,
+        )
+        .unwrap();
+        (rep, planner.1)
+    };
+    // The press page is open at the start: the third way back to it is one too many.
+    let round = vec![lyon, press, lyon, press, lyon, press];
+    let with = |more: &[&'static str]| {
+        round
+            .iter()
+            .copied()
+            .chain(more.iter().copied())
+            .collect::<Vec<_>>()
+    };
+    let (rep, seen) = run(with(&[wrong, right]));
+    assert!(
+        rep.steps.iter().any(|s| s
+            .outcome
+            .starts_with("refused: you already opened that page")),
+        "{:?}",
+        rep.steps
+    );
+    assert_eq!((rep.stop.as_str(), rep.late_answer), ("done", false));
+    assert_eq!(rep.answer.as_deref(), Some("Shop opens in Lyon"));
+    assert_eq!((seen.len(), rep.model_calls), (8, 8));
+    assert_eq!(seen[7].system, LAST_SYSTEM_PROMPT);
+    assert!(rep
+        .steps
+        .last()
+        .unwrap()
+        .outcome
+        .contains("worked out again"));
+    // No usable reply: the model's own answer stays.
+    let (rep, _) = run(with(&[wrong, "Lyon"]));
+    assert_eq!(rep.answer.as_deref(), Some("New website launched"));
+    // Nothing was refused: no extra question.
+    let (rep, seen) = run(vec![lyon, wrong]);
+    assert_eq!(
+        (rep.answer.as_deref(), seen.len()),
+        (Some("New website launched"), 2)
+    );
+}
+
 /// NTI-156: the time limit leaves room for the last question when the run only read pages.
 #[test]
 fn nti156_a_slow_model_answers_before_the_time_is_up() {

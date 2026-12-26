@@ -383,6 +383,7 @@ def main() -> int:
     ap.add_argument("--sessions", type=int, default=12)
     ap.add_argument("--seed", type=int, default=83)
     ap.add_argument("--arms", default="A,B,C")
+    ap.add_argument("--first-turns", help="JSON of session id -> first turn, for arm S")
     ap.add_argument("--out", required=True, help="JSONL results (resumable)")
     ap.add_argument("--report", required=True)
     ap.add_argument("--budget-s", type=int, default=540, help="stop starting new sessions after this many seconds")
@@ -398,7 +399,15 @@ def main() -> int:
             json.dump(sessions, f, indent=1)
         return 0
     ep = check_endpoint(a.endpoint)
-    arms = [x for x in a.arms.split(",") if x in ("A", "B", "C", "D")]
+    arms = [x for x in a.arms.split(",") if x in ("A", "B", "C", "D", "S")]
+    # Arm S (NTI-144): the first turn exactly as `nexus` builds it, written by the ignored Rust test
+    # nti144_write_the_first_turns_of_the_scripted_sessions; only the model's summary is filled in here.
+    first_turns = {}
+    if "S" in arms:
+        if not a.first_turns:
+            raise SystemExit("arm S needs --first-turns FILE")
+        with open(a.first_turns, encoding="utf-8") as f:
+            first_turns = json.load(f)
     done = {}
     if os.path.exists(a.out):
         with open(a.out, encoding="utf-8") as f:
@@ -441,12 +450,16 @@ def main() -> int:
             for arm in arms:
                 if arm in rec["arms"]:
                     continue
-                memory = {"A": summary, "B": packet, "C": f"{summary}\n\n{packet}", "D": f"{summary}\n\n{packet}"}[arm]
-                nxt = cached(f"{s['id']}/{arm}/next", turns(s["task"], memory, kept, cut, None, arm == "D"),
-                             a.next_tokens)
+                memory = {"A": summary, "B": packet, "C": f"{summary}\n\n{packet}", "D": f"{summary}\n\n{packet}", "S": summary}[arm]
+
+                def layout(final_user):
+                    msgs = turns(s["task"], memory, kept, cut, final_user, arm == "D")
+                    if arm == "S":
+                        msgs[1]["content"] = first_turns[s["id"]].replace("@@SUMMARY@@", summary)
+                    return msgs
+                nxt = cached(f"{s['id']}/{arm}/next", layout(None), a.next_tokens)
                 rcl = ({"text": "", "seconds": 0} if a.no_recall else
-                       cached(f"{s['id']}/{arm}/recall", turns(s["task"], memory, kept, cut, RECALL_QUESTION, arm == "D"),
-                              220))
+                       cached(f"{s['id']}/{arm}/recall", layout(RECALL_QUESTION), 220))
                 rec["arms"][arm] = {"next": nxt["text"], "next_ok": score_next(nxt["text"], s["truth"]),
                                     "recall": rcl["text"], "recall_scores": score_recall(rcl["text"], s["truth"]) if rcl["text"] else None,
                                     "prompt_tokens": nxt["prompt_tokens"], "seconds": nxt["seconds"] + rcl["seconds"]}
