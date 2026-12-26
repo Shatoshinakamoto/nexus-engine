@@ -18,16 +18,17 @@ comes from the operating system. Elsewhere the line says UTC.
 ## Measured
 
 CAP-434, Qwen2.5-0.5B-Instruct (q8_0) on the cloud CPU, temperature 0, one run of
-`scripts/real/measure_env_context.py`:
+`scripts/real/measure_env_context.py`
+([run](../../HistoryTest/runs/2026-12-26_222413Z_runtime_714cff6/RUN.md)):
 
 | | Switch off | Switch on |
 |---|---|---|
 | Right answers, 12 questions about the computer | 2 | 10 |
-| Right answers, 10 unrelated questions | 10 | 9 |
+| Right answers, 10 unrelated questions | 10 | 10 |
 | Prompt tokens per request | about 38 | about 112 |
 
-With the switch on it still got the date's year wrong once and the path separator wrong, and it
-answered "Which planet do we live on?" with a refusal that it answered correctly without the line.
+With the switch on it still got the date's year wrong once and the path separator wrong (right
+without the line), and it added a disclaimer to "Which planet do we live on?".
 This is one small model and a small question set, so it shows a direction, not a rate.
 
 ## How it is secure
