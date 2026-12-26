@@ -1,0 +1,19 @@
+{
+  "schema": "nexus-upstream-pin/v1",
+  "name": "opensandbox",
+  "description": "OpenSandbox: Apache-2.0 multi-tier sandbox runtime reference (Docker, Kubernetes, Firecracker MicroVM; unified file/terminal/browser lifecycle API). Read-only pin; no upstream code vendored.",
+  "repository": "https://github.com/opensandbox-group/OpenSandbox",
+  "branch": "main",
+  "licence": "Apache-2.0",
+  "commit": "9099b7e66e44964f7099f3eca2cde7fa8911182d",
+  "commit_date": "2026-12-26",
+  "checked_on": "2026-12-26",
+  "licence_files": {
+    "LICENSE": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a"
+  },
+  "isolation": {
+    "vendored": false,
+    "linked_or_compiled": false,
+    "rule": "Read-only design pin. If any Apache-2.0 code is ever reused, preserve LICENSE and NOTICE. Aligns with crates/nexus-airlock::execution_boundary and nexus-p2p-network Compose sandboxes."
+  }
+}

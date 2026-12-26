@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { useBridge } from "../../lib/bridge-context";
 import { toast } from "../../lib/store";
 import { Button, Callout, Card, CodeBlock, Field, Input, Switch, TextArea } from "../ui";
+import { IcmBlueprintCard } from "../IcmBlueprintCard";
 import type { DevPanelProps } from "../../views/Develop";
 
 export default function DevelopProject(props: DevPanelProps & { gateway: boolean; onRemoved: () => void }) {
@@ -136,6 +137,7 @@ export default function DevelopProject(props: DevPanelProps & { gateway: boolean
           <Callout tone="info">Check approvals and results never come along: approve each check again here. Items marked done in the IDE arrive in review until their checks pass here.</Callout>
         </div>
       </Card>
+      <IcmBlueprintCard defaultSlug={project.id} defaultTitle={project.name} defaultGoal={project.description} />
       <Card
         title="Drive this board from a terminal or any MCP client"
         subtitle="nexus-develop is built with the desktop app (claude-rust core). Models reached over MCP get the same limited rights as in chat."

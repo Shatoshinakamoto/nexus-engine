@@ -549,6 +549,20 @@ export function createMockBridge(): Bridge {
         return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
       case "artexFindings":
         return ok({ findings: [], demo: true });
+      case "registeredEnginesList":
+        return ok({ engines: [] });
+      case "workflowV1Submit":
+        return ok({ accepted: true, persisted_only: true, job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued" });
+      case "workflowV1Status":
+        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", tasks: [], leases: [], artifacts: [], approvals: [], verifications: [] });
+      case "workflowV1Events":
+        return ok({ events: [] });
+      case "workflowV1Cancel":
+        return ok({ cancelled: true, job_id: String(b.job_id ?? "wf_demo_job") });
+      case "workflowV1Approve":
+        return ok({ recorded: true, decision: String(b.decision ?? "approved") });
+      case "workflowV1Verify":
+        return ok({ recorded: true, verdict: String(b.verdict ?? "passed") });
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [
@@ -963,6 +977,17 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });
+      case "openKnowledgeSources":
+        return { ok: false, error: "Live open-knowledge catalog runs in nexus-runtime; using bundled offline catalog.", status: 404, code: "E_UPSTREAM" };
+      case "openKnowledgeSearch":
+        return { ok: false, error: "Live open-knowledge search runs in nexus-runtime; using bundled offline catalog.", status: 404, code: "E_UPSTREAM" };
+      case "openKnowledgeSqlCheck": {
+        const q = String((body as { query?: unknown } | null)?.query ?? "").trim();
+        const safe = /^(select|with)\b/i.test(q) && !/;\s*\S|\b(insert|update|delete|drop|alter|create|attach|detach|pragma|truncate|grant|revoke)\b/i.test(q);
+        return safe
+          ? ok({ ok: true, read_only: true, normalized: q })
+          : ok({ ok: false, read_only: false, error: "demo check: only single read-only SELECT/WITH queries are allowed" });
+      }
       case "benchPick": {
         // NBS-47 demo answer (made up), so the card can be looked at without a runtime: one small model that
         // scored 51 % here, and one larger model without a result from this computer.
@@ -1117,6 +1142,8 @@ export function createMockBridge(): Bridge {
       case "sliceFuseStart":
       case "gpuCheckStart":
       case "gpuAdapters":
+      case "gpuInventory":
+      case "gpuPlacement":
       case "gpuTensors":
       case "gpuBenchStart":
       case "nxuSignStart":
@@ -1670,6 +1697,10 @@ export function createMockBridge(): Bridge {
         }, 300);
         return { ok: true, pullId };
       },
+    },
+    dialog: {
+      pickFile: () => delay({ ok: true as const, cancelled: false, paths: ["~/models/demo-model.gguf"] }, 100),
+      pickFolder: () => delay({ ok: true as const, cancelled: false, paths: ["~/models"] }, 100),
     },
     catalog: {
       async search(source, query) {

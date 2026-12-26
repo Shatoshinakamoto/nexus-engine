@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -461,28 +461,28 @@ resource use).</p>
 <td>A</td>
 <td>E</td>
 <td><strong>Media job planner.</strong> A new opt-in module prices a picture or video request in latent cells (width/8 x height/8 x frames), predicts peak memory from a law fitted to measured runs, reads the memory that is free now, and walks a ladder: the job as asked, the banded decoder (same picture), the tiny decoder (only when the request allows a preview), then refuse and name the largest size that fits. Answer: fits, fits with a named change, over budget (with both numbers), will not fit, or unmeasured. Read-only route <code>POST /v1/nexus/media/plan</code>; it runs nothing</td>
-<td>[~] built, opt-in, SD-Turbo law measured; not yet wired into the image path (section 6.2)</td>
+<td>[~] built, opt-in, SD-Turbo law measured in the cloud and confirmed on a Windows PC (sections 6.2, 6.5); runs around real pictures since LTX-E30. Video has no law yet</td>
 </tr>
 <tr>
 <td>LTX-E2</td>
 <td>A</td>
 <td>E</td>
 <td><strong>Cautious and Brave.</strong> Cautious (our default; LTX defaults to Brave) admits only measured jobs that fit. Brave may try over-budget or unmeasured jobs and needs <code>confirmed: true</code>. Schema limits and safety gates are never lifted</td>
-<td>[~] built and tested in the planner; takes effect when the image path asks the planner (section 6.2)</td>
+<td>[x] built and tested (section 6.2); in force around real pictures through the opt-in hook of LTX-E30 (section 6.3)</td>
 </tr>
 <tr>
 <td>LTX-E3</td>
 <td>A</td>
 <td>E</td>
 <td><strong>Proof frontier.</strong> Per machine and engine bucket, keep the job shapes that finished cleanly as a Pareto frontier (machine-local file, mode 0600, bounded). A job at or under a proven point is &quot;measured here&quot;. An epoch number drops old proofs when an engine changes</td>
-<td>[~] built and tested (proofs, failures, recovery of killed attempts); filled on a user's machine once the image path reports its runs (section 6.2)</td>
+<td>[x] built and tested: proofs, failures, recovery of killed attempts (section 6.2); filled by real pictures through the hook of LTX-E30 (section 6.3); separate proofs per kernel set since LTX-E32</td>
 </tr>
 <tr>
 <td>LTX-E4</td>
 <td>A</td>
 <td>E</td>
 <td><strong>Staged time estimate.</strong> Load + steps x (fixed + per cell) + decode per cell, each stage corrected separately from this machine's finished jobs, never by one global factor. One number for the planner and the job record</td>
-<td>[~] built; 5.8 % mean error on held-out pictures on the measuring machine; the gain of per-stage factors on a second machine is <code>LTX-PC-2</code> (section 6.2)</td>
+<td>[x] built (section 6.2). Its gain is measured on a second machine (section 6.5): 8.3 % mean error with one factor per stage, 20.4 % with one for everything, 64.4 % without</td>
 </tr>
 <tr>
 <td>LTX-E5</td>
@@ -764,14 +764,14 @@ does not edit those files; the rows were handed to the coordinator for their own
 <td>B</td>
 <td>E</td>
 <td><strong>Native diffusion transformer engine with flow-matching samplers</strong> (asked by the coordinator 2026-12-22; <code>OGEC-8</code> waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0, done) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1</td>
-<td>[~] NRT, OGEC. Step 0 done 2026-12-22 (section 4.5.2): Sana-Sprint passes the gate at 1,024 pixels (28 s against 46 s for SD-Turbo, one correct picture instead of copies) and ties at 512. No engine code yet; LTX-E32 comes first</td>
+<td>[~] NRT, OGEC. Step 0 done 2026-12-22 (section 4.5.2): Sana-Sprint passes the gate at 1,024 pixels (28 s against 46 s for SD-Turbo, one correct picture instead of copies) and ties at 512. No engine code yet; LTX-E32, which had to come first, is done, so step 1 is next</td>
 </tr>
 <tr>
 <td>LTX-E32</td>
 <td>A</td>
 <td>E</td>
 <td><strong>Give SD-Turbo the convolution kernel SDXL already has</strong> (found by step 0 of LTX-E31). On the same machine and weights PyTorch needs 2.1 s for a step and 6.1 s for the decoder at 512 pixels; our engine needs 7.1 to 9.5 s and 28 to 34 s. <code>sd_blocks/fast.rs</code> holds a faster 3x3 convolution that took SDXL's decoder from 35.2 to 10.7 s and its U-Net pass from 18.3 to 9.2 s (2026-12-12), but SD-Turbo still runs on the tensor library's kernel. Same tolerance as LTX-E29 (at most 1 of 255), opt-in first, memory of the re-laid kernels measured. A Sana engine needs this kernel too, because its decoder is almost all convolutions</td>
-<td>[ ]</td>
+<td>[x] opt-in <code>NEXUS_SD_KERNELS=fast</code> (section 6.4): 512 pixels in 10.5 instead of 40 s, 768 in 24.7 instead of 83.5 s, at most 1 of 255 apart, no extra memory for weights</td>
 </tr>
 <tr>
 <td>LTX-N3</td>
@@ -1147,7 +1147,7 @@ machine, same weights, both f32, 512 pixels:</p>
 <p>A Sana engine built on the same kernels would inherit that gap: its 22 s of decoding could become well over a minute.</p>
 <p><strong>Verdict.</strong> The gate of 4.5.1 is passed, on speed and on following the prompt, at 1,024 pixels. The order changes:</p>
 <ol>
-<li><strong>LTX-E32 first.</strong> Give SD-Turbo the convolution kernel SDXL already uses. It is small, it helps the model people
+<li><strong>LTX-E32 first</strong> (done the same day, section 6.4: a step now takes 2.6 to 2.8 s and the full decoder 3.9 to 4.2 s). Give SD-Turbo the convolution kernel SDXL already uses. It is small, it helps the model people
 have today, and a Sana engine needs it anyway.</li>
 <li><strong>Then step 1</strong>, the Sana-Sprint engine, aimed at 1,024 pixels, with the text encoder released before denoising so
 that its 4.5 GiB never stand beside the rest. Its decoder decides the speed, so that is the part to write first.</li>
@@ -1339,7 +1339,7 @@ Terms of Use, and a product that downloads it would have to show those terms fir
 </tr>
 </tbody>
 </table></div>
-<p>Totals: 58 rows (LTX-E 32, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 5 done, 7 partial, 46 open (2026-12-22).</p>
+<p>Totals: 58 rows (LTX-E 32, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 9 done, 4 partial, 45 open (2026-12-22).</p>
 <h2 id="5-decisions-taken-owner-standing-rule-go-with-the-recommended-option">5. Decisions taken (owner standing rule: go with the recommended option)</h2>
 <ol>
 <li><strong>Concepts, not code.</strong> Nothing is copied from any Lightricks repository, although Apache-2.0 would allow it for
@@ -1446,7 +1446,7 @@ file of at most 256 KiB; its purpose is to stop jobs that would exhaust the mach
 <li>On this date the planner was not yet called by the production image path. It is since LTX-E30 (section 6.3), opt-in.</li>
 <li>One engine and one machine. <code>video-zero</code> answers <code>unmeasured</code>.</li>
 <li>LTX Desktop reports that one factor per stage cut their time error from 31 % to 7 % across machines. We could
-not test that claim with one machine. It is check LTX-PC-2.</li>
+not test that claim with one machine. LTX-PC-2 tested it: 20.4 % to 8.3 % (section 6.5).</li>
 </ul>
 <h3 id="63-ltx-e28-to-ltx-e30-picture-engine-2026-12-22">6.3 LTX-E28 to LTX-E30 picture engine (2026-12-22)</h3>
 <p><strong>What was built.</strong> The streamed load and the second attention kernel in <code>image_diffusion_candle.rs</code> and
@@ -1541,10 +1541,169 @@ that a default picture never changes, and it changes last bits.</p>
 real request through the hook, end-to-end tiers 1 and 2).</p>
 <p><strong>Not done, said plainly.</strong></p>
 <ul>
-<li>The picture engine has not run on Windows yet: LTX-PC-2, exact steps in <code>pc-pass/ltx-pc-steps.md</code> of the project files.</li>
+<li>On this date the picture engine had not run on Windows. It has since: LTX-PC-2 (section 6.5).</li>
 <li>Image-to-image, SD 2.1 multi-step, SDXL and video are not planned by the hook, and SD 2.1 still loads the old way.</li>
 <li>The decoder's weight file is still read whole (0.3 GiB for a moment). That is what is left of the bump.</li>
 </ul>
+<h3 id="64-ltx-e32-fast-kernels-for-sd-turbo-2026-12-22">6.4 LTX-E32 fast kernels for SD-Turbo (2026-12-22)</h3>
+<p><strong>What was built.</strong> <code>NEXUS_SD_KERNELS=fast</code>, read once when SD-Turbo loads. <code>sd_blocks/conv.rs</code> (new) holds one convolution
+type for 3x3 and 1x1 kernels with three ways to compute it: one product (small planes), the same product in bands that fit
+a core's cache, and Winograd's F(2x2, 3x3) for planes of 2,048 pixels and more. <code>sd_blocks/par.rs</code> (new) runs normalisation,
+activations, additions and upsampling on all cores in one pass. The kernels read the model's own tensors: the first version
+kept a re-laid copy of every convolution, as SDXL does, and was changed because the copy was not needed. Manual:
+<code>docs/features/media-job-planner.md</code> section 2k.</p>
+<p><strong>Where the time was.</strong> The row expected the convolution alone to close the gap. It did not. Profiling the first version showed four more
+parts, each measured before and after:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Large planes: the unfolded input, up to 2.4 GB for one decoder layer, went to main memory and back</td>
+<td>the cores waited for memory</td>
+<td>bands of 2 MiB per core, then Winograd</td>
+</tr>
+<tr>
+<td>1x1 convolutions in the decoder used the tensor library's general path</td>
+<td>430 and 277 ms per picture</td>
+<td>58 and 45 ms</td>
+</tr>
+<tr>
+<td>Element-wise layers ran on one core, up to nine passes each</td>
+<td>a quarter of a step, a third of the decoder</td>
+<td>all cores, one pass</td>
+</tr>
+<tr>
+<td>The vectorised exponential ran with narrow instructions, because the closure given to the CPU dispatch was not inlined</td>
+<td>normalisation with SiLU 110 ms (62 ms with the plain exponential)</td>
+<td>45 ms, with a macro that compiles the whole function per instruction set</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Measured</strong> (cloud, 4 cores with AVX-512, 15 GiB; real pictures, 2 steps, no loading, one process each):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Picture</th>
+<th>Default before this row</th>
+<th>Default now, same bits</th>
+<th><code>fast</code></th>
+<th>PyTorch, same machine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One step, 512 pixels</td>
+<td>7.1 to 9.5 s</td>
+<td>6.7 to 7.7 s</td>
+<td><strong>2.6 to 2.8 s</strong></td>
+<td>2.1 s</td>
+</tr>
+<tr>
+<td>Full decoder, 512 pixels</td>
+<td>28.4 s</td>
+<td>24.3 s</td>
+<td><strong>3.9 to 4.2 s</strong></td>
+<td>6.1 s</td>
+</tr>
+<tr>
+<td>Whole picture, 512 pixels, full decoder</td>
+<td>about 45 s</td>
+<td>40.0 s</td>
+<td><strong>10.5 s</strong></td>
+<td>10.3 s</td>
+</tr>
+<tr>
+<td>Whole picture, 768 pixels, full decoder</td>
+<td>about 124 s</td>
+<td>83.5 s</td>
+<td><strong>24.7 s</strong></td>
+<td>not measured</td>
+</tr>
+<tr>
+<td>Peak while making 768 pixels, full decoder</td>
+<td>8.3 GiB</td>
+<td>8.35 GiB</td>
+<td><strong>6.60 GiB</strong></td>
+<td>not measured</td>
+</tr>
+<tr>
+<td>Kept after loading, full decoder</td>
+<td>4.83 GiB</td>
+<td>4.83 GiB</td>
+<td>4.83 GiB</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Same picture?</strong> Default before against default now: bit-identical (the archived SHA-256). Default against <code>fast</code>: five pictures from 256 to 768 pixels, each with the banded and the full decoder: at most 1 of 255 per colour value, 0.06 % of the values differ in the worst case, 80 to 87 dB.</p>
+<p><strong>Judged on speed, accuracy and resource use.</strong> Speed: 3.3 to 3.8 times faster with the full decoder. Accuracy: inside the tolerance of LTX-E29.
+Resource use: nothing extra kept, up to 2.7 GiB less at the peak. It stays opt-in, because a default picture never
+changes and this one changes last bits. Making it the default is a decision for the owner, best taken after LTX-PC-4.</p>
+<p><strong>Evidence.</strong> <code>HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc</code> (pictures, times, memory, comparisons, tests).</p>
+<p><strong>Not done, said plainly.</strong></p>
+<ul>
+<li>One processor type. AVX2 and Windows are check LTX-PC-4.</li>
+<li>SDXL keeps its own kernels. They got the cache-sized bands (same bits, unit-tested); its times were not measured again. Winograd and the 1x1 path would
+probably help it as well and need their own picture check.</li>
+<li>F(4x4, 3x3) was tried in isolation: about 25 % off the decoder's convolutions for twenty times the rounding error. Not built.</li>
+<li>The U-Net's three stride-2 convolutions keep the tensor library's kernel.</li>
+</ul>
+<h3 id="65-ltx-pc-2-the-planner-on-the-owners-windows-pc-2026-12-22">6.5 LTX-PC-2: the planner on the owner's Windows PC (2026-12-22)</h3>
+<p>25 pictures on a 12-core Ryzen 9 5900X with 96 GiB and Windows 11, engine at <code>e31bc6121</code> (before LTX-E32), against the law
+fitted in the cloud. Nothing was refitted.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Does the memory law carry over?</td>
+<td>Yes. Without its margin it is 1.7 % below to 2.5 % above the measured peak in 24 pictures, 8.6 % above in one; with the 5 % margin never below. Kept after loading: within 0.02 GiB</td>
+</tr>
+<tr>
+<td>Does the time estimate carry over?</td>
+<td>Not by itself: 64.4 % mean error on the 7 held-out pictures</td>
+</tr>
+<tr>
+<td>One factor for everything</td>
+<td>20.4 % mean, 75.5 % worst</td>
+</tr>
+<tr>
+<td>One factor per stage (LTX-E4)</td>
+<td><strong>8.3 % mean, 30.8 % worst</strong></td>
+</tr>
+<tr>
+<td>Streamed load (LTX-E28)</td>
+<td>peak 2.73 GiB lower than the old loader (the bar was 2), 4.3 against 4.9 s, same picture</td>
+</tr>
+<tr>
+<td>Sliced attention (LTX-E29)</td>
+<td>at most 1 of 255 apart in 2 pictures (118 and 306 values); 768 pixels in 76 instead of 88 s, working memory 0.54 instead of 3.35 GiB</td>
+</tr>
+<tr>
+<td>The hook (LTX-E30)</td>
+<td>2 pictures bit-identical to the default path</td>
+</tr>
+<tr>
+<td>Same pixels as in the cloud?</td>
+<td>No: 0 of 25 SHA-256 values are equal. Another processor rounds other last bits; the same was expected between two processor types. Within the PC the comparisons above hold</td>
+</tr>
+</tbody>
+</table></div>
+<p>The PC's full decoder takes 0.48 of the cloud's time and its step 0.75. No single number describes such a machine, and LTX Desktop's
+own report (31 % to 7 % with one factor per stage) is confirmed in kind.</p>
+<p><strong>Limits.</strong> One run per picture; other programs used about a tenth of the processor just before. LTX-PC-1's run shared the
+PC with two small model servers, which does not matter for a merge tool.</p>
+<p><strong>Evidence.</strong> <code>HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61</code>.</p>
 <h2 id="7-pc-checks">7. PC checks</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -1563,11 +1722,16 @@ real request through the hook, end-to-end tiers 1 and 2).</p>
 <tr>
 <td>LTX-PC-2</td>
 <td>Planner cells on the 12-core PC: run <code>scripts/real/media_plan_cells.py run</code> with the same grid, then compare. Expected: peak memory within a few percent of the cloud law without refitting; time off by one factor per stage. Record how far one factor for everything and one factor per stage each close the gap (this is the measured gain row LTX-E4 still owes)</td>
-<td>open</td>
+<td><strong>passed 2026-12-22</strong>, section 6.5; run <code>2026-12-22_160500Z_runtime-media-plan_e31bc61</code></td>
 </tr>
 <tr>
 <td>LTX-PC-3</td>
 <td>LAN Remote pairing from a real phone (after LTX-E16)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTX-PC-4</td>
+<td>Fast SD-Turbo kernels on the PC (a processor without AVX-512): speed against the default, and at most 1 of 255 apart. Exact steps: <code>pc-pass/ltx-pc-steps.md</code> of the project files</td>
 <td>open</td>
 </tr>
 </tbody>
@@ -1577,7 +1741,7 @@ real request through the hook, end-to-end tiers 1 and 2).</p>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/LTX-CONCEPTS-PLAN.md"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/latency-plan.html"><span>Previous</span>Latency plan</a><a class="pager-next" href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html"><span>Next</span>MDC-17 — Data-centre accelerators and very large RAM (research)</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-sources-and-licences">1. Sources and licences</a></li><li class="toc-l2"><a href="#2-what-lightricks-built-in-one-page">2. What Lightricks built, in one page</a></li><li class="toc-l2"><a href="#3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</a></li><li class="toc-l2"><a href="#4-rows">4. Rows</a></li><li class="toc-l3"><a href="#41-will-it-run-and-how-long">4.1 Will it run, and how long</a></li><li class="toc-l3"><a href="#42-queue-and-lanes">4.2 Queue and lanes</a></li><li class="toc-l3"><a href="#43-tools-recipes-and-the-assistant">4.3 Tools, recipes and the assistant</a></li><li class="toc-l3"><a href="#44-remote-from-a-phone">4.4 Remote from a phone</a></li><li class="toc-l3"><a href="#45-models-and-pipelines">4.5 Models and pipelines</a></li><li class="toc-l3"><a href="#451-ltx-e31-candidates-size-and-verdict-written-before-step-0-its-result-is-in-452">4.5.1 LTX-E31: candidates, size and verdict (written before step 0; its result is in 4.5.2)</a></li><li class="toc-l3"><a href="#452-ltx-e31-step-0-sana-against-sd-turbo-measured-2026-12-22">4.5.2 LTX-E31 step 0: Sana against SD-Turbo, measured (2026-12-22)</a></li><li class="toc-l3"><a href="#46-engineering-habits">4.6 Engineering habits</a></li><li class="toc-l3"><a href="#47-nexus-p2p-ide">4.7 nexus-p2p-ide</a></li><li class="toc-l3"><a href="#48-tandemforge">4.8 TandemForge</a></li><li class="toc-l2"><a href="#5-decisions-taken-owner-standing-rule-go-with-the-recommended-option">5. Decisions taken (owner standing rule: go with the recommended option)</a></li><li class="toc-l2"><a href="#6-build-log">6. Build log</a></li><li class="toc-l3"><a href="#61-ltx-x1-conflict-mender-2026-12-22">6.1 LTX-X1 conflict mender (2026-12-22)</a></li><li class="toc-l3"><a href="#62-ltx-e1-to-ltx-e5-media-job-planner-2026-12-22">6.2 LTX-E1 to LTX-E5 media job planner (2026-12-22)</a></li><li class="toc-l3"><a href="#63-ltx-e28-to-ltx-e30-picture-engine-2026-12-22">6.3 LTX-E28 to LTX-E30 picture engine (2026-12-22)</a></li><li class="toc-l2"><a href="#7-pc-checks">7. PC checks</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-sources-and-licences">1. Sources and licences</a></li><li class="toc-l2"><a href="#2-what-lightricks-built-in-one-page">2. What Lightricks built, in one page</a></li><li class="toc-l2"><a href="#3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</a></li><li class="toc-l2"><a href="#4-rows">4. Rows</a></li><li class="toc-l3"><a href="#41-will-it-run-and-how-long">4.1 Will it run, and how long</a></li><li class="toc-l3"><a href="#42-queue-and-lanes">4.2 Queue and lanes</a></li><li class="toc-l3"><a href="#43-tools-recipes-and-the-assistant">4.3 Tools, recipes and the assistant</a></li><li class="toc-l3"><a href="#44-remote-from-a-phone">4.4 Remote from a phone</a></li><li class="toc-l3"><a href="#45-models-and-pipelines">4.5 Models and pipelines</a></li><li class="toc-l3"><a href="#451-ltx-e31-candidates-size-and-verdict-written-before-step-0-its-result-is-in-452">4.5.1 LTX-E31: candidates, size and verdict (written before step 0; its result is in 4.5.2)</a></li><li class="toc-l3"><a href="#452-ltx-e31-step-0-sana-against-sd-turbo-measured-2026-12-22">4.5.2 LTX-E31 step 0: Sana against SD-Turbo, measured (2026-12-22)</a></li><li class="toc-l3"><a href="#46-engineering-habits">4.6 Engineering habits</a></li><li class="toc-l3"><a href="#47-nexus-p2p-ide">4.7 nexus-p2p-ide</a></li><li class="toc-l3"><a href="#48-tandemforge">4.8 TandemForge</a></li><li class="toc-l2"><a href="#5-decisions-taken-owner-standing-rule-go-with-the-recommended-option">5. Decisions taken (owner standing rule: go with the recommended option)</a></li><li class="toc-l2"><a href="#6-build-log">6. Build log</a></li><li class="toc-l3"><a href="#61-ltx-x1-conflict-mender-2026-12-22">6.1 LTX-X1 conflict mender (2026-12-22)</a></li><li class="toc-l3"><a href="#62-ltx-e1-to-ltx-e5-media-job-planner-2026-12-22">6.2 LTX-E1 to LTX-E5 media job planner (2026-12-22)</a></li><li class="toc-l3"><a href="#63-ltx-e28-to-ltx-e30-picture-engine-2026-12-22">6.3 LTX-E28 to LTX-E30 picture engine (2026-12-22)</a></li><li class="toc-l3"><a href="#64-ltx-e32-fast-kernels-for-sd-turbo-2026-12-22">6.4 LTX-E32 fast kernels for SD-Turbo (2026-12-22)</a></li><li class="toc-l3"><a href="#65-ltx-pc-2-the-planner-on-the-owners-windows-pc-2026-12-22">6.5 LTX-PC-2: the planner on the owner's Windows PC (2026-12-22)</a></li><li class="toc-l2"><a href="#7-pc-checks">7. PC checks</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

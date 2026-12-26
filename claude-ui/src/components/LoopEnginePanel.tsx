@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Badge, Button, Card, CodeBlock, Field, Input, Select, TableWrap } from "./ui";
+import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 export function LoopEnginePanel() {
+  const { specs: modelSpecs } = useLocalModelSpecs();
   const [goal, setGoal] = useState("Implement and verify feature end-to-end");
   const [branch, setBranch] = useState("feat/ralph-loop-task");
   const [makerModel, setMakerModel] = useState("local/coder");
@@ -55,10 +57,10 @@ export function LoopEnginePanel() {
           </div>
           <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
             <Field label="Maker Model" htmlFor="loop-maker">
-              <Input id="loop-maker" value={makerModel} onChange={(e) => setMakerModel(e.target.value)} />
+              <ModelPicker id="loop-maker" ariaLabel="Maker Model" value={makerModel} onChange={setMakerModel} specs={modelSpecs} placeholder="local/coder" />
             </Field>
             <Field label="Checker Model (Independent)" htmlFor="loop-checker">
-              <Input id="loop-checker" value={checkerModel} onChange={(e) => setCheckerModel(e.target.value)} />
+              <ModelPicker id="loop-checker" ariaLabel="Checker Model (Independent)" value={checkerModel} onChange={setCheckerModel} specs={modelSpecs} placeholder="local/verifier" />
             </Field>
           </div>
           <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>

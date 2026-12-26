@@ -50,11 +50,11 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 fn isolation_line(iso: &ms::Isolation, c: &ms::LocalConnector) -> String {
     match iso {
         ms::Isolation::Bubblewrap(_) => format!(
-            "Isolation: bubblewrap. It sees the system read-only and an empty home; it can change only its own folder{}.",
+            "Isolation: bubblewrap. It sees the system read-only, and of your home folder only the program folders on your PATH; it can change only its own folder{}.",
             if c.folders.is_empty() { String::new() } else { " and the shared folders".into() }
         ),
         ms::Isolation::Seatbelt(_) => format!(
-            "Isolation: macOS sandbox. It cannot read your home folder; it can change only its own folder{}.",
+            "Isolation: macOS sandbox. It can read nothing in your home folder but the program folders on your PATH; it can change only its own folder{}.",
             if c.folders.is_empty() { String::new() } else { " and the shared folders".into() }
         ),
         ms::Isolation::WindowsLowIntegrity => "Isolation: low integrity on Windows (test mode). The program can change files only in its own connector folder, and it stops with the connector with process and memory caps, but it can still read your files and use the network.".into(),

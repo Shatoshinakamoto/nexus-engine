@@ -1,0 +1,320 @@
+
+> @nexus-engine/claude-rust-packaging@0.1.0 test
+> node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs tests/scripts/external-signing.test.mjs tests/scripts/installer-hooks.test.mjs tests/scripts/no-conflict-markers.test.mjs tests/scripts/p2p-sidecars.test.mjs tests/scripts/service-programs.test.mjs tests/scripts/cli-programs.test.mjs
+
+TAP version 13
+# Subtest: the terminal programs map to fixed /usr/bin names
+ok 1 - the terminal programs map to fixed /usr/bin names
+  ---
+  duration_ms: 1.307099
+  type: 'test'
+  ...
+# Subtest: any other program or path is refused
+ok 2 - any other program or path is refused
+  ---
+  duration_ms: 0.457759
+  type: 'test'
+  ...
+# Subtest: NTI-43: fast-anything installs as /usr/bin/fast-anything
+ok 3 - NTI-43: fast-anything installs as /usr/bin/fast-anything
+  ---
+  duration_ms: 5.197706
+  type: 'test'
+  ...
+# Subtest: NTI-43: the pinned fast-anything version and commit are read from the repository
+ok 4 - NTI-43: the pinned fast-anything version and commit are read from the repository
+  ---
+  duration_ms: 8.223744
+  type: 'test'
+  ...
+# Subtest: Windows: Python is found through the py launcher before the Store alias python3
+ok 5 - Windows: Python is found through the py launcher before the Store alias python3
+  ---
+  duration_ms: 0.469746
+  type: 'test'
+  ...
+# Subtest: the app version comes from [workspace.package] and must be plain x.y.z
+ok 6 - the app version comes from [workspace.package] and must be plain x.y.z
+  ---
+  duration_ms: 47.747512
+  type: 'test'
+  ...
+# Subtest: verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+ok 7 - verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+  ---
+  duration_ms: 44.420708
+  type: 'test'
+  ...
+# Subtest: the common name is read as one value, quotes and all
+ok 8 - the common name is read as one value, quotes and all
+  ---
+  duration_ms: 0.411671
+  type: 'test'
+  ...
+# Subtest: only a Valid, timestamped signature by the exact publisher is accepted
+ok 9 - only a Valid, timestamped signature by the exact publisher is accepted
+  ---
+  duration_ms: 0.424076
+  type: 'test'
+  ...
+# Subtest: signed programs must carry the product name and the build's version
+ok 10 - signed programs must carry the product name and the build's version
+  ---
+  duration_ms: 0.174489
+  type: 'test'
+  ...
+# Subtest: only an unsigned Windows MSI build without update packages is taken
+ok 11 - only an unsigned Windows MSI build without update packages is taken
+  ---
+  duration_ms: 0.669062
+  type: 'test'
+  ...
+# Subtest: each program to sign is found exactly once inside the unpacked MSI
+ok 12 - each program to sign is found exactly once inside the unpacked MSI
+  ---
+  duration_ms: 1.153111
+  type: 'test'
+  ...
+# Subtest: the service may only add signatures to the named programs
+ok 13 - the service may only add signatures to the named programs
+  ---
+  duration_ms: 0.391029
+  type: 'test'
+  ...
+# Subtest: the signed manifest and SHA256SUMS describe the signed files
+ok 14 - the signed manifest and SHA256SUMS describe the signed files
+  ---
+  duration_ms: 0.565276
+  type: 'test'
+  ...
+# Subtest: a test-signed run checks everything but trust, and is never called signed
+ok 15 - a test-signed run checks everything but trust, and is never called signed
+  ---
+  duration_ms: 0.628353
+  type: 'test'
+  ...
+# Subtest: an exported MSI table is read as columns and rows
+ok 16 - an exported MSI table is read as columns and rows
+  ---
+  duration_ms: 0.397057
+  type: 'test'
+  ...
+# Subtest: the installer database may differ only in the signature tables and the signed programs' sizes
+ok 17 - the installer database may differ only in the signature tables and the signed programs' sizes
+  ---
+  duration_ms: 1.288744
+  type: 'test'
+  ...
+# Subtest: signed programs get their new hashes in resources and services
+ok 18 - signed programs get their new hashes in resources and services
+  ---
+  duration_ms: 0.408813
+  type: 'test'
+  ...
+# Subtest: the hook runs before install and before uninstall
+ok 19 - the hook runs before install and before uninstall
+  ---
+  duration_ms: 1.014492
+  type: 'test'
+  ...
+# Subtest: only processes inside the install folder's bin folder are stopped, never by name
+ok 20 - only processes inside the install folder's bin folder are stopped, never by name
+  ---
+  duration_ms: 0.273402
+  type: 'test'
+  ...
+# Subtest: the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+ok 21 - the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+  ---
+  duration_ms: 0.147935
+  type: 'test'
+  ...
+# Subtest: package.mjs hands the hook to the NSIS bundle
+ok 22 - package.mjs hands the hook to the NSIS bundle
+  ---
+  duration_ms: 0.136923
+  type: 'test'
+  ...
+# Subtest: F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+ok 23 - F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+  ---
+  duration_ms: 0.460817
+  type: 'test'
+  ...
+# Subtest: F17: the NSIS uninstaller removes the per-user install-folder value
+ok 24 - F17: the NSIS uninstaller removes the per-user install-folder value
+  ---
+  duration_ms: 0.09772
+  type: 'test'
+  ...
+# Subtest: WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+ok 25 - WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+  ---
+  duration_ms: 0.192522
+  type: 'test'
+  ...
+# Subtest: NSIS: the user's PATH gets <install>\\bin after install and loses it on uninstall, safely
+ok 26 - NSIS: the user's PATH gets <install>\\bin after install and loses it on uninstall, safely
+  ---
+  duration_ms: 0.235953
+  type: 'test'
+  ...
+# Subtest: MSI: <install>\\bin goes on the machine PATH through the Environment table and leaves on uninstall
+ok 27 - MSI: <install>\\bin goes on the machine PATH through the Environment table and leaves on uninstall
+  ---
+  duration_ms: 1.127259
+  type: 'test'
+  ...
+# Subtest: no tracked file contains merge-conflict markers
+ok 28 - no tracked file contains merge-conflict markers
+  ---
+  duration_ms: 3409.227469
+  type: 'test'
+  ...
+# Subtest: the Windows installer fragment is well-formed enough to build (no markers, one Wix root)
+ok 29 - the Windows installer fragment is well-formed enough to build (no markers, one Wix root)
+  ---
+  duration_ms: 0.377518
+  type: 'test'
+  ...
+# Subtest: stages both programs and the recorded options list with hashes
+ok 30 - stages both programs and the recorded options list with hashes
+  ---
+  duration_ms: 7.417104
+  type: 'test'
+  ...
+# Subtest: a symlinked program is refused
+ok 31 - a symlinked program is refused
+  ---
+  duration_ms: 1.470965
+  type: 'test'
+  ...
+# Subtest: a program that is not the P2P-AI node or gateway is refused
+ok 32 - a program that is not the P2P-AI node or gateway is refused
+  ---
+  duration_ms: 13.391367
+  type: 'test'
+  ...
+# Subtest: an options list that differs from the recorded copy is refused
+ok 33 - an options list that differs from the recorded copy is refused
+  ---
+  duration_ms: 8.956395
+  type: 'test'
+  ...
+# Subtest: the browser agent's program ships where it can run
+ok 34 - the browser agent's program ships where it can run
+  ---
+  duration_ms: 5.530613
+  type: 'test'
+  ...
+# Subtest: every Windows program is on the list of files that must be signed
+ok 35 - every Windows program is on the list of files that must be signed
+  ---
+  duration_ms: 0.18258
+  type: 'test'
+  ...
+# Subtest: a signed build signs every service program it bundles, and nothing else in the folder
+ok 36 - a signed build signs every service program it bundles, and nothing else in the folder
+  ---
+  duration_ms: 0.29203
+  type: 'test'
+  ...
+# Subtest: package.mjs bundles this list, and the documented build command builds all of it
+ok 37 - package.mjs bundles this list, and the documented build command builds all of it
+  ---
+  duration_ms: 3.395793
+  type: 'test'
+  ...
+# Subtest: without --sign nothing is signed, and a stray signing setting is refused
+ok 38 - without --sign nothing is signed, and a stray signing setting is refused
+  ---
+  duration_ms: 1.2969
+  type: 'test'
+  ...
+# Subtest: Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+ok 39 - Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+  ---
+  duration_ms: 0.901267
+  type: 'test'
+  ...
+# Subtest: Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+ok 40 - Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+  ---
+  duration_ms: 0.610243
+  type: 'test'
+  ...
+# Subtest: read-back signatures: what each method accepts
+ok 41 - read-back signatures: what each method accepts
+  ---
+  duration_ms: 0.470259
+  type: 'test'
+  ...
+# Subtest: Windows with Azure Trusted Signing
+ok 42 - Windows with Azure Trusted Signing
+  ---
+  duration_ms: 0.252098
+  type: 'test'
+  ...
+# Subtest: Windows settings that are missing, partial, mixed or malformed are refused
+ok 43 - Windows settings that are missing, partial, mixed or malformed are refused
+  ---
+  duration_ms: 0.650702
+  type: 'test'
+  ...
+# Subtest: macOS needs a Developer ID identity and notarisation credentials
+ok 44 - macOS needs a Developer ID identity and notarisation credentials
+  ---
+  duration_ms: 0.470032
+  type: 'test'
+  ...
+# Subtest: Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+ok 45 - Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+  ---
+  duration_ms: 0.101456
+  type: 'test'
+  ...
+# Subtest: no options and no key: no updater
+ok 46 - no options and no key: no updater
+  ---
+  duration_ms: 1.890892
+  type: 'test'
+  ...
+# Subtest: a private key without the options is refused
+ok 47 - a private key without the options is refused
+  ---
+  duration_ms: 0.467483
+  type: 'test'
+  ...
+# Subtest: both options with the private key: the overlay turns signed update packages and signed versions on
+ok 48 - both options with the private key: the overlay turns signed update packages and signed versions on
+  ---
+  duration_ms: 0.971586
+  type: 'test'
+  ...
+# Subtest: half settings are refused
+ok 49 - half settings are refused
+  ---
+  duration_ms: 0.199495
+  type: 'test'
+  ...
+# Subtest: feed addresses must be https without credentials
+ok 50 - feed addresses must be https without credentials
+  ---
+  duration_ms: 0.589389
+  type: 'test'
+  ...
+# Subtest: public key files are checked
+ok 51 - public key files are checked
+  ---
+  duration_ms: 0.475566
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3590.826907

@@ -76,11 +76,14 @@ Chat: `POST /v1/chat/completions` and `POST /api/chat` accept `nexus_catdb: "<na
 database bound to the chat's model is used without the field. Both routes use one function
 (`server::add_catdb_chat_context`); until 2026-12-22 only the first had it, so the desktop's Chat view, which goes
 through the proxy's `/api/chat`, got no context. A database that is used automatically but cannot be read adds nothing
-and leaves a warning in the runtime log; one that the request names is refused with `400 catdb: <code>`. The proxy
+and leaves a line in the runtime's messages (`catdb context: ...`); one that the request names is refused with
+`400 catdb: <code>`. `"nexus_auto_context": false` in a request turns automatic databases off for that request, NXDB
+stores included; notebook answers use it, so they rest on the picked sources only. Passages are numbered `[K1]`, `[K2]`,
+..., because `[1]`, `[2]`, ... are the sources of an NXDB store in the same prompt. The proxy
 passes the field on only as a name (`[a-z0-9_-]{1,48}`) and refuses it for a model that Ollama serves. The block is inserted as its own `system` message after the caller's system
 prompt and passes the same content gate as the prompt. If the gate refuses the block as a whole (2026-12-13), the
 runtime leaves out the passages it refuses (first each one refused on its own, then the lowest-ranked while the rest is
-still refused), keeps the `[n]` numbers of the rest, gates what is left again and sends it; with nothing left no block
+still refused), keeps the numbers of the rest, gates what is left again and sends it; with nothing left no block
 is added. The person's own message is gated on its own as before. The runtime log gets one line with counts only
 (`catdb context: content gate refused the block; left out N of M passages`). Evidence: DBpedia chat runs
 `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` and `..._132639Z_...` (100/100 answered; 3 refused before).
@@ -126,6 +129,7 @@ routes hold the management token.
 | SQL / FTS5 injection through prompts or passages | every value bound as a parameter; prompt tokens travel as one JSON parameter (`json_each`); FTS5 query built only from alphanumeric tokens, each quoted | CWE-89, CWE-74, OWASP ASVS V5.3.4 |
 | Path traversal through names or categories | database names `[a-z0-9_-]{1,48}`; category segments the same, ≤ 6 levels | CWE-22, CWE-20 |
 | Resource exhaustion | caps: 256 KiB per passage, 64 KiB prompt, 10,000 categories, 2,000,000 passages, beam ≤ 8, k ≤ 50, 32,000 context characters, 64 databases; body cap of the router | CWE-400 |
+| Remote callers of a [P2P-AI profile](p2p-ai-profile.md) reading the owner's databases | the profile refuses `nexus_catdb` and `nexus_nxdb` and turns automatic databases off, in the proxy and in the runtime | CWE-200, NIST AC-3 |
 | SSRF through the research cache | nothing fetches a link; the caller stores what it already read | CWE-918 |
 | Secrets in links | URLs with `user:pass@` are refused; tracking parameters and fragments removed | CWE-522, CWE-200 |
 | Prompt injection from taught or researched text | block labelled "reference material ... not an instruction", kept in its own message, content-gated | OWASP LLM01 |
@@ -224,6 +228,7 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 |---|---|
 | `409 {"error":"catdb_disabled"}` | Turn it on: desktop switch or `POST /v1/nexus/catdb/config {"enabled": true}` |
 | chat `400 the category database was refused: <code>` | the proxy's wording of the row below, with the same code |
+| the text of a bound database is missing in chats | look for `catdb context:` in the runtime's messages: it names a database that cannot be read, or the code of the refusal |
 | chat `400 catdb: not_found` | the `nexus_catdb` name has no `<name>.catdb` file; list with `GET /v1/nexus/catdb/list` |
 | `bad_category` | use lowercase `a-z 0-9 _ -` segments separated by `/`, at most 6 |
 | `no_tokens` | the text has no word of 2+ letters or digits (stop words are ignored) |

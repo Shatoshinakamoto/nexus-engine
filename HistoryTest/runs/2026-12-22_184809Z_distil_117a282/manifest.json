@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c7701cec2bcf35ee5fff8a3613eaaf05b089ddaf5a492e73a0ce6cdc0e64058",
+   "size": 1530
+  },
+  "command.txt": {
+   "sha256": "4dd47edede2553cec4c46bdf8117557cbfc7a24d479f0b8252614a2d69de5e65",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "8329ff3147b946902d22ed019a93736106da3eac6c87a2b80b89d0ea02619995",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c3a2a1dcdf32ab8b6243e01057accc4d91cee117b2cf00677edf294a974ef930",
+   "size": 10370
+  },
+  "results/summary.txt": {
+   "sha256": "8cfc24e63f8d950c52511a5883885790497cef9056038351f753045d0fa0350f",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "abf06b0663ad12aa74d5668d0355bfcef7e18ef7b5359bb0872367c96d2315e6",
+  "run_id": "2026-12-22_184755Z_distil_117a282"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "117a28271930494415bee5f29afd9d8fad550caf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T18:48:09Z",
+  "dirty": false,
+  "duration_s": 80.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_184809Z_distil_117a282",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "distillation thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTS-2: lock, format, tests and lint of nexus-distil, roadmap checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

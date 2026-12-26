@@ -179,3 +179,140 @@ export function buildUnloadRequest(id: string): { ok: true; body: { component_id
   return { ok: true, body: { component_id: trimmed } };
 }
 
+/** CLI-only runtime switches exposed in Settings (NED-05, CCR-2; all off by default). */
+export const P2P_CONTROL_FLAG = "--enable-p2p-control";
+export const EPHEMERAL_FLAG = "--ephemeral-zero-retention";
+
+/** True when a boolean CLI switch is present in `args`. */
+export function hasRuntimeFlag(args: readonly string[], flag: string): boolean {
+  return args.includes(flag);
+}
+
+/** Returns `args` with `flag` either added (if missing) or removed (all occurrences). */
+export function withRuntimeFlag(args: readonly string[], flag: string, enabled: boolean): string[] {
+  const filtered = args.filter((a) => a !== flag);
+  return enabled ? [...filtered, flag] : filtered;
+}
+
+/* ------------------------------------------------------------ NED-10 resource caps & live meter */
+
+export const CPU_THREADS_RANGE = { min: 1, max: 256 } as const;
+export const GPU_SHARE_RANGE = { min: 0, max: 100 } as const;
+export const MAX_CONCURRENT_MODELS_RANGE = { min: 1, max: 16 } as const;
+
+const CPU_THREADS_FLAG = "--cpu-threads";
+const GPU_SHARE_FLAG = "--gpu-share-pct";
+const CONCURRENT_MODELS_FLAG = "--max-concurrent-models";
+
+function intFlagFromArgs(args: readonly string[], flag: string, min: number, max: number): number | null {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    let v: string | undefined;
+    if (a === flag) v = args[i + 1];
+    else if (a.startsWith(`${flag}=`)) v = a.slice(flag.length + 1);
+    else continue;
+    if (v === undefined || !/^\d{1,4}$/.test(v)) return null;
+    const n = Number(v);
+    return n >= min && n <= max ? n : null;
+  }
+  return null;
+}
+
+function parseIntCap(
+  text: string,
+  min: number,
+  max: number,
+  label: string,
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  const t = text.trim();
+  if (!t) return { ok: true, value: null };
+  if (!/^\d{1,4}$/.test(t)) return { ok: false, error: `Use a whole number from ${min} to ${max}, or leave empty.` };
+  const n = Number(t);
+  if (n < min || n > max) return { ok: false, error: `${label} must be ${min} to ${max}.` };
+  return { ok: true, value: n };
+}
+
+function withIntFlag(args: readonly string[], flag: string, value: number | null): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (a === flag) {
+      i += 1;
+      continue;
+    }
+    if (a.startsWith(`${flag}=`)) continue;
+    out.push(a);
+  }
+  if (value !== null) out.push(flag, String(value));
+  return out;
+}
+
+export const cpuThreadsFromArgs = (args: readonly string[]): number | null =>
+  intFlagFromArgs(args, CPU_THREADS_FLAG, CPU_THREADS_RANGE.min, CPU_THREADS_RANGE.max);
+export const parseCpuThreads = (text: string) =>
+  parseIntCap(text, CPU_THREADS_RANGE.min, CPU_THREADS_RANGE.max, "CPU threads");
+export const withCpuThreads = (args: readonly string[], n: number | null): string[] =>
+  withIntFlag(args, CPU_THREADS_FLAG, n);
+
+export const gpuShareFromArgs = (args: readonly string[]): number | null =>
+  intFlagFromArgs(args, GPU_SHARE_FLAG, GPU_SHARE_RANGE.min, GPU_SHARE_RANGE.max);
+export const parseGpuShare = (text: string) =>
+  parseIntCap(text, GPU_SHARE_RANGE.min, GPU_SHARE_RANGE.max, "GPU share %");
+export const withGpuShare = (args: readonly string[], pct: number | null): string[] =>
+  withIntFlag(args, GPU_SHARE_FLAG, pct);
+
+export const maxConcurrentModelsFromArgs = (args: readonly string[]): number | null =>
+  intFlagFromArgs(args, CONCURRENT_MODELS_FLAG, MAX_CONCURRENT_MODELS_RANGE.min, MAX_CONCURRENT_MODELS_RANGE.max);
+export const parseMaxConcurrentModels = (text: string) =>
+  parseIntCap(text, MAX_CONCURRENT_MODELS_RANGE.min, MAX_CONCURRENT_MODELS_RANGE.max, "Concurrent models");
+export const withMaxConcurrentModels = (args: readonly string[], n: number | null): string[] =>
+  withIntFlag(args, CONCURRENT_MODELS_FLAG, n);
+
+export interface ResourceMeterInput {
+  ramUsedMb: number;
+  ramBudgetMb: number | null;
+  ramTotalMb: number;
+  vramUsedMb: number;
+  vramTotalMb: number;
+  gpuSharePct: number | null;
+  cpuThreadsCap: number | null;
+  loadedModels: number;
+  maxConcurrentModels: number | null;
+}
+
+export interface ResourceMeterState {
+  ramPercent: number;
+  gpuPercent: number;
+  modelsRatioLabel: string;
+  threadsLabel: string;
+  status: "idle" | "within_budget" | "near_cap" | "over_cap";
+}
+
+/**
+ * `NED-10`: Computes a live resource meter summary from current hardware usage and configured caps.
+ */
+export function computeResourceMeter(input: ResourceMeterInput): ResourceMeterState {
+  const ramDenom = Math.max(1, input.ramBudgetMb ?? input.ramTotalMb);
+  const ramPercent = Math.min(200, Math.round((Math.max(0, input.ramUsedMb) / ramDenom) * 100));
+  const effectiveGpuTotal =
+    input.gpuSharePct !== null && input.gpuSharePct > 0
+      ? Math.max(1, Math.round((input.vramTotalMb * input.gpuSharePct) / 100))
+      : Math.max(1, input.vramTotalMb);
+  const gpuPercent =
+    input.vramTotalMb <= 0 ? 0 : Math.min(200, Math.round((Math.max(0, input.vramUsedMb) / effectiveGpuTotal) * 100));
+  const modelCap = input.maxConcurrentModels ?? 1;
+  const modelsRatioLabel = `${input.loadedModels} / ${modelCap} models`;
+  const threadsLabel = input.cpuThreadsCap !== null ? `${input.cpuThreadsCap} threads cap` : "auto threads";
+
+  let status: ResourceMeterState["status"] = "within_budget";
+  if (input.loadedModels === 0 && input.ramUsedMb <= 0 && input.vramUsedMb <= 0) {
+    status = "idle";
+  } else if (ramPercent > 100 || gpuPercent > 100 || input.loadedModels > modelCap) {
+    status = "over_cap";
+  } else if (ramPercent >= 85 || gpuPercent >= 85 || input.loadedModels === modelCap) {
+    status = "near_cap";
+  }
+  return { ramPercent, gpuPercent, modelsRatioLabel, threadsLabel, status };
+}
+
+

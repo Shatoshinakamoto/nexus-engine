@@ -1,0 +1,101 @@
+{
+  "schema_version": "world-model-profile-v1",
+  "model": {
+    "id": "jepa-video-research-fixture",
+    "family": "jepa_world_model",
+    "architecture": "JEPA-WM research adapter fixture",
+    "parameter_count": 1,
+    "base_model_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "training_stage": "research_prototype"
+  },
+  "modality": [
+    "video"
+  ],
+  "components": [
+    {
+      "role": "encoder",
+      "format": "pytorch-state-dict",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "byte_length": 1,
+      "nxm_component_id": "fixture.encoder"
+    },
+    {
+      "role": "predictor",
+      "format": "pytorch-state-dict",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "byte_length": 1,
+      "nxm_component_id": "fixture.predictor"
+    }
+  ],
+  "input_contract": {
+    "tensor_specs": [
+      {
+        "name": "video_frames",
+        "dtype": "fp16",
+        "shape": [
+          1,
+          16,
+          3,
+          224,
+          224
+        ],
+        "layout": "B,T,C,H,W"
+      }
+    ],
+    "max_items": 1,
+    "max_decoded_bytes": 67108864,
+    "max_video_frames": 16,
+    "max_width": 224,
+    "max_height": 224
+  },
+  "output_contract": {
+    "kind": "latent_prediction",
+    "tensor_specs": [
+      {
+        "name": "predicted_latents",
+        "dtype": "fp16",
+        "shape": [
+          1,
+          16,
+          1024
+        ],
+        "layout": "B,T,D"
+      }
+    ],
+    "max_output_bytes": 1048576,
+    "latent_space_id": "fixture-latent-space",
+    "prediction_horizon": 16
+  },
+  "inference": {
+    "backend": [
+      "cpu",
+      "cuda"
+    ],
+    "offline_capable": true,
+    "max_batch_size": 1,
+    "max_runtime_ms": 60000,
+    "network_required": false,
+    "minimum_ram_bytes": 1073741824,
+    "minimum_vram_bytes": 0,
+    "precision": [
+      "fp16",
+      "fp32"
+    ]
+  },
+  "provenance": {
+    "source_repository": "https://github.com/facebookresearch/jepa-wms",
+    "source_revision": "fixture000",
+    "license_expression": "LicenseRef-UNVERIFIED",
+    "dataset_manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "created_utc": "2026-12-23T00:00:00Z",
+    "model_card_uri": "https://github.com/facebookresearch/jepa-wms"
+  },
+  "safety": {
+    "prediction_trust": "untrusted",
+    "may_execute_actions": false,
+    "remote_code": false,
+    "requires_policy_controller": true,
+    "ood_behavior": "abstain",
+    "notes": "NON-DEPLOYABLE FIXTURE. All digests and tensor sizes are placeholders. Replace with verified artifact metadata and license review before loading."
+  }
+}

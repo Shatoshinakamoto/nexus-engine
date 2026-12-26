@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FastHotspot, FastPort, FastScan, FastStatus } from "../../bridge/develop-types";
 import { toast } from "../../lib/store";
 import { Badge, Button, Callout, Card, EmptyState, Input, TableWrap } from "../ui";
+import { ModelPicker, useLocalModelSpecs } from "../ModelPicker";
 import type { DevPanelProps } from "../../views/Develop";
 
 /** One step of the card's pipeline. */
@@ -97,6 +98,7 @@ const pct = (v: number | null) => (v === null ? "?" : `${Math.round(v * 1000) / 
 const MODEL_KEY = "nexus.develop.fast.model";
 
 export default function DevelopFast(props: DevPanelProps & { workspaceId: string }) {
+  const { specs: modelSpecs } = useLocalModelSpecs();
   const ws = props.workspaceId;
   const [status, setStatus] = useState<FastStatus | null>(null);
   const [scan, setScan] = useState<FastScan | null>(null);
@@ -225,7 +227,16 @@ export default function DevelopFast(props: DevPanelProps & { workspaceId: string
           <label className="small muted" htmlFor="fast-model">
             Local model
           </label>
-          <Input id="fast-model" aria-label="Local model that writes the port" placeholder="qwen2.5-coder-7b-instruct" value={model} onChange={(e) => setModel(e.target.value)} />
+          <ModelPicker
+            id="fast-model"
+            ariaLabel="Local model that writes the port"
+            value={model}
+            onChange={setModel}
+            specs={modelSpecs}
+            allowEmpty
+            emptyLabel="Choose a local model…"
+            placeholder="qwen2.5-coder-7b-instruct"
+          />
         </div>
         {scan && scan.hotspots.length ? (
           <TableWrap>

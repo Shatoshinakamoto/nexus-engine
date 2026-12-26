@@ -86,6 +86,9 @@ export const BRIDGE_METHODS = [
   "catdb.teachFile",
   // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
   "models.pick",
+  // UIX-03 (Section A-9, CCR-3): generic native file/folder picker returning validated local paths only.
+  "dialog.pickFile",
+  "dialog.pickFolder",
   // Settings export, import and share codes (2026-12-07; crate::settings_bridge).
   "settings.bundleExport",
   "settings.bundleShare",

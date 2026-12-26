@@ -1,0 +1,41 @@
+tree: 83721bfce4164cd97170e5a6ae993894adbf1eec
+$ python3.11 -m unittest -v tests.test_rust_pin_age_workflow
+test_it_may_only_read_the_repository (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_may_only_read_the_repository) ... ok
+test_it_only_runs_the_check_with_its_normal_limit (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_only_runs_the_check_with_its_normal_limit) ... ok
+test_it_runs_once_a_week_and_not_at_the_full_hour (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_runs_once_a_week_and_not_at_the_full_hour) ... ok
+test_it_uses_no_secret_and_no_token (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_uses_no_secret_and_no_token) ... ok
+test_no_hash_inside_a_value (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_no_hash_inside_a_value) ... ok
+test_only_a_schedule_a_person_or_a_pull_request_starts_it (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_only_a_schedule_a_person_or_a_pull_request_starts_it) ... ok
+test_the_job_has_a_short_time_limit (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_the_job_has_a_short_time_limit) ... ok
+test_the_only_action_is_the_checkout_pinned_to_a_commit (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_the_only_action_is_the_checkout_pinned_to_a_commit) ... ok
+test_a_current_pin_passes_without_an_error_line (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_a_current_pin_passes_without_an_error_line) ... ok
+test_an_old_pin_fails_and_says_what_to_do (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_an_old_pin_fails_and_says_what_to_do) ... ok
+test_every_other_result_fails_too (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_every_other_result_fails_too) ... ok
+test_not_knowing_is_a_failure_with_its_own_sentence (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_not_knowing_is_a_failure_with_its_own_sentence) ... ok
+test_the_real_script_gives_these_exit_codes (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_the_real_script_gives_these_exit_codes) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.239s
+
+OK
+exit 0
+$ python3.13 -m unittest -v tests.test_rust_pin_age_workflow
+test_it_may_only_read_the_repository (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_may_only_read_the_repository) ... ok
+test_it_only_runs_the_check_with_its_normal_limit (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_only_runs_the_check_with_its_normal_limit) ... ok
+test_it_runs_once_a_week_and_not_at_the_full_hour (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_runs_once_a_week_and_not_at_the_full_hour) ... ok
+test_it_uses_no_secret_and_no_token (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_it_uses_no_secret_and_no_token) ... ok
+test_no_hash_inside_a_value (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_no_hash_inside_a_value) ... ok
+test_only_a_schedule_a_person_or_a_pull_request_starts_it (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_only_a_schedule_a_person_or_a_pull_request_starts_it) ... ok
+test_the_job_has_a_short_time_limit (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_the_job_has_a_short_time_limit) ... ok
+test_the_only_action_is_the_checkout_pinned_to_a_commit (tests.test_rust_pin_age_workflow.RightsAndTriggers.test_the_only_action_is_the_checkout_pinned_to_a_commit) ... ok
+test_a_current_pin_passes_without_an_error_line (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_a_current_pin_passes_without_an_error_line) ... ok
+test_an_old_pin_fails_and_says_what_to_do (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_an_old_pin_fails_and_says_what_to_do) ... ok
+test_every_other_result_fails_too (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_every_other_result_fails_too) ... ok
+test_not_knowing_is_a_failure_with_its_own_sentence (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_not_knowing_is_a_failure_with_its_own_sentence) ... ok
+test_the_real_script_gives_these_exit_codes (tests.test_rust_pin_age_workflow.WhatThePersonSees.test_the_real_script_gives_these_exit_codes) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.235s
+
+OK
+exit 0

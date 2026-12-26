@@ -219,7 +219,7 @@ impl Competence {
                 continue;
             }
             for step in atlas.affordances(s)? {
-                let (ok, fail) = atlas.edge_counts(&step.from, &step.action, &step.to)?;
+                let (ok, fail) = atlas.local_edge_counts(&step.from, &step.action, &step.to)?;
                 if ok > 0 {
                     self.record_at(&domain, true, (ok as f64).min(1000.0), now_ms())?;
                 }

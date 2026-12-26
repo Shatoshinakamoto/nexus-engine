@@ -115,7 +115,8 @@ pub use dbrt::{
     DBRT_MAGIC, DBRT_NEXUS_KIND,
 };
 pub use direct::{
-    direct_source_files, open_direct, open_gguf_direct, open_nxdb_parts_direct,
+    direct_source_files, open_direct, open_gguf_direct, open_gguf_direct_with_native,
+    open_nxdb_parts_direct, open_nxdb_parts_direct_with_native,
     open_nxdb_parts_direct_with_projector, open_ollama_direct, open_safetensors_direct,
     sibling_mmproj, sniff_direct_source, DirectLoadOptions, DirectSourceKind, NxdbParts,
 };

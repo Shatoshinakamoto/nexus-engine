@@ -9,6 +9,7 @@
  *  - Normalizes secret-like env keys (`TOKEN`, `KEY`, `SECRET`, `PASSWORD`, `AUTH`, `PAT`) to `${secret:NAME}`
  *    OS keychain references before saving (CWE-798).
  *  - Validates all servers through `validateConfig()` and scrubs export previews with `redact()` (CWE-532, CWE-78).
+ *  - A manifest tool marked `requires_approval` starts with "Ask me first" on and is named before the import (CWE-862).
  *  - Flags dynamic runtime downloaders (`npx -y`, `uvx`, `@latest`) via `downloadsAtRuntime()` (CWE-494).
  */
 
@@ -30,7 +31,14 @@ const RUNTIMES = [
   { value: "binary", label: "Native binary", command: "/usr/local/bin/my-mcp-server", sampleArgs: "--stdio" },
 ] as const;
 
-export function normalizeNxmcpToolkit(rawText: string): { ok: true; server: McpServerConfig; tools: [string, ToolRisk][]; convertedSecrets: string[] } | { ok: false; error: string } {
+/**
+ * Reads a pasted `.nxmcp.json` manifest into a gateway server entry.
+ * @param rawText the manifest (untrusted).
+ * @returns the server, its tools with their risk, the ids of the tools marked `requires_approval` (they start with
+ *   "Ask me first" on, like the bundled registry's), and the env keys turned into keychain references; or an error.
+ * Security: unknown risk words count as destructive; a manifest can only add a hold, never take one away (CWE-862).
+ */
+export function normalizeNxmcpToolkit(rawText: string): { ok: true; server: McpServerConfig; tools: [string, ToolRisk][]; approval: string[]; convertedSecrets: string[] } | { ok: false; error: string } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -82,9 +90,13 @@ export function normalizeNxmcpToolkit(rawText: string): { ok: true; server: McpS
       return tName ? ([`${name}:${tName}`, risk(rec.side_effect_level ?? defaultRisk)] as [string, ToolRisk]) : null;
     })
     .filter((x): x is [string, ToolRisk] => x !== null);
-  const check = validateConfig({ mcp: { servers: [server], allowedTools: tools.map(([id]) => id), toolPolicies: Object.fromEntries(tools) } });
+  // Anything but a clear "no" asks first: a hold too many costs a click, a missing one runs the tool (fail closed).
+  const approval = rawTools
+    .filter((entry) => ![undefined, null, false].includes((entry as { requires_approval?: undefined } | null)?.requires_approval))
+    .map((entry) => `${name}:${String((entry as { name?: unknown }).name ?? "").trim()}`);
+  const check = validateConfig({ mcp: { servers: [server], allowedTools: tools.map(([id]) => id), toolPolicies: Object.fromEntries(tools), approvalTools: approval } });
   if (!check.ok) return { ok: false, error: check.error };
-  return { ok: true, server: check.config.mcp.servers[0], tools, convertedSecrets };
+  return { ok: true, server: check.config.mcp.servers[0], tools, approval: check.config.mcp.approvalTools ?? [], convertedSecrets };
 }
 
 export function McpStudioCard() {
@@ -144,7 +156,8 @@ export function McpStudioCard() {
         servers: [...config.mcp.servers.filter((s) => s.name !== res.server.name), res.server],
         allowedTools: [...config.mcp.allowedTools.filter((id) => !id.startsWith(`${res.server.name}:`)), ...res.tools.map(([id]) => id)],
         toolPolicies: { ...config.mcp.toolPolicies, ...Object.fromEntries(res.tools) },
-        approvalTools: config.mcp.approvalTools ?? [],
+        // The person's own "Ask me first" choices stay, and the manifest's are added to them.
+        approvalTools: [...new Set([...(config.mcp.approvalTools ?? []), ...res.approval])],
       },
     };
     const r = await bridge.config.set(next);
@@ -244,6 +257,7 @@ export function McpStudioCard() {
               <div className="stack">
                 <Callout tone="ok" title={`Validated ${parsedImport.server.name}`}>
                   {parsedImport.tools.length} tool(s), {parsedImport.convertedSecrets.length} secret env reference(s).
+                  {parsedImport.approval.length ? ` Ask me first: ${parsedImport.approval.join(", ")}.` : ""}
                 </Callout>
                 <Button variant="primary" icon="upload" busy={busy} onClick={() => void stageIntoGateway(parsedImport)}>
                   Import into Gateway

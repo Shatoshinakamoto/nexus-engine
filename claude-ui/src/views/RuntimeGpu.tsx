@@ -19,6 +19,7 @@
 
 import { useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea, fmtBytes } from "../components/ui";
+import { ModelPicker, ModelSpecBadges, useLocalModelSpecs } from "../components/ModelPicker";
 import { TaskStatus, useRuntimeTask } from "../components/TaskStatus";
 import { useBridge } from "../lib/bridge-context";
 import { gpuBenchBody, gpuBenchProblem, type GpuBenchForm } from "../lib/desktopTasks";
@@ -39,6 +40,29 @@ interface Run {
   gpu_q8_matvecs: number;
   gpu_q8_device: unknown;
 }
+interface DeviceEntry {
+  label: string;
+  vendor_id: number;
+  device_id: number;
+  hardware: boolean;
+  backends: string[];
+}
+interface DeviceInventory {
+  devices?: DeviceEntry[];
+  backends_not_compiled?: string[];
+  cpu?: { name: string; logical_cpus: number; ram_bytes: number };
+}
+interface PlacementModel {
+  model: string;
+  placement_routing?: { strategy?: string; planned_gpu_layers?: number; planned_cpu_layers?: number; gpu_devices?: string[] };
+  tier_plan_is_advisory?: boolean;
+}
+interface PlacementResponse {
+  execution_consumed?: boolean;
+  note?: string;
+  inventory?: DeviceInventory;
+  models?: PlacementModel[];
+}
 
 /** Runtime → GPU. */
 export function Gpu() {
@@ -51,6 +75,10 @@ export function Gpu() {
   const [loading, setLoading] = useState(false);
   const [listed, setListed] = useState<Adapter[] | null>(null);
   const [listing, setListing] = useState(false);
+  const [inventory, setInventory] = useState<DeviceInventory | null>(null);
+  const [placement, setPlacement] = useState<PlacementResponse | null>(null);
+  const [loadingPlan, setLoadingPlan] = useState(false);
+  const localModels = useLocalModelSpecs([runtimeUp]);
   const tested = (check.view?.result as { adapters?: Adapter[] } | null)?.adapters ?? null;
   // A finished test wins over a plain listing: it carries each adapter's parity result.
   const adapters = (tested ?? listed ?? []).filter((a) => a && typeof a.index === "number");
@@ -68,6 +96,20 @@ export function Gpu() {
     setListing(false);
     if (r.ok) setListed(r.data.adapters ?? []);
     else toast("danger", "The GPU list could not be read", r.error);
+  };
+
+  /** MDC-16: read-only multi-backend inventory and advisory MDC-9 placement plan (creates no device). */
+  const loadInventoryAndPlan = async () => {
+    setLoadingPlan(true);
+    const [inv, plc] = await Promise.all([
+      bridge.runtime.call<DeviceInventory>("gpuInventory"),
+      bridge.runtime.call<PlacementResponse>("gpuPlacement"),
+    ]);
+    setLoadingPlan(false);
+    if (inv.ok) setInventory(inv.data);
+    else toast("danger", "The device inventory could not be read", inv.error);
+    if (plc.ok) setPlacement(plc.data);
+    else toast("danger", "The placement plan could not be read", plc.error);
   };
 
   const loadTensors = async () => {
@@ -116,14 +158,72 @@ export function Gpu() {
           <span className="small muted">No hardware GPU adapter was found on this computer.</span>
         ) : null}
       </Card>
+      <Card
+        title="Devices & placement plan"
+        subtitle="Read-only multi-backend inventory (MDC-6) and advisory N-device layer placement (MDC-9 / MDC-16)"
+        actions={
+          <Button icon="search" busy={loadingPlan} disabled={!runtimeUp} onClick={() => void loadInventoryAndPlan()}>
+            Inspect devices
+          </Button>
+        }
+      >
+        <span className="small muted">
+          Read-only: creates no GPU device and submits no work. Display GPUs remain excluded by default and legacy CPU /
+          single-tensor placement stays active until per-device safety and parity gates are approved.
+        </span>
+        {inventory ? (
+          <div className="stack" style={{ gap: 6 }}>
+            {inventory.cpu ? (
+              <KeyValues items={[[`CPU`, `${inventory.cpu.name} · ${inventory.cpu.logical_cpus} logical CPUs · ${fmtBytes(inventory.cpu.ram_bytes)}`]]} />
+            ) : null}
+            {inventory.devices?.length ? (
+              <KeyValues
+                items={inventory.devices.map(
+                  (d, i) =>
+                    [
+                      `Device ${i}`,
+                      `${d.label} · ${d.hardware ? "hardware" : "software"} · ${d.backends.join(", ")} (0x${d.vendor_id.toString(16)}:0x${d.device_id.toString(16)})`,
+                    ] as [string, string],
+                )}
+              />
+            ) : (
+              <span className="small muted">No GPU devices reported across compiled-in backends.</span>
+            )}
+            {inventory.backends_not_compiled?.length ? (
+              <span className="small muted">{`Not compiled in this build: ${inventory.backends_not_compiled.join(", ")}`}</span>
+            ) : null}
+          </div>
+        ) : null}
+        {placement ? (
+          <div className="stack" style={{ gap: 6 }}>
+            <Badge tone="info">{placement.execution_consumed ? "Placement active" : "Advisory only (not consumed)"}</Badge>
+            {placement.models?.length ? (
+              <KeyValues
+                items={placement.models.map(
+                  (m) =>
+                    [
+                      m.model,
+                      `${m.placement_routing?.strategy ?? "unknown"} · GPU layers: ${m.placement_routing?.planned_gpu_layers ?? 0} · CPU layers: ${m.placement_routing?.planned_cpu_layers ?? 0}`,
+                    ] as [string, string],
+                )}
+              />
+            ) : (
+              <span className="small muted">No loaded models have an advisory placement report yet.</span>
+            )}
+          </div>
+        ) : null}
+      </Card>
       <Card title="Offload benchmark" subtitle="The same prompt on the CPU, then with one matrix on the GPU">
         <div className="grid cols-2">
-          <Field label="Model (.nexus)" htmlFor="gpu-model" hint="A name in the models folder or a full path">
-            <div className="row" style={{ gap: 8 }}>
-              <Input id="gpu-model" placeholder="qwen2.5-0.5b-q8" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
-              <Button icon="search" busy={loading} disabled={!runtimeUp || !form.model.trim()} onClick={() => void loadTensors()}>
-                List matrices
-              </Button>
+          <Field label="Model (.nexus)" htmlFor="gpu-model" hint="Pick a local model or switch to manual entry">
+            <div className="stack" style={{ gap: 6 }}>
+              <ModelPicker id="gpu-model" value={form.model} onChange={(v) => setForm({ ...form, model: v })} specs={localModels.specs} allowManual />
+              <div className="row" style={{ gap: 8, alignItems: "center" }}>
+                <ModelSpecBadges modelId={form.model} specs={localModels.specs} />
+                <Button icon="search" busy={loading} disabled={!runtimeUp || !form.model.trim()} onClick={() => void loadTensors()}>
+                  List matrices
+                </Button>
+              </div>
             </div>
           </Field>
           <Field label="Matrix on the GPU" htmlFor="gpu-tensor" hint="Largest first">

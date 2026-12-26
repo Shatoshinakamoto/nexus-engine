@@ -1,0 +1,27 @@
+$ zizmor --offline rust-pin-age.yml   (zizmor 1.33.1)
+ INFO zizmor: 🌈 zizmor v1.33.1
+ INFO audit: zizmor: 🌈 completed .github/workflows/rust-pin-age.yml
+No findings to report. Good job! (1 suppressed)
+exit 0
+$ zizmor --offline --persona auditor rust-pin-age.yml
+ INFO zizmor: 🌈 zizmor v1.33.1
+ INFO audit: zizmor: 🌈 completed .github/workflows/rust-pin-age.yml
+help[concurrency-limits]: insufficient job-level concurrency limits
+  --> .github/workflows/rust-pin-age.yml:24:1
+   |
+24 | / on:
+25 | |   # Every Friday, 06:17 UTC. Rust publishes stable releases on Thursdays, so a pin that is still behind a Thursday
+26 | |   # release after 14 days is reported on day 15. GitHub delays or drops scheduled runs at the full hour when it is
+27 | |   # busy, so the minute is an odd one. A schedule runs only from the copy of this file on main.
+...  |
+41 | | # SECURITY: nothing is granted at the top level; the one job below asks for the one permission it needs.
+   | |________________________________________________________________________________________________________^ workflow is missing concurrency setting
+...
+46 |       name: Pinned Rust release is not out of date
+   |       -------------------------------------------- job affected by missing workflow concurrency
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#concurrency-limits
+
+1 finding: 0 informational, 1 low, 0 medium, 0 high
+exit 12

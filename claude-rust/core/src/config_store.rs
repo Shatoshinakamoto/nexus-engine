@@ -42,7 +42,8 @@ pub struct ConfigStore {
     current: RwLock<DesktopConfig>,
     /// Why the settings cannot be saved right now (newer file version), or None.
     pub read_only_reason: Option<String>,
-    /// Shown once in the log at start-up when the file had to be replaced by defaults.
+    /// Written once to the log at start-up, and to the diagnostics: the file had to be replaced by defaults, or an
+    /// entry of it has no effect.
     pub startup_warning: Option<String>,
     listeners: Mutex<Vec<ChangeFn>>,
     /// Serialises saves (history copy, write, swap).
@@ -102,6 +103,17 @@ impl ConfigStore {
         }
         match validate_config(&parsed) {
             Ok(c) => {
+                // A mistyped "Ask me first" entry holds nothing; the start-up log and the diagnostics name it.
+                let unknown = crate::config::unknown_approval_tools(&parsed, &c);
+                if !unknown.is_empty() {
+                    let names: Vec<String> = unknown.iter().take(8).map(|t| crate::describe::quote(t, 80)).collect();
+                    self.startup_warning = Some(format!(
+                        "\"Ask me first\" (mcp.approvalTools) names {} tool(s) that are not in mcp.allowedTools, so nothing is held for: {}{}. Check the spelling, or switch it on in Tools › Gateway.",
+                        unknown.len(),
+                        names.join(", "),
+                        if unknown.len() > names.len() { ", …" } else { "" }
+                    ));
+                }
                 *self.current.write().unwrap_or_else(|e| e.into_inner()) = c;
                 Ok(())
             }
@@ -258,6 +270,17 @@ mod tests {
             .file_name()
             .to_string_lossy()
             .contains(".invalid-")));
+        // "Ask me first" for a tool that is not allowed (a spelling mistake) is named; another case still counts.
+        let mut ask = default_config().to_value();
+        ask["mcp"] = json!({"servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}],
+            "allowedTools": ["fs:rm", "fs:write"], "approvalTools": ["FS:rm", "fs:wrtie"]});
+        fs::write(&path, ask.to_string()).unwrap();
+        let store = ConfigStore::open(path.clone(), hist.clone(), clock()).unwrap();
+        assert_eq!(store.get().mcp.approval_tools, vec!["fs:rm".to_string()]);
+        let warning = store.startup_warning.clone().unwrap();
+        assert!(warning.contains("1 tool(s)") && warning.contains("fs:wrtie") && !warning.contains("FS:rm"), "{warning}");
+        store.save(&store.get().to_value()).unwrap();
+        assert_eq!(ConfigStore::open(path.clone(), hist.clone(), clock()).unwrap().startup_warning, None);
         // A newer format opens read only and is left untouched.
         fs::write(&path, "{\"version\": 7}").unwrap();
         let store = ConfigStore::open(path.clone(), hist, clock()).unwrap();

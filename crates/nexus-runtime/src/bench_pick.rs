@@ -116,33 +116,44 @@ pub fn load_results(dir: &Path, policy: Policy) -> (Vec<HostResult>, usize) {
     (out, skipped + files.len().saturating_sub(MAX_RESULT_FILES))
 }
 
-/// One weight file of the models folder.
+/// One weight file or verified NXDB model folder in the models folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Installed {
-    /// File stem: the name the runtime serves it under.
+    /// File stem or NXDB folder name: the name the runtime serves it under.
     pub name: String,
     pub path: PathBuf,
     pub bytes: u64,
+    check_len: u64,
     changed: Option<SystemTime>,
+    nxdb: bool,
 }
 
 impl Installed {
-    /// True while the file still has the size and change time it was listed with.
+    /// True while the file (or NXDB catalog `model.nxdbp`) still has the size and change time it was listed with.
     ///
-    /// Security: lets a caller notice that the file it hashed was replaced before it was loaded (CWE-367). It is a
+    /// Security: lets a caller notice that the file or catalog it hashed was replaced before it was loaded (CWE-367). It is a
     /// check against ordinary changes (a finished download, an update); someone who can write to the folder and
     /// also set file times is not stopped by it.
     pub fn unchanged(&self) -> bool {
+        if self.nxdb {
+            return std::fs::symlink_metadata(&self.path).is_ok_and(|m| m.is_dir())
+                && std::fs::symlink_metadata(self.path.join(nexus_nxdb::model::MODEL_FILE))
+                    .is_ok_and(|m| {
+                        m.is_file()
+                            && m.len() == self.check_len
+                            && m.modified().ok() == self.changed
+                    });
+        }
         std::fs::symlink_metadata(&self.path).is_ok_and(|m| {
-            m.is_file() && m.len() == self.bytes && m.modified().ok() == self.changed
+            m.is_file() && m.len() == self.check_len && m.modified().ok() == self.changed
         })
     }
 }
 
-/// The single-file models directly in `models_dir`, smallest first (ties by name).
+/// The single-file models and verified NXDB model folders directly in `models_dir`, smallest first (ties by name).
 ///
-/// Security: plain files only (lstat, CWE-59); names must pass the runtime's own model-name check; at most
-/// `MAX_MODELS` (CWE-400).
+/// Security: plain files and real directories only (lstat, CWE-59); names must pass the runtime's own model-name check;
+/// NXDB folders open only their `model.nxdbp` catalog (`Model::open`, CWE-345); at most `MAX_MODELS` (CWE-400).
 pub fn installed(models_dir: &Path) -> Vec<Installed> {
     let Ok(dir) = std::fs::read_dir(models_dir) else {
         return Vec::new();
@@ -150,15 +161,33 @@ pub fn installed(models_dir: &Path) -> Vec<Installed> {
     let mut out: Vec<Installed> = dir
         .filter_map(|e| {
             let path = e.ok()?.path();
+            let m = std::fs::symlink_metadata(&path).ok()?;
+            if m.is_dir() {
+                let cat = path.join(nexus_nxdb::model::MODEL_FILE);
+                let cm = std::fs::symlink_metadata(&cat).ok()?;
+                if !cm.is_file() {
+                    return None;
+                }
+                let name = path.file_name()?.to_str()?.to_string();
+                crate::server::validate_model_name(&name).ok()?;
+                let opened = nexus_nxdb::model::Model::open(&path).ok()?;
+                return Some(Installed {
+                    name,
+                    path,
+                    bytes: opened.schema.source.bytes,
+                    check_len: cm.len(),
+                    changed: cm.modified().ok(),
+                    nxdb: true,
+                });
+            }
+            if !m.is_file() {
+                return None;
+            }
             let ext = path.extension()?.to_str()?.to_ascii_lowercase();
             if !matches!(
                 ext.as_str(),
                 "gguf" | "safetensors" | "nexus" | "nxm" | "dbrt"
             ) {
-                return None;
-            }
-            let m = std::fs::symlink_metadata(&path).ok()?;
-            if !m.is_file() {
                 return None;
             }
             let name = path.file_stem()?.to_str()?.to_string();
@@ -167,7 +196,9 @@ pub fn installed(models_dir: &Path) -> Vec<Installed> {
                 name,
                 path,
                 bytes: m.len(),
+                check_len: m.len(),
                 changed: m.modified().ok(),
+                nxdb: false,
             })
         })
         .collect();
@@ -181,17 +212,31 @@ pub fn installed(models_dir: &Path) -> Vec<Installed> {
 pub struct CidCache(HashMap<PathBuf, (u64, Option<SystemTime>, String)>);
 
 impl CidCache {
-    /// The content id of `m` (the value `nexus-share cid` prints), hashing the file when it is new or changed.
+    /// The content id of `m` (`nexus-share cid` for flat files; verified catalog root CID for NXDB folders),
+    /// hashing flat files when new or changed and never re-hashing NXDB layer partitions (NXDB-75).
     ///
-    /// Returns the id and whether the file was read now.
+    /// Returns the id and whether a flat weight file was hashed now.
     ///
-    /// Security: the id is the hash of the bytes read here (CWE-345). A file changed without a new size or time
+    /// Security: the id is the hash/root of the bytes read here (CWE-345). A file changed without a new size or time
     /// would keep its old id until restart; the model loader still checks what it loads.
     fn cid(&mut self, m: &Installed) -> Option<(String, bool)> {
-        if let Some((bytes, changed, cid)) = self.0.get(&m.path) {
-            if *bytes == m.bytes && *changed == m.changed && changed.is_some() {
+        if let Some((check_len, changed, cid)) = self.0.get(&m.path) {
+            if *check_len == m.check_len && *changed == m.changed && changed.is_some() {
                 return Some((cid.clone(), false));
             }
+        }
+        if m.nxdb {
+            let opened = nexus_nxdb::model::Model::open(&m.path).ok()?;
+            if opened.schema.source.bytes != m.bytes {
+                return None;
+            }
+            let cid = nexus_bench::host::nxdb_root_cid(&opened.root).ok()?;
+            if self.0.len() >= MAX_CACHE {
+                self.0.clear();
+            }
+            self.0
+                .insert(m.path.clone(), (m.check_len, m.changed, cid.clone()));
+            return Some((cid, false));
         }
         let f = std::fs::File::open(&m.path).ok()?;
         let built = nexus_share::unixfs::add_file(
@@ -208,7 +253,7 @@ impl CidCache {
         }
         let cid = built.cid.to_string();
         self.0
-            .insert(m.path.clone(), (m.bytes, m.changed, cid.clone()));
+            .insert(m.path.clone(), (m.check_len, m.changed, cid.clone()));
         Some((cid, true))
     }
 }

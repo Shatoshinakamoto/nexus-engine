@@ -1,0 +1,5 @@
+cd claude-rust && cargo test --locked -p claude-rust-core
+npm --prefix claude-rust test
+npm --prefix claude-ui run typecheck; npm --prefix claude-ui run check:i18n; npm --prefix claude-ui test
+cargo test --locked -p nexus-proxy; cargo clippy --locked -p nexus-proxy --all-targets -- -D warnings
+node scripts/research/nti86_held_runs_check.mjs --out DIR --proxy target/debug/nexus-proxy

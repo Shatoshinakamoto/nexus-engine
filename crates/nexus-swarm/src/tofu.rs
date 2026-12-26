@@ -82,6 +82,9 @@ pub enum TofuOutcome {
 pub struct Pin {
     /// Lowercase hex of the 32-byte Ed25519 public key first seen under this reference.
     pub key: String,
+    /// Optional 16-hex ML-DSA-65 key id pinned alongside the classical key (`NTI-106` part 2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_key_id: Option<String>,
     /// Caller-supplied unix time (seconds) when first pinned.
     pub first_seen: u64,
     /// Caller-supplied unix time (seconds) of the most recent matching observation.
@@ -113,6 +116,14 @@ fn check_ref(peer_ref: &str) -> Result<(), TofuError> {
         return Err(TofuError::BadRef);
     }
     Ok(())
+}
+
+/// Validates an optional 16-hex ML-DSA-65 key id.
+fn valid_pq_key_id(id: &str) -> bool {
+    id.len() == 16
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 impl TofuStore {
@@ -149,10 +160,47 @@ impl TofuStore {
         key: &[u8; 32],
         now: u64,
     ) -> Result<TofuOutcome, TofuError> {
+        self.observe_pq(peer_ref, key, None, now)
+    }
+
+    /// Observes `key` and an optional ML-DSA-65 key id (`NTI-106` part 2). Once a `pq_key_id` is
+    /// pinned for `peer_ref`, presenting a different key id or omitting it (downgrade) returns
+    /// [`TofuOutcome::Conflict`] without altering the store. Upgrading a classical-only pin to a
+    /// pinned `pq_key_id` is monotonic and allowed when the Ed25519 key matches.
+    pub fn observe_pq(
+        &mut self,
+        peer_ref: &str,
+        key: &[u8; 32],
+        pq_key_id: Option<&str>,
+        now: u64,
+    ) -> Result<TofuOutcome, TofuError> {
         check_ref(peer_ref)?;
+        if let Some(id) = pq_key_id {
+            if !valid_pq_key_id(id) {
+                return Err(TofuError::Malformed);
+            }
+        }
         let key_hex = hex::encode(key);
         match self.pins.get_mut(peer_ref) {
             Some(pin) if pin.key == key_hex => {
+                match (pin.pq_key_id.as_deref(), pq_key_id) {
+                    (Some(pinned_pq), Some(seen_pq)) if pinned_pq != seen_pq => {
+                        return Ok(TofuOutcome::Conflict {
+                            pinned: format!("{}:{pinned_pq}", pin.key),
+                            seen: format!("{key_hex}:{seen_pq}"),
+                        });
+                    }
+                    (Some(pinned_pq), None) => {
+                        return Ok(TofuOutcome::Conflict {
+                            pinned: format!("{}:{pinned_pq}", pin.key),
+                            seen: format!("{key_hex}:none"),
+                        });
+                    }
+                    (None, Some(seen_pq)) => {
+                        pin.pq_key_id = Some(seen_pq.to_string());
+                    }
+                    _ => {}
+                }
                 // Same key: refresh last_seen, never move first_seen backwards/forwards unsafely.
                 if now > pin.last_seen {
                     pin.last_seen = now;
@@ -171,6 +219,7 @@ impl TofuStore {
                     peer_ref.to_string(),
                     Pin {
                         key: key_hex,
+                        pq_key_id: pq_key_id.map(str::to_string),
                         first_seen: now,
                         last_seen: now,
                     },
@@ -187,7 +236,23 @@ impl TofuStore {
     /// SECURITY: isolating key replacement behind an explicit call keeps `observe` fail-closed; an
     /// attacker's key cannot overwrite a pin just by presenting it (CWE-295, CWE-322).
     pub fn repin(&mut self, peer_ref: &str, key: &[u8; 32], now: u64) -> Result<(), TofuError> {
+        self.repin_pq(peer_ref, key, None, now)
+    }
+
+    /// Explicitly replaces (or creates) the pin for `peer_ref` with `key` and optional `pq_key_id`.
+    pub fn repin_pq(
+        &mut self,
+        peer_ref: &str,
+        key: &[u8; 32],
+        pq_key_id: Option<&str>,
+        now: u64,
+    ) -> Result<(), TofuError> {
         check_ref(peer_ref)?;
+        if let Some(id) = pq_key_id {
+            if !valid_pq_key_id(id) {
+                return Err(TofuError::Malformed);
+            }
+        }
         if !self.pins.contains_key(peer_ref) && self.pins.len() >= MAX_PINS {
             return Err(TofuError::Full);
         }
@@ -195,6 +260,7 @@ impl TofuStore {
             peer_ref.to_string(),
             Pin {
                 key: hex::encode(key),
+                pq_key_id: pq_key_id.map(str::to_string),
                 first_seen: now,
                 last_seen: now,
             },
@@ -250,6 +316,11 @@ impl TofuStore {
                 != 32
             {
                 return Err(TofuError::Malformed);
+            }
+            if let Some(ref pq_id) = pin.pq_key_id {
+                if !valid_pq_key_id(pq_id) {
+                    return Err(TofuError::Malformed);
+                }
             }
         }
         Ok(TofuStore { pins: file.pins })
@@ -465,5 +536,43 @@ mod tests {
         assert!(s.forget("a"));
         assert!(!s.forget("a"));
         assert_eq!(s.refs(), vec!["z"]);
+    }
+
+    #[test]
+    fn pq_key_pinning_upgrades_monotonically_and_blocks_downgrade() {
+        let mut s = TofuStore::new();
+        // Classical-first pin upgrades cleanly to PQ-pinned when Ed25519 matches.
+        assert_eq!(s.observe("peer", &key(1), 10).unwrap(), TofuOutcome::Pinned);
+        assert_eq!(
+            s.observe_pq("peer", &key(1), Some("0123456789abcdef"), 11)
+                .unwrap(),
+            TofuOutcome::Match
+        );
+        // Same PQ key id matches; different or stripped PQ key id conflicts fail-closed.
+        assert_eq!(
+            s.observe_pq("peer", &key(1), Some("0123456789abcdef"), 12)
+                .unwrap(),
+            TofuOutcome::Match
+        );
+        assert!(matches!(
+            s.observe_pq("peer", &key(1), Some("fedcba9876543210"), 13)
+                .unwrap(),
+            TofuOutcome::Conflict { .. }
+        ));
+        assert!(matches!(
+            s.observe("peer", &key(1), 14).unwrap(),
+            TofuOutcome::Conflict { .. }
+        ));
+        // Bad PQ key id format is rejected.
+        assert_eq!(
+            s.observe_pq("peer2", &key(2), Some("BAD"), 15),
+            Err(TofuError::Malformed)
+        );
+        // JSON round-trip preserves pq_key_id.
+        let mut reloaded = TofuStore::from_json(&s.to_json().unwrap()).unwrap();
+        assert!(matches!(
+            reloaded.observe("peer", &key(1), 16).unwrap(),
+            TofuOutcome::Conflict { .. }
+        ));
     }
 }

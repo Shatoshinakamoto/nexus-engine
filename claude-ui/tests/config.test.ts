@@ -186,3 +186,25 @@ test("modelLibraryDir: an absolute folder or left out (PC finding 2026-12-13)", 
   }
   assert.deepEqual(checkModelLibraryDir("/mnt/a"), { ok: true, path: "/mnt/a" });
 });
+
+test("hfMirror and hfMirrorTrustHashes validate per NTI-126 / NTI-137 policy", () => {
+  const ok = accepts({ hfMirror: "https://hf-mirror.com/", hfMirrorTrustHashes: true });
+  assert.equal(ok.hfMirror, "https://hf-mirror.com");
+  assert.equal(ok.hfMirrorTrustHashes, true);
+
+  const empty = accepts({ hfMirror: "   " });
+  assert.equal("hfMirror" in empty, false);
+  assert.equal("hfMirrorTrustHashes" in empty, false);
+
+  for (const bad of [
+    "http://hf-mirror.com",
+    "https://127.0.0.1",
+    "https://localhost",
+    "https://huggingface.co",
+    "https://lmstudio.ai",
+    "https://user:pw@hf-mirror.com",
+    "https://hf-mirror.com?x=1",
+  ]) {
+    assert.match(rejects({ hfMirror: bad }), /^hfMirror:/, bad);
+  }
+});

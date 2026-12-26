@@ -5175,6 +5175,7 @@ name = "nexus-bench"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "nexus-nxdb",
  "nexus-pq-sign",
  "nexus-share",
  "ring",
@@ -5243,6 +5244,7 @@ dependencies = [
 name = "nexus-distil"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "hex",
  "nexus-bench",
  "nexus-pq-sign",
@@ -5251,6 +5253,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "zeroize",
 ]
 
 [[package]]
