@@ -179,6 +179,23 @@ rows, five times as many steps at a quarter of the learning rate, with
   growing as it did so far it ends between 2 and 3 %. It runs on the owner's PC (check DST-PC-1), about 11 hours at the
   speed of the 4-core cloud machine.
 
+What public benchmarks say about this kept adapter, 2026-12-26, with [`dst_effect_real.sh`](../commands/dst-effect-real.md)
+(RUN_EFFECT):
+
+| Benchmark | Right before | Right after | Gained, lost | Verdict |
+|---|---|---|---|---|
+| GSM8K, 100 questions (the taught skill) | 51 | 38 | 6, 19 | **`worse`** |
+| BIG-Bench Hard, 100 questions | 26 | 26 | 9, 9 | `no_clear_difference` |
+
+- **This lesson was kept, lowered the loss by 14 %, and made the student worse at what it was taught.** The 20 answers of the
+  lesson's own check could not show it; 100 benchmark questions did. A lower loss is not a better student.
+- What the answers show: they became 17 % shorter (247 tokens instead of 299 on average), steps are left out, and the numbers
+  go wrong. One of the 19 lost answers only ended with another number, the other 18 are mistakes.
+- The likely cause, not proven yet: this lesson used `--text reference`. The student then learns the short wording of the rows,
+  with the teacher's word probabilities along that wording, and not how the teacher itself works a question out.
+  `--text teacher`, the default, has not been measured with a benchmark. Until it is, look at
+  [`nexus-distil effect`](../commands/nexus-distil.md#before-and-after) before you switch an adapter on.
+
 ## Dependencies
 
 No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_json` and `hex` were already in the lock file.
@@ -196,7 +213,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 - A lesson may change no weight matrix by more than 5 %. How much a student can learn under that cap is not measured yet.
   Lessons do not build on each other either: each starts from the plain student, and a kept adapter stays switched off
   (plan row DST-15).
-- `effect` is run by hand after a lesson; `distil-auto` does not start benchmarks by itself.
+- **A kept adapter can be worse.** The one lesson that public benchmarks have judged so far lost 13 points at the taught skill
+  ([numbers](#measured)). `effect` is run by hand after a lesson; `distil-auto` does not start benchmarks by itself. Kept
+  adapters stay switched off until a person decides.
 - Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
 - A 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory from the start of the training on (peak 12.1 GiB in the
   300-step run).

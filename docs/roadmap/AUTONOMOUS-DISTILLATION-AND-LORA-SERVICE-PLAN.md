@@ -371,6 +371,7 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-13 | all | Add `output-naming` to Llama 3.3 and 4 in every mirror of the licence table | 2 | done 2026-12-26: engine table (both licence texts read again) and the mirrors in nexus-p2p-network and nexus-p2p-private |
 | DST-14 | engine, P2P | Answer check that compares the same held-out answers row by row and drops only on a clear loss, as the choice of the teacher does (4.1) | 5 | done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the same whole-number rule in the Go reader. The long lesson that shows whether answers improve is a PC check (section 13) |
 | DST-15 | engine | Lessons that build on each other. Today every lesson starts from the plain student and a kept adapter stays switched off, so the 5 % size cap of one adapter is also the most a student can ever learn. A second lesson would start from the student with its kept adapters; the cap, the answer check and the lineage then have to count the whole chain, not the last step. Build only when a long lesson (DST-PC-1) shows a gain worth chaining | 5, 8, 14 | open |
+| DST-16 | engine | Lessons that make answers better. The first kept lesson that public benchmarks judged (DST-8, 2026-12-26) lost 13 points at the taught skill, although its loss fell by 14 %: it learned the short wording of the rows (`--text reference`). Measure the same lesson with the teacher's own checked answers, then settle the default text, the held-out loss (today against the rows' own answers) and how many answers a lesson has to be checked on before it is kept | 4.1, 8, 14 | open |
 | LTS-1 | engine | `nexus-lora-job-v1` record with the data class and placement rule | 4 | done |
 | LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | done 2026-12-22: `nexus-distil data-key`, `data-seal`, `data-open`, `data-wipe` ([feature page](../features/lora-data-handover.md)). Follow-ups, not blocking LTS-3: an outside review of the package format before the open network carries data that matters; a P-256 suite with the FIPS build of the library; the file and permission rules on Windows were checked on 2026-12-26 (LTS-PC-1, passed) |
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2 | done 2026-12-26: `nexus-runtime lora-provider`, off by default ([feature page](../features/lora-training-service.md)). It works on folders; the network transport is LTS-6. Not offered yet: graphics cards, jobs with a teacher |
@@ -425,6 +426,11 @@ First real run of the LoRA service (2026-12-26, [results](../features/lora-train
 rows, 40 steps on 4 processor cores. The provider trained 5 minutes; the requester's own check on rows the provider never saw
 took 8 minutes and showed the loss 29 % lower and the answers unchanged within chance (15 of 24 before, 13 after). The
 refusals held. An accuracy gain is not shown by this run either.
+
+What benchmarks say about the kept pilot lesson (DST-8, 2026-12-26, [numbers](../features/autonomous-distillation.md#measured)):
+GSM8K 51 of 100 right before and 38 after (6 gained, 19 lost: `worse`), BIG-Bench Hard 26 and 26. The lesson had lowered the
+held-out loss by 14 %, and its own 20 answers had gone from 12 to 13. The long lesson DST-PC-1 uses the same kind of text and
+may end the same way; its 1,000 answers are the larger test of it. What follows from both is row DST-16.
 
 **LTS-PC-2, the same training on two different machines (LTS-7).** The 40-step training of the feature page
 ([section "Repeating a job"](../features/lora-training-service.md#repeating-a-job)) runs on the owner's Windows PC as well, and
