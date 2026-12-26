@@ -190,6 +190,9 @@ fn query(a: &Args, text: Option<String>) -> Query {
         licence: a.one("--licence"),
         families: a.many("--family"),
         base_sha256: a.many("--base"),
+        // Only "works with" in the runtime asks for these (CSH-49).
+        model_sha256: Vec::new(),
+        model_layers: Vec::new(),
         max_bytes: a
             .one("--max-bytes")
             .map(|v| v.parse().unwrap_or_else(|_| usage())),
