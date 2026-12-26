@@ -62,7 +62,7 @@ box that is not listed in `tests/fixtures/text-boxes.json` with its kind.
 
 None added. React 19 and the browser's `popover` attribute do the work, so there was nothing new to check for CVEs.
 
-## 6. Limits and known risks
+## 6. Limitations and known risks
 
 - About 160 boxes stay plain, because only the person knows the answer: names, search words, addresses, ids from elsewhere.
 - The form does not check patterns or formats that a schema names; the tool's own server does.
