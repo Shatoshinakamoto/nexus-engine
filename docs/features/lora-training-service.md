@@ -106,7 +106,7 @@ step. Measured with Qwen2.5-0.5B-Instruct (Q4_K_M), 40 rows, 40 steps, one row p
 | The same, 40 steps | 0.09 % | 0.02 % |
 | Program without the AVX-512 matrix kernels, as on an older processor, 40 steps | 0.31 % | 0.05 % |
 | Cheating: the last of 40 steps left out | 3.5 % | 2.7 % |
-| Cheating: one of 40 answers replaced by a very different one | 77 % | 60 % |
+| Cheating: one of 40 answers replaced by a very different one | 73 % | 58 % |
 
 Honest differences did not grow from 5 to 40 steps. One left-out step weighs less in a longer training, by the numbers above
 under 2 % from about 70 steps on, so a provider that skips one step of a thousand is not found. A few changed rows are what

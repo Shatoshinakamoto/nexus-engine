@@ -8,7 +8,9 @@
 - [`nexus-runtime lora-compare`](commands/lora-compare.md) measures how far the two adapters are apart and signs whether they agree. A job whose machines disagree counts for neither of them.
 - `nexus-distil effect` compares benchmark runs of a model without and with an adapter, question by question, on the taught skill and at least one other, and signs `better`, `worse` or `no_clear_difference`. `audit --effect` recomputes it ([how to](commands/nexus-distil.md#before-and-after)).
 - `nexus-distil share` prepares an accepted adapter for the community hub: README with the signed numbers, licence text and records. It warns that training text can be read back out of an adapter and asks for a second yes unless the data was public.
-- Gate [`dst_effect_real.sh`](commands/dst-effect-real.md).
+- Gate [`dst_effect_real.sh`](commands/dst-effect-real.md). Its first full run found that the kept pilot lesson of 2026-12-22 made
+  the student worse: GSM8K 51 of 100 right before, 38 after, although the loss had fallen by 14 %
+  ([numbers](features/autonomous-distillation.md#measured)). Plan row DST-16 (open): lessons that make answers better.
 - `distil-auto` and the lessons in the server can take the skill first that a gateway is asked for most: `demand_file` names what `p2pai train demand` wrote ([how to](commands/distil-auto.md#what-a-gateway-is-asked-for-most)).
 
 ### Changed
