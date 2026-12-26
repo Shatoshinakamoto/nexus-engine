@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtime Flags &amp; Settings Parity Inventory (CCR-2) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Runtime Flags &amp; Settings Parity Inventory (CCR-2)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<details class="side-group" open><summary>Security <span class="count">5</span></summary><ul><li><a href="../../reference/security/index.html">Security: overview</a></li><li><a href="../../reference/security/fuzzing.html">Fuzz Targets and the Hostile-File Corpus</a></li><li><a href="../../reference/security/gpu-safety-rules.html">GPU safety rules (standing, for all GPU code)</a></li><li><a href="../../reference/security/runtime-flags-settings-inventory.html" aria-current="page">Runtime Flags &amp; Settings Parity Inventory</a></li><li><a href="../../reference/security/audit-2026-12-05.html">Security and source audit — 2026-12-05</a></li></ul></details>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/security/index.html">Security</a><span class="sep">/</span><span>Runtime Flags &amp; Settings Parity Inventory (CCR-2)</span></p>
+<article class="content prose">
+<h1 id="runtime-flags--settings-parity-inventory-ccr-2">Runtime Flags &amp; Settings Parity Inventory (<code>CCR-2</code>)</h1>
+<p>Updated: 2026-12-25. Tracks <code>nexus-runtime</code> environment variables and <code>serve</code> flags against the Desktop Settings UI (<code>claude-ui/</code> + <code>claude-rust/</code>), per <code>CROSS-CUTTING-REQUIREMENTS.md</code> (<code>CCR-2</code>: deny by default, no undocumented CLI-only switches).</p>
+<p>Precedence rule: CLI flag &gt; environment variable &gt; Desktop Settings file &gt; safe default (off).</p>
+<h2 id="1-wired-in-desktop-settings--ui">1. Wired in Desktop Settings / UI</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Runtime env var / flag</th>
+<th>Default</th>
+<th>Desktop location</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_P2P_CONTROL</code></td>
+<td>off</td>
+<td>Settings / Swarm</td>
+<td>Supervised runtime toggle (<code>CCR-2</code>, <code>NTI-106</code>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_RESIDENCY_BUDGET_MB</code></td>
+<td>auto</td>
+<td>Settings / Hardware</td>
+<td>Memory cap for resident weights</td>
+</tr>
+<tr>
+<td><code>NEXUS_MATVEC_THREADS</code></td>
+<td><code>min(CPUs, 8)</code></td>
+<td>Settings / Hardware</td>
+<td>Thread pool budget (<code>MDC-2</code>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_SPECULATIVE</code></td>
+<td>off</td>
+<td>Settings / Runtime</td>
+<td>Speculative decoding mode</td>
+</tr>
+<tr>
+<td><code>NEXUS_CHILD_SAFETY_BROAD_SCREEN</code></td>
+<td>on</td>
+<td>Safeguards</td>
+<td>Switchable broad screen (<code>NTI-154</code>; locked core immutable)</td>
+</tr>
+<tr>
+<td><code>NEXUS_SUPERVISOR_DIR</code></td>
+<td>off</td>
+<td>Desktop supervisor</td>
+<td>Set by desktop shell when supervising <code>nexus-runtime</code></td>
+</tr>
+<tr>
+<td><code>NEXUS_MANAGEMENT_TOKEN</code></td>
+<td>generated</td>
+<td>Desktop shell</td>
+<td>Ephemeral CSPRNG token passed over stdin/env</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_GATEWAY_URL</code>, <code>NEXUS_MCP_GATEWAY_TOKEN</code></td>
+<td>off</td>
+<td>Settings / MCP</td>
+<td>Connected MCP gateway coordinates</td>
+</tr>
+<tr>
+<td><code>NEXUS_SWARM_SETTINGS</code></td>
+<td><code>&lt;config&gt;/swarm.json</code></td>
+<td>Swarm (<code>PeerSwarm.tsx</code>)</td>
+<td>Includes <code>grants_accept</code>, <code>grants_own_peering</code>, <code>grants_require_pq</code> (PR <code>#577</code>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_LIBRARY_DIR</code>, <code>NEXUS_DIRECT_*</code></td>
+<td>off / default</td>
+<td>Settings / Direct Load</td>
+<td>Allow-listed local folders &amp; HF/llamafile discovery</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-security-locked--operator-only-rationale-for-envcli-only">2. Security-Locked / Operator-Only (Rationale for Env/CLI Only)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Env var / flag</th>
+<th>Default</th>
+<th>Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_SWEEP_TRUSTED_KEYS</code></td>
+<td>empty</td>
+<td>Pinned Ed25519 trust anchors must be provisioned out-of-band (never mutable from webview)</td>
+</tr>
+<tr>
+<td><code>NEXUS_MIRAGE_ALLOW_DOWNLOAD</code>, <code>NEXUS_MIRAGE_OFFICIAL</code></td>
+<td>off</td>
+<td>Network model downloads require explicit operator action</td>
+</tr>
+<tr>
+<td><code>NEXUS_C2PA</code></td>
+<td>on</td>
+<td>Content authenticity marking</td>
+</tr>
+<tr>
+<td><code>NEXUS_EPHEMERAL_ZERO_RETENTION</code></td>
+<td>off</td>
+<td>Compliance mode set at process launch</td>
+</tr>
+<tr>
+<td><code>NEXUS_VERIFY_WEIGHTS</code></td>
+<td>on</td>
+<td>Weight digest verification (fail closed)</td>
+</tr>
+<tr>
+<td><code>NEXUS_XIV_AUDIT_DB</code>, <code>NEXUS_XIV_AUDIT_KEY</code>, <code>NEXUS_XIV_CLIENT_KEYS</code></td>
+<td>off</td>
+<td>External audit store / secret key material</td>
+</tr>
+<tr>
+<td><code>--profile p2p-ai</code>, <code>--p2p-token-file</code></td>
+<td>off</td>
+<td>Separate P2P-AI node listener profile (<code>p2p-ai</code> token comes from file only)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-performance--tuning-knobs-follow-up-settings-candidates">3. Performance / Tuning Knobs (Follow-Up Settings Candidates)</h2>
+<p>These remain safe off/default values today and are documented candidates for an <strong>Advanced Tuning</strong> section in Settings:</p>
+<ul>
+<li>Batching &amp; scheduling: <code>NEXUS_BATCH_ADMIT</code>, <code>NEXUS_BATCHED_FORWARD</code>, <code>NEXUS_BATCHED_VERIFY</code>, <code>NEXUS_BATCHING</code>, <code>NEXUS_SCHED_PACE</code>, <code>NEXUS_PREFIX_DISK_ADMIT</code>, <code>NEXUS_PREFIX_DISK_CHAIN</code>, <code>NEXUS_PREFIX_FLIGHTS</code>, <code>NEXUS_PREFIX_MEDIA</code>, <code>NEXUS_IDLE_SUSPEND_SECS</code></li>
+<li>Attention &amp; kernels: <code>NEXUS_ATTN_PARALLEL_MIN_WORK</code>, <code>NEXUS_ATTN_SHARED_TILES</code>, <code>NEXUS_GROUP_PROJECTIONS</code>, <code>NEXUS_KQUANT_MULTI</code>, <code>NEXUS_KV_DTYPE</code>, <code>NEXUS_KV_SWA_RECLAIM</code>, <code>NEXUS_LOWBIT_PORTABLE</code>, <code>NEXUS_MATVEC_PARALLEL_MIN_ELEMS</code>, <code>NEXUS_MATVEC_SHARDS_PER_THREAD</code>, <code>NEXUS_MLA_POOL</code>, <code>NEXUS_PARALLEL_ATTENTION</code>, <code>NEXUS_POOL_AFFINITY</code>, <code>NEXUS_POOL_SPIN_US</code>, <code>NEXUS_POOL_YIELD</code>, <code>NEXUS_POOL_YIELD_US</code>, <code>NEXUS_PREFILL_ATTN_ITEMS</code>, <code>NEXUS_PREFILL_ATTN_ITEMS_MIN_WORK</code>, <code>NEXUS_PREFILL_SUBCHUNK</code>, <code>NEXUS_ROPE_LONG</code></li>
+<li>Direct-load &amp; MoE: <code>NEXUS_DIRECT_HF_CACHE</code>, <code>NEXUS_DIRECT_IDENTITY</code>, <code>NEXUS_DIRECT_LIBRARY</code>, <code>NEXUS_DIRECT_LLAMAFILE</code>, <code>NEXUS_DIRECT_LOAD</code>, <code>NEXUS_DIRECT_MAX_RAM_MB</code>, <code>NEXUS_DIRECT_TRANSCODE</code>, <code>NEXUS_EXPERT_PREFETCH</code>, <code>NEXUS_EXPERT_TIER</code>, <code>NEXUS_HOT_EXPERT_CACHE</code>, <code>NEXUS_HOT_EXPERT_CACHE_MIN_HITS</code>, <code>NEXUS_ORDERED_READER</code>, <code>NEXUS_ORDERED_READER_MAX_MIBS</code>, <code>NEXUS_PIN_MAX_BYTES</code>, <code>NEXUS_RESIDENCY_PIN</code>, <code>NEXUS_ROUTE_TAIL_RESIDENCY</code>, <code>NEXUS_ROUTE_TAIL_SKIP</code></li>
+<li>Speculative &amp; swarm tuning: <code>NEXUS_MTP_VOCAB</code>, <code>NEXUS_SPEC_ADAPTIVE</code>, <code>NEXUS_SPEC_AUTO_OFF</code>, <code>NEXUS_SPEC_POLICY</code>, <code>NEXUS_SPEC_RECURRENT</code>, <code>NEXUS_SWARM_RING</code>, <code>NEXUS_SWARM_RING_TILE</code>, <code>NEXUS_ECO</code>, <code>NEXUS_FIT_ROUTE</code>, <code>NEXUS_GPU_ADAPTER</code>, <code>NEXUS_GPU_CELLS</code>, <code>NEXUS_NNS_*</code>, <code>NEXUS_NETWORK_TRAINING_TICK_SECONDS</code>, <code>NEXUS_EMBODB_SHARE_LOOP</code>, <code>NEXUS_LESSONS_SHARE_LOOP</code>, <code>NEXUS_ASR_SKIP_SILENT</code>, <code>NEXUS_GEMMA3_PAN_AND_SCAN</code>, <code>NEXUS_IDENTITY_HEADERS</code>, <code>NEXUS_DAEMON_ROOTS</code>, <code>NEXUS_DECISION_GGUF</code>, <code>NEXUS_IPC_RING_DIR</code>, <code>NEXUS_MEDIA_PLAN_*</code>, <code>NEXUS_P2P_NODE_GO_BIN</code>, <code>NEXUS_SUPERVISOR_SWEEP</code>, <code>NEXUS_STEP_CLOCK</code>, <code>NEXUS_BANDWIDTH_PROBE</code>, <code>NEXUS_LAYER_PROFILE</code></li>
+</ul>
+<h2 id="4-benchmark--test--harness-only-not-user-settings">4. Benchmark / Test / Harness Only (Not User Settings)</h2>
+<p><code>NEXUS_BENCH_PICK_KEY</code>, <code>NEXUS_BENCH_PICK_RESULTS</code>, <code>NEXUS_CS_CORPUS</code>, <code>NEXUS_CS_REPORT</code>, <code>NEXUS_MUSICGEN_DIR</code>, <code>NEXUS_MUSICGEN_OUT</code>, <code>NEXUS_PARLER_DIR</code>, <code>NEXUS_RCR11_*</code>, <code>NEXUS_RCR12_*</code>, <code>NEXUS_REAL_*</code>, <code>NEXUS_SD_*</code>, <code>NEXUS_SDXL*</code>, <code>NEXUS_XIV_*</code> (test/lab harness flags). Not exposed in Desktop Settings because they exist strictly for offline benchmarks and regression labs.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/security/runtime-flags-settings-inventory.md"><code>docs/security/runtime-flags-settings-inventory.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/security/gpu-safety-rules.html"><span>Previous</span>GPU safety rules (standing, for all GPU code)</a><a class="pager-next" href="../../reference/security/audit-2026-12-05.html"><span>Next</span>Security and source audit — 2026-12-05</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-wired-in-desktop-settings--ui">1. Wired in Desktop Settings / UI</a></li><li class="toc-l2"><a href="#2-security-locked--operator-only-rationale-for-envcli-only">2. Security-Locked / Operator-Only (Rationale for Env/CLI Only)</a></li><li class="toc-l2"><a href="#3-performance--tuning-knobs-follow-up-settings-candidates">3. Performance / Tuning Knobs (Follow-Up Settings Candidates)</a></li><li class="toc-l2"><a href="#4-benchmark--test--harness-only-not-user-settings">4. Benchmark / Test / Harness Only (Not User Settings)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

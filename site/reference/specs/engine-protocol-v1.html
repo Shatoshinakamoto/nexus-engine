@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="../../assets/site.css">
 <script src="../../assets/theme.js"></script>
 </head>
-<body data-root="../../" data-section="reference" data-notoc>
+<body data-root="../../" data-section="reference">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -32,17 +32,17 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <details class="side-group" open><summary>Specifications <span class="count">11</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/dbrt-container.html">.dbrt container, format 2, kind dbrt-nexus-v1</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/engine-protocol-v1.html" aria-current="page">NEXUS Engine Protocol v1</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -51,28 +51,79 @@
 <p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>NEXUS Engine Protocol v1 (ALR-1)</span></p>
 <article class="content prose">
 <h1 id="nexus-engine-protocol-v1-alr-1">NEXUS Engine Protocol v1 (<code>ALR-1</code>)</h1>
-<p>Version: <code>1.0.0</code></p>
-<h2 id="transport--security-rules-alr-sr-1-alr-sr-7">Transport &amp; Security Rules (<code>ALR-SR-1</code>, <code>ALR-SR-7</code>)</h2>
+<p>Version: <code>1.0.0</code>
+Schema: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/schemas/engine-protocol-v1.schema.json" rel="noopener noreferrer" class="src-link"><code>registry/schemas/engine-protocol-v1.schema.json</code></a>
+Reference engine: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/engines/python/server.py" rel="noopener noreferrer" class="src-link"><code>engines/python/server.py</code></a> (<code>ALR-5</code>)
+Conformance suite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/tests/engines/conformance_suite.py" rel="noopener noreferrer" class="src-link"><code>tests/engines/conformance_suite.py</code></a> (<code>ALR-4</code>)</p>
+<h2 id="transport--security-rules-alr-sr-1-alr-sr-4-alr-sr-7">Transport &amp; Security Rules (<code>ALR-SR-1</code>, <code>ALR-SR-4</code>, <code>ALR-SR-7</code>)</h2>
 <ul>
-<li>Engines MUST bind to loopback (<code>127.0.0.1</code> / <code>::1</code>) only.</li>
-<li>Engines MUST require <code>Authorization: Bearer &lt;token&gt;</code> on all <code>/v1/*</code> routes using a constant-time comparison (<code>hmac.compare_digest</code> / <code>ring::constant_time</code>).</li>
-<li>Request bodies are capped (default <code>4 MiB</code>); unknown endpoints return fixed JSON error envelopes (<code>CWE-209</code>).</li>
+<li>Engines MUST bind strictly to loopback (<code>127.0.0.1</code> / <code>::1</code>).</li>
+<li>Engines MUST require <code>Authorization: Bearer &lt;token&gt;</code> on all <code>/v1/*</code> routes using constant-time comparison (<code>hmac.compare_digest</code> / <code>ring::constant_time</code>).</li>
+<li>Request bodies are bounded (<code>1 MiB</code> reference default; <code>4 MiB</code> max unless explicitly negotiated) and JSON-only (no pickle or code-executing loaders, <code>CWE-502</code>).</li>
+<li>Unknown routes and malformed payloads MUST return fixed JSON error envelopes (<code>errorEnvelope</code>, <code>CWE-209</code>).</li>
 </ul>
 <h2 id="endpoints">Endpoints</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>Request <code>$def</code></th>
+<th>Response <code>$def</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/health</code></td>
+<td>none</td>
+<td>—</td>
+<td><code>healthResponse</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/engine/info</code></td>
+<td>Bearer</td>
+<td>—</td>
+<td><code>engineInfoResponse</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/chat/completions</code></td>
+<td>Bearer</td>
+<td><code>chatCompletionsRequest</code></td>
+<td><code>chatCompletionsResponse</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/completions</code></td>
+<td>Bearer</td>
+<td><code>completionsRequest</code></td>
+<td><code>completionsResponse</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/embeddings</code></td>
+<td>Bearer</td>
+<td><code>embeddingsRequest</code></td>
+<td><code>embeddingsResponse</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="standard-error-codes">Standard Error Codes</h2>
 <ul>
-<li><code>GET /health</code> -&gt; <code>200 OK</code> <code>{ &quot;status&quot;: &quot;ok&quot;, &quot;protocol&quot;: &quot;nexus-engine-v1&quot; }</code></li>
-<li><code>GET /v1/nexus/engine/info</code> -&gt; <code>200 OK</code> <code>{ &quot;name&quot;: str, &quot;language&quot;: str, &quot;version&quot;: str, &quot;devices&quot;: [str], &quot;model_formats&quot;: [str], &quot;capabilities&quot;: { &quot;streaming&quot;: bool, &quot;mid_prompt_injection&quot;: bool, &quot;images&quot;: bool, &quot;audio&quot;: bool } }</code></li>
-<li><code>POST /v1/chat/completions</code> -&gt; OpenAI-compatible chat completion response</li>
-<li><code>POST /v1/completions</code> -&gt; OpenAI-compatible text completion response</li>
-<li><code>POST /v1/embeddings</code> -&gt; OpenAI-compatible embedding response</li>
-<li>Error envelope: <code>{ &quot;error&quot;: { &quot;code&quot;: str, &quot;message&quot;: str } }</code></li>
+<li><code>400 bad_request</code> / <code>bad_json</code>: invalid <code>Content-Length</code> or malformed JSON body.</li>
+<li><code>401 unauthorized</code>: missing or mismatched Bearer token.</li>
+<li><code>404 not_found</code>: unknown route.</li>
+<li><code>413 payload_too_large</code>: body empty or exceeds engine cap.</li>
 </ul>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/engine-protocol-v1.md"><code>docs/specs/engine-protocol-v1.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html"><span>Previous</span>NEXUS Engine</a><a class="pager-next" href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html"><span>Next</span>NEXUS Engine: Master Context &amp; AI Handoff Guide</a></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#transport--security-rules-alr-sr-1-alr-sr-4-alr-sr-7">Transport &amp; Security Rules (ALR-SR-1, ALR-SR-4, ALR-SR-7)</a></li><li class="toc-l2"><a href="#endpoints">Endpoints</a></li><li class="toc-l2"><a href="#standard-error-codes">Standard Error Codes</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

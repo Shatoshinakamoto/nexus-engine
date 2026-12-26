@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Rubik's Cube runtime · NEXUS Engine</title>
-<meta name="description" content="Treating a loaded model as a lattice of weight slices that sessions rotate through - what it enables (injection, checkpoints, cube folding), and what the measurements showed.">
+<title>"The Rubik's Cube runtime: sharing one model between many chats" · NEXUS Engine</title>
+<meta name="description" content="The idea of cutting the work of an AI model in three directions, which parts the runtime really uses today, how to switch them on, and measured results, including where the idea was slower.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="The Rubik&#39;s Cube runtime">
-<meta property="og:description" content="Treating a loaded model as a lattice of weight slices that sessions rotate through - what it enables (injection, checkpoints, cube folding), and what the measurements showed.">
+<meta property="og:title" content="&quot;The Rubik&#39;s Cube runtime: sharing one model between many chats&quot;">
+<meta property="og:description" content="The idea of cutting the work of an AI model in three directions, which parts the runtime really uses today, how to switch them on, and measured results, including where the idea was slower.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="learn" data-notoc>
+<body data-root="../" data-section="learn">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -32,82 +32,239 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html" aria-current="page">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html" aria-current="page">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>The Rubik's Cube runtime</span></p>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>"The Rubik's Cube runtime: sharing one model between many chats"</span></p>
 <article class="content prose">
 <h1 id="the-rubiks-cube-runtime">The Rubik's Cube runtime</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Sharing one pass between chats works on Linux and Windows and is off by default. Turning chats through slices of a model was built and measured, but no server uses it because it was not faster.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/rubiks-cube.html">See it move: Rubik's Cube runtime scheduler</a><a class="pill" href="../reference/features/rubiks-cube-runtime.html">Full reference: Rubik's Cube runtime: layer-slice lattice</a><a class="pill" href="../reference/roadmap/rubiks-cube-runtime-plan.html">Full reference: Rubik's Cube runtime</a><a class="pill" href="../reference/commands/cube-bench-report.html">Full reference: Command reference: Rubik's Cube benchmark matrix</a><a class="pill" href="../tutorials/speculative-decoding-and-batching.html">Follow along: Speculative decoding, continuous batching, and roofline tuning</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Normally a model processes one request from its first layer to its last before it touches the next. The Rubik's Cube
-runtime cuts the model into blocks of layers and lets many requests move through those blocks like pieces of a
-turning cube, each at its own position. The arithmetic is exactly the same, so answers do not change. What it buys is
-control: a request can be paused at a block boundary, given new input, saved, copied or rolled back.</p>
+<p>Picture a bus that drives a long route for one passenger, then drives it again for the next. It is cheaper to let them
+ride together. An AI model is like that route: for each piece of a word the computer must read the model from
+memory. &quot;Rubik's Cube&quot; is the name of an idea: leave the model where it is, and cut the work around it in three
+directions, so that many chats share the trip. One direction pays off today. One was built but was not faster. One is
+only a plan.</p>
 </div></aside>
-<p>See it turn: <a href="../lab/rubiks-cube.html">Visual Lab: the Rubik's Cube runtime</a>.</p>
-<h2 id="the-three-axes">The three axes</h2>
+<p>A <strong>token</strong> is a piece of a word. A <strong>layer</strong> is one of the many steps a model takes to choose the next token. A <strong>pass</strong> is
+one trip through all layers.</p>
+<h2 id="the-three-directions">The three directions</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Axis</th>
-<th>Meaning</th>
-<th>Status</th>
+<th>Direction</th>
+<th>The idea</th>
+<th>Today</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Depth</td>
-<td>contiguous <strong>layer slices</strong> over one memory-mapped weight file; a tile of tokens carries its residual stream from slice to slice (<code>plan_layer_slices</code>, <code>cube_advance</code>)</td>
-<td>implemented (RCR-1), bit-identical to the whole forward pass</td>
+<td><strong>Time</strong></td>
+<td>Several chats use one loaded model at the same moment</td>
+<td>Works, off by default</td>
 </tr>
 <tr>
-<td>Time</td>
-<td>session slots: many sessions at different slices at once (<code>CubeScheduler</code>)</td>
-<td>implemented and benchmarked (RCR-2): no gain on a single CPU socket, so serving runs sessions through the batched serving mailbox of RCR-4 instead</td>
+<td><strong>Depth</strong></td>
+<td>Cut the stack of layers into slices, with different chats at different slices</td>
+<td>Built and measured, not used by the server</td>
 </tr>
 <tr>
-<td>Width</td>
-<td>sub-slices of heads or feed-forward blocks inside a layer</td>
-<td>research (RCR-9)</td>
+<td><strong>Width</strong></td>
+<td>Cut each layer into narrower strips, so that a thin model guesses and the full one checks</td>
+<td>Not usable. Only a planner that picks the strips is in the source code, and nothing calls it</td>
 </tr>
 </tbody>
 </table></div>
-<p>Expert-major MoE batching (grouping tokens by expert so one weight read serves many) was measured in RAM only; on a
-model far larger than RAM, batched prefill was slower in the 671B run.</p>
-<h2 id="what-it-enables-today">What it enables today</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/76d433a95b1d56f5-dark.svg" title="Open the diagram at full size"><img src="../diagrams/76d433a95b1d56f5-dark.svg" alt="Three chats share one pass through all layers of a single loaded model, then each chat gets its own next token" loading="lazy"></a><a class="only-light" href="../diagrams/76d433a95b1d56f5-light.svg" title="Open the diagram at full size"><img src="../diagrams/76d433a95b1d56f5-light.svg" alt="Three chats share one pass through all layers of a single loaded model, then each chat gets its own next token" loading="lazy"></a></figure>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One copy of the model for all chats</td>
+<td>On</td>
+<td>Nothing to do</td>
+</tr>
+<tr>
+<td>Several chats in one shared pass</td>
+<td><strong>Off</strong></td>
+<td><code>nexus-runtime serve --max-sessions 4</code> (1 to 64), <code>NEXUS_BATCHING=1</code> (up to 8 chats), or in the desktop app <strong>Settings › Services</strong>, field <strong>Chats served at once</strong></td>
+</tr>
+<tr>
+<td>Add a message to a running answer, undo it</td>
+<td>Off until a request asks</td>
+<td><code>&quot;nexus_inject&quot;: true</code>, see <a href="mid-prompt-injection.html">this page</a></td>
+</tr>
+<tr>
+<td>A small add-on (adapter) of its own for each chat</td>
+<td>Off until you load one</td>
+<td><code>POST /v1/nexus/adapters/library</code>, then <code>&quot;nexus_adapter&quot;</code> in the request</td>
+</tr>
+<tr>
+<td>Guessing ahead with the first layers</td>
+<td><strong>Off, and slower</strong> in our tests</td>
+<td><code>NEXUS_SPECULATIVE=early-exit</code></td>
+</tr>
+<tr>
+<td>Layers divided between two computers</td>
+<td>Off</td>
+<td>The <a href="peer-swarm.html">peer swarm</a></td>
+</tr>
+<tr>
+<td>Slices with a turning schedule</td>
+<td><strong>Library code only</strong>: a benchmark uses the slices, tests use the schedule</td>
+<td>No switch</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-the-shared-pass-works-step-by-step">How the shared pass works, step by step</h2>
+<ol>
+<li>The model file is loaded once. Each chat keeps only its own short-term memory.</li>
+<li>At each step the runtime collects the next token of every running chat.</li>
+<li>It goes through the layers one by one. The numbers of a layer are read once and used for all chats.</li>
+<li>Each chat gets its own result and picks its own next token.</li>
+<li>Between two steps a chat can enter or leave, or read a message you added.</li>
+</ol>
+<p>Some models have many <strong>experts</strong>, and each token uses a few. The runtime groups the tokens by expert, so each needed
+expert is read once.</p>
+<p>The desktop app shows busy and free places under <strong>Runtime › Sessions</strong>.
+<a href="serving-engine-kv-batching-speculative.html">Serving several people at once</a> explains the waiting line and the limits.</p>
+<h2 id="what-was-measured">What was measured</h2>
+<p>Total tokens per second. The text was identical in all three ways of working:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Computer and model</th>
+<th>Chats</th>
+<th>Each chat alone</th>
+<th>One shared pass</th>
+<th>Best sliced setting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md" rel="noopener noreferrer" class="src-link">Windows PC, 12 cores</a>, Llama 3.2 1B</td>
+<td>4</td>
+<td>9.95</td>
+<td><strong>25.74</strong></td>
+<td>24.84</td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td>9.81</td>
+<td><strong>39.42</strong></td>
+<td>20.52</td>
+</tr>
+<tr>
+<td></td>
+<td>16</td>
+<td>8.08</td>
+<td><strong>30.15</strong></td>
+<td>26.68</td>
+</tr>
+<tr>
+<td></td>
+<td>32</td>
+<td>9.76</td>
+<td><strong>52.47</strong></td>
+<td>35.02</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md" rel="noopener noreferrer" class="src-link">Cloud, 4 virtual cores</a>, Qwen 2.5 0.5B</td>
+<td>16</td>
+<td>14.1</td>
+<td><strong>37.4</strong></td>
+<td>34.5</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sharing the reading helps, but more chats do not always give more: on the PC 16 chats were slower in total than 8. Slices,
+with one worker for each, sometimes came close but did not win.</p>
 <ul>
-<li><strong>Mid-prompt injection</strong> (RCR-4): new tokens enter a running session at a step boundary through a mailbox.
-<a href="mid-prompt-injection.html">Learn more</a>.</li>
-<li><strong>Checkpoints, rollback and fork</strong> (RCR-6): <code>checkpoint</code> records a session's position, <code>rollback</code> truncates its KV
-pages back to it, <code>fork</code> starts a second session sharing the first one's pages copy-on-write. The session API is
-done; undo over HTTP and in batched serving is still open.</li>
-<li><strong>Cube folding</strong> (RCR-8): the model drafts tokens from its own early layers and checks them with the full depth.
-Lossless, but slower on CPU in the measurements, so it is off by default.</li>
+<li><strong>The part the server uses.</strong> The table comes from a comparison program. The code with which the server shares a pass gave
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">10.5, 26.5, 33.4 and 37.0 tokens per second</a> in total with 1, 4,
+8 and 12 chats on the same Windows PC. One chat then waited 0.25 instead of 0.17 seconds for its next token. On a cloud
+computer with 4 cores it <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">waited 0.36 instead of 0.05 seconds</a>.</li>
+<li><strong>One case where slices won.</strong> On a small model with experts (Granite 3 MoE 1B), 8 slices gave
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link">33.2 tokens per second against 17.5</a>. The
+shared pass used one core for all experts. After a repair it reached
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md" rel="noopener noreferrer" class="src-link">28.7, level with slices in the same test</a>.</li>
+<li><strong>Guessing with the first layers was slower.</strong> The text stayed the same in all 18 trials, but the best one gave
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link">10.56 tokens per second instead of 12.72</a>. On a
+Windows PC it was <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md" rel="noopener noreferrer" class="src-link">about four times slower</a>.</li>
+<li><strong>A model far larger than memory.</strong> For DeepSeek 671B, read from disk on a PC with 96 GB, reading the question in
+shared passes took <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_095500Z_runtime-deepseek-671b_aff73b8/RUN.md" rel="noopener noreferrer" class="src-link">423 seconds instead of 200 to 210</a>.
+So a model larger than half of the memory now reads a question token by token.</li>
+<li><strong>Going back is exact.</strong> After an added message was undone, three models
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md" rel="noopener noreferrer" class="src-link">wrote the same 40 tokens</a> as without it.</li>
 </ul>
-<aside class="callout formula"><p class="callout-title">Expected tokens per verification in cube folding</p><div class="callout-body">
-<p>A draft token comes from the LM head applied to the residual after slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span> layers (an early exit). With
-acceptance rate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> per drafted token and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> drafts per round, the expected tokens per full-depth
-verification pass are</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>α</mi><mrow><mi>γ</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></mfrac><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">E = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha},</annotation></semantics></math></span></div>
-<p>and a round costs about <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>⋅</mo><mi>k</mi><mi mathvariant="normal">/</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">\gamma \cdot k/L</annotation></semantics></math></span> of a full step for the drafts plus one batched verification. It pays only
-when batched verification is much cheaper per token than separate steps, which on the measured CPUs it was not.</p>
+<aside class="callout formula"><p class="callout-title">Why guessing did not pay</p><div class="callout-body">
+<p>If each guess is right with chance <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> and a round has <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> guesses, one round gives on average</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>α</mi><mrow><mi>γ</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">E = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha}</annotation></semantics></math></span></div>
+<p>tokens. The best trial had <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.87</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.87</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\gamma = 2</annotation></semantics></math></span>, so <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>≈</mo><mn>2.6</mn></mrow><annotation encoding="application/x-tex">E \approx 2.6</annotation></semantics></math></span>. But each guess used 22 of the 24
+layers. Two guesses cost almost two full passes, and the check comes on top.</p>
 </div></aside>
-<p>Source and plan: <a href="../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime feature</a> and its roadmap.</p>
+<h2 id="how-it-is-kept-safe">How it is kept safe</h2>
+<aside class="callout secure"><p class="callout-title">What the code does</p><div class="callout-body">
+<ul>
+<li>Each chat has its own memory. A saved point of one loaded model is refused by another (CWE-664).</li>
+<li>Slices must run in order, each exactly once. Token numbers and positions are checked before the model is read
+(CWE-20, CWE-125).</li>
+<li>One pass holds at most 128 tokens, and at most 64 chats can be set with <code>--max-sessions</code> (CWE-400).</li>
+<li>An adapter must pass a check of its signature and its base model before a request can name it (CWE-345).</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>The server has no switch for slices or the turning schedule.</li>
+<li>Nothing calculates with width slices yet. <a href="neuro-synaptic.html">Skipping weak signals</a> is a different feature.</li>
+<li>With more chats, each chat becomes slower. Only the total grows.</li>
+<li>Mamba, Jamba, LFM2 and Gemma 3n models, and models with work on the graphics card, get no shared pass: each chat
+still makes its own trip.</li>
+<li>All running chats together may hold 65,536 tokens. <code>NEXUS_BATCH_KV_TOKENS</code> changes this limit.</li>
+<li>Slices could help when each has its own memory, for example with two processors. That has not been measured.</li>
+<li>Except for DeepSeek, the numbers come from small models.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ./models --port 11436 --max-sessions 4</code></pre></div>
+<p>Send a few requests at the same time, then look at <code>peak_running</code>, the largest number of chats that ran together:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/api/ps</code></pre></div>
+<p>To repeat the comparison of slices you need the source code:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --example serve_bench --example cube_bench
+benchmarks/cube_bench_report.sh ./models/my-model.gguf</code></pre></div>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/serving.rs" rel="noopener noreferrer" class="src-link"><code>serving.rs</code></a>: shares the pass between chats.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/engine.rs" rel="noopener noreferrer" class="src-link"><code>engine.rs</code></a>: <code>forward_batch</code>, <code>checkpoint</code>, <code>rollback</code>, <code>early_exit_drafts</code>.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube.rs" rel="noopener noreferrer" class="src-link"><code>cube.rs</code></a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube_sched.rs" rel="noopener noreferrer" class="src-link"><code>cube_sched.rs</code></a>: slices and the turning schedule.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/examples/cube_bench.rs" rel="noopener noreferrer" class="src-link"><code>cube_bench.rs</code></a>: the comparison program.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261201-rubiks-cube-benchmarks.md" rel="noopener noreferrer" class="src-link">The measurements of 1 December</a> as a report.</li>
+</ul>
+</div></aside>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/low-bit-and-experts.html"><span>Previous</span>Running big models with less memory</a><a class="pager-next" href="../learn/mid-prompt-injection.html"><span>Next</span>Mid-prompt injection</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/low-bit-and-experts.html"><span>Previous</span>Running big models with less memory</a><a class="pager-next" href="../learn/mid-prompt-injection.html"><span>Next</span>Adding a message while the model answers</a></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-three-directions">The three directions</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-the-shared-pass-works-step-by-step">How the shared pass works, step by step</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#how-it-is-kept-safe">How it is kept safe</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

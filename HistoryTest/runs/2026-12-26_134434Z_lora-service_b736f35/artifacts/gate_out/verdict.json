@@ -1,0 +1,25 @@
+{
+ "state": "accepted",
+ "reason": "accepted",
+ "provider": "739c283785e05e5a4cc1933d3f1f4980f48f2f826f25f536bd7a8530bc3cbffe",
+ "result_cid": "bafkreiacqoaeqbxnmcyizjvvnyjry6wojgm2epptzjke5w3jk6dvyhw4rq",
+ "verdict_cid": "bafkreiffosphth45ockdmx7pqh2k4cyydmrlozawtazsacug2outxyu2ye",
+ "loss": {
+  "before_micro": 925394,
+  "after_micro": 661629
+ },
+ "answers": {
+  "n": 24,
+  "before": 15,
+  "after": 13,
+  "wins": 3,
+  "losses": 5
+ },
+ "answers_verdict": "no_clear_difference",
+ "largest_change": 0.019604653015818613,
+ "adapter": null,
+ "standing": {
+  "accepted": 1,
+  "rejected": 0
+ }
+}

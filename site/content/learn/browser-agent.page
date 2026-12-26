@@ -52,7 +52,8 @@ You get a report with the answer and every step.
 - **A second lock below the model.** Requests that send data are stopped in the browser and in the filter, whatever
   part of the page sends them: a script, a background worker, a frame inside a frame or a live connection (WebSocket).
   The lock opens only during a step you approved. In that step, everything the page sends to your listed sites goes
-  through, and a live connection that it opened is cut when the step ends.
+  through. A live connection that it opened may wait for the site's answer and is cut after five seconds at the latest.
+  A background worker of a site keeps this lock also when the tab shows another site.
 - **No way past the list.** Pop-up windows are switched off, and calls between browsers (WebRTC) have to use the same
   filter, so they cannot reach other addresses.
 - **Pages cannot give orders.** Page text is shown to the model as untrusted content (OWASP LLM01). A page may still

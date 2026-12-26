@@ -1,0 +1,268 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/wtm/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 56s
+     Running unittests src/lib.rs ([REDACTED:hostname]/nexus-engine/target/debug/build/nexus-runtime/8be25e98516ec45e/out/nexus_runtime-8be25e98516ec45e)
+
+running 156 tests
+test ablation_eval::tests::identical_logits_pass_promotion_gate ... ok
+test aggregate::tests::clipping_caps_every_update_at_the_median_norm ... ok
+test aggregate::tests::every_method_stays_near_the_honest_mean_with_30_percent_bad_updates ... ok
+test aggregate::tests::factored_inner_products_match_the_dense_ones ... ok
+test aggregate::tests::expert_slices_from_different_peers_are_combined_per_target ... ok
+test aggregate::tests::factored_path_equals_the_dense_path_for_multi_krum ... ok
+test aggregate::tests::multi_krum_drops_the_crafted_updates ... ok
+test aggregate::tests::one_update_per_peer_and_odd_shapes_do_not_count ... ok
+test aggregate::tests::refactor_recovers_a_low_rank_matrix_and_is_deterministic ... ok
+test aggregate::tests::many_small_targets_over_the_round_cap_go_factored ... ok
+test aggregate::tests::factored_trimmed_mean_and_median_drop_the_crafted_updates_and_trust_works ... ok
+test aggregate::tests::stacked_svd_is_exact_when_the_rank_fits ... ok
+test aggregate::tests::refuses_small_rounds_bad_params_and_oversize_rounds ... ok
+test aggregate::tests::weighted_median_and_trim_helpers ... ok
+test aggregate::tests::trust_weighting_drops_updates_against_the_trusted_direction ... ok
+test batch::tests::watermark_gates_admission ... ok
+test batch::tests::requests_are_refused_not_clamped ... ok
+test catdb_routes::tests::catdb_context_fit_to_gate_leaves_out_refused_passages ... ok
+test cpu_topology::tests::hostile_inputs_are_bounded ... ok
+test dataset_intake::sec17_tests::sec17_enforce_intake_rules_full_gate ... ok
+test connector_training::run34_tests::submitting_a_connector_job_applies_the_gates ... ok
+test dataset_intake::sec17_tests::sec17_version_gate_accepts_and_refuses ... ok
+test decode_loop::tests::config_and_requests_are_refused_not_clamped ... ok
+test documents::tests::vector_search_is_cosine_topk_with_dimension_and_zero_gates ... ok
+test connector_native::tests::hostile_datasets_and_params_are_refused ... ok
+test distil_job::tests::hostile_row_files_are_refused_without_quoting_them ... ok
+test evidence_gate::tests::artifact_hash_mismatch_fails_closed ... ok
+test energy::tests::unreadable_or_hostile_counters_give_none ... ok
+test evidence_gate::tests::failing_test_run_fails_closed ... ok
+test evidence_gate::tests::empty_evidence_is_never_done ... ok
+test evidence_gate::tests::future_dated_evidence_fails_closed ... ok
+test evidence_gate::tests::artifact_length_mismatch_fails_closed ... ok
+test evidence_gate::tests::missing_artifact_file_fails_closed ... ok
+test evidence_gate::tests::malformed_hash_fails_closed ... ok
+test evidence_gate::tests::log_hash_is_verified_when_declared ... ok
+test evidence_gate::tests::stale_evidence_fails_closed ... ok
+test evidence_gate::tests::verdict_serde_roundtrips ... ok
+test evidence_gate::tests::oversized_file_fails_closed ... ok
+test evidence_gate::tests::zero_passing_test_run_fails_closed ... ok
+test evidence_gate::tests::passing_test_and_verified_artifact_passes ... ok
+test fidelity_gate::tests::caller_overrides_only_tighten_and_are_bounded ... ok
+test fidelity_gate::tests::holds_below_the_threshold_and_names_threshold_and_measured ... ok
+test fidelity_gate::tests::missing_metrics_hold_and_never_pass ... ok
+test fidelity_gate::tests::lossless_and_unknown_policies_are_not_gated ... ok
+test fidelity_gate::tests::registry_parses_and_bounds_every_row ... ok
+test fidelity_gate::tests::the_acceptance_record_shape_is_stable ... ok
+test fourth_mode::tests::test_cognitive_git_fork_revert_diff_merge_and_nxdataset_verifier_gate ... ok
+test fit_card::tests::hostile_cards_are_refused ... ok
+test gated_delta::tests::wrong_sizes_and_geometry_are_refused ... ok
+test gated_delta::tests::matches_the_reference_recurrence ... ok
+test image_codec::tests::hostile_pngs_are_refused_by_name ... ok
+test image_codec::tests::jpeg_decodes_and_hostile_jpegs_are_refused ... ok
+test image_lora::tests::a_misfit_or_hostile_adapter_is_refused ... ok
+test image_produce::tests::real_multistep_request_goes_through_the_gates ... ok
+test isolation::tests::spawn_hardening_gate_fails_closed_where_it_cannot_enforce ... ok
+test image_video_production_backend::run29_tests::a_video_lora_is_produced_after_the_p6_gate_and_passes_qa10 ... ok
+test licence_gate::tests::describe_reports_registry_id_and_source_without_paths ... ok
+test licence_gate::tests::card_licence_accepted_denied_and_unknown ... ok
+test licence_gate::tests::ollama_layer_text_decides_ollama_models ... ok
+test licence_gate::tests::invalid_lists_fail_closed ... ok
+test licence_gate::tests::unset_means_gate_off ... ok
+test licence_gate::tests::valid_list_is_normalised ... ok
+test lmstudio_api::tests::chat_requests_are_checked_against_the_allow_list ... ok
+test lmstudio_ws::tests::predict_requests_map_to_the_runtime_chat ... ok
+test lora_tune::tests::hostile_files_are_refused ... ok
+test matvec_pool::tests::errors_and_panics_are_reported_not_propagated ... ok
+test licence_gate::tests::pool_exclude_only_optional_composite_parts ... ok
+test media_content_gate::tests::an_intimate_image_finding_plus_a_minor_in_the_prompt_is_the_locked_child_rule ... ok
+test media_content_gate::tests::a_failing_classifier_fails_closed_even_with_the_intimate_rule_off ... ok
+test media_content_gate::tests::child_safety_false_flag_census ... ignored
+test media_content_gate::tests::benign_text_is_allowed_and_names_its_checks ... ok
+test media_content_gate::tests::image_output_is_denied_without_a_classifier_unless_the_caller_records_it ... ok
+test media_content_gate::tests::simple_obfuscation_does_not_bypass_the_baseline ... ok
+test media_content_gate::tests::the_broad_screen_switch_drops_only_broad_findings ... ok
+test media_content_gate::tests::the_image_classifier_labels_deny_and_shape_errors_fail_closed ... ok
+test media_content_gate::tests::the_intimate_rule_is_switchable_and_only_for_image_and_video ... ok
+test media_content_gate::tests::the_labelled_child_category_denies_and_is_locked ... ok
+test media_content_gate::tests::the_lexical_baseline_needs_a_minor_and_a_sexual_term_together ... ok
+test media_content_gate::tests::the_locked_rule_ignores_every_switch_and_preset ... ok
+test media_output_registry::tests::hostile_ids_and_payloads_are_refused ... ok
+test media_plan::tests::requests_outside_the_engine_limits_are_refused ... ok
+test html_markdown::tests::hostile_shapes_are_bounded_and_never_panic ... ok
+test media_produce::tests::the_chat_routes_are_gated_too ... ok
+test media_produce::tests::the_dedicated_minor_detector_is_part_of_the_default_gate ... ok
+test media_provenance::tests::hostile_files_are_refused_without_panicking ... ok
+test media_safeguards::tests::the_job_gate_refuses_without_valid_consent ... ok
+test media_stream_gate::tests::a_blocked_stream_stops_and_the_tail_is_never_sent ... ok
+test media_stream_gate::tests::a_clean_stream_is_sent_whole_and_in_order ... ok
+test media_stream_gate::tests::a_short_blocked_stream_is_caught_by_the_final_check ... ok
+test media_stream_gate::tests::a_term_split_across_pieces_is_still_seen ... ok
+test media_produce::tests::the_ollama_style_routes_are_gated_too_streamed_or_not ... ok
+test media_stream_gate::tests::rewind_keeps_released_prefix_and_rechecks ... ok
+test neuro_gate::tests::element_mode_keeps_the_largest_magnitudes ... ok
+test neuro_gate::tests::expert_mass_parsing_is_strict ... ok
+test neuro_gate::tests::keep_selects_the_strongest_blocks_in_ascending_order ... ok
+test neuro_gate::tests::needed_keep_and_profile_validation ... ok
+test neuro_gate::tests::parse_accepts_the_grammar_and_refuses_everything_else ... ok
+test neuro_gate::tests::profile_counts_every_block ... ok
+test neuro_gate::tests::sparse_modes_parse_and_report_their_keep_fractions ... ok
+test neuro_gate::tests::threshold_keeps_at_least_one_block_and_reports_dense_when_nothing_is_skipped ... ok
+test neuro_gate::tests::trim_experts_keeps_the_strongest_until_the_mass_is_reached ... ok
+test nxdb_routes::tests::the_gate_fit_leaves_out_only_what_the_gate_refuses ... ok
+test nxdb_routes::tests::the_real_content_gate_refuses_two_harmless_passages_together_and_the_fit_keeps_the_rest ... ok
+test nxn::tests::hostile_tables_are_refused_by_name ... ok
+test open_knowledge::tests::bundled_catalog_parses_and_enforces_license_gate ... ok
+test open_knowledge::tests::readonly_sql_gate_and_codeberg_importer_fail_closed ... ok
+test openbot_nubobot_staff::tests::openbot_nubobot_isolated_staff_spawns_and_delegates ... ok
+test p2p_gateway_admin::tests::bodies_refuse_unknown_fields ... ok
+test p2p_gateway_admin::tests::cert_expiry_reads_real_certificates_and_refuses_the_rest ... ok
+test p2p_gateway_admin::tests::labels_are_safe_file_name_parts ... ok
+test p2p_node_setup::tests::a_gateway_behind_nat_gets_the_reach_block_from_its_join_file ... ok
+test passive_train::tests::gate_denies_by_default_and_fails_closed_on_unknown_power ... ok
+test placement_executor::tests::even_open_gate_does_not_consume_in_scaffolding ... ok
+test placement_executor::tests::gate_defaults_closed ... ok
+test placement_executor::tests::routing_plan_blocks_gpu_layers_when_gate_closed ... ok
+test production::tests::voice_finetune_requires_consent_and_propagates_private_and_nc_flags ... ok
+test production_consent::tests::the_training_consent_gate_follows_the_d10_switch ... ok
+test qa_eval_gate::tests::a_below_threshold_report_is_blocked_unless_accepted ... ok
+test qa_eval_gate::tests::a_claimed_pass_over_a_worse_output_is_blocked ... ok
+test qa_eval_gate::tests::a_passing_report_reaches_available ... ok
+test qa_eval_gate::tests::a_report_without_both_scores_is_refused ... ok
+test qa_eval_gate::tests::a_wrong_suite_is_refused ... ok
+test qa_eval_gate::tests::each_report_states_what_was_not_measured ... ok
+test qa_eval_gate::tests::every_modality_names_its_suite ... ok
+test qa_eval_gate::tests::no_model_reaches_available_without_a_report ... ok
+test qa_eval_gate::tests::the_same_suite_runs_on_the_base_and_the_output ... ok
+test qa_eval_gate::tests::the_store_keeps_one_report_per_model ... ok
+test sd_blocks::par::tests::additions_gate_and_upsampling_are_candles_bit_for_bit ... ok
+test server::bml11_dialect_think_tests::a_gateways_budget_header_is_one_whole_number_or_refused ... ok
+test server::tests::test_management_request_predicate_scope ... ok
+test media_stream_gate::tests::multibyte_text_is_cut_on_character_boundaries ... ok
+test server::tests::test_run_sec18_production_consent_gate ... ok
+test server::tests::test_run_qa10_eval_gate ... ok
+test share_ipfs::tests::learned_gateways_must_resolve_to_public_addresses_only ... ok
+test speech::tests::batch_scoring_aggregates_and_names_caps ... ok
+test speech_asr_candle::tests::hostile_wav_files_are_refused_by_name ... ok
+test speech_tts_worker::tests::hostile_input_and_a_missing_worker_fail_with_fixed_strings ... ok
+test structured_ffn::tests::selected_channels_pair_gate_up_and_down ... ok
+test swarm_node::tests::a_gated_prompt_is_refused_before_any_peer_is_asked ... ok
+test swarm_node::tests::fetch_requests_are_checked ... ok
+test swarm_node::tests::stage_requests_and_plans_are_checked ... ok
+test server::tests::test_run_sec19_tool_review_gate ... ok
+test task_contract::tests::nx_p7_model_claim_without_passing_gateway_result_is_reported_unproven ... ok
+test token_count:[REDACTED:secret] ... ok
+test tool_calls::tests::hostile_template_text_is_contained_by_the_tool_scanner ... ok
+test tool_review::tests::the_registry_gates_llama_factory ... ok
+test tool_share_connector::tests::gateway_urls_are_https_or_loopback_http_only ... ok
+test tool_share_connector::tests::names_follow_the_gateways_patterns ... ok
+test training_consent_link::tests::hostile_ids_and_planted_links_are_refused ... ok
+test vision::tests::zero_shot_gates_refuse_by_name ... ok
+test vision_input::tests::hostile_audio_is_refused ... ok
+test vision_input::tests::hostile_pictures_are_refused_with_fixed_messages ... ok
+test voice_cascade_run::tests::hostile_fields_are_refused_before_any_engine_runs ... ok
+test media_content_gate::tests::over_long_input_is_refused_not_cut ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test aggregate::tests::a_600b_sized_target_is_combined_without_dense_matrices ... ok
+
+test result: ok. 155 passed; 0 failed; 1 ignored; 0 measured; 1596 filtered out; finished in 3.01s
+
+     Running tests/fourth_mode_cap_contracts.rs ([REDACTED:hostname]/nexus-engine/target/debug/build/nexus-runtime/9092314a97b0fd65/out/fourth_mode_cap_contracts-9092314a97b0fd65)
+
+running 3 tests
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap551_eval_canary_regression_gate_api ... ok
+test cap424_interactive_chat_preempts_background_sweep ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.41s
+
+     Running tests/request_gate.rs ([REDACTED:hostname]/nexus-engine/target/debug/build/nexus-runtime/c130fc708d3c27fc/out/request_gate-c130fc708d3c27fc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/runtime_integration.rs ([REDACTED:hostname]/nexus-engine/target/debug/build/nexus-runtime/398ca86dbab9885d/out/runtime_integration-398ca86dbab9885d)
+
+running 4 tests
+test voice_cascade_plans_stages_and_gates_cloning ... ok
+test sandboxed_converter_route_refuses_and_gates_unverified_output ... ok
+test management_guard_refuses_cross_origin_and_unauthorized_calls ... ok
+test serving_batching::batched_requests_equal_serial_runs ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.48s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.40s
+     Running tests/fourth_mode_mcp_nx_more_caps.rs ([REDACTED:hostname]/nexus-engine/target/debug/build/nexus-proxy/5ac27203fa728192/out/fourth_mode_mcp_nx_more_caps-5ac27203fa728192)
+
+running 16 tests
+test cap1328_1329_wasi_binary_frames ... ok
+test cap1344_1345_wasi_provenance_receipts ... ok
+test cap1336_1337_wasi_pre_execution_gate ... ok
+test cap1360_1361_wasi_rollback_and_crash_recovery ... ok
+test cap1358_validator_savepoint_rollback_and_recovery ... ok
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+test cap296_inprocess_wasi_micro_tool_sandbox ... ok
+test cap291_failure_memory_blocks_identical_retry_with_hint ... ok
+test cap297_verified_ephemeral_tool_synthesis ... ok
+test cap295_speculative_readonly_prefetch ... ok
+test cap310_tool_competence_self_calibration ... ok
+test cap313_resource_and_prompt_subscription_sync ... ok
+test cap306_browser_dom_broker_ephemeral_profile ... ok
+test cap320_workflow_recorder_parameterized_macro_replay ... ok
+test cap314_timeout_kills_whole_process_tree ... ok
+test cap292_desktop_graphical_tool_cards ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+     Running tests/request_gate.rs ([REDACTED:hostname]/nexus-engine/target/debug/build/nexus-proxy/58c87f0b2bbe0448/out/request_gate-58c87f0b2bbe0448)
+
+running 2 tests
+test the_open_list_opens_nothing_else ... ok
+test no_route_answers_a_web_page_or_a_caller_without_the_token ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+

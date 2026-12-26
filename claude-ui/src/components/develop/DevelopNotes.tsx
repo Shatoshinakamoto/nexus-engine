@@ -42,7 +42,7 @@ function NoteCard({ note, props }: { note: DevNote; props: DevPanelProps }) {
       title={note.title}
       subtitle={
         <span className="row small">
-          <Badge tone={note.author === "model" ? "info" : "neutral"}>{note.author === "model" ? "Model" : "You"}</Badge>
+          <Badge tone={note.origin ? "warn" : note.author === "model" ? "info" : "neutral"}>{note.origin || note.author === "imported" ? "From a file" : note.author === "model" ? "Model" : "You"}</Badge>
           {note.threadId ? (
             <button type="button" className="linklike small" onClick={() => props.openThread(note.threadId!)}>
               Open thread

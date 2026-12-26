@@ -1,0 +1,88 @@
+warning: static `DEVELOP_RUNS` is never used
+    --> core\src\bridge.rs:5108:12
+     |
+5108 |     static DEVELOP_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: static `BROWSE_LOCK` is never used
+    --> core\src\bridge.rs:6533:12
+     |
+6533 |     static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^
+
+warning: constant `MAX_DEPTH` is never used
+  --> core\src\git_index.rs:45:7
+   |
+45 | const MAX_DEPTH: usize = 64;
+   |       ^^^^^^^^^
+
+warning: constant `MAX_SMALL_FILE` is never used
+  --> core\src\git_index.rs:46:7
+   |
+46 | const MAX_SMALL_FILE: u64 = 64 << 10;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACKED_REFS` is never used
+  --> core\src\git_index.rs:47:7
+   |
+47 | const MAX_PACKED_REFS: u64 = 32 << 20;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `MAX_LOOSE_OBJECT` is never used
+  --> core\src\git_index.rs:48:7
+   |
+48 | const MAX_LOOSE_OBJECT: u64 = 16 << 20;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACK_INDEXES` is never used
+  --> core\src\git_index.rs:49:7
+   |
+49 | const MAX_PACK_INDEXES: usize = 256;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `EMPTY_BLOB` is never used
+  --> core\src\git_index.rs:59:7
+   |
+59 | const EMPTY_BLOB: [u8; OID_LEN] = [
+   |       ^^^^^^^^^^
+
+warning: constant `BUSY_MARKERS` is never used
+   --> core\src\git_index.rs:491:7
+    |
+491 | const BUSY_MARKERS: [&str; 10] = [
+    |       ^^^^^^^^^^^^
+
+warning: `claude-rust-core` (lib test) generated 9 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.80s
+     Running unittests src\lib.rs (A:\nexus-tests\fqk-ide\target\debug\build\claude-rust-core/71fc81e8d3d62608\out\claude_rust_core-71fc81e8d3d62608.exe)
+
+running 24 tests
+test external_ide::tests::no_ide_is_registered_before_the_names_are_decided ... ok
+test external_ide::tests::command_lines_and_times_are_the_ones_of_the_page ... ok
+test external_ide::tests::open_needs_the_registered_product_and_licence ... ok
+test external_ide::tests::three_actions_fit_into_any_minute ... ok
+test ide_choice::tests::an_approval_covers_one_file_at_one_place ... ok
+test ide_program::tests::blocked_names_never_reach_the_ide ... ok
+test ide_program::tests::path_text_rules_hold_for_windows_and_unix ... ok
+test ide_program::tests::desktop_environment_is_the_exact_list ... ok
+test ide_program::tests::windows_environment_block_is_split_and_filtered ... ok
+test external_ide::tests::exit_code_texts_are_the_table_of_the_contract_page ... ok
+test external_ide::tests::the_examples_of_the_page_are_read ... ok
+test external_ide::tests::a_broken_line_is_not_an_answer ... ok
+test ide_choice::tests::the_kairos_tile_never_offers_open ... ok
+test ide_choice::tests::a_picked_program_that_is_gone_is_not_replaced_by_the_usual_one ... ok
+test ide_program::tests::windows::the_persons_environment_has_the_normal_names ... ok
+test ide_choice::tests::the_command_file_counts_only_as_a_plain_file_without_links ... ok
+test ide_program::tests::windows::a_held_file_cannot_be_replaced_and_other_places_are_refused ... ok
+test ide_choice::tests::open_is_offered_only_for_a_found_chosen_ide_without_admin_rights ... ok
+test bridge::ide_bridge::tests::one_question_at_a_time ... ok
+test ide_choice::tests::a_public_build_has_no_second_ide_whatever_the_file_says ... ok
+test bridge::ide_bridge::tests::forty_tries_of_a_model_change_nothing ... ok
+test ide_choice::tests::a_new_profile_and_every_odd_file_read_as_our_own_ide ... ok
+test bridge::ide_bridge::tests::a_choice_needs_a_yes_and_three_fit_into_a_minute ... ok
+test bridge::ide_bridge::tests::settings_never_carry_the_choice ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 667 filtered out; finished in 3.54s
+

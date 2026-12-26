@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Neuro-Synaptic gate · NEXUS Engine</title>
-<meta name="description" content="Skipping the weights whose inputs are near zero - block versus element gating, the input-major layout, measured speed and quality, and signed .nxn profiles.">
+<meta name="description" content="An optional setting that skips the weakest signals inside a model. What it leaves out, which models it works with, how to switch it on, and what it cost and gained in archived runs, bad results included.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="The Neuro-Synaptic gate">
-<meta property="og:description" content="Skipping the weights whose inputs are near zero - block versus element gating, the input-major layout, measured speed and quality, and signed .nxn profiles.">
+<meta property="og:description" content="An optional setting that skips the weakest signals inside a model. What it leaves out, which models it works with, how to switch it on, and what it cost and gained in archived runs, bad results included.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,85 +32,268 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html" aria-current="page">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html" aria-current="page">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>The Neuro-Synaptic gate</span></p>
 <article class="content prose">
 <h1 id="the-neuro-synaptic-gate">The Neuro-Synaptic gate</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The gate works and is off by default. It cost accuracy in most runs, and the speed gain depends strongly on the model and the version.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/neuro-synaptic.html">See it move: Neuro-Synaptic activation gate</a><a class="pill" href="../reference/features/neuro-synaptic-gate.html">Full reference: Neuro-Synaptic activation gate</a><a class="pill" href="../reference/features/neuro-synaptic-nxn.html">Full reference: Neuro-Synaptic .nxn profiles</a><a class="pill" href="../reference/commands/nxn.html">Full reference: nexus-runtime nxn</a><a class="pill" href="../reference/files/nxn-format.html">Full reference: .nxn file format (v1)</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>In each layer of a model, most of the signals passing through are tiny at any given moment. The Neuro-Synaptic gate
-skips the multiplications for the tiniest ones, the way a brain's neurons stay quiet unless something strong comes
-in. Skipping work makes the model faster but slightly less accurate, so the gate is off by default and every setting
-comes with measured quality numbers.</p>
+<p>A language model does the same large pile of multiplications for every word it writes. Many of the numbers going in are
+close to zero and change the result only a little. The Neuro-Synaptic gate leaves the smallest ones out. It is like
+reading only the loud voices in a meeting: quicker, but sometimes a quiet voice said something important. So the gate
+is <strong>off</strong> until you switch it on, and you should compare answers before you keep it on.</p>
 </div></aside>
-<p>See it work on a layer: <a href="../lab/neuro-synaptic.html">Visual Lab: the Neuro-Synaptic gate</a>.</p>
-<h2 id="the-idea-in-one-formula">The idea in one formula</h2>
-<p>The down projection of a feed-forward layer computes <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">y</mi><mo>=</mo><mi>W</mi><mi mathvariant="bold">h</mi></mrow><annotation encoding="application/x-tex">\mathbf y = W\mathbf h</annotation></semantics></math></span>, a sum of columns of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span> weighted by
-the activations <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">h_i</annotation></semantics></math></span>. Dropping the activations with the smallest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∣</mo><msub><mi>h</mi><mi>i</mi></msub><mo stretchy="false">∣</mo></mrow><annotation encoding="application/x-tex">\lvert h_i\rvert</annotation></semantics></math></span> drops their columns:</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="bold">y</mi><mo>≈</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>K</mi></mrow></munder><msub><mi>h</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>W</mi><mrow><mo>:</mo><mo separator="true">,</mo><mi>i</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>K</mi><mo>=</mo><mtext>the </mtext><mo stretchy="false">⌈</mo><mi>s</mi><mtext> </mtext><mi>n</mi><mo stretchy="false">⌉</mo><mtext> largest </mtext><mo stretchy="false">∣</mo><msub><mi>h</mi><mi>i</mi></msub><mo stretchy="false">∣</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\mathbf y \approx \sum_{i \in K} h_i\,W_{:,i}, \qquad K = \text{the } \lceil s\,n \rceil \text{ largest } \lvert h_i\rvert.</annotation></semantics></math></span></div>
-<p>The error is the dropped mass <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∥</mo><msub><mo>∑</mo><mrow><mi>i</mi><mo mathvariant="normal">∉</mo><mi>K</mi></mrow></msub><msub><mi>h</mi><mi>i</mi></msub><msub><mi>W</mi><mrow><mo>:</mo><mo separator="true">,</mo><mi>i</mi></mrow></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∥</mo></mrow><annotation encoding="application/x-tex">\big\lVert \sum_{i\notin K} h_i W_{:,i}\big\rVert</annotation></semantics></math></span>, which is small when activations are
-concentrated in a few large values.</p>
-<h2 id="what-was-measured">What was measured</h2>
+<p>Watch the idea on a single layer in the <a href="../lab/neuro-synaptic.html">Visual Lab</a>.</p>
+<h2 id="what-it-leaves-out">What it leaves out</h2>
+<p>A model is a stack of layers. Each layer has an attention part (which earlier words matter) and a <strong>feed-forward part</strong>
+(the large multiplications). The gate works only on the feed-forward part. Attention is always calculated in full.</p>
+<p>Some models are a <strong>mixture of experts</strong>: each layer holds many small feed-forward parts, and a router picks a few of
+them for each word. For these there is a second, separate setting, <strong>expert mass</strong>. It drops the weakest experts that
+the router picked.</p>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Setting</th>
-<th>Qwen2.5 0.5B perplexity</th>
-<th>Phi-4-mini perplexity</th>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>off</td>
-<td>19.65</td>
-<td>13.79</td>
+<td>Gate</td>
+<td>Off</td>
+<td><code>NEXUS_NNS_GATE</code> before the start, <strong>Runtime › Speed</strong> in the desktop, or the route <code>POST /v1/nexus/neuro/set</code></td>
 </tr>
 <tr>
-<td>block keep 0.75</td>
-<td>31.64</td>
-<td></td>
+<td>Expert mass (0.5 to 1)</td>
+<td>Off, mixture-of-experts models only</td>
+<td><code>NEXUS_NNS_EXPERTS=mass=0.8</code>, or the field <strong>Expert mass</strong> in <strong>Runtime › Speed</strong></td>
 </tr>
 <tr>
-<td>element <code>sdown</code> 0.5</td>
-<td>20.09</td>
-<td>14.75</td>
-</tr>
-<tr>
-<td>element <code>sffn</code> 0.6</td>
-<td></td>
-<td>15.89</td>
-</tr>
-<tr>
-<td>calibrated <code>.nxn</code> profile</td>
-<td></td>
-<td>14.83</td>
+<td>Signed profile (<code>.nxn</code> file)</td>
+<td>Loaded only on request. The desktop looks for one beside the model when it starts its runtime</td>
+<td><code>NEXUS_NNS_NXN=auto</code>, then also choose the gate level <code>profile</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>Element gating with the input-major layout made the gated projections 1.6x to 1.9x faster at 50% and whole tokens 8 to
-15% faster on Phi-4-mini, at +7 to +15% perplexity. Block gating is a documented negative result: quantised weights
-come in 32-wide blocks, and the large activations are spread across blocks, so skipping whole blocks threw away too
-much.</p>
-<h2 id="nxn-profiles">.nxn profiles</h2>
-<p>A <code>.nxn</code> file holds per-layer keep fractions measured on a model, signed with Ed25519, with no weights. Loading one
-<strong>suggests</strong> levels; it never turns the gate on. Changing a model's gate is a management route, because it changes
-every user's answers.</p>
+<p>A change in the desktop or through the route applies to one loaded model and lasts until that model is unloaded or the
+runtime restarts.</p>
+<p>These are the gate levels. Except for <code>tau</code>, the number is the share that is <strong>kept</strong>, from 0.05 to 1.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What is skipped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sffn=0.75</code></td>
+<td>The weakest inputs of all three multiplications in the feed-forward part</td>
+</tr>
+<tr>
+<td><code>sdown=0.5</code></td>
+<td>The weakest inputs of the last multiplication only</td>
+</tr>
+<tr>
+<td><code>pred=0.75</code></td>
+<td>Whole neurons (rows) that the first multiplication shows to be weak. Only with weights stored as Q8_0, which is what most opened GGUF files are turned into; other weights are calculated in full</td>
+</tr>
+<tr>
+<td><code>profile</code></td>
+<td>Like <code>sffn</code>, with an own level for each layer, taken from a measured profile</td>
+</tr>
+<tr>
+<td><code>keep=0.9</code>, <code>tau=0.1</code>, <code>ekeep=0.5</code>, <code>lpred=0.75</code></td>
+<td>Research levels. <code>keep</code> skips whole blocks of 32 and hurts quality badly. <code>tau</code> (0 to 4) skips blocks far below the average, which are few. <code>ekeep</code> only measures quality and saves no time. <code>lpred</code> guesses the weak neurons and guessed badly</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<ol>
+<li>For each word, the runtime compares the inputs of the multiplication by size and keeps the largest share.</li>
+<li>It needs the weights in another order to skip the rest. So it makes a second copy of these weights in memory, up to
+6 GiB for each model (<code>MAX_INPUT_MAJOR_CACHE_BYTES</code>). Weights beyond that, or without enough free memory, are
+calculated in the normal way.</li>
+<li>It multiplies only what was kept, and the answer goes on through the model as usual.</li>
+</ol>
+<aside class="callout formula"><p class="callout-title">The formula</p><div class="callout-body">
+<p>The result is a sum of columns of the weight table <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span>, each multiplied by one input <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">h_i</annotation></semantics></math></span>. The gate keeps the
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mi>s</mi><mtext> </mtext><mi>n</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil s\,n\rceil</annotation></semantics></math></span> largest of the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> inputs:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="bold">y</mi><mo>≈</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>K</mi></mrow></munder><msub><mi>h</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>W</mi><mrow><mo>:</mo><mo separator="true">,</mo><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf y \approx \sum_{i \in K} h_i\,W_{:,i}</annotation></semantics></math></span></div>
+<p>With <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">n=8</annotation></semantics></math></span> inputs and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">s=0.5</annotation></semantics></math></span>, four columns are added up and four are ignored.</p>
+</div></aside>
+<p>It works with models whose feed-forward part has the usual three tables (<code>gate_proj</code>, <code>up_proj</code>, <code>down_proj</code>), such as
+Qwen, Llama and Phi, and inside experts for <code>sffn</code> and <code>sdown</code>. The model file may be compiled <code>.nexus</code> or an opened
+GGUF. Weights that were placed on a graphics card are always calculated in full. A signed profile needs a compiled model.</p>
+<h2 id="what-the-runs-showed">What the runs showed</h2>
+<p><strong>Perplexity</strong> is a number for how surprised a model is by a real text. Lower is better.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model, computer</th>
+<th>Setting</th>
+<th>Perplexity</th>
+<th>Time per word piece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md" rel="noopener noreferrer" class="src-link">Phi-4-mini, cloud</a></td>
+<td>off</td>
+<td>13.79</td>
+<td>334 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td><code>sdown=0.5</code></td>
+<td>14.75</td>
+<td>307 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td><code>sffn=0.6</code></td>
+<td>15.89</td>
+<td>283 ms</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md" rel="noopener noreferrer" class="src-link">Phi-4-mini, cloud, later run</a></td>
+<td>off</td>
+<td>13.79</td>
+<td>519 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td><code>pred=0.75</code></td>
+<td>14.37</td>
+<td>475 ms</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md" rel="noopener noreferrer" class="src-link">Qwen2.5 0.5B, cloud, later version</a></td>
+<td>off</td>
+<td>19.18</td>
+<td>23 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td><code>sffn=0.75</code></td>
+<td>19.63</td>
+<td><strong>47 ms, slower</strong></td>
+</tr>
+<tr>
+<td>same</td>
+<td><code>pred=0.75</code></td>
+<td>19.69</td>
+<td><strong>32 ms, slower</strong></td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_112700Z_runtime-nns-moe-pc_babcc61/RUN.md" rel="noopener noreferrer" class="src-link">Qwen3-Coder 30B experts, Windows PC</a></td>
+<td>expert mass off</td>
+<td>6.89</td>
+<td>1441 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td>mass 0.8</td>
+<td>6.88</td>
+<td>1219 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td>mass 0.7</td>
+<td>6.91</td>
+<td>610 ms</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md" rel="noopener noreferrer" class="src-link">gpt-oss 20B experts, Windows PC</a></td>
+<td>off</td>
+<td>12.40</td>
+<td>363 ms</td>
+</tr>
+<tr>
+<td>same</td>
+<td>mass 0.8</td>
+<td>13.23</td>
+<td>334 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>What this says:</p>
+<ul>
+<li><strong>Expert mass on a large mixture-of-experts model gave the best result.</strong> The Windows timings vary from pass to pass
+(0.8 was slower than 0.9), so read them as a direction. On a
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md" rel="noopener noreferrer" class="src-link">shorter text</a> mass 0.7 made perplexity
+8.6 % worse.</li>
+<li><strong>On a small model the gate now costs time.</strong> The normal calculation became faster, and the gate did not.</li>
+<li><strong>A measured profile gained little.</strong> On <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md" rel="noopener noreferrer" class="src-link">Phi-4-mini</a>
+it was 3 % faster, with perplexity 14.83.</li>
+<li><strong>Skipping whole blocks failed.</strong> On <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md" rel="noopener noreferrer" class="src-link">Qwen2.5 0.5B</a>
+<code>keep=0.75</code> raised perplexity from 19.65 to 31.64 with almost no gain in speed.</li>
+<li><strong>Training could not repair it.</strong> A small add-on
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md" rel="noopener noreferrer" class="src-link">trained to win the lost quality back</a>
+recovered only a part.</li>
+</ul>
+<h2 id="try-it">Try it</h2>
+<p>Start the runtime with a gate, ask a question, then ask again without it:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_NNS_GATE=sffn=0.6 nexus-runtime run model.gguf --chat --prompt <span class="hljs-string">&quot;Name three planets and one fact about each.&quot;</span> --max-tokens 40</code></pre></div>
+<p>When we tried this level on Qwen2.5 0.5B, the full model began with a correct line about Mercury. With the gate it
+wrote &quot;Earth (Mercury)&quot;. That is the kind of mistake to look for.</p>
+<p>On a running server you can read and change the setting of a loaded model:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/neuro
+curl -X POST http://127.0.0.1:11436/v1/nexus/neuro/set -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;my-model&quot;,&quot;gate&quot;:&quot;sffn=0.75&quot;}&#x27;</span></code></pre></div>
+<p>To measure a compiled model and write a signed profile with a suggested level:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime nxn profile --model model.nexus
+nexus-runtime nxn inspect --model model.nexus</code></pre></div>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Changing the gate is a management action. It changes the answers for everyone who uses that model, so each change is
+written to the runtime's output (CWE-117 for the model name in that line).</li>
+<li>A profile holds numbers and no weights. It is signed, tied to one exact model, and refused if a byte differs or the
+signer is not trusted (CWE-345, CWE-347). Loading one does not switch the gate on.</li>
+<li>A wrong value in <code>NEXUS_NNS_GATE</code> leaves the gate off, with a warning.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What it is not</p><div class="callout-body">
+<ul>
+<li>It is not a free speed-up. Except for expert mass on one model, every faster setting in the table made answers
+measurably worse.</li>
+<li>It is not made for long prompts. With the gate or expert mass on, the feed-forward part of a prompt is calculated one
+word piece at a time, without the grouping that normally speeds this up.</li>
+<li>It is not a copy of a brain. The name describes the idea of quiet neurons and nothing more.</li>
+<li>It does not make a model smaller. The second copy of the weights needs <strong>more</strong> memory, and it stays until the model
+is unloaded, also after you switch the gate off.</li>
+<li>The perplexity texts were short, from about 200 to 1,024 word pieces. Test with your own questions.</li>
+<li>No archived run covers <code>sffn</code>, <code>sdown</code> or <code>pred</code> for an ordinary model on Windows.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/neuro_gate.rs" rel="noopener noreferrer" class="src-link"><code>neuro_gate.rs</code></a>: the levels, the choice of what to keep, the second copy.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/engine.rs" rel="noopener noreferrer" class="src-link"><code>engine.rs</code></a>: <code>linear_input_major</code> multiplies only the kept inputs.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxn.rs" rel="noopener noreferrer" class="src-link"><code>nxn.rs</code></a>: writing and checking signed profiles.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/views/RuntimeNeuro.tsx" rel="noopener noreferrer" class="src-link"><code>RuntimeNeuro.tsx</code></a>: the desktop page.</li>
+</ul>
+</div></aside>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/sweep-modes.html"><span>Previous</span>Sweeps - reading documents longer than the model</a><a class="pager-next" href="../learn/generative-cortex.html"><span>Next</span>The omnimodal generative cortex</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/sweep-modes.html"><span>Previous</span>Reading documents longer than the model can hold</a><a class="pager-next" href="../learn/generative-cortex.html"><span>Next</span>Making pictures, speech, music and short clips on your own computer</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-idea-in-one-formula">The idea in one formula</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#nxn-profiles">.nxn profiles</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-it-leaves-out">What it leaves out</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#what-the-runs-showed">What the runs showed</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

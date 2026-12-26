@@ -1,9 +1,9 @@
 // =============================================================================
 // File: crates/nexus-distil/src/bin/nexus-distil.rs
-// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1, LTS-2): list
-//          who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, hand the training
-//          data of a job to one provider in encrypted form, and keep, merge and audit the ledger. The training itself
-//          is `nexus-runtime distil`. Docs: docs/commands/nexus-distil.md.
+// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1, LTS-2, LTS-4):
+//          list who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, choose the
+//          provider of a job and hand it the training data in encrypted form, and keep, merge and audit the ledger.
+//          The training itself is `nexus-runtime distil` and `nexus-runtime lora-provider`. Docs: docs/commands/nexus-distil.md.
 // Inputs / trust boundaries: arguments and model list (the local person); benchmark and ledger records from anywhere
 //          (UNTRUSTED until verified).
 // Outputs: JSON on stdout, fixed error codes on stderr; exit 0 ok, 1 refused or failed, 2 usage.
@@ -29,6 +29,7 @@ use nexus_distil::auto::{candidates, pilot_group, Candidate, ModelInfo, Options}
 use nexus_distil::handover;
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
+use nexus_distil::offers::{Chosen, Offers, Refused, Rules};
 use nexus_distil::overlap::{overlapping, read_questions, Items};
 use nexus_distil::priority::{best_pilot, default_ladder};
 use nexus_distil::record::{audit_plan, gate, Body, Check, Mode, Outcome, Plan, Reach, Run};
@@ -47,6 +48,10 @@ const USAGE: &str = "usage:
   nexus-distil check --result CID --run FILE --ledger DIR --key-dir DIR [--pq]
   nexus-distil audit RESULT... --plan CID --ledger DIR [--share-yes] [--require-pq]
   nexus-distil job SPEC --ledger DIR --key-dir DIR [--pq]
+  nexus-distil claims JOB OFFER... --ledger DIR [--key-dir DIR] [--believe HEX,...] [--admitted HEX,...]
+                     [--providers HEX,...] [--require-pq]
+  nexus-distil release JOB OFFER... --data FILE --out FILE --ledger DIR --key-dir DIR --release-yes
+                     [options of claims] [--pq]
   nexus-distil show --ledger DIR [--admitted HEX,...] [--require-pq]
   nexus-distil lineage CID --ledger DIR [--require-pq]
   nexus-distil import RECORD... --ledger DIR [--require-pq]
@@ -57,7 +62,8 @@ const USAGE: &str = "usage:
   nexus-distil data-seal JOB --data FILE --to STATEMENT --out FILE --key-dir DIR --release-yes [--pq] [--require-pq]
   nexus-distil data-open JOB --package FILE --out FILE --key-dir DIR [--max-mb N] [--require-pq]
   nexus-distil data-wipe JOB --file FILE [--require-pq]
-JOB is a signed LoRA job record file (LEDGER/<job cid>.json); STATEMENT is a provider's distil-data-key.json.
+JOB is a signed LoRA job record file (LEDGER/<job cid>.json); STATEMENT is a provider's distil-data-key.json;
+OFFER is the folder a provider sent back for the job (claim, data key, benchmark proof).
 RESULT is a signed nexus-bench result file or a folder of them; RUN is the --report of `nexus-runtime distil`.";
 
 const SWITCHES: &[&str] = &[
@@ -97,6 +103,7 @@ const VALUES: &[&str] = &[
     "--package",
     "--file",
     "--max-mb",
+    "--providers",
 ];
 /// Largest JSONL file `overlap` reads.
 const MAX_JSONL: u64 = 512 << 20;
@@ -104,6 +111,10 @@ const MAX_JSONL: u64 = 512 << 20;
 const PILOTS: usize = 3;
 /// Largest `--max-mb` of `data-open`: the job record's own limit of 64 GiB.
 const MAX_OPEN_MB: u64 = 64 * 1024;
+
+/// Shown with every package.
+const DATA_WARNING: &str =
+    "the provider that opens this package can read the data; deletion there is a promise";
 
 enum Failed {
     Usage,
@@ -398,6 +409,22 @@ fn show(a: &Args) -> Out {
                     v["data_class"] = json!(j.data.class);
                     v["expires_at"] = json!(j.expires_at);
                 }
+                Body::Claim(c) => {
+                    v["job_cid"] = json!(c.job_cid);
+                    v["valid_until"] = json!(c.valid_until);
+                }
+                Body::Trained(r) => {
+                    v["job_cid"] = json!(r.job_cid);
+                    v["claim_cid"] = json!(r.claim_cid);
+                    v["kept"] = json!(r.kept);
+                    v["reason"] = json!(r.reason);
+                    v["loss_micro"] = json!(r.loss.map(|l| [l.before_micro, l.after_micro]));
+                }
+                Body::Verdict(d) => {
+                    v["result_cid"] = json!(d.result_cid);
+                    v["accepted"] = json!(d.accepted);
+                    v["reason"] = json!(d.reason);
+                }
             }
             v
         })
@@ -631,9 +658,89 @@ fn data_seal(a: &Args) -> Out {
     )?;
     let mut v = serde_json::to_value(r).map_err(|_| "encode_failed")?;
     v["package"] = json!(out);
-    v["warning"] = json!(
-        "the provider that opens this package can read the data; deletion there is a promise"
-    );
+    v["warning"] = json!(DATA_WARNING);
+    Ok(v)
+}
+
+/// The claims of providers for the job in the first argument, judged by the requester's rules.
+struct Offered {
+    job: Vec<u8>,
+    chosen: Result<Chosen, String>,
+    refused: Vec<Refused>,
+}
+
+fn offered(a: &Args, store: &Store) -> Result<Offered, Failed> {
+    let (job_file, folders) = a.pos.split_first().ok_or(Failed::Usage)?;
+    if folders.is_empty() {
+        return Err(Failed::Usage);
+    }
+    let job = read_record(Path::new(job_file))?;
+    let entry = nexus_distil::record::open(&job, a.policy())?;
+    let mut believed = a.keys("--believe")?;
+    if let Some(dir) = a.get("--key-dir") {
+        believed.insert(handover::key_hex(&keys::load(Path::new(dir), false)?.0));
+    }
+    let rules = Rules {
+        believed,
+        measurers: a.keys("--admitted")?,
+        providers: a
+            .has("--providers")
+            .then(|| a.keys("--providers"))
+            .transpose()?,
+    };
+    let folders: Vec<PathBuf> = folders.iter().map(PathBuf::from).collect();
+    let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
+    let (chosen, refused) =
+        Offers::load(&folders, a.policy())?.choose(&entry, &store.ledger, &rules, now);
+    Ok(Offered {
+        job,
+        chosen,
+        refused,
+    })
+}
+
+/// Requester: who would get the data of a job, and why the others would not. Changes nothing.
+fn claims(a: &Args) -> Out {
+    let o = offered(a, &a.store()?)?;
+    let (pick, why) = match o.chosen {
+        Ok(c) => (Some(c.pick), None),
+        Err(e) => (None, Some(e)),
+    };
+    Ok(json!({"pick": pick, "none_because": why, "refused": o.refused}))
+}
+
+/// Requester: chooses the provider, seals the data to its key and keeps its claim in the ledger.
+fn release(a: &Args) -> Out {
+    let (data, out) = (a.req("--data")?, a.req("--out")?);
+    let dir = Path::new(a.req("--key-dir")?);
+    // SECURITY: the person's own yes, given for this command, is the moment of release (NIST AC-4, CWE-200).
+    if !a.has("--release-yes") {
+        return Err("release_needs_yes".into());
+    }
+    let mut store = a.store()?;
+    let o = offered(a, &store)?;
+    let c = o.chosen?;
+    let (ed, pq) = keys::load(dir, a.has("--pq"))?;
+    let r = handover::seal_file(
+        &o.job,
+        &c.statement,
+        Path::new(data),
+        Path::new(out),
+        &ed,
+        pq.as_ref(),
+        &now_utc(),
+        a.policy(),
+    )?;
+    // The claim is what the provider's result must answer; `lora-accept` looks it up here.
+    if let Err(e) = store.import(&c.claim) {
+        let _ = std::fs::remove_file(out);
+        return Err(e.into());
+    }
+    let mut v = serde_json::to_value(r).map_err(|_| "encode_failed")?;
+    v["package"] = json!(out);
+    v["pick"] = json!(c.pick);
+    v["refused"] = json!(o.refused);
+    v["warning"] = json!(DATA_WARNING);
     Ok(v)
 }
 
@@ -686,6 +793,8 @@ fn main() {
         "check" => check(&a),
         "audit" => audit(&a),
         "job" => job(&a),
+        "claims" => claims(&a),
+        "release" => release(&a),
         "show" => show(&a),
         "lineage" => lineage(&a),
         "import" => import(&a),

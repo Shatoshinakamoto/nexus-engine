@@ -159,7 +159,8 @@
       "spdx": "LicenseRef-Llama-3.3-Community",
       "flags": [
         "use-restrictions",
-        "attribution"
+        "attribution",
+        "output-naming"
       ],
       "notice": "Companies whose products had more than 700 million monthly active users on the model's release date need a separate licence from Meta."
     },
@@ -168,7 +169,8 @@
       "spdx": "LicenseRef-Llama-4-Community",
       "flags": [
         "use-restrictions",
-        "attribution"
+        "attribution",
+        "output-naming"
       ],
       "notice": "Companies whose products had more than 700 million monthly active users on the model's release date need a separate licence from Meta."
     },
