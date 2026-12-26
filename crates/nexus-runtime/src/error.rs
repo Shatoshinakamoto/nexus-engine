@@ -182,13 +182,13 @@ mod tests {
                 "/models",
                 "/models2/a and /models",
             ),
-            (r"'C:\Users\ann\m.nxm'", r"C:\Users\ann", "'m.nxm'"),
+            (r"'C:\People\ann\m.nxm'", r"C:\People\ann", "'m.nxm'"),
         ] {
             assert_eq!(cut_folder(text, dir), left);
         }
         // A resolved Windows path starts with `\\?\`; both forms of the folder are found.
         assert_eq!(
-            cut_folder(r"'\\?\C:\Users\ann\m.nxm'", r"\\?\C:\Users\ann"),
+            cut_folder(r"'\\?\C:\People\ann\m.nxm'", r"\\?\C:\People\ann"),
             "'m.nxm'"
         );
         assert_eq!(
