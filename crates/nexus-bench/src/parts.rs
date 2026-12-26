@@ -6,8 +6,9 @@
 //          records every peer computes the same thing: which run counts for each shard, and the score of the whole job.
 // Security controls: CWE-345 / NIST SI-7 (a statement counts only when its signer produced the result, the result is
 //          about the job's model and benchmark, and the submitter did not run its own job; a producer that says two
-//          different things about one result is not believed at all), CWE-20 (shard sizes must fit one item set, all
-//          shards must share data, version and settings, and a shard's value must be the mean of its item scores),
+//          different things about one result is not believed at all; runs by keys the reader trusts come before runs
+//          by strangers, whose keys cost nothing), CWE-20 (shard sizes must fit one item set, all shards must share
+//          data, version and settings, and a shard's value must be the mean of its item scores),
 //          CWE-400 (record counts are capped, the work is linear apart from sorting), CWE-190 (sums in i128),
 //          CWE-617 / CWE-755 (no panics on untrusted numbers).
 // Inputs / trust boundaries: verified records from untrusted peers. A record being verified proves who signed it, not
@@ -23,7 +24,8 @@
 //! **Which run counts for a shard.** Among the usable primary runs with equal settings: the producer with the lowest
 //! claim rank ([`claim_rank`]), the same order that decides who may run the shard. A producer can't improve its place
 //! by dating its result earlier. Of several runs by one producer its latest counts. A run that the tally rejected is
-//! replaced by the re-run that stands instead, or left out.
+//! replaced by the re-run that stands instead, or left out. With a list of trusted keys, their runs come first: a
+//! stranger can make keys until one has the lowest rank, so its run only fills a shard that no trusted key ran.
 //!
 //! **Score.** The mean over the items of all shards that are there. `complete` says whether that is every shard.
 
@@ -291,13 +293,20 @@ fn shard_len(n: u64, shards: u32, s: u32) -> u64 {
 
 /// Puts the shards of every sharded job together.
 ///
-/// `tally` removes runs that this peer rejected (their replacement takes the place); `tol_permille` is the share of
-/// equal items at which a second run counts as the same (see [`crate::tally::DEFAULT_TOLERANCE`]).
+/// `tally` removes runs that this peer rejected (their replacement takes the place); `trusted` lists the keys whose
+/// runs come before anybody else's and whose second runs count as a reproduction (`None`: all keys alike);
+/// `tol_permille` is the share of equal items at which a second run counts as the same (see
+/// [`crate::tally::DEFAULT_TOLERANCE`]).
 ///
 /// # Security
 /// Pure and deterministic: peers with the same records get the same scores. Every number comes from item scores that
 /// a producer signed; a run whose value is not the mean of its items is left out (CWE-20, CWE-345).
-pub fn combine(index: &Index<'_>, tally: Option<&Tally>, tol_permille: u32) -> Combined {
+pub fn combine(
+    index: &Index<'_>,
+    tally: Option<&Tally>,
+    trusted: Option<&[String]>,
+    tol_permille: u32,
+) -> Combined {
     let rejected: BTreeMap<&str, Option<&str>> = tally
         .map(|t| {
             t.findings
@@ -319,7 +328,7 @@ pub fn combine(index: &Index<'_>, tally: Option<&Tally>, tol_permille: u32) -> C
         if job.record.shards < 2 {
             continue; // the result of a one-shard job is a result for the whole list already
         }
-        if let Some(score) = combine_job(index, job, &parts, &rejected, tol_permille) {
+        if let Some(score) = combine_job(index, job, &parts, &rejected, trusted, tol_permille) {
             out.members
                 .extend(parts.iter().map(|p| p.record.result_cid.clone()));
             out.scores.push(score);
@@ -333,6 +342,8 @@ pub fn combine(index: &Index<'_>, tally: Option<&Tally>, tol_permille: u32) -> C
 struct Run<'a> {
     shard: u32,
     result: &'a HostResult,
+    /// Made by a key the reader trusts.
+    trusted: bool,
 }
 
 /// One job of [`combine`]; `None` when no shard is usable.
@@ -341,8 +352,10 @@ fn combine_job(
     job: &Verified<JobRecord>,
     parts: &[&Verified<PartRecord>],
     rejected: &BTreeMap<&str, Option<&str>>,
+    trusted: Option<&[String]>,
     tol_permille: u32,
 ) -> Option<JobScore> {
+    let trusts = |r: &HostResult| trusted.is_none_or(|t| t.contains(&r.result.producer_key));
     let usable = |r: &HostResult| {
         let x = &r.result.record;
         // SECURITY: the value must follow from the signed item scores, or adding shards up means nothing: a corpus
@@ -373,15 +386,20 @@ fn combine_job(
         groups.entry(setting(r)).or_default().push(Run {
             shard: p.record.shard,
             result: r,
+            trusted: trusts(r),
         });
     }
-    // The setting with the most shards; then the most items; then the smaller text, so every peer picks the same.
+    // The setting with the most shards by trusted keys; then the most shards; then the most items; then the smaller
+    // text, so every peer picks the same.
+    // SECURITY: strangers can't move the job to a setting of their own by filing all its shards (CWE-345).
     let mut best: Option<BTreeMap<u32, &HostResult>> = None;
+    let size = |c: &BTreeMap<u32, &HostResult>| {
+        let known = c.values().filter(|r| trusts(r)).count();
+        (known, c.len(), items_of(c))
+    };
     for runs in groups.values() {
         let chosen = choose(job, runs);
-        let better = best
-            .as_ref()
-            .is_none_or(|b| (chosen.len(), items_of(&chosen)) > (b.len(), items_of(b)));
+        let better = best.as_ref().is_none_or(|b| size(&chosen) > size(b));
         if better && !chosen.is_empty() {
             best = Some(chosen);
         }
@@ -415,7 +433,9 @@ fn combine_job(
                     .results
                     .get(p.record.result_cid.as_str())
                     .is_some_and(|o| {
-                        o.result.producer_key != r.result.producer_key
+                        // SECURITY: a stranger can't confirm its own run with a second key (CWE-345).
+                        trusts(o)
+                            && o.result.producer_key != r.result.producer_key
                             && setting(o) == setting(r)
                             && agree(
                                 &r.result.record.item_scores_micro,
@@ -452,15 +472,17 @@ fn combine_job(
     })
 }
 
-/// The run that counts for each shard: only runs whose item count fits one common list, then the producer with the
-/// lowest claim rank, then its latest run.
+/// The run that counts for each shard: only runs whose item count fits one common list (the list of the trusted runs
+/// when there are any), then a trusted producer, then the lowest claim rank, then the producer's latest run.
 fn choose<'a>(job: &Verified<JobRecord>, runs: &[Run<'a>]) -> BTreeMap<u32, &'a HostResult> {
     let len = |r: &HostResult| u64::from(r.result.record.n_items);
+    let any_trusted = runs.iter().any(|r| r.trusted);
     let sizes: BTreeSet<(u32, u32)> = runs
         .iter()
+        .filter(|r| r.trusted || !any_trusted)
         .map(|r| (r.shard, r.result.result.record.n_items))
         .collect();
-    let mut out: BTreeMap<u32, (String, &HostResult)> = BTreeMap::new();
+    let mut out: BTreeMap<u32, ((bool, String), &HostResult)> = BTreeMap::new();
     let Some(n) = list_size(job.record.shards, &sizes) else {
         return BTreeMap::new();
     };
@@ -469,7 +491,10 @@ fn choose<'a>(job: &Verified<JobRecord>, runs: &[Run<'a>]) -> BTreeMap<u32, &'a 
             continue;
         }
         let x = &r.result.result;
-        let rank = claim_rank(&job.cid, r.shard, "primary", &x.producer_key);
+        let rank = (
+            !r.trusted,
+            claim_rank(&job.cid, r.shard, "primary", &x.producer_key),
+        );
         let better = out.get(&r.shard).is_none_or(|(old, o)| {
             let y = &o.result;
             rank < *old
@@ -658,6 +683,7 @@ mod tests {
     ) -> Combined {
         combine(
             &Index::build(jobs, parts, results).unwrap(),
+            None,
             None,
             DEFAULT_TOLERANCE,
         )
@@ -899,18 +925,76 @@ mod tests {
         }
         let jobs = [j];
         let index = Index::build(&jobs, &parts, &results).unwrap();
-        let believed = combine(&index, None, DEFAULT_TOLERANCE);
+        let believed = combine(&index, None, None, DEFAULT_TOLERANCE);
         assert_eq!(believed.scores[0].results[0], lie.cid);
         let rules = TallyRules {
             admitted: None,
             tol_permille: DEFAULT_TOLERANCE,
         };
         let t = tally(&jobs, &[], &parts, &results, &rules).unwrap();
-        let c = combine(&index, Some(&t), DEFAULT_TOLERANCE);
+        let c = combine(&index, Some(&t), None, DEFAULT_TOLERANCE);
         let s = &c.scores[0];
         assert_eq!(s.item_scores_micro, list());
         assert!(s.results[0] == results[4].cid || s.results[0] == results[5].cid);
         assert_eq!(c.members.len(), 6);
+    }
+
+    #[test]
+    fn strangers_only_fill_gaps() {
+        let j = job(N);
+        let (mut results, mut parts) = all_shards(&j.cid);
+        let trusted: Vec<String> = (2..=4).map(hexkey).collect(); // key 5, which ran shard 3, is a stranger too
+                                                                  // Strangers file every shard: all wrong, in a setting of their own, and under keys made to rank first.
+        let false_items = |s: u32| vec![0; shard_items(s).len()];
+        for s in 0..N {
+            let first = claim_rank(&j.cid, s, "primary", &hexkey(2 + s as u8));
+            // Another key for each shard: two shards of one key with equal answers would be one record.
+            let seed = (20 + 55 * s as u8..=255)
+                .find(|k| claim_rank(&j.cid, s, "primary", &hexkey(*k)) < first)
+                .unwrap();
+            let same = result(seed, &false_items(s), T, &|_| {});
+            let own = result(seed, &false_items(s), T, &|r| r.config.seed = 7);
+            for r in [same, own] {
+                parts.push(part_by(seed, &j.cid, s, &r, None));
+                results.push(r);
+            }
+        }
+        let jobs = [j];
+        let index = Index::build(&jobs, &parts, &results).unwrap();
+        // Without a list all keys are alike, and the made-up ranks win.
+        let open = combine(&index, None, None, DEFAULT_TOLERANCE)
+            .scores
+            .remove(0);
+        assert_eq!(open.value_micro, 0);
+        // With it, the runs of the trusted keys count, and a stranger's run only where they have none.
+        let s = combine(&index, None, Some(&trusted), DEFAULT_TOLERANCE)
+            .scores
+            .remove(0);
+        let cids: Vec<String> = results[..3].iter().map(|r| r.cid.clone()).collect();
+        assert_eq!((&s.results[..3], s.config.seed), (&cids[..], 1));
+        assert!(s.complete && !s.reproduced);
+        // A stranger's second run reproduces nothing; a trusted key's second run does.
+        let by = |seed: u8| {
+            let j2 = job(2);
+            let (a, b) = (
+                result(2, &shard_items(0), T, &|_| {}),
+                result(3, &shard_items(1), T, &|_| {}),
+            );
+            let (c, d) = (
+                result(seed, &shard_items(0), LATER, &|_| {}),
+                result(seed, &shard_items(1), LATER, &|_| {}),
+            );
+            let p = [
+                part_by(2, &j2.cid, 0, &a, None),
+                part_by(3, &j2.cid, 1, &b, None),
+                part_by(seed, &j2.cid, 0, &c, Some(("verify", &a.cid))),
+                part_by(seed, &j2.cid, 1, &d, Some(("verify", &b.cid))),
+            ];
+            let (jobs, results) = ([j2], [a, b, c, d]);
+            let index = Index::build(&jobs, &p, &results).unwrap();
+            combine(&index, None, Some(&trusted), DEFAULT_TOLERANCE).scores[0].reproduced
+        };
+        assert!(by(4) && !by(30));
     }
 
     #[test]

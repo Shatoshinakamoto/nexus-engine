@@ -125,7 +125,7 @@ text.
 | `--items` | file | required | `pack build` | Items JSONL (one object per line with a unique string `id`); a plain file, links refused |
 | `--sealed-permille` | 0..500 | 0 | `pack build` | Hold out about N/1000 of the items as the sealed share (`sealed.jsonl`, owner-only); refused for pointer-only licences |
 | `--rounds` | 0..2000 | 200 | `score`, `block` | Bootstrap rounds for the 95 % interval; 0 = no interval |
-| `--admitted` | 64-hex keys, comma separated | none | `score`, `block`, `export`, `hf-eval-results` | Keys whose re-runs you trust. A result (or a shard) that at least two of them contradict is left out (`rejected_by_reruns`) or replaced by their re-run. Without it no re-run takes a result out, because fresh keys are free (CWE-345) |
+| `--admitted` | 64-hex keys, comma separated | none | `score`, `block`, `export`, `hf-eval-results` | Keys you trust. For a shard their runs come before anybody else's, and a result (or a shard) that at least two of them contradict is left out (`rejected_by_reruns`) or replaced by their re-run. Without it all keys are alike and no re-run takes a result out, because fresh keys are free (CWE-345) |
 | `--tolerance` | 0..1000 | 950 | the same | Share of items, in permille, that must be equal for two runs to agree |
 | `--out` | file | required | `irt fit`, `irt select` | The new IRT or selection file (never overwrites) |
 | `--min-models` | 1..10000 | 3 | `irt fit` | An item set is fitted only when at least this many models ran it |
@@ -265,7 +265,7 @@ They work on local files only. Rules: [feature page](../features/network-benchma
 | `--now` | UTC time | current time | `winner` | Time used for claim expiry |
 | `--exclude` | 64-hex keys, comma separated, upper or lower case | none | `winner` | Keys that may not take the role: the submitter and nodes that already ran the shard |
 | `--admitted` | 64-hex keys, comma separated, upper or lower case | every key | `winner`, `tally` | Only these keys compete (`winner`) or vote (`tally`). **Without it a flood of new keys can win or outvote honest peers** (CWE-345) |
-| `--admitted` | the same | nobody | `parts` | Keys whose re-runs may take a shard's run out. Without it every first run counts |
+| `--admitted` | the same | nobody | `parts` | Keys you trust: their runs of a shard come first, and only their re-runs may take a run out. Without it a stranger's key with a lucky rank can come first (CWE-345) |
 | `--tolerance` | 0..1000 | 950 | `tally`, `parts` | Share of items, in permille, that must be equal for two runs to agree. Lower accepts more difference and makes a wrong result easier to confirm |
 | `--result-cid` | CID | required for `verify`, `tiebreak`, `draw` | `winner`, `draw` | The published result being checked |
 | `--permille` | 0..1000 | required for `verify`, `draw` | `winner`, `draw` | The job's `verify_permille` |

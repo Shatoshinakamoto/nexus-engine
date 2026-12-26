@@ -319,15 +319,16 @@ fn load_evidence(a: &Args, paths: &[String]) -> Evidence {
         }
     }
     let tolerance = tolerance(a);
-    let tally = key_list(a, "--admitted").map(|keys| {
+    let trusted = key_list(a, "--admitted");
+    let tally = trusted.as_deref().map(|keys| {
         let rules = TallyRules {
-            admitted: Some(&keys),
+            admitted: Some(keys),
             tol_permille: tolerance,
         };
         tally::tally(&jobs, &claims, &filed, &results, &rules).unwrap_or_else(|e| fail(e))
     });
     let index = parts::Index::build(&jobs, &filed, &results).unwrap_or_else(|e| fail(e));
-    let jobs = parts::combine(&index, tally.as_ref(), tolerance);
+    let jobs = parts::combine(&index, tally.as_ref(), trusted.as_deref(), tolerance);
     Evidence {
         results,
         imports,
@@ -2212,7 +2213,7 @@ fn cmd_queue(a: &Args) {
             // SECURITY: without a list of trusted keys no re-run takes a result out of its job (CWE-345).
             let t = admitted.is_some().then(tally);
             let index = parts::Index::build(&jobs, &filed, &results).unwrap_or_else(|e| fail(e));
-            let mut c = parts::combine(&index, t.as_ref(), tol);
+            let mut c = parts::combine(&index, t.as_ref(), admitted.as_deref(), tol);
             if let Some(job) = a.one("--job") {
                 c.scores.retain(|s| s.job_cid == job);
             }

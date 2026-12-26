@@ -315,11 +315,13 @@ holds the records gets the same answer:
 - **Which run counts for a shard.** Runs with the same benchmark version, item data and settings belong together. For one
   shard the producer with the lowest claim rank counts, the same order that decides who may run it, so nobody gets in by
   dating a result earlier. A run whose item count does not fit the other shards, or whose value is not the mean of its
-  items, is left out.
-- **Checks.** Re-runs of a shard carry the result they check. With your list of trusted keys (`--admitted`) a run that
-  re-runs rejected is replaced by the re-run that stands instead.
+  items, is left out. With your list of trusted keys (`--admitted`), their runs come first: a stranger's run only fills a
+  shard that none of them ran.
+- **Checks.** Re-runs of a shard carry the result they check. With the list, a run that trusted re-runs reject is replaced
+  by the re-run that stands instead.
 - **Trust.** The job counts as one run (`job:<CID>` as its source), and its shard results no longer count on their own.
-  It is reproduced (N2) when every shard was run again by another key and agrees, or when a run by other producers agrees.
+  It is reproduced (N2) when every shard was run again by another key (with the list: a trusted one) and agrees, or when a
+  run by other producers agrees.
 
 `nexus-bench score`, `block`, `export` and `hf-eval-results` do this whenever the job and part records lie beside the
 results; `irt fit` and `quality` use complete jobs. `nexus-bench queue parts` shows the jobs themselves.
@@ -331,6 +333,7 @@ results; `irt fit` and `quality` use complete jobs. `nexus-bench queue parts` sh
 | The job's submitter runs its own job | Never counted, nor as a check |
 | Results that don't belong together | Same version, item data and settings; sizes must fit one list; the value must follow from the signed items (CWE-20) |
 | Re-runs under fresh keys to push a result out | Re-runs reject a result only among the keys you list, and only when two of them agree with each other |
+| Fresh keys made until one has the best claim rank, or a whole job filed with other settings | With your list, runs by listed keys come first, and the settings that most of them used count (CWE-345) |
 | Floods | At most 100,000 records of each kind; the work grows with the number of records, not with its square (CWE-400) |
 
 A provider can still publish a wrong shard that nobody checks. The result then has the trust of one unconfirmed run, as

@@ -4,8 +4,8 @@
 //          - the real `nexus-bench` program reads a folder of signed job, part and result records and puts the shards
 //            together (`queue parts`), judges single shards (`queue tally`) and scores the job as one run (`score`,
 //            `export`, `hf-eval-results`);
-//          - shared test vectors: which part records are refused and why, which draws win, when two runs agree, and
-//            what the shards add up to. The Go reader in nexus-p2p-network (`sharepkg/benchpart.go`) must give the
+//          - shared test vectors: which part records are refused and why, which draws win, when two runs agree, what
+//            the shards add up to, and what re-runs say about a result. The Go reader in nexus-p2p-network (`sharepkg/benchpart.go`) must give the
 //            same answers for the same bytes. Run with NBS_WRITE_PART_VECTORS=1 to write the file again.
 // Security: CWE-347 / CWE-345 (changed and foreign records), CWE-20 (every field rule once). Keys are fixed test
 //          seeds, never real ones. No network, no GPU; files only in a new temporary folder.
@@ -17,8 +17,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use nexus_bench::decentral::{
-    agree, draw, draw_wins, unix_secs, verify_job, verify_part, JobRecord, Needs, PartRecord,
-    JOB_FORMAT, PART_FORMAT,
+    agree, claim_rank, draw, draw_wins, unix_secs, verify_job, verify_part, JobRecord, Needs,
+    PartRecord, JOB_FORMAT, PART_FORMAT,
 };
 use nexus_bench::host::HostResult;
 use nexus_bench::parts::{combine, Index};
@@ -49,8 +49,13 @@ fn cid(result: &str) -> String {
         .cid
 }
 
-/// A job posted by key 1.
+/// A job posted by key 1 in which every result may be checked.
 fn job(benchmark: &str, shards: u32, posted_at: &str) -> String {
+    job_with(benchmark, shards, posted_at, 1000)
+}
+
+/// A job posted by key 1; `verify_permille` is the share of results that are checked.
+fn job_with(benchmark: &str, shards: u32, posted_at: &str, verify_permille: u32) -> String {
     let mut j = JobRecord {
         format: JOB_FORMAT.into(),
         model_cid: MODEL.into(),
@@ -64,7 +69,7 @@ fn job(benchmark: &str, shards: u32, posted_at: &str) -> String {
             vram_mb: 0,
             modality: "text".into(),
         },
-        verify_permille: 1000,
+        verify_permille,
         posted_at: posted_at.into(),
         listing_cid: None,
         sig: None,
@@ -140,8 +145,9 @@ struct Queue {
 }
 
 /// Job A: ten items in three shards by keys 2, 3 and 4. Key 5 runs shard 0 again and agrees. Key 3 lied about shard
-/// 1: keys 6 and 7 run it again and agree with each other. Key 9 made a run of shard 2 that is too short.
-/// Job B: another benchmark in two shards, of which only the second is there.
+/// 1: keys 6 and 7 run it again and agree with each other. Key 9 made a run of shard 2 that is too short, and a
+/// stranger, whose key was made to rank before key 4, claims that shard 2 is all wrong. A second stranger filed two
+/// shards with other settings. Job B: another benchmark in two shards, of which only the second is there.
 fn queue() -> Queue {
     let a = job("mmlu-pro", 3, "2026-12-26T08:00:00Z");
     let b = job("gsm8k", 2, "2026-12-26T08:01:00Z");
@@ -151,6 +157,17 @@ fn queue() -> Queue {
     let lie = result(3, "mmlu-pro", &[1, 1, 1], t);
     let s2 = result(4, "mmlu-pro", &[1, 0, 1], t);
     let short = result(9, "mmlu-pro", &[0], t);
+    let job_a = verify_job(a.as_bytes(), Policy::default()).unwrap().cid;
+    let rank = |seed: u8| claim_rank(&job_a, 2, "primary", &hexkey(seed));
+    let stranger = (20..=255).find(|s| rank(*s) < rank(4)).unwrap();
+    let false2 = result(stranger, "mmlu-pro", &[0, 0, 0], t);
+    let hot = |items: &[u8]| -> String {
+        let r: ResultRecord = serde_json::from_str(&result(19, "mmlu-pro", items, t)).unwrap();
+        let mut r = ResultRecord { sig: None, ..r };
+        r.config.temperature_milli = 700;
+        text(r.sign(&key(19), None).unwrap())
+    };
+    let (hot0, hot1) = (hot(&[0, 0, 0, 0]), hot(&[0, 0, 0]));
     let check0 = result(5, "mmlu-pro", &[1, 1, 0, 1], later);
     let check1 = result(6, "mmlu-pro", &[0, 1, 1], later);
     let tie1 = result(7, "mmlu-pro", &[0, 1, 1], later);
@@ -166,11 +183,16 @@ fn queue() -> Queue {
         part(8, &b, 1, &b1, None),
         // Key 9 claims the work of key 4 for itself.
         part(9, &a, 2, &s2, None),
+        part(stranger, &a, 2, &false2, None),
+        part(19, &a, 0, &hot0, None),
+        part(19, &a, 1, &hot1, None),
     ];
     Queue {
         jobs: vec![a, b],
         parts,
-        results: vec![s0, lie, s2, short, check0, check1, tie1, b1],
+        results: vec![
+            s0, lie, s2, short, check0, check1, tie1, b1, false2, hot0, hot1,
+        ],
     }
 }
 
@@ -200,8 +222,227 @@ fn combined(q: &Queue, admitted: Option<&[String]>) -> Value {
         tally(&jobs, &[], &parts, &results, &rules).unwrap()
     });
     let index = Index::build(&jobs, &parts, &results).unwrap();
-    let c = combine(&index, t.as_ref(), DEFAULT_TOLERANCE);
+    let c = combine(&index, t.as_ref(), admitted, DEFAULT_TOLERANCE);
     json!({"jobs": c.scores, "members": c.members, "unused_parts": index.unused})
+}
+
+/// What re-runs say about one result, `p`: shard 0 of a job in two shards, made by key 2. Keys 2 to 6 are trusted
+/// unless a case says otherwise. The records are listed once, by CID; the cases name them.
+fn verdicts() -> Value {
+    let policy = Policy::default();
+    let a = job("mmlu-pro", 2, "2026-12-26T08:00:00Z");
+    let (t, later) = ("2026-12-26T09:00:00Z", "2026-12-26T09:30:00Z");
+    let p = result(2, "mmlu-pro", &[1, 1, 0, 1], t);
+    let same = |seed: u8| result(seed, "mmlu-pro", &[1, 1, 0, 1], later);
+    let other = |seed: u8| result(seed, "mmlu-pro", &[0, 1, 1, 1], later);
+    let third = |seed: u8| result(seed, "mmlu-pro", &[0, 0, 0, 0], later);
+    // A re-run by `seed` with its result, filed for shard 0 of `job`.
+    let rerun = |job: &str, seed: u8, role: &str, r: String| -> (String, String) {
+        (part(seed, job, 0, &r, Some((role, &p))), r)
+    };
+    let verify = |seed: u8, r: String| rerun(&a, seed, "verify", r);
+    let tiebreak = |seed: u8, r: String| rerun(&a, seed, "tiebreak", r);
+    // A checking rate at which the draw of one trusted key wins and the draw of another one loses.
+    let wins =
+        |seed: u8, rate: u32| draw_wins(&hexkey(seed), &cid(&p), &draw(&key(seed), &cid(&p)), rate);
+    let (rate, winner, loser) = (1..10)
+        .find_map(|r| {
+            let r = r * 100;
+            Some((
+                r,
+                (3..=6).find(|s| wins(*s, r))?,
+                (3..=6).find(|s| !wins(*s, r))?,
+            ))
+        })
+        .expect("a rate that splits the keys");
+    let some = job_with("mmlu-pro", 2, "2026-12-26T08:02:00Z", rate);
+    let trusted: Vec<String> = (2..=6).map(hexkey).collect();
+    let without = |seed: u8| -> Vec<String> {
+        trusted
+            .iter()
+            .filter(|k| **k != hexkey(seed))
+            .cloned()
+            .collect()
+    };
+    let early = result(3, "mmlu-pro", &[1, 1, 0, 1], "2026-12-26T08:50:00Z");
+    let short = result(3, "mmlu-pro", &[1, 1, 0], later);
+    let (again, again2) = (other(3), same(3));
+    // name, job, trusted keys, re-runs
+    type Case<'c> = (&'c str, &'c str, Vec<String>, Vec<(String, String)>);
+    let list: Vec<Case<'_>> = vec![
+        ("nobody ran it again", &a, trusted.clone(), vec![]),
+        (
+            "one check agrees",
+            &a,
+            trusted.clone(),
+            vec![verify(3, same(3))],
+        ),
+        (
+            "one check disagrees",
+            &a,
+            trusted.clone(),
+            vec![verify(3, other(3))],
+        ),
+        (
+            "the tiebreak agrees with the check",
+            &a,
+            trusted.clone(),
+            vec![verify(3, other(3)), tiebreak(4, other(4))],
+        ),
+        (
+            "the tiebreak agrees with the result",
+            &a,
+            trusted.clone(),
+            vec![verify(3, other(3)), tiebreak(4, same(4))],
+        ),
+        (
+            "all three disagree",
+            &a,
+            trusted.clone(),
+            vec![verify(3, other(3)), tiebreak(4, third(4))],
+        ),
+        (
+            "one against a producer nobody trusts",
+            &a,
+            without(2),
+            vec![verify(3, other(3))],
+        ),
+        (
+            "one for and one against a producer nobody trusts",
+            &a,
+            without(2),
+            vec![verify(3, other(3)), verify(4, same(4))],
+        ),
+        (
+            "two against two",
+            &a,
+            trusted.clone(),
+            vec![
+                verify(3, other(3)),
+                verify(4, same(4)),
+                tiebreak(5, other(5)),
+            ],
+        ),
+        (
+            "three against two",
+            &a,
+            trusted.clone(),
+            vec![
+                verify(3, other(3)),
+                verify(4, same(4)),
+                tiebreak(5, other(5)),
+                tiebreak(6, other(6)),
+            ],
+        ),
+        (
+            "a check that two agreeing runs contradict",
+            &a,
+            trusted.clone(),
+            vec![verify(3, same(3)), verify(4, other(4))],
+        ),
+        (
+            "a false check against a result that two confirm",
+            &a,
+            without(2),
+            vec![
+                verify(3, same(3)),
+                verify(4, other(4)),
+                tiebreak(5, same(5)),
+            ],
+        ),
+        (
+            "a tiebreak without a dispute",
+            &a,
+            trusted.clone(),
+            vec![tiebreak(4, other(4))],
+        ),
+        (
+            "a check by a key nobody trusts",
+            &a,
+            without(3),
+            vec![verify(3, other(3))],
+        ),
+        (
+            "a check by the submitter",
+            &a,
+            [trusted.clone(), vec![hexkey(1)]].concat(),
+            vec![verify(1, other(1))],
+        ),
+        (
+            "a check of another shard",
+            &a,
+            trusted.clone(),
+            vec![(part(3, &a, 1, &other(3), Some(("verify", &p))), other(3))],
+        ),
+        (
+            "a check that is older than the result",
+            &a,
+            trusted.clone(),
+            vec![verify(3, early)],
+        ),
+        (
+            "a check of other items",
+            &a,
+            trusted.clone(),
+            vec![verify(3, short)],
+        ),
+        (
+            "one key votes twice",
+            &a,
+            trusted.clone(),
+            vec![verify(3, again), verify(3, again2)],
+        ),
+        (
+            "a draw that wins",
+            &some,
+            trusted.clone(),
+            vec![rerun(&some, winner, "verify", same(winner))],
+        ),
+        (
+            "a draw that loses",
+            &some,
+            trusted.clone(),
+            vec![rerun(&some, loser, "verify", other(loser))],
+        ),
+    ];
+    let mut records = std::collections::BTreeMap::new();
+    let mut cases = Vec::new();
+    for (name, job, admitted, reruns) in list {
+        let first = part(2, job, 0, &p, None);
+        let jobs = [verify_job(job.as_bytes(), policy).unwrap()];
+        let mut texts = vec![(first, p.clone())];
+        texts.extend(reruns);
+        let parts: Vec<_> = texts
+            .iter()
+            .map(|x| verify_part(x.0.as_bytes(), policy).unwrap())
+            .collect();
+        let results: Vec<_> = texts
+            .iter()
+            .map(|x| HostResult::verify(x.1.as_bytes(), policy).unwrap())
+            .collect();
+        let rules = TallyRules {
+            admitted: Some(&admitted),
+            tol_permille: DEFAULT_TOLERANCE,
+        };
+        let t = tally(&jobs, &[], &parts, &results, &rules).unwrap();
+        let of_p = t.findings.iter().find(|f| f.result_cid == cid(&p)).unwrap();
+        cases.push(json!({
+            "name": name,
+            "job": jobs[0].cid,
+            "parts": parts.iter().map(|x| &x.cid).collect::<Vec<_>>(),
+            "results": results.iter().map(|x| &x.cid).collect::<Vec<_>>(),
+            "trusted": admitted,
+            "said": {"verdict": of_p.verdict, "votes_for": of_p.votes_for,
+                "votes_against": of_p.votes_against, "replaced_by": of_p.replaced_by,
+                "strikes": of_p.strikes, "unused_parts": t.unused_parts},
+        }));
+        records.insert(jobs[0].cid.clone(), job.to_string());
+        for ((a, b), (x, y)) in texts.into_iter().zip(parts.iter().zip(&results)) {
+            records.insert(x.cid.clone(), a);
+            records.insert(y.cid.clone(), b);
+        }
+    }
+    json!({"result": cid(&p), "tolerance_permille": DEFAULT_TOLERANCE, "records": records, "cases": cases})
 }
 
 /// A new empty folder, removed at the end of its scope.
@@ -249,7 +490,8 @@ fn the_program_puts_a_job_together_and_scores_it_as_one_run() {
     let trusted: Vec<String> = (2..=8).map(hexkey).collect();
     let list = trusted.join(",");
 
-    // Without a list of trusted keys nobody's re-run counts against the lie: 8 of 10.
+    // Without a list of trusted keys nobody's re-run counts against the lie, and the stranger's run of shard 2
+    // comes first: 6 of 10.
     let v = run(&d.0, &["queue", "parts", "records"]);
     let want = combined(&q, None);
     assert_eq!((&v["jobs"], &v["unused_parts"]), (&want["jobs"], &json!(1)));
@@ -257,7 +499,7 @@ fn the_program_puts_a_job_together_and_scores_it_as_one_run() {
         let jobs = v["jobs"].as_array().unwrap();
         jobs.iter().find(|j| j["shards"] == 3).unwrap().clone()
     };
-    assert_eq!(job_a(&v)["value_micro"], 800_000);
+    assert_eq!(job_a(&v)["value_micro"], 600_000);
 
     // With it, the re-runs replace the lie: 7 of 10, every item back in its place.
     let v = run(&d.0, &["queue", "parts", "records", "--admitted", &list]);
@@ -477,6 +719,7 @@ fn part_vectors() {
         ],
         "queue": {"jobs": q.jobs, "parts": q.parts, "results": q.results, "trusted": trusted,
             "without_trust": combined(&q, None), "with_trust": combined(&q, Some(&trusted))},
+        "verdicts": verdicts(),
     });
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/part-vectors.json");
     let mut want = serde_json::to_string_pretty(&doc).unwrap();
