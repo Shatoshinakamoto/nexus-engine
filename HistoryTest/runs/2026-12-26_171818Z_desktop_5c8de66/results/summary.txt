@@ -1,0 +1,11 @@
+id: 2026-12-26_171818Z_desktop_5c8de66
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 12
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 1.4
+commit: 5c8de6633aa62406813be4804737fc29cca308b0
+machine: cloud
