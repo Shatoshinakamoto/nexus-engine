@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "00ece06f4060397d2e4f37a5a728484c808ea19b4843a963631161cfeef6702b",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "82b7a50909a9bb7b85b7f905c2ad3bf732ab83e6650a4393f88bb8f9b5417069",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "66c2ad8618add458f441ae5f0d6bfb83bb9bf2aef75f360ae29891e402834976",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "d22518e44c4e9974405a17f24dcb97b8a31915d7aead38bceef8729938b187ab",
+   "size": 1302
+  },
+  "results/summary.txt": {
+   "sha256": "2b2a789bac4e046b051e6da9e3d5025b9aa19f8f19430b966f4dd07bdc4caf62",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16152036838fb5c419e431d4899b006087d97e0dd9430a1a5dda4a45352615e8",
+  "run_id": "2026-12-26_214902Z_claude-rust_97a358c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "97a358c70d4e3fc2dc9846d132bf889de7e39954",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:41:22Z",
+  "dirty": false,
+  "duration_s": 1062.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_224122Z_claude-rust_97a358c",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Clippy again on the workspace after the disk filled up",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

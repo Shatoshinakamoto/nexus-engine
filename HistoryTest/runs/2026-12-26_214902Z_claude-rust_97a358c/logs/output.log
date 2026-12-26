@@ -1,0 +1,272 @@
+test result: ok. 1028 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 429.50s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.95s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.37s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.40s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.19s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.81s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+core-test: 0
+fmt: 0
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+error: failed to run custom build command for `libduckdb-sys v1.20001.0`
+
+Caused by:
+  process didn't exit successfully: `/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/45abc827cb57c16f/out/build_script_build` (exit status: 1)
+  --- stdout
+  cargo:rerun-if-changed=src/bindgen_bundled_version.rs
+  cargo:include=/tmp/wt/eng2-git/target/duckdb-sources/d714bca229b8baaf/duckdb/src/include
+  cargo:rerun-if-changed=duckdb.tar.gz
+  cargo:rustc-link-search=native=/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out
+  cargo:rustc-link-lib=static:+whole-archive=duckdb_static_extension_autoregister
+  cargo:rerun-if-env-changed=CC_FORCE_DISABLE
+  CC_FORCE_DISABLE = None
+  cargo:rerun-if-env-changed=CXX_x86_64-unknown-linux-gnu
+  CXX_x86_64-unknown-linux-gnu = None
+  cargo:rerun-if-env-changed=CXX_x86_64_unknown_linux_gnu
+  CXX_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=HOST_CXX
+  HOST_CXX = None
+  cargo:rerun-if-env-changed=CXX
+  CXX = None
+  cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+  cargo:rerun-if-env-changed=CPATH
+  cargo:rerun-if-env-changed=C_INCLUDE_PATH
+  cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+  cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+  cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+  cargo:rerun-if-env-changed=COMPILER_PATH
+  cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+  cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+  cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+  CRATE_CC_NO_DEFAULTS = None
+  cargo:rerun-if-env-changed=CXXFLAGS
+  CXXFLAGS = None
+  cargo:rerun-if-env-changed=HOST_CXXFLAGS
+  HOST_CXXFLAGS = None
+  cargo:rerun-if-env-changed=CXXFLAGS_x86_64_unknown_linux_gnu
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=CXXFLAGS_x86_64-unknown-linux-gnu
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  CRATE_CC_NO_DEFAULTS = None
+  CXXFLAGS = None
+  HOST_CXXFLAGS = None
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  CRATE_CC_NO_DEFAULTS = None
+  CXXFLAGS = None
+  HOST_CXXFLAGS = None
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  CRATE_CC_NO_DEFAULTS = None
+  CXXFLAGS = None
+  HOST_CXXFLAGS = None
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  CRATE_CC_NO_DEFAULTS = None
+  CXXFLAGS = None
+  HOST_CXXFLAGS = None
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  CRATE_CC_NO_DEFAULTS = None
+  CXXFLAGS = None
+  HOST_CXXFLAGS = None
+  CXXFLAGS_x86_64_unknown_linux_gnu = None
+  CXXFLAGS_x86_64-unknown-linux-gnu = None
+  CC_FORCE_DISABLE = None
+  cargo:rerun-if-env-changed=AR_x86_64-unknown-linux-gnu
+  AR_x86_64-unknown-linux-gnu = None
+  cargo:rerun-if-env-changed=AR_x86_64_unknown_linux_gnu
+  AR_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=HOST_AR
+  HOST_AR = None
+  cargo:rerun-if-env-changed=AR
+  AR = None
+  cargo:rerun-if-env-changed=ARFLAGS
+  ARFLAGS = None
+  cargo:rerun-if-env-changed=HOST_ARFLAGS
+  HOST_ARFLAGS = None
+  cargo:rerun-if-env-changed=ARFLAGS_x86_64_unknown_linux_gnu
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=ARFLAGS_x86_64-unknown-linux-gnu
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  AR_x86_64-unknown-linux-gnu = None
+  AR_x86_64_unknown_linux_gnu = None
+  HOST_AR = None
+  AR = None
+  ARFLAGS = None
+  HOST_ARFLAGS = None
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  cargo:warning=ar: /tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/libduckdb.a: error reading /tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_helper.o: No space left on device
+
+  --- stderr
+
+
+  error occurred in cc-rs: command did not execute successfully (status code exit status: 1): "ar" "cqD" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/libduckdb.a" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_allocator.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_arrow.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_arrow_appender.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_enums.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_exception.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_multi_file.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_operator.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_progress_bar.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_row_operations.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_serializer.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_sort.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_tree_renderer.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_types.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_types_column.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_types_row.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_types_variant.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_common_vector.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_expression_executor.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_index.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_index_art.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_nested_loop_join.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_aggregate.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_csv_scanner_buffer_manager.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_csv_scanner_scanner.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_csv_scanner_sniffer.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_csv_scanner_state_machine.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_csv_scanner_table_function.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_csv_scanner_util.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_helper.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_join.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_order.o" "/tmp/wt/eng2-git/target/debug/build/libduckdb-sys/db0cf16a7d9a004e/out/9cfbaf3d33e0f1fe-ub_src_execution_operator_persistent.o"
+
+
+warning: unused dependency `memmap2`
+  --> crates/nexus-nxdb/Cargo.toml:46:1
+   |
+46 | memmap2 = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `memmap2`
+warning: unused dependency `serde`
+  --> crates/nexus-pq-sign/Cargo.toml:29:1
+   |
+29 | serde.workspace = true
+   | ^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde`
+clippy: FAILED
+test result: ok. 215 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.74s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.29s
+test result: ok. 121 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 5.23s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.45s
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+test result: ok. 121 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 136.01s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.86s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.38s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 25 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 12.52s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+proxy-test: 0

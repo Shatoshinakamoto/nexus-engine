@@ -6,7 +6,7 @@
 - **What changed:** a person can open a page inside a Develop chat and put places of it into their message.
 - **Why it is secure now:** a native dialog comes first; only `https` sites or this computer; the browser cannot click, type or download; page text is capped, cleaned, masked and fenced as page content; nothing is sent until the person presses Send.
 - **Residual risk:** page text can still try to steer a model that reads it; the person sees the message before sending.
-- **Verification:** `RUNFOLDER_E`
+- **Verification:** `HistoryTest/runs/2026-12-26_212821Z_claude-rust_48c3560` (all steps of the workflow replay pass except one unrelated core test that picked the wrong file, since repaired), `HistoryTest/runs/2026-12-26_214902Z_claude-rust_97a358c` (core tests, format and proxy tests pass; clippy stopped by a full disk), `HistoryTest/runs/2026-12-26_224122Z_claude-rust_97a358c` (clippy passes)
 
 ## 2026-12-26 — The day's consolidation only proposes memory notes (SHP-25)
 - **Type:** hardening

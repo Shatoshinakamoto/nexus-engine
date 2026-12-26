@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07cbe298418d21ba2ab1764801da6232b04070406ece49dd7568c5b0be97147e",
+   "size": 1472
+  },
+  "artifacts/rest.sh": {
+   "sha256": "99f1dc485cf16324b9f0cf6ddc8d943fefe8feb647bc62d1af3677ec64a578e9",
+   "size": 1033
+  },
+  "command.txt": {
+   "sha256": "b130679019e06a3f92f3efb88a4127c8deff1340b55e6e3de71755750bfee5b4",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "cb931ac845feb9d73f321455f772a9d27ad8a2b30b4387e008c4ba3f216c43dc",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "3c3e33db5c5cce3b7d9eadb3268774cb72ac6613e502ea06d7aadf4800ae9edb",
+   "size": 18083
+  },
+  "results/summary.txt": {
+   "sha256": "8ff6ec07c48d96963498a1f84f1416e748040be36659f0bea9bce5aa98162f7e",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c773bd94e9d0afcda10454417647e2bcb8fe0176ab5804539298975dc64609b9",
+  "run_id": "2026-12-26_212821Z_claude-rust_48c3560"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "97a358c70d4e3fc2dc9846d132bf889de7e39954",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:49:02Z",
+  "dirty": false,
+  "duration_s": 2367.3,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_214902Z_claude-rust_97a358c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1788,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 38,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sheprd batch: desktop core tests after the test repair; format, clippy and nexus-proxy tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
