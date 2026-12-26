@@ -113,7 +113,7 @@ nexus-runtime lora-accept --job ledger/<job_cid>.json --from from-provider-a --m
   --data train.jsonl --heldout my-own-rows.jsonl --ledger ledger --key-dir keys --out accepted.nxu --check-answers 100
 ```
 
-An accepted adapter is a file. Nothing switches it on; `nexus-runtime run --adapter accepted.nxu` uses it.
+An accepted adapter is a file. Nothing switches it on; `nexus-runtime run base.gguf --adapter accepted.nxu --chat --prompt "..."` uses it.
 
 ## 5. Dependencies
 

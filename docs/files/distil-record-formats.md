@@ -87,7 +87,7 @@ confirmed when another admitted key signed an agreeing check.
 | `distil` | Only for distillation: `plan_cid`, `mode` |
 | `data` | `sha256`, `bytes`, `rows`, `class` (`private`, `trusted`, `public`), and optionally `heldout_rows`. The data itself is never in the record |
 | `placement` | `local`, `trusted`, `open` |
-| `providers` | Keys that may train a `trusted` job |
+| `providers` | Keys that may train a `trusted` job, sorted, none twice (`bad_providers`) |
 | `settings`, `needs` | Training settings; memory, disk, hours and an optional minimum benchmark score on the provider's hardware |
 | `price_cap`, `expires_at` | Most credits paid, last moment to start |
 

@@ -895,8 +895,8 @@ pub fn write_private(out: &Path, bytes: &[u8]) -> Result<(), String> {
 /// A link is removed, never followed (CWE-59). Best effort like [`wipe_file`].
 pub fn wipe_own(path: &Path) -> Result<(), String> {
     match fs::symlink_metadata(path) {
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(_) => return Err("wipe_failed".into()),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(_) => Err("wipe_failed".into()),
         Ok(m) if m.is_file() => {
             let wiped = OpenOptions::new()
                 .write(true)

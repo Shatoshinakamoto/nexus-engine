@@ -21,20 +21,30 @@ B="$(realpath "${NEXUS_BIN_DIR:-target/release}")"
 W="$(mktemp -d)"
 # SECURITY: the folder holds throwaway keys and plain training rows; it never outlives the run.
 trap 'rm -rf -- "$W"' EXIT
-python3 -I - "$B" "$W" <<'PY'
-import hashlib, itertools, json, os, shutil, signal, subprocess, sys, time
+python3 -I -u - "$B" "$W" <<'PY'
+import hashlib, itertools, json, os, shutil, signal, subprocess, sys, tempfile, time
 b, w = sys.argv[1:3]
 env = os.environ
 num = lambda k, d: int(env.get(k, d))
 model = os.path.realpath(env["LTS_MODEL"])
 ROWS, HELD, CHECK = num("LTS_ROWS", "160"), num("LTS_ROWS_HELD", "24"), num("LTS_ROWS_CHECK", "24")
 seen = []
+peak = 0.0  # memory of the last program, GiB
 
 def run(prog, *args, ok=(0,)):
-    p = subprocess.run((f"{b}/{prog}",) + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    seen.append(p.stdout + p.stderr)
-    assert p.returncode in ok, (prog, args[:2], p.returncode, p.stdout[-800:], p.stderr[-800:])
-    return json.loads(p.stdout) if p.stdout.strip() else p.stderr.strip().splitlines()[-1]
+    global peak
+    with tempfile.TemporaryFile(dir=w) as out, tempfile.TemporaryFile(dir=w) as err:
+        p = subprocess.Popen((f"{b}/{prog}",) + args, stdout=out, stderr=err)
+        _, status, used = os.wait4(p.pid, 0)
+        code = p.returncode = os.waitstatus_to_exitcode(status)
+        peak = used.ru_maxrss / (1 << 20)
+        texts = []
+        for f in (out, err):
+            f.seek(0)
+            texts.append(f.read().decode())
+    seen.append("".join(texts))
+    assert code in ok, (prog, args[:2], code, texts[0][-800:], texts[1][-800:])
+    return json.loads(texts[0]) if texts[0].strip() else texts[1].strip().splitlines()[-1]
 
 def refused(code, prog, *args):
     got = run(prog, *args, ok=(1,))
@@ -86,7 +96,7 @@ def job(steps, seed):
         "base_cid": cid,
         "data": {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "rows": ROWS, "class": "trusted",
                  "heldout_rows": HELD},
-        "placement": "trusted", "providers": [p.key for p in two],
+        "placement": "trusted", "providers": sorted(p.key for p in two),
         "settings": {"steps": steps, "batch": 1, "rank": 8, "alpha_milli": 16000, "lr_nano": num("LTS_LR_NANO", "200000"),
                      "max_seq": 512, "seed": seed, "top_k": 0},
         "needs": {"ram_mb": 2048, "vram_mb": 0, "disk_mb": 256, "max_hours": 3},
@@ -150,7 +160,7 @@ back = f"{p.c['outbox']}/{j}"
 res = json.load(open(f"{back}/result.json"))["body"]
 assert res["data_wiped"] and not p.plain() and not os.path.exists(f"{p.c['inbox']}/{j}.nxl")
 print(f"trained in {wall / 60:.1f} min: provider's held-out loss {res['loss']['before_micro'] / 1e6:.4f} -> "
-      f"{res['loss']['after_micro'] / 1e6:.4f}; plain data and package are gone")
+      f"{res['loss']['after_micro'] / 1e6:.4f}, memory peak {peak:.1f} GiB; plain data and package are gone")
 assert p.step()["state"] == "nothing_to_do"
 assert other.step()["state"] == "waiting_for_data", "the machine that got no data must not start"
 
@@ -178,12 +188,12 @@ assert v["state"] == "accepted" and os.path.exists(f"{w}/accepted.nxu"), v
 assert v["standing"] == {"accepted": 1, "rejected": 0}, v
 print(f"accepted after {wall / 60:.1f} min on {CHECK} own rows: loss {v['loss']['before_micro'] / 1e6:.4f} -> "
       f"{v['loss']['after_micro'] / 1e6:.4f}, answers {v['answers']} ({v['answers_verdict']}), largest change "
-      f"{v['largest_change']:.4f}")
+      f"{v['largest_change']:.4f}, memory peak {peak:.1f} GiB")
 accept(back, f"{w}/mine.jsonl", f"{w}/twice.nxu", "already_judged")
 print("a changed adapter, a held-out row that was sent and a second verdict are refused")
 
 # --- The adapter runs, and good work counts ---------------------------------------------------------------------------
-text = subprocess.run((f"{b}/nexus-runtime", "run", "--model", model, "--adapter", f"{w}/accepted.nxu", "--prompt",
+text = subprocess.run((f"{b}/nexus-runtime", "run", model, "--adapter", f"{w}/accepted.nxu", "--chat", "--prompt",
                        "What is 3 + 4?", "--max-tokens", "8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 assert text.returncode == 0 and text.stdout.strip(), text.stderr[-800:]
 print("the accepted adapter runs with the base model")
