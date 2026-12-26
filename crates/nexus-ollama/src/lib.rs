@@ -158,11 +158,11 @@ pub use safetensors_nx::{
     ZbsSparseTernaryBlock, CONCEPT_CENTROID_DIM, NXM_V2_MAGIC, SAFETENSORS_NX_PAGE_ALIGNMENT,
 };
 pub use synth::{
-    build_synthetic_deepseek2_gguf, build_synthetic_gemma4_moe_gguf,
-    build_synthetic_hybrid_safetensors, build_synthetic_lowbit_gguf,
-    build_synthetic_mamba_safetensors, build_synthetic_moe_safetensors,
-    build_synthetic_ollama_store, build_synthetic_packed_moe_gguf, build_synthetic_qwen35_gguf,
-    build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
+    build_synthetic_deepseek2_gguf, build_synthetic_deepseek2_packed_gguf,
+    build_synthetic_gemma4_moe_gguf, build_synthetic_hybrid_safetensors,
+    build_synthetic_lowbit_gguf, build_synthetic_mamba_safetensors,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
+    build_synthetic_qwen35_gguf, build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
 };
 pub use universal::{
     compute_nxm_segments_root, sniff_universal_container_magic,

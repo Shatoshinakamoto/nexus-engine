@@ -1170,9 +1170,45 @@ impl KvLayerCache {
         }
     }
 
+    /// BML-14: the first `rows` rows of page `page` of a latent cache as `f32`, one after the other. An `f32` page (the
+    /// default) is borrowed; the rows of a compressed one are decoded into `space`.
+    ///
+    /// # Errors
+    /// Not a latent cache, a page that does not exist or was dropped, more rows than a page has, or a page that does
+    /// not fit the cache's own layout.
+    ///
+    /// # Security
+    /// Every size is checked before the page is read (CWE-125).
+    pub(crate) fn latent_page<'a>(
+        &'a self,
+        page: usize,
+        rows: usize,
+        space: &'a mut Vec<f32>,
+    ) -> Result<&'a [f32]> {
+        let (stride, group) = (self.kv_stride, self.group);
+        let centre = self.centre.as_deref().map(Vec::as_slice);
+        let whole = self.latent && self.base == 0 && stride > 0 && rows <= KV_PAGE_TOKENS;
+        let buf = self
+            .k_pages
+            .get(page)
+            .filter(|p| whole && p.fits(stride, group))
+            .filter(|_| centre.is_none_or(|c| c.len() == stride))
+            .ok_or_else(|| {
+                RuntimeError::Format("latent cache page does not match its layout".into())
+            })?;
+        if let Some(stored) = buf.as_f32() {
+            return Ok(&stored[..rows * stride]);
+        }
+        space.resize(rows * stride, 0.0);
+        for (slot, row) in space.chunks_exact_mut(stride).enumerate() {
+            buf.decode_head_into(slot, stride, group, 0, centre, row);
+        }
+        Ok(space)
+    }
+
     /// Pages in block-table order as `f32`, for the attention kernel: `f32` pages are borrowed (zero copy, the
     /// default path), compressed pages are rebuilt (see [`crate::kv_store`]).
-    fn page_views(
+    pub(crate) fn page_views(
         &self,
     ) -> (
         Vec<std::borrow::Cow<'_, [f32]>>,
@@ -6154,20 +6190,12 @@ impl NexusEngine {
                     layer, layer_pos, states, items, &nrefs, hidden, &ads,
                 )?;
             } else if arch.variant.mla.is_some() {
-                // NRT-4: multi-head latent attention, projections batched, then each item in order (append, attend).
+                // NRT-4: multi-head latent attention, projections batched, then the attention of all items.
                 let which: Vec<usize> = items.iter().map(|it| it.state).collect();
                 let proj = self.mla_project(layer, &nrefs, states, &which)?;
-                let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
-                for (it, (q, kva)) in items.iter().zip(proj) {
-                    attn_outs.push(self.mla_attend_token(
-                        layer,
-                        layer_pos,
-                        it.pos,
-                        q,
-                        kva,
-                        states[it.state],
-                    )?);
-                }
+                let places: Vec<(usize, usize)> =
+                    items.iter().map(|it| (it.pos, it.state)).collect();
+                let attn_outs = self.mla_attend_tokens(layer, layer_pos, &places, proj, states)?;
                 let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
                 let out = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
                 count_matvecs(states, 1);
@@ -7667,6 +7695,12 @@ impl NexusEngine {
         }
     }
 
+    /// BML-14: bytes held by decoded copies of `kv_b_proj` ([`Self::mla_kv_b`]). Zero for models whose packed weights
+    /// are read in place (diagnostics and tests).
+    pub fn latent_weight_copy_bytes(&self) -> usize {
+        self.mla_kv_b.lock().map(|c| c.0).unwrap_or(0)
+    }
+
     /// Bytes held by the per-adapter MLA merge cache (RCR-5 part 3; diagnostics and tests).
     pub fn session_adapter_cache_bytes(&self) -> usize {
         self.mla_kv_b_session.lock().map(|c| c.0).unwrap_or(0)
@@ -7728,7 +7762,15 @@ impl NexusEngine {
             &mut kva,
             state,
         )?;
-        let attn_out = self.mla_attend_token(layer, layer_pos, pos, q, kva, state)?;
+        let attn_out = self
+            .mla_attend_tokens(
+                layer,
+                layer_pos,
+                &[(pos, 0)],
+                vec![(q, kva)],
+                &mut [&mut *state],
+            )?
+            .swap_remove(0);
         self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
@@ -7786,20 +7828,163 @@ impl NexusEngine {
         Ok(qs.into_iter().zip(kvas).collect())
     }
 
-    /// The rest of MLA attention for ONE token after its projections: normalise the latent, RoPE on the rotary
-    /// parts, append to the cache, and attend over it head by head (absorbed form). Returns the per-head values
-    /// (`heads * v_head_dim`) before `o_proj`. Tokens of one sequence must come in position order.
+    /// The rest of MLA attention for one or more tokens after their projections. `items` holds each token's position
+    /// and the index of its sequence in `states`, `proj` its query and its latent with the rotary key
+    /// ([`Self::mla_project`]). Tokens of one sequence must come in position order. Returns the per-head values
+    /// (`heads * v_head_dim`) of every token before `o_proj`.
+    ///
+    /// BML-14: all tokens are appended to their caches first, then one step of `latent_attention.rs` serves all of
+    /// them. Each token still sees only the rows up to its own, so the results are those of one token at a time.
     ///
     /// # Security
-    /// Projection lengths and the `kv_b_proj` shape are checked before any slicing (`CWE-125`).
-    #[allow(clippy::too_many_arguments)]
-    fn mla_attend_token(
+    /// Projection lengths, state indexes and the `kv_b_proj` shape are checked before any slicing (`CWE-125`).
+    fn mla_attend_tokens(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        items: &[(usize, usize)],
+        proj: Vec<(Vec<f32>, Vec<f32>)>,
+        states: &mut [&mut InferenceState],
+    ) -> Result<Vec<Vec<f32>>> {
+        // SECURITY: one projection per token and a sequence for each (CWE-125).
+        if proj.len() != items.len() || items.iter().any(|&(_, s)| s >= states.len()) {
+            return Err(RuntimeError::InvalidInput(
+                "MLA batch does not match its states".into(),
+            ));
+        }
+        if !crate::latent_attention::enabled() {
+            // The way back: append and attend token by token, head by head.
+            return items
+                .iter()
+                .zip(proj)
+                .map(|(&(pos, s), (q, kva))| {
+                    let q_pe = self.mla_append_token(layer, layer_pos, pos, &q, &kva, states[s])?;
+                    self.mla_attend_token(layer, layer_pos, &q, &q_pe, states[s])
+                })
+                .collect();
+        }
+        let missing_cache = || {
+            RuntimeError::Format(format!(
+                "missing KV cache for attention layer {}",
+                layer.index
+            ))
+        };
+        // What each token brings to the attention: its query, the rotated part of it and how many rows it sees.
+        let mut ready = Vec::with_capacity(items.len());
+        for (&(pos, s), (q, kva)) in items.iter().zip(proj) {
+            let q_pe = self.mla_append_token(layer, layer_pos, pos, &q, &kva, states[s])?;
+            let seen = states[s].kv_caches[layer_pos]
+                .as_ref()
+                .map(|c| c.seq_len)
+                .ok_or_else(missing_cache)?;
+            ready.push((q, q_pe, seen));
+        }
+        let arch = &self.file.manifest().architecture;
+        let mla = arch
+            .variant
+            .mla
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("MLA block without MLA settings".into()))?;
+        let geo = MlaHeadGeometry {
+            dn: mla.qk_nope_dim,
+            dr: mla.qk_rope_dim,
+            dv: mla.v_head_dim,
+            r: mla.kv_lora_rank,
+        };
+        let scale = arch
+            .variant
+            .attn_scale
+            .unwrap_or(1.0 / ((geo.dn + geo.dr) as f32).sqrt());
+        let mut out = vec![Vec::new(); items.len()];
+        // RCR-5: sequences may carry different adapters, and an adapter may change the weights. One step per adapter.
+        let adapter = |i: usize| states[items[i].1].adapter.as_ref();
+        let mut open: Vec<usize> = (0..items.len()).collect();
+        while let Some(&first) = open.first() {
+            let address = adapter(first).map(std::sync::Arc::as_ptr);
+            let (group, rest): (Vec<usize>, Vec<usize>) = open
+                .into_iter()
+                .partition(|&i| adapter(i).map(std::sync::Arc::as_ptr) == address);
+            open = rest;
+            let step = crate::latent_attention::LatentLayer {
+                geo,
+                heads: arch.num_attention_heads,
+                scale,
+                weights: self.mla_weights(require_role(layer, "kv_b_proj")?, adapter(first))?,
+            };
+            let tokens = group
+                .iter()
+                .map(|&i| {
+                    let (q, q_pe, seen) = &ready[i];
+                    Ok(crate::latent_attention::LatentToken {
+                        q,
+                        q_pe,
+                        cache: states[items[i].1].kv_caches[layer_pos]
+                            .as_ref()
+                            .ok_or_else(missing_cache)?,
+                        seen: *seen,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            for (i, values) in group
+                .iter()
+                .zip(crate::latent_attention::attend(&step, &tokens)?)
+            {
+                out[*i] = values;
+            }
+        }
+        Ok(out)
+    }
+
+    /// BML-14: the `kv_b_proj` weights `name` for `latent_attention.rs`: the packed rows of the file when no adapter
+    /// changes them and this processor decodes their format quickly, else the decoded copy of [`Self::mla_kv_b`].
+    fn mla_weights(
+        &self,
+        name: &str,
+        session: Option<&std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
+    ) -> Result<crate::latent_attention::LatentWeights<'_>> {
+        use crate::latent_attention::LatentWeights;
+        // As in `mla_kv_b`: a sequence with its own adapter uses that one, every other the engine's.
+        let changed = match session {
+            Some(own) => own.covers(name),
+            None => self
+                .adapter
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .as_ref()
+                .is_some_and(|all| all.covers(name)),
+        };
+        let entry = self
+            .file
+            .tensor_entry(name)
+            .ok_or_else(|| RuntimeError::Format(format!("missing required tensor '{name}'")))?;
+        if let (false, Some(ty), [_, width]) = (changed, entry.dtype.ggml_type(), &entry.shape[..])
+        {
+            // A row that is not a whole number of blocks cannot be decoded on its own.
+            if let (true, Ok(row_bytes)) =
+                (nexus_ollama::quant::decodes_fast(ty), ty.byte_size(*width))
+            {
+                return Ok(LatentWeights::Packed {
+                    ty,
+                    row_bytes,
+                    data: self.file.tensor_bytes(entry)?,
+                });
+            }
+        }
+        Ok(LatentWeights::Floats(self.mla_kv_b(name, session)?))
+    }
+
+    /// The part of MLA attention that belongs to one token: normalise its latent, RoPE on the rotary parts, append
+    /// both to the cache. Returns the rotated query parts (`heads * qk_rope_dim`).
+    ///
+    /// # Security
+    /// Projection lengths are checked before any slicing (`CWE-125`).
+    fn mla_append_token(
         &self,
         layer: &LayerDescriptor,
         layer_pos: usize,
         pos: usize,
-        q: Vec<f32>,
-        kva: Vec<f32>,
+        q: &[f32],
+        kva: &[f32],
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
@@ -7809,12 +7994,7 @@ impl NexusEngine {
             .as_ref()
             .ok_or_else(|| RuntimeError::Format("MLA block without MLA settings".into()))?;
         let n_h = arch.num_attention_heads;
-        let (dn, dr, dv, r) = (
-            mla.qk_nope_dim,
-            mla.qk_rope_dim,
-            mla.v_head_dim,
-            mla.kv_lora_rank,
-        );
+        let (dn, dr, r) = (mla.qk_nope_dim, mla.qk_rope_dim, mla.kv_lora_rank);
         let hd = dn + dr;
         let eps = arch.rms_norm_eps;
         // SECURITY: projection widths must match the MLA geometry before any slicing (CWE-125).
@@ -7856,13 +8036,45 @@ impl NexusEngine {
         rope_apply(&mut q_pe, n_h, pos, &spec)?;
         rope_apply(&mut entry[r..], 1, pos, &spec)?;
 
-        let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
-            RuntimeError::Format(format!(
-                "missing KV cache for attention layer {}",
-                layer.index
-            ))
-        })?;
-        kv_cache.append_latent(&entry)?;
+        state.kv_caches[layer_pos]
+            .as_mut()
+            .ok_or_else(|| {
+                RuntimeError::Format(format!(
+                    "missing KV cache for attention layer {}",
+                    layer.index
+                ))
+            })?
+            .append_latent(&entry)?;
+        Ok(q_pe)
+    }
+
+    /// `NEXUS_MLA_BLOCK=0`: MLA attention for ONE token that [`Self::mla_append_token`] has just appended, head by head
+    /// (absorbed form). Returns the per-head values (`heads * v_head_dim`) before `o_proj`.
+    ///
+    /// # Security
+    /// The `kv_b_proj` shape is checked before any slicing (`CWE-125`).
+    fn mla_attend_token(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        q: &[f32],
+        q_pe: &[f32],
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
+        let arch = &self.file.manifest().architecture;
+        let variant = &arch.variant;
+        let mla = variant
+            .mla
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("MLA block without MLA settings".into()))?;
+        let n_h = arch.num_attention_heads;
+        let (dn, dr, dv, r) = (
+            mla.qk_nope_dim,
+            mla.qk_rope_dim,
+            mla.v_head_dim,
+            mla.kv_lora_rank,
+        );
+        let hd = dn + dr;
 
         let w = self.mla_kv_b(require_role(layer, "kv_b_proj")?, state.adapter.as_ref())?;
         // SECURITY: the matrix must be exactly [heads * (nope + v), rank] before any row is sliced (CWE-125).

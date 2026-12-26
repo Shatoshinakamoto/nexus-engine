@@ -354,10 +354,29 @@ fn scale_min_k4(j: usize, q: &[u8]) -> (u8, u8) {
     }
 }
 
-#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Dequantizes `n` elements of type `ty` from `data` to f32.
 pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
+    // SECURITY: refuse before the output is allocated, so a bad size never costs memory (CWE-400).
+    check_dequant(ty, data, n)?;
+    let mut out = vec![0f32; n];
+    dequantize_into(ty, data, &mut out)?;
+    Ok(out)
+}
+
+/// Whether [`dequantize_into`] decodes `ty` with vector instructions on this processor. Callers that would decode the
+/// same weights again and again (latent attention, BML-14) keep a decoded copy when the answer is `false`.
+pub fn decodes_fast(ty: GgmlType) -> bool {
     use GgmlType::*;
+    match ty {
+        BF16 | Q8_0 | Q4_0 => nexus_ternary_kernels::has_avx2(),
+        // The K-quant block readers also need FMA and F16C (`panel.rs`).
+        Q4_K | Q5_K | Q6_K => nexus_ternary_kernels::fast_kernels::features_ok(),
+        _ => false,
+    }
+}
+
+/// Checks that `ty` can be decoded and that `data` holds at least `n` elements of it.
+fn check_dequant(ty: GgmlType, data: &[u8], n: usize) -> Result<()> {
     let need = ty.byte_size(n)?;
     if data.len() < need {
         return fmt_err(format!(
@@ -372,13 +391,28 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
             ty.name()
         )));
     }
-    let mut out = vec![0f32; n];
+    Ok(())
+}
+
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
+/// [`dequantize`] into a buffer of the caller: fills `out` with the first `out.len()` elements of `data`.
+///
+/// # Errors
+/// A type without a decoder, a length that is not a whole number of blocks, or `data` that is too short. `out` keeps
+/// its old numbers then.
+///
+/// # Security
+/// `data` is checked against the overflow-checked byte size before anything is read (CWE-125, CWE-190).
+pub fn dequantize_into(ty: GgmlType, data: &[u8], out: &mut [f32]) -> Result<()> {
+    use GgmlType::*;
+    let n = out.len();
+    check_dequant(ty, data, n)?;
     #[cfg(target_arch = "x86_64")]
     if std::arch::is_x86_feature_detected!("avx2") {
         // SAFETY: `is_x86_feature_detected!("avx2")` guarantees AVX2 support; `data.len() >= ty.byte_size(n)` checked above.
-        let handled = unsafe { simd_x86::try_dequant_avx2(ty, data, n, &mut out) };
+        let handled = unsafe { simd_x86::try_dequant_avx2(ty, data, n, out) };
         if handled {
-            return Ok(out);
+            return Ok(());
         }
     }
     let (be, bb) = ty.block();
@@ -426,7 +460,7 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 /// BML-1: decodes ONE block of a block-quantized GGML type into `y`, without allocating. `b` must be exactly
@@ -919,6 +953,7 @@ pub fn quantize_q4_0(x: &[f32]) -> Result<Vec<u8>> {
 #[cfg(target_arch = "x86_64")]
 mod simd_x86 {
     use super::{h, GgmlType};
+    use nexus_ternary_kernels::panel::{decode_blocks, PanelKind};
     use std::arch::x86_64::*;
 
     #[target_feature(enable = "avx2")]
@@ -936,12 +971,21 @@ mod simd_x86 {
                 dequant_q4_0_avx2(data, n, out);
                 true
             }
-            GgmlType::Q4_K => {
-                dequant_q4_k_avx2(data, n, out);
-                true
-            }
+            // BML-14: one vectorised block reader for the K-quants, shared with the matrix kernels.
+            GgmlType::Q4_K => k_blocks(PanelKind::Q4K, data, n, out),
+            GgmlType::Q5_K => k_blocks(PanelKind::Q5K, data, n, out),
+            GgmlType::Q6_K => k_blocks(PanelKind::Q6K, data, n, out),
             _ => false,
         }
+    }
+
+    /// The first `n` elements of K-quant data; `false` when `panel::decode_blocks` cannot do it (no FMA or F16C).
+    /// `data` may be longer than `n` elements, as in [`super::dequantize`].
+    fn k_blocks(kind: PanelKind, data: &[u8], n: usize, out: &mut [f32]) -> bool {
+        // SECURITY: `get` refuses a length outside `data` (CWE-125); `n` is a whole number of blocks (`byte_size`).
+        n.checked_mul(kind.block_bytes())
+            .and_then(|b| data.get(..b / kind.block_elems()))
+            .is_some_and(|data| decode_blocks(kind, data, out))
     }
 
     #[target_feature(enable = "avx2")]
@@ -996,66 +1040,6 @@ mod simd_x86 {
             let hi1 = _mm256_sub_epi32(_mm256_cvtepu8_epi32(_mm_srli_si128(hi, 8)), bias);
             _mm256_storeu_ps(y.add(16), _mm256_mul_ps(_mm256_cvtepi32_ps(hi0), vd));
             _mm256_storeu_ps(y.add(24), _mm256_mul_ps(_mm256_cvtepi32_ps(hi1), vd));
-        }
-    }
-
-    #[target_feature(enable = "avx2")]
-    unsafe fn dequant_q4_k_avx2(data: &[u8], n: usize, out: &mut [f32]) {
-        let mask_lo = _mm256_set1_epi8(0x0f);
-        for bi in 0..n / 256 {
-            let b = &data[bi * 144..(bi + 1) * 144];
-            let d = h(b, 0);
-            let dmin = h(b, 2);
-            let scales = &b[4..16];
-            let qs = &b[16..144];
-            let y = out.as_mut_ptr().add(bi * 256);
-            let mut is = 0usize;
-            for j in (0..256).step_by(64) {
-                let (sc1, m1) = super::scale_min_k4(is, scales);
-                let (sc2, m2) = super::scale_min_k4(is + 1, scales);
-                is += 2;
-                let vd1 = _mm256_set1_ps(d * sc1 as f32);
-                let vm1 = _mm256_set1_ps(-(dmin * m1 as f32));
-                let vd2 = _mm256_set1_ps(d * sc2 as f32);
-                let vm2 = _mm256_set1_ps(-(dmin * m2 as f32));
-
-                let q = _mm256_loadu_si256(qs.as_ptr().add(j / 2) as *const __m256i);
-                let lo = _mm256_and_si256(q, mask_lo);
-                let hi = _mm256_and_si256(_mm256_srli_epi16(q, 4), mask_lo);
-
-                let lo_low = _mm256_castsi256_si128(lo);
-                let lo_high = _mm256_extracti128_si256(lo, 1);
-                let hi_low = _mm256_castsi256_si128(hi);
-                let hi_high = _mm256_extracti128_si256(hi, 1);
-
-                for (k, v128) in [
-                    lo_low,
-                    _mm_srli_si128(lo_low, 8),
-                    lo_high,
-                    _mm_srli_si128(lo_high, 8),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
-                    _mm256_storeu_ps(y.add(j + k * 8), _mm256_add_ps(_mm256_mul_ps(f, vd1), vm1));
-                }
-                for (k, v128) in [
-                    hi_low,
-                    _mm_srli_si128(hi_low, 8),
-                    hi_high,
-                    _mm_srli_si128(hi_high, 8),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
-                    _mm256_storeu_ps(
-                        y.add(j + 32 + k * 8),
-                        _mm256_add_ps(_mm256_mul_ps(f, vd2), vm2),
-                    );
-                }
-            }
         }
     }
 }

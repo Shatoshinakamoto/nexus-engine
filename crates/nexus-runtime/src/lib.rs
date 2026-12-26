@@ -341,6 +341,9 @@ pub mod isolation;
 mod input_panel;
 pub mod jobs;
 pub mod json_constraint;
+// BML-14: the attention step of DeepSeek-type models for whole prompt blocks (same bits). Its header says how to
+// remove it.
+mod latent_attention;
 pub mod lora_job;
 pub mod lora_native;
 pub mod lora_overlay;

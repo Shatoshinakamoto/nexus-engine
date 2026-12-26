@@ -27,9 +27,11 @@
 //   - CWE-20: the switch is matched against an allow-list; anything else keeps the default.
 //   - NIST SP 800-218 PW.4: intrinsics only behind the run-time check of AVX2, FMA and F16C (`features_ok`).
 // Dependencies: `std::arch` only.
+//          `decode_blocks` (BML-14) unpacks whole K-quant blocks to floats with the same block readers. It is always
+//          on: `quant.rs` in nexus-ollama uses it for every full decode of a Q4_K, Q5_K or Q6_K tensor.
 // Remove: together with `panel_int16.rs`, which shares its formats, size checks and block headers: delete both files,
 //          their lines in lib.rs, the `Int16` mode of `fast_kernels.rs`, and in nexus-runtime `input_panel.rs` with the
-//          lines marked BML-13 in `engine.rs`.
+//          lines marked BML-13 in `engine.rs`. In `quant.rs`, `try_dequant_avx2` then answers `false` for the K-quants.
 // =============================================================================
 
 use crate::kquant::{Q4_K_BLOCK_BYTES, Q5_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, QK_K};
@@ -169,6 +171,32 @@ pub(crate) fn check_product(
         });
     }
     Ok(())
+}
+
+/// Decodes whole Q4_K, Q5_K or Q6_K blocks to floats with vector instructions: code times scale, minus the minimum
+/// where the format has one. Bit for bit the numbers of `kquant::dequant_block_q4_k`, `_q5_k` and `_q6_k` (tested).
+///
+/// Returns `false`, with `out` untouched, when the lengths are not the same number of whole blocks, for
+/// [`PanelKind::Q8`], and when the processor lacks AVX2, FMA or F16C. The caller then uses its own decoder.
+///
+/// # Security
+/// Both lengths are checked against the block size before the unsafe body runs (CWE-125, CWE-787).
+pub fn decode_blocks(kind: PanelKind, data: &[u8], out: &mut [f32]) -> bool {
+    let blocks = out.len() / QK_K;
+    if kind == PanelKind::Q8
+        || !out.len().is_multiple_of(QK_K)
+        || blocks.checked_mul(kind.block_bytes()) != Some(data.len())
+        || !crate::fast_kernels::features_ok()
+    {
+        return false;
+    }
+    #[cfg(target_arch = "x86_64")]
+    // SAFETY: `features_ok` found AVX2, FMA and F16C; both slices hold exactly `blocks` blocks (checked above).
+    unsafe {
+        avx2::decode_blocks(kind, data, out)
+    };
+    // `features_ok` is false on every other processor, so this line is only reached after the body above.
+    cfg!(target_arch = "x86_64")
 }
 
 /// Eight floats at a 32-byte boundary, so no load of the kernels crosses a cache line.
@@ -505,6 +533,49 @@ pub(crate) mod avx2 {
         _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(p as *const __m128i)))
     }
 
+    /// The body of [`super::decode_blocks`] for one format.
+    ///
+    /// # Safety
+    /// As the module; `G` must be `F::GROUP` and both slices must hold the same number of whole blocks.
+    #[target_feature(enable = "avx2,fma,f16c")]
+    unsafe fn decode<F: Format, const G: usize>(data: &[u8], out: &mut [f32]) {
+        debug_assert!(G == F::GROUP);
+        let mut b = Block {
+            codes: [0; QK_K],
+            scale: [0.0; 16],
+            min: [0.0; 8],
+        };
+        for (blk, y) in data
+            .chunks_exact(F::BYTES)
+            .zip(out.as_chunks_mut::<QK_K>().0)
+        {
+            F::unpack(blk.as_ptr(), &mut b);
+            for g in 0..QK_K / LANES / G {
+                let scale = _mm256_set1_ps(b.scale[g]);
+                let min = _mm256_set1_ps(b.min[g & 7]);
+                for k in g * G..(g + 1) * G {
+                    // SAFETY: registers 0 to 31 of a block of 256 codes and 256 floats.
+                    let v = _mm256_mul_ps(codes8(b.codes.as_ptr().add(k * LANES)), scale);
+                    let v = if F::MIN { _mm256_sub_ps(v, min) } else { v };
+                    _mm256_storeu_ps(y.as_mut_ptr().add(k * LANES), v);
+                }
+            }
+        }
+    }
+
+    /// The body of [`super::decode_blocks`].
+    ///
+    /// # Safety
+    /// AVX2, FMA and F16C must be available and both slices must hold the same number of whole blocks of `kind`.
+    pub(super) unsafe fn decode_blocks(kind: PanelKind, data: &[u8], out: &mut [f32]) {
+        match kind {
+            PanelKind::Q4K => decode::<Q4k, 4>(data, out),
+            PanelKind::Q5K => decode::<Q5k, 4>(data, out),
+            PanelKind::Q6K => decode::<Q6k, 2>(data, out),
+            PanelKind::Q8 => {}
+        }
+    }
+
     /// `q[0] x[0] + q[1] x[1] + ...` over the registers of one group, for one input. Consecutive registers of an input
     /// are `stride` apart. Multiply, then add, in weight order, as in the one-input kernels.
     ///
@@ -754,6 +825,44 @@ mod tests {
                 .unwrap(),
         }
         out
+    }
+
+    #[test]
+    fn decoded_blocks_equal_the_scalar_decoders_bit_for_bit() {
+        use crate::kquant::{dequant_block_q4_k, dequant_block_q5_k, dequant_block_q6_k};
+        let mut r = Bits(0x0dec_0de5);
+        for kind in [PanelKind::Q4K, PanelKind::Q5K, PanelKind::Q6K] {
+            let data = weights(kind, 40, QK_K, &mut r);
+            let mut want = vec![0.0f32; 40 * QK_K];
+            for (b, y) in data
+                .chunks_exact(kind.block_bytes())
+                .zip(want.as_chunks_mut::<QK_K>().0)
+            {
+                match kind {
+                    PanelKind::Q4K => dequant_block_q4_k(b.try_into().unwrap(), y),
+                    PanelKind::Q5K => dequant_block_q5_k(b.try_into().unwrap(), y),
+                    _ => dequant_block_q6_k(b.try_into().unwrap(), y),
+                }
+            }
+            let mut got = vec![f32::MAX; want.len()];
+            assert_eq!(decode_blocks(kind, &data, &mut got), features_ok());
+            if features_ok() {
+                for (i, (g, w)) in got.iter().zip(&want).enumerate() {
+                    assert_eq!(g.to_bits(), w.to_bits(), "{} weight {i}", kind.as_str());
+                }
+            }
+            // SECURITY: lengths that do not belong together are refused and nothing is written (CWE-125, CWE-787).
+            let mut small = vec![7.0f32; QK_K];
+            assert!(!decode_blocks(kind, &data, &mut small));
+            assert!(!decode_blocks(kind, &data[1..], &mut got));
+            assert!(!decode_blocks(kind, &data, &mut got[1..]));
+            assert!(small.iter().all(|v| *v == 7.0));
+        }
+        assert!(!decode_blocks(
+            PanelKind::Q8,
+            &[0; 34 * 8],
+            &mut [0.0; QK_K]
+        ));
     }
 
     /// Runs the panel kernel and compares every output with the one-input kernel, bit for bit.

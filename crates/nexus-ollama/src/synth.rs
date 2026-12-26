@@ -267,6 +267,25 @@ pub fn build_synthetic_packed_moe_gguf(out_path: &Path) -> Result<PathBuf> {
 /// # Security
 /// Writes only to `out_path`; deterministic, non-cryptographic weights (CWE-330 note above).
 pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathBuf> {
+    build_deepseek2_gguf(out_path, v3, None)
+}
+
+/// [`build_synthetic_deepseek2_gguf`] with the key and value weights of the latent attention (`attn_kv_b`) in random
+/// blocks of the K-quant type `latent` and a latent of 256, the smallest that fills a block (BML-14 tests of the step
+/// that reads these weights packed).
+///
+/// # Errors
+/// A type that `random_kquant_blocks` cannot write; otherwise only file errors.
+pub fn build_synthetic_deepseek2_packed_gguf(
+    out_path: &Path,
+    v3: bool,
+    latent: GgmlType,
+) -> Result<PathBuf> {
+    build_deepseek2_gguf(out_path, v3, Some(latent))
+}
+
+/// Shared body of the two DeepSeek fixtures.
+fn build_deepseek2_gguf(out_path: &Path, v3: bool, latent: Option<GgmlType>) -> Result<PathBuf> {
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)?;
@@ -276,7 +295,8 @@ pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathB
     let vocab = synthetic_vocab();
     let vocab_size = vocab.len();
     let (hidden, n_layers, n_heads) = (64usize, 2usize, 4usize);
-    let (dn, dr, dv, r) = (8usize, 4usize, 8usize, 16usize);
+    let (dn, dr, dv) = (8usize, 4usize, 8usize);
+    let r = if latent.is_some() { 256usize } else { 16 };
     let q_rank = 24usize;
     let hd = dn + dr;
     let (inter, inter_e, inter_s, experts, used) = (64usize, 32usize, 32usize, 8usize, 2usize);
@@ -357,13 +377,17 @@ pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathB
             vec![r],
             v,
         );
-        let v = rng.vec(n_heads * (dn + dv) * r, 0.3);
-        f32t(
-            &mut tensors,
-            format!("blk.{l}.attn_kv_b.weight"),
-            vec![r, n_heads * (dn + dv)],
-            v,
-        );
+        let (name, rows) = (format!("blk.{l}.attn_kv_b.weight"), n_heads * (dn + dv));
+        match latent {
+            None => {
+                let v = rng.vec(rows * r, 0.3);
+                f32t(&mut tensors, name, vec![r, rows], v);
+            }
+            Some(ty) => {
+                let blocks = random_kquant_blocks(&mut rng, ty, rows * r)?;
+                tensors.push((name, vec![r as u64, rows as u64], ty, blocks));
+            }
+        }
         let v = rng.vec(hidden * n_heads * dv, 0.2);
         f32t(
             &mut tensors,

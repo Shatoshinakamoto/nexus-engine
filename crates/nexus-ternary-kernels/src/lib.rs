@@ -41,6 +41,8 @@ pub mod grouped;
 pub mod kquant;
 pub mod mount_probe;
 pub mod ops;
+// BML-14: matrix products with the sums in index order, for latent attention. Its header says how to remove it.
+pub mod ordered_product;
 // BML-13: kernels for 1 to 8 inputs laid out for the cache (`NEXUS_PANEL_KERNELS=1`, same bits), and the same with
 // whole-number arithmetic (`NEXUS_CPU_KERNELS=int16`). Their headers say how to remove them.
 pub mod panel;
