@@ -1,3 +1,22 @@
+## 2026-12-26 - Person first on shared resources: take over, stop everyone, resume (SHP-17)
+
+### Added
+- Shared resources (such as your PC) serve you first, then agents, then automation
+  ([page](features/coordinator-workflows.md)). Background runner turns are always automation, and so are MCP sessions
+  started with `--class=automation`.
+- **Develop › Coordinator**: the buttons "I need it now", "I am done with it", "Stop everyone" and "Resume", and the
+  switch "Take over at once" on each resource. With the switch on, automation and then the newest agent stop holding the
+  resource at once, are told so, and wait at the front of their class.
+- `nexus-develop coord queue --project ID [--resource ID] [--json]`: who holds, who waits, class, time left (read only),
+  and the actions `resourceSet`, `resourceStop` and `resourceResume` ([store](files/coord-store.md)).
+
+### Changed
+- A lighter job may go ahead of a waiting heavy one only when both have the same class.
+- When a waiter leaves the queue, the others get what fits now (before, they waited for the next release).
+
+### Fixed
+- "Fair" order: a lease that ran out counts only up to its end, not up to the moment someone opened the store again.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

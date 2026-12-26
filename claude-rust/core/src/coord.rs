@@ -8,6 +8,8 @@
 //!   reads or acts (no polling, no give-ups: delivery rides on calls the thread makes anyway, CWF-1);
 //! - **shared-resource queues** (one PC, one GPU) the coordinator orders, with capacity units so light jobs share,
 //!   fair ordering, leases that expire, and an automatic "your turn" message to the next thread on release (CWF-2);
+//! - **person first** on those queues (SHP-17): classes human > agent > automation, an opt-in take-over for the
+//!   person, an emergency stop that ends every lease, and a read-only queue view (`nexus-develop coord queue`);
 //! - **standing rules** the person says in plain words, kept with their verbatim quote and date and sent to every
 //!   thread (CWF-3);
 //! - **decisions** with a recommended option, auto-decided when the person turned that on and the step can be
@@ -26,6 +28,10 @@
 //!   remove resources, add/accept/retire standing rules, post directives, answer decisions, change settings or
 //!   record their own words (`personSay`). A model acts only *as its bound thread* (`as_thread`), so it cannot
 //!   send messages in another thread's name or release another thread's lease (CWE-639, CWE-285).
+//! - Class is a privilege only upward (NIST AC-6, CWE-269): only the person actor joins as `human`, and only as the
+//!   person, never in a thread's name; a thread may lower itself to `automation` and nothing else. The emergency stop
+//!   and the take-over still work when the message store is full of unread mail (CWE-400: a flooding model cannot
+//!   keep the person from stopping it).
 //! - Provenance (OWASP LLM01 prompt injection): a message carries `trust` = person | model | system set by this
 //!   module, never by the caller. Person words quoted in a message (`cites`) are copied by id from messages the
 //!   person really wrote, so a model cannot forge a citation. Message text from a model is never an approval:
@@ -45,7 +51,9 @@
 //! (CSPRNG ids), crate::audit (SHA-256). No new crates.
 //! Attribution: the workflow mirrors how the owner runs the NexusEngine Claude project (coordinator + threads,
 //! relayed messages with server-copied person quotes, decision cards with a recommended option, project memory
-//! index + topic files). Ideas only; no code was copied.
+//! index + topic files). The person-first classes, take-over and emergency stop follow the idea of Sheprd's machine
+//! broker (Apache-2.0, CREDITS.md) and use the same words as the P2P-AI gateway queues (SHP-N5). Ideas only; no code
+//! was copied.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -67,6 +75,9 @@ pub const MAX_ROLES: usize = 2_000;
 pub const MAX_MESSAGES: usize = 5_000;
 pub const MAX_RESOURCES: usize = 64;
 pub const MAX_QUEUE: usize = 64;
+/// Most waiters a queue can really hold: MAX_QUEUE joins, plus the person, plus every holder (one unit each, 64 units
+/// at most) that a take-over puts back.
+const MAX_WAITERS: usize = MAX_QUEUE + 1 + 64;
 pub const MAX_RULES: usize = 500;
 pub const MAX_DECISIONS: usize = 1_000;
 pub const MAX_MEMORY_DOCS: usize = 200;
@@ -92,7 +103,7 @@ const PRUNE_AFTER_MS: f64 = 7.0 * 24.0 * 3_600_000.0;
 
 pub const ROLES: [&str; 2] = ["coordinator", "worker"];
 pub const STATUSES: [&str; 5] = ["working", "waiting", "blocked", "review", "done"];
-pub const MESSAGE_KINDS: [&str; 7] = [
+pub const MESSAGE_KINDS: [&str; 9] = [
     "note",
     "relay",
     "turn",
@@ -100,12 +111,19 @@ pub const MESSAGE_KINDS: [&str; 7] = [
     "directive",
     "decision",
     "lease-expired",
+    "moved-aside",
+    "stopped",
 ];
 pub const ORDERS: [&str; 3] = ["fifo", "fair", "manual"];
 pub const PROGRESS_STATES: [&str; 3] = ["todo", "doing", "done"];
 
+/// Priority classes of a queue, highest first (SHP-17; same words as the P2P-AI gateway queues, SHP-N5).
+pub const CLASSES: [&str; 3] = ["human", "agent", "automation"];
+/// The name the person has as a holder or waiter (never a thread id, so no thread can carry it).
+pub const PERSON: &str = "person";
+
 /// Actions on the coordinator store. The second list says which need the person.
-pub const ACTIONS: [&str; 24] = [
+pub const ACTIONS: [&str; 27] = [
     "roleSet",
     "statusSet",
     "send",
@@ -114,6 +132,9 @@ pub const ACTIONS: [&str; 24] = [
     "inbox",
     "resourceCreate",
     "resourceRemove",
+    "resourceSet",
+    "resourceStop",
+    "resourceResume",
     "queueJoin",
     "queueLeave",
     "queueOrder",
@@ -131,10 +152,13 @@ pub const ACTIONS: [&str; 24] = [
     "memoryWrite",
     "memoryRemove",
 ];
-const PERSON_ONLY: [&str; 9] = [
+const PERSON_ONLY: [&str; 12] = [
     "personSay",
     "resourceCreate",
     "resourceRemove",
+    "resourceSet",
+    "resourceStop",
+    "resourceResume",
     "ruleAdd",
     "ruleAccept",
     "ruleRetire",
@@ -225,7 +249,13 @@ pub struct Message {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Lease {
+    /// Names this one grant, so a late release or renew of an earlier lease cannot hit a newer one ("" = old file).
+    #[serde(default)]
+    pub id: String,
     pub thread_id: String,
+    /// human | agent | automation (SHP-17). Files written before SHP-17 have no class: those are agents.
+    #[serde(default = "default_class")]
+    pub class: String,
     pub units: u32,
     #[serde(default)]
     pub note: String,
@@ -237,6 +267,12 @@ pub struct Lease {
 #[serde(rename_all = "camelCase")]
 pub struct Waiter {
     pub thread_id: String,
+    /// human | agent | automation (SHP-17); sorts the queue before the fifo / fair / manual order.
+    #[serde(default = "default_class")]
+    pub class: String,
+    /// True after a take-over: goes before the others of its class until it holds the resource again.
+    #[serde(default)]
+    pub front: bool,
     pub units: u32,
     #[serde(default)]
     pub note: String,
@@ -266,7 +302,20 @@ pub struct Resource {
     /// Total milliseconds each thread held the resource (for "fair" order and the equal-time view).
     #[serde(default)]
     pub held_ms: Vec<(String, f64)>,
+    /// Opt-in (person only): when the person joins and does not fit, agents and automation make room at once.
+    #[serde(default)]
+    pub takeover: bool,
+    /// Set by the emergency stop: nothing is granted until the person resumes.
+    #[serde(default)]
+    pub paused: bool,
+    /// How often each thread was moved aside by a take-over.
+    #[serde(default)]
+    pub moved_aside: Vec<(String, u32)>,
     pub created_at: f64,
+}
+
+fn default_class() -> String {
+    "agent".into()
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -636,14 +685,6 @@ fn recent_sends(c: &Coord, from: &str, now: f64) -> usize {
 // Resource queue logic (CWF-2).
 // ---------------------------------------------------------------------------------------------------------------
 
-fn held_of(r: &Resource, thread: &str) -> f64 {
-    r.held_ms
-        .iter()
-        .find(|(t, _)| t == thread)
-        .map(|(_, ms)| *ms)
-        .unwrap_or(0.0)
-}
-
 fn add_held(r: &mut Resource, thread: &str, ms: f64) {
     if let Some(e) = r.held_ms.iter_mut().find(|(t, _)| t == thread) {
         e.1 += ms.max(0.0);
@@ -656,41 +697,61 @@ fn used_units(r: &Resource) -> u32 {
     r.holders.iter().map(|h| h.units).sum()
 }
 
-/// Sorts a "fair" queue: least total held time first, then who joined first (stable).
-fn sort_fair(r: &mut Resource) {
-    if r.order != "fair" {
-        return;
-    }
-    let snapshot = r.clone();
-    let get = |t: &str| held_of(&snapshot, t);
+/// Rank of a class: 0 = goes first. An unknown word ranks last, so a damaged record can never gain priority.
+fn class_rank(class: &str) -> usize {
+    CLASSES
+        .iter()
+        .position(|c| *c == class)
+        .unwrap_or(CLASSES.len())
+}
+
+/// Sorts a queue: class first (human, agent, automation), then waiters that a take-over moved aside, then the
+/// resource's own order: "fair" = least total held time, then who joined first; "fifo" and "manual" keep their
+/// order (the sort is stable).
+fn sort_queue(r: &mut Resource) {
+    let held = r.held_ms.clone();
+    let fair = r.order == "fair";
+    let get = |t: &str| held.iter().find(|(x, _)| x == t).map_or(0.0, |(_, ms)| *ms);
     r.queue.sort_by(|a, b| {
+        let by_class = class_rank(&a.class)
+            .cmp(&class_rank(&b.class))
+            .then(b.front.cmp(&a.front));
+        if by_class.is_ne() || !fair || a.front {
+            return by_class;
+        }
         get(&a.thread_id)
-            .partial_cmp(&get(&b.thread_id))
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then(
-                a.joined_at
-                    .partial_cmp(&b.joined_at)
-                    .unwrap_or(std::cmp::Ordering::Equal),
-            )
+            .total_cmp(&get(&b.thread_id))
+            .then(a.joined_at.total_cmp(&b.joined_at))
     });
 }
 
-/// Hands free units to waiters in queue order and returns (thread, units, until) for each grant. The head goes
-/// first; with backfill on, a later waiter that fits may go ahead while the head waits for more units, at most
-/// MAX_BACKFILL_SKIPS times, so a heavy job cannot starve behind a stream of light ones.
-fn grant(r: &mut Resource, now: f64) -> Vec<(String, u32, f64)> {
-    sort_fair(r);
+/// One grant made by [`grant`]: who, how many units, until when, and the lease id.
+#[derive(Clone, Debug)]
+struct Granted {
+    thread: String,
+    units: u32,
+    until: f64,
+    lease: String,
+}
+
+/// Hands free units to waiters in queue order and returns each grant. The head goes first; with backfill on, a later
+/// waiter **of the same class** that fits may go ahead while the head waits for more units, at most
+/// MAX_BACKFILL_SKIPS times, so a heavy job cannot starve behind a stream of light ones and a lower class never
+/// delays a higher one (SHP-17). A paused resource grants nothing.
+fn grant(r: &mut Resource, now: f64) -> Vec<Granted> {
+    sort_queue(r);
     let mut out = Vec::new();
-    loop {
+    while !r.paused {
         let free = r.capacity.saturating_sub(used_units(r));
-        if free == 0 || r.queue.is_empty() {
-            break;
-        }
-        let head_fits = r.queue[0].units <= free;
-        let idx = if head_fits {
+        let Some(head) = r.queue.first() else { break };
+        let idx = if free == 0 {
+            None
+        } else if head.units <= free {
             Some(0)
-        } else if r.backfill && r.queue[0].skipped < MAX_BACKFILL_SKIPS {
-            r.queue.iter().position(|w| w.units <= free)
+        } else if r.backfill && head.skipped < MAX_BACKFILL_SKIPS {
+            r.queue
+                .iter()
+                .position(|w| w.units <= free && w.class == head.class)
         } else {
             None
         };
@@ -700,14 +761,97 @@ fn grant(r: &mut Resource, now: f64) -> Vec<(String, u32, f64)> {
         }
         let w = r.queue.remove(i);
         let until = now + (r.lease_secs as f64) * 1_000.0;
+        // Without an id (no random source) the lease still works; only the optional leaseId check is lost.
+        let lease = new_id("ls").unwrap_or_default();
         r.holders.push(Lease {
+            id: lease.clone(),
             thread_id: w.thread_id.clone(),
+            class: w.class,
             units: w.units,
-            note: w.note.clone(),
+            note: w.note,
             since: now,
             until,
         });
-        out.push((w.thread_id, w.units, until));
+        out.push(Granted {
+            thread: w.thread_id,
+            units: w.units,
+            until,
+            lease,
+        });
+    }
+    out
+}
+
+/// Books the time a lease really ran. A lease that ran out counts only up to its end, however late that is noticed,
+/// so "fair" does not punish a thread for a store nobody opened overnight.
+fn book(r: &mut Resource, lease: &Lease, now: f64) {
+    add_held(r, &lease.thread_id, now.min(lease.until) - lease.since);
+}
+
+/// Makes room for the person (SHP-17 take-over): when `units` do not fit, holders of a lower class lose their lease,
+/// automation first, then the newest agent, and go back to the front of their class. Returns them, or nothing when
+/// it fits already or when all of them together would not make room (then nobody is disturbed for nothing).
+fn make_room(r: &mut Resource, units: u32, now: f64) -> Vec<Lease> {
+    let free = r.capacity.saturating_sub(used_units(r));
+    let mut lower: Vec<Lease> = r
+        .holders
+        .iter()
+        .filter(|h| class_rank(&h.class) > 0)
+        .cloned()
+        .collect();
+    let all: u32 = lower.iter().map(|h| h.units).sum();
+    if units <= free || units > free + all {
+        return Vec::new();
+    }
+    lower.sort_by(|a, b| {
+        class_rank(&b.class)
+            .cmp(&class_rank(&a.class))
+            .then(b.since.total_cmp(&a.since))
+    });
+    let mut out: Vec<Lease> = Vec::new();
+    let mut freed = free;
+    for h in lower {
+        if freed >= units {
+            break;
+        }
+        freed += h.units;
+        out.push(h);
+    }
+    // Spare a small holder of the same class when a bigger one chosen after it makes enough room alone; it would
+    // only be stopped and granted again in the same moment.
+    let top = out.last().map(|h| h.class.clone()).unwrap_or_default();
+    let mut i = 0;
+    while i < out.len() {
+        if out[i].class == top && freed - out[i].units >= units {
+            freed -= out[i].units;
+            out.remove(i);
+        } else {
+            i += 1;
+        }
+    }
+    for h in &out {
+        r.holders.retain(|x| x.thread_id != h.thread_id);
+        book(r, h, now);
+        match r.moved_aside.iter().position(|(t, _)| *t == h.thread_id) {
+            Some(i) => r.moved_aside[i].1 = r.moved_aside[i].1.saturating_add(1),
+            None if r.moved_aside.len() < MAX_ROLES => {
+                r.moved_aside.push((h.thread_id.clone(), 1));
+            }
+            None => {}
+        }
+        // Newest first in `out`, each put at the very front: the longest-running one ends up first in its class.
+        r.queue.insert(
+            0,
+            Waiter {
+                thread_id: h.thread_id.clone(),
+                class: h.class.clone(),
+                front: true,
+                units: h.units,
+                note: h.note.clone(),
+                joined_at: now,
+                skipped: 0,
+            },
+        );
     }
     out
 }
@@ -730,6 +874,118 @@ fn mark_granted(c: &mut Coord, thread: &str, now: f64) {
     }
 }
 
+/// Tells every thread in `granted` that it is its turn (except `skip`, who learns it from its own reply) and returns
+/// their ids.
+fn announce(
+    c: &mut Coord,
+    ri: usize,
+    granted: &[Granted],
+    now: f64,
+    skip: Option<&str>,
+) -> R<Vec<String>> {
+    let r = &c.resources[ri];
+    let (project, name, cap) = (r.project_id.clone(), r.name.clone(), r.capacity);
+    let mut notified = Vec::new();
+    for g in granted {
+        if skip == Some(g.thread.as_str()) {
+            continue;
+        }
+        mark_granted(c, &g.thread, now);
+        post(
+            c,
+            now,
+            &project,
+            "system",
+            &g.thread,
+            "turn",
+            "system",
+            format!(
+                "Your turn on {name}: you hold {}/{cap} units until {} (lease {}). Release it when you are done.",
+                g.units,
+                fmt_time(g.until),
+                g.lease
+            ),
+            Vec::new(),
+            None,
+            None,
+        )?;
+        notified.push(g.thread.clone());
+    }
+    Ok(notified)
+}
+
+/// Posts a system message about a stop or a take-over, best effort.
+///
+/// SECURITY: these two are the person's brake. A message store that a model filled with unread mail must not be able
+/// to block them (CWE-400), so a message that cannot be stored is left out and the action still happens; the thread
+/// then learns it from its next call, because the lease is gone.
+fn post_best(c: &mut Coord, now: f64, ri: usize, to: &str, kind: &str, text_: String) {
+    let project = c.resources[ri].project_id.clone();
+    let _ = post(
+        c,
+        now,
+        &project,
+        "system",
+        to,
+        kind,
+        "system",
+        text_,
+        Vec::new(),
+        None,
+        None,
+    );
+}
+
+/// Puts a thread's status on "waiting" for a resource.
+fn mark_waiting(c: &mut Coord, thread: &str, name: &str, now: f64) {
+    if let Some(r) = c.roles.iter_mut().find(|r| r.thread_id == thread) {
+        r.status = "waiting".into();
+        r.waiting_on = name.to_string();
+        r.updated_at = now;
+    }
+}
+
+/// Reads the optional `leaseId` and refuses when the thread's lease is not that one (a release or renew that
+/// arrives late must not end or extend a newer lease of the same thread).
+fn check_lease_id(r: &Resource, thread: &str, p: &Value) -> R<()> {
+    if p.get("leaseId").is_none_or(Value::is_null) {
+        return Ok(());
+    }
+    let id = id_of(p, "leaseId")?;
+    match r.holders.iter().find(|h| h.thread_id == thread) {
+        Some(h) if h.id == id => Ok(()),
+        _ => Err("That lease has ended already.".into()),
+    }
+}
+
+/// The thread a queue action is for: a model's own thread; for the person the named thread, or the person himself
+/// or herself when no thread is named.
+fn queue_actor(who: &Who, p: &Value) -> R<String> {
+    Ok(acting_thread(who, p, "threadId")?.unwrap_or_else(|| PERSON.to_string()))
+}
+
+/// The class for a join (SHP-17).
+///
+/// SECURITY: `human` is never taken from the payload for a thread, neither from a model nor in a thread's name
+/// (NIST AC-6, CWE-269); the person is always `human`, a thread is `agent` or lowers itself to `automation`.
+fn class_for(who_joins: &str, p: &Value) -> R<String> {
+    let person = who_joins == PERSON;
+    let class = pick(
+        p.get("class"),
+        "class",
+        &CLASSES,
+        if person { "human" } else { "agent" },
+    )?;
+    if person != (class == "human") {
+        return Err(if person {
+            "You always join as human.".into()
+        } else {
+            "Only the person joins as human; a thread is agent or automation.".into()
+        });
+    }
+    Ok(class)
+}
+
 /// Releases a holder (by thread), books its held time and grants the next waiters, posting their "your turn"
 /// messages and a handoff note to the coordinator. This is what replaces "message the next thread when you are
 /// done": it happens on every release, so nobody has to remember or poll.
@@ -739,11 +995,10 @@ fn release_holder(c: &mut Coord, ri: usize, thread: &str, now: f64, kind: &str) 
         return Err("That thread does not hold this resource.".into());
     };
     let lease = r.holders.remove(hi);
-    add_held(r, thread, now - lease.since);
+    book(r, &lease, now);
     let granted = grant(r, now);
-    let (project, name, cap) = (r.project_id.clone(), r.name.clone(), r.capacity);
+    let (project, name) = (r.project_id.clone(), r.name.clone());
     let coord = coordinator_of(c, &project);
-    let mut notified = Vec::new();
     if kind == "lease-expired" {
         post(
             c,
@@ -759,36 +1014,13 @@ fn release_holder(c: &mut Coord, ri: usize, thread: &str, now: f64, kind: &str) 
             None,
         )?;
     }
-    for (t, units, until) in &granted {
-        post(
-            c,
-            now,
-            &project,
-            "system",
-            t,
-            "turn",
-            "system",
-            format!(
-                "Your turn on {name}: you hold {units}/{cap} units until {}. Release it when you are done.",
-                fmt_time(*until)
-            ),
-            Vec::new(),
-            None,
-            None,
-        )?;
-        mark_granted(c, t, now);
-        notified.push(t.clone());
-    }
+    let notified = announce(c, ri, &granted, now, None)?;
     if let Some(co) = coord {
         if co != thread {
             let next = if granted.is_empty() {
                 "nobody was waiting".to_string()
             } else {
-                granted
-                    .iter()
-                    .map(|(t, _, _)| t.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                notified.join(", ")
             };
             post(
                 c,
@@ -857,6 +1089,15 @@ pub fn unread_count(c: &Coord, thread: &str) -> usize {
 // Actions.
 // ---------------------------------------------------------------------------------------------------------------
 
+/// Finds the resource a payload names.
+fn resource_index(c: &Coord, p: &Value) -> R<usize> {
+    let id = id_of(p, "resourceId")?;
+    c.resources
+        .iter()
+        .position(|r| r.id == id)
+        .ok_or_else(|| "Unknown resource.".into())
+}
+
 /// Applies one allow-listed action as `who`.
 pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<Value> {
     if !ACTIONS.contains(&action) {
@@ -869,7 +1110,11 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
     if !p.is_object() {
         return Err("The payload must be an object.".into());
     }
-    sweep(c, now)?;
+    // SECURITY: the emergency stop ends every lease anyway and must not fail because a sweep could not store its
+    // messages (see post_best).
+    if action != "resourceStop" {
+        sweep(c, now)?;
+    }
     match action {
         "roleSet" => {
             let project = id_of(p, "projectId")?;
@@ -1193,6 +1438,9 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 holders: Vec::new(),
                 queue: Vec::new(),
                 held_ms: Vec::new(),
+                takeover: boolean(p, "takeover")?.unwrap_or(false),
+                paused: false,
+                moved_aside: Vec::new(),
                 created_at: now,
             };
             let out = serde_json::to_value(&r).unwrap_or(Value::Null);
@@ -1213,91 +1461,154 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
             c.resources.remove(i);
             Ok(json!({ "removed": id }))
         }
+        "resourceSet" => {
+            let ri = resource_index(c, p)?;
+            let takeover = boolean(p, "takeover")?.ok_or("takeover is missing.")?;
+            c.resources[ri].takeover = takeover;
+            let name = c.resources[ri].name.clone();
+            let word = if takeover { "on" } else { "off" };
+            log(c, who, now, format!("take-over on {name} {word}"));
+            Ok(json!({ "takeover": takeover }))
+        }
+        "resourceStop" => {
+            // Emergency stop (person only): every lease ends now and nothing is granted until resourceResume.
+            // Waiters keep their place; the ended leases are not queued again.
+            let ri = resource_index(c, p)?;
+            let r = &mut c.resources[ri];
+            r.paused = true;
+            let ended = std::mem::take(&mut r.holders);
+            for h in &ended {
+                book(r, h, now);
+            }
+            let name = r.name.clone();
+            let mut threads = Vec::new();
+            for h in ended.iter().filter(|h| h.thread_id != PERSON) {
+                post_best(c, now, ri, &h.thread_id, "stopped",
+                    format!("The person stopped {name}. Your lease has ended: stop using {name} now and start nothing new on it. Join the queue again if you still need it; it grants nothing until the person resumes it."));
+                threads.push(h.thread_id.clone());
+            }
+            log(
+                c,
+                who,
+                now,
+                format!("STOP on {name}: {} lease(s) ended, paused", ended.len()),
+            );
+            Ok(json!({ "stopped": threads, "paused": true }))
+        }
+        "resourceResume" => {
+            let ri = resource_index(c, p)?;
+            if !c.resources[ri].paused {
+                return Err("That resource is not stopped.".into());
+            }
+            c.resources[ri].paused = false;
+            let granted = grant(&mut c.resources[ri], now);
+            let notified = announce(c, ri, &granted, now, None)?;
+            let name = c.resources[ri].name.clone();
+            log(c, who, now, format!("{name} resumed"));
+            Ok(json!({ "resumed": true, "notified": notified }))
+        }
         "queueJoin" => {
-            let id = id_of(p, "resourceId")?;
-            let thread = acting_thread(who, p, "threadId")?.ok_or("threadId is missing.")?;
-            let ri = c
-                .resources
-                .iter()
-                .position(|r| r.id == id)
-                .ok_or("Unknown resource.")?;
-            let tr = role_of(c, &thread).ok_or("Set the thread's role first (roleSet).")?;
-            if tr.project_id != c.resources[ri].project_id {
-                return Err("That resource belongs to another project.".into());
+            let ri = resource_index(c, p)?;
+            let thread = queue_actor(who, p)?;
+            let class = class_for(&thread, p)?;
+            if thread != PERSON {
+                let tr = role_of(c, &thread).ok_or("Set the thread's role first (roleSet).")?;
+                if tr.project_id != c.resources[ri].project_id {
+                    return Err("That resource belongs to another project.".into());
+                }
             }
             let cap = c.resources[ri].capacity as u64;
             let units = uint(p, "units", 1, cap, cap)? as u32;
             let note = text(p.get("note"), "note", MAX_TITLE, false, false)?;
+            let r = &mut c.resources[ri];
+            if r.holders.iter().any(|h| h.thread_id == thread)
+                || r.queue.iter().any(|w| w.thread_id == thread)
             {
-                let r = &c.resources[ri];
-                if r.holders.iter().any(|h| h.thread_id == thread)
-                    || r.queue.iter().any(|w| w.thread_id == thread)
-                {
-                    return Err("That thread already holds or waits for this resource.".into());
-                }
-                if r.queue.len() >= MAX_QUEUE {
-                    return Err("The queue is full.".into());
-                }
+                return Err("That thread already holds or waits for this resource.".into());
             }
-            c.resources[ri].queue.push(Waiter {
+            // The person is never kept out by a queue that threads filled (one place above the cap, CWE-400).
+            if r.queue.len() >= MAX_QUEUE && thread != PERSON {
+                return Err("The queue is full.".into());
+            }
+            let moved = if class == "human" && r.takeover && !r.paused {
+                make_room(r, units, now)
+            } else {
+                Vec::new()
+            };
+            r.queue.push(Waiter {
                 thread_id: thread.clone(),
+                class: class.clone(),
+                front: false,
                 units,
                 note,
                 joined_at: now,
                 skipped: 0,
             });
-            let granted = {
-                let r = &mut c.resources[ri];
-                grant(r, now)
-            };
-            let (project, name, capacity) = {
-                let r = &c.resources[ri];
-                (r.project_id.clone(), r.name.clone(), r.capacity)
-            };
-            let mut got = false;
-            for (t, u, until) in &granted {
-                if *t == thread {
-                    got = true;
-                    continue; // the joiner learns it from this reply
-                }
-                post(c, now, &project, "system", t, "turn", "system",
-                    format!("Your turn on {name}: you hold {u}/{capacity} units until {}. Release it when you are done.", fmt_time(*until)),
-                    Vec::new(), None, None)?;
-                mark_granted(c, t, now);
+            let granted = grant(r, now);
+            let (name, paused) = (r.name.clone(), r.paused);
+            for h in &moved {
+                mark_waiting(c, &h.thread_id, &name, now);
+                post_best(c, now, ri, &h.thread_id, "moved-aside",
+                    format!("The person took over {name}. Your lease has ended: stop using {name} now. You are at the front of the {} waiters and get a message when it is your turn again; keep working on other tasks meanwhile.", h.class));
             }
+            if !moved.is_empty() {
+                let project = c.resources[ri].project_id.clone();
+                let ids: Vec<&str> = moved.iter().map(|h| h.thread_id.as_str()).collect();
+                if let Some(co) =
+                    coordinator_of(c, &project).filter(|co| !ids.contains(&co.as_str()))
+                {
+                    let t = format!(
+                        "The person took over {name}; moved aside: {}.",
+                        ids.join(", ")
+                    );
+                    post_best(c, now, ri, &co, "handoff", t);
+                }
+                log(
+                    c,
+                    who,
+                    now,
+                    format!("take-over of {name}: moved aside {}", ids.join(", ")),
+                );
+            }
+            // SECURITY: a take-over is the person's brake, so a full message store does not undo it (CWE-400).
+            if let Err(e) = announce(c, ri, &granted, now, Some(&thread)) {
+                if moved.is_empty() {
+                    return Err(e);
+                }
+            }
+            let got = granted.iter().find(|g| g.thread == thread);
             let pos = c.resources[ri]
                 .queue
                 .iter()
                 .position(|w| w.thread_id == thread)
                 .map(|i| i + 1);
-            if !got {
-                if let Some(r) = c.roles.iter_mut().find(|r| r.thread_id == thread) {
-                    r.status = "waiting".into();
-                    r.waiting_on = name.clone();
-                    r.updated_at = now;
-                }
+            if got.is_none() {
+                mark_waiting(c, &thread, &name, now);
             }
-            log(c, who, now, format!("{thread} joined {name}"));
+            log(c, who, now, format!("{thread} joined {name} as {class}"));
             Ok(json!({
-                "granted": got,
+                "granted": got.is_some(),
                 "position": pos,
-                "hint": if got { "You hold it now. Release it when done." } else { "You will get a message when it is your turn. Keep working on other tasks meanwhile; do not poll." }
+                "class": class,
+                "leaseId": got.map(|g| g.lease.clone()),
+                "movedAside": moved.iter().map(|h| h.thread_id.clone()).collect::<Vec<_>>(),
+                "hint": if got.is_some() { "You hold it now. Release it when done." } else if paused { "The person stopped this resource; nothing is granted until it is resumed. You keep your place. Keep working on other tasks meanwhile; do not poll." } else { "You will get a message when it is your turn. Keep working on other tasks meanwhile; do not poll." }
             }))
         }
         "queueLeave" => {
-            let id = id_of(p, "resourceId")?;
-            let thread = acting_thread(who, p, "threadId")?.ok_or("threadId is missing.")?;
-            let r = c
-                .resources
-                .iter_mut()
-                .find(|r| r.id == id)
-                .ok_or("Unknown resource.")?;
+            let ri = resource_index(c, p)?;
+            let thread = queue_actor(who, p)?;
+            let r = &mut c.resources[ri];
             let before = r.queue.len();
             r.queue.retain(|w| w.thread_id != thread);
             if r.queue.len() == before {
                 return Err("That thread is not waiting for this resource.".into());
             }
-            Ok(json!({ "left": true }))
+            // A heavy or higher-class waiter that leaves may be all that kept the others waiting.
+            let granted = grant(r, now);
+            mark_granted(c, &thread, now);
+            let notified = announce(c, ri, &granted, now, None)?;
+            Ok(json!({ "left": true, "notified": notified }))
         }
         "queueOrder" => {
             let id = id_of(p, "resourceId")?;
@@ -1312,18 +1623,18 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 return Err("Only the coordinator or the person can order the queue.".into());
             }
             let order: Vec<String> = match p.get("order") {
-                Some(Value::Array(a)) if a.len() <= MAX_QUEUE => a
+                Some(Value::Array(a)) if a.len() <= MAX_WAITERS => a
                     .iter()
                     .map(|v| {
                         v.as_str()
-                            .filter(|s| is_id(s))
+                            .filter(|s| is_id(s) || *s == PERSON)
                             .map(str::to_string)
                             .ok_or("order holds an invalid id.")
                     })
                     .collect::<Result<_, _>>()?,
                 _ => {
                     return Err(format!(
-                        "order must be a list of at most {MAX_QUEUE} thread ids."
+                        "order must be a list of at most {MAX_WAITERS} thread ids."
                     ))
                 }
             };
@@ -1336,19 +1647,17 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 }
             }
             sorted.extend(queue); // threads the order did not name keep their place at the end
-            r.queue = sorted;
+            for w in sorted.iter_mut() {
+                w.front = false; // an explicit order wins over the place a take-over gave
+            }
+            r.queue = sorted; // grant() keeps this order inside each class: nobody is ordered before the person
             if r.order == "fair" {
                 r.order = "manual".into(); // an explicit order wins over the automatic one
             }
             let granted = grant(r, now);
-            let (name, cap) = (r.name.clone(), r.capacity);
+            let name = r.name.clone();
             let queue_ids: Vec<String> = r.queue.iter().map(|w| w.thread_id.clone()).collect();
-            for (t, u, until) in granted {
-                post(c, now, &project, "system", &t, "turn", "system",
-                    format!("Your turn on {name}: you hold {u}/{cap} units until {}. Release it when you are done.", fmt_time(until)),
-                    Vec::new(), None, None)?;
-                mark_granted(c, &t, now);
-            }
+            announce(c, ri, &granted, now, None)?;
             log(c, who, now, format!("queue of {name} ordered"));
             Ok(json!({ "queue": queue_ids }))
         }
@@ -1369,9 +1678,10 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                     }
                     thread.clone()
                 }
-                // The person may free a stuck lease of any thread.
-                Who::Person => id_of(p, "threadId")?,
+                // The person may free a stuck lease of any thread; with no thread named, his or her own.
+                Who::Person => queue_actor(who, p)?,
             };
+            check_lease_id(&c.resources[ri], &thread, p)?;
             let notified = release_holder(c, ri, &thread, now, "release")?;
             if let Some(r) = c.roles.iter_mut().find(|r| r.thread_id == thread) {
                 if r.status == "waiting" {
@@ -1385,12 +1695,13 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
         }
         "renew" => {
             let id = id_of(p, "resourceId")?;
-            let thread = acting_thread(who, p, "threadId")?.ok_or("threadId is missing.")?;
+            let thread = queue_actor(who, p)?;
             let r = c
                 .resources
                 .iter_mut()
                 .find(|r| r.id == id)
                 .ok_or("Unknown resource.")?;
+            check_lease_id(r, &thread, p)?;
             let lease_ms = (r.lease_secs as f64) * 1_000.0;
             let h = r
                 .holders
@@ -1756,6 +2067,12 @@ pub fn context_for(c: &Coord, thread: &str, max_chars: usize) -> String {
         }
     }
     for res in c.resources.iter().filter(|x| x.project_id == r.project_id) {
+        if res.paused {
+            out.push_str(&format!(
+                "[resource] The person stopped {}: do not use it until you get a turn message.\n",
+                res.name
+            ));
+        }
         if res.holders.iter().any(|h| h.thread_id == thread) {
             out.push_str(&format!(
                 "[resource] You hold {} ({}): release it when done.\n",
@@ -1854,6 +2171,42 @@ pub fn view(c: &Coord, project: Option<&str>) -> Value {
     })
 }
 
+/// The read-only queue view (`nexus-develop coord queue`): per resource the holders with their class and time left,
+/// the waiters in the order they will be served, whether it is stopped, and how often each thread was moved aside.
+/// It changes nothing: a lease that ran out is shown with 0 seconds left until the next change releases it.
+pub fn queue_view(c: &Coord, project: &str, resource: Option<&str>, now: f64) -> Value {
+    let title = |t: &str| {
+        role_of(c, t)
+            .map(|r| r.title.clone())
+            .filter(|x| !x.is_empty())
+            .unwrap_or_else(|| if t == PERSON { "you" } else { "" }.to_string())
+    };
+    let secs = |ms: f64| (ms / 1_000.0).max(0.0).round() as u64;
+    let list: Vec<Value> = c
+        .resources
+        .iter()
+        .filter(|r| r.project_id == project && resource.is_none_or(|id| id == r.id))
+        .map(|r| {
+            let mut r = r.clone();
+            sort_queue(&mut r);
+            json!({
+                "id": r.id, "name": r.name, "capacity": r.capacity, "used": used_units(&r), "order": r.order,
+                "paused": r.paused, "takeover": r.takeover,
+                "holders": r.holders.iter().map(|h| json!({
+                    "threadId": h.thread_id, "title": title(&h.thread_id), "class": h.class, "units": h.units,
+                    "note": h.note, "heldSecs": secs(now - h.since), "leftSecs": secs(h.until - now),
+                })).collect::<Vec<_>>(),
+                "waiters": r.queue.iter().enumerate().map(|(i, w)| json!({
+                    "position": i + 1, "threadId": w.thread_id, "title": title(&w.thread_id), "class": w.class,
+                    "units": w.units, "note": w.note, "waitedSecs": secs(now - w.joined_at), "movedAside": w.front,
+                })).collect::<Vec<_>>(),
+                "movedAside": r.moved_aside.iter().map(|(t, n)| json!({ "threadId": t, "times": n })).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    json!({ "projectId": project, "resources": list })
+}
+
 /// The portable part of one project's coordinator setup, for settings bundles and share codes (requested by the
 /// "Add project settings export and share codes" thread, 2026-12-07): active standing rules, project switches,
 /// resource definitions (no holders, queues or usage) and memory notes. Live state (roles, messages, leases,
@@ -1896,7 +2249,16 @@ pub fn validate(c: &Coord) -> R<()> {
         return Err("The coordinator file is damaged.".into());
     }
     for r in &c.resources {
-        if r.queue.len() > MAX_QUEUE || r.capacity == 0 || r.capacity > 64 {
+        if r.queue.len() > MAX_WAITERS || r.holders.len() > 64 || r.capacity == 0 || r.capacity > 64
+        {
+            return Err("The coordinator file is damaged.".into());
+        }
+        // SECURITY: only the person is "human", also in a hand-edited file (CWE-269).
+        let ok =
+            |t: &str, class: &str| CLASSES.contains(&class) && (t == PERSON) == (class == "human");
+        if !r.holders.iter().all(|h| ok(&h.thread_id, &h.class))
+            || !r.queue.iter().all(|w| ok(&w.thread_id, &w.class))
+        {
             return Err("The coordinator file is damaged.".into());
         }
     }
@@ -2753,6 +3115,465 @@ mod tests {
         assert!(deliver(&mut c, W2, 700_000.0)
             .iter()
             .any(|m| m.kind == "turn"));
+    }
+
+    // SHP-17 person first -------------------------------------------------------------------------------------
+
+    fn join(c: &mut Coord, who: &Who, p: Value, now: f64) -> R<Value> {
+        apply(c, who, "queueJoin", &p, now)
+    }
+
+    fn queue_of(c: &Coord) -> Vec<&str> {
+        c.resources[0]
+            .queue
+            .iter()
+            .map(|w| w.thread_id.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn classes_sort_the_queue_and_nobody_raises_itself() {
+        let mut c = setup();
+        let rs = pc(&mut c, 1, "fifo");
+        join(&mut c, &model(W1), json!({"resourceId": rs}), 10.0).unwrap();
+        // Automation waits first, then an agent, then the person: they are served the other way round.
+        let a = json!({"resourceId": rs, "class": "automation"});
+        join(&mut c, &model(W2), a, 11.0).unwrap();
+        join(&mut c, &model(W3), json!({"resourceId": rs}), 12.0).unwrap();
+        let r = join(&mut c, &Who::Person, json!({"resourceId": rs}), 13.0).unwrap();
+        assert_eq!((&r["class"], &r["position"]), (&json!("human"), &json!(1)));
+        assert_eq!(queue_of(&c), [PERSON, W3, W2]);
+        // An explicit order works inside a class only: the coordinator cannot put itself before the person.
+        let o = json!({"resourceId": rs, "order": [W2, W3, PERSON]});
+        apply(&mut c, &model(CO), "queueOrder", &o, 14.0).unwrap();
+        assert_eq!(queue_of(&c), [PERSON, W3, W2]);
+        // Hostile: a thread claims human, a made-up class, or the person's name; the person speaks for a thread.
+        for bad in [json!("human"), json!("root"), json!(1), json!("Human")] {
+            let p = json!({"resourceId": rs, "class": bad});
+            assert!(join(&mut c, &model(CO), p, 15.0).is_err());
+        }
+        let p = json!({"resourceId": rs, "threadId": PERSON});
+        assert!(join(&mut c, &model(CO), p, 15.0).is_err());
+        let p = json!({"resourceId": rs, "threadId": CO, "class": "human"});
+        assert!(join(&mut c, &Who::Person, p, 15.0).is_err());
+        // No take-over switch: the holder keeps its lease until it releases.
+        assert_eq!(c.resources[0].holders[0].thread_id, W1);
+        apply(
+            &mut c,
+            &model(W1),
+            "release",
+            &json!({"resourceId": rs}),
+            16.0,
+        )
+        .unwrap();
+        assert_eq!(c.resources[0].holders[0].thread_id, PERSON);
+        apply(
+            &mut c,
+            &Who::Person,
+            "release",
+            &json!({"resourceId": rs}),
+            17.0,
+        )
+        .unwrap();
+        assert_eq!(c.resources[0].holders[0].thread_id, W3);
+    }
+
+    #[test]
+    fn backfill_never_lets_a_lower_class_delay_a_higher_one() {
+        let mut c = setup();
+        let rs = pc(&mut c, 4, "fifo");
+        join(
+            &mut c,
+            &model(W1),
+            json!({"resourceId": rs, "units": 2}),
+            10.0,
+        )
+        .unwrap();
+        // The person needs all four units; two are free, a light agent and a light automation job would fit.
+        join(
+            &mut c,
+            &Who::Person,
+            json!({"resourceId": rs, "units": 4}),
+            11.0,
+        )
+        .unwrap();
+        for (w, class) in [(W2, "agent"), (W3, "automation")] {
+            let p = json!({"resourceId": rs, "units": 1, "class": class});
+            assert_eq!(join(&mut c, &model(w), p, 12.0).unwrap()["granted"], false);
+        }
+        assert_eq!(c.resources[0].queue[0].skipped, 0);
+        // When the person leaves the queue, the light jobs behind start at once.
+        let r = apply(
+            &mut c,
+            &Who::Person,
+            "queueLeave",
+            &json!({"resourceId": rs}),
+            13.0,
+        )
+        .unwrap();
+        assert_eq!(r["notified"], json!([W2, W3]));
+    }
+
+    #[test]
+    fn take_over_moves_automation_then_the_newest_agent_aside() {
+        let mut c = setup();
+        let rs = pc(&mut c, 4, "fair");
+        let set = |c: &mut Coord, who: &Who, p: Value| apply(c, who, "resourceSet", &p, 5.0);
+        assert!(set(
+            &mut c,
+            &model(CO),
+            json!({"resourceId": rs, "takeover": true})
+        )
+        .is_err());
+        assert!(set(&mut c, &Who::Person, json!({"resourceId": rs})).is_err());
+        set(
+            &mut c,
+            &Who::Person,
+            json!({"resourceId": rs, "takeover": true}),
+        )
+        .unwrap();
+        join(
+            &mut c,
+            &model(W1),
+            json!({"resourceId": rs, "units": 1}),
+            1_000.0,
+        )
+        .unwrap();
+        join(
+            &mut c,
+            &model(W2),
+            json!({"resourceId": rs, "units": 2}),
+            2_000.0,
+        )
+        .unwrap();
+        let p = json!({"resourceId": rs, "units": 1, "class": "automation"});
+        join(&mut c, &model(W3), p, 1_500.0).unwrap();
+        join(
+            &mut c,
+            &model(CO),
+            json!({"resourceId": rs, "units": 1}),
+            2_500.0,
+        )
+        .unwrap();
+        assert_eq!(queue_of(&c), [CO]);
+        let lease = c.resources[0].holders[1].id.clone();
+        // Two units for the person: the automation job goes first, then the newest agent (W2). W1 keeps running.
+        let r = join(
+            &mut c,
+            &Who::Person,
+            json!({"resourceId": rs, "units": 2}),
+            3_000.0,
+        )
+        .unwrap();
+        assert_eq!(r["granted"], true);
+        assert_eq!(r["movedAside"], json!([W3, W2]));
+        // One unit is free again, but it is not given to automation past a waiting agent; CO (agent) may use it.
+        assert_eq!(
+            c.resources[0]
+                .holders
+                .iter()
+                .map(|h| h.thread_id.as_str())
+                .collect::<Vec<_>>(),
+            [W1, PERSON, CO]
+        );
+        assert_eq!(queue_of(&c), [W2, W3]);
+        assert!(c.resources[0].queue[0].front);
+        assert_eq!(
+            c.resources[0].moved_aside,
+            vec![(W3.to_string(), 1), (W2.to_string(), 1)]
+        );
+        // Held time is booked once and only for the time it ran.
+        let held = |c: &Coord, t: &str| {
+            c.resources[0]
+                .held_ms
+                .iter()
+                .find(|x| x.0 == t)
+                .map(|x| x.1)
+        };
+        assert_eq!((held(&c, W2), held(&c, W3)), (Some(1_000.0), Some(1_500.0)));
+        // They are told to stop, their lease cannot be used again, and a late release changes nothing.
+        let m = deliver(&mut c, W2, 3_001.0);
+        assert!(m
+            .iter()
+            .any(|m| m.kind == "moved-aside" && m.text.contains("stop using PC now")));
+        for a in ["renew", "release"] {
+            assert!(apply(&mut c, &model(W2), a, &json!({"resourceId": rs}), 3_002.0).is_err());
+        }
+        assert_eq!(held(&c, W2), Some(1_000.0));
+        // Back in: W2 is served before others, then a late release that names the OLD lease is refused.
+        apply(
+            &mut c,
+            &Who::Person,
+            "release",
+            &json!({"resourceId": rs}),
+            4_000.0,
+        )
+        .unwrap();
+        assert!(c.resources[0].holders.iter().any(|h| h.thread_id == W2));
+        let old = json!({"resourceId": rs, "leaseId": lease});
+        assert!(apply(&mut c, &model(W2), "release", &old, 4_001.0).is_err());
+        assert!(apply(&mut c, &model(W2), "renew", &old, 4_001.0).is_err());
+        let new = c.resources[0]
+            .holders
+            .iter()
+            .find(|h| h.thread_id == W2)
+            .unwrap()
+            .id
+            .clone();
+        let p = json!({"resourceId": rs, "leaseId": new});
+        apply(&mut c, &model(W2), "release", &p, 4_002.0).unwrap();
+        assert!(apply(&mut c, &model(W2), "release", &p, 4_003.0).is_err());
+    }
+
+    #[test]
+    fn moved_aside_threads_go_before_their_class_even_in_fair_order() {
+        let mut c = setup();
+        let rs = pc(&mut c, 1, "fair");
+        c.resources[0].takeover = true;
+        c.resources[0].held_ms = vec![(W1.into(), 9e9)];
+        join(&mut c, &model(W1), json!({"resourceId": rs}), 10.0).unwrap();
+        join(&mut c, &model(W2), json!({"resourceId": rs}), 11.0).unwrap();
+        join(&mut c, &Who::Person, json!({"resourceId": rs}), 12.0).unwrap();
+        // W1 used the PC far more than W2, but it was interrupted: it goes on first.
+        assert_eq!(queue_of(&c), [W1, W2]);
+        apply(
+            &mut c,
+            &Who::Person,
+            "release",
+            &json!({"resourceId": rs}),
+            13.0,
+        )
+        .unwrap();
+        assert_eq!(c.resources[0].holders[0].thread_id, W1);
+    }
+
+    #[test]
+    fn take_over_disturbs_no_more_than_needed() {
+        let mut c = setup();
+        let rs = pc(&mut c, 4, "fifo");
+        c.resources[0].takeover = true;
+        join(
+            &mut c,
+            &model(W1),
+            json!({"resourceId": rs, "units": 3}),
+            10.0,
+        )
+        .unwrap();
+        join(
+            &mut c,
+            &model(W2),
+            json!({"resourceId": rs, "units": 1}),
+            11.0,
+        )
+        .unwrap();
+        // Three units: W2 alone is not enough and W1 alone is, so W2 is left running.
+        let r = join(
+            &mut c,
+            &Who::Person,
+            json!({"resourceId": rs, "units": 3}),
+            12.0,
+        )
+        .unwrap();
+        assert_eq!(r["movedAside"], json!([W1]));
+        assert!(c.resources[0].holders.iter().any(|h| h.thread_id == W2));
+    }
+
+    #[test]
+    fn emergency_stop_ends_everything_and_waiters_keep_their_place() {
+        let mut c = setup();
+        let rs = pc(&mut c, 2, "fifo");
+        let id = json!({"resourceId": rs});
+        join(
+            &mut c,
+            &model(W1),
+            json!({"resourceId": rs, "units": 2}),
+            10.0,
+        )
+        .unwrap();
+        join(
+            &mut c,
+            &model(W2),
+            json!({"resourceId": rs, "units": 1}),
+            11.0,
+        )
+        .unwrap();
+        for a in ["resourceStop", "resourceResume"] {
+            assert!(apply(&mut c, &model(CO), a, &id, 12.0).is_err());
+        }
+        assert!(apply(&mut c, &Who::Person, "resourceResume", &id, 12.0).is_err());
+        let r = apply(&mut c, &Who::Person, "resourceStop", &id, 20.0).unwrap();
+        assert_eq!(r["stopped"], json!([W1]));
+        assert!(c.resources[0].holders.is_empty());
+        assert_eq!(queue_of(&c), [W2]);
+        assert!(deliver(&mut c, W1, 21.0)
+            .iter()
+            .any(|m| m.kind == "stopped"));
+        // Nothing is granted while stopped, not even to the person or after a second stop.
+        apply(&mut c, &Who::Person, "resourceStop", &id, 22.0).unwrap();
+        assert_eq!(
+            join(
+                &mut c,
+                &model(W3),
+                json!({"resourceId": rs, "units": 1}),
+                23.0
+            )
+            .unwrap()["granted"],
+            false
+        );
+        assert_eq!(
+            join(
+                &mut c,
+                &Who::Person,
+                json!({"resourceId": rs, "units": 1}),
+                24.0
+            )
+            .unwrap()["granted"],
+            false
+        );
+        assert!(context_for(&c, W2, 9_000).contains("The person stopped PC"));
+        let r = apply(&mut c, &Who::Person, "resourceResume", &id, 25.0).unwrap();
+        assert_eq!(r["notified"], json!([PERSON, W2]));
+        assert_eq!(queue_of(&c), [W3]);
+    }
+
+    #[test]
+    fn a_flooded_message_store_cannot_block_the_persons_brake() {
+        let mut c = setup();
+        let rs = pc(&mut c, 1, "fifo");
+        c.resources[0].takeover = true;
+        join(&mut c, &model(W1), json!({"resourceId": rs}), 10.0).unwrap();
+        while c.messages.len() < MAX_MESSAGES {
+            c.messages.push(Message {
+                id: "ms_0000000000000000".into(),
+                project_id: PJ.into(),
+                from: W1.into(),
+                to: CO.into(),
+                kind: "note".into(),
+                trust: "model".into(),
+                text: "x".into(),
+                cites: vec![],
+                relayed_by: None,
+                origin: None,
+                at: 10.0,
+                delivered_at: None,
+            });
+        }
+        let r = join(&mut c, &Who::Person, json!({"resourceId": rs}), 11.0).unwrap();
+        assert_eq!(r["movedAside"], json!([W1]));
+        apply(
+            &mut c,
+            &Who::Person,
+            "resourceStop",
+            &json!({"resourceId": rs}),
+            12.0,
+        )
+        .unwrap();
+        // Also when a lease ran out meanwhile, which a sweep could not report.
+        c.resources[0].paused = false;
+        grant(&mut c.resources[0], 13.0);
+        assert_eq!(c.resources[0].holders.len(), 1);
+        apply(
+            &mut c,
+            &Who::Person,
+            "resourceStop",
+            &json!({"resourceId": rs}),
+            1e12,
+        )
+        .unwrap();
+        assert!(c.resources[0].holders.is_empty() && c.messages.len() == MAX_MESSAGES);
+        assert!(validate(&c).is_ok());
+    }
+
+    #[test]
+    fn an_expired_lease_counts_only_until_its_end() {
+        let mut c = setup();
+        let rs = pc(&mut c, 1, "fair");
+        join(&mut c, &model(W1), json!({"resourceId": rs}), 0.0).unwrap();
+        // Noticed ten hours later: the lease was 600 s, so 600 s are booked, and it cannot be renewed any more.
+        assert!(apply(
+            &mut c,
+            &model(W1),
+            "renew",
+            &json!({"resourceId": rs}),
+            36_000_000.0
+        )
+        .is_err());
+        assert!(c.resources[0].holders.is_empty() || !c.resources[0].held_ms.is_empty());
+        assert_eq!(c.resources[0].held_ms, vec![(W1.to_string(), 600_000.0)]);
+    }
+
+    #[test]
+    fn old_files_load_unchanged_and_damaged_classes_are_refused() {
+        // A coord.json resource exactly as written before SHP-17 (no class, lease id, take-over, pause).
+        let old = json!({"version": 1, "rev": 7, "resources": [{
+            "id": "rs_00000000000000aa", "projectId": PJ, "name": "PC", "capacity": 2, "leaseSecs": 600,
+            "order": "fair", "backfill": true, "createdAt": 1.0, "heldMs": [[W1, 5.0]],
+            "holders": [{"threadId": W1, "units": 2, "note": "n", "since": 1.0, "until": 601_000.0}],
+            "queue": [{"threadId": W2, "units": 1, "note": "", "joinedAt": 2.0, "skipped": 1}]
+        }]});
+        let mut c: Coord = serde_json::from_value(old.clone()).unwrap();
+        validate(&c).unwrap();
+        let r = &c.resources[0];
+        assert!(!r.takeover && !r.paused && r.moved_aside.is_empty());
+        assert_eq!(
+            (r.holders[0].class.as_str(), r.queue[0].class.as_str()),
+            ("agent", "agent")
+        );
+        // Every old field survives a save, and the old holder can release without a lease id.
+        let back = serde_json::to_value(&c).unwrap();
+        for (k, v) in old["resources"][0].as_object().unwrap() {
+            if k != "holders" && k != "queue" {
+                assert_eq!(&back["resources"][0][k], v, "{k}");
+            }
+        }
+        let rs = json!({"resourceId": "rs_00000000000000aa"});
+        let r = apply(&mut c, &model(W1), "release", &rs, 3.0).unwrap();
+        assert_eq!(r["notified"], json!([W2]));
+        // SECURITY: a hand-edited file cannot make a thread "human" or use an unknown class.
+        for class in ["human", "root", ""] {
+            let mut bad = old.clone();
+            bad["resources"][0]["queue"][0]["class"] = json!(class);
+            assert!(
+                validate(&serde_json::from_value(bad).unwrap()).is_err(),
+                "{class}"
+            );
+        }
+    }
+
+    #[test]
+    fn queue_view_reads_without_changing() {
+        let mut c = setup();
+        let rs = pc(&mut c, 1, "fifo");
+        join(
+            &mut c,
+            &model(W1),
+            json!({"resourceId": rs, "note": "bench"}),
+            0.0,
+        )
+        .unwrap();
+        join(
+            &mut c,
+            &model(W2),
+            json!({"resourceId": rs, "class": "automation"}),
+            1_000.0,
+        )
+        .unwrap();
+        let before = c.clone();
+        let v = queue_view(&c, PJ, Some(&rs), 60_000.0);
+        let r = &v["resources"][0];
+        assert_eq!(r["holders"][0]["leftSecs"], 540);
+        assert_eq!(r["waiters"][0]["class"], "automation");
+        assert_eq!(r["waiters"][0]["waitedSecs"], 59);
+        // Past its end the lease shows zero, never a negative time; another project sees nothing.
+        assert_eq!(
+            queue_view(&c, PJ, None, 9e9)["resources"][0]["holders"][0]["leftSecs"],
+            0
+        );
+        assert_eq!(
+            queue_view(&c, "pj_00000000000000bb", None, 0.0)["resources"],
+            json!([])
+        );
+        assert_eq!(c, before);
     }
 
     #[test]

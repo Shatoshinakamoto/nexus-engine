@@ -4,7 +4,7 @@
  *          owner's: a coordinator and three worker threads, one "Owner PC" resource with a holder and a queue,
  *          standing rules, an open decision and a few messages, and follows crate::coord's rules for the person's
  *          actions the panel uses (release hands the PC to the next waiter and posts "your turn" + a handoff note,
- *          queue ordering, rules, decisions, directives, settings, memory).
+ *          queue ordering, person-first take-over, emergency stop and resume (SHP-17), rules, decisions, directives, settings, memory).
  * Security: demo data only; nothing leaves the page. The real rules live in the Rust shell (claude-rust core coord.rs).
  * Dependencies: bridge/coord-types.
  */
@@ -68,10 +68,13 @@ function seed(): CoordView {
         leaseSecs: 3600,
         order: "manual",
         backfill: true,
-        holders: [{ threadId: W1, units: 1, note: "GPU benchmark", since: now - 1_200_000, until: now + 2_400_000 }],
+        takeover: false,
+        paused: false,
+        movedAside: [],
+        holders: [{ threadId: W1, class: "agent", units: 1, note: "GPU benchmark", since: now - 1_200_000, until: now + 2_400_000 }],
         queue: [
-          { threadId: W2, units: 1, note: "desktop click-through", joinedAt: now - 900_000, skipped: 0 },
-          { threadId: W3, units: 1, note: "26B sweep", joinedAt: now - 800_000, skipped: 0 },
+          { threadId: W2, class: "agent", units: 1, note: "desktop click-through", joinedAt: now - 900_000, skipped: 0 },
+          { threadId: W3, class: "automation", units: 1, note: "26B sweep", joinedAt: now - 800_000, skipped: 0 },
         ],
         heldMs: [[W1, 1_200_000]],
         createdAt: now - 3_600_000,
@@ -120,6 +123,28 @@ function str(v: unknown): string {
 
 function post(project: string, from: string, to: string, kind: CoordMessage["kind"], trust: CoordMessage["trust"], text: string) {
   s().messages.push({ id: id("ms"), projectId: project, from, to, kind, trust, text, cites: [], at: Date.now(), deliveredAt: null });
+}
+
+const RANK = { human: 0, agent: 1, automation: 2 } as const;
+
+/** Sorts the queue (class first) and grants free units to its head, like coord.rs grant (no backfill here). */
+function grant(r: CoordView["resources"][number], now: number): string[] {
+  const x = s();
+  const rank = (w: (typeof r.queue)[number]) => RANK[w.class ?? "agent"] * 2 + (w.front ? 0 : 1);
+  r.queue.sort((a, b) => rank(a) - rank(b));
+  const got: string[] = [];
+  while (!r.paused && r.queue.length && r.queue[0]!.units <= r.capacity - r.holders.reduce((a, y) => a + y.units, 0)) {
+    const w = r.queue.shift()!;
+    r.holders.push({ threadId: w.threadId, class: w.class ?? "agent", units: w.units, note: w.note, since: now, until: now + r.leaseSecs * 1000 });
+    if (w.threadId !== "person") post(r.projectId, "system", w.threadId, "turn", "system", `Your turn on ${r.name}: you hold ${w.units}/${r.capacity} units. Release it when you are done.`);
+    const role = x.roles.find((y) => y.threadId === w.threadId);
+    if (role) {
+      role.status = "working";
+      role.waitingOn = "";
+    }
+    got.push(w.threadId);
+  }
+  return got;
 }
 
 /** The demo's coord.get. */
@@ -203,29 +228,64 @@ export function mockCoordAct(action: CoordAction, p: Record<string, unknown>): C
     case "release": {
       const r = x.resources.find((y) => y.id === p.resourceId);
       if (!r) return fail("Unknown resource.");
-      const h = r.holders.find((y) => y.threadId === p.threadId);
+      const h = r.holders.find((y) => y.threadId === (p.threadId ?? "person"));
       if (!h) return fail("That thread does not hold this resource.");
       r.holders = r.holders.filter((y) => y !== h);
-      const notified: string[] = [];
-      while (r.queue.length && r.queue[0]!.units <= r.capacity - r.holders.reduce((a, y) => a + y.units, 0)) {
-        const w = r.queue.shift()!;
-        r.holders.push({ threadId: w.threadId, units: w.units, note: w.note, since: now, until: now + r.leaseSecs * 1000 });
-        post(r.projectId, "system", w.threadId, "turn", "system", `Your turn on ${r.name}: you hold ${w.units}/${r.capacity} units. Release it when you are done.`);
-        const role = x.roles.find((y) => y.threadId === w.threadId);
-        if (role) {
-          role.status = "working";
-          role.waitingOn = "";
-        }
-        notified.push(w.threadId);
-      }
+      const notified = grant(r, now);
       const co = x.roles.find((y) => y.projectId === r.projectId && y.role === "coordinator");
       if (co) post(r.projectId, "system", co.threadId, "handoff", "system", `${h.threadId} released ${r.name}; next: ${notified.join(", ") || "nobody was waiting"}.`);
       return { ok: true, value: { released: true, notified } };
     }
+    case "queueJoin": {
+      // The window is the person, so a join without a thread is the person's own (class human).
+      const r = x.resources.find((y) => y.id === p.resourceId);
+      if (!r) return fail("Unknown resource.");
+      if (r.holders.some((h) => h.threadId === "person") || r.queue.some((w) => w.threadId === "person")) return fail("That thread already holds or waits for this resource.");
+      const units = r.capacity;
+      const moved = r.takeover && !r.paused ? r.holders.slice().sort((a, b) => RANK[b.class ?? "agent"] - RANK[a.class ?? "agent"] || b.since - a.since) : [];
+      if (moved.length) r.holders = [];
+      for (const h of moved) {
+        r.queue.unshift({ threadId: h.threadId, class: h.class ?? "agent", front: true, units: h.units, note: h.note, joinedAt: now, skipped: 0 });
+        const n = (r.movedAside ??= []).find((e) => e[0] === h.threadId);
+        if (n) n[1]++;
+        else r.movedAside.push([h.threadId, 1]);
+        post(r.projectId, "system", h.threadId, "moved-aside", "system", `The person took over ${r.name}. Your lease has ended: stop using ${r.name} now.`);
+      }
+      r.queue.push({ threadId: "person", class: "human", units, note: str(p.note), joinedAt: now, skipped: 0 });
+      const got = grant(r, now);
+      return { ok: true, value: { granted: got.includes("person"), movedAside: moved.map((h) => h.threadId) } };
+    }
+    case "queueLeave": {
+      const r = x.resources.find((y) => y.id === p.resourceId);
+      if (!r || !r.queue.some((w) => w.threadId === "person")) return fail("That thread is not waiting for this resource.");
+      r.queue = r.queue.filter((w) => w.threadId !== "person");
+      return { ok: true, value: { left: true, notified: grant(r, now) } };
+    }
+    case "resourceSet": {
+      const r = x.resources.find((y) => y.id === p.resourceId);
+      if (!r || typeof p.takeover !== "boolean") return fail("takeover is missing.");
+      r.takeover = p.takeover;
+      return { ok: true, value: { takeover: r.takeover } };
+    }
+    case "resourceStop": {
+      const r = x.resources.find((y) => y.id === p.resourceId);
+      if (!r) return fail("Unknown resource.");
+      const stopped = r.holders.map((h) => h.threadId).filter((h) => h !== "person");
+      r.holders = [];
+      r.paused = true;
+      for (const h of stopped) post(r.projectId, "system", h, "stopped", "system", `The person stopped ${r.name}. Your lease has ended: stop using ${r.name} now.`);
+      return { ok: true, value: { stopped, paused: true } };
+    }
+    case "resourceResume": {
+      const r = x.resources.find((y) => y.id === p.resourceId);
+      if (!r?.paused) return fail("That resource is not stopped.");
+      r.paused = false;
+      return { ok: true, value: { resumed: true, notified: grant(r, now) } };
+    }
     case "resourceCreate": {
       const name = str(p.name);
       if (!name) return fail("name is missing.");
-      x.resources.push({ id: id("rs"), projectId: str(p.projectId), name, capacity: Number(p.capacity) || 1, leaseSecs: 3600, order: (str(p.order) as "fifo" | "fair" | "manual") || "fifo", backfill: true, holders: [], queue: [], heldMs: [], createdAt: now });
+      x.resources.push({ id: id("rs"), projectId: str(p.projectId), name, capacity: Number(p.capacity) || 1, leaseSecs: 3600, takeover: p.takeover === true, paused: false, movedAside: [], order: (str(p.order) as "fifo" | "fair" | "manual") || "fifo", backfill: true, holders: [], queue: [], heldMs: [], createdAt: now });
       return { ok: true };
     }
     case "inbox": {

@@ -18,6 +18,7 @@ nexus-develop [--nexus-data-dir=PATH] channel list | allow NAME [--actions=a,b] 
 nexus-develop [--nexus-data-dir=PATH] actions
 nexus-develop [--nexus-data-dir=PATH] coord show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
+nexus-develop [--nexus-data-dir=PATH] coord queue --project ID [--resource ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] --thread=ID coord context
 nexus-develop [--nexus-data-dir=PATH] coord export --project ID --to DIR [--privacy public|private]
 nexus-develop [--nexus-data-dir=PATH] coord import --project ID --from DIR
@@ -42,6 +43,7 @@ the board lives in your own data folder.
 | `act ACTION JSON` | an action name and a JSON object, or `-` to read the JSON (1 MiB max) from stdin | – | Applies one action **as the person** (same validation as the app). | `checkApprove` / `checkRun` are not available here: approval needs the app's native dialog. |
 | `mcp` | – | – | Serves MCP over stdin/stdout (JSON-RPC 2.0, one message per line, protocol `2025-06-18`). Tools: `develop_read {projectId?, full?}`, `develop_act {action, payload}`. | Every MCP call runs **as the model**: cannot remove projects, change routing, approve/run checks, confirm credits or force done. Messages over 1 MiB are refused. |
 | `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?}` and `coord_act {action, payload}`. New messages for the thread are appended to **every** tool result (no polling). | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). Messages are shown with `trust` first; only `trust="person"` is the person. |
+| `--class=automation` (with `mcp --thread=ID`) | `agent`, `automation` | `agent` | This session queues for shared resources as automation, behind people and agents, whatever the model asks for. Use it for scheduled or unattended models (SHP-17). | Can only lower the class; `human` is refused. |
 | `actions` | – | – | Lists the action names. | – |
 | `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 _ -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
 | `channel list` | – | – | Lists allowed channels and their actions. | Read-only. |
@@ -49,6 +51,7 @@ the board lives in your own data folder.
 | `channel revoke NAME` | name | – | Turns the channel off. | Takes effect on the bot's next message. |
 | `coord show` | `--project ID`, `--json` | all, text | Roles, statuses and resource queues; `--json` prints the whole coordinator store. | Read-only. JSON holds message texts. |
 | `coord act ACTION JSON` | coordinator action + JSON object | – | One [coordinator action](../files/coord-store.md#actions) **as the person** (e.g. `resourceCreate`, `ruleAdd`, `directivePost`, `decisionAnswer`, `settingsSet`). | Person rights: use it yourself, do not hand it to a model. |
+| `coord queue` | `--project ID`, `--resource ID`, `--json` | project required | Who holds each shared resource and who waits, with class (human, agent, automation), time left, whether it is stopped, and how often a thread was moved aside (SHP-17). | Read-only; it changes nothing, not even expired leases. Unknown or misspelled flags are refused (exit code 2). |
 | `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
 | `coord import` | `--project ID --from DIR` | – | Learns from another project's export: verifies the folder first, then adds each topic note as a read-only `imp-<name>` memory note. | Any verification problem refuses the whole folder; notes are another project's data, shown as imported. |
 | `coord export` | `--project ID --to DIR [--privacy public\|private]` | privacy `private` | Writes the project's memory to `DIR` in the shared `docs/project-memory/` layout plus `manifest.json` (SHA-256 per file). | `DIR` must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Review before committing a `public` export. |
@@ -246,6 +249,14 @@ Coordinator workflows (advanced): a coordinator and two workers share the owner'
 D=--nexus-data-dir=/home/me/.local/share/dev.nexusengine.nexus-desktop
 nexus-develop $D coord act roleSet '{"projectId":"pj_0123456789abcdef","threadId":"th_00000000000000c0","role":"coordinator"}'
 nexus-develop $D coord act resourceCreate '{"projectId":"pj_0123456789abcdef","name":"Owner PC","capacity":4,"order":"fair"}'
+# the person needs the PC now: allow take-over once, then take it, look, give it back
+nexus-develop $D coord act resourceSet '{"resourceId":"rs_…","takeover":true}'
+nexus-develop $D coord act queueJoin '{"resourceId":"rs_…","note":"using the PC"}'
+nexus-develop $D coord queue --project pj_0123456789abcdef
+nexus-develop $D coord act release '{"resourceId":"rs_…"}'
+# emergency stop and resume
+nexus-develop $D coord act resourceStop '{"resourceId":"rs_…"}'
+nexus-develop $D coord act resourceResume '{"resourceId":"rs_…"}'
 nexus-develop $D coord act ruleAdd '{"projectId":"pj_0123456789abcdef","text":"Threads notify each other; never poll.","quote":"threads notify each other rather than background checks"}'
 # each model's MCP client config starts its own server, bound to its thread:
 nexus-develop $D --thread=th_0000000000000001 mcp

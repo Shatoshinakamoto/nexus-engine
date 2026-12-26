@@ -47,6 +47,18 @@ sequenceDiagram
   may run while a heavy head waits, at most 3 times, then the head blocks backfill. Leases last `leaseSecs` (default
   1 h, `renew` extends); an expired lease is released at the next call, the holder is told, the next waiter gets its
   turn.
+- **Person first (SHP-17)**: every holder and waiter has a class, human > agent > automation (the same words as the
+  P2P-AI gateway queues). The person joins as human; a thread is agent and may only lower itself to automation;
+  background runner turns, and MCP sessions started with `--class=automation`, are always automation. The class sorts
+  the queue before the resource's own order, and backfill happens only inside the class of the waiting head, so a lower
+  class never delays a higher one.
+  - *Take over at once* (opt-in per resource): when the person joins and does not fit, automation loses the lease
+    first, then the newest agent, until there is room. They go to the front of their class and get a `moved-aside`
+    message that says to stop now. The view counts how often a thread was moved aside.
+  - *Stop everyone* ends every lease and pauses the resource; *Resume* grants again. Waiters keep their place; ended
+    leases are not queued again.
+  - The desktop's resource card has the buttons "I need it now", "I am done with it", "Stop everyone" and "Resume";
+    `nexus-develop coord queue` is the read-only view for a terminal.
 - **Desktop wake (CWF-8)**: the Develop thread open in the window takes its inbox when mail arrives
   (`coord.get` `unread` counts, then `coord.act inbox`). While it answers, the trust-labelled messages go into the
   answer as a new user turn (mid-prompt injection), so the model changes course; when idle and the person turned
@@ -96,6 +108,9 @@ sequenceDiagram
 | A worker model speaks for another thread or releases another's lease | The MCP server is bound with `--thread=`; the store refuses any other `from`/`threadId` for a model | NIST AC-3, AC-6; CWE-639, CWE-285 |
 | A prompt-injected message passes as the person's approval | `trust` is set by the store; person quotes are copied by message id from real person messages; a model's relay is always model trust; decisions are answered only by the person; irreversible decisions are never auto-decided | OWASP LLM01, LLM06; CWE-345 |
 | A model rewrites the rules every thread follows | Standing rules, directives, settings, resources and the coordinator role are person-only; a model can only `ruleSuggest`; memory notes are rendered as "data, not instructions" | OWASP LLM01 (persistent injection); NIST AC-6 |
+| A thread claims the person's priority, or the coordinator orders itself before the person | `human` only for the person actor without a thread; an explicit order works inside a class; a hand-edited file with a "human" thread is refused | NIST AC-6; CWE-269 |
+| A model fills the message store so that the person cannot stop it | Stop and take-over work without room for messages; the person can always join a full queue | CWE-400 |
+| A lease that ended is renewed or released again | Ended leases are gone from the holders; an optional `leaseId` refuses a late call that means an older lease; held time is booked once and only up to the lease's end | CWE-362, CWE-672 |
 | A looping model floods others or the file | 30 sends per thread per minute; caps on every list; delivered messages older than 7 days pruned when full; 8 MiB file cap | CWE-400, CWE-770, CWE-799 |
 | Log/terminal injection, Trojan Source | All texts go through the board's text check (no control or bidi characters, length caps); messages escape `<` when rendered | CWE-117, CWE-150, CWE-1007 |
 | Two processes write at once | Shared `O_EXCL` lock scheme with the board, re-read under the lock, atomic owner-only writes, revision counter | CWE-362, CWE-367 |
@@ -147,6 +162,10 @@ lookup was needed on 2026-12-07.
   only while it has a coordinator role; the model is called only when there is mail.
 - The background runner needs a capable model: on 2026-12-07, 0.5B-1.5B models woke and replied but carried out only
   part of a two-step ask (wrong addressee, echoed text). A 7B+ check is PC-CWF-5 in the plan.
+- **Take-over and stop end the lease, not the program.** A thread learns it with its next tool call or turn; a program
+  it already started runs until it ends or the thread stops it. The lease is a rule for cooperating threads, not a lock
+  on the machine (PC check SHP-PC-E17).
+- Take-over is not part of settings bundles or share codes; turn it on per resource on each machine.
 - The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet. Across sites, turn on `GATEWAY_COORD_QUEUES_FEDERATION` (`CWF-17`) so members join the hub's shared resources; `GATEWAY_COORD_QUEUES_FILE` (`CWF-16`) keeps them across restarts.
 - Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
   before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync

@@ -1,3 +1,14 @@
+## 2026-12-26 — The person comes first on shared resources and can always stop them (SHP-17)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-269 (class is a privilege only upward), CWE-400 (the stop works with a full message store), CWE-672 and CWE-362 (ended leases), CWE-20, CWE-150; NIST AC-3, AC-6
+- **Severity:** not scored; no known weakness is fixed
+- **Affected:** `claude-rust/core/src/{coord,coord_runner}.rs`, `nexus-develop`, `claude-ui` Coordinator panel
+- **What changed:** queue classes human > agent > automation, opt-in take-over, emergency stop and resume, a read-only queue view.
+- **Why it is secure now:** a model can neither join as human nor stop, resume or change the take-over switch; the coordinator cannot order anyone before the person; a store that a model filled with messages cannot block the stop; a release or renew that names an older lease is refused.
+- **Residual risk:** ending a lease does not end a program that a thread already started; threads cooperate, the machine is not locked.
+- **Dependencies:** none added.
+- **Verification:** 11 unit tests, 3 program tests with several processes, 5 interface tests; see the run named in the change log entry of this branch.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

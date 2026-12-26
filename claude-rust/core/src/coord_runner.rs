@@ -209,7 +209,11 @@ impl Runner {
                         }
                     }
                 }
-                Ok((action, payload)) if RUNNER_ACTIONS.contains(&action.as_str()) => {
+                Ok((action, mut payload)) if RUNNER_ACTIONS.contains(&action.as_str()) => {
+                    if action == "queueJoin" {
+                        // SHP-17: nobody watches a background turn, so it always queues behind people and agents.
+                        payload["class"] = json!("automation");
+                    }
                     // SECURITY: applied as this thread only; crate::coord enforces ownership and person-only rules.
                     match cstore.act(&me, &action, &payload) {
                         Ok(_) => rep.applied.push(action),
@@ -352,6 +356,30 @@ mod tests {
         // A second pass has no unread mail, so the model is not called again.
         assert!(r.run_once(&cs, &mut m, &mut Vec::new()).unwrap().is_empty());
         assert_eq!(r.model_calls, 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// SHP-17: a background turn queues as automation even when the model asks for a higher class.
+    #[test]
+    fn background_turns_join_as_automation() {
+        let dir = std::env::temp_dir().join(format!("nexus-runner-auto-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cs = CoordStore::new(dir.clone());
+        let (w, pj) = ("th_00000000000000d1", "pj_0000000000000001");
+        let say = json!({"projectId": pj, "to": w, "text": "Queue for the PC."});
+        let p = |a: &str, v: Value| cs.act(&Who::Person, a, &v).unwrap().0;
+        p("roleSet", json!({"projectId": pj, "threadId": w}));
+        let rs = p("resourceCreate", json!({"projectId": pj, "name": "PC"}));
+        p("queueJoin", json!({"resourceId": rs["id"]}));
+        p("personSay", say);
+        let mut m = Canned(format!(
+            "```nexus-coord\n{}\n```",
+            json!({"action": "queueJoin", "payload": {"resourceId": rs["id"], "class": "agent"}})
+        ));
+        let mut r = Runner::new(vec![w.to_string()]);
+        let rep = r.run_once(&cs, &mut m, &mut Vec::new()).unwrap();
+        assert_eq!(rep[0].applied, vec!["queueJoin".to_string()]);
+        assert_eq!(cs.load().unwrap().resources[0].queue[0].class, "automation");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

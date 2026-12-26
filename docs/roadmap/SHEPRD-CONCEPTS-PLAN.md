@@ -100,7 +100,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.5 Fleet and machines
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues) |
+| SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues); E built 2026-12-26 (`coord.rs` classes, take-over, emergency stop, `nexus-develop coord queue`, Coordinator panel); open: PC check SHP-PC-E17, leases across machines |
 | SHP-18 | B | E, I, N | **Teleport a worktree** (unpushed commits + uncommitted changes, secret-scanned) to another machine over `nexus-swarm`; **smart dispatch** picks the machine from free capacity (dev-orchestrator slots) | [ ] |
 | SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [ ] |
 
@@ -245,6 +245,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   keeper inside the node's main loop, Windows (SHP-PC-N1). Runs `2026-12-22_120832Z_fleet_995160a` (full replay; fail on a port clash in an untouched reach
   test) and `2026-12-22_122608Z_fleet_995160a` (node module again, 37 of 37 packages); after the rebase
   `2026-12-22_123639Z_fleet_60d51cc` (fail on an untouched lab test) and `2026-12-22_125058Z_fleet_60d51cc` (37 of 37).
+* 2026-12-26: SHP-17 engine half built (`claude-rust/core/src/coord.rs`, `coord_runner.rs`, `nexus-develop coord queue`,
+  `claude-ui` `CoordResourceCard.tsx`): the gateway's words and rules on the local coordinator store, with an opt-in
+  take-over, an emergency stop that also works when the message store is full, and old `coord.json` files unchanged.
 
 ## 7. PC checks
 
@@ -302,3 +305,7 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   list` and `forwards close`; that `--listen 0.0.0.0:PORT` is refused; and that Windows Firewall does not ask to open
   the loopback listeners. Unknown there: Unix-socket support and who can open the socket file (no POSIX modes), and
   SIGHUP for the key list (Windows has none, so a key removal needs a restart).
+* SHP-PC-E17: person first on Windows (nexus-engine). Not run yet. In Develop › Coordinator with a resource and a thread
+  bound over MCP that holds it: turn "Take over at once" on, press "I need it now" (the thread's next tool call must
+  bring the `moved-aside` message), "Stop everyone", "Resume"; and `cargo test -p claude-rust-core --test
+  shp17_person_first` (seven processes write the store at once).

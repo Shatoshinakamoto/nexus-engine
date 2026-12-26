@@ -17,6 +17,24 @@
  * together with the code that used it (the check script enforces that nothing is left unused).
  */
 export const EN_STRINGS = {
+  // SHP-17: person-first controls on a shared resource (CoordResourceCard.tsx).
+  "coord.queue.need": "I need it now",
+  "coord.queue.needToast": "You are first. Threads that had to stop were told.",
+  "coord.queue.done": "I am done with it",
+  "coord.queue.doneToast": "Given back; the next thread was told.",
+  "coord.queue.leave": "I no longer need it",
+  "coord.queue.stop": "Stop everyone",
+  "coord.queue.stopped": "Stopped by you",
+  "coord.queue.stoppedToast": "Stopped. Nothing is handed out until you press Resume.",
+  "coord.queue.resume": "Resume",
+  "coord.queue.resumeToast": "Resumed; the next in line was told.",
+  "coord.queue.takeover": "Take over at once",
+  "coord.queue.takeoverOn": "When you need it, automation and agents stop at once and wait at the front of the line. They are told; a program they already started may need a moment to end.",
+  "coord.queue.takeoverOff": "When you need it, you go first as soon as the current holder is done.",
+  "coord.queue.left": "{time} left",
+  "coord.queue.timeUp": "time is up",
+  "coord.queue.movedAside": "moved aside {times} time(s)",
+
   "shell.offlineIndicator": "Offline",
   "shell.offlineOff": "Offline Mode: OFF",
   "app.noTelemetry": "NEXUS Desktop sends no telemetry.",
